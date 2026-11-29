@@ -1,23 +1,24 @@
-const API_ORIGIN = "https://prime-cbt.vercel.app";
+import createAssistantHandler from "../api/assistant.js";
 
 export default {
   async fetch(request, env) {
     const incomingUrl = new URL(request.url);
- 
 
-    // Keep the existing Vercel serverless API as the backend while Cloudflare
-    // serves the public static site. Forward all /api/* methods, query strings,
-    // request bodies, and cookies without exposing server credentials.
+    // The AI Study Assistant now runs inside this Cloudflare Worker.
+    // Other API routes remain on the existing upstream until each is migrated
+    // and verified; do not remove the fallback prematurely.
+    if (incomingUrl.pathname === "/api/assistant") {
+      return createAssistantHandler(env)(request);
+    }
+
     if (incomingUrl.pathname.startsWith("/api/")) {
       const upstreamUrl = new URL(
         incomingUrl.pathname + incomingUrl.search,
-        API_ORIGIN
+        "https://prime-cbt.vercel.app"
       );
-      const upstreamRequest = new Request(upstreamUrl, request);
-      return fetch(upstreamRequest);
+      return fetch(new Request(upstreamUrl, request));
     }
 
-    // All non-API routes continue to use the existing Cloudflare static assets.
     return env.ASSETS.fetch(request);
   },
 };
