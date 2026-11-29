@@ -1,0 +1,256 @@
+// Cloudflare Worker implementation of /api/study-tools.
+// PDF files are passed directly to Gemini's document input; DOCX/PPTX text is
+// extracted from their ZIP/XML structure. No Node Buffer, pdf-parse or Vercel runtime.
+import JSZip from "jszip";
+
+const MAX_FILE_BYTES = 14 * 1024 * 1024;
+const MAX_CHARS = 60000;
+const DEFAULT_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+const SYSTEM = "You help university students revise. Use ONLY the material provided. Never use outside knowledge and never invent facts. Write maths in LaTeX with $...$ for inline maths. Reply with one JSON object only, no other text.";
+const json = (body, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+});
+class HttpError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+const isId = (value) => typeof value === "string" && /^[0-9a-zA-Z_-]{1,64}$/.test(value);
+
+function decodeXml(value) {
+  return value.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'").replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&amp;/g, "&");
+}
+function xmlText(xml) {
+  return decodeXml(xml.replace(/<\/a:p>|<\/w:p>/g, "\n")
+    .replace(/<a:br\s*\/>|<w:br\s*\/>/g, "\n")
+    .replace(/<w:tab\s*\/>/g, " ").replace(/<[^>]+>/g, ""))
+    .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function fileNumber(name) {
+  const match = name.match(/(\d+)\.xml$/);
+  return match ? Number(match[1]) : 0;
+}
+async function extractOfficeText(bytes) {
+  const zip = await JSZip.loadAsync(bytes);
+  const names = Object.keys(zip.files);
+  const slides = names.filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name))
+    .sort((a, b) => fileNumber(a) - fileNumber(b));
+  if (slides.length) {
+    let output = "";
+    for (const slide of slides) {
+      const index = fileNumber(slide);
+      output += "\n" + xmlText(await zip.file(slide).async("string")) + "\n";
+      const notes = zip.file("ppt/notesSlides/notesSlide" + index + ".xml");
+      if (notes) output += xmlText(await notes.async("string")) + "\n";
+    }
+    return output;
+  }
+  const document = zip.file("word/document.xml");
+  if (document) return xmlText(await document.async("string"));
+  throw new HttpError(400, "This file could not be read. Use a PDF, PowerPoint (.pptx) or Word (.docx) file.");
+}
+function parseJson(value) {
+  const clean = String(value || "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
+  const start = clean.indexOf("{"), end = clean.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try { return JSON.parse(clean.slice(start, end + 1)); } catch { return null; }
+}
+async function supabase(url, publicKey, token, path, init = {}) {
+  const response = await fetch(url + path, {
+    method: init.method || "GET",
+    headers: {
+      apikey: publicKey,
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json",
+      ...(init.headers || {})
+    },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body)
+  });
+  const raw = await response.text();
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+  return { ok: response.ok, status: response.status, data };
+}
+async function loadGeminiKeys(env, url) {
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const keys = [];
+  if (serviceKey) {
+    try {
+      const response = await fetch(url + "/rest/v1/api_keys?select=id,label,key,provider,uses&enabled=eq.true&order=last_used.asc.nullsfirst", {
+        headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
+        signal: AbortSignal.timeout(8000)
+      });
+      if (response.ok) {
+        for (const item of await response.json()) {
+          if ((!item.provider || item.provider === "gemini") && item.key) keys.push(item);
+        }
+      } else {
+        console.error("Gemini key pool lookup failed:", response.status);
+      }
+    } catch (error) {
+      console.error("Gemini key pool lookup failed:", error?.message || String(error));
+    }
+  }
+  const fallback = env.GEMINI_API_KEY || env.GOOGLE_API_KEY || "";
+  if (fallback && !keys.some((item) => item.key === fallback)) {
+    keys.push({ id: null, label: "environment fallback", key: fallback, uses: 0 });
+  }
+  return keys;
+}
+async function markGeminiKeyUsed(env, url, key) {
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (!serviceKey || !key?.id) return;
+  try {
+    await fetch(url + "/rest/v1/api_keys?id=eq." + encodeURIComponent(key.id), {
+      method: "PATCH",
+      headers: {
+        apikey: serviceKey, Authorization: "Bearer " + serviceKey,
+        "Content-Type": "application/json", Prefer: "return=minimal"
+      },
+      body: JSON.stringify({
+        last_used: new Date().toISOString(),
+        uses: (key.uses || 0) + 1,
+        last_error: null
+      })
+    });
+  } catch { /* bookkeeping must not interrupt a successful response */ }
+}
+async function callGemini(env, url, keys, parts, system, prompt) {
+  if (!keys.length) throw new HttpError(500, "The assistant is not set up yet. No active Gemini keys are available.");
+  const models = [...new Set([env.GEMINI_MODEL, ...DEFAULT_MODELS].filter(Boolean))];
+  let lastStatus = 0;
+  for (const model of models) {
+    for (const key of keys) {
+      const response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+        {
+          method: "POST",
+          headers: { "x-goog-api-key": key.key, "content-type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{ role: "user", parts: [...parts, { text: prompt }] }],
+            generationConfig: {
+              temperature: 0.3,
+              maxOutputTokens: 6000,
+              responseMimeType: "application/json"
+            }
+          }),
+          signal: AbortSignal.timeout(45000)
+        }
+      );
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        const answer = (data.candidates?.[0]?.content?.parts || []).map((part) => part.text || "").join("");
+        if (answer) {
+          await markGeminiKeyUsed(env, url, key);
+          return answer;
+        }
+        throw new HttpError(502, "The assistant sent an unreadable answer. Please try again.");
+      }
+      lastStatus = response.status;
+      console.error("Gemini key/model failed:", key.label || "pool-key", model, response.status);
+      if (![403, 404, 429, 503].includes(response.status)) break;
+    }
+  }
+  if (lastStatus === 429) throw new HttpError(429, "The assistant is busy right now. Please try again in a moment.");
+  throw new HttpError(502, "The AI service had a problem (" + lastStatus + "). Please try again.");
+}
+
+export async function handleStudyTools(request, env) {
+  try {
+    if (request.method !== "POST") throw new HttpError(405, "Method not allowed.");
+    const url = (env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
+    const publicKey = env.SUPABASE_PUBLISHABLE_KEY || "";
+    if (!url || !publicKey) throw new HttpError(500, "The assistant is not configured yet.");
+    const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!token) throw new HttpError(401, "Please sign in to use study tools.");
+    const auth = await supabase(url, publicKey, token, "/auth/v1/user");
+    if (!auth.ok || !auth.data?.id) throw new HttpError(401, "Your session has expired. Please sign in again.");
+
+    const geminiKeys = await loadGeminiKeys(env, url);
+    if (!geminiKeys.length) throw new HttpError(500, "The assistant is not set up yet. No active Gemini keys are available.");
+
+    const body = await request.json().catch(() => ({}));
+    const action = body.action;
+    if (action !== "summary" && action !== "flashcards") throw new HttpError(400, "Unknown action.");
+    const materialId = String(body.material_id || "");
+    if (!isId(materialId)) throw new HttpError(400, "Choose a material first.");
+
+    const dailyLimit = Number(env.AI_DAILY_LIMIT) || 40;
+    const quota = await supabase(url, publicKey, token, "/rest/v1/rpc/ai_use_quota", {
+      method: "POST", body: { p_limit: dailyLimit }
+    });
+    if (quota.ok && quota.data?.allowed === false) {
+      throw new HttpError(429, "You have used your " + dailyLimit + " assistant uses for today. Come back tomorrow.");
+    }
+
+    const material = await supabase(url, publicKey, token,
+      "/rest/v1/materials?select=id,title,course,topic,file_url&id=eq." +
+      encodeURIComponent(materialId) + "&limit=1");
+    const mat = material.ok && material.data?.[0];
+    if (!mat) throw new HttpError(404, "Material not found.");
+    if (!/\.(pdf|pptx|docx)(\?|#|$)/i.test(mat.file_url || "")) {
+      throw new HttpError(400, "Only PDF, PowerPoint (.pptx) or Word (.docx) materials can be used here.");
+    }
+
+    const download = await fetch(mat.file_url, { signal: AbortSignal.timeout(20000) });
+    if (!download.ok) throw new HttpError(502, "Could not open this file (" + download.status + ").");
+    const bytes = new Uint8Array(await download.arrayBuffer());
+    if (bytes.byteLength > MAX_FILE_BYTES) throw new HttpError(400, "This file is too large for study tools (over 14 MB).");
+
+    const fileUrl = new URL(mat.file_url);
+    const extension = (fileUrl.pathname.match(/\.([^.]+)$/)?.[1] || "").toLowerCase();
+    let materialText = "";
+    const parts = [];
+    if (extension === "pdf") {
+      if (bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46) {
+        throw new HttpError(400, "This file does not appear to be a valid PDF.");
+      }
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+      }
+      const base64 = btoa(binary);
+      parts.push({ inlineData: { mimeType: "application/pdf", data: base64 } });
+    } else {
+      materialText = (await extractOfficeText(bytes)).replace(/\r/g, "").replace(/[ \t]+/g, " ").trim();
+      if (materialText.replace(/\s+/g, "").length < 200) {
+        throw new HttpError(400, "No readable text found in this file. Scanned PDFs and image-only slides cannot be used.");
+      }
+      materialText = materialText.slice(0, MAX_CHARS);
+    }
+
+    const head = "Material: " + (mat.title || "Study material") +
+      (mat.course ? " (" + mat.course + ")" : "") + (mat.topic ? " — " + mat.topic : "") + "\n\n";
+    const tail = materialText ? "\n\n<material>\n" + materialText + "\n</material>" : "";
+    let output;
+    if (action === "summary") {
+      output = parseJson(await callGemini(env, url, geminiKeys, parts, SYSTEM,
+        head + "Write a revision summary of the attached PDF/material. Use only the supplied material.\n" +
+        "Return JSON in this shape: {\"summary\":\"3 to 5 short paragraphs in plain markdown\",\"key_points\":[\"8 to 12 short bullet points\"],\"likely_questions\":[\"5 to 8 questions a lecturer could ask in an exam\"]}" + tail));
+      if (!output?.summary) throw new HttpError(502, "The assistant sent an unreadable answer. Please try again.");
+      return json({
+        title: mat.title || "Material",
+        clipped: materialText.length >= MAX_CHARS,
+        summary: String(output.summary),
+        key_points: Array.isArray(output.key_points) ? output.key_points.map(String).slice(0, 15) : [],
+        likely_questions: Array.isArray(output.likely_questions) ? output.likely_questions.map(String).slice(0, 10) : []
+      });
+    }
+
+    output = parseJson(await callGemini(env, url, geminiKeys, parts, SYSTEM,
+      head + "Make 15 flashcards from the attached PDF/material. Cover different facts. Keep front to a short question or term and back to a short, clear answer (1 to 3 sentences).\n" +
+      "Return JSON in this shape: {\"cards\":[{\"front\":\"\",\"back\":\"\"}]}" + tail));
+    const cards = Array.isArray(output?.cards)
+      ? output.cards.filter((card) => card && card.front && card.back)
+        .map((card) => ({ front: String(card.front), back: String(card.back) })).slice(0, 30)
+      : [];
+    if (!cards.length) throw new HttpError(502, "The assistant sent an unreadable answer. Please try again.");
+    return json({ title: mat.title || "Material", clipped: materialText.length >= MAX_CHARS, cards });
+  } catch (error) {
+    if (error instanceof HttpError) return json({ error: error.message }, error.status);
+    console.error("study-tools handler failed:", error?.message || String(error));
+    return json({ error: "Something went wrong on the server." }, 500);
+  }
+}

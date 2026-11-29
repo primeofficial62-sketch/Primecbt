@@ -8,5 +8,12 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
-  "previews": {}
+  "previews": {},
+  "triggers": {
+    "crons": [
+      "* * * * *",
+      "0 7 * * *"
+    ]
+  },
+  "compatibility_flags": ["nodejs_compat"]
 }

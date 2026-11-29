@@ -1,5 +1,5 @@
-// PRIME-CBT admin API  ->  put this file at  api/admin.js  (project root)
-// Secrets come ONLY from Vercel Environment Variables. Never type keys in this file.
+// PRIME-CBT admin API. Runtime configuration is supplied through Cloudflare Worker environment bindings.
+// Keep all secrets in Cloudflare Worker Secrets; never commit keys to this file.
 //   SUPABASE_URL                 e.g. https://xuofkjjhupgmrphzgyun.supabase.co
 //   SUPABASE_SERVICE_ROLE_KEY    Supabase > Settings > API Keys > secret / service_role key
 //   ADMIN_SESSION_SECRET         any long random text (40+ characters)
@@ -20,8 +20,8 @@
 // PRIME PRO: the switch lives in admin_settings (keys pro_mode and pro_test_emails). The waitlist is the table pro_waitlist
 // (notified_at). Payments are in pro_payments. Packages are in pro_packages.
 //
-// Needs in package.json (project root):  "pdf-parse": "1.1.1", "jszip": "3.10.1", "pdf-lib": "1.17.1", "@vercel/functions": "^2.0.0"
-// Needs in vercel.json:   { "functions": { "api/admin.js": { "maxDuration": 300 } } }
+// Needs in package.json (project root): "pdf-parse": "1.1.1", "jszip": "3.10.1", "cfb": "1.2.2", "pdf-lib": "1.17.1"
+// Runs inside the Cloudflare Worker; background tasks use the Worker execution context.
 // The PDF / PowerPoint (.pptx) / Word (.docx) reader is built into this file. No api/_extract.js needed.
 // Pictures (PNG / JPG / WEBP / GIF) and scanned PDFs are read with Gemini vision (equations come out as LaTeX).
 // Needs in Supabase: run setup.sql once, then (for maths + diagrams):
@@ -32,9 +32,10 @@
 const crypto = require('crypto');
 const { AsyncLocalStorage } = require('async_hooks');
 
-// Time budget for one question-writing run. Vercel stops a function at 300 s, so a run stops starting
+// Time budget for one question-writing run. The Worker execution budget is bounded, so a run stops starting
 // new work after 4 minutes, saves what it has, and the next run writes only what is still missing.
 const runCtx = new AsyncLocalStorage();
+const executionCtx = new AsyncLocalStorage();
 const RUN_BUDGET_MS = 240000;
 const timeLeft = function () { const c = runCtx.getStore(); return c ? c.deadline - Date.now() : Infinity; };
 const deadModel = {};   // a model that answered "not found" is skipped for 6 hours
@@ -61,9 +62,7 @@ const WEEK = 7 * 24 * 3600;
 const UPLOAD_EXT = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'heic'];
 const PRO_MODE_LIST = ['off', 'coming_soon', 'test', 'live'];
 
-// Optional helpers: they load only if installed, so a missing package can never break the whole admin API.
-let waitUntil = null;
-try { waitUntil = require('@vercel/functions').waitUntil; } catch (e) { waitUntil = null; }
+// Background work is registered with the Cloudflare execution context by the Worker adapter.
 let PDFLib = null;
 try { PDFLib = require('pdf-lib'); } catch (e) { PDFLib = null; }
 
@@ -302,10 +301,15 @@ async function countBy(table, col, filter) {
   } catch (e) { return 0; }
 }
 
-// Runs a job after the response is sent (Vercel keeps the function alive until it finishes).
+// Register background work with the active Cloudflare execution context.
 function background(promise) {
   const safe = Promise.resolve(promise).catch(function (e) { console.error('background job failed:', e && e.message); });
-  if (waitUntil) { try { waitUntil(safe); } catch (e) { /* ignore */ } }
+  const context = executionCtx.getStore();
+  if (context && typeof context.waitUntil === 'function') {
+    try { context.waitUntil(safe); } catch (e) { console.error('Could not register background work:', e && e.message); }
+  } else {
+    console.error('Background work was requested without an execution context.');
+  }
 }
 
 /* ---------- question writing (Gemini) ---------- */
@@ -350,7 +354,7 @@ const QUESTIONS_SCHEMA = {
 };
 
 /* ---------- API key rotation ---------- */
-// Keys live in the Supabase table "api_keys" (Admin > API Keys). The Vercel GEMINI_API_KEY is only a last-resort fallback.
+// Keys live in the Supabase table "api_keys" (Admin > API Keys). The Worker GEMINI_API_KEY is only a last-resort fallback.
 // When a key hits its limit it is parked and the SAME request is retried on the next key straight away.
 const keyCool = {};   // "keyId|model" -> time (ms) when that key can be used again for that model
 
@@ -372,7 +376,7 @@ async function getKeys() {
   if (keyCache.list && Date.now() - keyCache.at < 20000) return keyCache.list;
   let rows = [];
   try { rows = (await sb('/rest/v1/api_keys?select=id,key,uses&enabled=eq.true&provider=eq.gemini&order=created_at.asc')).data || []; }
-  catch (e) { rows = []; }   // table not created yet: fall back to the Vercel key
+  catch (e) { rows = []; }   // table not created yet: fall back to the Worker key
   const list = rows.map(function (r) { return { id: String(r.id), key: r.key, uses: r.uses || 0, db: true }; });
   if (GEMINI_KEY && !list.some(function (k) { return k.key === GEMINI_KEY; })) list.push({ id: 'env', key: GEMINI_KEY, uses: 0, db: false });
   keyCache = { at: Date.now(), list: list };
@@ -623,7 +627,7 @@ function recentlyProcessing(mat) {
 
 // Writes questions for ONE material until it has `target` questions saved. Safe to run again: it only writes what is missing.
 // Each run has a time budget (RUN_BUDGET_MS). When it is used up the run saves what it has and the file is marked "partial",
-// so the next run carries on with only the missing questions instead of being killed by Vercel's 5-minute limit.
+// so the next run carries on with only the missing questions within the Worker's execution budget.
 function generateForMaterial(mat, courseId, opts) {
   return runCtx.run({ deadline: Date.now() + RUN_BUDGET_MS }, function () { return generateForMaterialInner(mat, courseId, opts); });
 }
@@ -1454,7 +1458,11 @@ const actions = {
   async run_jobs(req) {
     if (!req.cronOk) await requireAuth(req);
     const w = { cronOk: true };
-    if (waitUntil) { background(processJobs(w)); return { started: true }; }
+    const context = executionCtx.getStore();
+    if (context && typeof context.waitUntil === 'function') {
+      background(processJobs(w));
+      return { started: true };
+    }
     return await processJobs(w);
   },
 
@@ -1990,27 +1998,29 @@ const actions = {
   
 };
 
-module.exports = async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed.' }); return; }
-  if (!URL_ || !KEY || !SECRET || SECRET.length < 20) {
-    res.status(500).json({ error: 'Admin is not set up on the server yet. Add SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and ADMIN_SESSION_SECRET in Vercel, then redeploy.' });
-    return;
-  }
-  try {
-    let b = req.body;
-    if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
-    b = b || {};
-    if (!Object.prototype.hasOwnProperty.call(actions, b.action)) throw new HttpError(400, 'Unknown action.');
-    // The Supabase every-minute schedule proves itself with the CRON_SECRET header. It may only start the background jobs.
-    if (b.action === 'run_jobs' && CRON_SECRET) {
-      const got = Buffer.from(String(req.headers['x-cron-secret'] || '')), want = Buffer.from(CRON_SECRET);
-      if (got.length === want.length && crypto.timingSafeEqual(got, want)) req.cronOk = true;
+module.exports = async function handler(req, res, cloudflareContext) {
+  return executionCtx.run(cloudflareContext || null, async function () {
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed.' }); return; }
+    if (!URL_ || !KEY || !SECRET || SECRET.length < 20) {
+      res.status(500).json({ error: 'Admin is not set up on the server yet. Configure SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and ADMIN_SESSION_SECRET as Cloudflare Worker secrets, then deploy.' });
+      return;
     }
-    const out = await actions[b.action](req, res, b);
-    res.status(200).json(out);
-  } catch (e) {
-    if (e instanceof HttpError) res.status(e.status).json({ error: e.message });
-    else { console.error(e); res.status(500).json({ error: 'Something went wrong on the server.' }); }
-  }
+    try {
+      let b = req.body;
+      if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
+      b = b || {};
+      if (!Object.prototype.hasOwnProperty.call(actions, b.action)) throw new HttpError(400, 'Unknown action.');
+      // The existing Supabase schedule authenticates with CRON_SECRET and can only start queued work.
+      if (b.action === 'run_jobs' && CRON_SECRET) {
+        const got = Buffer.from(String(req.headers['x-cron-secret'] || '')), want = Buffer.from(CRON_SECRET);
+        if (got.length === want.length && crypto.timingSafeEqual(got, want)) req.cronOk = true;
+      }
+      const out = await actions[b.action](req, res, b);
+      res.status(200).json(out);
+    } catch (e) {
+      if (e instanceof HttpError) res.status(e.status).json({ error: e.message });
+      else { console.error(e); res.status(500).json({ error: 'Something went wrong on the server.' }); }
+    }
+  });
 };

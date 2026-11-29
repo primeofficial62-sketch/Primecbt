@@ -1,30 +1,69 @@
-// Vercel Edge Function: /api/assistant  (the AI Study Assistant backend)
+// Cloudflare Worker module: /api/assistant (AI Study Assistant backend)
 // Save as:  api/assistant.js
 //
-// Environment variables (Vercel -> Project -> Settings -> Environment Variables):
-//   GEMINI_API_KEY    required, from https://aistudio.google.com/apikey
-//   GEMINI_MODEL      optional, tried first
-//   AI_DAILY_LIMIT    optional, messages per student per day (default 40). Needs setup-ai.sql.
+// Gemini keys are loaded server-side from the existing Supabase api_keys pool.
+// GEMINI_API_KEY remains an optional last-resort fallback; key values never reach the browser.
 
-export const config = { runtime: 'edge' };
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://xuofkjjhupgmrphzgyun.supabase.co';
-const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh';
+export default function createAssistantHandler(env) {
+const SUPABASE_URL = env.SUPABASE_URL || 'https://xuofkjjhupgmrphzgyun.supabase.co';
+const SUPABASE_KEY = env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh';
+const SUPABASE_SERVICE_KEY = env.SUPABASE_SERVICE_ROLE_KEY || '';
 // Use currently supported Gemini Developer API model IDs. Older 2.5 IDs were retired
 // on October 20, 2026 and returned 404s in production.
 const MODELS = [...new Set([
-  process.env.GEMINI_MODEL,
+  env.GEMINI_MODEL,
   'gemini-3.8-flash',
   'gemini-3.5-flash',
   'gemini-3.5-flash-lite'
 ].filter(Boolean))];
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT) || 40;
+const DAILY_LIMIT = Number(env.AI_DAILY_LIMIT) || 40;
 const MAX_IMAGE_CHARS = 2500000;
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+async function loadGeminiKeys() {
+  const keys = [];
+  if (SUPABASE_SERVICE_KEY) {
+    try {
+      const response = await fetch(`${SUPABASE_URL}/rest/v1/api_keys?select=id,label,key,provider,uses&enabled=eq.true&order=last_used.asc.nullsfirst`, {
+        headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (response.ok) {
+        for (const item of await response.json()) {
+          if ((!item.provider || item.provider === 'gemini') && item.key) keys.push(item);
+        }
+      } else {
+        console.error('Gemini key pool lookup failed:', response.status);
+      }
+    } catch (error) {
+      console.error('Gemini key pool lookup failed:', error?.message || String(error));
+    }
+  }
+  if (env.GEMINI_API_KEY && !keys.some((item) => item.key === env.GEMINI_API_KEY)) {
+    keys.push({ id: null, label: 'environment fallback', key: env.GEMINI_API_KEY, uses: 0 });
+  }
+  return keys;
+}
+async function markGeminiKeyUsed(key) {
+  if (!key?.id || !SUPABASE_SERVICE_KEY) return;
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
+      method: 'PATCH',
+      headers: {
+        apikey: SUPABASE_SERVICE_KEY,
+        Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify({ last_used: new Date().toISOString(), uses: (key.uses || 0) + 1, last_error: null }),
+    });
+  } catch { /* usage bookkeeping must not interrupt a successful student response */ }
+}
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const dayMs = (s) => Date.parse(`${s}T00:00:00Z`);
@@ -213,13 +252,10 @@ ${notes ? `\nCOURSE MATERIAL NOTES:\n${notes}\n` : ''}`;
 // ====================================================================
 //  AI ASSISTANT (server side: auth, limits, student data, Gemini stream)
 // ====================================================================
-export default async function handler(request) {
+return async function handler(request) {
   if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
   const contentLength = Number(request.headers.get('content-length') || 0);
   if (contentLength > 3000000) return json({ error: 'This request is too large. Please send a smaller image or shorter message.' }, 413);
-
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return json({ error: 'The assistant is not set up yet (missing GEMINI_API_KEY on the server).' }, 500);
 
   // 1. Who is asking? Only signed-in students.
   const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
@@ -284,23 +320,32 @@ export default async function handler(request) {
     : messages;
 
   // 4. Ask Gemini (OpenAI-compatible endpoint), trying the next model if one is missing or out of quota
+  const geminiKeys = await loadGeminiKeys();
+  if (!geminiKeys.length) return json({ error: 'The assistant is not set up yet. No active Gemini keys are available.' }, 500);
   let upstream;
+  let selectedKey = null;
   try {
-    for (const model of MODELS) {
-      upstream = await fetch(GEMINI_URL, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model,
-          stream: true,
-          temperature: 0.5,
-          max_tokens: 2500,
-          messages: [{ role: 'system', content: SYSTEM_PROMPT(data, results, notes) }, ...finalMessages],
-        }),
-        signal: AbortSignal.timeout(90000),
-      });
-      if (upstream.ok || ![403, 404, 429, 503].includes(upstream.status)) break;
-      console.error('Gemini model failed:', model, upstream.status);
+    outer: for (const model of MODELS) {
+      for (const key of geminiKeys) {
+        upstream = await fetch(GEMINI_URL, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${key.key}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model,
+            stream: true,
+            temperature: 0.5,
+            max_tokens: 2500,
+            messages: [{ role: 'system', content: SYSTEM_PROMPT(data, results, notes) }, ...finalMessages],
+          }),
+          signal: AbortSignal.timeout(90000),
+        });
+        if (upstream.ok) {
+          selectedKey = key;
+          break outer;
+        }
+        console.error('Gemini key/model failed:', key.label || 'pool-key', model, upstream.status);
+        if (![403, 404, 429, 503].includes(upstream.status)) break outer;
+      }
     }
   } catch (err) {
     console.error('Gemini fetch failed:', err);
@@ -314,6 +359,8 @@ export default async function handler(request) {
     return json({ error: `The AI service had a problem (${upstream.status}). Please try again.` }, 502);
   }
 
+  if (selectedKey) await markGeminiKeyUsed(selectedKey);
+
   return new Response(upstream.body, {
     headers: {
       'Content-Type': 'text/event-stream; charset=utf-8',
@@ -321,4 +368,6 @@ export default async function handler(request) {
       'X-Accel-Buffering': 'no',
     },
   });
+}
+
 }
