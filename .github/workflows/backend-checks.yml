@@ -19,6 +19,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install backend dependencies
+        run: npm install --ignore-scripts
       - name: Check backend JavaScript syntax
         run: |
           node --check api/admin.js
