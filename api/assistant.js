@@ -1,26 +1,26 @@
-// Vercel Edge Function: /api/assistant  (the AI Study Assistant backend)
+// Cloudflare Worker module: /api/assistant (AI Study Assistant backend)
 // Save as:  api/assistant.js
 //
-// Environment variables (Vercel -> Project -> Settings -> Environment Variables):
+// Cloudflare Worker secrets/vars: GEMINI_API_KEY, GEMINI_MODEL, AI_DAILY_LIMIT, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY.
 //   GEMINI_API_KEY    required, from https://aistudio.google.com/apikey
 //   GEMINI_MODEL      optional, tried first
 //   AI_DAILY_LIMIT    optional, messages per student per day (default 40). Needs setup-ai.sql.
 
-export const config = { runtime: 'edge' };
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://xuofkjjhupgmrphzgyun.supabase.co';
-const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh';
+export default function createAssistantHandler(env) {
+const SUPABASE_URL = env.SUPABASE_URL || 'https://xuofkjjhupgmrphzgyun.supabase.co';
+const SUPABASE_KEY = env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh';
 // Use currently supported Gemini Developer API model IDs. Older 2.5 IDs were retired
 // on October 20, 2026 and returned 404s in production.
 const MODELS = [...new Set([
-  process.env.GEMINI_MODEL,
+  env.GEMINI_MODEL,
   'gemini-3.8-flash',
   'gemini-3.5-flash',
   'gemini-3.5-flash-lite'
 ].filter(Boolean))];
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT) || 40;
+const DAILY_LIMIT = Number(env.AI_DAILY_LIMIT) || 40;
 const MAX_IMAGE_CHARS = 2500000;
 
 const json = (body, status = 200) =>
@@ -213,12 +213,12 @@ ${notes ? `\nCOURSE MATERIAL NOTES:\n${notes}\n` : ''}`;
 // ====================================================================
 //  AI ASSISTANT (server side: auth, limits, student data, Gemini stream)
 // ====================================================================
-export default async function handler(request) {
+return async function handler(request) {
   if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
   const contentLength = Number(request.headers.get('content-length') || 0);
   if (contentLength > 3000000) return json({ error: 'This request is too large. Please send a smaller image or shorter message.' }, 413);
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = env.GEMINI_API_KEY;
   if (!apiKey) return json({ error: 'The assistant is not set up yet (missing GEMINI_API_KEY on the server).' }, 500);
 
   // 1. Who is asking? Only signed-in students.
@@ -321,4 +321,6 @@ export default async function handler(request) {
       'X-Accel-Buffering': 'no',
     },
   });
+}
+
 }
