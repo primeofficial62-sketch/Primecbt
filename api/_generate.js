@@ -1,6 +1,6 @@
 // api/_generate.js
 // Makes exam questions strictly from ONE uploaded PDF and saves them to the `questions` table.
-// The leading underscore keeps Vercel from exposing this file as its own endpoint.
+// Internal helper imported by the admin Worker; it is not a public endpoint.
 // Needs:  npm i pdf-parse   and the env var GEMINI_API_KEY (get one free at aistudio.google.com).
 // Optional env var: GEMINI_MODEL (forces one specific model first).
 
@@ -76,7 +76,7 @@ async function callGemini(model, key, body) {
 
 async function generateFromMaterial(supabase, args) {
   const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-  if (!key) throw new Error('GEMINI_API_KEY is not set on the server. Add it in Vercel > Settings > Environment Variables, then redeploy.');
+  if (!key) throw new Error('GEMINI_API_KEY is not set on the server. Set it as the GEMINI_API_KEY Cloudflare Worker secret, then deploy.');
   const count = Math.min(40, Math.max(5, parseInt(args.count, 10) || 20));
 
   const { data: mat, error: mErr } = await supabase.from('materials').select('id,title,file_url').eq('id', args.material_id).single();
