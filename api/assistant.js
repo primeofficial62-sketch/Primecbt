@@ -325,10 +325,6 @@ return async function handler(request) {
     return json({ error: "We couldn't verify your PRIME-CBT Pro access. Please try again." }, 503);
   }
   if (request.method === 'GET') return json({ access: proAccess, plan: proAccess ? 'pro' : 'free' });
-  if (!proAccess) return json({
-    code: 'PRO_REQUIRED',
-    error: 'The upgraded AI Study Assistant is a PRIME-CBT Pro benefit. Upgrade to Pro to unlock it.'
-  }, 403);
 
   // 2. Validate the request
   let body;
@@ -348,6 +344,9 @@ return async function handler(request) {
   }
 
   let image = null;
+  if (body.image && !proAccess) {
+    return json({ code: 'PRO_REQUIRED', error: 'Image understanding is a PRIME-CBT Pro feature. Upgrade to Pro to use it.' }, 403);
+  }
   if (body.image) {
     if (typeof body.image !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(body.image) || body.image.length > MAX_IMAGE_CHARS) {
       return json({ error: 'That image could not be used. Try a smaller JPG or PNG.' }, 400);
@@ -366,11 +365,11 @@ return async function handler(request) {
 
   const today = typeof body.today === 'string' && DATE_RE.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
   const last = messages[messages.length - 1];
-  const [data, results, notes] = await Promise.all([
+  const [data, results, notes] = proAccess ? await Promise.all([
     studentData(user, token, today),
     resultsBlock(user, token),
     last.content.length > 12 ? excerpts(last.content, token) : Promise.resolve(''),
-  ]);
+  ]) : ['Student context is available in PRIME-CBT Pro.', 'Test-result analysis is available in PRIME-CBT Pro.', 'Course-material retrieval is available in PRIME-CBT Pro.'];
 
   const finalMessages = image
     ? [...messages.slice(0, -1), { role: 'user', content: [{ type: 'text', text: last.content }, { type: 'image_url', image_url: { url: image } }] }]
@@ -391,8 +390,8 @@ return async function handler(request) {
             model,
             stream: true,
             temperature: 0.5,
-            max_tokens: 2500,
-            messages: [{ role: 'system', content: SYSTEM_PROMPT(data, results, notes) }, ...finalMessages],
+            max_tokens: proAccess ? 2500 : 1200,
+            messages: [{ role: 'system', content: proAccess ? SYSTEM_PROMPT(data, results, notes) : 'You are PRIME-CBT, a helpful university study tutor. Answer the student clearly and accurately. Explain concepts and calculations in simple steps, use examples when useful, and be honest when uncertain. Keep replies concise and mobile-friendly. Do not claim to know the student’s courses, scores, study history, or uploaded materials unless provided in this conversation. Image understanding, personalised student analytics, course-material retrieval, and advanced study tools are available only in PRIME-CBT Pro.' }, ...finalMessages],
           }),
           signal: AbortSignal.timeout(90000),
         });
