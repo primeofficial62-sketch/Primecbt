@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="responsive.css">
+  <link rel="stylesheet" href="nav.css">
   <style>
     /* Lets the accuracy ring animate when the number changes */
     @property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
@@ -214,9 +215,10 @@ button.nav-item{background:none;border:none;font-family:inherit;cursor:pointer}
       .animate-fade-up { animation: none; }
       * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
+  @media (min-width:1024px){html,body{width:100%;height:100%;min-width:0}.app{width:100%!important;max-width:none!important;height:100dvh!important;border-inline:0!important}.content{width:100%;max-width:none!important;padding-inline:clamp(28px,4vw,64px)!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))}}
   </style>
 </head>
-<body>
+<body data-bottom-nav="off">
   <div class="app">
     <header class="topbar">
       <button type="button" class="back-btn" data-href="home.html" aria-label="Back to Home">
@@ -677,5 +679,6 @@ button.nav-item{background:none;border:none;font-family:inherit;cursor:pointer}
       sync();
     })();
   </script>
+<script src="/nav.js" defer></script>
 </body>
 </html>
