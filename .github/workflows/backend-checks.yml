@@ -23,6 +23,8 @@ jobs:
         run: |
           node --check api/admin.js
           node --check api/assistant.js
+          node --check src/index.mjs
+          node --check src/handlers/daily-nudge.mjs
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
