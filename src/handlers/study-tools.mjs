@@ -163,13 +163,13 @@ export async function handleStudyTools(request, env) {
     const url = (env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
     const publicKey = env.SUPABASE_PUBLISHABLE_KEY || "";
     if (!url || !publicKey) throw new HttpError(500, "The assistant is not configured yet.");
-    const geminiKeys = await loadGeminiKeys(env, url);
-    if (!geminiKeys.length) throw new HttpError(500, "The assistant is not set up yet. No active Gemini keys are available.");
-
     const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) throw new HttpError(401, "Please sign in to use study tools.");
     const auth = await supabase(url, publicKey, token, "/auth/v1/user");
     if (!auth.ok || !auth.data?.id) throw new HttpError(401, "Your session has expired. Please sign in again.");
+
+    const geminiKeys = await loadGeminiKeys(env, url);
+    if (!geminiKeys.length) throw new HttpError(500, "The assistant is not set up yet. No active Gemini keys are available.");
 
     const body = await request.json().catch(() => ({}));
     const action = body.action;
@@ -239,7 +239,7 @@ export async function handleStudyTools(request, env) {
       });
     }
 
-    output = parseJson(await callGemini(env, parts, SYSTEM,
+    output = parseJson(await callGemini(env, url, geminiKeys, parts, SYSTEM,
       head + "Make 15 flashcards from the attached PDF/material. Cover different facts. Keep front to a short question or term and back to a short, clear answer (1 to 3 sentences).\n" +
       "Return JSON in this shape: {\"cards\":[{\"front\":\"\",\"back\":\"\"}]}" + tail));
     const cards = Array.isArray(output?.cards)
