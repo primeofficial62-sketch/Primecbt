@@ -27,17 +27,6 @@ export default {
       return;
     }
 
-    if (controller.cron === "0 6 * * *") {
-      const response = await handleEmail(new Request("https://internal/api/email?action=daily", {
-        method: "GET",
-        headers: { authorization: "Bearer " + secret }
-      }), env);
-      if (!response.ok) {
-        console.error("Cloudflare scheduled email failed:", response.status, (await response.text()).slice(0, 500));
-      }
-      return;
-    }
-
     if (controller.cron === "0 7 * * *") {
       const response = await handleDailyNudge(new Request("https://internal/api/daily-nudge", {
         method: "POST",
