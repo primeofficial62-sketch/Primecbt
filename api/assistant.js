@@ -14,7 +14,6 @@ const SUPABASE_SERVICE_KEY = env.SUPABASE_SERVICE_ROLE_KEY || '';
 const MODELS = [...new Set([
   env.GEMINI_MODEL,
   'gemini-3.8-flash',
-  'gemini-3.5-flash',
   'gemini-3.5-flash-lite'
 ].filter(Boolean))];
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
@@ -28,23 +27,25 @@ const json = (body, status = 200) =>
 async function loadGeminiKeys() {
   const keys = [];
   if (SUPABASE_SERVICE_KEY) {
-    try {
-      const response = await fetch(`${SUPABASE_URL}/rest/v1/api_keys?select=id,label,key,provider,uses&enabled=eq.true&order=last_used.asc.nullsfirst`, {
-        headers: {
-          apikey: SUPABASE_SERVICE_KEY,
-          ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}),
-        },
-        signal: AbortSignal.timeout(8000),
-      });
-      if (response.ok) {
+    const path = `${SUPABASE_URL}/rest/v1/api_keys?select=id,label,key,provider,uses&enabled=eq.true&order=last_used.asc.nullsfirst`;
+    const attempts = [
+      { apikey: SUPABASE_SERVICE_KEY },
+      { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` }
+    ];
+    for (const headers of attempts) {
+      try {
+        const response = await fetch(path, { headers, signal: AbortSignal.timeout(7000) });
+        if (!response.ok) {
+          console.error('Gemini key pool lookup failed:', response.status);
+          continue;
+        }
         for (const item of await response.json()) {
           if ((!item.provider || item.provider === 'gemini') && item.key) keys.push(item);
         }
-      } else {
-        console.error('Gemini key pool lookup failed:', response.status);
+        if (keys.length) break;
+      } catch (error) {
+        console.error('Gemini key pool lookup failed:', error?.message || String(error));
       }
-    } catch (error) {
-      console.error('Gemini key pool lookup failed:', error?.message || String(error));
     }
   }
   if (env.GEMINI_API_KEY && !keys.some((item) => item.key === env.GEMINI_API_KEY)) {
