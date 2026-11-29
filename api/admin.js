@@ -1,5 +1,5 @@
-// PRIME-CBT admin API  ->  put this file at  api/admin.js  (project root)
-// Secrets come ONLY from Vercel Environment Variables. Never type keys in this file.
+// PRIME-CBT admin API. Runtime configuration is supplied through Cloudflare Worker environment bindings.
+// Keep all secrets in Cloudflare Worker Secrets; never commit keys to this file.
 //   SUPABASE_URL                 e.g. https://xuofkjjhupgmrphzgyun.supabase.co
 //   SUPABASE_SERVICE_ROLE_KEY    Supabase > Settings > API Keys > secret / service_role key
 //   ADMIN_SESSION_SECRET         any long random text (40+ characters)
@@ -32,7 +32,7 @@
 const crypto = require('crypto');
 const { AsyncLocalStorage } = require('async_hooks');
 
-// Time budget for one question-writing run. Vercel stops a function at 300 s, so a run stops starting
+// Time budget for one question-writing run. The Worker execution budget is bounded, so a run stops starting
 // new work after 4 minutes, saves what it has, and the next run writes only what is still missing.
 const runCtx = new AsyncLocalStorage();
 const executionCtx = new AsyncLocalStorage();
