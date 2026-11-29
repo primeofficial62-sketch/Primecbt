@@ -38,6 +38,12 @@ The GitHub Actions deployment workflow uses repository Actions secrets:
 
 These deployment credentials are separate from the Worker runtime secrets above.
 
+## API route audit
+
+The Worker currently handles these application endpoints directly: `/api/assistant`, `/api/daily-nudge`, `/api/email`, `/api/explain`, `/api/study-tools`, and `/api/admin`. All other `/api/*` paths still use the temporary Vercel upstream fallback; do not remove it until each remaining path has been checked against the live frontend and either migrated or confirmed unused.
+
+The remaining files in `api/` are not additional application handlers: `_generate.js` is an internal question-generation helper; `extract.js` is a legacy file-extraction helper; `reviews.js` is a standalone admin-panel browser script that calls `/api/admin`, not a server-side API handler. Search results did not find a frontend reference to the reviews script in the current default branch, so do not expose it as an API route or assume it is part of the live student flow. If the admin Reviews panel is still required, move the script to a static asset path and wire it into the panel deliberately before final cutover.
+
 ## Schedules and cutover cautions
 
 The Worker declares two Cron Triggers (all times UTC):
