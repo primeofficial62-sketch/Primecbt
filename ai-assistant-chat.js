@@ -20,6 +20,7 @@
   var userId = null;
   var persist = true;        // flips to false if the ai_messages table doesn't exist yet
   var pendingImage = null;   // compressed photo waiting to be sent
+  var pendingDocument = null;
   var hasPro = false;
   var hasPro = false;
 
@@ -342,17 +343,20 @@
   async function submit(text) {
     text = (text || '').trim();
     var image = pendingImage;
-    if ((!text && !image) || busy || loading) return;
-    if (!text) text = 'Please help me with this photo.';
+    if ((!text && !image && !pendingDocument) || busy || loading) return;
+    if (!text) text = image ? 'Please help me with this photo.' : 'Please review the attached document.';
+    var documentForSend = pendingDocument;
+    if (documentForSend) text += '\n\n[Attached file: ' + documentForSend.name + ']\n' + documentForSend.text;
     showIntro(false);
     addUser(text, image);
     var entry = { role: 'user', content: text };
     if (image) entry.image = image;
     history.push(entry);
     clearPhoto();
+    clearDocument();
     chatInput.value = '';
     autosize();
-    saveMessage('user', image ? '[Photo] ' + text : text).then(function (id) { entry.id = id; });
+    saveMessage('user', (image ? '[Photo] ' : '') + (documentForSend ? '[File: ' + documentForSend.name + '] ' : '') + text).then(function (id) { entry.id = id; });
     requestReply();
   }
 
@@ -361,6 +365,7 @@
     history = [];
     chatStream.innerHTML = '';
     clearPhoto();
+    clearDocument();
     showIntro(true);
     chatInput.value = '';
     autosize();
@@ -372,14 +377,76 @@
 
   // Unified composer controls
   var composerNote = $('composerNote'), attachBtn = $('attachBtn'), attachMenu = $('attachMenu');
+  $('webSearchBtn').addEventListener('click', function () { var q=chatInput.value.trim(); if(!q){note('Type a topic or question to search the web.');chatInput.focus();return;} window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank','noopener');note('Opened web search results in a new tab.'); });
   var preview = $('composerPreview'), previewImg = $('composerPreview').querySelector('img');
   function note(message) { composerNote.textContent = message || ''; }
   function menuClose() { attachMenu.hidden = true; attachBtn.setAttribute('aria-expanded', 'false'); }
   attachBtn.addEventListener('click', function () { attachMenu.hidden = !attachMenu.hidden; attachBtn.setAttribute('aria-expanded', String(!attachMenu.hidden)); });
   document.addEventListener('click', function (event) { if (!attachMenu.hidden && !attachMenu.contains(event.target) && event.target !== attachBtn) menuClose(); });
-  $('addPhoto').addEventListener('click', function () { menuClose(); if (hasPro) fileInput.click(); else note('Photo understanding is a PRIME-CBT Pro feature.'); });
+  $('addPhoto').addEventListener('click', function () { menuClose(); if (hasPro) fileInput.click(); else note('Image understanding is a PRIME-CBT Pro feature.'); });
+  $('addFile').addEventListener('click', function () { menuClose(); $('fileUploadInput').click(); });
   $('openStudyTools').addEventListener('click', function () { menuClose(); if (hasPro) openTools(); else note('PDF summaries and flashcards are PRIME-CBT Pro features.'); });
   $('voiceInput').addEventListener('click', function () { menuClose(); if (voiceChip) voiceChip.click(); else note('Voice input is unavailable.'); });
+  // Document uploads: extract readable text locally before sending it with the prompt.
+  var uploadInput = $('fileUploadInput');
+  function loadExternalScript(src) {
+    return new Promise(function(resolve,reject) {
+      var script=document.createElement('script');script.src=src;script.onload=resolve;
+      script.onerror=function(){reject(new Error('Could not load the document reader. Check your connection and try again.'));};
+      document.head.appendChild(script);
+    });
+  }
+  async function readUploadedDocument(file) {
+    if(file.size>12*1024*1024) throw new Error('Please upload a file smaller than 12 MB.');
+    var name=file.name||'Uploaded file', ext=name.toLowerCase().split('.').pop(), text='';
+    if(['txt','md','csv'].indexOf(ext)>=0) text=await file.text();
+    else if(ext==='pdf') {
+      if(!window.pdfjsLib) {
+        await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+      var pdf=await window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+      var pages=[];
+      for(var p=1;p<=Math.min(pdf.numPages,25);p++) {
+        var page=await pdf.getPage(p), content=await page.getTextContent();
+        pages.push(content.items.map(function(item){return item.str;}).join(' '));
+      }
+      text=pages.join('\n\n');
+      if(pdf.numPages>25) text+='\n\n[Only the first 25 pages were extracted.]';
+    } else if(ext==='docx') {
+      if(!window.mammoth) await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js');
+      var extracted=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+      text=extracted.value||'';
+    } else throw new Error('Supported files: PDF, DOCX, TXT, MD and CSV. Upload images using Add an image.');
+    text=text.trim();
+    if(!text) throw new Error('No readable text was found in that file. Try a text-based PDF or another copy.');
+    if(text.length>28000) text=text.slice(0,28000)+'\n\n[Document text shortened to fit the assistant context.]';
+    return {name:name,text:text};
+  }
+  function clearDocument() {
+    pendingDocument=null;
+    var label=$('filePreviewLabel');if(label)label.remove();
+    if(!pendingImage){preview.hidden=true;previewImg.removeAttribute('src');previewImg.hidden=false;}
+  }
+  uploadInput.addEventListener('change',async function() {
+    var file=uploadInput.files&&uploadInput.files[0];uploadInput.value='';if(!file)return;
+    note('Reading '+file.name+'…');
+    try {
+      if(file.type&&file.type.indexOf('image/')===0) {
+        if(!hasPro) throw new Error('Image understanding is a PRIME-CBT Pro feature.');
+        pendingImage=await compressImage(file);previewImg.src=pendingImage;previewImg.hidden=false;preview.hidden=false;
+      } else {
+        pendingDocument=await readUploadedDocument(file);preview.hidden=false;previewImg.hidden=true;
+        var old=$('filePreviewLabel');if(old)old.remove();
+        var label=el('div','aix-file-label');label.id='filePreviewLabel';label.textContent='📄 '+pendingDocument.name;
+        var small=el('small',null,'Ready to send · text extracted');label.appendChild(small);
+        preview.insertBefore(label,preview.querySelector('button'));
+        preview.querySelector('button').textContent='Remove file';
+      }
+      note('');chatInput.focus();
+    } catch(error) {note(error.message||'Could not read that file.');}
+  });
+
   // ---------- photo questions ----------
   var fileInput = document.createElement('input');
   fileInput.type = 'file';
