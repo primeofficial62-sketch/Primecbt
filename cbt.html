@@ -36,7 +36,7 @@ button,a{touch-action:manipulation}button{font-family:inherit;color:inherit}
 .timer.warn{color:var(--amber);border-color:rgba(251,191,36,.5);background:rgba(251,191,36,.08)}
 .timer.danger{color:var(--red);border-color:rgba(248,113,113,.6);background:rgba(248,113,113,.08);animation:pulse 1s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.55}}
-.submit-top{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--emerald);background:rgba(16,185,129,.12);color:var(--em2);font-weight:700;font-size:var(--fs-small);cursor:pointer;flex-shrink:0}
+.submit-top{min-height:44px;padding:0 18px;border-radius:14px;border:1px solid var(--emerald);background:rgba(16,185,129,.12);color:var(--em2);font-weight:700;font-size:var(--fs-small);cursor:pointer;flex-shrink:0;white-space:nowrap}
 .prog{height:4px;margin:0 var(--pad);border-radius:4px;background:rgba(51,65,85,.6);overflow:hidden;flex-shrink:0}
 .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--emerald),var(--teal));transition:width .3s}
 .offline{flex-shrink:0;text-align:center;padding:7px var(--pad);font-size:var(--fs-small);font-weight:600;color:var(--amber);background:rgba(251,191,36,.1);border-bottom:1px solid rgba(251,191,36,.35)}
@@ -63,7 +63,7 @@ button,a{touch-action:manipulation}button{font-family:inherit;color:inherit}
 .fb{margin-top:16px;padding:14px 16px;border-radius:14px;font-size:var(--fs-body);line-height:1.55;overflow-wrap:anywhere;white-space:pre-line;animation:in .3s ease both}
 .fb.ok{background:rgba(16,185,129,.12);border:1px solid var(--emerald);color:var(--em2)}.fb.bad{background:rgba(248,113,113,.12);border:1px solid var(--red);color:var(--red)}
 .fb strong{display:block;margin-bottom:4px}
-.tracker{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+.tracker-wrap{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}.tracker-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}.tracker-title{font-size:var(--fs-small);font-weight:700;color:var(--text)}.tracker-legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:11px}.tracker-legend span{display:inline-flex;align-items:center;gap:4px}.tracker-legend i{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--border)}.tracker-legend .lg-a{background:var(--emerald)}.tracker-legend .lg-f{background:var(--amber)}.tracker{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:8px}
 .tb{height:40px;border-radius:12px;border:1.5px solid var(--border);background:rgba(30,41,59,.65);color:var(--muted);font-weight:600;font-size:.9rem;cursor:pointer;position:relative}
 .tb.a{border-color:var(--emerald);color:var(--em2);background:rgba(16,185,129,.1)}.tb.w{border-color:var(--red);color:var(--red);background:rgba(248,113,113,.1)}
 .tb.f::after{content:'';position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--amber)}
@@ -94,7 +94,6 @@ dialog .row{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}dialog .row .bt
     <a href="practice-setup.html" class="back-btn" id="backLink" aria-label="Leave session"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></a>
     <div class="tt"><h1 id="cbtTitle">PRIME-CBT</h1><p id="cbtSub">Loading…</p></div>
     <span class="timer" id="timer" hidden role="timer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span id="timerText">0:00</span></span>
-    <button type="button" class="submit-top" id="submitTop" hidden>Submit</button>
   </header>
   <div class="prog" id="progWrap" hidden><i id="progBar"></i></div>
   <div class="offline" id="offline" role="status" hidden>You’re offline. Your answers are kept on this device — reconnect to submit.</div>
@@ -102,6 +101,7 @@ dialog .row{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}dialog .row .bt
   <footer class="bar" id="bottomBar" hidden>
     <button type="button" class="btn" id="prevBtn">Previous</button>
     <button type="button" class="btn primary" id="nextBtn">Next Question</button>
+    <button type="button" class="submit-top" id="submitTop" hidden>Submit exam</button>
   </footer>
 </div>
 <dialog id="dlg"><h2>Submit session?</h2><p id="dlgBody"></p><p id="dlgErr" role="alert" hidden></p>
@@ -300,6 +300,12 @@ function render(animate = true) {
     const s = document.createElement('strong'); s.textContent = ok ? 'Correct!' : `Incorrect. The correct answer is ${LETTERS[q.correct_index]}. ${optText(q.options[q.correct_index])}`; fb.append(s);
     if (q.explanation && q.explanation.trim()) fb.append(q.explanation); card.append(fb);
   }
+  const trackerWrap = document.createElement('section'); trackerWrap.className = 'tracker-wrap'; trackerWrap.setAttribute('aria-label', 'Question navigation');
+  const trackerHead = document.createElement('div'); trackerHead.className = 'tracker-head';
+  const trackerTitle = document.createElement('span'); trackerTitle.className = 'tracker-title'; trackerTitle.textContent = 'Question palette';
+  const legend = document.createElement('div'); legend.className = 'tracker-legend';
+  legend.innerHTML = '<span><i class="lg-a"></i>Answered</span><span><i></i>Unanswered</span><span><i class="lg-f"></i>Flagged</span>';
+  trackerHead.append(trackerTitle, legend); trackerWrap.append(trackerHead);
   const tr = document.createElement('div'); tr.className = 'tracker';
   S.qs.forEach((x, i) => {
     const t = document.createElement('button'); t.type = 'button'; t.textContent = String(i + 1); t.setAttribute('aria-label', `Go to question ${i + 1}`); t.className = 'tb';
@@ -307,8 +313,8 @@ function render(animate = true) {
     if (S.flags.has(x.id)) t.classList.add('f'); if (i === S.index) t.classList.add('on');
     t.addEventListener('click', () => go(i)); tr.append(t);
   });
-  card.append(tr); el.content.replaceChildren(card); renderMath(card);
-  el.prev.disabled = S.index === 0; el.next.textContent = S.index === S.qs.length - 1 ? 'Submit' : 'Next Question';
+  trackerWrap.append(tr); card.append(trackerWrap); el.content.replaceChildren(card); renderMath(card);
+  el.prev.disabled = S.index === 0; el.next.textContent = S.index === S.qs.length - 1 ? 'Review answers' : 'Next Question';
   el.progBar.style.width = (S.qs.filter(answered).length / S.qs.length * 100) + '%';
   el.bar.hidden = el.submitTop.hidden = el.progWrap.hidden = false;
 }
