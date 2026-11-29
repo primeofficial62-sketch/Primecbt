@@ -13,6 +13,7 @@
   "previews": {},
   "triggers": {
     "crons": [
+      "* * * * *",
       "0 6 * * *"
     ]
   },
