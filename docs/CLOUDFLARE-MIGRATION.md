@@ -40,7 +40,7 @@ These deployment credentials are separate from the Worker runtime secrets above.
 
 ## API route audit
 
-The Worker currently handles these application endpoints directly: `/api/assistant`, `/api/daily-nudge`, `/api/email`, `/api/explain`, `/api/study-tools`, and `/api/admin`. All other `/api/*` paths still use the temporary Vercel upstream fallback; do not remove it until each remaining path has been checked against the live frontend and either migrated or confirmed unused.
+The Worker handles all application API endpoints directly: `/api/assistant`, `/api/daily-nudge`, `/api/email`, `/api/explain`, `/api/study-tools`, and `/api/admin`. Unknown `/api/*` paths return a local 404; no request is forwarded to Vercel. The remaining files in `api/` are internal helpers or a browser script, not additional API handlers.
 
 The remaining files in `api/` are not additional application handlers: `_generate.js` is an internal question-generation helper; `extract.js` is a legacy file-extraction helper; `reviews.js` is a standalone admin-panel browser script that calls `/api/admin`, not a server-side API handler. Search results did not find a frontend reference to the reviews script in the current default branch, so do not expose it as an API route or assume it is part of the live student flow. If the admin Reviews panel is still required, move the script to a static asset path and wire it into the panel deliberately before final cutover.
 
@@ -67,4 +67,4 @@ The question queue is awaited inside the Scheduled invocation. Do not run its 15
 
 The admin job processor checkpoints question counts and job progress so later scheduled invocations can continue unfinished work. Test a full generation run on the actual Cloudflare account and plan before cutover, including CPU limits and PDF/OCR behaviour.
 
-Do not delete `vercel.json` or remove the Worker upstream fallback until every production API endpoint and scheduled task has passed smoke tests.
+The Worker has no upstream Vercel fallback. Keep `vercel.json` out of the Cloudflare deployment path; remove the legacy file from the repository only after the production smoke tests and scheduler cutover are verified.
