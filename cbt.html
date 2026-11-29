@@ -347,32 +347,47 @@ async function ensureSession() {
 async function choose(i) {
   const q = S.qs[S.index];
   if (S.checking || (instant && answered(q))) return;
-  if (qMode && !S.qid && !(await ensureSession())) return;
+
+  // Record and paint the selection synchronously. Never wait for Supabase
+  // before giving the student visible tap feedback.
   if (instant) {
-    S.checking = true;
-    try {
-      const { data, error } = await db.rpc('check_practice_answers', {
-        p_answers: [{ question_id: q.id, selected_index: i }]
-      });
-      if (error) throw error;
-      const feedback = Array.isArray(data) ? data[0] : null;
-      if (!feedback) throw new Error('No feedback was returned.');
-      q.correct_index = Number(feedback.correct_index);
-      q.explanation = feedback.explanation || '';
-      S.answers[q.id] = i;
-    } catch (err) {
-      console.error('[cbt] practice feedback failed:', err);
-      toast('Could not check this answer. Please try again.');
-      return;
-    } finally {
-      S.checking = false;
-    }
-  } else if (S.answers[q.id] === i) {
-    delete S.answers[q.id];
-  } else {
     S.answers[q.id] = i;
+    save();
+    render(false);
+
+    // Quota/session bookkeeping and answer checking happen after the UI update.
+    (async () => {
+      try {
+        if (qMode && !S.qid && !(await ensureSession())) {
+          delete S.answers[q.id];
+          save();
+          render(false);
+          return;
+        }
+        const { data, error } = await db.rpc('check_practice_answers', {
+          p_answers: [{ question_id: q.id, selected_index: i }]
+        });
+        if (error) throw error;
+        const feedback = Array.isArray(data) ? data[0] : null;
+        if (!feedback) throw new Error('No feedback was returned.');
+        q.correct_index = Number(feedback.correct_index);
+        q.explanation = feedback.explanation || '';
+        save();
+        // Add correctness/explanation without delaying the original selection.
+        if (S.qs[S.index]?.id === q.id) render(false);
+      } catch (err) {
+        console.error('[cbt] practice feedback failed:', err);
+        toast('Your answer is selected. Feedback could not load yet.');
+      }
+    })();
+    return;
   }
-  save(); render(false);
+
+  if (qMode && !S.qid && !(await ensureSession())) return;
+  if (S.answers[q.id] === i) delete S.answers[q.id];
+  else S.answers[q.id] = i;
+  save();
+  render(false);
 }
 function toggleFlag() { const q = S.qs[S.index]; S.flags.has(q.id) ? S.flags.delete(q.id) : S.flags.add(q.id); save(); render(false); }
 function go(i) { if (i < 0 || i >= S.qs.length) return; S.index = i; save(); render(true); el.content.scrollTop = 0; }
