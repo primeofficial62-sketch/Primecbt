@@ -21,6 +21,7 @@
   var persist = true;        // flips to false if the ai_messages table doesn't exist yet
   var pendingImage = null;   // compressed photo waiting to be sent
   var hasPro = false;
+  var hasPro = false;
 
   // ---------- helpers ----------
   function el(tag, cls, text) {
@@ -206,6 +207,16 @@
       }
     });
     bar.appendChild(copy);
+    var helpful = el('button', 'act-btn', 'Helpful');
+    var needsWork = el('button', 'act-btn', 'Needs work');
+    helpful.type = needsWork.type = 'button';
+    helpful.addEventListener('click', function () { helpful.classList.add('selected'); needsWork.classList.remove('selected'); });
+    needsWork.addEventListener('click', function () { needsWork.classList.add('selected'); helpful.classList.remove('selected'); });
+    bar.appendChild(helpful); bar.appendChild(needsWork);
+    [['Explain more simply','Explain your last answer again in simpler terms, step by step.'],['Show an example','Give me a clear worked example related to your last answer.'],['Quiz me','Quiz me on the topic we just discussed, one question at a time.']].forEach(function (item) {
+      var followup = el('button', 'act-btn', item[0]); followup.type = 'button';
+      followup.addEventListener('click', function () { submit(item[1]); }); bar.appendChild(followup);
+    });
     bubble.appendChild(bar);
   }
 
@@ -420,42 +431,26 @@
       chatInput.focus();
     }, function (e) { note(e.message); });
   });
-  previewRemove.addEventListener('click', clearPhoto);
+  $('removePhoto').addEventListener('click', clearPhoto);
 
   // ---------- voice input ----------
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var rec = null, listening = false, voiceBase = '';
 
-  // ---------- chips ----------
-  var photoChip = chip('Photo', function () { if (!busy) fileInput.click(); });
-  var voiceChip = chip('Voice', function () {
-    if (!SR) return;
+  var voiceButton = $('voiceInput');
+  var voiceChip = { click: function () {
+    if (!SR) { note('Voice input is not available on this device.'); return; }
     if (listening && rec) { rec.stop(); return; }
     try {
-      rec = new SR();
-      rec.lang = navigator.language || 'en-US';
-      rec.interimResults = true;
-      rec.continuous = false;
+      rec = new SR(); rec.lang = navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = false;
       voiceBase = chatInput.value.trim();
-      rec.onstart = function () { listening = true; voiceChip.textContent = 'Listening...'; voiceChip.classList.add('on'); };
-      rec.onresult = function (e) {
-        var t = '';
-        for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
-        chatInput.value = (voiceBase ? voiceBase + ' ' : '') + t;
-        autosize();
-      };
-      rec.onerror = function (e) {
-        note(e.error === 'not-allowed' ? 'Microphone access is blocked. Allow it in your browser settings.' : 'Voice input stopped. Try again.');
-      };
-      rec.onend = function () { listening = false; voiceChip.textContent = 'Voice'; voiceChip.classList.remove('on'); };
-      rec.start();
-    } catch (e) { note('Voice input is not available on this device.'); }
-  });
-  if (!SR) voiceChip.hidden = true;
-
-  var toolsChip = chip('Summaries & flashcards', function () { openTools(); });
-  chip('Quiz me', function () { submit('Start quiz mode. Ask me which course or topic I want, then quiz me one question at a time.'); });
-  // Keep the composer focused: students can request plans, weak-area analysis and simpler explanations naturally in chat.
+      rec.onstart = function () { listening = true; voiceButton.textContent = 'Listening…'; };
+      rec.onresult = function (event) { var transcript = ''; for (var k=0;k<event.results.length;k++) transcript += event.results[k][0].transcript; chatInput.value = (voiceBase ? voiceBase + ' ' : '') + transcript; autosize(); };
+      rec.onerror = function (event) { note(event.error === 'not-allowed' ? 'Microphone access is blocked. Allow it in browser settings.' : 'Voice input stopped. Try again.'); };
+      rec.onend = function () { listening = false; voiceButton.textContent = 'Voice input'; }; rec.start();
+    } catch (error) { note('Voice input is not available on this device.'); }
+  }};
+  if (!SR) voiceButton.hidden = true;
 
   // ---------- study tools: summaries and flashcards ----------
   var modal = el('div', 'aix-modal');
@@ -651,7 +646,8 @@
       });
       var accessData = await accessResponse.json().catch(function () { return {}; });
       if (!accessResponse.ok) throw new Error(accessData.error || 'Could not verify your Pro access.');
-      if (!accessData.access) showProNotice();
+      hasPro = !!accessData.access;
+      if (!hasPro) showProNotice();
       sb.auth.onAuthStateChange(function (event) {
         if (event === 'SIGNED_OUT') window.location.replace('/auth.html?mode=login');
       });
