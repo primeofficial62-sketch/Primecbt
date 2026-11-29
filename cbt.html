@@ -317,7 +317,7 @@ function render(animate = true) {
     t.addEventListener('click', () => go(i)); tr.append(t);
   });
   trackerWrap.append(tr); card.append(trackerWrap); el.content.replaceChildren(card); renderMath(card);
-  el.prev.disabled = S.index === 0; el.next.textContent = S.index === S.qs.length - 1 ? 'Review answers' : 'Next Question';
+  el.prev.disabled = S.index === 0; el.next.hidden = S.index === S.qs.length - 1; el.next.textContent = 'Next Question';
   el.progBar.style.width = (S.qs.filter(answered).length / S.qs.length * 100) + '%';
   el.bar.hidden = el.submitTop.hidden = el.progWrap.hidden = false;
 }
