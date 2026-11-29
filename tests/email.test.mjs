@@ -17,6 +17,17 @@ test("email daily action rejects requests without the cron bearer secret", async
   assert.deepEqual(await response.json(), { error: "unauthorized" });
 });
 
+test("daily student email is disabled and redirects students to in-site tips", async () => {
+  const response = await handleEmail(
+    new Request("https://prime-cbt.name.ng/api/email?action=daily", {
+      headers: { authorization: "Bearer test-cron-secret" }
+    }),
+    env
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, disabled: true, channel: "in_app" });
+});
+
 test("email ping rejects requests without a student access token", async () => {
   const response = await handleEmail(
     new Request("https://prime-cbt.name.ng/api/email?action=ping", { method: "POST" }),
