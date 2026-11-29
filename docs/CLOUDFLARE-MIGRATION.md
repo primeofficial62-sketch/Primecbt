@@ -38,10 +38,24 @@ The GitHub Actions deployment workflow uses repository Actions secrets:
 
 These deployment credentials are separate from the Worker runtime secrets above.
 
-## Schedule and cutover cautions
+## Schedules and cutover cautions
 
-- The Cloudflare email trigger is declared as `0 6 * * *` UTC in `wrangler.jsonc`; it only becomes active when that Worker configuration is deployed.
-- Do not activate the Cloudflare email schedule while the Vercel schedule is still active. Coordinate the cutover to prevent duplicate emails.
-- The daily-nudge schedule is not declared yet. Verify its existing database/Vercel trigger before adding a Cloudflare schedule.
-- The admin question-generation queue has an existing Supabase scheduled caller. Preserve its cadence and `CRON_SECRET` contract; do not add a second scheduler.
-- Do not delete `vercel.json` or remove the Worker upstream fallback until every API endpoint and scheduled task has passed production smoke tests.
+The Worker declares two Cron Triggers:
+
+- `* * * * *` — processes the admin question-generation queue.
+- `0 6 * * *` — sends the daily email batch (UTC).
+
+The question queue is awaited inside the Scheduled invocation. Do not run its 150-second processing loop in an HTTP `waitUntil()` task: Cloudflare limits HTTP `waitUntil()` work to 30 seconds after the response.
+
+**Before deploying these schedules to production:**
+
+1. Verify the existing Supabase pg_cron / pg_net caller for `/api/admin` action `run_jobs`.
+2. Disable that existing caller as part of the same cutover in which the Cloudflare one-minute trigger is activated. Do not leave both schedulers active.
+3. Disable the existing Vercel daily email cron before activating the Cloudflare 06:00 UTC trigger. Do not leave both email schedules active.
+4. Verify the daily-nudge trigger separately. It is not currently included in the Cloudflare schedule.
+5. Configure and verify all Worker runtime variables and secrets before the first production deployment.
+6. Verify the sender in Resend and set `EMAIL_FROM` before activating the email schedule.
+
+The admin job processor checkpoints question counts and job progress so later scheduled invocations can continue unfinished work. Test a full generation run on the actual Cloudflare account and plan before cutover, including CPU limits and PDF/OCR behaviour.
+
+Do not delete `vercel.json` or remove the Worker upstream fallback until every production API endpoint and scheduled task has passed smoke tests.
