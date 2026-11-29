@@ -679,6 +679,35 @@
   window.addEventListener('offline', syncOnline);
   syncOnline();
 
+  function showProGate() {
+    chatArea.innerHTML =
+      '<section class="pro-ai-gate" role="status">' +
+      '<div class="pro-ai-gem">✦</div>' +
+      '<p class="pro-ai-kicker">PRIME-CBT PRO</p>' +
+      '<h2>Meet your upgraded AI Study Assistant</h2>' +
+      '<p>Get advanced academic explanations, step-by-step solutions, image and PDF study tools, personalised learning support and smarter revision.</p>' +
+      '<ul><li>Advanced AI conversations</li><li>PDF summaries and flashcards</li><li>AI explanations for study materials</li><li>Context-aware academic support</li></ul>' +
+      '<a href="/profile.html" class="pro-ai-cta">Explore PRIME-CBT Pro</a>' +
+      '<p class="pro-ai-foot">Already upgraded? Sign out and sign back in to refresh your access.</p>' +
+      '</section>';
+    var dock = document.querySelector('.ai-input-dock');
+    if (dock) dock.hidden = true;
+    var style = document.createElement('style');
+    style.textContent =
+      '.pro-ai-gate{max-width:440px;margin:auto;text-align:center;padding:26px 8px;color:#e2e8f0}' +
+      '.pro-ai-gem{width:64px;height:64px;margin:0 auto 18px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,#10b981,#2dd4bf);color:#042f2e;font-size:32px;box-shadow:0 12px 34px rgba(16,185,129,.18)}' +
+      '.pro-ai-kicker{font-size:11px;letter-spacing:2px;font-weight:800;color:#34d399}' +
+      '.pro-ai-gate h2{font-size:25px;line-height:1.2;letter-spacing:-.6px;margin:10px 0}' +
+      '.pro-ai-gate>p:not(.pro-ai-kicker):not(.pro-ai-foot){font-size:14px;line-height:1.65;color:#9caec4}' +
+      '.pro-ai-gate ul{list-style:none;text-align:left;margin:22px 0;padding:0;display:grid;gap:12px}' +
+      '.pro-ai-gate li{padding:11px 13px;border:1px solid rgba(148,163,184,.16);border-radius:12px;background:#101c2d;font-size:13px}' +
+      '.pro-ai-gate li:before{content:"✓";color:#34d399;font-weight:800;margin-right:10px}' +
+      '.pro-ai-cta{display:block;text-decoration:none;padding:14px;border-radius:14px;background:#10b981;color:#042f2e;font-weight:800;margin-top:20px}' +
+      '.pro-ai-foot{font-size:11px;color:#718096;margin-top:14px;line-height:1.5}';
+    document.head.appendChild(style);
+    if (newChatBtn) newChatBtn.disabled = true;
+  }
+
   // ---------- start: check login, load the saved chat, then handle "?ask=" links ----------
   (async function init() {
     var ask = '';
@@ -686,6 +715,19 @@
       var s = await sb.auth.getSession();
       if (!s.data.session) { window.location.replace('/auth.html?mode=login'); return; }
       userId = s.data.session.user.id;
+      // Check Pro entitlement with the Worker before restoring chat or enabling AI tools.
+      var accessResponse = await fetch('/api/assistant', {
+        method: 'GET',
+        headers: { 'Authorization': 'Bearer ' + s.data.session.access_token },
+        cache: 'no-store'
+      });
+      var accessData = await accessResponse.json().catch(function () { return {}; });
+      if (!accessResponse.ok) throw new Error(accessData.error || 'Could not verify your Pro access.');
+      if (!accessData.access) {
+        loading = false;
+        showProGate();
+        return;
+      }
       sb.auth.onAuthStateChange(function (event) {
         if (event === 'SIGNED_OUT') window.location.replace('/auth.html?mode=login');
       });
