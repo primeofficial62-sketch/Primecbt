@@ -12,7 +12,7 @@ Set these under **Cloudflare Dashboard → Workers & Pages → primecbt → Sett
 | `SUPABASE_PUBLISHABLE_KEY` | Public Supabase key used for student-authenticated requests |
 | `STORAGE_BUCKET` | Materials Storage bucket name (currently defaults to `materials`) |
 | `SITE_URL` | `https://prime-cbt.name.ng` |
-| `EMAIL_FROM` | Verified sender for account welcome emails, e.g. the exact sender configured in the email provider |
+| `EMAIL_FROM` | Exact verified Brevo sender; use `PRIME CBT <address>` only after that address is verified in Brevo |
 | `GEMINI_MODEL` | Optional preferred Gemini model |
 | `QUESTIONS_PER_PDF` | Admin question-generation target (defaults to 100) |
 | `GEN_CONCURRENCY` | Admin generation concurrency (defaults to 5) |
@@ -26,10 +26,10 @@ Set these as encrypted **Secrets**, not plain variables:
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `ADMIN_SESSION_SECRET` (at least 20 characters; use a strong random value)
 - `CRON_SECRET`
-- `GEMINI_API_KEY` (or `GOOGLE_API_KEY`)
+- `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) is optional when the Supabase `public.api_keys` Gemini pool is available.
 - `BREVO_API_KEY` (only needed for account welcome emails; daily student email is disabled)
 
-## Deployment credentials
+If Brevo credentials are absent, the app continues normally and defers the welcome email. It does not mark the email as sent, so a later authenticated ping can retry after the encrypted key and verified sender are configured.\n\n## Deployment credentials
 
 The GitHub Actions deployment workflow uses repository Actions secrets:
 
