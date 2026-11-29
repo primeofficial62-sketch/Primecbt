@@ -7,8 +7,7 @@
   if (/(^|\/)(auth|admin)(\.html)?\/?$/i.test(location.pathname)) return;
 
   var root = document.documentElement, overlay = null, wasBlocked = false;
-  root.style.visibility = 'hidden';                       // no flash of the real page
-  setTimeout(function () { root.style.visibility = ''; }, 2500);
+  // Never hold the first paint while the maintenance RPC is checking in the background.
 
   function token() {
     try {
@@ -45,7 +44,7 @@
     if (d && d.maintenance && !d.allowed) { wasBlocked = true; show(d.message); }
     else { hide(); if (wasBlocked) location.reload(); wasBlocked = false; }
   }
-  check().finally(function () { root.style.visibility = ''; });
-  setInterval(check, 30000);
+  check();
+  setInterval(check, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
 })();
