@@ -470,48 +470,61 @@
       .prompt-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
     }
 
-    /* PRIME-CBT AI refresh: restrained, ChatGPT-inspired conversation layout */
-    .topbar { min-height:72px; background:rgba(5,11,22,.94); border-color:rgba(148,163,184,.12); }
-    .topbar-text h1 { font-family:'Inter',sans-serif; letter-spacing:-.025em; }
-    .topbar-text p { display:flex; align-items:center; gap:7px; }
-    .assistant-status-dot { width:7px;height:7px;display:inline-block;border-radius:50%;background:#31D3A2;box-shadow:0 0 10px rgba(49,211,162,.65); }
-    .ai-content { gap:22px; }
-    .ai-welcome { margin-top:clamp(22px,7vh,72px); gap:14px; }
-    .ai-avatar { width:68px;height:68px;border-radius:22px;background:linear-gradient(145deg,rgba(49,211,162,.2),rgba(45,212,191,.06));border-color:rgba(49,211,162,.34);box-shadow:0 12px 40px rgba(16,185,129,.09); }
-    .ai-avatar svg { width:31px;height:31px; }
-    .ai-welcome h2 { font-family:'Inter',sans-serif;font-size:clamp(1.45rem,4.5vw,2rem);letter-spacing:-.04em; }
-    .ai-welcome p { max-width:440px;line-height:1.7; }
-    .welcome-capabilities { display:flex;align-items:center;gap:12px;color:#9ba8be;font-size:.78rem;margin-top:4px; }
-    .welcome-capabilities i { width:4px;height:4px;border-radius:50%;background:#31D3A2; }
-    .chat-stream { gap:18px;padding-bottom:10px; }
-    .message { border-radius:19px;padding:14px 16px;line-height:1.68; }
-    .message.user { border-bottom-right-radius:6px;background:linear-gradient(135deg,#18b98b,#31d3a2); }
-    .message.assistant { border:1px solid rgba(93,122,157,.22);background:linear-gradient(155deg,#111d31,#0b1424);border-bottom-left-radius:6px; }
-    .message.assistant h4 { margin-top:1.05em;color:#f8fafc; }
-    .message.assistant table { width:100%;border-collapse:collapse;display:block;overflow-x:auto;font-size:.88em; }
-    .message.assistant th,.message.assistant td { border:1px solid rgba(148,163,184,.2);padding:7px 9px;text-align:left; }
-    .act-btn { border-color:rgba(148,163,184,.16);padding-inline:12px;min-height:38px; }
-    .prompt-grid { display:flex;flex-wrap:wrap;gap:8px;margin-top:0; }
-    .prompt-card { flex:0 0 auto;min-height:40px;padding:9px 14px;border-radius:999px;background:rgba(15,26,43,.72);border:1px solid rgba(100,125,157,.28);color:#cbd5e1;font-size:.8rem;font-weight:500;display:block; }
-    .prompt-card:hover { transform:none;border-color:rgba(49,211,162,.5); }
-    .ai-input-dock { border-top-color:rgba(148,163,184,.12);background:rgba(5,11,22,.96); }
-    .ai-input-form { border-radius:24px;background:#0b1423;border-color:rgba(100,125,157,.3);padding-left:16px; }
-    .ai-input-form:focus-within { border-color:rgba(49,211,162,.7);box-shadow:0 0 0 3px rgba(49,211,162,.09); }
-    .aix-bar { padding:8px 0 7px;gap:7px; }
-    .aix-chip { background:rgba(15,26,43,.8);border-color:rgba(100,125,157,.24);color:#b9c7d9;padding:7px 12px;font-size:12px; }
-    .aix-chip:first-child { border-color:rgba(49,211,162,.35);color:#8ee9cd; }
+    /* Approved concept 03 — focused, ChatGPT-style learning conversation */
+    :root { --app-max: 100%; --pad-x: clamp(16px,4vw,32px); }
+    body { background:#080d18; background-image:none; }
+    .app { max-width:none; background:#080d18; }
+    .topbar { min-height:64px; padding:10px max(var(--pad-x),env(safe-area-inset-right)) 10px max(var(--pad-x),env(safe-area-inset-left)); background:#080d18; border-bottom:1px solid rgba(148,163,184,.12); }
+    .topbar .icon-btn { width:40px;height:40px;border:0;background:transparent;border-radius:12px; }
+    .topbar .icon-btn:hover { background:rgba(148,163,184,.1);transform:none; }
+    .topbar-text h1 { font:600 15px/1.35 Inter,sans-serif;letter-spacing:-.02em;color:#f4f7fb; }
+    .topbar-text p { font:400 11px/1.4 Inter,sans-serif;color:#8996a9; }
+    .ai-content { width:100%;max-width:850px;margin:0 auto;gap:22px;padding:28px 22px 20px; }
+    .ai-welcome { margin:auto auto 0;max-width:620px;gap:12px;text-align:center; }
+    .ai-avatar { width:52px;height:52px;border-radius:17px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.22);box-shadow:none; }
+    .ai-avatar svg { width:24px;height:24px; }
+    .ai-welcome h2 { font:600 clamp(22px,4vw,30px)/1.2 Inter,sans-serif;letter-spacing:-.045em;color:#f4f7fb; }
+    .ai-welcome p { max-width:420px;font-size:14px;line-height:1.65;color:#98a5b8; }
+    .chat-stream { width:100%;gap:24px;padding:8px 0 18px; }
+    .message { max-width:88%;padding:13px 16px;border-radius:18px;font-size:15px;line-height:1.72; }
+    .message.user { background:#173b35;color:#e9fff8;border:1px solid rgba(52,211,153,.13);border-radius:18px 18px 5px 18px;font-weight:400; }
+    .message.assistant { background:transparent;background-image:none;border:0;border-radius:0;color:#e5eaf2;padding:2px 0;max-width:100%; }
+    .message.assistant h4 { font-size:16px;margin:1.1em 0 .45em; }
+    .message.assistant p { margin-bottom:.8em; }
+    .message.assistant table { width:100%;border-collapse:collapse;display:block;overflow-x:auto; }
+    .msg-actions { margin-top:12px;gap:6px; }
+    .act-btn { min-height:34px;border:0;border-radius:8px;padding:5px 9px;color:#8795a9;font-size:12px; }
+    .act-btn:hover { background:rgba(148,163,184,.1);color:#e2e8f0; }
+    .prompt-grid { display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin:0 auto 4px; }
+    .prompt-card { display:block;min-height:38px;padding:8px 13px;border-radius:999px;background:transparent;border:1px solid rgba(148,163,184,.22);color:#b9c4d3;font-size:12px;font-weight:500; }
+    .prompt-card:hover { background:rgba(148,163,184,.08);border-color:rgba(148,163,184,.4);transform:none; }
+    .ai-input-dock { width:100%;padding:12px max(var(--pad-x),env(safe-area-inset-right)) calc(max(env(safe-area-inset-bottom,0px),10px) + 12px) max(var(--pad-x),env(safe-area-inset-left));background:#080d18;border-top:0; }
+    .ai-input-form { position:relative;max-width:850px;margin:0 auto;min-height:58px;align-items:center;gap:10px;padding:7px 9px 7px 12px;border-radius:22px;background:#111a29;border:1px solid rgba(148,163,184,.2);box-shadow:0 8px 28px rgba(0,0,0,.18); }
+    .ai-input-form:focus-within { background:#111a29;border-color:rgba(16,185,129,.48);box-shadow:0 0 0 3px rgba(16,185,129,.08); }
+    .ai-input-form textarea { padding:9px 0;min-height:26px;max-height:150px;color:#f1f5f9; }
+    .ai-input-form textarea::placeholder { color:#8290a4; }
+    .send-btn { width:40px;height:40px;box-shadow:none;background:#10b981;color:#05251d; }
+    .send-btn:hover { background:#34d399;transform:none; }
+    .aix-bar { display:none!important; }
+    .aix-note { max-width:850px;margin:0 auto; }
+    .aix-preview { max-width:850px;margin:0 auto 8px;padding:4px 2px; }
+    .aix-preview button { color:#9fb0c4; }
     @media(max-width:640px) {
-      .topbar { min-height:64px; }
-      .ai-welcome { margin-top:clamp(20px,5vh,42px); }
-      .ai-welcome p { max-width:330px; }
+      .topbar { min-height:58px; }
+      .ai-content { padding:24px 18px 16px;gap:18px; }
+      .ai-welcome { margin-top:auto;margin-bottom:0; }
+      .ai-welcome h2 { font-size:24px; }
+      .ai-welcome p { font-size:13px; }
+      .message { max-width:94%;font-size:14px;padding:12px 13px; }
+      .message.assistant { max-width:100%;padding:2px 0; }
       .prompt-grid { gap:7px; }
-      .prompt-card { font-size:.76rem;padding:8px 12px; }
-      .message { max-width:94%; }
-      .aix-bar { overflow-x:auto; }
+      .prompt-card { min-height:36px;padding:7px 11px;font-size:11px; }
+      .ai-input-dock { padding-left:14px;padding-right:14px; }
+      .ai-input-form { border-radius:20px; }
     }
     @media(min-width:1024px) {
-      .ai-content > * { max-width:860px; }
-      .message { max-width:min(86%,760px); }
+      .ai-content { padding-top:36px;padding-bottom:22px; }
+      .ai-input-form { max-width:850px; }
     }
 
   </style>
@@ -526,8 +539,8 @@
       </a>
 
       <div class="topbar-text">
-        <h1>PRIME-CBT</h1>
-        <p><span class="assistant-status-dot"></span> AI Study Assistant · Online</p>
+        <h1>Prime AI</h1>
+        <p>Your personal study assistant</p>
       </div>
 
       <button type="button" class="icon-btn" id="newChatBtn" aria-label="Clear chat and start a new one" title="New chat">
@@ -548,7 +561,7 @@
         </div>
         <h2>Hi there. What are we learning today?</h2>
         <p>Ask anything about your courses, past questions or study materials. I’ll help you understand it step by step.</p>
-        <div class="welcome-capabilities" aria-label="Assistant capabilities"><span>Learn</span><i></i><span>Practise</span><i></i><span>Improve</span></div>
+        
       </div>
 
       <div class="chat-stream" id="chatStream" role="log" aria-live="polite"></div>
@@ -556,7 +569,6 @@
       <div class="prompt-grid" id="promptSuggestions" aria-label="Suggested prompts">
         <button class="prompt-card" type="button" data-mode="fill" data-prompt="Explain this topic in simple terms: ">Explain a topic</button>
         <button class="prompt-card" type="button" data-mode="fill" data-prompt="Quiz me on ">Quiz me</button>
-        <button class="prompt-card" type="button" data-mode="send" data-prompt="Based on my study plan and results, what should I study next?">What should I study next?</button>
       </div>    </main>
 
     <!-- Input Dock -->
