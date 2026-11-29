@@ -18,12 +18,6 @@ export default {
         headers: { authorization: "Bearer " + secret }
       }), env));
     }
-    if (controller.cron === "0 7 * * *") {
-      jobs.push(handleDailyNudge(new Request("https://internal/api/daily-nudge", {
-        method: "POST",
-        headers: { authorization: "Bearer " + secret }
-      }), env));
-    }
     if (jobs.length) {
       ctx.waitUntil(Promise.all(jobs).then(async (responses) => {
         for (const response of responses) {
