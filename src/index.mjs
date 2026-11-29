@@ -12,27 +12,38 @@ export default {
       console.error("Cloudflare cron skipped: CRON_SECRET is not configured.");
       return;
     }
-    const jobs = [];
+
+    // Run the question queue inside the Scheduled invocation, not via waitUntil().
+    // HTTP waitUntil work is limited to 30 seconds after the response; the queue
+    // processor checkpoints its work and may need up to 150 seconds per invocation.
+    if (controller.cron === "* * * * *") {
+      const response = await handleAdmin(new Request("https://internal/api/admin", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-cron-secret": secret
+        },
+        body: JSON.stringify({ action: "run_jobs" })
+      }), env);
+      if (!response.ok) {
+        console.error("Cloudflare question queue failed:", response.status, (await response.text()).slice(0, 500));
+      }
+      return;
+    }
+
     if (controller.cron === "0 6 * * *") {
-      jobs.push(handleEmail(new Request("https://internal/api/email?action=daily", {
+      const response = await handleEmail(new Request("https://internal/api/email?action=daily", {
         method: "GET",
         headers: { authorization: "Bearer " + secret }
-      }), env));
-    }
-    if (jobs.length) {
-      ctx.waitUntil(Promise.all(jobs).then(async (responses) => {
-        for (const response of responses) {
-          if (!response.ok) {
-            console.error("Cloudflare scheduled job failed:", response.status, (await response.text()).slice(0, 500));
-          }
-        }
-      }));
+      }), env);
+      if (!response.ok) {
+        console.error("Cloudflare scheduled email failed:", response.status, (await response.text()).slice(0, 500));
+      }
     }
   },
   async fetch(request, env, ctx) {
     const incomingUrl = new URL(request.url);
 
-    // All currently inventoried application API endpoints are routed to Worker handlers.
     // Keep the upstream fallback temporarily as a rollback guard until live Cloudflare
     // smoke tests pass and the production cutover is approved.
     if (incomingUrl.pathname === "/api/assistant") {
