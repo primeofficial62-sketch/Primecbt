@@ -1,5 +1,5 @@
 // Cloudflare Worker handler for /api/email.
-// Uses Supabase Auth/PostgREST HTTP APIs and Resend; no Vercel or Node runtime.
+// Uses Supabase Auth/PostgREST HTTP APIs and Brevo; no Vercel or Node runtime.
 const INACTIVE_DAYS = 2;
 const REASONS = [
   "Practice with real CBT-style questions so exam hall interface feels familiar, not scary.",
@@ -32,7 +32,7 @@ function config(env) {
     site: (env.SITE_URL || "https://prime-cbt.name.ng").replace(/\/$/, ""),
     from: env.EMAIL_FROM || "PRIME CBT <hello@yourdomain.com>",
     cronSecret: env.CRON_SECRET || "",
-    resendKey: env.RESEND_API_KEY || ""
+    brevoKey: env.BREVO_API_KEY || ""
   };
 }
 
@@ -149,19 +149,37 @@ async function dailyMail(cfg, user, daysAway) {
 }
 
 async function sendBatch(cfg, messages) {
-  if (!cfg.resendKey) throw new Error("RESEND_API_KEY is not configured");
-  for (let i = 0; i < messages.length; i += 100) {
-    const response = await fetch("https://api.resend.com/emails/batch", {
+  if (!cfg.brevoKey) throw new Error("BREVO_API_KEY is not configured");
+  const senderMatch = String(cfg.from).match(/^(.*?)\\s*<([^<>]+)>$/);
+  const sender = senderMatch
+    ? { name: senderMatch[1].trim(), email: senderMatch[2].trim() }
+    : { name: "PRIME CBT", email: String(cfg.from).trim() };
+
+  // Brevo's transactional endpoint accepts one message per request.
+  // Daily bulk student email is disabled, so this is normally a single welcome email.
+  for (const message of messages) {
+    const recipients = (Array.isArray(message.to) ? message.to : [message.to])
+      .map((item) => typeof item === "string" ? { email: item } : item)
+      .filter((item) => item && item.email);
+    if (!recipients.length) continue;
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: {
-        Authorization: "Bearer " + cfg.resendKey,
-        "Content-Type": "application/json"
+        "api-key": cfg.brevoKey,
+        "Content-Type": "application/json",
+        "Accept": "application/json"
       },
-      body: JSON.stringify(messages.slice(i, i + 100))
+      body: JSON.stringify({
+        sender,
+        to: recipients,
+        subject: message.subject,
+        htmlContent: message.html
+      })
     });
     if (!response.ok) {
-      // Match the existing behavior: report provider failure without exposing secrets.
-      console.error("Resend batch failed:", response.status, (await response.text()).slice(0, 500));
+      const detail = (await response.text()).slice(0, 300);
+      console.error("Brevo transactional email failed:", response.status, detail);
+      throw new Error("Brevo could not send the transactional email.");
     }
   }
 }
