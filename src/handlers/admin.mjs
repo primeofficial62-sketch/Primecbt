@@ -29,7 +29,7 @@ export async function handleAdmin(request, env, executionContext) {
     json(value) { responseBody = JSON.stringify(value); return this; }
   };
 
-  await adminHandler(req, res, executionContext);
+  await adminHandler(req, res, executionContext, env);
   return new Response(responseBody ?? JSON.stringify({ error: "Admin API returned no response." }), {
     status,
     headers: responseHeaders
