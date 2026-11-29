@@ -3399,7 +3399,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   var current = '';
 
   function buildNav() {
-    var h = '<div class="brand"><div class="mark">P</div><div><b>PRIME CBT</b><small>Admin panel</small></div></div>', group = '';
+    var h = '<div class="brand"><img class="mark" src="/prime-cbt-mark.svg" alt="PRIME CBT" style="object-fit:contain;background:transparent;border:0"><div><b>PRIME CBT</b><small>Admin panel</small></div></div>', group = '';
     SECTIONS.forEach(function (s) {
       if (s.group !== group) { group = s.group; h += '<div class="nav-group">' + esc(group) + '</div>'; }
       h += '<button class="nav" data-go="' + s.id + '" data-nav="' + s.id + '">' + icon(s.icon) + '<span>' + esc(s.label) + '</span></button>';
