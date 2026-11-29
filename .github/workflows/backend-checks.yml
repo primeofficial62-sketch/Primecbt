@@ -32,6 +32,8 @@ jobs:
           node --check src/handlers/study-tools.mjs
           node --check src/handlers/admin.mjs
           node --test tests/daily-nudge.test.mjs tests/email.test.mjs tests/explain.test.mjs tests/study-tools.test.mjs tests/admin-adapter.test.mjs
+      - name: Validate Cloudflare Worker bundle
+        run: npx --yes wrangler@4 deploy --dry-run
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
