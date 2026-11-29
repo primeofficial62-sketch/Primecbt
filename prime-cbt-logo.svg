@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" role="img" aria-labelledby="title desc">
+<title id="title">PRIME CBT</title><desc id="desc">PRIME CBT teal and navy three-dimensional forward mark with PRIME CBT wordmark.</desc>
+<defs>
+ <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#31D3A2"/><stop offset=".48" stop-color="#08C8C4"/><stop offset="1" stop-color="#0876A8"/></linearGradient>
+ <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#31D3A2"/><stop offset=".55" stop-color="#10AFC0"/><stop offset="1" stop-color="#10192B"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#dce8f4"/><stop offset="1" stop-color="#9db3c9"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="7"/><feComponentTransfer><feFuncA type="linear" slope=".35"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g filter="url(#shadow)" stroke-linejoin="round">
+ <path d="M174 35 Q174 22 188 22 H215 Q229 22 229 37 V204 Q229 218 215 218 H188 Q174 218 174 204Z" fill="#063b50" opacity=".85" transform="translate(9 10)"/>
+ <path d="M174 35 Q174 22 188 22 H215 Q229 22 229 37 V204 Q229 218 215 218 H188 Q174 218 174 204Z" fill="url(#g1)" stroke="#53f2d1" stroke-width="2"/>
+ <path d="M260 15 Q260 2 274 2 H302 Q316 2 316 16 V204 Q316 218 302 218 H274 Q260 218 260 204Z" fill="#082d4c" transform="translate(9 10)"/>
+ <path d="M260 15 Q260 2 274 2 H302 Q316 2 316 16 V204 Q316 218 302 218 H274 Q260 218 260 204Z" fill="url(#g2)" stroke="#45e7d1" stroke-width="2"/>
+ <path d="M350 4 H388 Q402 4 414 15 L493 84 Q505 95 505 111 V132 Q505 148 491 158 L381 228 Q365 238 350 228 Q339 221 339 207 V177 Q339 164 351 156 L428 112 L350 68 Q337 61 337 46 V19 Q337 4 350 4Z" fill="#052d4b" transform="translate(9 10)"/>
+ <path d="M350 4 H388 Q402 4 414 15 L493 84 Q505 95 505 111 V132 Q505 148 491 158 L381 228 Q365 238 350 228 Q339 221 339 207 V177 Q339 164 351 156 L428 112 L350 68 Q337 61 337 46 V19 Q337 4 350 4Z" fill="url(#g1)" stroke="#55f3d7" stroke-width="2"/>
+</g>
+<text x="320" y="324" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="91" font-weight="800" letter-spacing="5" fill="url(#silver)" stroke="#42617c" stroke-width="1.5" paint-order="stroke">PRIME</text>
+<text x="320" y="399" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="53" font-weight="800" letter-spacing="16" fill="#31D3A2">CBT</text>
+</svg>
