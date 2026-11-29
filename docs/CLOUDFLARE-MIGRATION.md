@@ -27,7 +27,7 @@ Set these as encrypted **Secrets**, not plain variables:
 - `ADMIN_SESSION_SECRET` (at least 20 characters; use a strong random value)
 - `CRON_SECRET`
 - `GEMINI_API_KEY` (or `GOOGLE_API_KEY`)
-- `RESEND_API_KEY` (only needed for account welcome emails; daily student email is disabled)
+- `BREVO_API_KEY` (only needed for account welcome emails; daily student email is disabled)
 
 ## Deployment credentials
 
