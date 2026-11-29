@@ -498,7 +498,7 @@
       chatInput.focus();
     }, function (e) { note(e.message); });
   });
-  $('removePhoto').addEventListener('click', clearPhoto);
+  $('removePhoto').addEventListener('click', function(){ clearPhoto(); clearDocument(); previewImg.hidden=false; preview.querySelector('button').textContent='Remove photo'; });
 
   // ---------- voice input ----------
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
