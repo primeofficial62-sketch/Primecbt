@@ -346,6 +346,18 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
   .content{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
   
+
+/* Collapsible desktop sidebar: closed by default, opened only on request. */
+.desktop-menu-toggle{display:none;width:42px;height:42px;flex:none;align-items:center;justify-content:center;border:1px solid var(--bd);border-radius:12px;background:rgba(255,255,255,.035);color:var(--tx);cursor:pointer}
+.desktop-menu-toggle svg{width:20px;height:20px}
+@media(min-width:900px){
+  .desktop-menu-toggle{display:flex}
+  .app{grid-template-columns:0 minmax(0,1fr)!important}
+  .site-menu{width:260px!important;min-width:260px;overflow:hidden;transform:translateX(-105%);visibility:hidden;transition:transform .22s ease,visibility .22s ease}
+  .app.menu-open{grid-template-columns:260px minmax(0,1fr)!important}
+  .app.menu-open .site-menu{transform:translateX(0);visibility:visible}
+}
+
 </style>
 </head>
 <body>
@@ -363,6 +375,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
         <img src="/prime-cbt-mark.svg" alt="" width="42" height="42">
         <span>PRIME CBT</span>
       </a>
+      <button type="button" class="desktop-menu-toggle" id="desktopMenuToggle" aria-label="Open navigation menu" aria-controls="siteMenu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <div class="top-actions">
       <a href="notification.html" class="icon-btn" aria-label="Notifications">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
