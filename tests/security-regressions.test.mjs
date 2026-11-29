@@ -64,7 +64,7 @@ test('PDF conversion requires the admin PIN proxy and server-only service creden
   assert.match(api, /async convert_pdf\(req, res, b\)[\s\S]*?await requireAuth\(req\)/);
   assert.match(api, /target\.origin !== base\.origin/);
   assert.match(api, /target\.search \|\| target\.hash/);
-  assert.match(api, /apikey: KEY[\s\S]*?Authorization: 'Bearer ' \+ KEY/);
+  assert.match(api, /apikey: serviceKey\(\)[\s\S]*?Authorization: 'Bearer ' \+ serviceKey\(\)/);
   assert.match(admin, /api\('convert_pdf', \{ file_url: fileUrl \}, 180000\)/);
   assert.doesNotMatch(admin, /functions\/v1\/convert-to-pdf|CONVERT_KEY/);
   assert.match(edge, /authorization/);
