@@ -40,8 +40,6 @@ export default {
   async fetch(request, env, ctx) {
     const incomingUrl = new URL(request.url);
 
-    // Keep the upstream fallback temporarily as a rollback guard until live Cloudflare
-    // smoke tests pass and the production cutover is approved.
     if (incomingUrl.pathname === "/api/assistant") {
       return createAssistantHandler(env)(request);
     }
@@ -51,9 +49,13 @@ export default {
     if (incomingUrl.pathname === "/api/study-tools") return handleStudyTools(request, env);
     if (incomingUrl.pathname === "/api/admin") return handleAdmin(request, env, ctx);
 
+    // Every application API endpoint is handled above. Unknown API paths fail locally;
+    // never forward production traffic to the retired Vercel origin.
     if (incomingUrl.pathname.startsWith("/api/")) {
-      const upstreamUrl = new URL(incomingUrl.pathname + incomingUrl.search, "https://prime-cbt.vercel.app");
-      return fetch(new Request(upstreamUrl, request));
+      return new Response(JSON.stringify({ error: "API endpoint not found." }), {
+        status: 404,
+        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+      });
     }
     return env.ASSETS.fetch(request);
   },
