@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handleEmail } from "../src/handlers/email.mjs";
+
+const env = {
+  SUPABASE_URL: "https://example.supabase.co",
+  SUPABASE_SERVICE_ROLE_KEY: "test-service-key",
+  CRON_SECRET: "test-cron-secret"
+};
+
+test("email daily action rejects requests without the cron bearer secret", async () => {
+  const response = await handleEmail(
+    new Request("https://prime-cbt.name.ng/api/email?action=daily"),
+    env
+  );
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "unauthorized" });
+});
+
+test("email ping rejects requests without a student access token", async () => {
+  const response = await handleEmail(
+    new Request("https://prime-cbt.name.ng/api/email?action=ping", { method: "POST" }),
+    env
+  );
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "unauthorized" });
+});
+
+test("email unsubscribe rejects invalid signatures without contacting Supabase", async () => {
+  const response = await handleEmail(
+    new Request("https://prime-cbt.name.ng/api/email?action=unsubscribe&u=student-id&t=invalid"),
+    env
+  );
+  assert.equal(response.status, 400);
+  assert.equal(await response.text(), "Invalid link");
+});
+
+test("email handler rejects unknown actions", async () => {
+  const response = await handleEmail(
+    new Request("https://prime-cbt.name.ng/api/email?action=unknown"),
+    env
+  );
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "unknown action" });
+});
