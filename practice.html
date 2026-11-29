@@ -194,7 +194,7 @@ async function loadCourses() {
     title: pick(c, ['title','name','course_name','course_title','subject']) || 'Untitled course',
     code: pick(c, ['code','course_code']),
     description: pick(c, ['description','desc','details','summary']),
-    count: countByCourse.has(String(c.id)) ? countByCourse.get(String(c.id)) : (counts.error ? null : 0)
+    count: countByCourse.has(String(c.id)) ? countByCourse.get(String(c.id)) : null
   }));
   courses = groupByCode(all);
   const label = c => String(c.code || c.title || '');
