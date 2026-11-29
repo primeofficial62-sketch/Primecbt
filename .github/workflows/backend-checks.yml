@@ -27,7 +27,8 @@ jobs:
           node --check src/handlers/daily-nudge.mjs
           node --check src/handlers/email.mjs
           node --check src/handlers/explain.mjs
-          node --test tests/daily-nudge.test.mjs tests/email.test.mjs tests/explain.test.mjs
+          node --check src/handlers/study-tools.mjs
+          node --test tests/daily-nudge.test.mjs tests/email.test.mjs tests/explain.test.mjs tests/study-tools.test.mjs
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
