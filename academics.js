@@ -544,15 +544,17 @@ const SCHOOL_ACADEMICS = {
         'Federal University of Agriculture, Abeokuta': {
       label: 'College',
       list: [
-        ['College of Animal Science and Livestock Production', ['Animal Nutrition', 'Animal Physiology', 'Animal Breeding and Genetics', 'Pasture and Range Management']],
-        ['College of Plant Science and Crop Production', ['Crop Protection', 'Horticulture', 'Plant Breeding and Seed Technology', 'Plant Physiology and Crop Production', 'Pure and Applied Botany']],
         ['College of Agricultural Management and Rural Development', ['Agricultural Administration', 'Agricultural Economics and Farm Management', 'Agricultural Extension and Rural Development']],
-        ['College of Engineering', ['Agricultural and Bioresources Engineering', 'Civil Engineering', 'Electrical and Electronics Engineering', 'Mechanical Engineering', 'Mechatronics Engineering']],
-        ['College of Environmental Resources Management', ['Aquaculture and Fisheries Management', 'Forestry and Wildlife Management', 'Environmental Management and Toxicology', 'Water Resources Management and Agrometeorology']],
-        ['College of Biological Sciences', ['Biochemistry', 'Microbiology', 'Pure and Applied Zoology']],
-        ['College of Food Science and Human Ecology', ['Food Science and Technology', 'Hospitality and Tourism', 'Home Science and Management', 'Nutrition and Dietetics']],
-        ['College of Physical Sciences', ['Chemistry', 'Computer Science', 'Mathematics', 'Physics', 'Statistics']],
-        ['College of Veterinary Medicine', ['Veterinary Medicine']]
+        ['College of Animal Science and Livestock Production', ['Animal Breeding and Genetics', 'Animal Nutrition', 'Animal Physiology', 'Animal Production and Health', 'Pasture and Range Management']],
+        ['College of Engineering', ['Agricultural and Bio-Resources Engineering', 'Civil Engineering', 'Electrical/Electronics Engineering', 'Mechanical Engineering', 'Mechatronics Engineering']],
+        ['College of Environmental Resources Management', ['Aquaculture and Fisheries Management', 'Environmental Management and Toxicology', 'Forestry and Wildlife Management', 'Water Resources Management and Agro-Meteorology', 'Geology']],
+        ['College of Food Science and Human Ecology', ['Food Science and Technology', 'Home Science and Management', 'Hospitality and Tourism Management', 'Nutrition and Dietetics']],
+        ['College of Biosciences', ['Biochemistry', 'Microbiology', 'Pure and Applied Botany', 'Pure and Applied Zoology']],
+        ['College of Physical Sciences', ['Pure and Applied Chemistry', 'Mathematics', 'Physics', 'Statistics']],
+        ['College of Computing Sciences', ['Computer Science', 'Software Engineering and Information Systems', 'Information Technology and Information Communication Technology', 'Cyber Security and Data Science']],
+        ['College of Plant Science and Crop Production', ['Crop Protection', 'Horticulture', 'Plant Breeding and Seed Technology', 'Plant Physiology and Crop Production', 'Soil Science and Land Management']],
+        ['College of Veterinary Medicine', ['Veterinary Anatomy', 'Veterinary Medicine', 'Veterinary Microbiology', 'Veterinary Parasitology and Entomology', 'Veterinary Pathology', 'Veterinary Pharmacology and Toxicology', 'Veterinary Physiology and Biochemistry', 'Veterinary Public Health and Preventive Medicine', 'Veterinary Surgery and Theriogenology']],
+        ['College of Entrepreneurial and Development Studies', ['Accounting', 'Cooperative Studies', 'Entrepreneurial Studies', 'Library and Information Studies']]
       ].map(([name, departments]) => ({ name, departments }))
     },
         'Federal University of Petroleum Resources, Effurun': {
