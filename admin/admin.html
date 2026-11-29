@@ -1592,6 +1592,26 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         { label: 'Generate questions', icon: 'refresh', run: function (done) { openGenerateQuestions(done); } },
         { label: 'Bulk import', icon: 'upload', run: function (done) { openImport(done); } },
         { label: 'Questions from PDFs', icon: 'file', run: function (done) { pickCourseForGeneration(done); } },
+        { label: 'Audit existing questions (3 at a time)', icon: 'check', run: async function (done) {
+          try {
+            var before = await api('quality_review_status', {}, 30000);
+            var pending = before.counts && before.counts.pending || 0;
+            if (!pending) { toast('No source-linked legacy questions are waiting for review.'); return; }
+            var ok = await confirmBox({
+              title: 'Audit 3 existing questions?',
+              text: pending.toLocaleString() + ' source-linked questions are queued. PRIME will compare each selected question with its uploaded course material and prepare a suggested keep/rewrite/reject draft. Live questions and past results will not be changed.',
+              yes: 'Audit 3 questions'
+            });
+            if (!ok) return;
+            var result = await api('quality_review_process', { limit: 3 }, 280000);
+            var after = await api('quality_review_status', {}, 30000);
+            var ready = after.counts && after.counts.draft_ready || 0;
+            var still = after.counts && after.counts.pending || 0;
+            var failed = after.counts && after.counts.failed || 0;
+            toast('Reviewed ' + (result.processed || 0) + ' · Drafts ready: ' + ready.toLocaleString() + ' · Still queued: ' + still.toLocaleString() + (failed ? ' · Failed: ' + failed.toLocaleString() : ''));
+            if (done) done();
+          } catch (e) { toast(e.message || 'Question review could not run.', true); }
+        } },
         { label: 'Fix maths in old questions', icon: 'refresh', run: function (done) { fixOldMath(done); } },
         { label: 'Remove chemistry from maths', icon: 'refresh', run: function (done) { removeWrongSubject(done); } },
         { label: 'Where are my questions?', icon: 'search', run: function (done) { openQuestionSources(done); } },
