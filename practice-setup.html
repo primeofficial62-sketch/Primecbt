@@ -522,7 +522,7 @@
   </script>
 
   <script src="quota.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
   <script>
   (() => {
     'use strict';
@@ -700,7 +700,7 @@
       // 1) By id (what practice.html sends)
       const idCandidate = courseIdParam || (UUID_RE.test(topicParam) || /^\d+$/.test(topicParam) ? topicParam : '');
       if (idCandidate) {
-        const { data, error } = await db.from(T.courses).select('*').eq(C.courseId, idCandidate).limit(1);
+        const { data, error } = await db.from(T.courses).select('*').eq(C.courseId, idCandidate).limit(1).abortSignal(AbortSignal.timeout(10000));
         if (error) throw error;
         if (data && data[0]) return data[0];
       }
