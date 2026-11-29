@@ -1,3 +1,4 @@
+import { hasPrimeProAccess } from "../lib/pro-access.mjs";
 // Cloudflare Worker handler for /api/explain.
 // Uses the Fetch API and Worker bindings; no Vercel req/res or process.env.
 const MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"];
@@ -108,6 +109,17 @@ export async function handleExplain(request, env) {
     if (!authResponse.ok) return json({ error: "Please log in to use AI explanations." }, 401);
     const user = await authResponse.json();
     if (!user || !user.id) return json({ error: "Please log in to use AI explanations." }, 401);
+    let proAccess = false;
+    try {
+      proAccess = await hasPrimeProAccess({ url: cfg.url, publicKey: cfg.publicKey, token, user });
+    } catch (error) {
+      console.error("PRIME-CBT Pro access check failed:", error?.message || String(error));
+      return json({ error: "We couldn't verify your PRIME-CBT Pro access. Please try again." }, 503);
+    }
+    if (!proAccess) return json({
+      code: "PRO_REQUIRED",
+      error: "AI PDF explanations are a PRIME-CBT Pro feature. Upgrade to Pro to unlock them."
+    }, 403);
 
     let body;
     try { body = await request.json(); } catch { body = {}; }
