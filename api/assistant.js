@@ -21,11 +21,15 @@ const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DAILY_LIMIT = Number(env.AI_DAILY_LIMIT) || 40;
 const MAX_IMAGE_CHARS = 2500000;
+let geminiKeyCache = null;
+let geminiKeyCacheUntil = 0;
+const GEMINI_KEY_CACHE_MS = 30000;
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 async function loadGeminiKeys() {
+  if (geminiKeyCache && Date.now() < geminiKeyCacheUntil) return geminiKeyCache;
   const keys = [];
   if (SUPABASE_SERVICE_KEY) {
     const path = `${SUPABASE_URL}/rest/v1/api_keys?select=id,label,key,provider,uses&enabled=eq.true&order=last_used.asc.nullsfirst`;
@@ -52,6 +56,8 @@ async function loadGeminiKeys() {
   if (env.GEMINI_API_KEY && !keys.some((item) => item.key === env.GEMINI_API_KEY)) {
     keys.push({ id: null, label: 'environment fallback', key: env.GEMINI_API_KEY, uses: 0 });
   }
+  geminiKeyCache = keys;
+  geminiKeyCacheUntil = Date.now() + GEMINI_KEY_CACHE_MS;
   return keys;
 }
 async function markGeminiKeyUsed(key) {
@@ -318,7 +324,10 @@ return async function handler(request) {
 
   // PRIME-CBT AI is a Pro benefit. Enforced on the server, not just in the UI.
   let proAccess = false;
+  let geminiKeysPromise = null;
   try {
+    // Start the key-pool read alongside entitlement verification, rather than after all other setup.
+    if (request.method === 'POST') geminiKeysPromise = loadGeminiKeys();
     proAccess = await hasPrimeProAccess({ url: SUPABASE_URL, publicKey: SUPABASE_KEY, token, user });
   } catch (error) {
     console.error("PRIME-CBT Pro access check failed:", error?.message || String(error));
@@ -355,7 +364,7 @@ return async function handler(request) {
   }
 
   // 3. Daily limit
-  const quota = await useQuota(token);
+  const quotaPromise = useQuota(token);
   if (quota && quota.unavailable) {
     return json({ error: 'The assistant usage limit could not be checked. Please try again shortly.' }, 503);
   }
@@ -365,18 +374,23 @@ return async function handler(request) {
 
   const today = typeof body.today === 'string' && DATE_RE.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
   const last = messages[messages.length - 1];
-  const [data, results, notes] = proAccess ? await Promise.all([
+  const contextPromise = proAccess ? Promise.all([
     studentData(user, token, today),
     resultsBlock(user, token),
     last.content.length > 12 ? excerpts(last.content, token) : Promise.resolve(''),
-  ]) : ['Student context is available in PRIME-CBT Pro.', 'Test-result analysis is available in PRIME-CBT Pro.', 'Course-material retrieval is available in PRIME-CBT Pro.'];
+  ]) : Promise.resolve(['Student context is available in PRIME-CBT Pro.', 'Test-result analysis is available in PRIME-CBT Pro.', 'Course-material retrieval is available in PRIME-CBT Pro.']);
+  const [quota, context, geminiKeys] = await Promise.all([
+    quotaPromise,
+    contextPromise,
+    geminiKeysPromise || loadGeminiKeys(),
+  ]);
+  const [data, results, notes] = context;
 
   const finalMessages = image
     ? [...messages.slice(0, -1), { role: 'user', content: [{ type: 'text', text: last.content }, { type: 'image_url', image_url: { url: image } }] }]
     : messages;
 
   // 4. Ask Gemini (OpenAI-compatible endpoint), trying the next model if one is missing or out of quota
-  const geminiKeys = await loadGeminiKeys();
   if (!geminiKeys.length) return json({ error: 'The assistant is not set up yet. No active Gemini keys are available.' }, 500);
   let upstream;
   let selectedKey = null;
@@ -390,7 +404,7 @@ return async function handler(request) {
             model,
             stream: true,
             temperature: 0.5,
-            max_tokens: proAccess ? 2500 : 1200,
+            max_tokens: proAccess ? 1800 : 900,
             messages: [{ role: 'system', content: proAccess ? SYSTEM_PROMPT(data, results, notes) : 'You are PRIME-CBT, a helpful university study tutor. Answer the student clearly and accurately. Explain concepts and calculations in simple steps, use examples when useful, and be honest when uncertain. Keep replies concise and mobile-friendly. Do not claim to know the student’s courses, scores, study history, or uploaded materials unless provided in this conversation. Image understanding, personalised student analytics, course-material retrieval, and advanced study tools are available only in PRIME-CBT Pro.' }, ...finalMessages],
           }),
           signal: AbortSignal.timeout(90000),
@@ -400,7 +414,9 @@ return async function handler(request) {
           break outer;
         }
         console.error('Gemini key/model failed:', key.label || 'pool-key', model, upstream.status);
-        if (![403, 404, 429, 503].includes(upstream.status)) break outer;
+        // A 404 is model-specific: skip the rest of the keys for this model.
+        if (upstream.status === 404) break;
+        if (![403, 429, 503].includes(upstream.status)) break outer;
       }
     }
   } catch (err) {
@@ -415,7 +431,7 @@ return async function handler(request) {
     return json({ error: `The AI service had a problem (${upstream.status}). Please try again.` }, 502);
   }
 
-  if (selectedKey) await markGeminiKeyUsed(selectedKey);
+  if (selectedKey) markGeminiKeyUsed(selectedKey).catch(() => {});
 
   return new Response(upstream.body, {
     headers: {
