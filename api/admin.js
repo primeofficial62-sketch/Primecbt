@@ -3,7 +3,7 @@
 //   SUPABASE_URL                 e.g. https://xuofkjjhupgmrphzgyun.supabase.co
 //   SUPABASE_SERVICE_ROLE_KEY    Supabase > Settings > API Keys > secret / service_role key
 //   ADMIN_SESSION_SECRET         any long random text (40+ characters)
-//   cronSecret()                  secret that lets the Supabase every-minute schedule start background question writing
+//   CRON_SECRET                  secret that lets the Supabase every-minute schedule start background question writing
 //   GEMINI_API_KEY               (optional now) last-resort fallback key. Your main keys live in Admin > API Keys.
 //   STORAGE_BUCKET               (optional) Supabase Storage bucket for uploads. Defaults to "materials".
 //   GEMINI_MODEL                 (optional) force one Gemini model first. Otherwise the newest available one is used.
@@ -11,7 +11,7 @@
 //   GEN_CONCURRENCY              (optional) parallel question-writing calls. Defaults to 5 (use 3 on a free Gemini key).
 //   OCR_CONCURRENCY              (optional) parallel OCR calls for scanned PDFs. Defaults to 6 (use 3 on a free Gemini key).
 //
-// API serviceKey() ROTATION: keys are stored in the Supabase table "api_keys" (add them in Admin > API Keys).
+// API KEY ROTATION: keys are stored in the Supabase table "api_keys" (add them in Admin > API Keys).
 // When one key hits its limit, the same request is retried on the next key straight away.
 //
 // BACKGROUND JOBS: "queue_generation" saves a job per course in the table "question_jobs". A Supabase schedule (pg_cron)
@@ -54,21 +54,12 @@ const adminSecret = function () { return String(setting('ADMIN_SESSION_SECRET', 
 const storageBucket = function () { return String(setting('STORAGE_BUCKET', 'materials')); };
 const geminiKey = function () { return String(setting('GEMINI_API_KEY', setting('GOOGLE_API_KEY', ''))); };
 const questionTarget = function () { return Math.min(Math.max(parseInt(setting('QUESTIONS_PER_PDF', '100'), 10) || 100, 10), 300); };
-const cronSecret = function () { return String(setting('cronSecret()', '')); };
+const cronSecret = function () { return String(setting('CRON_SECRET', '')); };
 const geminiModels = function () {
   return [setting('GEMINI_MODEL', ''), 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'].filter(Boolean);
 };
-// Newest first. If a model is missing on your key or its free quota is used up, the next one is tried.
-// Keep the fallback list on stable Gemini Developer API models. The first model
-// is the current high-quality Flash model; the remaining IDs provide graceful fallback.
-const geminiModels() = [
-  process.env.GEMINI_MODEL,
-  'gemini-3.8-flash',
-  'gemini-3.5-flash',
-  'gemini-3.5-flash-lite'
-].filter(Boolean);
+// Model fallback order is read from the current request's Worker environment.
 const COOKIE = 'admin_session';
-const cronSecret() = process.env.cronSecret() || '';
 const WEEK = 7 * 24 * 3600;
 const UPLOAD_EXT = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'heic'];
 const PRO_MODE_LIST = ['off', 'coming_soon', 'test', 'live'];
@@ -2023,7 +2014,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
       b = b || {};
       if (!Object.prototype.hasOwnProperty.call(actions, b.action)) throw new HttpError(400, 'Unknown action.');
-      // The existing Supabase schedule authenticates with cronSecret() and can only start queued work.
+      // The existing Supabase schedule authenticates with CRON_SECRET and can only start queued work.
       if (b.action === 'run_jobs' && cronSecret()) {
         const got = Buffer.from(String(req.headers['x-cron-secret'] || '')), want = Buffer.from(cronSecret());
         if (got.length === want.length && crypto.timingSafeEqual(got, want)) req.cronOk = true;
