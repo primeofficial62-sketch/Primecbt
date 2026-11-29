@@ -1532,7 +1532,7 @@ html body #panel-login.active {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="analytics.js" defer></script>
 <script src="profile-gate.js"></script>
-<script src="academics.js?v=2"></script>
+<script src="academics.js?v=3"></script>
 <script>
 /* Nigerian institutions (universities, polytechnics, colleges). Compiled from public NUC / NBTE / NCCE lists.
    NOT an official register. Row format: [name, ownership F|S|P, state]. Edit this file to add or fix entries. */
@@ -2124,7 +2124,7 @@ switcher.dataset.mode = mode;
   // defined so FUNAAB detection never throws before the live college data loads.
   const SCHOOL_ACADEMICS = Object.create(null);
   let lastAcadSchool = null;
-  function schoolCfg() { return SCHOOL_ACADEMICS[regSchool.value] || null; }
+  function schoolCfg() { return (typeof SCHOOL_ACADEMICS !== 'undefined' && SCHOOL_ACADEMICS[regSchool.value]) || null; }
   function currentAcademics() { const c = schoolCfg(); return c ? c.list : academics; }
   
   const regSchool = document.getElementById('regSchool');
@@ -2182,7 +2182,7 @@ switcher.dataset.mode = mode;
     applySchoolMode();
   }
 
-    function isFunaab() { return regSchool.value === FUNAAB_SCHOOL || !!SCHOOL_ACADEMICS[regSchool.value]; }
+    function isFunaab() { return regSchool.value === FUNAAB_SCHOOL || (typeof SCHOOL_ACADEMICS !== 'undefined' && !!SCHOOL_ACADEMICS[regSchool.value]); }
 
     function applySchoolMode() {
     const none = !regSchool.value;
