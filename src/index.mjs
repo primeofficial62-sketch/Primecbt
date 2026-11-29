@@ -3,6 +3,7 @@ import { handleDailyNudge } from "./handlers/daily-nudge.mjs";
 import { handleEmail } from "./handlers/email.mjs";
 import { handleExplain } from "./handlers/explain.mjs";
 import { handleStudyTools } from "./handlers/study-tools.mjs";
+import { handleAdmin } from "./handlers/admin.mjs";
 
 export default {
   async scheduled(controller, env, ctx) {
@@ -28,7 +29,7 @@ export default {
       }));
     }
   },
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const incomingUrl = new URL(request.url);
 
     // The AI Study Assistant now runs inside this Cloudflare Worker.
@@ -52,6 +53,10 @@ export default {
 
     if (incomingUrl.pathname === "/api/study-tools") {
       return handleStudyTools(request, env);
+    }
+
+    if (incomingUrl.pathname === "/api/admin") {
+      return handleAdmin(request, env, ctx);
     }
 
     if (incomingUrl.pathname.startsWith("/api/")) {
