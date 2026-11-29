@@ -424,6 +424,38 @@
   chatForm.parentNode.insertBefore(noteBox, chatForm);
   chatForm.parentNode.insertBefore(preview, chatForm);
 
+  // Compact ChatGPT-style attachment menu: one plus button, no permanent tool-chip row.
+  bar.hidden = true;
+  var attachBtn = el('button', 'attach-menu-btn', '+');
+  attachBtn.type = 'button';
+  attachBtn.setAttribute('aria-label', 'Add an attachment or study tool');
+  attachBtn.setAttribute('aria-expanded', 'false');
+  attachBtn.style.cssText = 'width:38px;height:38px;flex:0 0 38px;border:0;border-radius:50%;background:rgba(148,163,184,.12);color:#dbe5f2;font-size:25px;line-height:1;display:grid;place-items:center;cursor:pointer;';
+  var attachMenu = el('div', 'attach-menu');
+  attachMenu.hidden = true;
+  attachMenu.style.cssText = 'position:absolute;left:8px;bottom:68px;z-index:20;min-width:210px;padding:7px;border:1px solid rgba(148,163,184,.2);border-radius:15px;background:#172234;box-shadow:0 14px 36px rgba(0,0,0,.38);';
+  function menuItem(label, action) {
+    var b = el('button', null, label);
+    b.type = 'button';
+    b.style.cssText = 'display:block;width:100%;padding:11px 12px;text-align:left;border:0;border-radius:9px;background:transparent;color:#e2e8f0;font:500 13px Inter,sans-serif;';
+    b.addEventListener('click', function () { attachMenu.hidden = true; attachBtn.setAttribute('aria-expanded','false'); action(); });
+    attachMenu.appendChild(b);
+  }
+  menuItem('Add a photo', function () { photoChip.click(); });
+  menuItem('Summaries & flashcards', function () { toolsChip.click(); });
+  if (SR) menuItem('Voice input', function () { voiceChip.click(); });
+  attachBtn.addEventListener('click', function () {
+    attachMenu.hidden = !attachMenu.hidden;
+    attachBtn.setAttribute('aria-expanded', String(!attachMenu.hidden));
+  });
+  document.addEventListener('click', function (event) {
+    if (!attachMenu.hidden && !attachMenu.contains(event.target) && event.target !== attachBtn) {
+      attachMenu.hidden = true; attachBtn.setAttribute('aria-expanded','false');
+    }
+  });
+  chatForm.insertBefore(attachBtn, chatInput);
+  chatForm.appendChild(attachMenu);
+
   // ---------- photo questions ----------
   var fileInput = document.createElement('input');
   fileInput.type = 'file';
