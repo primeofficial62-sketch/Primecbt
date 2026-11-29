@@ -14,8 +14,8 @@ const SUPABASE_SERVICE_KEY = env.SUPABASE_SERVICE_ROLE_KEY || '';
 const MODELS = [...new Set([
   env.GEMINI_MODEL,
   'gemini-3.8-flash',
-  'gemini-3.5-flash',
-  'gemini-3.5-flash-lite'
+  'gemini-3.6-flash',
+  'gemini-3.1-flash-lite'
 ].filter(Boolean))];
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
