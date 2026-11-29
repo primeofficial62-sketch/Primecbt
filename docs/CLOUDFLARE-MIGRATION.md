@@ -40,19 +40,20 @@ These deployment credentials are separate from the Worker runtime secrets above.
 
 ## Schedules and cutover cautions
 
-The Worker declares two Cron Triggers:
+The Worker declares three Cron Triggers (all times UTC):
 
 - `* * * * *` — processes the admin question-generation queue.
-- `0 6 * * *` — sends the daily email batch (UTC).
+- `0 6 * * *` — sends the daily email batch.
+- `0 7 * * *` — sends the daily study nudge.
 
-The question queue is awaited inside the Scheduled invocation. Do not run its 150-second processing loop in an HTTP `waitUntil()` task: Cloudflare limits HTTP `waitUntil()` work to 30 seconds after the response.
+The question queue is awaited inside the Scheduled invocation. Do not run its 150-second processing loop in an HTTP `waitUntil()` task: HTTP `waitUntil()` is limited to 30 seconds after the response.
 
 **Before deploying these schedules to production:**
 
 1. Verify the existing Supabase pg_cron / pg_net caller for `/api/admin` action `run_jobs`.
 2. Disable that existing caller as part of the same cutover in which the Cloudflare one-minute trigger is activated. Do not leave both schedulers active.
 3. Disable the existing Vercel daily email cron before activating the Cloudflare 06:00 UTC trigger. Do not leave both email schedules active.
-4. Verify the daily-nudge trigger separately. It is not currently included in the Cloudflare schedule.
+4. Verify whether the daily-nudge endpoint is called by any existing external schedule and disable that caller at cutover. The handler is idempotent per UTC day, but duplicate invocations should still be avoided.
 5. Configure and verify all Worker runtime variables and secrets before the first production deployment.
 6. Verify the sender in Resend and set `EMAIL_FROM` before activating the email schedule.
 
