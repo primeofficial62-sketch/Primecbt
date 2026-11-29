@@ -5,7 +5,7 @@ import JSZip from "jszip";
 
 const MAX_FILE_BYTES = 14 * 1024 * 1024;
 const MAX_CHARS = 60000;
-const DEFAULT_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.1-flash-lite"];
 const SYSTEM = "You help university students revise. Use ONLY the material provided. Never use outside knowledge and never invent facts. Write maths in LaTeX with $...$ for inline maths. Reply with one JSON object only, no other text.";
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
