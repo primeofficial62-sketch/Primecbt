@@ -30,7 +30,10 @@ async function loadGeminiKeys() {
   if (SUPABASE_SERVICE_KEY) {
     try {
       const response = await fetch(`${SUPABASE_URL}/rest/v1/api_keys?select=id,label,key,provider,uses&enabled=eq.true&order=last_used.asc.nullsfirst`, {
-        headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` },
+        headers: {
+          apikey: SUPABASE_SERVICE_KEY,
+          ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}),
+        },
         signal: AbortSignal.timeout(8000),
       });
       if (response.ok) {
@@ -56,7 +59,7 @@ async function markGeminiKeyUsed(key) {
       method: 'PATCH',
       headers: {
         apikey: SUPABASE_SERVICE_KEY,
-        Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`,
+        ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}),
         'Content-Type': 'application/json',
         Prefer: 'return=minimal',
       },
