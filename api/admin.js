@@ -20,8 +20,8 @@
 // PRIME PRO: the switch lives in admin_settings (keys pro_mode and pro_test_emails). The waitlist is the table pro_waitlist
 // (notified_at). Payments are in pro_payments. Packages are in pro_packages.
 //
-// Needs in package.json (project root):  "pdf-parse": "1.1.1", "jszip": "3.10.1", "pdf-lib": "1.17.1", "@vercel/functions": "^2.0.0"
-// Needs in vercel.json:   { "functions": { "api/admin.js": { "maxDuration": 300 } } }
+// Needs in package.json (project root): "pdf-parse": "1.1.1", "jszip": "3.10.1", "cfb": "1.2.2", "pdf-lib": "1.17.1"
+// Runs inside the Cloudflare Worker; background tasks use the Worker execution context.
 // The PDF / PowerPoint (.pptx) / Word (.docx) reader is built into this file. No api/_extract.js needed.
 // Pictures (PNG / JPG / WEBP / GIF) and scanned PDFs are read with Gemini vision (equations come out as LaTeX).
 // Needs in Supabase: run setup.sql once, then (for maths + diagrams):
@@ -354,7 +354,7 @@ const QUESTIONS_SCHEMA = {
 };
 
 /* ---------- API key rotation ---------- */
-// Keys live in the Supabase table "api_keys" (Admin > API Keys). The Vercel GEMINI_API_KEY is only a last-resort fallback.
+// Keys live in the Supabase table "api_keys" (Admin > API Keys). The Worker GEMINI_API_KEY is only a last-resort fallback.
 // When a key hits its limit it is parked and the SAME request is retried on the next key straight away.
 const keyCool = {};   // "keyId|model" -> time (ms) when that key can be used again for that model
 
@@ -376,7 +376,7 @@ async function getKeys() {
   if (keyCache.list && Date.now() - keyCache.at < 20000) return keyCache.list;
   let rows = [];
   try { rows = (await sb('/rest/v1/api_keys?select=id,key,uses&enabled=eq.true&provider=eq.gemini&order=created_at.asc')).data || []; }
-  catch (e) { rows = []; }   // table not created yet: fall back to the Vercel key
+  catch (e) { rows = []; }   // table not created yet: fall back to the Worker key
   const list = rows.map(function (r) { return { id: String(r.id), key: r.key, uses: r.uses || 0, db: true }; });
   if (GEMINI_KEY && !list.some(function (k) { return k.key === GEMINI_KEY; })) list.push({ id: 'env', key: GEMINI_KEY, uses: 0, db: false });
   keyCache = { at: Date.now(), list: list };
@@ -627,7 +627,7 @@ function recentlyProcessing(mat) {
 
 // Writes questions for ONE material until it has `target` questions saved. Safe to run again: it only writes what is missing.
 // Each run has a time budget (RUN_BUDGET_MS). When it is used up the run saves what it has and the file is marked "partial",
-// so the next run carries on with only the missing questions instead of being killed by Vercel's 5-minute limit.
+// so the next run carries on with only the missing questions within the Worker's execution budget.
 function generateForMaterial(mat, courseId, opts) {
   return runCtx.run({ deadline: Date.now() + RUN_BUDGET_MS }, function () { return generateForMaterialInner(mat, courseId, opts); });
 }
@@ -1458,7 +1458,11 @@ const actions = {
   async run_jobs(req) {
     if (!req.cronOk) await requireAuth(req);
     const w = { cronOk: true };
-    if (waitUntil) { background(processJobs(w)); return { started: true }; }
+    const context = executionCtx.getStore();
+    if (context && typeof context.waitUntil === 'function') {
+      background(processJobs(w));
+      return { started: true };
+    }
     return await processJobs(w);
   },
 
