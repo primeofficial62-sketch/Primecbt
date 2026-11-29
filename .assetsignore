@@ -1,2 +1,20 @@
-# Keep Worker implementation private; it is bundled as code, not a public asset.
+# Keep source control and local tooling out of public static assets.
+.git/
+.wrangler/
+node_modules/
 src/
+
+# Keep project and deployment configuration private.
+.env
+.env.*
+.gitignore
+.assetsignore
+wrangler.jsonc
+package.json
+bun.lock
+bun.lockb
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+README*
+*.log
