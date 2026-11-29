@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="responsive.css">
+  <link rel="stylesheet" href="nav.css">
   <style>
     :root {
       /* Background */
@@ -333,7 +334,7 @@
     }
 
     @media (min-width: 1024px) {
-      .app { max-width: 1120px; }
+      .app { max-width: none; width: 100%; }
       main { padding: 32px; }
       .layout { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 28px; align-items: start; }
       .col-left { position: sticky; top: 0; }
@@ -348,9 +349,10 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
+  @media (min-width:1024px){html,body{width:100%;min-width:0}.app{width:100%!important;max-width:none!important;border-left:0;border-right:0}main{min-width:0}}
   </style>
 </head>
-<body>
+<body data-bottom-nav="off">
 
   <div class="app" id="appRoot">
 
@@ -841,5 +843,6 @@
       init();
     });
   </script>
+<script src="/nav.js" defer></script>
 </body>
 </html>
