@@ -19,10 +19,4 @@
   document.addEventListener('pointerdown', onDown, { passive: true });
   document.addEventListener('touchstart', onDown, { passive: true });
 
-  /* Also preload every nav page once the browser is idle */
-  function preloadAll() {
-    document.querySelectorAll('a.pn-item, a.nav-item').forEach(warm);
-  }
-  if ('requestIdleCallback' in window) requestIdleCallback(preloadAll, { timeout: 2500 });
-  else setTimeout(preloadAll, 1500);
 })();
