@@ -378,6 +378,13 @@ return async function handler(request) {
     contextPromise,
     geminiKeysPromise || loadGeminiKeys(),
   ]);
+  if (quota && quota.unavailable) {
+    return json({ error: 'The assistant usage limit could not be checked. Please try again shortly.' }, 503);
+  }
+  if (quota && quota.allowed === false) {
+    return json({ error: `You have used your ${DAILY_LIMIT} assistant messages for today. Come back tomorrow.` }, 429);
+  }
+
   const [data, results, notes] = context;
 
   const finalMessages = image
