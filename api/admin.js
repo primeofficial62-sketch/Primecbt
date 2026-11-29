@@ -665,6 +665,8 @@ async function generateForMaterialInner(mat, courseId, opts) {
           options.length === 4 && options.every(Boolean) &&
           new Set(options.map(normQ)).size === 4 &&
           Number.isInteger(it.correct_index) && it.correct_index >= 0 && it.correct_index < 4 &&
+          ['medium', 'hard'].indexOf(String(it.difficulty || '').toLowerCase()) > -1 &&
+          typeof it.explanation === 'string' && it.explanation.trim().length >= 40 &&
           typeof it.source_quote === 'string';
         const quote = ok ? normText(it.source_quote) : '';
         if (!ok || quote.length < 15 || haystack.indexOf(quote) < 0) { stats.rejected++; return; }   // the quoted passage must really exist in the file
