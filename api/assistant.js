@@ -365,12 +365,6 @@ return async function handler(request) {
 
   // 3. Daily limit
   const quotaPromise = useQuota(token);
-  if (quota && quota.unavailable) {
-    return json({ error: 'The assistant usage limit could not be checked. Please try again shortly.' }, 503);
-  }
-  if (quota && quota.allowed === false) {
-    return json({ error: `You have used your ${DAILY_LIMIT} assistant messages for today. Come back tomorrow.` }, 429);
-  }
 
   const today = typeof body.today === 'string' && DATE_RE.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
   const last = messages[messages.length - 1];
