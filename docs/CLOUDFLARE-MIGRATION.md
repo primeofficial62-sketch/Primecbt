@@ -12,7 +12,7 @@ Set these under **Cloudflare Dashboard → Workers & Pages → primecbt → Sett
 | `SUPABASE_PUBLISHABLE_KEY` | Public Supabase key used for student-authenticated requests |
 | `STORAGE_BUCKET` | Materials Storage bucket name (currently defaults to `materials`) |
 | `SITE_URL` | `https://prime-cbt.name.ng` |
-| `EMAIL_FROM` | Verified Resend sender, e.g. the exact sender configured in Resend |
+| `EMAIL_FROM` | Verified sender for account welcome emails, e.g. the exact sender configured in the email provider |
 | `GEMINI_MODEL` | Optional preferred Gemini model |
 | `QUESTIONS_PER_PDF` | Admin question-generation target (defaults to 100) |
 | `GEN_CONCURRENCY` | Admin generation concurrency (defaults to 5) |
@@ -27,7 +27,7 @@ Set these as encrypted **Secrets**, not plain variables:
 - `ADMIN_SESSION_SECRET` (at least 20 characters; use a strong random value)
 - `CRON_SECRET`
 - `GEMINI_API_KEY` (or `GOOGLE_API_KEY`)
-- `RESEND_API_KEY`
+- `RESEND_API_KEY` (only needed for account welcome emails; daily student email is disabled)
 
 ## Deployment credentials
 
@@ -40,11 +40,10 @@ These deployment credentials are separate from the Worker runtime secrets above.
 
 ## Schedules and cutover cautions
 
-The Worker declares three Cron Triggers (all times UTC):
+The Worker declares two Cron Triggers (all times UTC):
 
 - `* * * * *` — processes the admin question-generation queue.
-- `0 6 * * *` — sends the daily email batch.
-- `0 7 * * *` — sends the daily study nudge.
+- `0 7 * * *` — creates the daily study-tip notification inside the site; it does not send email.
 
 The question queue is awaited inside the Scheduled invocation. Do not run its 150-second processing loop in an HTTP `waitUntil()` task: HTTP `waitUntil()` is limited to 30 seconds after the response.
 
@@ -52,10 +51,9 @@ The question queue is awaited inside the Scheduled invocation. Do not run its 15
 
 1. Verify the existing Supabase pg_cron / pg_net caller for `/api/admin` action `run_jobs`.
 2. Disable that existing caller as part of the same cutover in which the Cloudflare one-minute trigger is activated. Do not leave both schedulers active.
-3. Disable the existing Vercel daily email cron before activating the Cloudflare 06:00 UTC trigger. Do not leave both email schedules active.
+3. Daily student email is intentionally disabled. The `/api/email?action=daily` endpoint returns a disabled response and sends nothing, even if an old scheduler calls it. Remove any external scheduler for this action as well.
 4. Verify whether the daily-nudge endpoint is called by any existing external schedule and disable that caller at cutover. The handler is idempotent per UTC day, but duplicate invocations should still be avoided.
-5. Configure and verify all Worker runtime variables and secrets before the first production deployment.
-6. Verify the sender in Resend and set `EMAIL_FROM` before activating the email schedule.
+5. Configure and verify all Worker runtime variables and secrets before the first production deployment. The email provider key and verified sender are only needed if account welcome emails remain enabled.
 
 The admin job processor checkpoints question counts and job progress so later scheduled invocations can continue unfinished work. Test a full generation run on the actual Cloudflare account and plan before cutover, including CPU limits and PDF/OCR behaviour.
 
