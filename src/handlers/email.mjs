@@ -30,7 +30,7 @@ function config(env) {
     url: (env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, ""),
     serviceKey: env.SUPABASE_SERVICE_ROLE_KEY || "",
     site: (env.SITE_URL || "https://prime-cbt.name.ng").replace(/\/$/, ""),
-    from: env.EMAIL_FROM || "PRIME CBT <hello@yourdomain.com>",
+    from: env.EMAIL_FROM || "",
     cronSecret: env.CRON_SECRET || "",
     brevoKey: env.BREVO_API_KEY || ""
   };
@@ -148,12 +148,18 @@ async function dailyMail(cfg, user, daysAway) {
   };
 }
 
+function brevoSender(value) {
+  const raw = String(value || "").trim();
+  const match = raw.match(/^(.*?)\s*<([^<>]+)>$/);
+  const email = match ? match[2].trim() : raw;
+  const name = match ? match[1].trim() : "PRIME CBT";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+  return { name: name || "PRIME CBT", email };
+}
+
 async function sendBatch(cfg, messages) {
-  if (!cfg.brevoKey) throw new Error("BREVO_API_KEY is not configured");
-  const senderMatch = String(cfg.from).match(/^(.*?)\\s*<([^<>]+)>$/);
-  const sender = senderMatch
-    ? { name: senderMatch[1].trim(), email: senderMatch[2].trim() }
-    : { name: "PRIME CBT", email: String(cfg.from).trim() };
+  const sender = brevoSender(cfg.from);
+  if (!cfg.brevoKey || !sender) throw new Error("Brevo transactional email is not configured");
 
   // Brevo's transactional endpoint accepts one message per request.
   // Daily bulk student email is disabled, so this is normally a single welcome email.
@@ -232,17 +238,33 @@ export async function handleEmail(request, env) {
       const pref = existing && existing[0] || null;
       const firstTime = !pref || !pref.welcomed;
 
+      const lastSeen = new Date().toISOString();
+      if (firstTime && user.email && !(pref && pref.opted_out)) {
+        // Mark welcome as sent only after Brevo confirms delivery.
+        if (!cfg.brevoKey || !brevoSender(cfg.from)) {
+          await sbFetch(cfg, "/rest/v1/email_prefs?on_conflict=user_id", {
+            method: "POST",
+            headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+            body: { user_id: user.id, last_seen: lastSeen }
+          });
+          return json({ ok: true, welcomed: false, email_pending: true });
+        }
+        const mail = await welcomeMail(cfg, user);
+        await sendBatch(cfg, [{ to: [user.email], subject: mail.subject, html: mail.html }]);
+        await sbFetch(cfg, "/rest/v1/email_prefs?on_conflict=user_id", {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+          body: { user_id: user.id, welcomed: true, last_seen: lastSeen }
+        });
+        return json({ ok: true, welcomed: true });
+      }
+
       await sbFetch(cfg, "/rest/v1/email_prefs?on_conflict=user_id", {
         method: "POST",
         headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-        body: { user_id: user.id, welcomed: true, last_seen: new Date().toISOString() }
+        body: { user_id: user.id, welcomed: true, last_seen: lastSeen }
       });
-
-      if (firstTime && user.email && !(pref && pref.opted_out)) {
-        const mail = await welcomeMail(cfg, user);
-        await sendBatch(cfg, [{ from: cfg.from, to: [user.email], subject: mail.subject, html: mail.html }]);
-      }
-      return json({ ok: true, welcomed: firstTime });
+      return json({ ok: true, welcomed: false });
     }
 
     if (action === "unsubscribe" && request.method === "GET") {
