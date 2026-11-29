@@ -2120,9 +2120,9 @@ switcher.dataset.mode = mode;
 
 
   
-  // No institution-specific overrides are currently configured. Keep this map
-  // defined so FUNAAB detection never throws before the live college data loads.
-  const SCHOOL_ACADEMICS = Object.create(null);
+  // Institution-specific academic lists are defined once in academics.js.
+  // Do not redeclare SCHOOL_ACADEMICS here: both scripts share the page's
+  // classic-script global scope.
   let lastAcadSchool = null;
   function schoolCfg() { return (typeof SCHOOL_ACADEMICS !== 'undefined' && SCHOOL_ACADEMICS[regSchool.value]) || null; }
   function currentAcademics() { const c = schoolCfg(); return c ? c.list : academics; }
