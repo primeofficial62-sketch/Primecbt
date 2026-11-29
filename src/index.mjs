@@ -32,9 +32,9 @@ export default {
   async fetch(request, env, ctx) {
     const incomingUrl = new URL(request.url);
 
-    // The AI Study Assistant now runs inside this Cloudflare Worker.
-    // Other API routes remain on the existing upstream until each is migrated
-    // and verified; do not remove the fallback prematurely.
+    // All currently inventoried application API endpoints are routed to Worker handlers.
+    // Keep the upstream fallback temporarily as a rollback guard until live Cloudflare
+    // smoke tests pass and the production cutover is approved.
     if (incomingUrl.pathname === "/api/assistant") {
       return createAssistantHandler(env)(request);
     }
