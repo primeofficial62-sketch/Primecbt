@@ -1,3 +1,4 @@
+import { hasPrimeProAccess } from "../src/lib/pro-access.mjs";
 // Cloudflare Worker module: /api/assistant (AI Study Assistant backend)
 // Save as:  api/assistant.js
 //
@@ -295,7 +296,7 @@ ${notes}\n` : ''}`;
 //  AI ASSISTANT (server side: auth, limits, student data, Gemini stream)
 // ====================================================================
 return async function handler(request) {
-  if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+  if (request.method !== 'POST' && request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405);
   const contentLength = Number(request.headers.get('content-length') || 0);
   if (contentLength > 3000000) return json({ error: 'This request is too large. Please send a smaller image or shorter message.' }, 413);
 
@@ -314,6 +315,20 @@ return async function handler(request) {
   } catch {
     return json({ error: "Couldn't verify your session. Please try again." }, 502);
   }
+
+  // PRIME-CBT AI is a Pro benefit. Enforced on the server, not just in the UI.
+  let proAccess = false;
+  try {
+    proAccess = await hasPrimeProAccess({ url: SUPABASE_URL, publicKey: SUPABASE_KEY, token, user });
+  } catch (error) {
+    console.error("PRIME-CBT Pro access check failed:", error?.message || String(error));
+    return json({ error: "We couldn't verify your PRIME-CBT Pro access. Please try again." }, 503);
+  }
+  if (request.method === 'GET') return json({ access: proAccess, plan: proAccess ? 'pro' : 'free' });
+  if (!proAccess) return json({
+    code: 'PRO_REQUIRED',
+    error: 'The upgraded AI Study Assistant is a PRIME-CBT Pro benefit. Upgrade to Pro to unlock it.'
+  }, 403);
 
   // 2. Validate the request
   let body;
