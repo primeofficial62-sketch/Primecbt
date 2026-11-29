@@ -3,6 +3,18 @@
   "name": "primecbt",
   "main": "src/index.mjs",
   "compatibility_date": "2026-11-27",
+  "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env"],
+  "vars": {
+    "SUPABASE_URL": "https://xuofkjjhupgmrphzgyun.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh"
+  },
+  "secrets": {
+    "required": [
+      "SUPABASE_SERVICE_ROLE_KEY",
+      "ADMIN_SESSION_SECRET",
+      "CRON_SECRET"
+    ]
+  },
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
@@ -14,6 +26,5 @@
       "* * * * *",
       "0 7 * * *"
     ]
-  },
-  "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env"]
+  }
 }
