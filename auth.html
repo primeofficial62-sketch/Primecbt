@@ -2111,15 +2111,18 @@ switcher.dataset.mode = mode;
     ['College of Environmental Resources Management', ['Aquaculture and Fisheries Management', 'Environmental Management and Toxicology', 'Forestry and Wildlife Management', 'Water Resources Management and Agro-Meteorology', 'Geology']],
     ['College of Food Science and Human Ecology', ['Food Science and Technology', 'Home Science and Management', 'Hospitality and Tourism Management', 'Nutrition and Dietetics']],
     ['College of Biosciences', ['Biochemistry', 'Microbiology', 'Pure and Applied Botany', 'Pure and Applied Zoology']],
-    ['College of Physical Sciences', ['Pure and Applied Chemistry', 'Mathematics', 'Physics', 'Statistics']],
+    ['College of Physical Sciences', ['Chemistry', 'Mathematics', 'Physics', 'Statistics']],
     ['College of Computing Sciences', ['Computer Science', 'Software Engineering and Information Systems', 'Information Technology and Information Communication Technology', 'Cyber Security and Data Science']],
     ['College of Plant Science and Crop Production', ['Crop Protection', 'Horticulture', 'Plant Breeding and Seed Technology', 'Plant Physiology and Crop Production', 'Soil Science and Land Management']],
     ['College of Veterinary Medicine', ['Veterinary Anatomy', 'Veterinary Medicine', 'Veterinary Microbiology', 'Veterinary Parasitology and Entomology', 'Veterinary Pathology', 'Veterinary Pharmacology and Toxicology', 'Veterinary Physiology and Biochemistry', 'Veterinary Public Health and Preventive Medicine', 'Veterinary Surgery and Theriogenology']],
-    ['College of Entrepreneurial and Development Studies', ['Accounting', 'Cooperative Studies', 'Entrepreneurial Studies', 'Library and Information Studies']]
+    ['College of Entrepreneurial and Development Studies', ['Accounting', 'Cooperative Studies', 'Entrepreneurial Studies', 'Library and Information Science']]
   ];
 
 
   
+  // No institution-specific overrides are currently configured. Keep this map
+  // defined so FUNAAB detection never throws before the live college data loads.
+  const SCHOOL_ACADEMICS = Object.create(null);
   let lastAcadSchool = null;
   function schoolCfg() { return SCHOOL_ACADEMICS[regSchool.value] || null; }
   function currentAcademics() { const c = schoolCfg(); return c ? c.list : academics; }
