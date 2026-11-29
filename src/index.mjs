@@ -2,6 +2,7 @@ import createAssistantHandler from "../api/assistant.js";
 import { handleDailyNudge } from "./handlers/daily-nudge.mjs";
 import { handleEmail } from "./handlers/email.mjs";
 import { handleExplain } from "./handlers/explain.mjs";
+import { handleStudyTools } from "./handlers/study-tools.mjs";
 
 export default {
   async fetch(request, env) {
@@ -24,6 +25,10 @@ export default {
 
     if (incomingUrl.pathname === "/api/explain") {
       return handleExplain(request, env);
+    }
+
+    if (incomingUrl.pathname === "/api/study-tools") {
+      return handleStudyTools(request, env);
     }
 
     if (incomingUrl.pathname.startsWith("/api/")) {
