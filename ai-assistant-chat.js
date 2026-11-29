@@ -20,6 +20,7 @@
   var userId = null;
   var persist = true;        // flips to false if the ai_messages table doesn't exist yet
   var pendingImage = null;   // compressed photo waiting to be sent
+  var hasPro = false;
 
   // ---------- helpers ----------
   function el(tag, cls, text) {
@@ -358,104 +359,16 @@
     }
   }
 
-  // ====================================================================
-  //  NEW: tool bar (photo, voice, study tools, quick actions)
-  // ====================================================================
-  var css = document.createElement('style');
-  css.textContent =
-    '.aix-bar{display:flex;gap:8px;overflow-x:auto;padding:8px 12px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}' +
-    '.aix-bar::-webkit-scrollbar{display:none}' +
-    '.aix-chip{flex:0 0 auto;border:1px solid rgba(45,212,191,.45);background:rgba(45,212,191,.08);color:#99f6e4;border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}' +
-    '.aix-chip:active{background:rgba(45,212,191,.2)}' +
-    '.aix-chip.on{background:#2dd4bf;color:#042f2e;border-color:#2dd4bf}' +
-    '.aix-chip[hidden]{display:none}' +
-    '.aix-note{padding:2px 14px 4px;font-size:13px;color:#fca5a5}' +
-    '.aix-note:empty{display:none}' +
-    '.aix-preview{display:flex;align-items:center;gap:10px;padding:6px 14px}' +
-    '.aix-preview[hidden]{display:none}' +
-    '.aix-preview img{height:52px;width:52px;object-fit:cover;border-radius:10px}' +
-    '.aix-preview button{border:0;background:transparent;color:inherit;font-size:14px;text-decoration:underline;cursor:pointer}' +
-    '.aix-thumb{display:block;max-width:100%;max-height:200px;border-radius:10px;margin-bottom:6px}' +
-    '.aix-modal{position:fixed;inset:0;z-index:50;background:rgba(2,6,23,.75);display:flex;align-items:flex-end;justify-content:center}' +
-    '.aix-modal[hidden]{display:none}' +
-    '.aix-panel{width:100%;max-width:640px;max-height:92vh;overflow-y:auto;background:#0b1220;color:#e5e7eb;border:1px solid rgba(255,255,255,.12);border-radius:18px 18px 0 0;padding:16px}' +
-    '.aix-ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:17px}' +
-    '.aix-x{border:0;background:transparent;color:inherit;font-size:26px;line-height:1;cursor:pointer;padding:0 6px}' +
-    '.aix-search,.aix-select{width:100%;box-sizing:border-box;background:#111a2e;color:inherit;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px;font:inherit;font-size:15px;margin-bottom:8px}' +
-    '.aix-select{height:170px}' +
-    '.aix-row{display:flex;gap:8px;margin:4px 0 12px}' +
-    '.aix-go{flex:1;border:0;border-radius:10px;padding:11px;font:inherit;font-weight:600;background:#2dd4bf;color:#042f2e;cursor:pointer}' +
-    '.aix-go:disabled{opacity:.5}' +
-    '.aix-out{font-size:15px;line-height:1.55}' +
-    '.aix-card{min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;border-radius:14px;border:1px solid rgba(45,212,191,.4);background:#111a2e;cursor:pointer;font-size:17px}' +
-    '.aix-card.back{background:rgba(45,212,191,.12)}' +
-    '.aix-cc{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}' +
-    '.aix-cc button{border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer}' +
-    '.aix-hint{font-size:13px;opacity:.7;margin-top:6px;text-align:center}';
-  document.head.appendChild(css);
-
-  var bar = el('div', 'aix-bar');
-  function chip(label, onClick) {
-    var b = el('button', 'aix-chip', label);
-    b.type = 'button';
-    b.addEventListener('click', onClick);
-    bar.appendChild(b);
-    return b;
-  }
-  var noteBox = el('div', 'aix-note');
-  noteBox.setAttribute('role', 'status');
-  var noteTimer = 0;
-  function note(msg) {
-    noteBox.textContent = msg;
-    clearTimeout(noteTimer);
-    noteTimer = setTimeout(function () { noteBox.textContent = ''; }, 4000);
-  }
-
-  var preview = el('div', 'aix-preview');
-  preview.hidden = true;
-  var previewImg = el('img');
-  previewImg.alt = 'Photo ready to send';
-  var previewRemove = el('button', null, 'Remove photo');
-  previewRemove.type = 'button';
-  preview.appendChild(previewImg);
-  preview.appendChild(previewRemove);
-
-  chatForm.parentNode.insertBefore(bar, chatForm);
-  chatForm.parentNode.insertBefore(noteBox, chatForm);
-  chatForm.parentNode.insertBefore(preview, chatForm);
-
-  // Compact ChatGPT-style attachment menu: one plus button, no permanent tool-chip row.
-  bar.hidden = true;
-  var attachBtn = el('button', 'attach-menu-btn', '+');
-  attachBtn.type = 'button';
-  attachBtn.setAttribute('aria-label', 'Add an attachment or study tool');
-  attachBtn.setAttribute('aria-expanded', 'false');
-  attachBtn.style.cssText = 'width:38px;height:38px;flex:0 0 38px;border:0;border-radius:50%;background:rgba(148,163,184,.12);color:#dbe5f2;font-size:25px;line-height:1;display:grid;place-items:center;cursor:pointer;';
-  var attachMenu = el('div', 'attach-menu');
-  attachMenu.hidden = true;
-  attachMenu.style.cssText = 'position:absolute;left:8px;bottom:68px;z-index:20;min-width:210px;padding:7px;border:1px solid rgba(148,163,184,.2);border-radius:15px;background:#172234;box-shadow:0 14px 36px rgba(0,0,0,.38);';
-  function menuItem(label, action) {
-    var b = el('button', null, label);
-    b.type = 'button';
-    b.style.cssText = 'display:block;width:100%;padding:11px 12px;text-align:left;border:0;border-radius:9px;background:transparent;color:#e2e8f0;font:500 13px Inter,sans-serif;';
-    b.addEventListener('click', function () { attachMenu.hidden = true; attachBtn.setAttribute('aria-expanded','false'); action(); });
-    attachMenu.appendChild(b);
-  }
-  menuItem('Add a photo', function () { photoChip.click(); });
-  menuItem('Summaries & flashcards', function () { toolsChip.click(); });
-  if (SR) menuItem('Voice input', function () { voiceChip.click(); });
-  attachBtn.addEventListener('click', function () {
-    attachMenu.hidden = !attachMenu.hidden;
-    attachBtn.setAttribute('aria-expanded', String(!attachMenu.hidden));
-  });
-  document.addEventListener('click', function (event) {
-    if (!attachMenu.hidden && !attachMenu.contains(event.target) && event.target !== attachBtn) {
-      attachMenu.hidden = true; attachBtn.setAttribute('aria-expanded','false');
-    }
-  });
-  chatForm.insertBefore(attachBtn, chatInput);
-  chatForm.appendChild(attachMenu);
-
+  // Unified composer controls
+  var composerNote = $('composerNote'), attachBtn = $('attachBtn'), attachMenu = $('attachMenu');
+  var preview = $('composerPreview'), previewImg = $('composerPreview').querySelector('img');
+  function note(message) { composerNote.textContent = message || ''; }
+  function menuClose() { attachMenu.hidden = true; attachBtn.setAttribute('aria-expanded', 'false'); }
+  attachBtn.addEventListener('click', function () { attachMenu.hidden = !attachMenu.hidden; attachBtn.setAttribute('aria-expanded', String(!attachMenu.hidden)); });
+  document.addEventListener('click', function (event) { if (!attachMenu.hidden && !attachMenu.contains(event.target) && event.target !== attachBtn) menuClose(); });
+  $('addPhoto').addEventListener('click', function () { menuClose(); if (hasPro) fileInput.click(); else note('Photo understanding is a PRIME-CBT Pro feature.'); });
+  $('openStudyTools').addEventListener('click', function () { menuClose(); if (hasPro) openTools(); else note('PDF summaries and flashcards are PRIME-CBT Pro features.'); });
+  $('voiceInput').addEventListener('click', function () { menuClose(); if (voiceChip) voiceChip.click(); else note('Voice input is unavailable.'); });
   // ---------- photo questions ----------
   var fileInput = document.createElement('input');
   fileInput.type = 'file';
