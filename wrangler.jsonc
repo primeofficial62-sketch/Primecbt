@@ -15,5 +15,8 @@
     "crons": [
       "0 6 * * *"
     ]
-  }
+  },
+  "compatibility_flags": [
+    "nodejs_compat"
+  ]
 }
