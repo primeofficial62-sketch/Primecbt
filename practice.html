@@ -118,6 +118,10 @@ svg{width:20px;height:20px;flex:none}
 
 <main class="wrap">
   <section id="home">
+    <div id="lastPracticed" class="hero" hidden style="margin-bottom:16px">
+      <h2>Last practiced</h2><p id="lastPracticedText">Pick up where you left off.</p>
+      <a class="btn" id="continueLast" href="#">Continue this course</a>
+    </div>
     <div class="sec"><span>All courses</span></div>
     <div class="list" id="courses"></div>
     <div class="state" id="homeState" hidden></div>
@@ -178,12 +182,12 @@ function groupByCode(list) {
 }
 
 async function loadCourses() {
-  const [res, counts] = await Promise.all([
-    sb.from('courses').select('*'),
-    sb.rpc('question_counts')
-  ]);
+  // Render the course list as soon as the small courses query completes.
+  // Counting every question is deliberately non-blocking; the old Promise.all
+  // kept the entire Practice page blank while the aggregate RPC was running.
+  const res = await sb.from('courses').select('id,title,code,description').order('code', { ascending: true });
   if (res.error) return showHomeError(res.error.message);
-  const countByCourse = new Map((counts.data || []).map(row => [String(row.course_id), Number(row.n)]));
+  const countByCourse = new Map();
   const pick = (r, ks) => { for (const k of ks) if (r[k] != null && r[k] !== '') return r[k]; return ''; };
   const all = (res.data || []).map(c => ({
     ...c,
@@ -196,6 +200,16 @@ async function loadCourses() {
   const label = c => String(c.code || c.title || '');
   courses.sort((a, b) => label(a).localeCompare(label(b), undefined, { numeric: true, sensitivity: 'base' }));
   loaded = true; render();
+  sb.rpc('question_counts').then(({ data, error }) => {
+    if (error || !Array.isArray(data)) return;
+    countByCourse.clear();
+    data.forEach(row => countByCourse.set(String(row.course_id), Number(row.n)));
+    courses = courses.map(course => {
+      const count = course.members.reduce((n, member) => n + (countByCourse.get(String(member.id)) || 0), 0);
+      return { ...course, count };
+    });
+    render();
+  }).catch(() => {});
 }
 
 function showHomeError(msg) {
@@ -266,6 +280,25 @@ function render() {
   loadTopics(course);
 }
 
+async function loadLastPracticed() {
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return;
+    const { data, error } = await sb.from('cbt_sessions')
+      .select('course_id,created_at,mode,total_questions')
+      .eq('user_id', session.user.id)
+      .order('created_at', { ascending: false }).limit(1);
+    if (error || !data || !data.length) return;
+    const last = data[0];
+    const { data: course } = await sb.from('courses').select('id,title,code').eq('id', last.course_id).maybeSingle();
+    if (!course) return;
+    $('lastPracticed').hidden = false;
+    $('lastPracticedText').textContent = (course.code ? course.code + ' · ' : '') + course.title +
+      ' · ' + new Date(last.created_at).toLocaleDateString();
+    $('continueLast').href = 'practice-setup.html?courseId=' + enc(course.id) +
+      '&course=' + enc(course.title) + '&mode=Quick%20Practice';
+  } catch (e) { console.warn('[practice] last practiced unavailable', e); }
+}
 $('searchBtn').onclick = () => { const w = $('searchWrap'); w.classList.toggle('open'); if (w.classList.contains('open')) $('q').focus(); else resetSearch(); };
 function resetSearch() { query = ''; $('q').value = ''; }
 $('q').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); render(); });
@@ -279,6 +312,7 @@ sb.channel('practice-live')
   .on('postgres_changes', { event: '*', schema: 'public', table: 'questions' }, refetch)
   .subscribe(s => $('dot').classList.toggle('on', s === 'SUBSCRIBED'));
 loadCourses();
+loadLastPracticed();
 </script>
 <!-- Floating bottom navigation -->
 <nav class="bottom-nav" aria-label="Main">
