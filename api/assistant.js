@@ -257,9 +257,6 @@ return async function handler(request) {
   const contentLength = Number(request.headers.get('content-length') || 0);
   if (contentLength > 3000000) return json({ error: 'This request is too large. Please send a smaller image or shorter message.' }, 413);
 
-  const geminiKeys = await loadGeminiKeys();
-  if (!geminiKeys.length) return json({ error: 'The assistant is not set up yet. No active Gemini keys are available.' }, 500);
-
   // 1. Who is asking? Only signed-in students.
   const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!token) return json({ error: 'Please sign in to use the assistant.' }, 401);
@@ -323,6 +320,8 @@ return async function handler(request) {
     : messages;
 
   // 4. Ask Gemini (OpenAI-compatible endpoint), trying the next model if one is missing or out of quota
+  const geminiKeys = await loadGeminiKeys();
+  if (!geminiKeys.length) return json({ error: 'The assistant is not set up yet. No active Gemini keys are available.' }, 500);
   let upstream;
   let selectedKey = null;
   try {
