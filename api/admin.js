@@ -1458,6 +1458,95 @@ const actions = {
     return await processJobs(w);
   },
 
+  // Legacy question quality review: creates AI-suggested drafts only. Live questions are never changed here.
+  async quality_review_status(req) {
+    await requireAuth(req);
+    const statuses = ['pending','source_missing','processing','draft_ready','approved','rejected','failed'];
+    const counts = {};
+    for (const status of statuses) counts[status] = await count('question_quality_reviews', '&status=eq.' + status);
+    return { counts: counts, total: Object.values(counts).reduce(function (a,b) { return a+b; }, 0) };
+  },
+
+  async quality_review_process(req, res, b) {
+    await requireAuth(req);
+    if (!(await hasKeys())) throw new HttpError(500, 'No Gemini API key found. Add one in Admin > API Keys.');
+    const limit = Math.min(Math.max(parseInt(b.limit, 10) || 2, 1), 3);
+    const picked = (await sb('/rest/v1/question_quality_reviews?status=eq.pending&select=id,question_id,course_id,source_material_id,original_question&order=created_at.asc&limit=' + limit)).data || [];
+    const results = [];
+    for (const item of picked) {
+      const claimed = (await sb('/rest/v1/question_quality_reviews?id=eq.' + enc(item.id) + '&status=eq.pending', {
+        method: 'PATCH', headers: { Prefer: 'return=representation' },
+        body: { status: 'processing', attempts: 1, updated_at: new Date().toISOString(), last_error: null }
+      })).data || [];
+      if (!claimed.length) continue;
+      try {
+        if (!item.source_material_id) throw new HttpError(422, 'No linked course material; this question cannot be verified against a PDF.');
+        const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(item.source_material_id) + '&select=*')).data || [])[0];
+        if (!mat) throw new HttpError(422, 'The linked course material no longer exists.');
+        const course = ((await sb('/rest/v1/courses?id=eq.' + enc(item.course_id) + '&select=id,title,code')).data || [])[0];
+        if (!course) throw new HttpError(422, 'The linked course record no longer exists.');
+        const materialText = await loadMaterialText(mat);
+        const old = item.original_question || {};
+        const prompt =
+          'Audit and, only where needed, improve this existing multiple-choice question for a FUNAAB university course.\n' +
+          'COURSE: ' + (course.code || '') + ' ' + course.title + '\nMATERIAL: ' + (mat.title || '') + '\n' +
+          'Use ONLY the material below. Do not rely on outside facts. Preserve the learning objective, but raise shallow recall to fair university-level application, interpretation, analysis or multi-step reasoning when the source supports it. Never make it difficult through ambiguity or trick wording.\n' +
+          'Return exactly one JSON array item with: decision ("keep", "rewrite", or "reject"), question, four options, correct_index (0-3), explanation (at least 40 characters), difficulty ("medium" or "hard"), source_quote (an exact 15-200 character excerpt from the material), notes.\n' +
+          'If the existing item is sound, decision may be "keep". If it cannot be answered confidently from the source, use "reject". Exactly one option must be correct. Keep the source quote plain text.\n' +
+          'EXISTING ITEM:\n' + JSON.stringify(old) + '\n\n<MATERIAL>\n' + materialText.slice(0, 180000) + '\n</MATERIAL>';
+        const schema = {
+          type: 'ARRAY', items: { type: 'OBJECT',
+            properties: {
+              decision: { type: 'STRING', enum: ['keep','rewrite','reject'] },
+              question: { type: 'STRING' },
+              options: { type: 'ARRAY', items: { type: 'STRING' } },
+              correct_index: { type: 'INTEGER' },
+              explanation: { type: 'STRING' },
+              difficulty: { type: 'STRING', enum: ['medium','hard'] },
+              source_quote: { type: 'STRING' },
+              notes: { type: 'STRING' }
+            },
+            required: ['decision','question','options','correct_index','explanation','difficulty','source_quote','notes']
+          }
+        };
+        const raw = await askGemini('', {
+          systemInstruction: { parts: [{ text: 'You are a rigorous university assessment reviewer. Verify every answer against the supplied course source. Return JSON only.' }] },
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.15, maxOutputTokens: 5000, responseMimeType: 'application/json', responseSchema: schema }
+        });
+        const arr = parseJsonArray(raw), draft = arr && arr[0];
+        const options = draft && Array.isArray(draft.options) ? draft.options.map(function (v) { return String(v || '').trim(); }) : [];
+        const quote = draft && typeof draft.source_quote === 'string' ? draft.source_quote.trim() : '';
+        const valid = draft && ['keep','rewrite','reject'].includes(draft.decision) &&
+          typeof draft.question === 'string' && draft.question.trim().length > 10 &&
+          options.length === 4 && options.every(Boolean) && new Set(options.map(normQ)).size === 4 &&
+          Number.isInteger(draft.correct_index) && draft.correct_index >= 0 && draft.correct_index < 4 &&
+          typeof draft.explanation === 'string' && draft.explanation.trim().length >= 40 &&
+          ['medium','hard'].includes(draft.difficulty) && normText(quote).length >= 15 &&
+          normText(materialText).includes(normText(quote));
+        if (!valid) throw new Error('The review draft failed source or answer validation.');
+        const proposed = {
+          decision: draft.decision, question: draft.question.trim(), options: options,
+          correct_index: draft.correct_index, explanation: draft.explanation.trim(),
+          difficulty: draft.difficulty, source_quote: quote.slice(0,400)
+        };
+        await sb('/rest/v1/question_quality_reviews?id=eq.' + enc(item.id), {
+          method: 'PATCH',
+          body: { status: 'draft_ready', proposed_question: proposed, review_notes: String(draft.notes || '').slice(0,2000), updated_at: new Date().toISOString(), last_error: null }
+        });
+        results.push({ question_id: item.question_id, status: 'draft_ready', decision: draft.decision });
+      } catch (e) {
+        const message = String((e && e.message) || 'Review failed.').slice(0,1000);
+        const status = /No linked|no longer exists|cannot be verified/i.test(message) ? 'source_missing' : 'failed';
+        await sb('/rest/v1/question_quality_reviews?id=eq.' + enc(item.id), {
+          method: 'PATCH', body: { status: status, last_error: message, updated_at: new Date().toISOString() }
+        });
+        results.push({ question_id: item.question_id, status: status, error: message });
+      }
+    }
+    return { processed: results.length, results: results };
+  },
+
   // Rewrites OLD questions that show maths as plain text (x^2, sqrt(3), H2SO4 ...) in LaTeX, a few at a time.
   // The admin page calls this again and again with the returned "next_after" until "done" is true.
   // Options keep their order, so the correct answer stays correct. Nothing is changed unless the ordinary words survive.
