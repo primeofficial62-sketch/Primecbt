@@ -14,15 +14,11 @@ export default {
     }
 
     // Run the question queue inside the Scheduled invocation, not via waitUntil().
-    // HTTP waitUntil work is limited to 30 seconds after the response; the queue
-    // processor checkpoints its work and may need up to 150 seconds per invocation.
+    // The processor checkpoints progress and can run for up to 150 seconds.
     if (controller.cron === "* * * * *") {
       const response = await handleAdmin(new Request("https://internal/api/admin", {
         method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-cron-secret": secret
-        },
+        headers: { "content-type": "application/json", "x-cron-secret": secret },
         body: JSON.stringify({ action: "run_jobs" })
       }), env);
       if (!response.ok) {
@@ -39,6 +35,17 @@ export default {
       if (!response.ok) {
         console.error("Cloudflare scheduled email failed:", response.status, (await response.text()).slice(0, 500));
       }
+      return;
+    }
+
+    if (controller.cron === "0 7 * * *") {
+      const response = await handleDailyNudge(new Request("https://internal/api/daily-nudge", {
+        method: "POST",
+        headers: { authorization: "Bearer " + secret }
+      }), env);
+      if (!response.ok) {
+        console.error("Cloudflare daily nudge failed:", response.status, (await response.text()).slice(0, 500));
+      }
     }
   },
   async fetch(request, env, ctx) {
@@ -49,35 +56,16 @@ export default {
     if (incomingUrl.pathname === "/api/assistant") {
       return createAssistantHandler(env)(request);
     }
-
-    if (incomingUrl.pathname === "/api/daily-nudge") {
-      return handleDailyNudge(request, env);
-    }
-
-    if (incomingUrl.pathname === "/api/email") {
-      return handleEmail(request, env);
-    }
-
-    if (incomingUrl.pathname === "/api/explain") {
-      return handleExplain(request, env);
-    }
-
-    if (incomingUrl.pathname === "/api/study-tools") {
-      return handleStudyTools(request, env);
-    }
-
-    if (incomingUrl.pathname === "/api/admin") {
-      return handleAdmin(request, env, ctx);
-    }
+    if (incomingUrl.pathname === "/api/daily-nudge") return handleDailyNudge(request, env);
+    if (incomingUrl.pathname === "/api/email") return handleEmail(request, env);
+    if (incomingUrl.pathname === "/api/explain") return handleExplain(request, env);
+    if (incomingUrl.pathname === "/api/study-tools") return handleStudyTools(request, env);
+    if (incomingUrl.pathname === "/api/admin") return handleAdmin(request, env, ctx);
 
     if (incomingUrl.pathname.startsWith("/api/")) {
-      const upstreamUrl = new URL(
-        incomingUrl.pathname + incomingUrl.search,
-        "https://prime-cbt.vercel.app"
-      );
+      const upstreamUrl = new URL(incomingUrl.pathname + incomingUrl.search, "https://prime-cbt.vercel.app");
       return fetch(new Request(upstreamUrl, request));
     }
-
     return env.ASSETS.fetch(request);
   },
 };
