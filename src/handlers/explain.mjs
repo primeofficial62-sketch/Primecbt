@@ -37,19 +37,36 @@ async function serviceRest(cfg, path, init = {}) {
 
 async function loadKeys(cfg) {
   const out = [];
-  try {
-    const response = await serviceRest(cfg,
-      "api_keys?select=id,label,key,provider,uses&enabled=eq.true&order=last_used.asc.nullsfirst"
-    );
-    if (response.ok) {
-      for (const item of await response.json()) {
+  const path = "api_keys?select=id,label,key,provider,uses&enabled=eq.true&order=last_used.asc.nullsfirst";
+  // New Supabase secret keys and legacy service-role JWTs are handled
+  // differently by some gateway configurations. Try the configured key as
+  // the API key first, then retry with the Authorization header if needed.
+  const attempts = [
+    { apikey: cfg.serviceKey },
+    { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }
+  ];
+  for (const headers of attempts) {
+    try {
+      const response = await fetch(cfg.url + "/rest/v1/" + path, {
+        headers,
+        signal: AbortSignal.timeout(7000)
+      });
+      if (!response.ok) {
+        console.error("api_keys lookup failed:", response.status);
+        continue;
+      }
+      const rows = await response.json();
+      for (const item of rows || []) {
         if ((!item.provider || item.provider === "gemini") && item.key) out.push(item);
       }
+      if (out.length) break;
+    } catch (error) {
+      console.error("api_keys load failed", error?.message || String(error));
     }
-  } catch (error) {
-    console.error("api_keys load failed", error?.message || String(error));
   }
-  if (cfg.geminiFallback) out.push({ id: null, label: "env", key: cfg.geminiFallback, uses: 0 });
+  if (cfg.geminiFallback && !out.some((item) => item.key === cfg.geminiFallback)) {
+    out.push({ id: null, label: "env", key: cfg.geminiFallback, uses: 0 });
+  }
   return out;
 }
 
