@@ -54,3 +54,14 @@ test("email handler rejects unknown actions", async () => {
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { error: "unknown action" });
 });
+
+test("unknown API paths return a local 404 without an upstream fallback", async () => {
+  const { default: worker } = await import("../src/index.mjs");
+  const response = await worker.fetch(
+    new Request("https://prime-cbt.name.ng/api/not-a-real-endpoint"),
+    { ASSETS: { fetch: async () => new Response("asset") } },
+    {}
+  );
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "API endpoint not found." });
+});
