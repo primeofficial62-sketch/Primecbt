@@ -22,7 +22,6 @@
   var pendingImage = null;   // compressed photo waiting to be sent
   var pendingDocument = null;
   var hasPro = false;
-  var hasPro = false;
 
   // ---------- helpers ----------
   function el(tag, cls, text) {
