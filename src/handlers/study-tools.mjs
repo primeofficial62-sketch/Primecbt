@@ -5,7 +5,7 @@ import JSZip from "jszip";
 
 const MAX_FILE_BYTES = 14 * 1024 * 1024;
 const MAX_CHARS = 60000;
-const DEFAULT_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 const SYSTEM = "You help university students revise. Use ONLY the material provided. Never use outside knowledge and never invent facts. Write maths in LaTeX with $...$ for inline maths. Reply with one JSON object only, no other text.";
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -76,23 +76,28 @@ async function loadGeminiKeys(env, url) {
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
   const keys = [];
   if (serviceKey) {
-    try {
-      const response = await fetch(url + "/rest/v1/api_keys?select=id,label,key,provider,uses&enabled=eq.true&order=last_used.asc.nullsfirst", {
-        headers: {
-          apikey: serviceKey,
-          ...(serviceKey.startsWith("eyJ") ? { Authorization: "Bearer " + serviceKey } : {})
-        },
-        signal: AbortSignal.timeout(8000)
-      });
-      if (response.ok) {
+    const path = "/rest/v1/api_keys?select=id,label,key,provider,uses&enabled=eq.true&order=last_used.asc.nullsfirst";
+    const attempts = [
+      { apikey: serviceKey },
+      { apikey: serviceKey, Authorization: "Bearer " + serviceKey }
+    ];
+    for (const headers of attempts) {
+      try {
+        const response = await fetch(url + path, {
+          headers,
+          signal: AbortSignal.timeout(7000)
+        });
+        if (!response.ok) {
+          console.error("Gemini key pool lookup failed:", response.status);
+          continue;
+        }
         for (const item of await response.json()) {
           if ((!item.provider || item.provider === "gemini") && item.key) keys.push(item);
         }
-      } else {
-        console.error("Gemini key pool lookup failed:", response.status);
+        if (keys.length) break;
+      } catch (error) {
+        console.error("Gemini key pool lookup failed:", error?.message || String(error));
       }
-    } catch (error) {
-      console.error("Gemini key pool lookup failed:", error?.message || String(error));
     }
   }
   const fallback = env.GEMINI_API_KEY || env.GOOGLE_API_KEY || "";
