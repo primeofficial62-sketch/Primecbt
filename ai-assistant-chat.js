@@ -510,14 +510,7 @@
 
   var toolsChip = chip('Summaries & flashcards', function () { openTools(); });
   chip('Quiz me', function () { submit('Start quiz mode. Ask me which course or topic I want, then quiz me one question at a time.'); });
-  chip('Study plan', function () { submit('Build me a day-by-day study plan from today until my exam date.'); });
-  chip('My weak areas', function () { submit('Based on my test results, which courses am I weakest in, and what should I study next?'); });
-  chip('Explain simply', function () {
-    chatInput.value = 'Explain this topic simply: ';
-    autosize();
-    chatInput.focus();
-    chatInput.setSelectionRange(chatInput.value.length, chatInput.value.length);
-  });
+  // Keep the composer focused: students can request plans, weak-area analysis and simpler explanations naturally in chat.
 
   // ---------- study tools: summaries and flashcards ----------
   var modal = el('div', 'aix-modal');
