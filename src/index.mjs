@@ -1,4 +1,5 @@
 import createAssistantHandler from "../api/assistant.js";
+import { handleDailyNudge } from "./handlers/daily-nudge.mjs";
 
 export default {
   async fetch(request, env) {
@@ -9,6 +10,10 @@ export default {
     // and verified; do not remove the fallback prematurely.
     if (incomingUrl.pathname === "/api/assistant") {
       return createAssistantHandler(env)(request);
+    }
+
+    if (incomingUrl.pathname === "/api/daily-nudge") {
+      return handleDailyNudge(request, env);
     }
 
     if (incomingUrl.pathname.startsWith("/api/")) {
