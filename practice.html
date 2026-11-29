@@ -309,7 +309,6 @@ window.addEventListener('popstate', render);
 let rt; const refetch = () => { clearTimeout(rt); rt = setTimeout(loadCourses, 1500); };
 sb.channel('practice-live')
   .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, refetch)
-  .on('postgres_changes', { event: '*', schema: 'public', table: 'questions' }, refetch)
   .subscribe(s => $('dot').classList.toggle('on', s === 'SUBSCRIBED'));
 loadCourses();
 loadLastPracticed();
