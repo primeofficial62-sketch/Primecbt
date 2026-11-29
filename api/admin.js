@@ -212,7 +212,7 @@ async function sb(path, opts) {
   opts = opts || {};
   const res = await fetch(URL_ + path, {
     method: opts.method || 'GET',
-    headers: Object.assign({ apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, opts.headers || {}),
+    headers: Object.assign({ apikey: KEY, 'Content-Type': 'application/json' }, KEY && KEY.startsWith('eyJ') ? { Authorization: 'Bearer ' + KEY } : {}, opts.headers || {}),
     body: opts.body == null ? undefined : JSON.stringify(opts.body),
     signal: AbortSignal.timeout(20000)
   });
