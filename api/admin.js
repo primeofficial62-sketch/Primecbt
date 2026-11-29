@@ -35,6 +35,7 @@ const { AsyncLocalStorage } = require('async_hooks');
 // Time budget for one question-writing run. Vercel stops a function at 300 s, so a run stops starting
 // new work after 4 minutes, saves what it has, and the next run writes only what is still missing.
 const runCtx = new AsyncLocalStorage();
+const executionCtx = new AsyncLocalStorage();
 const RUN_BUDGET_MS = 240000;
 const timeLeft = function () { const c = runCtx.getStore(); return c ? c.deadline - Date.now() : Infinity; };
 const deadModel = {};   // a model that answered "not found" is skipped for 6 hours
@@ -61,9 +62,7 @@ const WEEK = 7 * 24 * 3600;
 const UPLOAD_EXT = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'heic'];
 const PRO_MODE_LIST = ['off', 'coming_soon', 'test', 'live'];
 
-// Optional helpers: they load only if installed, so a missing package can never break the whole admin API.
-let waitUntil = null;
-try { waitUntil = require('@vercel/functions').waitUntil; } catch (e) { waitUntil = null; }
+// Background work is registered with the Cloudflare execution context by the Worker adapter.
 let PDFLib = null;
 try { PDFLib = require('pdf-lib'); } catch (e) { PDFLib = null; }
 
@@ -302,10 +301,15 @@ async function countBy(table, col, filter) {
   } catch (e) { return 0; }
 }
 
-// Runs a job after the response is sent (Vercel keeps the function alive until it finishes).
+// Register background work with the active Cloudflare execution context.
 function background(promise) {
   const safe = Promise.resolve(promise).catch(function (e) { console.error('background job failed:', e && e.message); });
-  if (waitUntil) { try { waitUntil(safe); } catch (e) { /* ignore */ } }
+  const context = executionCtx.getStore();
+  if (context && typeof context.waitUntil === 'function') {
+    try { context.waitUntil(safe); } catch (e) { console.error('Could not register background work:', e && e.message); }
+  } else {
+    console.error('Background work was requested without an execution context.');
+  }
 }
 
 /* ---------- question writing (Gemini) ---------- */
@@ -1990,27 +1994,29 @@ const actions = {
   
 };
 
-module.exports = async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed.' }); return; }
-  if (!URL_ || !KEY || !SECRET || SECRET.length < 20) {
-    res.status(500).json({ error: 'Admin is not set up on the server yet. Add SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and ADMIN_SESSION_SECRET in Vercel, then redeploy.' });
-    return;
-  }
-  try {
-    let b = req.body;
-    if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
-    b = b || {};
-    if (!Object.prototype.hasOwnProperty.call(actions, b.action)) throw new HttpError(400, 'Unknown action.');
-    // The Supabase every-minute schedule proves itself with the CRON_SECRET header. It may only start the background jobs.
-    if (b.action === 'run_jobs' && CRON_SECRET) {
-      const got = Buffer.from(String(req.headers['x-cron-secret'] || '')), want = Buffer.from(CRON_SECRET);
-      if (got.length === want.length && crypto.timingSafeEqual(got, want)) req.cronOk = true;
+module.exports = async function handler(req, res, cloudflareContext) {
+  return executionCtx.run(cloudflareContext || null, async function () {
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed.' }); return; }
+    if (!URL_ || !KEY || !SECRET || SECRET.length < 20) {
+      res.status(500).json({ error: 'Admin is not set up on the server yet. Configure SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and ADMIN_SESSION_SECRET as Cloudflare Worker secrets, then deploy.' });
+      return;
     }
-    const out = await actions[b.action](req, res, b);
-    res.status(200).json(out);
-  } catch (e) {
-    if (e instanceof HttpError) res.status(e.status).json({ error: e.message });
-    else { console.error(e); res.status(500).json({ error: 'Something went wrong on the server.' }); }
-  }
+    try {
+      let b = req.body;
+      if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
+      b = b || {};
+      if (!Object.prototype.hasOwnProperty.call(actions, b.action)) throw new HttpError(400, 'Unknown action.');
+      // The existing Supabase schedule authenticates with CRON_SECRET and can only start queued work.
+      if (b.action === 'run_jobs' && CRON_SECRET) {
+        const got = Buffer.from(String(req.headers['x-cron-secret'] || '')), want = Buffer.from(CRON_SECRET);
+        if (got.length === want.length && crypto.timingSafeEqual(got, want)) req.cronOk = true;
+      }
+      const out = await actions[b.action](req, res, b);
+      res.status(200).json(out);
+    } catch (e) {
+      if (e instanceof HttpError) res.status(e.status).json({ error: e.message });
+      else { console.error(e); res.status(500).json({ error: 'Something went wrong on the server.' }); }
+    }
+  });
 };
