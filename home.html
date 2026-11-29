@@ -884,48 +884,78 @@ function mile(days) {
   const readJSON = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) || fallback; } catch (e) { return fallback; } };
   const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
-  function initLearning(user) {
-    const last = readJSON('pcbt_last_' + user.id, null);
+  async function initLearning(user) {
     const card = $('learnCard');
-    putSnap({ last: last && last.subject ? { subject: last.subject, topic: last.topic || '' } : null });
-    if (last && last.subject) {
-      const done = Math.max(0, Number(last.done) || 0), total = Math.max(0, Number(last.total) || 0);
-      $('learnLab').textContent = 'Continue Learning';
-      $('learnTitle').textContent = last.subject;
-      $('learnSub').textContent = last.topic || 'Pick up where you left off.';
-      if (total > 0) {
-        $('learnCount').textContent = done + '/' + total;
-        requestAnimationFrame(() => { $('learnBar').style.width = Math.min(100, Math.round(done / total * 100)) + '%'; });
-      } else { $('learnBarWrap').style.visibility = 'hidden'; }
-      card.href = 'practice.html?subject=' + encodeURIComponent(last.subject);
-      const q = 'Explain ' + (last.topic || last.subject) + ' simply';
-      $('aiQ').textContent = '"' + q + '"';
-      $('aiCard').href = 'ai-assistant.html?q=' + encodeURIComponent(q);
-    } else {
-      $('learnBarWrap').style.visibility = 'hidden';
-      $('aiCard').href = 'ai-assistant.html?q=' + encodeURIComponent('Explain this topic simply');
-    }
+    $('learnLab').textContent = 'Choose a course';
+    $('learnTitle').textContent = 'Start practising';
+    $('learnSub').textContent = 'Choose a course and continue building your progress.';
+    card.href = 'practice.html';
+    $('learnBarWrap').style.visibility = 'hidden';
+    $('aiCard').href = 'ai-assistant.html?q=' + encodeURIComponent('Explain this topic simply');
+    try {
+      const { data, error } = await supabaseClient.from('cbt_sessions')
+        .select('course_id,created_at,total_questions,correct_count')
+        .eq('user_id', user.id).order('created_at', { ascending: false }).limit(1);
+      if (error || !data || !data.length) { putSnap({ last: null }); return; }
+      const session = data[0];
+      const { data: course } = await supabaseClient.from('courses')
+        .select('id,title,code').eq('id', session.course_id).maybeSingle();
+      if (!course) return;
+      const subject = course.code || course.title || 'Practice';
+      putSnap({ last: { subject, topic: '' } });
+      $('learnLab').textContent = 'Continue Practising';
+      $('learnTitle').textContent = subject;
+      $('learnSub').textContent = 'Last practised ' + timeShort(session.created_at) + ' · ' + (session.total_questions || 0) + ' questions';
+      $('learnCount').textContent = (session.correct_count || 0) + '/' + (session.total_questions || 0);
+      $('learnBarWrap').style.visibility = 'visible';
+      $('learnBar').style.width = session.total_questions ? Math.round((session.correct_count || 0) / session.total_questions * 100) + '%' : '0%';
+      card.href = 'practice-setup.html?courseId=' + encodeURIComponent(course.id) +
+        '&course=' + encodeURIComponent(course.title || subject) + '&mode=Quick%20Practice';
+      $('aiCard').href = 'ai-assistant.html?q=' + encodeURIComponent('Explain ' + subject + ' simply');
+    } catch (e) { console.warn('[home] continue practice unavailable', e); }
   }
-  function initActivity(user) {
+  async function initActivity(user) {
     const list = $('activityList');
-    const items = readJSON('pcbt_activity_' + user.id, []).slice(0, 3);
-    list.innerHTML = '';
-    if (!items.length) {
-      const e = document.createElement('div');
-      e.className = 'card empty';
-      e.textContent = 'No activity yet. Finish a practice set and it will show up here.';
-      list.appendChild(e); return;
+    list.innerHTML = '<div class="card empty">Loading your recent activity…</div>';
+    try {
+      const { data, error } = await supabaseClient.from('cbt_sessions')
+        .select('id,course_id,mode,total_questions,correct_count,score_percent,created_at')
+        .eq('user_id', user.id).order('created_at', { ascending: false }).limit(3);
+      if (error) throw error;
+      const sessions = data || [];
+      if (!sessions.length) {
+        list.innerHTML = '<div class="card empty">No activity yet. Finish a practice set and it will show up here.</div>';
+        return;
+      }
+      const ids = [...new Set(sessions.map(x => x.course_id).filter(Boolean))];
+      const { data: courses } = await supabaseClient.from('courses').select('id,title,code').in('id', ids);
+      const byId = new Map((courses || []).map(x => [String(x.id), x]));
+      list.innerHTML = '';
+      sessions.forEach((it) => {
+        const course = byId.get(String(it.course_id)) || {};
+        const subject = course.code || course.title || 'Practice session';
+        const row = document.createElement('div'); row.className = 'card act';
+        const ico = document.createElement('span'); ico.className = 'act-ico'; ico.innerHTML = CHECK;
+        const body = document.createElement('div'); body.className = 'act-body';
+        const b = document.createElement('b'); b.textContent = subject;
+        const s = document.createElement('span');
+        s.textContent = (it.mode === 'timed' ? 'Timed practice' : 'Practice') + ' · ' +
+          (it.correct_count || 0) + '/' + (it.total_questions || 0) + ' correct' +
+          (it.score_percent != null ? ' · ' + it.score_percent + '%' : '');
+        body.append(b, s);
+        const t = document.createElement('span'); t.className = 'act-time'; t.textContent = timeShort(it.created_at);
+        row.append(ico, body, t); list.appendChild(row);
+      });
+      try {
+        localStorage.setItem('pcbt_activity_' + user.id, JSON.stringify(sessions.map(it => {
+          const course = byId.get(String(it.course_id)) || {};
+          return { subject: course.code || course.title || 'Practice', text: (it.correct_count || 0) + '/' + (it.total_questions || 0) + ' correct', ts: it.created_at };
+        })));
+      } catch (_) {}
+    } catch (e) {
+      console.error('[home] recent activity failed:', e);
+      list.innerHTML = '<div class="card empty">Recent activity could not be loaded. Pull down to refresh.</div>';
     }
-    items.forEach((it) => {
-      const row = document.createElement('div'); row.className = 'card act';
-      const ico = document.createElement('span'); ico.className = 'act-ico'; ico.innerHTML = CHECK;
-      const body = document.createElement('div'); body.className = 'act-body';
-      const b = document.createElement('b'); b.textContent = it.subject || 'Practice';
-      const s = document.createElement('span'); s.textContent = it.text || '';
-      body.append(b, s);
-      const t = document.createElement('span'); t.className = 'act-time'; t.textContent = it.ts ? timeShort(it.ts) : '';
-      row.append(ico, body, t); list.appendChild(row);
-    });
   }
 
   // ----- Focus session (stored on this device, per account) -----
