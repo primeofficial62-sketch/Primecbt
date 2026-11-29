@@ -3,7 +3,7 @@
 //   SUPABASE_URL                 e.g. https://xuofkjjhupgmrphzgyun.supabase.co
 //   SUPABASE_SERVICE_ROLE_KEY    Supabase > Settings > API Keys > secret / service_role key
 //   ADMIN_SESSION_SECRET         any long random text (40+ characters)
-//   CRON_SECRET                  secret that lets the Supabase every-minute schedule start background question writing
+//   cronSecret()                  secret that lets the Supabase every-minute schedule start background question writing
 //   GEMINI_API_KEY               (optional now) last-resort fallback key. Your main keys live in Admin > API Keys.
 //   STORAGE_BUCKET               (optional) Supabase Storage bucket for uploads. Defaults to "materials".
 //   GEMINI_MODEL                 (optional) force one Gemini model first. Otherwise the newest available one is used.
@@ -11,7 +11,7 @@
 //   GEN_CONCURRENCY              (optional) parallel question-writing calls. Defaults to 5 (use 3 on a free Gemini key).
 //   OCR_CONCURRENCY              (optional) parallel OCR calls for scanned PDFs. Defaults to 6 (use 3 on a free Gemini key).
 //
-// API KEY ROTATION: keys are stored in the Supabase table "api_keys" (add them in Admin > API Keys).
+// API serviceKey() ROTATION: keys are stored in the Supabase table "api_keys" (add them in Admin > API Keys).
 // When one key hits its limit, the same request is retried on the next key straight away.
 //
 // BACKGROUND JOBS: "queue_generation" saves a job per course in the table "question_jobs". A Supabase schedule (pg_cron)
@@ -41,23 +41,34 @@ const timeLeft = function () { const c = runCtx.getStore(); return c ? c.deadlin
 const deadModel = {};   // a model that answered "not found" is skipped for 6 hours
 let lastSweep = 0;      // the automatic sweep starts at most once every 2 minutes
 
-const URL_ = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
-const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-const SECRET = process.env.ADMIN_SESSION_SECRET || '';
-const BUCKET = process.env.STORAGE_BUCKET || 'materials';
-const GEMINI_KEY = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
-const TARGET = Math.min(Math.max(parseInt(process.env.QUESTIONS_PER_PDF, 10) || 100, 10), 300);
+// Read Cloudflare bindings per request. Module-level process.env snapshots are unreliable for Worker secrets.
+const configCtx = new AsyncLocalStorage();
+function setting(name, fallback) {
+  const env = configCtx.getStore() || {};
+  const value = env[name] !== undefined ? env[name] : process.env[name];
+  return value === undefined || value === null || value === '' ? fallback : value;
+}
+const supabaseUrl = function () { return String(setting('SUPABASE_URL', setting('NEXT_PUBLIC_SUPABASE_URL', ''))).replace(/\/$/, ''); };
+const serviceKey = function () { return String(setting('SUPABASE_SERVICE_ROLE_KEY', '')); };
+const adminSecret = function () { return String(setting('ADMIN_SESSION_SECRET', '')); };
+const storageBucket = function () { return String(setting('STORAGE_BUCKET', 'materials')); };
+const geminiKey = function () { return String(setting('GEMINI_API_KEY', setting('GOOGLE_API_KEY', ''))); };
+const questionTarget = function () { return Math.min(Math.max(parseInt(setting('QUESTIONS_PER_PDF', '100'), 10) || 100, 10), 300); };
+const cronSecret = function () { return String(setting('cronSecret()', '')); };
+const geminiModels = function () {
+  return [setting('GEMINI_MODEL', ''), 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'].filter(Boolean);
+};
 // Newest first. If a model is missing on your key or its free quota is used up, the next one is tried.
 // Keep the fallback list on stable Gemini Developer API models. The first model
 // is the current high-quality Flash model; the remaining IDs provide graceful fallback.
-const GEMINI_MODELS = [
+const geminiModels() = [
   process.env.GEMINI_MODEL,
   'gemini-3.8-flash',
   'gemini-3.5-flash',
   'gemini-3.5-flash-lite'
 ].filter(Boolean);
 const COOKIE = 'admin_session';
-const CRON_SECRET = process.env.CRON_SECRET || '';
+const cronSecret() = process.env.cronSecret() || '';
 const WEEK = 7 * 24 * 3600;
 const UPLOAD_EXT = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'heic'];
 const PRO_MODE_LIST = ['off', 'coming_soon', 'test', 'live'];
@@ -210,9 +221,9 @@ class HttpError extends Error { constructor(status, msg) { super(msg); this.stat
 /* ---------- Supabase REST (server-side, service key) ---------- */
 async function sb(path, opts) {
   opts = opts || {};
-  const res = await fetch(URL_ + path, {
+  const res = await fetch(supabaseUrl() + path, {
     method: opts.method || 'GET',
-    headers: Object.assign({ apikey: KEY, 'Content-Type': 'application/json' }, KEY && KEY.startsWith('eyJ') ? { Authorization: 'Bearer ' + KEY } : {}, opts.headers || {}),
+    headers: Object.assign({ apikey: serviceKey(), 'Content-Type': 'application/json' }, serviceKey() && serviceKey().startsWith('eyJ') ? { Authorization: 'Bearer ' + serviceKey() } : {}, opts.headers || {}),
     body: opts.body == null ? undefined : JSON.stringify(opts.body),
     signal: AbortSignal.timeout(20000)
   });
@@ -239,7 +250,7 @@ function checkPin(pin, stored) {
   const b = Buffer.from(parts[1] || '', 'hex');
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-function sign(str) { return crypto.createHmac('sha256', SECRET).update(str).digest('base64url'); }
+function sign(str) { return crypto.createHmac('sha256', adminSecret()).update(str).digest('base64url'); }
 function makeToken(version) {
   const payload = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + WEEK, v: version })).toString('base64url');
   return payload + '.' + sign(payload);
@@ -265,7 +276,7 @@ async function getConfig() {
   return r.data && r.data[0] ? r.data[0] : null;
 }
 async function requireAuth(req) {
-  if (req && req.cronOk) return {};   // the every-minute background schedule (checked with CRON_SECRET in the handler)
+  if (req && req.cronOk) return {};   // the every-minute background schedule (checked with cronSecret() in the handler)
   const tok = readToken(req);
   const cfg = await getConfig();
   if (!tok || !cfg || tok.v !== cfg.pin_version) throw new HttpError(401, 'Please sign in again.');
@@ -378,7 +389,7 @@ async function getKeys() {
   try { rows = (await sb('/rest/v1/api_keys?select=id,key,uses&enabled=eq.true&provider=eq.gemini&order=created_at.asc')).data || []; }
   catch (e) { rows = []; }   // table not created yet: fall back to the Worker key
   const list = rows.map(function (r) { return { id: String(r.id), key: r.key, uses: r.uses || 0, db: true }; });
-  if (GEMINI_KEY && !list.some(function (k) { return k.key === GEMINI_KEY; })) list.push({ id: 'env', key: GEMINI_KEY, uses: 0, db: false });
+  if (geminiKey() && !list.some(function (k) { return k.key === geminiKey(); })) list.push({ id: 'env', key: geminiKey(), uses: 0, db: false });
   keyCache = { at: Date.now(), list: list };
   return list;
 }
@@ -451,7 +462,7 @@ async function askGemini(prompt, customBody) {
   let lastMsg = '', lastStatus = 0;
   for (let round = 0; round < 3; round++) {
     const tried = {};
-    for (const model of GEMINI_MODELS) {
+    for (const model of geminiModels()) {
       if (tried[model] || (deadModel[model] && deadModel[model] > Date.now())) continue;   // skip models Google says do not exist
       tried[model] = 1;
       if (timeLeft() < 15000) throw new HttpError(504, 'Ran out of time on this run. It will carry on automatically.');
@@ -633,7 +644,7 @@ function generateForMaterial(mat, courseId, opts) {
 }
 async function generateForMaterialInner(mat, courseId, opts) {
   opts = opts || {};
-  const target = opts.target || TARGET;
+  const target = opts.target || questionTarget();
   const matKey = String(mat.id);
 
   const course = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=title,code')).data || [])[0];
@@ -859,23 +870,23 @@ let bucketReady = false;
 async function ensureBucket() {
   if (bucketReady) return;
   try {
-    await sb('/storage/v1/bucket/' + enc(BUCKET));
+    await sb('/storage/v1/bucket/' + enc(storageBucket()));
   } catch (e) {
-    try { await sb('/storage/v1/bucket', { method: 'POST', body: { id: BUCKET, name: BUCKET, public: true } }); }
+    try { await sb('/storage/v1/bucket', { method: 'POST', body: { id: storageBucket(), name: storageBucket(), public: true } }); }
     catch (e2) {
-      if (!/already exists|duplicate/i.test(e2.message)) throw new HttpError(500, 'Could not create the "' + BUCKET + '" storage bucket: ' + e2.message);
+      if (!/already exists|duplicate/i.test(e2.message)) throw new HttpError(500, 'Could not create the "' + storageBucket() + '" storage bucket: ' + e2.message);
     }
   }
   bucketReady = true;
 }
 async function signUpload(path) {
-  const r = await sb('/storage/v1/object/upload/sign/' + BUCKET + '/' + enc(path), { method: 'POST', body: {} });
+  const r = await sb('/storage/v1/object/upload/sign/' + storageBucket() + '/' + enc(path), { method: 'POST', body: {} });
   const d = r.data || {};
   let signed = d.url || d.signedURL || d.signedUrl || '';
   if (!signed) throw new HttpError(502, 'Storage did not return an upload link.');
   if (signed.indexOf('http') !== 0) {
     if (signed.indexOf('/storage/v1') !== 0) signed = '/storage/v1' + (signed.charAt(0) === '/' ? '' : '/') + signed;
-    signed = URL_ + signed;
+    signed = supabaseUrl() + signed;
   }
   return signed;
 }
@@ -960,7 +971,7 @@ function validateConversionUrl(raw) {
     throw new HttpError(400, 'Choose a valid uploaded Office file.');
   }
   let target, base;
-  try { target = new URL(raw); base = new URL(URL_); }
+  try { target = new URL(raw); base = new URL(supabaseUrl()); }
   catch (e) { throw new HttpError(400, 'The file URL is invalid.'); }
   if (base.protocol !== 'https:' || target.protocol !== 'https:' ||
       target.origin !== base.origin || target.username || target.password ||
@@ -973,7 +984,7 @@ function validateConversionUrl(raw) {
   try { parts = target.pathname.slice(prefix.length).split('/').map(decodeURIComponent); }
   catch (e) { throw new HttpError(400, 'The file path is invalid.'); }
   const bucket = parts.shift() || '';
-  if (bucket !== BUCKET || !parts.length ||
+  if (bucket !== storageBucket() || !parts.length ||
       parts.some(function (part) { return !part || part === '.' || part === '..' || /[\\/\u0000-\u001f]/.test(part); })) {
     throw new HttpError(400, 'Only files from the configured materials bucket can be converted.');
   }
@@ -989,11 +1000,11 @@ const actions = {
   async convert_pdf(req, res, b) {
     await requireAuth(req);
     const fileUrl = validateConversionUrl(b.file_url);
-    const response = await fetch(URL_ + '/functions/v1/convert-to-pdf', {
+    const response = await fetch(supabaseUrl() + '/functions/v1/convert-to-pdf', {
       method: 'POST',
       headers: {
-        apikey: KEY,
-        Authorization: 'Bearer ' + KEY,
+        apikey: serviceKey(),
+        Authorization: 'Bearer ' + serviceKey(),
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({ file_url: fileUrl }),
@@ -1293,7 +1304,7 @@ const actions = {
         signedUrl = await signUpload(path);
       } else throw e;
     }
-    return { signedUrl: signedUrl, publicUrl: URL_ + '/storage/v1/object/public/' + BUCKET + '/' + enc(path) };
+    return { signedUrl: signedUrl, publicUrl: supabaseUrl() + '/storage/v1/object/public/' + storageBucket() + '/' + enc(path) };
   },
 
   // The "Make questions" button. Questions are normally written automatically when a file is saved,
@@ -1985,7 +1996,7 @@ const actions = {
     } else {
       const history=(Array.isArray(b.history)?b.history:[]).slice(-4).filter(function(x){return x&&(x.role==='user'||x.role==='model')&&typeof x.text==='string';}).map(function(x){return {role:x.role,parts:[{text:x.text.slice(0,1200)}]};});
       const body={systemInstruction:{parts:[{text:'You are PRIME COMMAND, an assistant inside the PRIME CBT admin panel. Be concise and fast. Do not invent live platform figures or claim to perform actions. Common platform data, question generation and approvals are handled by the admin system. Explain how to use the available admin workflows when relevant.'}]},contents:history.concat([{role:'user',parts:[{text:message}]}]),generationConfig:{temperature:0.2,maxOutputTokens:500}};
-      const model=GEMINI_MODELS[0];
+      const model=geminiModels()[0];
       const response=await geminiCall(model,body,12000);
       const parts=response.res.ok?((response.data.candidates||[])[0]||{}).content:null;
       reply=parts&&parts.parts?parts.parts.map(function(p){return p.text||'';}).join('').trim():'';
@@ -1998,11 +2009,12 @@ const actions = {
   
 };
 
-module.exports = async function handler(req, res, cloudflareContext) {
-  return executionCtx.run(cloudflareContext || null, async function () {
+module.exports = async function handler(req, res, cloudflareContext, workerEnv) {
+  return configCtx.run(workerEnv || {}, function () {
+    return executionCtx.run(cloudflareContext || null, async function () {
     res.setHeader('Cache-Control', 'no-store');
     if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed.' }); return; }
-    if (!URL_ || !KEY || !SECRET || SECRET.length < 20) {
+    if (!supabaseUrl() || !serviceKey() || !adminSecret() || adminSecret().length < 20) {
       res.status(500).json({ error: 'Admin is not set up on the server yet. Configure SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and ADMIN_SESSION_SECRET as Cloudflare Worker secrets, then deploy.' });
       return;
     }
@@ -2011,9 +2023,9 @@ module.exports = async function handler(req, res, cloudflareContext) {
       if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
       b = b || {};
       if (!Object.prototype.hasOwnProperty.call(actions, b.action)) throw new HttpError(400, 'Unknown action.');
-      // The existing Supabase schedule authenticates with CRON_SECRET and can only start queued work.
-      if (b.action === 'run_jobs' && CRON_SECRET) {
-        const got = Buffer.from(String(req.headers['x-cron-secret'] || '')), want = Buffer.from(CRON_SECRET);
+      // The existing Supabase schedule authenticates with cronSecret() and can only start queued work.
+      if (b.action === 'run_jobs' && cronSecret()) {
+        const got = Buffer.from(String(req.headers['x-cron-secret'] || '')), want = Buffer.from(cronSecret());
         if (got.length === want.length && crypto.timingSafeEqual(got, want)) req.cronOk = true;
       }
       const out = await actions[b.action](req, res, b);
@@ -2022,5 +2034,6 @@ module.exports = async function handler(req, res, cloudflareContext) {
       if (e instanceof HttpError) res.status(e.status).json({ error: e.message });
       else { console.error(e); res.status(500).json({ error: 'Something went wrong on the server.' }); }
     }
+    });
   });
 };
