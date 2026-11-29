@@ -227,21 +227,21 @@ async function fetchQuestions(saved) {
   if (idsParam.length) { const list = await fetchByIds(idsParam); return randomize ? shuffle(list) : list; }
 
   const cids = courseIds.length ? courseIds : [S.course.id];
-  const { data, error } = await db.rpc('get_practice_questions', {
-    p_ids: null, p_course_ids: cids, p_difficulty: difficulty, p_limit: 2000
+  // Select only the requested number on the server. The RPC prioritises unseen
+  // questions and fills any remaining slots with the least-recently-seen items.
+  const { data, error } = await db.rpc('get_fast_practice_questions', {
+    p_course_ids: cids, p_difficulty: difficulty, p_limit: Math.min(200, wantCount)
   });
   if (error) throw error;
   const rows = (data || []).filter(valid);
 
-  // Rotation: unseen questions first, then the ones seen longest ago.
-  let seenAt = new Map();
-  try {
-    const { data: s } = await db.from('user_seen_questions').select('question_id,seen_at').eq('user_id', S.user.id).in('course_id', cids).limit(5000);
-    seenAt = new Map((s || []).map(r => [r.question_id, r.seen_at]));
-  } catch (_) {}
-  const fresh = rows.filter(r => !seenAt.has(r.id));
+  const fresh = rows.filter(r => !r.seen_at);
+  const seen = rows.filter(r => !!r.seen_at);
   let picked = (randomize ? shuffle(fresh) : fresh).slice(0, wantCount);
-  if (picked.length < wantCount) picked = picked.concat(rows.filter(r => seenAt.has(r.id)).sort((a, b) => new Date(seenAt.get(a.id)) - new Date(seenAt.get(b.id))).slice(0, wantCount - picked.length));
+  if (picked.length < wantCount) {
+    seen.sort((a, b) => Date.parse(a.seen_at) - Date.parse(b.seen_at));
+    picked = picked.concat(seen.slice(0, wantCount - picked.length));
+  }
   return randomize ? shuffle(picked) : picked;
 }
 
