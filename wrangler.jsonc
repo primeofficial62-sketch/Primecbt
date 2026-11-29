@@ -8,13 +8,6 @@
     "SUPABASE_URL": "https://xuofkjjhupgmrphzgyun.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh"
   },
-  "secrets": {
-    "required": [
-      "SUPABASE_SERVICE_ROLE_KEY",
-      "ADMIN_SESSION_SECRET",
-      "CRON_SECRET"
-    ]
-  },
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
