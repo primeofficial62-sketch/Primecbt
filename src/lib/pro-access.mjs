@@ -1,9 +1,13 @@
 // Server-side PRIME-CBT Pro entitlement check shared by AI endpoints.
-const EXEMPT_EMAIL = "imodumicheal519@gmail.com";
+const EXEMPT_EMAIL_SHA256 = "2cec4153e53c5ff27cc8f91810588230376fea5b8b76062b4a5df27187687eee";
 
 export async function hasPrimeProAccess({ url, publicKey, token, user }) {
   const email = String(user?.email || "").trim().toLowerCase();
-  if (email === EXEMPT_EMAIL) return true;
+  if (email) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email));
+    const hash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    if (hash === EXEMPT_EMAIL_SHA256) return true;
+  }
 
   const response = await fetch(
     url.replace(/\/$/, "") + "/rest/v1/profiles?select=plan,plan_expires_at&id=eq." +
