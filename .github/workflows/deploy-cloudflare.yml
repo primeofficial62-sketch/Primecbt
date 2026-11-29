@@ -29,11 +29,10 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           ADMIN_SESSION_SECRET: ${{ secrets.ADMIN_SESSION_SECRET }}
         run: |
           set -eu
-          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID SUPABASE_SERVICE_ROLE_KEY ADMIN_SESSION_SECRET; do
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID ADMIN_SESSION_SECRET; do
             eval 'value=${'"$name"'-}'
             if [ -z "$value" ]; then
               echo "::error::Missing GitHub Actions secret: $name"
@@ -51,16 +50,14 @@ jobs:
       - name: Install Wrangler
         run: npm install --global wrangler@4
 
-      - name: Configure Cloudflare Worker secrets
+      - name: Configure Cloudflare Worker session secret
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           ADMIN_SESSION_SECRET: ${{ secrets.ADMIN_SESSION_SECRET }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           set -eu
-          printf '%s' "$SUPABASE_SERVICE_ROLE_KEY" | wrangler secret put SUPABASE_SERVICE_ROLE_KEY --name primecbt
           printf '%s' "$ADMIN_SESSION_SECRET" | wrangler secret put ADMIN_SESSION_SECRET --name primecbt
           if [ -n "${CRON_SECRET:-}" ]; then
             printf '%s' "$CRON_SECRET" | wrangler secret put CRON_SECRET --name primecbt
