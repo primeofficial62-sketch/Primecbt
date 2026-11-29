@@ -78,7 +78,10 @@ async function loadGeminiKeys(env, url) {
   if (serviceKey) {
     try {
       const response = await fetch(url + "/rest/v1/api_keys?select=id,label,key,provider,uses&enabled=eq.true&order=last_used.asc.nullsfirst", {
-        headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
+        headers: {
+          apikey: serviceKey,
+          ...(serviceKey.startsWith("eyJ") ? { Authorization: "Bearer " + serviceKey } : {})
+        },
         signal: AbortSignal.timeout(8000)
       });
       if (response.ok) {
@@ -105,7 +108,8 @@ async function markGeminiKeyUsed(env, url, key) {
     await fetch(url + "/rest/v1/api_keys?id=eq." + encodeURIComponent(key.id), {
       method: "PATCH",
       headers: {
-        apikey: serviceKey, Authorization: "Bearer " + serviceKey,
+        apikey: serviceKey,
+        ...(serviceKey.startsWith("eyJ") ? { Authorization: "Bearer " + serviceKey } : {}),
         "Content-Type": "application/json", Prefer: "return=minimal"
       },
       body: JSON.stringify({
