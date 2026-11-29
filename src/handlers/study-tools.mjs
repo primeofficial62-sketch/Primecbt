@@ -3,7 +3,7 @@
 // extracted from their ZIP/XML structure. No Node Buffer, pdf-parse or Vercel runtime.
 import JSZip from "jszip";
 
-const MAX_FILE_BYTES = 20 * 1024 * 1024;
+const MAX_FILE_BYTES = 14 * 1024 * 1024;
 const MAX_CHARS = 60000;
 const DEFAULT_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
 const SYSTEM = "You help university students revise. Use ONLY the material provided. Never use outside knowledge and never invent facts. Write maths in LaTeX with $...$ for inline maths. Reply with one JSON object only, no other text.";
@@ -147,7 +147,7 @@ export async function handleStudyTools(request, env) {
     const download = await fetch(mat.file_url, { signal: AbortSignal.timeout(20000) });
     if (!download.ok) throw new HttpError(502, "Could not open this file (" + download.status + ").");
     const bytes = new Uint8Array(await download.arrayBuffer());
-    if (bytes.byteLength > MAX_FILE_BYTES) throw new HttpError(400, "This file is too large for study tools (over 20 MB).");
+    if (bytes.byteLength > MAX_FILE_BYTES) throw new HttpError(400, "This file is too large for study tools (over 14 MB).");
 
     const fileUrl = new URL(mat.file_url);
     const extension = (fileUrl.pathname.match(/\.([^.]+)$/)?.[1] || "").toLowerCase();
