@@ -95,8 +95,10 @@
   if (back && back.parentNode) {
     if (!back.hasAttribute('data-keep-back')) back.classList.add('pn-back');   // data-keep-back: page controls it itself
     back.parentNode.insertBefore(burger, back);
-  } else if (header && header.firstElementChild) {
-    header.firstElementChild.insertBefore(burger, header.firstElementChild.firstChild);
+  } else if (header) {
+    // Keep the hamburger as the first direct header item. Nesting it inside
+    // the brand/logo wrapper can center it or make it appear beside the logo.
+    header.insertBefore(burger, header.firstChild);
   } else {
     burger.classList.add('pn-burger--float');
     b.appendChild(burger);
