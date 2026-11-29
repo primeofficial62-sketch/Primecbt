@@ -245,6 +245,10 @@ export async function handleEmail(request, env) {
       if (request.headers.get("authorization") !== "Bearer " + cfg.cronSecret) {
         return json({ error: "unauthorized" }, 401);
       }
+      // Daily student email is intentionally disabled to conserve provider quota.
+      // Daily study tips are delivered as in-site notifications by /api/daily-nudge.
+      return json({ ok: true, disabled: true, channel: "in_app" });
+      /* Legacy batch sender retained temporarily for rollback reference.
       const users = await listAllUsers(cfg);
       const prefs = await listAllPrefs(cfg);
       const prefMap = new Map(prefs.map((pref) => [pref.user_id, pref]));
@@ -263,6 +267,7 @@ export async function handleEmail(request, env) {
       }
       await sendBatch(cfg, messages);
       return json({ ok: true, sent: messages.length });
+      */
     }
 
     return json({ error: "unknown action" }, 400);
