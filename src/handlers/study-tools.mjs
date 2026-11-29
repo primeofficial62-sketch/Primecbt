@@ -72,37 +72,86 @@ async function supabase(url, publicKey, token, path, init = {}) {
   try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
   return { ok: response.ok, status: response.status, data };
 }
-async function callGemini(env, parts, system, prompt) {
-  const key = env.GEMINI_API_KEY || env.GOOGLE_API_KEY || "";
-  if (!key) throw new HttpError(500, "The assistant is not set up yet (missing GEMINI_API_KEY on the server).");
+async function loadGeminiKeys(env, url) {
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const keys = [];
+  if (serviceKey) {
+    try {
+      const response = await fetch(url + "/rest/v1/api_keys?select=id,label,key,provider,uses&enabled=eq.true&order=last_used.asc.nullsfirst", {
+        headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
+        signal: AbortSignal.timeout(8000)
+      });
+      if (response.ok) {
+        for (const item of await response.json()) {
+          if ((!item.provider || item.provider === "gemini") && item.key) keys.push(item);
+        }
+      } else {
+        console.error("Gemini key pool lookup failed:", response.status);
+      }
+    } catch (error) {
+      console.error("Gemini key pool lookup failed:", error?.message || String(error));
+    }
+  }
+  const fallback = env.GEMINI_API_KEY || env.GOOGLE_API_KEY || "";
+  if (fallback && !keys.some((item) => item.key === fallback)) {
+    keys.push({ id: null, label: "environment fallback", key: fallback, uses: 0 });
+  }
+  return keys;
+}
+async function markGeminiKeyUsed(env, url, key) {
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (!serviceKey || !key?.id) return;
+  try {
+    await fetch(url + "/rest/v1/api_keys?id=eq." + encodeURIComponent(key.id), {
+      method: "PATCH",
+      headers: {
+        apikey: serviceKey, Authorization: "Bearer " + serviceKey,
+        "Content-Type": "application/json", Prefer: "return=minimal"
+      },
+      body: JSON.stringify({
+        last_used: new Date().toISOString(),
+        uses: (key.uses || 0) + 1,
+        last_error: null
+      })
+    });
+  } catch { /* bookkeeping must not interrupt a successful response */ }
+}
+async function callGemini(env, url, keys, parts, system, prompt) {
+  if (!keys.length) throw new HttpError(500, "The assistant is not set up yet. No active Gemini keys are available.");
   const models = [...new Set([env.GEMINI_MODEL, ...DEFAULT_MODELS].filter(Boolean))];
   let lastStatus = 0;
   for (const model of models) {
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
-      {
-        method: "POST",
-        headers: { "x-goog-api-key": key, "content-type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: "user", parts: [...parts, { text: prompt }] }],
-          generationConfig: {
-            temperature: 0.3,
-            maxOutputTokens: 6000,
-            responseMimeType: "application/json"
-          }
-        }),
-        signal: AbortSignal.timeout(45000)
+    for (const key of keys) {
+      const response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+        {
+          method: "POST",
+          headers: { "x-goog-api-key": key.key, "content-type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{ role: "user", parts: [...parts, { text: prompt }] }],
+            generationConfig: {
+              temperature: 0.3,
+              maxOutputTokens: 6000,
+              responseMimeType: "application/json"
+            }
+          }),
+          signal: AbortSignal.timeout(45000)
+        }
+      );
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        const answer = (data.candidates?.[0]?.content?.parts || []).map((part) => part.text || "").join("");
+        if (answer) {
+          await markGeminiKeyUsed(env, url, key);
+          return answer;
+        }
+        throw new HttpError(502, "The assistant sent an unreadable answer. Please try again.");
       }
-    );
-    const data = await response.json().catch(() => ({}));
-    if (response.ok) {
-      const answer = (data.candidates?.[0]?.content?.parts || []).map((part) => part.text || "").join("");
-      if (answer) return answer;
-      throw new HttpError(502, "The assistant sent an unreadable answer. Please try again.");
+      lastStatus = response.status;
+      console.error("Gemini key/model failed:", key.label || "pool-key", model, response.status);
+      if (![403, 404, 429, 503].includes(response.status)) break;
     }
-    lastStatus = response.status;
-    if (![403, 404, 429, 503].includes(response.status)) break;
   }
   if (lastStatus === 429) throw new HttpError(429, "The assistant is busy right now. Please try again in a moment.");
   throw new HttpError(502, "The AI service had a problem (" + lastStatus + "). Please try again.");
@@ -114,7 +163,8 @@ export async function handleStudyTools(request, env) {
     const url = (env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
     const publicKey = env.SUPABASE_PUBLISHABLE_KEY || "";
     if (!url || !publicKey) throw new HttpError(500, "The assistant is not configured yet.");
-    if (!(env.GEMINI_API_KEY || env.GOOGLE_API_KEY)) throw new HttpError(500, "The assistant is not set up yet (missing GEMINI_API_KEY on the server).");
+    const geminiKeys = await loadGeminiKeys(env, url);
+    if (!geminiKeys.length) throw new HttpError(500, "The assistant is not set up yet. No active Gemini keys are available.");
 
     const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) throw new HttpError(401, "Please sign in to use study tools.");
@@ -176,7 +226,7 @@ export async function handleStudyTools(request, env) {
     const tail = materialText ? "\n\n<material>\n" + materialText + "\n</material>" : "";
     let output;
     if (action === "summary") {
-      output = parseJson(await callGemini(env, parts, SYSTEM,
+      output = parseJson(await callGemini(env, url, geminiKeys, parts, SYSTEM,
         head + "Write a revision summary of the attached PDF/material. Use only the supplied material.\n" +
         "Return JSON in this shape: {\"summary\":\"3 to 5 short paragraphs in plain markdown\",\"key_points\":[\"8 to 12 short bullet points\"],\"likely_questions\":[\"5 to 8 questions a lecturer could ask in an exam\"]}" + tail));
       if (!output?.summary) throw new HttpError(502, "The assistant sent an unreadable answer. Please try again.");
