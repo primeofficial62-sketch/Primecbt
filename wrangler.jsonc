@@ -6,18 +6,15 @@
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
-    "run_worker_first": [
-      "/api/*"
-    ]
+    "run_worker_first": ["/api/*"]
   },
   "previews": {},
   "triggers": {
     "crons": [
       "* * * * *",
-      "0 6 * * *"
+      "0 6 * * *",
+      "0 7 * * *"
     ]
   },
-  "compatibility_flags": [
-    "nodejs_compat"
-  ]
+  "compatibility_flags": ["nodejs_compat"]
 }
