@@ -301,7 +301,7 @@
       /* RETAKE: the page where users actually answer questions (the CBT session page).
          CHANGE THIS to its exact file name. It is opened as
          <quizPage>?retake=<result id>&course=<course id>&mode=<mode> */
-      quizPage: 'practice.html'
+      quizPage: 'cbt.html'
     };
     /* ==================== */
 
@@ -496,7 +496,7 @@
        shuffled into a new order, and skips the normal "new questions" picker. */
     function retake() {
       if (!model || !resultId) return;
-      const params = new URLSearchParams({ retake: resultId, mode: model.mode });
+      const params = new URLSearchParams({ retake: resultId, mode: 'practice', kind: 'retake' });
       if (model.courseId) params.set('course', model.courseId);
       location.href = CONFIG.quizPage + '?' + params.toString();
     }
