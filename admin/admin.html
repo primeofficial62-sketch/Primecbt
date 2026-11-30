@@ -2491,7 +2491,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     };
   }
   /* ================= GENERATE QUESTIONS (All / Select) ================= */
-      var GQ_TOTAL = 500, GQ_BATCH = 100, GQ_BATCH_PAR = 1, GQ_COURSE_PAR = 2, gqStop = false;
+      var GQ_TOTAL = 500, GQ_BATCH = 100, GQ_BATCH_PAR = 2, GQ_COURSE_PAR = 2, gqStop = false;
   var GQ_CHUNK = 7000;
   var gqTextCache = {};
   // Counts the questions each course already has (courses sharing a code count as one).
@@ -2594,11 +2594,14 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       catch (e) { say(i, 'Failed: ' + e.message); failed++; return; }
       if (!mats.length) { say(i, 'No PDF filed under ' + (c.code || c.title) + '. Add its PDF in Materials first.'); failed++; return; }
       say(i, 'Writing ' + need + ' questions from ' + mats.length + ' PDF(s)\u2026');
-      var runBatches = async function () {
+      var batchWorkers = Math.min(GQ_BATCH_PAR, mats.length);
+      var runBatches = async function (workerIndex) {
         while (nextBatch < nBatches && !gqStop && !abort) {
-          var bn = nextBatch++;
+          var bn = nextBatch;
+          nextBatch += batchWorkers;
           var cnt = Math.min(GQ_BATCH, need - bn * GQ_BATCH);
-          var m = mats[(bn + offset) % mats.length];
+          // Keep each worker on its own PDF so the per-file lock is never contended.
+          var m = mats[workerIndex % mats.length];
           for (var tries = 0; tries < 2 && !gqStop; tries++) {
             try {
               var payload = { material_id: m.id, course_id: c.id, count: cnt, batch_no: bn + offset, text: '', chosen: true, force: true,
@@ -2636,7 +2639,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       };
               
           
-      await Promise.all(Array.from({ length: GQ_BATCH_PAR }, runBatches));
+      await Promise.all(Array.from({ length: batchWorkers }, function (_, workerIndex) { return runBatches(workerIndex); }));
       c._n = (c._n || 0) + made; c._need = Math.max(0, GQ_TOTAL - c._n);
       if (made === 0 && bFail) { say(i, 'Failed: ' + lastErr); failed++; }
       else if (!abort) say(i, c._need === 0 ? '\u2713 Generated (' + c._n + ' questions)' : made + ' added. Still needs ' + c._need + ' more (run again)');
