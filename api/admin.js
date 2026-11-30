@@ -917,7 +917,7 @@ async function signUpload(path) {
 
 /* ---------- background jobs (keep running when you leave the site) ---------- */
 // "queue_generation" saves one job per course in the table question_jobs. A Supabase schedule (pg_cron) calls
-// "run_jobs" every minute while jobs are waiting. Each run writes questions in batches of 25 until its time is used up,
+// "run_jobs" every minute while jobs are waiting. Each run writes questions in parallel batches of up to 100 until its time is used up,
 // saves its progress, and the next minute carries on from there.
 const JOB_LOCK_MS = 6 * 60000;
 const jobPatch = function (id, body) {
@@ -938,7 +938,7 @@ async function runJob(req, job, t0) {
       try {
         const r = await actions.generate_course_questions(req, null, {
           course_id: job.course_id,
-          count: Math.min(25, job.target - saved),
+          count: Math.min(100, job.target - saved),
           batch_no: batchNo,
           budget_ms: Math.min(150000, 180000 - elapsed)
         });
@@ -1362,11 +1362,12 @@ const actions = {
   },
   // Writes new questions for ONE course from its title and description (no file needed).
   // Used by Questions > Generate questions, and by the background jobs below (batches of 25 until a course has 100 new ones).
+  // Generates large course batches through parallel, smaller Gemini requests, then validates and inserts once.
   async generate_course_questions(req, res, b) {
     await requireAuth(req);
     if (!(await hasKeys())) throw new HttpError(500, 'No Gemini API key found. Open the API Keys section in this panel and add one.');
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
-    const want = Math.min(Math.max(parseInt(b.count, 10) || 25, 1), 30);
+    const want = Math.min(Math.max(parseInt(b.count, 10) || 25, 1), 100);
     const batchNo = Math.max(parseInt(b.batch_no, 10) || 0, 0);
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
     if (!course) throw new HttpError(400, 'Course not found.');
@@ -1379,54 +1380,69 @@ const actions = {
         if (stems.length < 80) stems.push(String(q.question).slice(0, 110));
       });
 
-      const ask = Math.min(Math.ceil(want * 1.25), 30);   // a few extra, because duplicates and weak ones are thrown away
-      const avoid = stems.map(function (s) { return '- ' + s; }).join('\n');
-      const prompt =
-        'Course: ' + course.title + (course.code ? ' (' + course.code + ')' : '') + '\n' +
-        (course.description ? 'Description: ' + String(course.description).slice(0, 600) + '\n' : '') +
-        '\nWrite ' + ask + ' multiple-choice exam questions for university students taking this course, using standard, well-established textbook knowledge.\n' +
-        'Accuracy matters most: only write a question if you are certain of the correct answer.\n' +
-        'Rules:\n' +
-        '- This is set number ' + (batchNo + 1) + '. Spread the questions across the WHOLE syllabus and cover topics different from earlier sets.\n' +
-        '- Never write two questions about the same fact.\n' +
-        '- Each question has exactly 4 options and exactly one correct option. Do not use "all of the above" or "none of the above".\n' +
-        '- "correct_index" is the position of the correct option, starting at 0.\n' +
-        '- "difficulty" is one of easy, medium, hard. Mix them. "explanation" is one or two sentences.\n' +
-        '- Write all maths, formulas and chemical equations in LaTeX. Inline: \\( ... \\)  On its own line: \\[ ... \\]  Chemistry: \\(\\ce{H2SO4}\\). Never use a single dollar sign for maths. Inside the JSON every backslash must be doubled.\n' +
-        (avoid ? '- These questions already exist. Do not repeat or reword them:\n' + avoid + '\n' : '') +
-        'Return a JSON array only, in this shape:\n' +
-        '[{"question":"","options":["","","",""],"correct_index":0,"explanation":"","difficulty":"easy"}]';
+      // Four independent requests run at the same time. Smaller outputs return faster and
+      // avoid asking one model response to compose an oversized 100-question JSON document.
+      const parallel = Math.min(4, generationConcurrency(), Math.max(1, Math.ceil(want / 8)));
+      const perBatch = Math.ceil(want / parallel);
+      const askPerBatch = Math.min(Math.ceil(perBatch * 1.2), 30);
+      const avoid = stems.map(function (s) { return '- ' + s; }).join('\\n');
 
-      const body = {
-        systemInstruction: { parts: [{ text: 'You write accurate multiple-choice exam questions for university students. Write all mathematics, formulas and chemical equations in LaTeX. Reply with a JSON array only, no other text.' }] },
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.6,
-          maxOutputTokens: 16000,
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: 'ARRAY',
-            items: {
-              type: 'OBJECT',
-              properties: {
-                question: { type: 'STRING' },
-                options: { type: 'ARRAY', items: { type: 'STRING' } },
-                correct_index: { type: 'INTEGER' },
-                explanation: { type: 'STRING' },
-                difficulty: { type: 'STRING', enum: ['easy', 'medium', 'hard'] }
-              },
-              required: ['question', 'options', 'correct_index', 'explanation', 'difficulty']
+      function makeBody(partIndex) {
+        const prompt =
+          'Course: ' + course.title + (course.code ? ' (' + course.code + ')' : '') + '\\n' +
+          (course.description ? 'Description: ' + String(course.description).slice(0, 600) + '\\n' : '') +
+          '\\nWrite ' + askPerBatch + ' multiple-choice exam questions for university students taking this course, using standard, well-established textbook knowledge.\\n' +
+          'Accuracy matters most: only write a question if you are certain of the correct answer.\\n' +
+          '- This is set number ' + (batchNo + 1) + ', parallel section ' + (partIndex + 1) + ' of ' + parallel + '. Use a different selection of syllabus topics from the other sections.\\n' +
+          '- Spread questions across the WHOLE syllabus. Never repeat or reword the same fact.\\n' +
+          '- Each question has exactly 4 plausible, mutually exclusive options and exactly one correct option. Do not use all/none of the above.\\n' +
+          '- correct_index is the correct option position starting at 0. difficulty is easy, medium or hard. explanation is one or two useful sentences.\\n' +
+          '- Write all maths, formulas and chemical equations in LaTeX. Inline: \\\\( ... \\\\) On its own line: \\\\[ ... \\\\]. Inside JSON, double every backslash.\\n' +
+          (avoid ? '- Existing questions to avoid:\\n' + avoid + '\\n' : '') +
+          'Return a JSON array only: [{"question":"","options":["","","",""],"correct_index":0,"explanation":"","difficulty":"medium"}]';
+        return {
+          systemInstruction: { parts: [{ text: 'You write accurate, non-repeating multiple-choice exam questions for university students. Return valid JSON only.' }] },
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.6,
+            maxOutputTokens: 10000,
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  question: { type: 'STRING' },
+                  options: { type: 'ARRAY', items: { type: 'STRING' } },
+                  correct_index: { type: 'INTEGER' },
+                  explanation: { type: 'STRING' },
+                  difficulty: { type: 'STRING', enum: ['easy', 'medium', 'hard'] }
+                },
+                required: ['question', 'options', 'correct_index', 'explanation', 'difficulty']
+              }
             }
           }
-        }
-      };
+        };
+      }
 
-      const items = parseJsonArray(await askGemini('', body));
-      if (!items) throw new HttpError(502, 'The question writer returned an unreadable answer. Try again.');
+      const generated = await Promise.allSettled(Array.from({ length: parallel }, function (_, i) {
+        return askGemini('', makeBody(i));
+      }));
+      const rejectedCalls = generated.filter(function (r) { return r.status === 'rejected'; });
+      const allItems = [];
+      generated.forEach(function (r) {
+        if (r.status !== 'fulfilled') return;
+        const parsed = parseJsonArray(r.value);
+        if (parsed) parsed.forEach(function (item) { allItems.push(item); });
+      });
+      if (!allItems.length) {
+        const first = rejectedCalls[0];
+        throw first ? first.reason : new HttpError(502, 'The question writer returned an unreadable answer. Please try again.');
+      }
 
       let rejected = 0, duplicates = 0;
       const rows = [];
-      items.forEach(function (it) {
+      allItems.forEach(function (it) {
         if (rows.length >= want) return;
         const options = it && Array.isArray(it.options) ? it.options.map(function (o) { return String(o == null ? '' : o).trim(); }) : [];
         const ok = it && typeof it.question === 'string' && it.question.trim().length > 10 &&
@@ -1449,7 +1465,14 @@ const actions = {
         });
       });
       if (rows.length) await insertQuestions(rows);
-      return { saved: rows.length, rejected: rejected, duplicates: duplicates, course_title: course.title };
+      return {
+        saved: rows.length,
+        rejected: rejected + rejectedCalls.length,
+        duplicates: duplicates,
+        course_title: course.title,
+        parallel_requests: parallel,
+        partial: rejectedCalls.length > 0
+      };
     });
   },
 
