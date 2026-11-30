@@ -1397,7 +1397,7 @@ const actions = {
           '- Spread questions across the WHOLE syllabus. Never repeat or reword the same fact.\n' +
           '- Each question has exactly 4 plausible, mutually exclusive options and exactly one correct option. Do not use all/none of the above.\n' +
           '- correct_index is the correct option position starting at 0. difficulty is easy, medium or hard. explanation is one or two useful sentences.\n' +
-          '- Write all maths, formulas and chemical equations in LaTeX. Inline: \\\\( ... \\\\) On its own line: \\\\[ ... \\\\]. Inside JSON, double every backslash.\n' +
+          '- Write all maths, formulas and chemical equations in LaTeX. Inline: \\( ... \\) On its own line: \\[ ... \\]. Inside JSON, double every backslash.\n' +
           (avoid ? '- Existing questions to avoid:\n' + avoid + '\n' : '') +
           'Return a JSON array only: [{"question":"","options":["","","",""],"correct_index":0,"explanation":"","difficulty":"medium"}]';
         return {
