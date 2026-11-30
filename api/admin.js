@@ -399,7 +399,7 @@ async function geminiCall(model, body, timeoutMs) {
   const usable = keys.filter(function (k) {
     const ck = k.id + '|' + model;
     if (keyCool[ck] && keyCool[ck] > now) return false;
-    const tagged = String(k.last_error || '').match(/^\\[([^\\]]+)\\]/);
+    const tagged = String(k.last_error || '').match(/^\[([^\]]+)\]/);
     const appliesToModel = !tagged || tagged[1] === model;
     return !(appliesToModel && isDailyQuota(k.last_error) && k.exhausted_until && new Date(k.exhausted_until).getTime() > now);
   });
