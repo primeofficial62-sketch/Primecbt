@@ -1361,7 +1361,7 @@ const actions = {
     } finally { unlock(key); }
   },
   // Writes new questions for ONE course from its title and description (no file needed).
-  // Used by Questions > Generate questions, and by the background jobs below (batches of 25 until a course has 100 new ones).
+  // Used by Questions > Generate questions, and by the background jobs below (parallel batches of up to 100 until a course has its target).
   // Generates large course batches through parallel, smaller Gemini requests, then validates and inserts once.
   async generate_course_questions(req, res, b) {
     await requireAuth(req);
@@ -1385,20 +1385,20 @@ const actions = {
       const parallel = Math.min(4, generationConcurrency(), Math.max(1, Math.ceil(want / 8)));
       const perBatch = Math.ceil(want / parallel);
       const askPerBatch = Math.min(Math.ceil(perBatch * 1.2), 30);
-      const avoid = stems.map(function (s) { return '- ' + s; }).join('\\n');
+      const avoid = stems.map(function (s) { return '- ' + s; }).join('\n');
 
       function makeBody(partIndex) {
         const prompt =
-          'Course: ' + course.title + (course.code ? ' (' + course.code + ')' : '') + '\\n' +
-          (course.description ? 'Description: ' + String(course.description).slice(0, 600) + '\\n' : '') +
-          '\\nWrite ' + askPerBatch + ' multiple-choice exam questions for university students taking this course, using standard, well-established textbook knowledge.\\n' +
-          'Accuracy matters most: only write a question if you are certain of the correct answer.\\n' +
-          '- This is set number ' + (batchNo + 1) + ', parallel section ' + (partIndex + 1) + ' of ' + parallel + '. Use a different selection of syllabus topics from the other sections.\\n' +
-          '- Spread questions across the WHOLE syllabus. Never repeat or reword the same fact.\\n' +
-          '- Each question has exactly 4 plausible, mutually exclusive options and exactly one correct option. Do not use all/none of the above.\\n' +
-          '- correct_index is the correct option position starting at 0. difficulty is easy, medium or hard. explanation is one or two useful sentences.\\n' +
-          '- Write all maths, formulas and chemical equations in LaTeX. Inline: \\\\( ... \\\\) On its own line: \\\\[ ... \\\\]. Inside JSON, double every backslash.\\n' +
-          (avoid ? '- Existing questions to avoid:\\n' + avoid + '\\n' : '') +
+          'Course: ' + course.title + (course.code ? ' (' + course.code + ')' : '') + '\n' +
+          (course.description ? 'Description: ' + String(course.description).slice(0, 600) + '\n' : '') +
+          '\nWrite ' + askPerBatch + ' multiple-choice exam questions for university students taking this course, using standard, well-established textbook knowledge.\n' +
+          'Accuracy matters most: only write a question if you are certain of the correct answer.\n' +
+          '- This is set number ' + (batchNo + 1) + ', parallel section ' + (partIndex + 1) + ' of ' + parallel + '. Use a different selection of syllabus topics from the other sections.\n' +
+          '- Spread questions across the WHOLE syllabus. Never repeat or reword the same fact.\n' +
+          '- Each question has exactly 4 plausible, mutually exclusive options and exactly one correct option. Do not use all/none of the above.\n' +
+          '- correct_index is the correct option position starting at 0. difficulty is easy, medium or hard. explanation is one or two useful sentences.\n' +
+          '- Write all maths, formulas and chemical equations in LaTeX. Inline: \\\\( ... \\\\) On its own line: \\\\[ ... \\\\]. Inside JSON, double every backslash.\n' +
+          (avoid ? '- Existing questions to avoid:\n' + avoid + '\n' : '') +
           'Return a JSON array only: [{"question":"","options":["","","",""],"correct_index":0,"explanation":"","difficulty":"medium"}]';
         return {
           systemInstruction: { parts: [{ text: 'You write accurate, non-repeating multiple-choice exam questions for university students. Return valid JSON only.' }] },
