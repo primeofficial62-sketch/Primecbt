@@ -7,6 +7,11 @@
   "background_color": "#070D1D",
   "theme_color": "#070D1D",
   "icons": [
-    { "src": "/34a8580a-ede3-4350-a224-6f298b16a670_removalai_preview.png", "sizes": "600x600", "type": "image/png", "purpose": "any" }
+    {
+      "src": "/prime-cbt-mark.svg?v=20261130",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }
