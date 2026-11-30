@@ -583,7 +583,11 @@ async function ocrPdfWithGemini(buf) {
 
 // Downloads the file (PDF, .pptx, .docx or picture) and returns its text. Scans and pictures are read with AI (OCR).
 // "fallback" is text the admin page already read in the browser; it is used only if the server cannot read the file.
+const materialTextCache = new Map();
 async function loadMaterialText(mat, fallback) {
+  const cacheKey = mat && mat.id && mat.file_url ? String(mat.id) + '|' + String(mat.file_url) : '';
+  const cached = cacheKey ? materialTextCache.get(cacheKey) : null;
+  if (cached && Date.now() - cached.at < 15 * 60 * 1000) return cached.text;
   let text = '', problem = '', buf = null, usedFallback = false;
   if (mat && mat.file_url) {
     try {
@@ -613,7 +617,12 @@ async function loadMaterialText(mat, fallback) {
 
   text = String(text || '').replace(/\r/g, '').replace(/[ \t]+/g, ' ');
   if (tooShort(text, usedFallback ? 80 : 200)) throw new HttpError(400, problem || 'No readable text could be found in this file, even after reading its pages as images.');
-  return text.slice(0, MAX_TEXT);
+  const result = text.slice(0, MAX_TEXT);
+  if (cacheKey) {
+    materialTextCache.set(cacheKey, { at: Date.now(), text: result });
+    if (materialTextCache.size > 8) materialTextCache.delete(materialTextCache.keys().next().value);
+  }
+  return result;
 }
 
 async function setStatus(matId, patch) {
