@@ -56,7 +56,7 @@ svg{display:block}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px;padding-top:calc(env(safe-area-inset-top,0px) + 12px);flex-shrink:0}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .brand{position:relative}
-.brand::before{content:"";position:absolute;left:-14px;top:50%;width:70px;height:70px;transform:translateY(-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle,var(--logo-glow),transparent 68%)}
+.brand::before{content:none;display:none}
 .brand img{width:42px;height:42px;object-fit:contain;flex-shrink:0;position:relative}
 .brand span{position:relative}
 .brand span{font-size:1.05rem;font-weight:700;letter-spacing:.3px;white-space:nowrap}
