@@ -403,7 +403,10 @@ async function geminiCall(model, body, timeoutMs) {
     const appliesToModel = !tagged || tagged[1] === model;
     return !(appliesToModel && isDailyQuota(k.last_error) && k.exhausted_until && new Date(k.exhausted_until).getTime() > now);
   });
-  if (!usable.length) return { res: { ok: false, status: 429 }, data: { error: { message: 'All available Gemini keys are currently rate-limited or out of quota for ' + model + '.' } } };
+  if (!usable.length) {
+    const dailyBlocked = keys.some(function (k) { const tagged = String(k.last_error || '').match(/^\\[([^\\]]+)\\]/); const applies = !tagged || tagged[1] === model; return applies && isDailyQuota(k.last_error) && k.exhausted_until && new Date(k.exhausted_until).getTime() > now; });
+    return { res: { ok: false, status: 429 }, data: { error: { message: dailyBlocked ? 'All available Gemini keys are in their daily quota cooldown for ' + model + '.' : 'All available Gemini keys are temporarily rate-limited for ' + model + '.' } } };
+  }
   // Every request has a time limit, so one slow answer can never use up the whole 5 minutes.
   const send = function (bd, key) {
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + enc(model) + ':generateContent', {
@@ -440,7 +443,7 @@ async function geminiCall(model, body, timeoutMs) {
       keyCool[ck] = until;
       if (k.db) {
         k.exhausted_until = new Date(until).toISOString();
-        k.last_error = '[' + model + '] ' + msg.slice(0, 260);
+        k.last_error = '[' + model + ']' + (isDailyQuota(msg) ? '[DAILY_QUOTA] ' : ' ') + msg.slice(0, 240);
         try { await sb('/rest/v1/api_keys?id=eq.' + enc(k.id), { method: 'PATCH', body: { exhausted_until: k.exhausted_until, last_error: k.last_error } }); } catch (e) { /* ignore */ }
       }
       continue;
