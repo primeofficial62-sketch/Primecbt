@@ -1458,7 +1458,7 @@ const actions = {
   async queue_generation(req, res, b) {
     await requireAuth(req);
     if (!(await hasKeys())) throw new HttpError(500, 'No Gemini API key found. Open the API Keys section in this panel and add one.');
-    const target = Math.min(Math.max(parseInt(b.target, 10) || 100, 5), 300);
+    const target = Math.min(Math.max(parseInt(b.target, 10) || 100, 5), 500);
     let courses;
     if (b.course_id === 'all') courses = (await sb('/rest/v1/courses?select=id,title&limit=1000')).data || [];
     else {
@@ -1879,7 +1879,7 @@ const actions = {
     let title = '', description = '';
     if (type === 'queue_generation') {
       const courseId = String(payload.course_id || '');
-      const target = Math.min(Math.max(parseInt(payload.target, 10) || 25, 5), 100);
+      const target = Math.min(Math.max(parseInt(payload.target, 10) || 25, 5), 500);
       if (courseId !== 'all' && !isId(courseId)) throw new HttpError(400, 'Choose a valid course.');
       if (courseId !== 'all') {
         const c = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title')).data || [])[0];
