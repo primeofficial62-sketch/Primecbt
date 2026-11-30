@@ -180,8 +180,8 @@ async function extractText(buf) {
 
 // Speed + size settings
 const MAX_TEXT = 800000;      // max characters read from one file
-const GEN_CONCURRENCY = Math.min(Math.max(parseInt(process.env.GEN_CONCURRENCY, 10) || 5, 1), 10);
-const OCR_CONCURRENCY = Math.min(Math.max(parseInt(process.env.OCR_CONCURRENCY, 10) || 6, 1), 12);
+function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '5'), 10) || 5, 1), 10); }
+function ocrConcurrency() { return Math.min(Math.max(parseInt(setting('OCR_CONCURRENCY', '6'), 10) || 6, 1), 12); }
 const OCR_PAGES = 12;                    // pages per OCR request
 const OCR_MAX_BYTES = 10 * 1024 * 1024;  // max size of one OCR piece
 
@@ -366,8 +366,12 @@ function nextPacificMidnight() {
   const next = new Date(la); next.setHours(24, 0, 0, 0);
   return now.getTime() + (next - la);
 }
+function isDailyQuota(msg) {
+  const s = String(msg || '');
+  return /per[_ ]?day|daily|free_tier_requests/i.test(s) || (/quota exceeded/i.test(s) && !/retry in/i.test(s));
+}
 function coolUntil(msg) {
-  if (/PerDay|per day/i.test(msg)) return nextPacificMidnight();
+  if (isDailyQuota(msg)) return nextPacificMidnight();
   const m = String(msg).match(/retry in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i);
   const secs = m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 60;
   return Date.now() + Math.max(secs, 5) * 1000;
@@ -377,9 +381,9 @@ let keyCache = { at: 0, list: null };
 async function getKeys() {
   if (keyCache.list && Date.now() - keyCache.at < 20000) return keyCache.list;
   let rows = [];
-  try { rows = (await sb('/rest/v1/api_keys?select=id,key,uses&enabled=eq.true&provider=eq.gemini&order=created_at.asc')).data || []; }
+  try { rows = (await sb('/rest/v1/api_keys?select=id,key,uses,exhausted_until,last_error&enabled=eq.true&provider=eq.gemini&order=uses.asc,created_at.asc')).data || []; }
   catch (e) { rows = []; }   // table not created yet: fall back to the Worker key
-  const list = rows.map(function (r) { return { id: String(r.id), key: r.key, uses: r.uses || 0, db: true }; });
+  const list = rows.map(function (r) { return { id: String(r.id), key: r.key, uses: r.uses || 0, exhausted_until: r.exhausted_until || null, last_error: r.last_error || '', db: true }; });
   if (geminiKey() && !list.some(function (k) { return k.key === geminiKey(); })) list.push({ id: 'env', key: geminiKey(), uses: 0, db: false });
   keyCache = { at: Date.now(), list: list };
   return list;
@@ -391,6 +395,15 @@ let thinkingOk = true;
 async function geminiCall(model, body, timeoutMs) {
   const keys = await getKeys();
   if (!keys.length) return { res: { ok: false, status: 401 }, data: { error: { message: 'No API key. Add one in the API Keys section.' } } };
+  const now = Date.now();
+  const usable = keys.filter(function (k) {
+    const ck = k.id + '|' + model;
+    if (keyCool[ck] && keyCool[ck] > now) return false;
+    const tagged = String(k.last_error || '').match(/^\\[([^\\]]+)\\]/);
+    const appliesToModel = !tagged || tagged[1] === model;
+    return !(appliesToModel && isDailyQuota(k.last_error) && k.exhausted_until && new Date(k.exhausted_until).getTime() > now);
+  });
+  if (!usable.length) return { res: { ok: false, status: 429 }, data: { error: { message: 'All available Gemini keys are currently rate-limited or out of quota for ' + model + '.' } } };
   // Every request has a time limit, so one slow answer can never use up the whole 5 minutes.
   const send = function (bd, key) {
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + enc(model) + ':generateContent', {
@@ -403,7 +416,7 @@ async function geminiCall(model, body, timeoutMs) {
     });
   };
   let last = null;
-  for (const k of keys) {
+  for (const k of usable) {
     const ck = k.id + '|' + model;
     if (keyCool[ck] && keyCool[ck] > Date.now()) continue;   // this key is at its limit for this model: skip it
     let bd = body;
@@ -417,7 +430,7 @@ async function geminiCall(model, body, timeoutMs) {
     }
     if (res.ok) {
       // the usage counter is saved in the background, so it never slows the answer down
-      if (k.db) { sb('/rest/v1/api_keys?id=eq.' + enc(k.id), { method: 'PATCH', body: { uses: k.uses + 1, last_used: new Date().toISOString(), exhausted_until: null } }).catch(function () { /* ignore */ }); }
+      if (k.db) { k.uses = (k.uses || 0) + 1; k.exhausted_until = null; k.last_error = ''; sb('/rest/v1/api_keys?id=eq.' + enc(k.id), { method: 'PATCH', body: { uses: k.uses, last_used: new Date().toISOString(), exhausted_until: null, last_error: null } }).catch(function () { /* ignore */ }); }
       return { res: res, data: data };
     }
     last = { res: res, data: data };
@@ -425,7 +438,11 @@ async function geminiCall(model, body, timeoutMs) {
     if (res.status === 429) {                                  // limit hit: park this key, use the next one straight away
       const until = coolUntil(msg);
       keyCool[ck] = until;
-      if (k.db) { try { await sb('/rest/v1/api_keys?id=eq.' + enc(k.id), { method: 'PATCH', body: { exhausted_until: new Date(until).toISOString(), last_error: msg.slice(0, 300) } }); } catch (e) { /* ignore */ } }
+      if (k.db) {
+        k.exhausted_until = new Date(until).toISOString();
+        k.last_error = '[' + model + '] ' + msg.slice(0, 260);
+        try { await sb('/rest/v1/api_keys?id=eq.' + enc(k.id), { method: 'PATCH', body: { exhausted_until: k.exhausted_until, last_error: k.last_error } }); } catch (e) { /* ignore */ }
+      }
       continue;
     }
     if ((res.status === 400 || res.status === 401 || res.status === 403) && /api key/i.test(msg)) {   // bad or revoked key
@@ -450,7 +467,7 @@ async function askGemini(prompt, customBody) {
       responseSchema: QUESTIONS_SCHEMA
     }
   };
-  let lastMsg = '', lastStatus = 0;
+  let lastMsg = '', lastStatus = 0, dailyQuotaHit = false;
   for (let round = 0; round < 3; round++) {
     const tried = {};
     for (const model of geminiModels()) {
@@ -468,16 +485,20 @@ async function askGemini(prompt, customBody) {
       }
       lastStatus = res.status;
       lastMsg = (data && data.error && data.error.message) || 'The question writer is not available.';
+      if (res.status === 429 && isDailyQuota(lastMsg)) dailyQuotaHit = true;
       if (res.status === 401 || (res.status === 400 && /api key/i.test(lastMsg))) throw new HttpError(500, 'Your Gemini API keys are not valid or missing. Add a working key in API Keys.');
       // model missing (404), not allowed (403), quota used up (429) or busy (503): try the next model
       if (res.status === 404) deadModel[model] = Date.now() + 6 * 3600000;
       if (res.status === 403 || res.status === 404 || res.status === 429 || res.status === 503) continue;
       throw new HttpError(502, lastMsg);
     }
-    // every model said "quota" or "busy": wait for the per-minute limit to reset, then go round again
+    // Daily quota will not recover in a few seconds; do not burn time repeating the same calls.
+    if (dailyQuotaHit) break;
+    // A temporary rate limit or busy model may recover shortly.
     if (lastStatus === 503 || (lastStatus === 429 && round < 1)) { await sleep(8000); continue; }
     break;
   }
+  if (dailyQuotaHit) throw new HttpError(429, 'Your Gemini API keys have reached their daily generation quota. The generator will retry after the quota reset; add a key from another Google AI Studio project for immediate capacity.');
   throw new HttpError(502, lastMsg || 'The question writer is not available. Check your Gemini keys and quota in Google AI Studio.');
 }
 
@@ -554,7 +575,7 @@ async function ocrPdfWithGemini(buf) {
       catch (e) { lastErr = (e && e.message) || 'OCR failed'; if (/not valid/i.test(lastErr)) next = ranges.length; }
     }
   }
-  await Promise.all(Array.from({ length: OCR_CONCURRENCY }, worker));
+  await Promise.all(Array.from({ length: ocrConcurrency() }, worker));
   const text = results.join('\n');
   if (!text.replace(/\s+/g, '').length && lastErr) throw new HttpError(502, lastErr);
   return text;
@@ -733,7 +754,7 @@ async function generateForMaterialInner(mat, courseId, opts) {
           }
         }
       }
-      await Promise.all(Array.from({ length: GEN_CONCURRENCY }, worker));
+      await Promise.all(Array.from({ length: generationConcurrency() }, worker));
     }
 
     // Pass 1: split the file into parts and write about 10 to 15 questions per part (asking for a few extra, since weak ones are thrown away).
@@ -1321,7 +1342,9 @@ const actions = {
     if (recentlyProcessing(mat)) return busy;
     if (!tryLock(key)) return busy;
     try {
-      const out = await generateForMaterial(mat, courseId, { text: String(b.text || '').slice(0, MAX_TEXT) });
+      const requested = Math.min(Math.max(parseInt(b.count, 10) || 40, 1), 100);
+      const currentForMaterial = await safeCount('questions', '&source_material_id=eq.' + enc(key));
+      const out = await generateForMaterial(mat, courseId, { text: String(b.text || '').slice(0, MAX_TEXT), target: currentForMaterial + requested });
       return { saved: out.saved, rejected: out.rejected, duplicates: out.duplicates, total: out.total, already: !!out.already, course_title: out.course_title };
     } finally { unlock(key); }
   },
