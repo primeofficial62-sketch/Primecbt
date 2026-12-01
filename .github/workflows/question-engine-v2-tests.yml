@@ -47,3 +47,28 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/engine-v2-schema-fixture.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f docs/sql/prime-cbt-engine-v2-draft.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select count(*) as engine_tables from information_schema.tables where table_schema='public' and table_name like 'qgen_%';"
+      - name: Verify database-enforced ten-course pilot cap
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/prime_cbt_test
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $
+          DECLARE
+            i integer;
+            new_course_id uuid;
+            allowed boolean;
+          BEGIN
+            FOR i IN 1..11 LOOP
+              INSERT INTO public.courses(title, code)
+              VALUES ('Pilot fixture course ' || i, 'PILOT' || i)
+              RETURNING id INTO new_course_id;
+              allowed := public.qgen_reserve_pilot_course(new_course_id);
+              IF (i <= 10 AND NOT allowed) OR (i = 11 AND allowed) THEN
+                RAISE EXCEPTION 'Pilot cap failed at course % (allowed=%)', i, allowed;
+              END IF;
+            END LOOP;
+            IF (SELECT count(*) FROM public.qgen_pilot_courses) <> 10 THEN
+              RAISE EXCEPTION 'Expected exactly 10 pilot courses';
+            END IF;
+          END $;
+          SQL
