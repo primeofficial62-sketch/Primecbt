@@ -40,15 +40,6 @@ export default {
   async fetch(request, env, ctx) {
     const incomingUrl = new URL(request.url);
 
-    // The Engine 2.0 preview is restricted to admin login and the isolated dry-run API.
-    // Do not expose the live app APIs through the preview Worker.
-    if (env.PRIME_CBT_PREVIEW_READ_ONLY === "true" && incomingUrl.pathname.startsWith("/api/") && incomingUrl.pathname !== "/api/admin") {
-      return new Response(JSON.stringify({ error: "This preview is restricted to the question-engine pilot." }), {
-        status: 403,
-        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
-      });
-    }
-
     if (incomingUrl.pathname === "/api/assistant") {
       return createAssistantHandler(env)(request);
     }
