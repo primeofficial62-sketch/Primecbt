@@ -213,3 +213,38 @@ test('runs an isolated Gemini pilot without making any database writes', async (
   assert.equal(reviewerCalls, 2);
   assert.equal(databaseCalls, 0);
 });
+
+
+test('rejects a source quote when any cited page number is not present in the extracted PDF', async () => {
+  const quote = 'The source passage supporting this question from the lecture material.';
+  const pages = [{ page: 1, text: 'Lecture material. ' + quote + ' More supporting text.' }];
+  const engine = createQuestionEngineV2({
+    sb: async () => { throw new Error('Dry-run must not access the database.'); },
+    askGemini: async (_prompt, body) => {
+      const prompt = body.contents[0].parts[0].text;
+      if (prompt.startsWith('Build a concise university course assessment blueprint')) {
+        return JSON.stringify([{ topic: 'Ecology', learning_outcomes: ['Apply a concept'], key_concepts: ['Population'], source_pages: [1] }]);
+      }
+      if (prompt.startsWith('COURSE:')) {
+        return JSON.stringify([{
+          topic: 'Ecology', cognitive_level: 'application_problem_solving', difficulty: 'difficult',
+          question: 'Which ecological principle best explains the population scenario described here?',
+          options: ['First plausible answer', 'Second plausible answer', 'Third plausible answer', 'Fourth plausible answer'],
+          correct_index: 2,
+          explanation: 'The correct answer follows from applying the ecological principle to the scenario and evaluating the evidence.',
+          source_pages: [1, 999], source_quote: quote
+        }]);
+      }
+      throw new Error('A candidate with a fabricated page reference must not reach an AI reviewer.');
+    },
+    parseJsonArray: JSON.parse,
+    loadMaterialPages: async () => pages,
+    shuffleOptions: options => ({ options, correct_index: 2 }),
+    cleanSvg: () => null
+  });
+  const report = await engine.runDryRun({ id: 'course-x', title: 'Ecology' }, { id: 'material-x', title: 'Ecology PDF' }, pages, 1);
+  assert.equal(report.generated_count, 1);
+  assert.equal(report.deterministic_pass_count, 0);
+  assert.equal(report.reviewer_1.reviewed, 0);
+  assert.ok(report.deterministic_rejections[0].errors.some(x => x.includes('source quote')));
+});
