@@ -20,7 +20,7 @@ export default {
         method: "POST",
         headers: { "content-type": "application/json", "x-cron-secret": secret },
         body: JSON.stringify({ action: "run_jobs" })
-      }), env);
+      }), env, ctx);
       if (!response.ok) {
         console.error("Cloudflare question queue failed:", response.status, (await response.text()).slice(0, 500));
       }
