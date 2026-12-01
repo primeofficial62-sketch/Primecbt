@@ -1614,9 +1614,6 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
             if (done) done();
           } catch (e) { toast(e.message || 'Question review could not run.', true); }
         } },
-        { label: 'Fix maths in old questions', icon: 'refresh', run: function (done) { fixOldMath(done); } },
-        { label: 'Remove chemistry from maths', icon: 'refresh', run: function (done) { removeWrongSubject(done); } },
-        { label: 'Where are my questions?', icon: 'search', run: function (done) { openQuestionSources(done); } },
         { label: 'Fix course mix-ups', icon: 'refresh', run: async function (done) {
           var ok = await confirmBox({ title: 'Move questions to the right course?', text: 'Questions written from a file are moved to the course that file belongs to (for example when several courses share the code CHM 101).', yes: 'Fix now' });
           if (!ok) return;
