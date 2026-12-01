@@ -2265,7 +2265,7 @@ const actions = {
     const materialRows = (await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=id,title,course,file_url,file_type&limit=1')).data || [];
     const course = courseRows[0], material = materialRows[0];
     if (!course || !material) throw new HttpError(404, 'Course or PDF material was not found.');
-    if (!/\\.pdf(?:[?#]|$)/i.test(String(material.file_url || ''))) throw new HttpError(400, 'The selected material is not a PDF.');
+    if (!/\.pdf(?:[?#]|$)/i.test(String(material.file_url || ''))) throw new HttpError(400, 'The selected material is not a PDF.');
     if (material.course && ![course.title, course.code].filter(Boolean).some(function (v) {
       return String(material.course).trim().toLowerCase() === String(v).trim().toLowerCase();
     })) throw new HttpError(400, 'The selected PDF is not associated with this course.');
