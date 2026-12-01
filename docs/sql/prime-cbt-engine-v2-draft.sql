@@ -17,6 +17,30 @@ create table if not exists public.qgen_pilot_courses (
   updated_at timestamptz not null default now()
 );
 
+create or replace function public.qgen_reserve_pilot_course(p_course_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  v_count integer;
+begin
+  perform pg_advisory_xact_lock(hashtext('prime-cbt-engine-v2-pilot'));
+  if exists (select 1 from public.qgen_pilot_courses where course_id = p_course_id) then
+    return true;
+  end if;
+  select count(*) into v_count from public.qgen_pilot_courses;
+  if v_count >= 10 then
+    return false;
+  end if;
+  insert into public.qgen_pilot_courses(course_id, status)
+  values (p_course_id, 'pilot')
+  on conflict (course_id) do nothing;
+  return exists (select 1 from public.qgen_pilot_courses where course_id = p_course_id);
+end;
+$;
+
 create table if not exists public.qgen_course_blueprints (
   id uuid primary key default gen_random_uuid(),
   course_id uuid not null references public.courses(id) on delete cascade,
@@ -153,5 +177,7 @@ revoke all on public.qgen_pilot_courses, public.qgen_course_blueprints, public.q
 grant all on public.qgen_pilot_courses, public.qgen_course_blueprints, public.qgen_batches, public.qgen_sources,
   public.qgen_candidates, public.qgen_reviews, public.qgen_events to service_role;
 grant usage, select on sequence public.qgen_events_id_seq to service_role;
+revoke all on function public.qgen_reserve_pilot_course(uuid) from public, anon, authenticated;
+grant execute on function public.qgen_reserve_pilot_course(uuid) to service_role;
 
 commit;
