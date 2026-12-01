@@ -224,7 +224,8 @@ module.exports = function createQuestionEngineV2(deps) {
     const course = courseRows[0];
     if (!course) throw new Error('Course no longer exists.');
     const total = await countQuestions(course.id);
-    if (total >= Number(job.target)) return { saved: 0, total: total, completed: true, batch_number: Number(job.batch_no) || 0 };
+    const alreadyAdded = Math.max(0, total - (Number(job.total_before) || 0));
+    if (alreadyAdded >= Number(job.target)) return { saved: 0, total: total, completed: true, batch_number: Number(job.batch_no) || 0 };
 
     const materialIds = Array.isArray(job.material_ids) ? job.material_ids.map(String) : [];
     if (!materialIds.length) throw new Error('This job has no selected PDF materials.');
@@ -272,7 +273,7 @@ module.exports = function createQuestionEngineV2(deps) {
       if (persisted.length) candidates = persisted.map(function (r) { return r.candidate; });
     }
     if (!candidates.length) {
-      const requested = Math.min(BATCH_SIZE, Math.max(1, Number(job.target) - total));
+      const requested = Math.min(BATCH_SIZE, Math.max(1, Number(job.target) - alreadyAdded));
       const generated = await generateCandidates(course, material, pages, blueprint, requested, batchNumber);
       const existingRows = await rows('/rest/v1/questions?select=question&course_id=eq.' + encodeURIComponent(course.id) + '&order=created_at.desc&limit=5000');
       const fingerprints = new Set(existingRows.map(function (r) { return normalizeQuestionText(r.question); }));
