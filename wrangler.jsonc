@@ -18,7 +18,8 @@
       "name": "primecbt-engine-v2-preview",
       "vars": {
         "SUPABASE_URL": "https://xuofkjjhupgmrphzgyun.supabase.co",
-        "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh"
+        "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh",
+        "PRIME_CBT_PREVIEW_READ_ONLY": "true"
       },
       "triggers": {
         "crons": []
