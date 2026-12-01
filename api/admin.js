@@ -1380,7 +1380,7 @@ const actions = {
         if (stems.length < 40) stems.push(String(q.question).slice(0, 110));
       });
 
-      // Four independent requests run at the same time. Smaller outputs return faster and
+      // Several smaller requests run at the same time. Smaller outputs return faster and
       // avoid asking one model response to compose an oversized 100-question JSON document.
       const parallel = Math.min(6, generationConcurrency(), Math.max(1, Math.ceil(want / 10)));
       const perBatch = Math.ceil(want / parallel);
