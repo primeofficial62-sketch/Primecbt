@@ -22,7 +22,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = public
-as $
+as $qgen$
 declare
   v_count integer;
 begin
@@ -39,7 +39,7 @@ begin
   on conflict (course_id) do nothing;
   return exists (select 1 from public.qgen_pilot_courses where course_id = p_course_id);
 end;
-$;
+$qgen$;
 
 create table if not exists public.qgen_course_blueprints (
   id uuid primary key default gen_random_uuid(),
