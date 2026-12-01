@@ -2515,16 +2515,16 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     var finished = list.length - pending.length;
 
     openSheet('Generate questions',
-      '<div class="count">' + finished + ' course' + (finished === 1 ? '' : 's') + ' already generated (' + GQ_TOTAL + '+ questions). ' + pending.length + ' still need questions.</div>' +
+      '<div class="count">' + finished + ' course' + (finished === 1 ? '' : 's') + ' already generated (' + GQ_TOTAL + '+ questions). ' + pending.length + ' still need questions. Engine 2.0 is currently restricted to a 10-course pilot.</div>' +
       '<div class="stack">' +
-      '<button class="btn primary" id="gqAll"' + (pending.length ? '' : ' disabled') + '>Generate all pending (' + pending.length + ')</button>' +
+      '<button class="btn primary" id="gqAll"' + (pending.length ? '' : ' disabled') + ' >Generate first 10 pending for pilot (' + Math.min(10, pending.length) + ')</button>' +
       '<button class="btn" id="gqSel">Select courses</button></div>',
       '<button class="btn" id="gqCancel">Cancel</button>');
     $('gqCancel').onclick = function () { closeSheet(); };
     $('gqAll').onclick = async function () {
       var qn = pending.reduce(function (s, c) { return s + c._need; }, 0);
       var ok = await confirmBox({ title: 'Generate for ' + pending.length + ' pending courses?', text: qn.toLocaleString() + ' questions will be written. Courses that already have ' + GQ_TOTAL + ' are skipped. This can take a long time.', yes: 'Start' });
-      if (ok) { var startBtn = $('gqAll'); if (startBtn) { startBtn.disabled = true; startBtn.textContent = 'Starting in 1 second…'; } setTimeout(function () { runGenerateQuestions(pending, done); }, 1000); }
+      if (ok) { var startBtn = $('gqAll'); if (startBtn) { startBtn.disabled = true; startBtn.textContent = 'Starting in 1 second…'; } setTimeout(function () { runGenerateQuestions(pending.slice(0, 10), done); }, 1000); }
     };
     $('gqSel').onclick = function () { pickGenerateCourses(list, done); };
   }
@@ -2580,6 +2580,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   }
 
   async function runGenerateQuestions(courses, done) {
+    if (courses.length > 10) { courses = courses.slice(0, 10); toast('The Engine 2.0 pilot is limited to 10 courses. The first 10 selected courses will be queued.', false, 7000); }
     if (genBusy) { toast('Questions are already being queued.', true); return; }
     genBusy = true; gqStop = false;
     openSheet('Generating courses one by one',
