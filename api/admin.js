@@ -402,10 +402,11 @@ async function geminiCall(model, body, timeoutMs) {
     if (keyCool[ck] && keyCool[ck] > now) return false;
     const tagged = String(k.last_error || '').match(/^\[([^\]]+)\]/);
     const appliesToModel = !tagged || tagged[1] === model;
-    return !(appliesToModel && isDailyQuota(k.last_error) && k.exhausted_until && new Date(k.exhausted_until).getTime() > now);
+    const cooldownUntil = k.exhausted_until ? new Date(k.exhausted_until).getTime() : 0;
+    return !(appliesToModel && Number.isFinite(cooldownUntil) && cooldownUntil > now);
   });
   if (!usable.length) {
-    const dailyBlocked = keys.some(function (k) { const tagged = String(k.last_error || '').match(/^\[([^\]]+)\]/); const applies = !tagged || tagged[1] === model; return applies && isDailyQuota(k.last_error) && k.exhausted_until && new Date(k.exhausted_until).getTime() > now; });
+    const dailyBlocked = keys.some(function (k) { const tagged = String(k.last_error || '').match(/^\[([^\]]+)\]/); const applies = !tagged || tagged[1] === model; const until = k.exhausted_until ? new Date(k.exhausted_until).getTime() : 0; return applies && isDailyQuota(k.last_error) && Number.isFinite(until) && until > now; });
     return { res: { ok: false, status: 429 }, data: { error: { message: dailyBlocked ? 'All available Gemini keys are in their daily quota cooldown for ' + model + '.' : 'All available Gemini keys are temporarily rate-limited for ' + model + '.' } } };
   }
   // Every request has a time limit, so one slow answer can never use up the whole 5 minutes.
