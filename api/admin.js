@@ -1604,7 +1604,8 @@ const actions = {
       })).data || [];
       created.push.apply(created, result);
     }
-    if (created.length) background(processJobs({ cronOk: true }));
+    // Do not launch a worker per enqueue request. The one-minute Cloudflare cron
+    // is the single dispatcher, guaranteeing only one course runs at a time.
     return { queued: created.length, skipped: skipped, job_ids: created.map(function (j) { return j.id; }), target: target };
   },
 
