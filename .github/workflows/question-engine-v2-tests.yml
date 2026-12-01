@@ -1,0 +1,74 @@
+name: PRIME CBT Engine V2 Tests
+
+on:
+  push:
+    branches:
+      - feat/prime-cbt-question-engine-v2
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  question-engine-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: prime_cbt_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d prime_cbt_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Engine 2.0 server syntax
+        run: |
+          node --check api/admin.js
+          node --check api/question-engine-v2.js
+          node --check api/question-engine-v2-runtime.js
+          node tests/check-admin-inline-js.js
+      - name: Run Engine 2.0 validation tests
+        run: node --test tests/question-engine-v2.test.js tests/question-engine-v2-runtime.test.js
+      - name: Test migration against isolated PostgreSQL fixture
+        run: echo "Using a disposable PostgreSQL database; no Supabase project is modified."
+      - name: Apply migration to isolated PostgreSQL fixture
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/prime_cbt_test
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/engine-v2-schema-fixture.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f docs/sql/prime-cbt-engine-v2-draft.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select count(*) as engine_tables from information_schema.tables where table_schema='public' and table_name like 'qgen_%';"
+      - name: Verify database-enforced ten-course pilot cap
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/prime_cbt_test
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $pilot$
+          DECLARE
+            i integer;
+            new_course_id uuid;
+            allowed boolean;
+          BEGIN
+            FOR i IN 1..11 LOOP
+              INSERT INTO public.courses(title, code)
+              VALUES ('Pilot fixture course ' || i, 'PILOT' || i)
+              RETURNING id INTO new_course_id;
+              allowed := public.qgen_reserve_pilot_course(new_course_id);
+              IF (i <= 10 AND NOT allowed) OR (i = 11 AND allowed) THEN
+                RAISE EXCEPTION 'Pilot cap failed at course % (allowed=%)', i, allowed;
+              END IF;
+            END LOOP;
+            IF (SELECT count(*) FROM public.qgen_pilot_courses) <> 10 THEN
+              RAISE EXCEPTION 'Expected exactly 10 pilot courses';
+            END IF;
+          END $pilot$;
+          SQL

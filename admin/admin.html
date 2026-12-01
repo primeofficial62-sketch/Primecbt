@@ -2278,14 +2278,14 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
 
   async function generateForCourse(course) {
     try {
-      var mats = (await allMaterials()).filter(function (m) { return isPdfMaterial(m) && sameCourse(course, m.course); });
-      if (!mats.length) { toast('No PDF/PPTX/DOCX/image files found for this course. Set each PDF material\'s Course to "' + (course.code || course.title) + '".', true); return; }
+      var mats = (await allMaterials()).filter(function (m) { return /\.pdf(?:[?#]|$)/i.test(String(m.file_url || '')) && sameCourse(course, m.course); });
+      if (!mats.length) { toast('No PDF files found for this course. Set each PDF material\'s Course to "' + (course.code || course.title) + '".', true); return; }
       runGeneration(course, mats, true);
     } catch (e) { toast(e.message, true); }
   }
   async function generateForMaterialRow(m) {
     try {
-      if (!isPdfMaterial(m)) { toast('This file type cannot be used. Use PDF, PPTX, DOCX or an image.', true); return; }
+      if (!/\.pdf(?:[?#]|$)/i.test(String(m.file_url || ''))) { toast('PRIME CBT Question Engine 2.0 currently requires a PDF file. Convert this material to PDF first.', true); return; }
       var r = await resolveCourseForMaterial(m);
       if (!r) return;
       runGeneration(r.course, [m], r.chosen);
@@ -2293,7 +2293,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   }
   async function autoGenerateForUpload(d) {
     try {
-      if (!isPdfMaterial(d)) return;
+      if (!/\.pdf(?:[?#]|$)/i.test(String(d.file_url || ''))) return;
       var rows = [];
       try { rows = (await api('list', { table: 'materials', filters: { file_url: d.file_url }, limit: 1 })).rows; } catch (e) { /* fall back below */ }
       if (!rows.length) rows = (await allMaterials()).filter(function (x) { return x.file_url === d.file_url; });
@@ -2358,22 +2358,13 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     if (/key|limit|quota|busy|auth|network|timeout|rate/i.test(msg)) return false;
     return /read|text|scan|ocr|extract|empty|pars|unsupported|content|image/i.test(msg);
   }
-  // One file -> questions. Asks the server first; if it cannot read the file, reads it here and tries again.
+  // PRIME CBT Question Engine 2.0 reads page-aware PDF content on the server.
+  // There is deliberately no generic course-title or browser-text fallback.
   async function generateCore(course, m, chosen, say) {
-    var payload = { material_id: m.id, course_id: course.id, count: QUESTIONS_PER_PDF, text: '', chosen: !!chosen };
-    if (courseHasMath(course)) { payload.math = true; payload.format = 'latex'; }   // asks the server to write equations in LaTeX
-    if (matKind(m) === 'image') {
-      say('Reading the image\u2026');
-      payload.text = await clientReadMaterial(m, say);
-      return api('generate_questions', payload, 280000);
-    }
-    try { return await api('generate_questions', payload, 280000); }
-    catch (e) {
-      if (e.status === 401 || !serverCouldNotRead(e.message)) throw e;
-      say('The server could not read this file. Reading it here instead\u2026');
-      payload.text = await clientReadMaterial(m, say);
-      return api('generate_questions', payload, 280000);
-    }
+    say('Engine 2.0 is extracting PDF pages, building the course blueprint and running two independent reviews…');
+    return api('generate_questions', {
+      material_id: m.id, course_id: course.id, count: QUESTIONS_PER_PDF, chosen: !!chosen
+    }, 280000);
   }
 
   /* ================= keep everything in step with the Courses list ================= */
@@ -2524,16 +2515,16 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     var finished = list.length - pending.length;
 
     openSheet('Generate questions',
-      '<div class="count">' + finished + ' course' + (finished === 1 ? '' : 's') + ' already generated (' + GQ_TOTAL + '+ questions). ' + pending.length + ' still need questions.</div>' +
+      '<div class="count">' + finished + ' course' + (finished === 1 ? '' : 's') + ' already generated (' + GQ_TOTAL + '+ questions). ' + pending.length + ' still need questions. Engine 2.0 is currently restricted to a 10-course pilot.</div>' +
       '<div class="stack">' +
-      '<button class="btn primary" id="gqAll"' + (pending.length ? '' : ' disabled') + '>Generate all pending (' + pending.length + ')</button>' +
+      '<button class="btn primary" id="gqAll"' + (pending.length ? '' : ' disabled') + ' >Generate first 10 pending for pilot (' + Math.min(10, pending.length) + ')</button>' +
       '<button class="btn" id="gqSel">Select courses</button></div>',
       '<button class="btn" id="gqCancel">Cancel</button>');
     $('gqCancel').onclick = function () { closeSheet(); };
     $('gqAll').onclick = async function () {
       var qn = pending.reduce(function (s, c) { return s + c._need; }, 0);
-      var ok = await confirmBox({ title: 'Generate for ' + pending.length + ' pending courses?', text: qn.toLocaleString() + ' questions will be written. Courses that already have ' + GQ_TOTAL + ' are skipped. This can take a long time.', yes: 'Start' });
-      if (ok) { var startBtn = $('gqAll'); if (startBtn) { startBtn.disabled = true; startBtn.textContent = 'Starting in 1 second…'; } setTimeout(function () { runGenerateQuestions(pending, done); }, 1000); }
+      var pilotCourses = pending.slice(0, 10); var pilotQuestions = pilotCourses.reduce(function (sum, c) { return sum + c._need; }, 0); var ok = await confirmBox({ title: 'Generate for ' + pilotCourses.length + ' pilot courses?', text: pilotQuestions.toLocaleString() + ' questions are targeted across the first 10 pending courses. Remaining courses stay untouched until pilot approval.', yes: 'Start pilot' });
+      if (ok) { var startBtn = $('gqAll'); if (startBtn) { startBtn.disabled = true; startBtn.textContent = 'Starting in 1 second…'; } setTimeout(function () { runGenerateQuestions(pending.slice(0, 10), done); }, 1000); }
     };
     $('gqSel').onclick = function () { pickGenerateCourses(list, done); };
   }
@@ -2578,7 +2569,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         if (!$('sheetBody')) return;
         $('sheetBody').innerHTML = rows.length ? rows.slice(0, 50).map(function (j) {
           var pct = Math.min(100, Math.round((Number(j.saved || 0) / Math.max(1, Number(j.target || 500))) * 100));
-          return '<div class="row"><div class="row-main"><div class="row-title">' + esc(j.course_title || 'Course') + '</div><div class="row-sub">' + esc(String(j.status || 'pending').toUpperCase()) + ' · ' + Number(j.saved || 0) + '/' + Number(j.target || 500) + ' questions' + (j.error ? ' · ' + esc(j.error) : '') + '</div><div class="progress"><span style="width:' + pct + '%"></span></div></div></div>';
+          return '<div class="row"><div class="row-main"><div class="row-title">' + esc(j.course_title || 'Course') + '</div><div class="row-sub">' + esc(String(j.stage || j.status || 'pending').replace(/_/g, ' ').toUpperCase()) + ' · ' + Number(j.saved || 0) + '/' + Number(j.target || 500) + ' questions' + (j.error ? ' · ' + esc(j.error) : '') + '</div><div class="progress"><span style="width:' + pct + '%"></span></div></div></div>';
         }).join('') : '<div class="empty">No PDF background jobs have been queued yet.</div>';
       } catch (e) { if ($('sheetBody')) $('sheetBody').innerHTML = emptyHtml(e.message); }
     }
@@ -2589,6 +2580,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   }
 
   async function runGenerateQuestions(courses, done) {
+    if (courses.length > 10) { courses = courses.slice(0, 10); toast('The Engine 2.0 pilot is limited to 10 courses. The first 10 selected courses will be queued.', false, 7000); }
     if (genBusy) { toast('Questions are already being queued.', true); return; }
     genBusy = true; gqStop = false;
     openSheet('Generating courses one by one',
@@ -2601,7 +2593,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       var mats = await allMaterials(), jobs = [];
       for (var i = 0; i < courses.length; i++) {
         var c = courses[i];
-        var selected = mats.filter(function (m) { return isPdfMaterial(m) && sameCourse(c, m.course); });
+        var selected = mats.filter(function (m) { return /\.pdf(?:[?#]|$)/i.test(String(m.file_url || '')) && sameCourse(c, m.course); });
         if (selected.length) jobs.push({ course: c, material_ids: selected.map(function (m) { return m.id; }) });
       }
       if (!jobs.length) throw new Error('No PDF materials were found for the selected courses.');
@@ -2646,7 +2638,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         if ($('gqTotal')) $('gqTotal').textContent = totalSaved.toLocaleString() + ' questions added · ' + doneCount + '/' + ids.length + ' courses completed';
         active.forEach(function (j) {
           var i = jobs.findIndex(function (x) { return x.course.id === j.course_id; });
-          if (i >= 0) say(i, (j.status || 'pending').toUpperCase() + ' · ' + (j.saved || 0) + '/' + GQ_TOTAL + (j.error ? ' · ' + j.error : ''));
+          if (i >= 0) say(i, String(j.stage || j.status || 'pending').replace(/_/g, ' ').toUpperCase() + ' · ' + (j.saved || 0) + '/' + (Number(j.target) || GQ_TOTAL) + (j.error ? ' · ' + j.error : ''));
         });
         finished = active.length === ids.length && active.every(function (j) { return ['done','failed','cancelled'].indexOf(j.status) >= 0; });
         if (!finished) await sleep(12000);
@@ -2766,19 +2758,23 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   function chip(text) { var c = $('genChip'); if (!c) return; c.hidden = !text; if (text) $('genChipT').textContent = text; }
   // The server writes questions by itself the moment a file is saved. This follows that run and reports the number added.
-  async function watchServerRun(m, say) {
-    var started = Date.now(), base = Number(m.qgen_count) || 0, idle = 0;
+  async function watchServerRun(course, m, say) {
+    var started = Date.now(), idle = 0;
     while (Date.now() - started < 12 * 60000) {
       await sleep(6000);
-      var x = null;
-      try { x = (await api('list', { table: 'materials', filters: { file_url: m.file_url }, limit: 1 })).rows[0]; } catch (e) { continue; }
-      if (!x) return { saved: 0 };
-      if (x.qgen_status === 'processing') { idle = 0; say('Writing questions\u2026 keep this tab open'); continue; }
-      if (x.qgen_status === 'done' || x.qgen_status === 'partial') return { saved: Math.max(0, (Number(x.qgen_count) || 0) - base), total: Number(x.qgen_count) || 0 };
-      if (x.qgen_status === 'failed') throw new Error(x.qgen_error || 'Question writing failed.');
-      if (++idle >= 10) return { retry: true };   // never started after about a minute: start it from here
+      var state;
+      try { state = await api('job_status', {}, 30000); } catch (e) { continue; }
+      var jobs = (state.jobs || []).filter(function (j) { return String(j.course_id) === String(course.id); });
+      var job = jobs[0];
+      if (!job) { if (++idle >= 10) return { retry: true }; continue; }
+      idle = 0;
+      if (job.status === 'failed') throw new Error(job.error || 'Question Engine 2.0 job failed.');
+      if (job.status === 'done' || job.status === 'cancelled') {
+        return { saved: Number(job.saved) || 0, total: Number(job.saved) || 0, failed: job.status === 'failed' };
+      }
+      say('Engine 2.0 · ' + String(job.stage || job.status).replace(/_/g, ' ') + ' · ' + (Number(job.saved) || 0) + '/' + (Number(job.target) || 0));
     }
-    throw new Error('Still working in the background. Check Questions again in a few minutes.');
+    throw new Error('Engine 2.0 is still processing. Check the Question Generator status again shortly.');
   }
   function queueSilent(course, m, chosen) {
     bgQueue.push({ course: course, m: m, chosen: chosen });
@@ -2795,7 +2791,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       try {
         var r = await generateCore(job.course, job.m, job.chosen, say);
         if (r.busy) {                       // the server already started writing them in the background: watch it finish
-          r = await watchServerRun(job.m, say);
+          r = await watchServerRun(job.course, job.m, say);
           if (r.retry) r = await generateCore(job.course, job.m, job.chosen, say);
         }
         if (r.already || !(r.saved > 0)) { bgSum.already++; }
@@ -2822,7 +2818,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     if (genBusy) { toast('Questions are already being made. Please wait.', true); return; }
     genBusy = true;
     openSheet('Questions from PDFs: ' + (course.title || course.code),
-      '<div class="count">Questions are written only from the PDFs of this course. Each one must quote a passage that really exists in the PDF, or it is thrown away.</div><div class="stack" id="genLog"></div>',
+      '<div class="count">PRIME CBT Question Engine 2.0 reads the PDF page by page, generates controlled batches of 25, checks source evidence and sends every candidate through two independent AI reviews before saving.</div><div class="stack" id="genLog"></div>',
       '<button class="btn primary" id="genClose" disabled>Working…</button>');
     $('genLog').innerHTML = mats.map(function (m, i) {
       return '<div class="row"><div class="row-main"><div class="row-title">' + esc(m.title) + '</div><div class="row-sub" id="g_' + i + '">Waiting…</div></div></div>';

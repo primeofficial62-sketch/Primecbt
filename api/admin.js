@@ -31,6 +31,7 @@
 
 const crypto = require('crypto');
 const { AsyncLocalStorage } = require('async_hooks');
+const createQuestionEngineV2 = require('./question-engine-v2-runtime');
 
 // Time budget for one question-writing run. The Worker execution budget is bounded, so a run stops starting
 // new work after 4 minutes, saves what it has, and the next run writes only what is still missing.
@@ -401,10 +402,11 @@ async function geminiCall(model, body, timeoutMs) {
     if (keyCool[ck] && keyCool[ck] > now) return false;
     const tagged = String(k.last_error || '').match(/^\[([^\]]+)\]/);
     const appliesToModel = !tagged || tagged[1] === model;
-    return !(appliesToModel && isDailyQuota(k.last_error) && k.exhausted_until && new Date(k.exhausted_until).getTime() > now);
+    const cooldownUntil = k.exhausted_until ? new Date(k.exhausted_until).getTime() : 0;
+    return !(appliesToModel && Number.isFinite(cooldownUntil) && cooldownUntil > now);
   });
   if (!usable.length) {
-    const dailyBlocked = keys.some(function (k) { const tagged = String(k.last_error || '').match(/^\[([^\]]+)\]/); const applies = !tagged || tagged[1] === model; return applies && isDailyQuota(k.last_error) && k.exhausted_until && new Date(k.exhausted_until).getTime() > now; });
+    const dailyBlocked = keys.some(function (k) { const tagged = String(k.last_error || '').match(/^\[([^\]]+)\]/); const applies = !tagged || tagged[1] === model; const until = k.exhausted_until ? new Date(k.exhausted_until).getTime() : 0; return applies && isDailyQuota(k.last_error) && Number.isFinite(until) && until > now; });
     return { res: { ok: false, status: 429 }, data: { error: { message: dailyBlocked ? 'All available Gemini keys are in their daily quota cooldown for ' + model + '.' : 'All available Gemini keys are temporarily rate-limited for ' + model + '.' } } };
   }
   // Every request has a time limit, so one slow answer can never use up the whole 5 minutes.
@@ -459,7 +461,7 @@ async function geminiCall(model, body, timeoutMs) {
   return last || { res: { ok: false, status: 429 }, data: { error: { message: 'All API keys are at their limit for this model.' } } };
 }
 
-async function askGemini(prompt, customBody) {
+async function askGemini(prompt, customBody, timeoutMs) {
   const body = customBody || {
     systemInstruction: { parts: [{ text: 'You write multiple-choice exam questions for university students strictly from the course material you are given. Never use outside knowledge. Write all mathematics, formulas and chemical equations in LaTeX. Reply with a JSON array only, no other text.' }] },
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -477,7 +479,7 @@ async function askGemini(prompt, customBody) {
       if (tried[model] || (deadModel[model] && deadModel[model] > Date.now())) continue;   // skip models Google says do not exist
       tried[model] = 1;
       if (timeLeft() < 15000) throw new HttpError(504, 'Ran out of time on this run. It will carry on automatically.');
-      const r = await geminiCall(model, body), res = r.res, data = r.data;
+      const r = await geminiCall(model, body, timeoutMs || 75000), res = r.res, data = r.data;
       if (res.ok) {
         const cand = (data.candidates || [])[0];
         if (!cand) {
@@ -533,7 +535,7 @@ function shuffleOptions(options, correct) {
 
 // Scanned PDFs and pictures have no text layer. Gemini reads them as images, so it writes the text out for us.
 // One OCR request for one small PDF piece or one picture.
-async function ocrPiece(bytes, mime) {
+async function ocrPiece(bytes, mime, timeoutMs) {
   const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length).toString('base64');
   const body = {
     contents: [{ role: 'user', parts: [
@@ -542,7 +544,7 @@ async function ocrPiece(bytes, mime) {
     ] }],
     generationConfig: { temperature: 0, maxOutputTokens: 24000 }
   };
-  return String(await askGemini('', body) || '');
+  return String(await askGemini('', body, timeoutMs || 75000) || '');
 }
 
 // Scanned PDF of ANY size: cut into small page groups and read them in parallel.
@@ -626,6 +628,104 @@ async function loadMaterialText(mat, fallback) {
     if (materialTextCache.size > 8) materialTextCache.delete(materialTextCache.keys().next().value);
   }
   return result;
+}
+
+
+/* ---------- page-aware PDF source extraction for Question Engine 2.0 ---------- */
+const materialPagesCache = new Map();
+async function loadMaterialPagesV2(mat) {
+  if (!mat || !/\.pdf(?:[?#]|$)/i.test(String(mat.file_url || ''))) throw new HttpError(400, 'Question Engine 2.0 requires an uploaded PDF source.');
+  let sourceUrl, baseUrl;
+  try { sourceUrl = new URL(String(mat.file_url)); baseUrl = new URL(supabaseUrl()); }
+  catch (e) { throw new HttpError(400, 'The PDF source URL is invalid.'); }
+  const storagePrefix = '/storage/v1/object/public/' + encodeURIComponent(storageBucket()) + '/';
+  if (sourceUrl.protocol !== 'https:' || sourceUrl.origin !== baseUrl.origin ||
+      sourceUrl.username || sourceUrl.password || sourceUrl.search || sourceUrl.hash ||
+      !sourceUrl.pathname.startsWith(storagePrefix)) {
+    throw new HttpError(400, 'Question Engine 2.0 only reads PDFs stored in the configured PRIME CBT materials bucket.');
+  }
+  const sourcePath = sourceUrl.pathname.slice(storagePrefix.length).split('/').map(function (part) { try { return decodeURIComponent(part); } catch (e) { return ''; } });
+  if (!sourcePath.length || sourcePath.some(function (part) { return !part || part === '.' || part === '..' || part.indexOf('/') >= 0 || part.indexOf(String.fromCharCode(92)) >= 0 || /[\u0000-\u001f]/.test(part); })) {
+    throw new HttpError(400, 'The PDF storage path is invalid.');
+  }
+  const cacheKey = String(mat.id) + '|' + String(mat.file_url);
+  const cached = materialPagesCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < 15 * 60 * 1000) return cached.pages;
+  const response = await fetch(sourceUrl.toString(), { signal: AbortSignal.timeout(30000) });
+  if (!response.ok) throw new HttpError(502, 'Could not download the PDF source (' + response.status + ').');
+  const buf = Buffer.from(await response.arrayBuffer());
+  if (!buf.length || buf.slice(0, 5).toString() !== '%PDF-') throw new HttpError(400, 'The selected file is not a readable PDF.');
+  let pdfParse;
+  try { pdfParse = require('pdf-parse/lib/pdf-parse.js'); } catch (e) { pdfParse = require('pdf-parse'); }
+  const pages = [];
+  try {
+    await pdfParse(buf, {
+      pagerender: function (pageData) {
+        return pageData.getTextContent({ normalizeWhitespace: true, disableCombineTextItems: false }).then(function (content) {
+          const items = content && content.items ? content.items : [];
+          let out = '', lastY = null;
+          items.forEach(function (item) {
+            const value = String(item.str || '');
+            if (!value) return;
+            const y = item.transform && Number(item.transform[5]);
+            if (lastY !== null && Number.isFinite(y) && Math.abs(y - lastY) > 3) out += '\n';
+            else if (out && !out.endsWith('\n')) out += ' ';
+            out += value;
+            if (Number.isFinite(y)) lastY = y;
+          });
+          pages.push(out.trim());
+          return out + '\n';
+        });
+      }
+    });
+  } catch (e) { console.warn('PDF page extraction failed; trying page OCR:', e && e.message); }
+  let pageCount = pages.length, pdfDoc = null;
+  if (PDFLib) {
+    try { pdfDoc = await PDFLib.PDFDocument.load(buf, { ignoreEncryption: true, updateMetadata: false }); pageCount = Math.max(pageCount, pdfDoc.getPageCount()); }
+    catch (e) { /* retain extracted text where possible */ }
+  }
+  if (!pageCount) throw new HttpError(400, 'The PDF could not be separated into pages. Generic generation is disabled.');
+  while (pages.length < pageCount) pages.push('');
+  const blank = [];
+  pages.forEach(function (value, index) { if (String(value || '').replace(/\s/g, '').length < 45) blank.push(index); });
+  if (blank.length && pdfDoc) {
+    let next = 0;
+    async function worker() {
+      while (next < blank.length && timeLeft() > 60000) {
+        const index = blank[next++];
+        const one = await PDFLib.PDFDocument.create();
+        const copied = await one.copyPages(pdfDoc, [index]);
+        one.addPage(copied[0]);
+        const bytes = await one.save({ useObjectStreams: false });
+        const result = await ocrPiece(bytes, 'application/pdf', 45000);
+        if (String(result || '').replace(/\s/g, '').length >= 35) pages[index] = result;
+      }
+    }
+    await Promise.all([worker(), worker()]);
+  }
+  const result = pages.map(function (value, index) { return { page: index + 1, text: String(value || '').trim() }; })
+    .filter(function (p) { return p.text.length >= 25; });
+  if (!result.length) throw new HttpError(400, 'No readable text could be extracted from the PDF pages. The engine stopped instead of inventing questions.');
+  materialPagesCache.set(cacheKey, { at: Date.now(), pages: result });
+  if (materialPagesCache.size > 12) materialPagesCache.delete(materialPagesCache.keys().next().value);
+  return result;
+}
+const questionEngineV2 = createQuestionEngineV2({
+  sb: sb,
+  askGemini: function (prompt, body) { return askGemini(prompt, body, 45000); },
+  parseJsonArray: parseJsonArray,
+  loadMaterialPages: loadMaterialPagesV2,
+  shuffleOptions: shuffleOptions,
+  cleanSvg: cleanSvg,
+  modelName: function () { return geminiModels()[0] || 'Gemini'; }
+});
+
+async function reservePilotCourse(courseId) {
+  const result = await sb('/rest/v1/rpc/qgen_reserve_pilot_course', {
+    method: 'POST',
+    body: { p_course_id: courseId }
+  });
+  return result.data === true || result.data === 'true';
 }
 
 async function setStatus(matId, patch) {
@@ -930,6 +1030,30 @@ async function runJob(req, job, t0) {
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(job.course_id) + '&select=id,title')).data || [])[0];
     if (!course) { await release({ status: 'failed', error: 'Course no longer exists.' }); return; }
     let saved = Number(job.saved) || 0, batchNo = Number(job.batch_no) || 0, empty = Number(job.empty_batches) || 0, fails = Number(job.fails) || 0;
+    if (job.engine_version === 'v2' && job.job_kind === 'pdf') {
+      try {
+        const result = await runCtx.run({ deadline: Date.now() + RUN_BUDGET_MS }, function () { return questionEngineV2.processBatch(job); });
+        const totalSaved = Math.max(saved, Number(result.total || 0) - (Number(job.total_before) || 0));
+        const emptyNow = result.saved > 0 ? 0 : empty + 1;
+        const common = {
+          saved: totalSaved, batch_no: result.batch_number || batchNo,
+          empty_batches: emptyNow, material_index: result.material_index,
+          fails: 0, error: null, stage: result.completed ? 'completed' : 'queued',
+          heartbeat_at: new Date().toISOString(), retry_at: null
+        };
+        if (result.completed) await release(Object.assign(common, { status: 'done' }));
+        else if (emptyNow >= 8) await release(Object.assign(common, { status: 'failed', error: 'Eight consecutive batches produced no approved new questions. Review the source PDF and quality-review records.' }));
+        else await release(Object.assign(common, { status: 'pending' }));
+      } catch (e) {
+        const msg = (e && e.message) || 'Question Engine 2.0 batch failed.';
+        fails++;
+        const hard = /Course no longer exists|requires an uploaded PDF|not a readable PDF|No readable text|Selected source is missing/i.test(msg) || fails >= 8;
+        await release(hard
+          ? { status: 'failed', fails: fails, saved: saved, batch_no: batchNo, stage: 'failed', error: msg }
+          : { status: 'pending', fails: fails, saved: saved, batch_no: batchNo, stage: 'retry_wait', error: msg, retry_at: new Date(Date.now() + Math.min(15, fails * 2) * 60000).toISOString() });
+      }
+      return;
+    }
     if (job.job_kind === 'pdf') {
       const ids = Array.isArray(job.material_ids) ? job.material_ids : [];
       if (!ids.length) { await release({ status: 'failed', error: 'No PDF materials were attached to this job.' }); return; }
@@ -999,12 +1123,12 @@ async function processJobs(req) {
   const now = new Date().toISOString();
   // Run a small pool of independent courses concurrently. Each course still has
   // its own atomic lease and saves progress after every PDF batch.
-  const maxParallel = Math.min(3, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '3'), 10) || 3));
-  const busy = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&locked_until=gt.' + enc(now) + '&limit=' + maxParallel)).data || [];
+  const maxParallel = Math.min(1, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '1'), 10) || 1));
+  const busy = (await sb('/rest/v1/question_jobs?select=id&engine_version=eq.v2&status=eq.running&locked_until=gt.' + enc(now) + '&limit=' + maxParallel)).data || [];
   const slots = Math.max(0, maxParallel - busy.length);
   if (!slots) return { skipped: 'busy', running: busy.length, max_parallel: maxParallel };
 
-  const cand = (await sb('/rest/v1/question_jobs?select=*&status=in.(pending,running)&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')&order=created_at.asc&limit=40')).data || [];
+  const cand = (await sb('/rest/v1/question_jobs?select=*&engine_version=eq.v2&status=in.(pending,running)&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')&order=created_at.asc&limit=40')).data || [];
   const eligible = cand.filter(function (j) {
     return !j.retry_at || new Date(j.retry_at) <= new Date();
   });
@@ -1157,8 +1281,7 @@ const actions = {
 
   async stats(req) {
     await requireAuth(req);
-    // automatically writes questions for any file that still has none (at most once every 2 minutes)
-    if (Date.now() - lastSweep > 120000) { lastSweep = Date.now(); background(sweep()); }
+    // Engine 2.0 generation is dispatched only through the durable v2 queue.
     const since = new Date(Date.now() - 5 * 60000).toISOString();
     const r = await Promise.all([
       safeCount('profiles', '&last_seen=gte.' + enc(since)), safeCount('profiles'), safeCount('test_results'), safeCount('questions'),
@@ -1276,7 +1399,7 @@ const actions = {
       } else throw e;
     }
     // A readable file was added: write its questions automatically in the background.
-    if (b.table === 'materials' && savedId != null && isPdfUrl(data.file_url)) background(autoGenerate(savedId));
+    if (b.table === 'materials' && savedId != null && /\.pdf(?:[?#]|$)/i.test(String(data.file_url || ''))) background((async function () { try { const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(savedId) + '&select=id,course,file_url')).data || [])[0]; if (!mat) return; const picked = await courseForMaterial(mat); if (picked.course) await actions.queue_pdf_generation(req, null, { target: 500, courses: [{ course_id: picked.course.id, material_ids: [String(savedId)] }] }); } catch (e) { console.error('Engine 2.0 upload queue failed:', e && e.message); } })());
     return { ok: true, id: savedId };
   },
 
@@ -1380,179 +1503,116 @@ const actions = {
   async generate_questions(req, res, b) {
     await requireAuth(req);
     if (!(await hasKeys())) throw new HttpError(500, 'No Gemini API key found. Open the API Keys section in this panel and add one.');
-    if (!isId(String(b.course_id)) || !isId(String(b.material_id))) throw new HttpError(400, 'Missing course or material.');
-    const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(b.material_id) + '&select=*')).data || [])[0];
-    if (!mat) throw new HttpError(400, 'Material not found.');
-    const key = String(mat.id);
-    // The server decides the course, so questions always go to the course the file really belongs to.
-    const picked = await courseForMaterial(mat);
-    let courseId = b.course_id;
-    if (picked.course) courseId = picked.course.id;
+    if (!isId(String(b.course_id)) || !isId(String(b.material_id))) throw new HttpError(400, 'Choose a course and an uploaded PDF.');
+    const material = ((await sb('/rest/v1/materials?id=eq.' + enc(b.material_id) + '&select=*')).data || [])[0];
+    if (!material) throw new HttpError(404, 'PDF material not found.');
+    if (!/\.pdf(?:[?#]|$)/i.test(String(material.file_url || ''))) throw new HttpError(400, 'Question Engine 2.0 currently requires PDF materials. Convert this file to PDF first.');
+    const picked = await courseForMaterial(material);
+    let courseId = String(b.course_id);
+    if (picked.course) courseId = String(picked.course.id);
     else if (picked.ambiguous) {
-      // Several courses share this code. Only an explicit choice (the "Questions from PDFs" button) decides.
-      const chosen = b.chosen ? picked.ambiguous.filter(function (c) { return String(c.id) === String(b.course_id); })[0] : null;
-      if (!chosen) throw new HttpError(409, 'Several courses share the code "' + (mat.course || '') + '" (' + picked.ambiguous.map(function (c) { return c.title; }).join(', ') + '). Open Questions and use "Questions from PDFs" on the exact course.');
-      courseId = chosen.id;
+      const chosen = b.chosen ? picked.ambiguous.filter(function (c) { return String(c.id) === courseId; })[0] : null;
+      if (!chosen) throw new HttpError(409, 'Several courses share this material code. Select the exact course from Questions > Questions from PDFs.');
     }
-    const busy = { saved: 0, rejected: 0, duplicates: 0, total: 0, busy: true };
-    if (recentlyProcessing(mat)) return busy;
-    if (!tryLock(key)) return busy;
+    if (!(await reservePilotCourse(courseId))) throw new HttpError(403, 'The Engine 2.0 pilot is limited to 10 courses. This course can be added after pilot approval.');
+    const active = (await sb('/rest/v1/question_jobs?select=id,material_ids&course_id=eq.' + enc(courseId) +
+      '&engine_version=eq.v2&job_kind=eq.pdf&status=in.(pending,running)&limit=1')).data || [];
+    if (active.length) {
+      const activeJob = active[0];
+      const materialIds = Array.isArray(activeJob.material_ids) ? activeJob.material_ids.map(String) : [];
+      if (materialIds.indexOf(String(material.id)) < 0) {
+        materialIds.push(String(material.id));
+        await jobPatch(activeJob.id, { material_ids: materialIds });
+      }
+      return { saved: 0, rejected: 0, duplicates: 0, total: await safeCount('questions', '&course_id=eq.' + enc(courseId)), busy: true };
+    }
+    if (recentlyProcessing(material)) return { saved: 0, rejected: 0, duplicates: 0, total: await safeCount('questions', '&course_id=eq.' + enc(courseId)), busy: true };
+    const current = await safeCount('questions', '&course_id=eq.' + enc(courseId));
+    const requested = Math.min(Math.max(parseInt(b.count, 10) || 25, 1), 500);
+    const created = await sb('/rest/v1/question_jobs', {
+      method: 'POST', headers: { Prefer: 'return=representation' },
+      body: {
+        course_id: courseId, course_title: picked.course ? picked.course.title : '',
+        target: requested, saved: 0, batch_no: 0, empty_batches: 0, fails: 0,
+        job_kind: 'pdf', material_ids: [String(material.id)], material_index: 0,
+        total_before: current, status: 'running',
+        locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString(),
+        engine_version: 'v2', stage: 'generating', heartbeat_at: new Date().toISOString()
+      }
+    });
+    const job = created.data && created.data[0];
+    if (!job) throw new HttpError(500, 'Could not create the Engine 2.0 job.');
+    if (!tryLock(String(material.id))) {
+      await jobPatch(job.id, { status: 'pending', locked_until: null });
+      return { saved: 0, rejected: 0, duplicates: 0, total: current, busy: true };
+    }
     try {
-      const requested = Math.min(Math.max(parseInt(b.count, 10) || 40, 1), 100);
-      const currentForMaterial = await safeCount('questions', '&source_material_id=eq.' + enc(key));
-      const out = await generateForMaterial(mat, courseId, { text: String(b.text || '').slice(0, MAX_TEXT), target: currentForMaterial + requested });
-      return { saved: out.saved, rejected: out.rejected, duplicates: out.duplicates, total: out.total, already: !!out.already, course_title: out.course_title };
-    } finally { unlock(key); }
+      const result = await runCtx.run({ deadline: Date.now() + RUN_BUDGET_MS }, function () { return questionEngineV2.processBatch(job); });
+      const saved = Math.max(0, result.total - current);
+      await jobPatch(job.id, {
+        status: result.completed ? 'done' : 'pending',
+        saved: saved, batch_no: result.batch_number || 1,
+        material_index: result.material_index, stage: result.completed ? 'completed' : 'queued',
+        locked_until: null, retry_at: null, error: null, heartbeat_at: new Date().toISOString()
+      });
+      return { saved: result.saved, rejected: result.rejected, duplicates: result.duplicates, total: result.total,
+        busy: false, queued: !result.completed, course_title: picked.course ? picked.course.title : '' };
+    } catch (e) {
+      await jobPatch(job.id, { status: 'failed', stage: 'failed', locked_until: null, error: String(e.message || 'Engine 2.0 failed').slice(0, 800) });
+      throw e;
+    } finally { unlock(String(material.id)); }
   },
-  // Writes new questions for ONE course from its title and description (no file needed).
-  // Used by Questions > Generate questions, and by the background jobs below (parallel batches of up to 100 until a course has its target).
-  // Generates large course batches through parallel, smaller Gemini requests, then validates and inserts once.
+
+  // Course-title-only generation is retired. New questions must be grounded in an uploaded PDF.
   async generate_course_questions(req, res, b) {
     await requireAuth(req);
-    if (!(await hasKeys())) throw new HttpError(500, 'No Gemini API key found. Open the API Keys section in this panel and add one.');
-    if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
-    const want = Math.min(Math.max(parseInt(b.count, 10) || 25, 1), 100);
-    const batchNo = Math.max(parseInt(b.batch_no, 10) || 0, 0);
-    const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
-    if (!course) throw new HttpError(400, 'Course not found.');
-
-    const budget = Math.min(RUN_BUDGET_MS, Math.max(30000, parseInt(b.budget_ms, 10) || RUN_BUDGET_MS));
-    return runCtx.run({ deadline: Date.now() + budget }, async function () {
-      const existing = {}, stems = [];
-      ((await sb('/rest/v1/questions?course_id=eq.' + enc(course.id) + '&select=question&order=created_at.desc&limit=5000')).data || []).forEach(function (q) {
-        existing[normQ(q.question)] = 1;
-        if (stems.length < 40) stems.push(String(q.question).slice(0, 110));
-      });
-
-      // Several smaller requests run at the same time. Smaller outputs return faster and
-      // avoid asking one model response to compose an oversized 100-question JSON document.
-      const parallel = Math.min(6, generationConcurrency(), Math.max(1, Math.ceil(want / 10)));
-      const perBatch = Math.ceil(want / parallel);
-      // Smaller outputs finish faster and reduce timeout risk for large requests.
-      const askPerBatch = Math.min(Math.ceil(perBatch * 1.15), 24);
-      const avoid = stems.map(function (s) { return '- ' + s; }).join('\n');
-
-      function makeBody(partIndex) {
-        const prompt =
-          'Course: ' + course.title + (course.code ? ' (' + course.code + ')' : '') + '\n' +
-          (course.description ? 'Description: ' + String(course.description).slice(0, 600) + '\n' : '') +
-          '\nWrite ' + askPerBatch + ' multiple-choice exam questions for university students taking this course, using standard, well-established textbook knowledge.\n' +
-          'Accuracy matters most: only write a question if you are certain of the correct answer.\n' +
-          '- This is set number ' + (batchNo + 1) + ', parallel section ' + (partIndex + 1) + ' of ' + parallel + '. Use a different selection of syllabus topics from the other sections.\n' +
-          '- Spread questions across the WHOLE syllabus. Never repeat or reword the same fact.\n' +
-          '- Each question has exactly 4 plausible, mutually exclusive options and exactly one correct option. Do not use all/none of the above.\n' +
-          '- correct_index is the correct option position starting at 0. difficulty is easy, medium or hard. explanation is one or two useful sentences.\n' +
-          '- Write all maths, formulas and chemical equations in LaTeX. Inline: \\( ... \\) On its own line: \\[ ... \\]. Inside JSON, double every backslash.\n' +
-          (avoid ? '- Existing questions to avoid:\n' + avoid + '\n' : '') +
-          'Return a JSON array only: [{"question":"","options":["","","",""],"correct_index":0,"explanation":"","difficulty":"medium"}]';
-        return {
-          systemInstruction: { parts: [{ text: 'You write accurate, non-repeating multiple-choice exam questions for university students. Return valid JSON only.' }] },
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.6,
-            maxOutputTokens: 7500,
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: 'ARRAY',
-              items: {
-                type: 'OBJECT',
-                properties: {
-                  question: { type: 'STRING' },
-                  options: { type: 'ARRAY', items: { type: 'STRING' } },
-                  correct_index: { type: 'INTEGER' },
-                  explanation: { type: 'STRING' },
-                  difficulty: { type: 'STRING', enum: ['easy', 'medium', 'hard'] }
-                },
-                required: ['question', 'options', 'correct_index', 'explanation', 'difficulty']
-              }
-            }
-          }
-        };
-      }
-
-      const generated = await Promise.allSettled(Array.from({ length: parallel }, function (_, i) {
-        return askGemini('', makeBody(i));
-      }));
-      const rejectedCalls = generated.filter(function (r) { return r.status === 'rejected'; });
-      const allItems = [];
-      generated.forEach(function (r) {
-        if (r.status !== 'fulfilled') return;
-        const parsed = parseJsonArray(r.value);
-        if (parsed) parsed.forEach(function (item) { allItems.push(item); });
-      });
-      if (!allItems.length) {
-        const first = rejectedCalls[0];
-        throw first ? first.reason : new HttpError(502, 'The question writer returned an unreadable answer. Please try again.');
-      }
-
-      let rejected = 0, duplicates = 0;
-      const rows = [];
-      allItems.forEach(function (it) {
-        if (rows.length >= want) return;
-        const options = it && Array.isArray(it.options) ? it.options.map(function (o) { return String(o == null ? '' : o).trim(); }) : [];
-        const ok = it && typeof it.question === 'string' && it.question.trim().length > 10 &&
-          options.length === 4 && options.every(Boolean) &&
-          new Set(options.map(normQ)).size === 4 &&
-          Number.isInteger(it.correct_index) && it.correct_index >= 0 && it.correct_index < 4;
-        if (!ok) { rejected++; return; }
-        const key = normQ(it.question);
-        if (existing[key]) { duplicates++; return; }
-        existing[key] = 1;
-        const mixed = shuffleOptions(options, it.correct_index);
-        rows.push({
-          course_id: course.id,
-          question: it.question.trim(),
-          options: mixed.options,
-          correct_index: mixed.correct_index,
-          explanation: (it.explanation || '').toString().trim() || null,
-          difficulty: ['easy', 'medium', 'hard'].indexOf(it.difficulty) > -1 ? it.difficulty : 'medium',
-          ai_generated: false
-        });
-      });
-      if (rows.length) await insertQuestions(rows);
-      return {
-        saved: rows.length,
-        rejected: rejected + rejectedCalls.length,
-        duplicates: duplicates,
-        course_title: course.title,
-        parallel_requests: parallel,
-        partial: rejectedCalls.length > 0
-      };
-    });
+    throw new HttpError(409, 'The old course-description generator has been retired. Upload or select the course PDF and use PRIME CBT Question Engine 2.0.');
   },
 
-  // Starts question writing on the server. It keeps running after you close the site.
+  // Starts question writing on the server.  // Starts question writing on the server. It keeps running after you close the site.
   // course_id is one course's id, or "all" for every course. target = new questions to add per course (default 100).
   async queue_generation(req, res, b) {
     await requireAuth(req);
     if (!(await hasKeys())) throw new HttpError(500, 'No Gemini API key found. Open the API Keys section in this panel and add one.');
-    const target = Math.min(Math.max(parseInt(b.target, 10) || 100, 5), 500);
+    const target = Math.min(Math.max(parseInt(b.target, 10) || 500, 25), 500);
     let courses;
-    if (b.course_id === 'all') courses = (await sb('/rest/v1/courses?select=id,title&limit=1000')).data || [];
+    if (b.course_id === 'all') courses = (await sb('/rest/v1/courses?select=id,title,code&limit=1000')).data || [];
     else {
       if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
-      courses = (await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title')).data || [];
+      courses = (await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code')).data || [];
     }
     if (!courses.length) throw new HttpError(400, 'Course not found.');
-    const active = ((await sb('/rest/v1/question_jobs?select=course_id&status=in.(pending,running)')).data || []).map(function (j) { return String(j.course_id); });
-    const fresh = courses.filter(function (c) { return active.indexOf(String(c.id)) < 0; });
-    for (let i = 0; i < fresh.length; i += 200) {
-      await sb('/rest/v1/question_jobs', { method: 'POST', body: fresh.slice(i, i + 200).map(function (c) { return { course_id: c.id, course_title: c.title, target: target }; }) });
-    }
-    background(processJobs({ cronOk: true }));   // start right now; the every-minute schedule takes over after
-    return { queued: fresh.length, skipped: courses.length - fresh.length };
+    const materials = (await sb('/rest/v1/materials?select=id,title,course,file_url&limit=5000')).data || [];
+    const jobs = [];
+    courses.forEach(function (course) {
+      const keys = [normText(course.code), normText(course.title)].filter(Boolean);
+      const selected = materials.filter(function (m) {
+        return /\.pdf(?:[?#]|$)/i.test(String(m.file_url || '')) && keys.indexOf(normText(m.course)) >= 0;
+      });
+      if (selected.length) jobs.push({ course_id: course.id, material_ids: selected.map(function (m) { return String(m.id); }) });
+    });
+    if (!jobs.length) throw new HttpError(400, 'No uploaded PDFs are linked to the selected course(s). The old generic generator is disabled; attach course PDFs first.');
+    return actions.queue_pdf_generation(req, res, { target: target, courses: jobs });
   },
 
-  // Durable PDF generation: one server-side job per course, using its selected PDFs.
+  // Durable PDF generation  // Durable PDF generation: one server-side job per course, using its selected PDFs.
   async queue_pdf_generation(req, res, b) {
     await requireAuth(req);
     if (!(await hasKeys())) throw new HttpError(500, 'No Gemini API key found. Add one in Admin > API Keys.');
     if (!Array.isArray(b.courses) || !b.courses.length) throw new HttpError(400, 'Select at least one course.');
     const target = Math.min(Math.max(parseInt(b.target, 10) || 500, 1), 500);
-    const requested = b.courses.slice(0, 500).filter(function (x) {
+    let requested = b.courses.slice(0, 500).filter(function (x) {
       return x && isId(String(x.course_id || '')) && Array.isArray(x.material_ids);
     });
     if (!requested.length) throw new HttpError(400, 'No valid course records were received.');
+    const pilotSkipped = [];
+    const pilotAllowed = [];
+    for (const item of requested) {
+      if (await reservePilotCourse(String(item.course_id))) pilotAllowed.push(item);
+      else pilotSkipped.push({ course_id: String(item.course_id), reason: 'The Engine 2.0 pilot is limited to the first 10 registered courses. This course can be added after pilot approval.' });
+    }
+    requested = pilotAllowed;
+    if (!requested.length) return { queued: 0, newly_queued: 0, already_queued: 0, skipped: pilotSkipped, job_ids: [], target: target, pilot_courses_limit: 10 };
     const courseIds = [...new Set(requested.map(function (x) { return String(x.course_id); }))];
     const materialIds = [...new Set(requested.reduce(function (a, x) {
       return a.concat(x.material_ids.filter(isId).map(String));
@@ -1572,14 +1632,14 @@ const actions = {
     const courses = await fetchInChunks('courses', 'id,title', courseIds, 40);
     const materials = await fetchInChunks('materials', 'id,file_url', materialIds, 80);
     const courseMap = new Map(courses.map(function (c) { return [String(c.id), c]; }));
-    const materialMap = new Map(materials.filter(function (m) { return isPdfUrl(m.file_url); }).map(function (m) { return [String(m.id), m]; }));
+    const materialMap = new Map(materials.filter(function (m) { return /\.pdf(?:[?#]|$)/i.test(String(m.file_url || '')); }).map(function (m) { return [String(m.id), m]; }));
 
     const activeRows = [];
     for (let i = 0; i < courseIds.length; i += 40) {
       const part = courseIds.slice(i, i + 40);
       // Only PDF jobs belong to this workflow. Existing pending/running jobs are
       // reused and returned to the caller; they are not queue failures.
-      const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,status&job_kind=eq.pdf&status=in.(pending,running)&course_id=in.(' + part.map(enc).join(',') + ')')).data || [];
+      const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,status&engine_version=eq.v2&job_kind=eq.pdf&status=in.(pending,running)&course_id=in.(' + part.map(enc).join(',') + ')')).data || [];
       activeRows.push.apply(activeRows, rows);
     }
     const activeByCourse = new Map();
@@ -1587,7 +1647,7 @@ const actions = {
       const id = String(j.course_id);
       if (!activeByCourse.has(id)) activeByCourse.set(id, j);
     });
-    const skipped = [], candidates = [];
+    const skipped = pilotSkipped.slice(), candidates = [];
     for (const item of requested) {
       const id = String(item.course_id), course = courseMap.get(id);
       if (!course) { skipped.push({ course_id: id, reason: 'Course not found.' }); continue; }
@@ -1611,7 +1671,7 @@ const actions = {
     candidates.forEach(function (x, i) {
       const before = beforeCounts[i] || 0;
       if (before >= target) { skipped.push({ course_id: x.course.id, reason: 'Already at target.' }); return; }
-      rows.push({ course_id: x.course.id, course_title: x.course.title, target: target, saved: 0, job_kind: 'pdf', material_ids: x.material_ids, material_index: 0, total_before: before, status: 'pending' });
+      rows.push({ course_id: x.course.id, course_title: x.course.title, target: Math.max(0, target - before), saved: 0, job_kind: 'pdf', material_ids: x.material_ids, material_index: 0, total_before: before, status: 'pending', engine_version: 'v2', stage: 'queued' });
     });
 
     let created = [];
@@ -1639,7 +1699,7 @@ const actions = {
   // Progress of the background jobs, for the admin page to show.
   async job_status(req) {
     await requireAuth(req);
-    const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,saved,status,error,job_kind,created_at,updated_at&order=created_at.desc&limit=300')).data || [];
+    const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,saved,status,error,job_kind,engine_version,stage,created_at,updated_at&engine_version=eq.v2&order=created_at.desc&limit=300')).data || [];
     const summary = { pending: 0, running: 0, done: 0, failed: 0, cancelled: 0 };
     rows.forEach(function (j) { summary[j.status] = (summary[j.status] || 0) + 1; });
     return { jobs: rows, summary: summary };
@@ -1648,7 +1708,7 @@ const actions = {
   // Stops every job that is waiting or running.
   async cancel_jobs(req) {
     await requireAuth(req);
-    await sb('/rest/v1/question_jobs?status=in.(pending,running)', { method: 'PATCH', body: { status: 'cancelled', locked_until: null, updated_at: new Date().toISOString() } });
+    await sb('/rest/v1/question_jobs?engine_version=eq.v2&status=in.(pending,running)', { method: 'PATCH', body: { status: 'cancelled', locked_until: null, updated_at: new Date().toISOString() } });
     return { ok: true };
   },
 
@@ -2194,6 +2254,28 @@ const actions = {
     return {ok:true,reply:reply,mode:result.mode||'direct',data:result};
   },
   
+
+  // Admin-only Gemini pilot. It extracts a real stored PDF and runs the new engine
+  // entirely in memory: no jobs, blueprints, candidates, reviews or questions are written.
+  async qgen_v2_dry_run(req, res, b) {
+    await requireAuth(req);
+    const courseId = String(b.course_id || '');
+    const materialId = String(b.material_id || '');
+    if (!isId(courseId) || !isId(materialId)) throw new HttpError(400, 'A valid course_id and material_id are required.');
+    const courseRows = (await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code,description&limit=1')).data || [];
+    const materialRows = (await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=id,title,course,file_url,file_type&limit=1')).data || [];
+    const course = courseRows[0], material = materialRows[0];
+    if (!course || !material) throw new HttpError(404, 'Course or PDF material was not found.');
+    if (!/\.pdf(?:[?#]|$)/i.test(String(material.file_url || ''))) throw new HttpError(400, 'The selected material is not a PDF.');
+    if (material.course && ![course.title, course.code].filter(Boolean).some(function (v) {
+      return String(material.course).trim().toLowerCase() === String(v).trim().toLowerCase();
+    })) throw new HttpError(400, 'The selected PDF is not associated with this course.');
+    const pages = await loadMaterialPagesV2(material);
+    const report = await questionEngineV2.runDryRun(course, material, pages, Math.min(5, Math.max(1, Number(b.amount) || 3)));
+    return { ok: true, report: report };
+  },
+
+
 };
 
 module.exports = async function handler(req, res, cloudflareContext, workerEnv) {
