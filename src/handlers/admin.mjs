@@ -15,10 +15,12 @@ export async function handleAdmin(request, env, executionContext) {
     try { body = JSON.parse(rawBody); } catch { /* preserve raw body for existing validation */ }
   }
 
+  const internalCron = new URL(request.url).origin === "https://internal";
   const req = {
     method: request.method,
     headers: requestHeaders,
-    body
+    body,
+    internalCron
   };
   let status = 200;
   let responseBody = null;
