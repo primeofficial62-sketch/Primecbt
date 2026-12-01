@@ -2593,7 +2593,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       var mats = await allMaterials(), jobs = [];
       for (var i = 0; i < courses.length; i++) {
         var c = courses[i];
-        var selected = mats.filter(function (m) { return isPdfMaterial(m) && sameCourse(c, m.course); });
+        var selected = mats.filter(function (m) { return /\.pdf(?:[?#]|$)/i.test(String(m.file_url || '')) && sameCourse(c, m.course); });
         if (selected.length) jobs.push({ course: c, material_ids: selected.map(function (m) { return m.id; }) });
       }
       if (!jobs.length) throw new Error('No PDF materials were found for the selected courses.');
