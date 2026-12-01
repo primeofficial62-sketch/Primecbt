@@ -1538,21 +1538,36 @@ const actions = {
     const requested = b.courses.slice(0, 500).filter(function (x) {
       return x && isId(String(x.course_id || '')) && Array.isArray(x.material_ids);
     });
+    if (!requested.length) throw new HttpError(400, 'No valid course records were received.');
     const courseIds = [...new Set(requested.map(function (x) { return String(x.course_id); }))];
-    const allMaterialIds = [...new Set(requested.reduce(function (a, x) {
+    const materialIds = [...new Set(requested.reduce(function (a, x) {
       return a.concat(x.material_ids.filter(isId).map(String));
     }, []))].slice(0, 5000);
-    if (!courseIds.length || !allMaterialIds.length) throw new HttpError(400, 'No valid courses or PDF materials were selected.');
+    if (!materialIds.length) throw new HttpError(400, 'No valid PDF material IDs were received.');
 
-    // Resolve all records in a few bounded requests instead of one slow request per course.
-    const courses = (await sb('/rest/v1/courses?select=id,title&id=in.(' + courseIds.map(enc).join(',') + ')')).data || [];
-    const materials = (await sb('/rest/v1/materials?select=id,file_url&id=in.(' + allMaterialIds.map(enc).join(',') + ')')).data || [];
-    const active = (await sb('/rest/v1/question_jobs?select=course_id&status=in.(pending,running)&course_id=in.(' + courseIds.map(enc).join(',') + ')')).data || [];
-    const activeIds = new Set(active.map(function (j) { return String(j.course_id); }));
-    const materialMap = new Map(materials.filter(function (m) { return isPdfUrl(m.file_url); }).map(function (m) { return [String(m.id), m]; }));
+    // Keep every PostgREST URL small; a university-wide request can contain hundreds of courses/PDFs.
+    async function fetchInChunks(table, select, ids, size) {
+      const out = [];
+      for (let i = 0; i < ids.length; i += size) {
+        const part = ids.slice(i, i + size);
+        const rows = (await sb('/rest/v1/' + table + '?select=' + select + '&id=in.(' + part.map(enc).join(',') + ')')).data || [];
+        out.push.apply(out, rows);
+      }
+      return out;
+    }
+    const courses = await fetchInChunks('courses', 'id,title', courseIds, 40);
+    const materials = await fetchInChunks('materials', 'id,file_url', materialIds, 80);
     const courseMap = new Map(courses.map(function (c) { return [String(c.id), c]; }));
-    const skipped = [], candidates = [];
+    const materialMap = new Map(materials.filter(function (m) { return isPdfUrl(m.file_url); }).map(function (m) { return [String(m.id), m]; }));
 
+    const activeRows = [];
+    for (let i = 0; i < courseIds.length; i += 40) {
+      const part = courseIds.slice(i, i + 40);
+      const rows = (await sb('/rest/v1/question_jobs?select=course_id&status=in.(pending,running)&course_id=in.(' + part.map(enc).join(',') + ')')).data || [];
+      activeRows.push.apply(activeRows, rows);
+    }
+    const activeIds = new Set(activeRows.map(function (j) { return String(j.course_id); }));
+    const skipped = [], candidates = [];
     for (const item of requested) {
       const id = String(item.course_id), course = courseMap.get(id);
       if (!course) { skipped.push({ course_id: id, reason: 'Course not found.' }); continue; }
@@ -1562,10 +1577,16 @@ const actions = {
       candidates.push({ course: course, material_ids: valid });
     }
 
-    // Count existing questions concurrently but with a small cap to avoid overloading Supabase.
-    const beforeCounts = await Promise.all(candidates.map(function (x) {
-      return safeCount('questions', '&course_id=eq.' + enc(x.course.id));
-    }));
+    // Count with a bounded concurrency to avoid flooding Supabase with hundreds of simultaneous requests.
+    const beforeCounts = new Array(candidates.length);
+    for (let i = 0; i < candidates.length; i += 8) {
+      const group = candidates.slice(i, i + 8);
+      const counts = await Promise.all(group.map(function (x) {
+        return count('questions', '&course_id=eq.' + enc(x.course.id));
+      }));
+      counts.forEach(function (n, j) { beforeCounts[i + j] = n; });
+    }
+
     const rows = [];
     candidates.forEach(function (x, i) {
       const before = beforeCounts[i] || 0;
@@ -1574,14 +1595,14 @@ const actions = {
     });
 
     let created = [];
-    if (rows.length) {
-      created = (await sb('/rest/v1/question_jobs', {
-        method: 'POST',
-        headers: { Prefer: 'return=representation' },
-        body: rows
+    // Insert in small chunks so the database request stays bounded.
+    for (let i = 0; i < rows.length; i += 40) {
+      const part = rows.slice(i, i + 40);
+      const result = (await sb('/rest/v1/question_jobs', {
+        method: 'POST', headers: { Prefer: 'return=representation' }, body: part
       })).data || [];
+      created.push.apply(created, result);
     }
-    // Start processing under Cloudflare waitUntil immediately; the scheduled trigger resumes jobs after this invocation ends.
     if (created.length) background(processJobs({ cronOk: true }));
     return { queued: created.length, skipped: skipped, job_ids: created.map(function (j) { return j.id; }), target: target };
   },
