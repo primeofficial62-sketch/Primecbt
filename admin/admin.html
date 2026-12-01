@@ -2491,7 +2491,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     };
   }
   /* ================= GENERATE QUESTIONS (All / Select) ================= */
-      var GQ_TOTAL = 500, GQ_BATCH = 100, GQ_BATCH_PAR = 2, GQ_COURSE_PAR = 2, gqStop = false;
+      var GQ_TOTAL = 500, GQ_BATCH = 100, GQ_BATCH_PAR = 1, GQ_COURSE_PAR = 4, gqStop = false;
   var GQ_CHUNK = 7000;
   var gqTextCache = {};
   // Counts the questions each course already has (courses sharing a code count as one).
@@ -2535,7 +2535,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     $('gqAll').onclick = async function () {
       var qn = pending.reduce(function (s, c) { return s + c._need; }, 0);
       var ok = await confirmBox({ title: 'Generate for ' + pending.length + ' pending courses?', text: qn.toLocaleString() + ' questions will be written. Courses that already have ' + GQ_TOTAL + ' are skipped. This can take a long time.', yes: 'Start' });
-      if (ok) runGenerateQuestions(pending, done);
+      if (ok) { var startBtn = $('gqAll'); if (startBtn) { startBtn.disabled = true; startBtn.textContent = 'Starting in 1 second…'; } setTimeout(function () { runGenerateQuestions(pending, done); }, 1000); }
     };
     $('gqSel').onclick = function () { pickGenerateCourses(list, done); };
   }
@@ -2550,7 +2550,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           '<input type="checkbox" class="gqc" data-i="' + i + '"' + (isDone ? ' disabled' : '') + '><span class="row-title">' + esc(c.code ? c.code + ' - ' + c.title : c.title) +
           '</span><span class="row-sub" style="margin-left:auto">' + (isDone ? '\u2713 Generated (' + c._n + ')' : c._n + ' / ' + GQ_TOTAL) + '</span></label>';
       }).join('') + '</div>',
-      '<button class="btn" id="gqBack">Back</button><button class="btn" id="gqAllTick">Tick all</button><button class="btn primary" id="gqGo">Generate</button>');
+      '<button class="btn" id="gqCancelSelect">Cancel</button><button class="btn" id="gqAllTick">Tick all</button><button class="btn primary" id="gqGo">Generate</button>');
     var boxes = function () { return Array.prototype.slice.call(document.querySelectorAll('.gqc')); };
     var count = function () { $('gqCount').textContent = boxes().filter(function (b) { return b.checked; }).length + ' selected'; };
     boxes().forEach(function (b) { b.onchange = count; });
@@ -2563,11 +2563,11 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       var on = vis.some(function (b) { return !b.checked; });
       vis.forEach(function (b) { b.checked = on; }); count();
     };
-    $('gqBack').onclick = function () { openGenerateQuestions(done); };
+    $('gqCancelSelect').onclick = function () { closeSheet(); };
     $('gqGo').onclick = function () {
       var picked = boxes().filter(function (b) { return b.checked; }).map(function (b) { return list[+b.getAttribute('data-i')]; });
       if (!picked.length) { toast('Select at least one course.', true); return; }
-      runGenerateQuestions(picked, done);
+      var goBtn = $('gqGo'); if (goBtn) { goBtn.disabled = true; goBtn.textContent = 'Starting…'; } setTimeout(function () { runGenerateQuestions(picked, done); }, 1000);
     };
   }
 
@@ -2581,7 +2581,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       '<button class="btn danger-solid" id="gqStop">Stop</button>');
     $('gqStop').onclick = function () { gqStop = true; this.disabled = true; this.textContent = 'Stopping\u2026'; };
     var say = function (i, t) { var el = $('gq_' + i); if (el) el.textContent = t; };
-    var grand = 0, failed = 0, abort = false;
+    var grand = 0, failed = 0, abort = false, courseQueue = 0;
 
             async function doCourse(i) {
       var c = courses[i], made = 0, nextBatch = 0, bFail = 0, lastErr = '';
@@ -2601,7 +2601,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           nextBatch += batchWorkers;
           var cnt = Math.min(GQ_BATCH, need - bn * GQ_BATCH);
           // Keep each worker on its own PDF so the per-file lock is never contended.
-          var m = mats[workerIndex % mats.length];
+          var m = mats[bn % mats.length];
           for (var tries = 0; tries < 2 && !gqStop; tries++) {
             try {
               var payload = { material_id: m.id, course_id: c.id, count: cnt, batch_no: bn + offset, text: '', chosen: true, force: true,
@@ -3460,6 +3460,8 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     $('splash').hidden = true;
     $('lock').hidden = true; $('app').hidden = false;
     buildNav();
+    // Keep Android/browser Back gestures inside the admin SPA; no on-screen Back button is needed.
+    try { history.pushState({ primeAdminPanel: true }, '', window.location.href); } catch (e) {}
     var saved = '', y = 0;
     try { saved = localStorage.getItem('pc-section') || ''; y = +sessionStorage.getItem('pc-scroll') || 0; } catch (e) {}
     if (!SECTIONS.some(function (s) { return s.id === saved; })) saved = 'dashboard';
@@ -3509,6 +3511,13 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       clearTimeout(scrollT);
       scrollT = setTimeout(function () { try { sessionStorage.setItem('pc-scroll', String(window.scrollY)); } catch (e) {} }, 150);
     }, { passive: true });
+
+    window.addEventListener('popstate', function () {
+      if ($('app').hidden) return;
+      if ($('sheetRoot').innerHTML) closeSheet();
+      else if (document.body.classList.contains('menu-open')) document.body.classList.remove('menu-open');
+      try { history.pushState({ primeAdminPanel: true }, '', window.location.href); } catch (e) {}
+    });
 
     $('pinIn').addEventListener('input', onPin);
     setMode('login');
