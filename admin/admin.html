@@ -2278,14 +2278,14 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
 
   async function generateForCourse(course) {
     try {
-      var mats = (await allMaterials()).filter(function (m) { return isPdfMaterial(m) && sameCourse(course, m.course); });
-      if (!mats.length) { toast('No PDF/PPTX/DOCX/image files found for this course. Set each PDF material\'s Course to "' + (course.code || course.title) + '".', true); return; }
+      var mats = (await allMaterials()).filter(function (m) { return /\.pdf(?:[?#]|$)/i.test(String(m.file_url || '')) && sameCourse(course, m.course); });
+      if (!mats.length) { toast('No PDF files found for this course. Set each PDF material\'s Course to "' + (course.code || course.title) + '".', true); return; }
       runGeneration(course, mats, true);
     } catch (e) { toast(e.message, true); }
   }
   async function generateForMaterialRow(m) {
     try {
-      if (!isPdfMaterial(m)) { toast('This file type cannot be used. Use PDF, PPTX, DOCX or an image.', true); return; }
+      if (!/\.pdf(?:[?#]|$)/i.test(String(m.file_url || ''))) { toast('PRIME CBT Question Engine 2.0 currently requires a PDF file. Convert this material to PDF first.', true); return; }
       var r = await resolveCourseForMaterial(m);
       if (!r) return;
       runGeneration(r.course, [m], r.chosen);
@@ -2293,7 +2293,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   }
   async function autoGenerateForUpload(d) {
     try {
-      if (!isPdfMaterial(d)) return;
+      if (!/\.pdf(?:[?#]|$)/i.test(String(d.file_url || ''))) return;
       var rows = [];
       try { rows = (await api('list', { table: 'materials', filters: { file_url: d.file_url }, limit: 1 })).rows; } catch (e) { /* fall back below */ }
       if (!rows.length) rows = (await allMaterials()).filter(function (x) { return x.file_url === d.file_url; });
@@ -2358,22 +2358,13 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     if (/key|limit|quota|busy|auth|network|timeout|rate/i.test(msg)) return false;
     return /read|text|scan|ocr|extract|empty|pars|unsupported|content|image/i.test(msg);
   }
-  // One file -> questions. Asks the server first; if it cannot read the file, reads it here and tries again.
+  // PRIME CBT Question Engine 2.0 reads page-aware PDF content on the server.
+  // There is deliberately no generic course-title or browser-text fallback.
   async function generateCore(course, m, chosen, say) {
-    var payload = { material_id: m.id, course_id: course.id, count: QUESTIONS_PER_PDF, text: '', chosen: !!chosen };
-    if (courseHasMath(course)) { payload.math = true; payload.format = 'latex'; }   // asks the server to write equations in LaTeX
-    if (matKind(m) === 'image') {
-      say('Reading the image\u2026');
-      payload.text = await clientReadMaterial(m, say);
-      return api('generate_questions', payload, 280000);
-    }
-    try { return await api('generate_questions', payload, 280000); }
-    catch (e) {
-      if (e.status === 401 || !serverCouldNotRead(e.message)) throw e;
-      say('The server could not read this file. Reading it here instead\u2026');
-      payload.text = await clientReadMaterial(m, say);
-      return api('generate_questions', payload, 280000);
-    }
+    say('Engine 2.0 is extracting PDF pages, building the course blueprint and running two independent reviews…');
+    return api('generate_questions', {
+      material_id: m.id, course_id: course.id, count: QUESTIONS_PER_PDF, chosen: !!chosen
+    }, 280000);
   }
 
   /* ================= keep everything in step with the Courses list ================= */
@@ -2822,7 +2813,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     if (genBusy) { toast('Questions are already being made. Please wait.', true); return; }
     genBusy = true;
     openSheet('Questions from PDFs: ' + (course.title || course.code),
-      '<div class="count">Questions are written only from the PDFs of this course. Each one must quote a passage that really exists in the PDF, or it is thrown away.</div><div class="stack" id="genLog"></div>',
+      '<div class="count">PRIME CBT Question Engine 2.0 reads the PDF page by page, generates controlled batches of 25, checks source evidence and sends every candidate through two independent AI reviews before saving.</div><div class="stack" id="genLog"></div>',
       '<button class="btn primary" id="genClose" disabled>Working…</button>');
     $('genLog').innerHTML = mats.map(function (m, i) {
       return '<div class="row"><div class="row-main"><div class="row-title">' + esc(m.title) + '</div><div class="row-sub" id="g_' + i + '">Waiting…</div></div></div>';
