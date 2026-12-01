@@ -549,7 +549,7 @@ const SCHOOL_ACADEMICS = {
         ['College of Biosciences', ['Biochemistry', 'Microbiology', 'Pure and Applied Botany', 'Pure and Applied Zoology']],
         ['College of Computing Sciences', ['Computer Science', 'Software Engineering and Information Systems', 'Information Technology and Information Communication Technology', 'Cyber Security and Data Science']],
         ['College of Engineering', ['Agricultural and Bio-Resources Engineering', 'Civil Engineering', 'Electrical Electronics Engineering', 'Mechanical Engineering', 'Mechatronics Engineering']],
-        ['College of Entrepreneurial and Development Studies', ['Accounting', 'Entrepreneurial Studies', 'Library and Information Science']],
+        ['College of Entrepreneurial and Development Studies', ['Accounting', 'Banking and finance', 'Entrepreneurial Studies', 'Library and Information Science']],
         ['College of Environmental Resources Management', ['Aquaculture and Fisheries Management', 'Environmental Management and Toxicology', 'Forestry and Wildlife Management', 'Water Resources Management and Agricultural Meteorology', 'Geology']],
         ['College of Food Science and Human Ecology', ['Food Science and Technology', 'Home Science and Management', 'Hospitality and Tourism Management', 'Nutrition and Dietetics']],
         ['College of Physical Sciences', ['Chemistry', 'Mathematics', 'Physics', 'Statistics']],
