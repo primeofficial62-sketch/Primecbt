@@ -1377,14 +1377,15 @@ const actions = {
       const existing = {}, stems = [];
       ((await sb('/rest/v1/questions?course_id=eq.' + enc(course.id) + '&select=question&order=created_at.desc&limit=5000')).data || []).forEach(function (q) {
         existing[normQ(q.question)] = 1;
-        if (stems.length < 80) stems.push(String(q.question).slice(0, 110));
+        if (stems.length < 40) stems.push(String(q.question).slice(0, 110));
       });
 
       // Four independent requests run at the same time. Smaller outputs return faster and
       // avoid asking one model response to compose an oversized 100-question JSON document.
-      const parallel = Math.min(4, generationConcurrency(), Math.max(1, Math.ceil(want / 8)));
+      const parallel = Math.min(6, generationConcurrency(), Math.max(1, Math.ceil(want / 10)));
       const perBatch = Math.ceil(want / parallel);
-      const askPerBatch = Math.min(Math.ceil(perBatch * 1.2), 30);
+      // Smaller outputs finish faster and reduce timeout risk for large requests.
+      const askPerBatch = Math.min(Math.ceil(perBatch * 1.15), 24);
       const avoid = stems.map(function (s) { return '- ' + s; }).join('\n');
 
       function makeBody(partIndex) {
@@ -1405,7 +1406,7 @@ const actions = {
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           generationConfig: {
             temperature: 0.6,
-            maxOutputTokens: 10000,
+            maxOutputTokens: 7500,
             responseMimeType: 'application/json',
             responseSchema: {
               type: 'ARRAY',
