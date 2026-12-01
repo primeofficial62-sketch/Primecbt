@@ -434,5 +434,67 @@ module.exports = function createQuestionEngineV2(deps) {
     };
   }
 
-  return { processBatch: processBatch, batchSize: BATCH_SIZE };
+
+  // Isolated pilot: reads only the supplied course/material/pages and returns results in memory.
+  // This path deliberately performs no Supabase writes and never saves questions.
+  async function runDryRun(course, material, pages, amount) {
+    if (!course || !material || !Array.isArray(pages) || !pages.length) throw new Error('Course, PDF material and extracted pages are required.');
+    const readable = pages.filter(function (p) { return text(p.text).length >= 80; });
+    if (!readable.length) throw new Error('The PDF has no readable text pages. No generic fallback is allowed.');
+    const source = samplePages(readable, 45).map(function (p) {
+      return '[PAGE ' + p.page + ']\\n' + p.text.slice(0, 2600);
+    }).join('\\n\\n').slice(0, 85000);
+    const blueprintSchema = arraySchema({
+      topic: { type: 'STRING' },
+      learning_outcomes: { type: 'ARRAY', items: { type: 'STRING' } },
+      key_concepts: { type: 'ARRAY', items: { type: 'STRING' } },
+      source_pages: { type: 'ARRAY', items: { type: 'INTEGER' } }
+    }, ['topic', 'learning_outcomes', 'key_concepts', 'source_pages']);
+    const blueprintPrompt = 'Build a concise university course assessment blueprint for ' + course.title +
+      (course.code ? ' (' + course.code + ')' : '') +
+      ' using only these extracted PDF pages. Identify distinct topics, measurable learning outcomes, key concepts and relevant page numbers. Do not invent syllabus areas. Return 8 to 20 topic objects where supported.\\n\\n' + source;
+    const blueprintRaw = parseJsonArray(await askGemini('', jsonBody(blueprintPrompt, blueprintSchema, 0.15)));
+    if (!Array.isArray(blueprintRaw) || !blueprintRaw.length) throw new Error('Gemini could not build a source-grounded blueprint.');
+    const blueprint = blueprintRaw.filter(function (x) {
+      return x && text(x.topic) && Array.isArray(x.learning_outcomes) && Array.isArray(x.key_concepts) &&
+        Array.isArray(x.source_pages) && x.source_pages.every(function (n) { return Number.isInteger(n) && n > 0; });
+    }).slice(0, 20);
+    if (!blueprint.length) throw new Error('The generated blueprint failed structural validation.');
+    const draft = await generateCandidates(course, material, pages, { blueprint: { topics: blueprint } }, Math.min(5, Math.max(1, Number(amount) || 3)), 1);
+    const seen = new Set();
+    const valid = [], rejected = [];
+    draft.forEach(function (candidate) {
+      const check = validateCandidate(candidate);
+      const fp = duplicateFingerprint(candidate);
+      if (!check.valid) rejected.push({ candidate_key: candidate.candidate_key, errors: check.errors });
+      else if (!quoteExists(candidate, pages)) rejected.push({ candidate_key: candidate.candidate_key, errors: ['source quote does not exactly match a cited page'] });
+      else if (!fp || seen.has(fp)) rejected.push({ candidate_key: candidate.candidate_key, errors: ['duplicate question in pilot batch'] });
+      else {
+        seen.add(fp);
+        valid.push(Object.assign({}, candidate, check.normalized));
+      }
+    });
+    const reviewOne = await reviewStage(1, course, valid, pages);
+    const passedOne = valid.filter(function (c) {
+      const r = reviewOne.find(function (x) { return x.candidate_key === c.candidate_key; });
+      return r && r.decision === 'pass';
+    });
+    const reviewTwo = await reviewStage(2, course, passedOne, pages);
+    const passedTwo = new Set(reviewTwo.filter(function (r) { return r.decision === 'pass'; }).map(function (r) { return r.candidate_key; }));
+    return {
+      dry_run: true, persisted: false, saved_to_question_bank: 0,
+      course: { id: course.id, title: course.title, code: course.code || null },
+      material: { id: material.id, title: material.title || null },
+      extraction: { pages_total: pages.length, readable_pages: readable.length, characters: pages.reduce(function (n, p) { return n + text(p.text).length; }, 0) },
+      blueprint: blueprint,
+      generated_count: draft.length, deterministic_pass_count: valid.length,
+      deterministic_rejections: rejected,
+      reviewer_1: { reviewed: reviewOne.length, passed: passedOne.length, results: reviewOne },
+      reviewer_2: { reviewed: reviewTwo.length, passed: passedTwo.size, results: reviewTwo },
+      approved_candidates: valid.filter(function (c) { return passedTwo.has(c.candidate_key); }),
+      candidates: valid
+    };
+  }
+
+  return { processBatch: processBatch, runDryRun: runDryRun, batchSize: BATCH_SIZE };
 };
