@@ -11,7 +11,16 @@ const DIFFICULTIES = ['moderate', 'difficult', 'very_difficult', 'advanced'];
 const COGNITIVE_LEVELS = ['foundational', 'interpretation_comparison', 'application_problem_solving', 'analysis_multistep', 'synthesis_evaluation'];
 
 function text(value) { return String(value == null ? '' : value).replace(/\s+/g, ' ').trim(); }
-function normSource(value) { return text(value).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
+function normSource(value) { return text(value).toLowerCase(); }
+function samplePages(pages, limit) {
+  if (pages.length <= limit) return pages;
+  const out = [], seen = new Set();
+  for (let i = 0; i < limit; i++) {
+    const index = Math.round(i * (pages.length - 1) / Math.max(1, limit - 1));
+    if (!seen.has(index)) { seen.add(index); out.push(pages[index]); }
+  }
+  return out;
+}
 function jsonBody(prompt, schema, temperature) {
   return {
     systemInstruction: { parts: [{ text: 'You are a rigorous university assessment specialist. Follow the supplied source material and output valid JSON only.' }] },
@@ -71,7 +80,7 @@ module.exports = function createQuestionEngineV2(deps) {
     if (found.length && Array.isArray(found[0].source_material_ids) &&
         found[0].source_material_ids.indexOf(String(material.id)) >= 0) return found[0];
 
-    const source = pages.slice(0, 45).map(function (p) {
+    const source = samplePages(pages, 45).map(function (p) {
       return '[PAGE ' + p.page + ']\n' + p.text.slice(0, 2600);
     }).join('\n\n').slice(0, 85000);
     const schema = arraySchema({
@@ -104,7 +113,7 @@ module.exports = function createQuestionEngineV2(deps) {
   }
 
   async function generateCandidates(course, material, pages, blueprint, amount, batchNumber) {
-    const usablePages = pages.filter(function (p) { return text(p.text).length >= 80; });
+    const usablePages = samplePages(pages.filter(function (p) { return text(p.text).length >= 80; }), 45);
     if (!usablePages.length) throw new Error('This PDF has no readable page text. No generic fallback will be used.');
     const source = usablePages.slice(0, 45).map(function (p) {
       return '[PAGE ' + p.page + ']\n' + p.text.slice(0, 3200);
