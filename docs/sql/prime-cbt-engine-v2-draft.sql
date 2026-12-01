@@ -1,0 +1,117 @@
+-- REVIEW DRAFT ONLY. DO NOT APPLY TO PRODUCTION.
+-- Intended to be applied first to an isolated Supabase development branch.
+begin;
+
+create table if not exists public.qgen_course_blueprints (
+  id uuid primary key default gen_random_uuid(),
+  course_id uuid not null references public.courses(id) on delete cascade,
+  version integer not null default 1 check (version > 0),
+  status text not null default 'draft' check (status in ('draft','ready','superseded','failed')),
+  blueprint jsonb not null default '{}'::jsonb,
+  source_material_ids uuid[] not null default '{}',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique(course_id, version)
+);
+
+create table if not exists public.qgen_batches (
+  id uuid primary key default gen_random_uuid(),
+  job_id uuid references public.question_jobs(id) on delete set null,
+  course_id uuid not null references public.courses(id) on delete cascade,
+  batch_number integer not null check (batch_number > 0),
+  idempotency_key text not null unique,
+  status text not null default 'queued' check (status in ('queued','generating','reviewing','saving','completed','retry_wait','failed','needs_source')),
+  candidates_generated integer not null default 0 check (candidates_generated >= 0),
+  candidates_rejected integer not null default 0 check (candidates_rejected >= 0),
+  approved_count integer not null default 0 check (approved_count >= 0),
+  saved_count integer not null default 0 check (saved_count >= 0),
+  retry_count integer not null default 0 check (retry_count >= 0),
+  last_error text,
+  checkpoint jsonb not null default '{}'::jsonb,
+  started_at timestamptz,
+  completed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique(course_id, batch_number)
+);
+
+create table if not exists public.qgen_sources (
+  id uuid primary key default gen_random_uuid(),
+  course_id uuid not null references public.courses(id) on delete cascade,
+  material_id uuid references public.materials(id) on delete set null,
+  source_type text not null check (source_type in ('PDF_GROUNDED','ACADEMIC_REFERENCE','SUPPLEMENTAL_KNOWLEDGE')),
+  title text,
+  source_url text,
+  page_numbers integer[] not null default '{}',
+  excerpt text,
+  bibliographic_details jsonb not null default '{}'::jsonb,
+  verification_status text not null default 'unverified' check (verification_status in ('unverified','verified','conflict','rejected')),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.qgen_reviews (
+  id uuid primary key default gen_random_uuid(),
+  batch_id uuid not null references public.qgen_batches(id) on delete cascade,
+  candidate_key text not null,
+  reviewer_stage smallint not null check (reviewer_stage in (1,2)),
+  model text not null,
+  decision text not null check (decision in ('pass','revise','reject')),
+  score numeric(5,2) check (score between 0 and 100),
+  findings jsonb not null default '{}'::jsonb,
+  reviewed_at timestamptz not null default now(),
+  unique(batch_id, candidate_key, reviewer_stage)
+);
+
+create table if not exists public.qgen_events (
+  id bigint generated always as identity primary key,
+  job_id uuid references public.question_jobs(id) on delete set null,
+  batch_id uuid references public.qgen_batches(id) on delete set null,
+  event_type text not null,
+  details jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+alter table public.questions
+  add column if not exists difficulty_v2 text
+    check (difficulty_v2 is null or difficulty_v2 in ('moderate','difficult','very_difficult','advanced')),
+  add column if not exists source_type text
+    check (source_type is null or source_type in ('PDF_GROUNDED','ACADEMIC_REFERENCE','SUPPLEMENTAL_KNOWLEDGE')),
+  add column if not exists source_pages integer[] not null default '{}',
+  add column if not exists qgen_batch_id uuid references public.qgen_batches(id) on delete set null;
+
+alter table public.question_jobs
+  add column if not exists engine_version text not null default 'legacy',
+  add column if not exists stage text,
+  add column if not exists heartbeat_at timestamptz,
+  add column if not exists checkpoint jsonb not null default '{}'::jsonb,
+  add column if not exists lease_owner text;
+
+create index if not exists qgen_batches_course_status_idx
+  on public.qgen_batches(course_id, status, batch_number);
+create index if not exists qgen_batches_job_idx
+  on public.qgen_batches(job_id);
+create index if not exists qgen_sources_course_idx
+  on public.qgen_sources(course_id, source_type);
+create index if not exists qgen_reviews_batch_decision_idx
+  on public.qgen_reviews(batch_id, decision);
+create index if not exists qgen_events_job_created_idx
+  on public.qgen_events(job_id, created_at desc);
+create index if not exists questions_qgen_batch_idx
+  on public.questions(qgen_batch_id) where qgen_batch_id is not null;
+create index if not exists question_jobs_heartbeat_idx
+  on public.question_jobs(status, heartbeat_at)
+  where engine_version = 'v2';
+
+alter table public.qgen_course_blueprints enable row level security;
+alter table public.qgen_batches enable row level security;
+alter table public.qgen_sources enable row level security;
+alter table public.qgen_reviews enable row level security;
+alter table public.qgen_events enable row level security;
+
+revoke all on public.qgen_course_blueprints, public.qgen_batches, public.qgen_sources,
+  public.qgen_reviews, public.qgen_events from anon, authenticated;
+grant all on public.qgen_course_blueprints, public.qgen_batches, public.qgen_sources,
+  public.qgen_reviews, public.qgen_events to service_role;
+grant usage, select on sequence public.qgen_events_id_seq to service_role;
+
+commit;
