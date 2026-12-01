@@ -36,7 +36,7 @@ jobs:
           node --check api/question-engine-v2.js
           node --check api/question-engine-v2-runtime.js
       - name: Run Engine 2.0 validation tests
-        run: node --test tests/question-engine-v2.test.js
+        run: node --test tests/question-engine-v2.test.js tests/question-engine-v2-runtime.test.js
       - name: Test migration against isolated PostgreSQL fixture
         run: echo "Using a disposable PostgreSQL database; no Supabase project is modified."
       - name: Apply migration to isolated PostgreSQL fixture
