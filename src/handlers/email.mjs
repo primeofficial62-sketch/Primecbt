@@ -30,7 +30,7 @@ function config(env) {
     url: (env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, ""),
     serviceKey: env.SUPABASE_SERVICE_ROLE_KEY || "",
     site: (env.SITE_URL || "https://prime-cbt.name.ng").replace(/\/$/, ""),
-    from: env.EMAIL_FROM || "",
+    from: "PRIME CBT <primeofficial62@gmail.com>",
     cronSecret: env.CRON_SECRET || "",
     brevoKey: env.BREVO_API_KEY || ""
   };
