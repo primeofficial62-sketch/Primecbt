@@ -2602,7 +2602,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           var cnt = Math.min(GQ_BATCH, need - bn * GQ_BATCH);
           // Keep each worker on its own PDF so the per-file lock is never contended.
           var m = mats[bn % mats.length];
-          for (var tries = 0; tries < 2 && !gqStop; tries++) {
+          for (var tries = 0; tries < 100 && !gqStop; tries++) {
             try {
               var payload = { material_id: m.id, course_id: c.id, count: cnt, batch_no: bn + offset, text: '', chosen: true, force: true,
                               subject: (c.code ? c.code + ' ' : '') + c.title, stay_on_subject: true };
@@ -2620,8 +2620,9 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
                 r = await api('generate_questions', payload, 280000);
               }
               if (r && r.busy) {
-                if (!tries) { say(i, 'This material is already being processed. Retrying shortly…'); await sleep(1800); continue; }
-                throw new Error('This material is already being processed. Wait for its current run to finish, then retry.');
+                say(i, 'This PDF is already being processed by another run. Waiting for it to finish… (' + (tries + 1) + '/100)');
+                await sleep(4000);
+                continue;
               }
               if (r && r.already && !(r.saved > 0)) throw new Error('Server skipped this file because it already has questions');
               var n = (r && r.saved) || 0;
