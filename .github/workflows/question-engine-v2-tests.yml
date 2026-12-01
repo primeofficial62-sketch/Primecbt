@@ -35,6 +35,7 @@ jobs:
           node --check api/admin.js
           node --check api/question-engine-v2.js
           node --check api/question-engine-v2-runtime.js
+          node tests/check-admin-inline-js.js
       - name: Run Engine 2.0 validation tests
         run: node --test tests/question-engine-v2.test.js tests/question-engine-v2-runtime.test.js
       - name: Test migration against isolated PostgreSQL fixture
