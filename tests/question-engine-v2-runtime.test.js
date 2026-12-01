@@ -21,7 +21,7 @@ test('processes one 25-question PDF batch through both independent review stages
     if (path.startsWith('/rest/v1/materials?')) return { data: [material] };
 
     if (path.startsWith('/rest/v1/questions?select=id')) {
-      return { data: [], res: { headers: { get: () => '0/' + savedQuestions.length } } };
+      return { data: [], res: { headers: { get: () => '0/' + (100 + savedQuestions.length) } } };
     }
     if (path.startsWith('/rest/v1/questions?select=question')) {
       return { data: savedQuestions.map(q => ({ question: q.question })) };
@@ -113,14 +113,14 @@ test('processes one 25-question PDF batch through both independent review stages
     id: 'job-1',
     course_id: course.id,
     target: 25,
-    total_before: 0,
+    total_before: 100,
     batch_no: 0,
     material_index: 0,
     material_ids: [material.id]
   });
 
   assert.equal(result.saved, 25);
-  assert.equal(result.total, 25);
+  assert.equal(result.total, 125);
   assert.equal(result.completed, true);
   assert.equal(reviewerCalls, 2);
   assert.equal(savedReviews.length, 50);
