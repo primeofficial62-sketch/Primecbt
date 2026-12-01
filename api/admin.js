@@ -1492,9 +1492,18 @@ const actions = {
       const chosen = b.chosen ? picked.ambiguous.filter(function (c) { return String(c.id) === courseId; })[0] : null;
       if (!chosen) throw new HttpError(409, 'Several courses share this material code. Select the exact course from Questions > Questions from PDFs.');
     }
-    const active = (await sb('/rest/v1/question_jobs?select=id&course_id=eq.' + enc(courseId) +
+    const active = (await sb('/rest/v1/question_jobs?select=id,material_ids&course_id=eq.' + enc(courseId) +
       '&engine_version=eq.v2&job_kind=eq.pdf&status=in.(pending,running)&limit=1')).data || [];
-    if (active.length || recentlyProcessing(material)) return { saved: 0, rejected: 0, duplicates: 0, total: await safeCount('questions', '&course_id=eq.' + enc(courseId)), busy: true };
+    if (active.length) {
+      const activeJob = active[0];
+      const materialIds = Array.isArray(activeJob.material_ids) ? activeJob.material_ids.map(String) : [];
+      if (materialIds.indexOf(String(material.id)) < 0) {
+        materialIds.push(String(material.id));
+        await jobPatch(activeJob.id, { material_ids: materialIds });
+      }
+      return { saved: 0, rejected: 0, duplicates: 0, total: await safeCount('questions', '&course_id=eq.' + enc(courseId)), busy: true };
+    }
+    if (recentlyProcessing(material)) return { saved: 0, rejected: 0, duplicates: 0, total: await safeCount('questions', '&course_id=eq.' + enc(courseId)), busy: true };
     const current = await safeCount('questions', '&course_id=eq.' + enc(courseId));
     const requested = Math.min(Math.max(parseInt(b.count, 10) || 25, 1), 500);
     const created = await sb('/rest/v1/question_jobs', {
