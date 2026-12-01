@@ -1581,7 +1581,8 @@ const actions = {
         body: rows
       })).data || [];
     }
-    // The one-minute Cloudflare schedule claims these durable jobs; this request does not run the generator in the admin session.
+    // Start processing under Cloudflare waitUntil immediately; the scheduled trigger resumes jobs after this invocation ends.
+    if (created.length) background(processJobs({ cronOk: true }));
     return { queued: created.length, skipped: skipped, job_ids: created.map(function (j) { return j.id; }), target: target };
   },
 
