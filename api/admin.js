@@ -997,27 +997,40 @@ async function runJob(req, job, t0) {
 }
 async function processJobs(req) {
   const now = new Date().toISOString();
-  // Strictly one course per worker invocation. This avoids one long course starving
-  // the remaining queue and guarantees that courses are generated in order.
-  const busy = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&locked_until=gt.' + enc(now) + '&limit=1')).data || [];
-  if (busy.length) return { skipped: 'busy' };
+  // Run a small pool of independent courses concurrently. Each course still has
+  // its own atomic lease and saves progress after every PDF batch.
+  const maxParallel = Math.min(3, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '3'), 10) || 3));
+  const busy = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&locked_until=gt.' + enc(now) + '&limit=' + maxParallel)).data || [];
+  const slots = Math.max(0, maxParallel - busy.length);
+  if (!slots) return { skipped: 'busy', running: busy.length, max_parallel: maxParallel };
 
-  const cand = (await sb('/rest/v1/question_jobs?select=*&status=in.(pending,running)&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')&order=created_at.asc&limit=20')).data || [];
-  const job = cand.filter(function (j) {
+  const cand = (await sb('/rest/v1/question_jobs?select=*&status=in.(pending,running)&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')&order=created_at.asc&limit=40')).data || [];
+  const eligible = cand.filter(function (j) {
     return !j.retry_at || new Date(j.retry_at) <= new Date();
-  })[0];
-  if (!job) return { worked: 0, queued: cand.length };
+  });
+  const claimedJobs = [];
+  for (const job of eligible) {
+    if (claimedJobs.length >= slots) break;
+    // Atomic lease prevents two scheduled invocations from claiming the same course.
+    const claimed = (await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')', {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: { status: 'running', locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString(), updated_at: now }
+    })).data || [];
+    if (claimed.length) claimedJobs.push(claimed[0]);
+  }
+  if (!claimedJobs.length) return { worked: 0, queued: eligible.length, running: busy.length };
 
-  // Atomic lease: only one scheduled invocation can claim this course.
-  const claimed = (await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')', {
-    method: 'PATCH',
-    headers: { Prefer: 'return=representation' },
-    body: { status: 'running', locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString(), updated_at: now }
-  })).data || [];
-  if (!claimed.length) return { skipped: 'claimed-by-another-worker' };
-
-  await runJob(req, claimed[0], Date.now());
-  return { worked: 1, job_id: job.id };
+  const results = await Promise.allSettled(claimedJobs.map(function (job) {
+    return runJob(req, job, Date.now());
+  }));
+  return {
+    worked: results.filter(function (r) { return r.status === 'fulfilled'; }).length,
+    failed_invocations: results.filter(function (r) { return r.status === 'rejected'; }).length,
+    job_ids: claimedJobs.map(function (j) { return j.id; }),
+    running_before: busy.length,
+    max_parallel: maxParallel
+  };
 }
 
 /* ---------- PDF conversion validation ---------- */
