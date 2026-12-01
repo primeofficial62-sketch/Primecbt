@@ -1526,7 +1526,7 @@ const actions = {
       method: 'POST', headers: { Prefer: 'return=representation' },
       body: {
         course_id: courseId, course_title: picked.course ? picked.course.title : '',
-        target: current + requested, saved: 0, batch_no: 0, empty_batches: 0, fails: 0,
+        target: requested, saved: 0, batch_no: 0, empty_batches: 0, fails: 0,
         job_kind: 'pdf', material_ids: [String(material.id)], material_index: 0,
         total_before: current, status: 'running',
         locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString(),
@@ -1664,7 +1664,7 @@ const actions = {
     candidates.forEach(function (x, i) {
       const before = beforeCounts[i] || 0;
       if (before >= target) { skipped.push({ course_id: x.course.id, reason: 'Already at target.' }); return; }
-      rows.push({ course_id: x.course.id, course_title: x.course.title, target: target, saved: 0, job_kind: 'pdf', material_ids: x.material_ids, material_index: 0, total_before: before, status: 'pending', engine_version: 'v2', stage: 'queued' });
+      rows.push({ course_id: x.course.id, course_title: x.course.title, target: Math.max(0, target - before), saved: 0, job_kind: 'pdf', material_ids: x.material_ids, material_index: 0, total_before: before, status: 'pending', engine_version: 'v2', stage: 'queued' });
     });
 
     let created = [];
