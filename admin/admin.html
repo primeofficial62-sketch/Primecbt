@@ -2572,217 +2572,62 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   }
 
   async function runGenerateQuestions(courses, done) {
-    if (genBusy) { toast('Questions are already being made. Please wait.', true); return; }
+    if (genBusy) { toast('Questions are already being queued.', true); return; }
     genBusy = true; gqStop = false;
-    openSheet('Generating questions',
-      '<div class="count" id="gqTotal">0 questions added</div><div class="stack" id="gqLog">' + courses.map(function (c, i) {
-        return '<div class="row"><div class="row-main"><div class="row-title">' + esc(c.code ? c.code + ' - ' + c.title : c.title) + '</div><div class="row-sub" id="gq_' + i + '">Waiting\u2026</div></div></div>';
-      }).join('') + '</div>',
-      '<button class="btn danger-solid" id="gqStop">Stop</button>');
-    $('gqStop').onclick = function () { gqStop = true; this.disabled = true; this.textContent = 'Stopping\u2026'; };
-    var say = function (i, t) { var el = $('gq_' + i); if (el) el.textContent = t; };
-    var grand = 0, failed = 0, abort = false, courseQueue = 0;
-
-            async function doCourse(i) {
-      var c = courses[i], made = 0, nextBatch = 0, bFail = 0, lastErr = '';
-      var need = Math.max(0, typeof c._need === 'number' ? c._need : GQ_TOTAL);
-      if (!need) { say(i, '\u2713 Already generated'); return; }
-      var nBatches = Math.ceil(need / GQ_BATCH);
-      var offset = Math.floor((c._n || 0) / GQ_BATCH);   // so a top-up does not repeat earlier batches
-      var mats = [];
-      try { mats = (await allMaterials()).filter(function (m) { return isPdfMaterial(m) && sameCourse(c, m.course); }); }
-      catch (e) { say(i, 'Failed: ' + e.message); failed++; return; }
-      if (!mats.length) { say(i, 'No PDF filed under ' + (c.code || c.title) + '. Add its PDF in Materials first.'); failed++; return; }
-      say(i, 'Writing ' + need + ' questions from ' + mats.length + ' PDF(s)\u2026');
-      var batchWorkers = Math.min(GQ_BATCH_PAR, mats.length);
-      var runBatches = async function (workerIndex) {
-        while (nextBatch < nBatches && !gqStop && !abort) {
-          var bn = nextBatch;
-          nextBatch += batchWorkers;
-          var cnt = Math.min(GQ_BATCH, need - bn * GQ_BATCH);
-          // Keep each worker on its own PDF so the per-file lock is never contended.
-          var m = mats[bn % mats.length];
-          for (var tries = 0; tries < 100 && !gqStop; tries++) {
-            try {
-              var payload = { material_id: m.id, course_id: c.id, count: cnt, batch_no: bn + offset, text: '', chosen: true, force: true,
-                              subject: (c.code ? c.code + ' ' : '') + c.title, stay_on_subject: true };
-              if (courseHasMath(c)) { payload.math = true; payload.format = 'latex'; }
-              var r;
-              try { r = await api('generate_questions', payload, 280000); }
-              catch (e1) {
-                if (e1.status === 401 || !serverCouldNotRead(e1.message)) throw e1;
-                say(i, 'Server could not read this PDF. Reading it here\u2026');
-                if (!gqTextCache[m.id]) gqTextCache[m.id] = clientReadMaterial(m, function (t) { say(i, t); });
-                var full;
-                try { full = await gqTextCache[m.id]; } catch (e2) { delete gqTextCache[m.id]; throw e2; }
-                var start = ((bn + offset) * GQ_CHUNK) % Math.max(1, full.length);
-                payload.text = full.slice(start, start + GQ_CHUNK * 2);
-                r = await api('generate_questions', payload, 280000);
-              }
-              if (r && r.busy) {
-                say(i, 'This PDF is already being processed by another run. Waiting for it to finish… (' + (tries + 1) + '/100)');
-                await sleep(4000);
-                continue;
-              }
-              if (r && r.already && !(r.saved > 0)) throw new Error('Server skipped this file because it already has questions');
-              var n = (r && r.saved) || 0;
-              made += n; grand += n;
-              say(i, 'Writing\u2026 ' + made + '/' + need);
-              if ($('gqTotal')) $('gqTotal').textContent = grand.toLocaleString() + ' questions added';
-              break;
-            } catch (e) {
-              if (e.status === 401) { abort = true; return; }
-              lastErr = e.message;
-              if (tries) bFail++; else await sleep(2000);
-            }
-          }
-        }
-      };
-              
-          
-      await Promise.all(Array.from({ length: batchWorkers }, function (_, workerIndex) { return runBatches(workerIndex); }));
-      c._n = (c._n || 0) + made; c._need = Math.max(0, GQ_TOTAL - c._n);
-      if (made === 0 && bFail) { say(i, 'Failed: ' + lastErr); failed++; }
-      else if (!abort) say(i, c._need === 0 ? '\u2713 Generated (' + c._n + ' questions)' : made + ' added. Still needs ' + c._need + ' more (run again)');
-    }
-    async function courseWorker() {
-      while (courseQueue < courses.length && !gqStop && !abort) await doCourse(courseQueue++);
-    }
-    await Promise.all(Array.from({ length: GQ_COURSE_PAR }, courseWorker));
-    genBusy = false;
-    var b = $('gqStop');
-    if (b) { b.disabled = false; b.className = 'btn primary'; b.textContent = 'Done'; b.onclick = function () { closeSheet(); if (done) done(); else if (current === 'questions') go('questions'); }; }
-    toast(grand.toLocaleString() + ' questions added' + (failed ? ', ' + failed + ' course(s) failed' : ''), !!failed && !grand, 6000);
-  }
-  
-    /* ---------- find and delete duplicate files ---------- */
-  async function findDuplicates(done) {
-    var rows;
-    try { rows = (await allMaterials()).filter(function (r) { return r.file_url; }); }
-    catch (e) { toast(e.message, true); return; }
-    var cancelled = false;
-    openSheet('Duplicate files', '<div class="count" id="dupTxt">Scanning 0 of ' + rows.length + '… keep this screen open</div>', '<button class="btn" id="dupClose">Close</button>');
-    sheetCleanup = function () { cancelled = true; };
-    $('dupClose').onclick = function () { closeSheet(); };
-
-    function hashBuf(buf) {
-      return crypto.subtle.digest('SHA-256', buf).then(function (d) {
-        return Array.from(new Uint8Array(d)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
-      });
-    }
-    var byHash = {}, failed = 0, scanned = 0, next = 0;
-    async function worker() {
-      while (!cancelled && next < rows.length) {
-        var r = rows[next++];
-        try {
-          var h = r.file_hash;
-          if (!h) {
-            var res = await fetch(r.file_url);
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            h = await hashBuf(await res.arrayBuffer());
-          }
-          r._hash = h;
-          (byHash[h] = byHash[h] || []).push(r);
-        } catch (e) { failed++; }
-        scanned++;
-        var t = $('dupTxt');
-        if (t) t.textContent = 'Scanning ' + scanned + ' of ' + rows.length + '… keep this screen open';
+    openSheet('Queueing background generation',
+      '<div class="count" id="gqTotal">Preparing PDF jobs…</div><div class="stack" id="gqLog"></div>',
+      '<button class="btn danger-solid" id="gqStop">Close</button>');
+    $('gqStop').onclick = function () { closeSheet(); };
+    var log = $('gqLog');
+    var say = function (i, msg) { var el = $('gq_' + i); if (el) el.textContent = msg; };
+    try {
+      var mats = await allMaterials();
+      var jobs = [];
+      for (var i = 0; i < courses.length; i++) {
+        var c = courses[i];
+        var selected = mats.filter(function (m) { return isPdfMaterial(m) && sameCourse(c, m.course); });
+        if (!selected.length) continue;
+        jobs.push({ course_id: c.id, material_ids: selected.map(function (m) { return m.id; }) });
       }
-    }
-    await Promise.all([worker(), worker(), worker()]);
-    if (cancelled || !$('sheetBody')) return;
-
-    // In every set, keep the copy that already has a saved fingerprint, otherwise the oldest.
-    var all = Object.keys(byHash).map(function (k) { return byHash[k]; });
-    all.forEach(function (g) {
-      g.sort(function (a, b) {
-        if (!!a.file_hash !== !!b.file_hash) return a.file_hash ? -1 : 1;
-        return String(a.created_at).localeCompare(String(b.created_at));
-      });
-    });
-    var groups = all.filter(function (g) { return g.length > 1; });
-
-    // Save fingerprints (one per set) so the upload check can catch these files later.
-    var toSave = all.map(function (g) { return g[0]; }).filter(function (r) { return !r.file_hash; });
-    (async function () {
-      var i = 0;
-      async function w() {
-        while (i < toSave.length) {
-          var r = toSave[i++];
-          try { await api('save', { table: 'materials', id: r.id, data: { file_hash: r._hash } }); } catch (e) {}
-        }
+      if (!jobs.length) throw new Error('No PDF materials were found for the selected courses.');
+      if (log) log.innerHTML = courses.map(function (c, i) {
+        return '<div class="row"><div class="row-main"><div class="row-title">' + esc(c.code ? c.code + ' - ' + c.title : c.title) + '</div><div class="row-sub" id="gq_' + i + '">Waiting for server queue…</div></div></div>';
+      }).join('');
+      var queued = await api('queue_pdf_generation', { target: GQ_TOTAL, courses: jobs }, 60000);
+      var ids = queued.job_ids || [];
+      if (!ids.length) throw new Error('No jobs were queued. ' + (queued.skipped || []).map(function (x) { return x.reason; }).join(' '));
+      if ($('gqTotal')) $('gqTotal').textContent = ids.length + ' PDF generation job(s) saved on the server. You can leave this page.';
+      if (queued.skipped && queued.skipped.length) toast(queued.skipped.length + ' course(s) skipped; see job details.', true, 5000);
+      // Polling is only for the display. Closing the browser does not stop the Cloudflare scheduled worker.
+      var finished = false, lastTotal = -1;
+      while (!finished && !gqStop) {
+        var state = await api('job_status', {}, 30000);
+        var active = (state.jobs || []).filter(function (j) { return ids.indexOf(j.id) >= 0; });
+        var totalSaved = active.reduce(function (n, j) { return n + (Number(j.saved) || 0); }, 0);
+        if ($('gqTotal')) $('gqTotal').textContent = totalSaved.toLocaleString() + ' questions added · ' + active.filter(function (j) { return j.status === 'done'; }).length + '/' + ids.length + ' courses completed';
+        active.forEach(function (j) {
+          var i = jobs.findIndex(function (x) { return x.course_id === j.course_id; });
+          if (i >= 0) say(i, (j.status || 'pending').toUpperCase() + ' · ' + (j.saved || 0) + '/' + GQ_TOTAL + (j.error ? ' · ' + j.error : ''));
+        });
+        finished = active.length === ids.length && active.every(function (j) { return ['done','failed','cancelled'].indexOf(j.status) >= 0; });
+        if (!finished) await sleep(10000);
+        lastTotal = totalSaved;
       }
-      await Promise.all([w(), w(), w(), w()]);
-    })();
-
-    function mb(n) { return n ? (n / 1048576).toFixed(1) + ' MB' : ''; }
-    function meta(r) {
-      return [r.course, r.topic, r.material_type, mb(r.size_bytes), r.page_count ? r.page_count + ' pages' : '',
-        r.created_at ? 'uploaded ' + new Date(r.created_at).toLocaleDateString() : ''].filter(Boolean).join(' · ');
-    }
-    var extra = groups.reduce(function (n, g) { return n + g.length - 1; }, 0);
-    var note = 'Scanned ' + rows.length + ' files' + (failed ? ' (' + failed + ' could not be read)' : '') + '.';
-    if (!groups.length) { $('sheetBody').innerHTML = '<div class="count">' + note + ' No duplicates found.</div>'; return; }
-
-    var html = '<div class="count">' + note + ' Found ' + groups.length + ' sets of identical files, ' + extra + ' extra copies. The oldest copy in each set is kept.</div>';
-    groups.forEach(function (g) {
-      html += '<div style="border:1px solid var(--line);border-radius:12px;overflow:hidden">';
-      g.forEach(function (r, ri) {
-        html += '<div class="row" data-row="' + esc(r.id) + '" style="border:0' + (ri ? ';border-top:1px solid var(--line)' : '') + '">' +
-          '<div class="row-main"><div class="row-title">' + esc(r.title || 'Untitled') + '<span class="tag">' + (ri ? 'Duplicate' : 'Keep') + '</span></div>' +
-          '<div class="row-sub">' + esc(meta(r)) + '</div></div>' +
-          '<div class="row-actions"><a class="btn small" href="' + esc(r.file_url) + '" target="_blank" rel="noopener">Open</a>' +
-          (ri ? '<button class="btn small danger" data-dd="' + esc(r.id) + '">Delete</button>' : '') + '</div></div>';
-      });
-      html += '</div>';
-    });
-    $('sheetBody').innerHTML = html;
-    $('sheetFoot').innerHTML = '<button class="btn" id="dupClose2">Close</button><button class="btn danger-solid" id="dupAll">Delete all ' + extra + ' duplicates</button>';
-    $('dupClose2').onclick = function () { closeSheet(); };
-
-    var dupIds = [];
-    groups.forEach(function (g) { g.slice(1).forEach(function (r) { dupIds.push(r.id); }); });
-    function gone(id) {
-      var el = $('sheetBody') && $('sheetBody').querySelector('[data-row="' + id + '"]');
-      if (el) { var p = el.parentNode; el.remove(); if (p && !p.querySelector('[data-dd]')) p.remove(); }
-      dupIds = dupIds.filter(function (x) { return x !== id; });
-    }
-    function refreshBtn() {
-      var b = $('dupAll'); if (!b) return;
-      if (!dupIds.length) b.remove(); else b.textContent = 'Delete all ' + dupIds.length + ' duplicates';
-    }
-
-    $('sheetBody').addEventListener('click', async function (e) {
-      var b = e.target.closest('[data-dd]'); if (!b) return;
-      var id = b.getAttribute('data-dd');
-      var ok = await confirmBox({ title: 'Delete this duplicate?', text: 'The copy marked Keep stays. This cannot be undone.', yes: 'Delete', danger: true });
-      if (!ok) return;
-      try {
-        await api('remove', { table: 'materials', id: id });
-        delete lookups.materials; gone(id); refreshBtn();
-        toast('Duplicate deleted'); if (done) done();
-      } catch (err) { toast(err.message, true); }
-    });
-
-    $('dupAll').onclick = async function () {
-      var ok = await confirmBox({ title: 'Delete ' + dupIds.length + ' duplicates?', text: 'The oldest copy in every set is kept. This cannot be undone.', yes: 'Delete all', danger: true });
-      if (!ok) return;
-      var btn = $('dupAll'); btn.disabled = true;
-      var ids = dupIds.slice(), removed = 0, bad = 0;
-      for (var i = 0; i < ids.length; i++) {
-        btn.textContent = 'Deleting ' + (i + 1) + ' of ' + ids.length + '…';
-        try { await api('remove', { table: 'materials', id: ids[i] }); removed++; gone(ids[i]); } catch (err) { bad++; }
+      if (finished) {
+        var doneCount = (await api('job_status', {}, 30000)).jobs.filter(function (j) { return ids.indexOf(j.id) >= 0 && j.status === 'done'; }).length;
+        if ($('gqTotal')) $('gqTotal').textContent = 'Background jobs finished · ' + doneCount + '/' + ids.length + ' courses completed';
+        toast('Background generation finished: ' + doneCount + '/' + ids.length + ' courses completed.', doneCount !== ids.length, 6000);
       }
-      delete lookups.materials;
-      btn.disabled = false; refreshBtn();
-      toast('Deleted ' + removed + ' duplicates' + (bad ? ', ' + bad + ' failed' : ''), !!bad);
-      if (done) done();
-    };
+    } catch (e) {
+      if ($('gqTotal')) $('gqTotal').textContent = 'Could not queue generation: ' + e.message;
+      toast(e.message, true, 7000);
+    } finally {
+      genBusy = false;
+      var b = $('gqStop');
+      if (b) { b.className = 'btn primary'; b.textContent = 'Close'; b.onclick = function () { closeSheet(); if (done) done(); }; }
+    }
   }
 
-    /* ---------- remove chemistry questions that landed inside maths courses ---------- */
-  var MATHS_ONLY = ['MTS', 'MAT', 'STA'];
-  var CHEM_RE = /\b(chemical|chemistry|molar|molarity|moles?|atoms?|atomic|electrons?|protons?|neutrons?|isotopes?|periodic table|valen(?:ce|cy)|covalent|ionic|oxidation|redox|titration|acids?|alkalis?|alkanes?|alkenes?|alkynes?|hydrocarbons?|enthalpy|catalysts?|electrolysis|reagents?|solvents?|solutes?|precipitate|oxides?|hydroxides?|sulph?ates?|chlorides?|nitrates?|carbonates?|benzene|ethanol|organic|inorganic|ph value)\b/gi;
   function isMathsOnlyCourse(c) {
     var code = String((c && c.code) || '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').trim();
     return MATHS_ONLY.some(function (p) { return code.indexOf(p) === 0; }) || /mathematic|statistic/i.test((c && c.title) || '');
