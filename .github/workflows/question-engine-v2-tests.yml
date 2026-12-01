@@ -52,7 +52,7 @@ jobs:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/prime_cbt_test
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          DO $
+          DO $pilot$
           DECLARE
             i integer;
             new_course_id uuid;
@@ -70,5 +70,5 @@ jobs:
             IF (SELECT count(*) FROM public.qgen_pilot_courses) <> 10 THEN
               RAISE EXCEPTION 'Expected exactly 10 pilot courses';
             END IF;
-          END $;
+          END $pilot$;
           SQL
