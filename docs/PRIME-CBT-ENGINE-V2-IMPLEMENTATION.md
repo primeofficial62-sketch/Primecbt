@@ -1,72 +1,85 @@
 # PRIME CBT Question Engine 2.0 — Implementation Work Plan
 
-Status: approved for development-branch implementation; production remains unchanged.
-Provider: Gemini using existing configured credentials.
-Target: 500 valid questions per course, counting structurally valid existing questions.
-Pilot: 10 courses.
+Status: first implementation is on the isolated feature branch; not deployed or merged.
+Provider: Gemini through the existing Admin > API Keys configuration. The key manager itself is unchanged.
+Target: 500 questions per course, counting existing questions toward the course total.
+Pilot: maximum 10 registered courses.
 Batch size: 25 candidates.
-Review: two distinct Gemini review stages plus deterministic checks.
-Sources: uploaded course materials first; trusted academic sources and clearly labelled Gemini supplemental knowledge when needed.
+Review: two separate Gemini review calls plus deterministic validation.
+Initial source scope: uploaded PDF materials only. Academic-reference and supplemental-knowledge ingestion are not enabled in this first pilot build.
 
 ## Safety boundary
 - Work only on `feat/prime-cbt-question-engine-v2`.
-- Do not deploy, merge to main, execute SQL on production, change API keys, restart/reset the live queue, or delete/modify existing question rows.
-- Do not run pilot generation against production until migrations and code are reviewed and a non-production database test has passed.
+- Do not deploy, merge to main, execute SQL on production, change API keys, restart/reset the live legacy queue, or delete/modify existing question rows.
+- Existing legacy jobs are left untouched and are excluded from the new v2 dispatcher.
+- The migration remains a draft. It has been tested against a disposable PostgreSQL 16 database in GitHub Actions, not against production and not against a paid Supabase branch.
+- Do not start the ten-course pilot until a non-production PRIME CBT dataset with representative PDFs and Gemini credentials has been verified.
 
-## Audit findings
-- Existing repository: `primeofficial62-sketch/Primecbt`.
+## Verified audit findings
+- Repository: `primeofficial62-sketch/Primecbt`.
 - Runtime: Cloudflare Worker `primecbt`, entry `src/index.mjs`.
-- Main generation orchestration: `api/admin.js`.
-- Gemini key loading and calls already exist in `api/admin.js`; current key table has 20 enabled Gemini rows, 2 outside recorded cooldown, 18 with recorded errors.
-- Current PDF queue snapshot: 117 jobs (111 pending, 4 running, 2 failed); saved counters are zero in that snapshot.
-- Existing bank: 31,702 rows in `public.questions`.
-- Existing difficulty constraint: easy, medium, hard.
-- Existing source fields: `source_material_id` (text), `source_quote`; page-level provenance is not represented in `questions`.
-- Existing review backlog is in `question_quality_reviews`; it must remain untouched.
-- Current PDF generation and generic course-description generation are separate paths. Engine 2.0 must use one explicit, source-aware pipeline and must never silently fall back to generic generation when PDF extraction fails.
+- Main generation orchestration and Gemini key manager: `api/admin.js`.
+- Gemini keys remain managed in the existing Admin > API Keys section.
+- Existing PDF and generic course-description generation paths were separate. New v2 queue actions use PDF-grounded generation; the old generic course-description action is disabled.
+- `materials.course` is TEXT; there is no `materials.course_id`.
+- `questions.source_material_id` is TEXT while `materials.id` is UUID.
+- Existing `questions.difficulty` accepts only `easy`, `medium`, `hard`.
+- Existing `question_jobs.job_kind` accepts only `course` and `pdf`; existing job statuses are `pending`, `running`, `done`, `failed`, `cancelled`.
+- Existing `question_quality_reviews` and `question_topics` are not changed by the v2 migration.
+- Historical question/job/key counts in earlier audit snapshots are not treated as current live counts.
 
-## Design
-1. Gemini provider manager: health probe, configured model capability checks, quota/error classification, bounded retries, no key values in logs.
-2. PDF intelligence: extract text/OCR, preserve page numbers, deduplicate chunks, detect scanned/empty/corrupt files.
-3. Course blueprint: topic/subtopic map, learning outcomes, question allocation, difficulty and cognitive distributions.
-4. Generator: 25 candidates per batch, four options, one best answer, detailed worked explanation, provenance classification.
-5. Review A: independently solve and check subject correctness, source support, calculations, units and answer key.
-6. Review B: independently assess item-writing quality, ambiguity, distractors, difficulty, coverage and near-duplicates.
-7. Deterministic gate: schema validation, exactly four options, valid correct index, non-empty explanation, page/source checks, normalized exact duplicate checks, semantic duplicate review, calculation verifier where deterministic formula support exists.
-8. Persistence: insert only accepted questions; record batch and review audit; use idempotency keys so retry cannot double-insert.
-9. Durable queue: leases, heartbeat, checkpoints, retry/backoff, stale-worker recovery and one course job per active lease.
-10. Dashboard: show generated, reviewed, approved, rejected and saved counts separately; saved count must be queried/confirmed from inserted rows.
+## Implemented on the feature branch
+1. Page-aware PDF extraction using the existing PDF parser; scanned pages are OCR'd one page at a time when the PDF library is available.
+2. Course blueprint generation from extracted PDF pages.
+3. Gemini candidate generation in batches of up to 25, with page numbers and verbatim source excerpts required.
+4. Two distinct reviewer prompts/calls. Reviewer 1 checks subject accuracy, answer key and evidence; reviewer 2 independently checks assessment quality, ambiguity, distractors and traceability.
+5. Deterministic validation for question length, exactly four distinct options, answer index, explanation, allowed difficulty, source fields, page numbers, exact source-quote presence and normalized duplicates.
+6. Durable v2 batch records, candidate records, review records, idempotency keys and resumable question jobs.
+7. Backward-compatible question metadata columns. The legacy difficulty field is mapped to `medium` or `hard`; the detailed v2 difficulty is stored separately.
+8. A database-backed ten-course pilot scope and a matching admin UI limit.
+9. Existing Gemini key management is reused. No API key values are copied into the codebase.
+10. Legacy question rows are not deleted or rewritten. Existing legacy queue records are not dispatched by the v2 worker.
+
+## Not yet verified / still required
+- A real health probe of the configured Gemini keys and model availability.
+- A live Gemini generation/review run using representative PRIME CBT PDFs in an isolated, non-production dataset.
+- End-to-end verification of PDF text extraction and scanned-page OCR against the actual course materials.
+- Academic-reference retrieval, supplemental-knowledge review and human approval workflow.
+- A deterministic numerical/calculation verifier beyond the AI review stages.
+- Semantic near-duplicate detection beyond normalized exact matching and reviewer scrutiny.
+- Detailed admin telemetry for stage-by-stage totals and manual review of at least 30 questions per pilot course.
+- Full resume/retry and duplicate-insert tests under injected failures.
 
 ## Difficulty and cognitive targets
-Difficulty: 10% moderate, 55% difficult, 25% very difficult, 10% advanced.
-Legacy database compatibility: keep easy/medium/hard values readable; add very_hard and advanced. Do not rewrite legacy rows.
-Cognitive mix: 10% foundational, 25% interpretation/comparison, 35% application/problem-solving, 20% analysis/multistep, 10% synthesis/evaluation. Balance with difficulty by course; do not mechanically force every course into identical question types.
-
-## Source classifications
-- PDF_GROUNDED: supported by uploaded course material, with material ID, page numbers and short excerpt.
-- ACADEMIC_REFERENCE: supported by a verified academic reference; store bibliographic details and URL where available.
-- SUPPLEMENTAL_KNOWLEDGE: based on Gemini general subject knowledge, explicitly labelled; must receive human academic approval before inclusion in student-facing exam sets.
-Never invent source titles, page numbers, quotations or URLs. Flag contradictions between lecture materials and supplemental references.
+Difficulty target: 10% moderate, 55% difficult, 25% very difficult, 10% advanced.
+Cognitive target: 10% foundational, 25% interpretation/comparison, 35% application/problem-solving, 20% analysis/multistep, 10% synthesis/evaluation.
+These are generation targets in the prompts, not yet enforced as exact database-wide quotas.
+The legacy difficulty field remains compatible; v2 detail is stored in `difficulty_v2`. No legacy row is rewritten.
 
 ## Database plan
-Add isolated qgen tables: qgen_course_blueprints, qgen_batches, qgen_reviews, qgen_sources, qgen_events.
-Add backward-compatible provenance columns to questions and stage/heartbeat/checkpoint columns to question_jobs.
+Add isolated tables: `qgen_pilot_courses`, `qgen_course_blueprints`, `qgen_batches`, `qgen_candidates`, `qgen_reviews`, `qgen_sources`, `qgen_events`.
+Add backward-compatible provenance columns to `questions` and v2 stage/heartbeat/checkpoint columns to `question_jobs`.
 Enable RLS on every new public table. Revoke anon/authenticated access and grant only service_role; application access remains server-side.
-Keep question_quality_reviews and existing student history unchanged.
-Migration SQL is staged separately for review and must be applied to a development database first.
+Keep `question_quality_reviews`, `question_topics`, all existing questions and student history unchanged.
+Migration file: `docs/sql/prime-cbt-engine-v2-draft.sql`.
+Schema test: `tests/engine-v2-schema-fixture.sql`, applied by GitHub Actions to an ephemeral PostgreSQL 16 service. This is free CI testing and does not modify any Supabase project.
 
 ## Pilot
-Ten courses: three calculation-heavy, three theory-heavy, two practical/field-based, two mixed.
-Inspect at least 30 questions per course. Acceptance includes extraction/page provenance, topic coverage, difficulty balance, answer correctness, explanation quality, calculation verification, duplicate protection, reviewer decisions, safe resume, and database/job counter reconciliation.
-No automatic rollout to all queued courses until pilot review is explicitly approved.
+Ten courses only. The admin UI queues at most the first 10 selected courses; the server also records and enforces a ten-course cap.
+The intended mix is three calculation-heavy, three theory-heavy, two practical/field-based and two mixed courses.
+Inspect at least 30 questions per course. Acceptance includes page provenance, topic coverage, answer correctness, explanations, difficulty/cognitive mix, duplicate protection, both reviewer decisions, safe resume and saved-row reconciliation.
+No rollout to the remaining courses until pilot results are reviewed and explicitly approved.
 
 ## Rollback
-Disable the Engine 2.0 feature flag and stop dispatching new v2 work. Keep legacy records untouched. Preserve qgen audit rows. Revert Worker code to the previous tested commit if necessary. Prefer leaving additive qgen tables and expanded constraints unused rather than destructive rollback. Never delete question rows or student history as rollback.
+Stop dispatching v2 jobs and revert the Worker code to the previous tested commit if necessary. Existing legacy rows and student history remain untouched. Prefer leaving additive qgen tables unused rather than performing destructive rollback. Never delete question rows or student history as rollback.
 
-## Implementation order
-A. Build pure validation contracts and tests.
-B. Add migration draft and test against a Supabase development branch.
-C. Implement provider health and PDF extraction modules.
-D. Implement blueprint, batch generator, two reviewers and deterministic gate.
-E. Implement durable dispatch, checkpoints and admin telemetry.
-F. Run ten-course pilot in non-production, inspect outputs, then request approval for production rollout.
+## Implementation progress
+- A. Validation contracts and unit tests: implemented.
+- B. Schema audit, corrected migration draft and isolated PostgreSQL migration test: implemented; CI passing.
+- C. Gemini integration and page-aware PDF extraction: implemented in code; real credentials/materials not yet tested.
+- D. Blueprint, 25-item generation, two AI reviews and deterministic gate: first implementation complete; mocked runtime test added.
+- E. Durable v2 dispatch, job status and ten-course guard: implemented on feature branch.
+- F. Real ten-course pilot and manual quality inspection: not started.
+
+## Release gate
+This branch is a development candidate, not a production release. Do not merge, deploy, apply the migration to the live database, or start production generation until the real Gemini/PDF pilot has passed review.
