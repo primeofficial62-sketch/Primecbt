@@ -37,12 +37,15 @@ function arraySchema(properties, required) {
   return { type: 'ARRAY', items: { type: 'OBJECT', properties: properties, required: required } };
 }
 function quoteExists(candidate, pages) {
-  const quote = normSource(candidate.source_quote);
-  if (quote.length < 15) return false;
+  const quote = text(candidate && candidate.source_quote);
+  if (quote.length < 15 || quote.length > 240) return false;
   const refs = Array.isArray(candidate.source_pages) ? candidate.source_pages : [];
+  if (!refs.length || refs.some(function (pageNo) {
+    return !Number.isInteger(pageNo) || pageNo < 1 || !pages.some(function (p) { return p.page === pageNo; });
+  })) return false;
   return refs.some(function (pageNo) {
     const page = pages.find(function (p) { return p.page === pageNo; });
-    return page && normSource(page.text).indexOf(quote) >= 0;
+    return page && text(page.text).indexOf(quote) >= 0;
   });
 }
 
