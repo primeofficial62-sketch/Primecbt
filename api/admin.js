@@ -2253,6 +2253,28 @@ const actions = {
     return {ok:true,reply:reply,mode:result.mode||'direct',data:result};
   },
   
+
+  // Admin-only Gemini pilot. It extracts a real stored PDF and runs the new engine
+  // entirely in memory: no jobs, blueprints, candidates, reviews or questions are written.
+  async qgen_v2_dry_run(req, res, b) {
+    await requireAuth(req);
+    const courseId = String(b.course_id || '');
+    const materialId = String(b.material_id || '');
+    if (!isId(courseId) || !isId(materialId)) throw new HttpError(400, 'A valid course_id and material_id are required.');
+    const courseRows = (await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code,description&limit=1')).data || [];
+    const materialRows = (await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=id,title,course,file_url,file_type&limit=1')).data || [];
+    const course = courseRows[0], material = materialRows[0];
+    if (!course || !material) throw new HttpError(404, 'Course or PDF material was not found.');
+    if (!/\\.pdf(?:[?#]|$)/i.test(String(material.file_url || ''))) throw new HttpError(400, 'The selected material is not a PDF.');
+    if (material.course && ![course.title, course.code].filter(Boolean).some(function (v) {
+      return String(material.course).trim().toLowerCase() === String(v).trim().toLowerCase();
+    })) throw new HttpError(400, 'The selected PDF is not associated with this course.');
+    const pages = await loadMaterialPagesV2(material);
+    const report = await questionEngineV2.runDryRun(course, material, pages, Math.min(5, Math.max(1, Number(b.amount) || 3)));
+    return { ok: true, report: report };
+  },
+
+
 };
 
 module.exports = async function handler(req, res, cloudflareContext, workerEnv) {
