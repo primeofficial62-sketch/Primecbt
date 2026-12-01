@@ -413,7 +413,7 @@ module.exports = function createQuestionEngineV2(deps) {
     });
     await event(job.id, batch.id, 'batch_saved', { approved: approved.length, saved: toSave.length, total: finalTotal });
     return {
-      saved: toSave.length, total: finalTotal, completed: finalTotal >= Number(job.target),
+      saved: toSave.length, total: finalTotal, completed: Math.max(0, finalTotal - (Number(job.total_before) || 0)) >= Number(job.target),
       batch_number: batchNumber, material_index: (index + 1) % materialIds.length,
       rejected: invalidCount + candidates.length - approved.length, duplicates: duplicateCount,
       reviewer_one_passed: stageOnePassed.length,
