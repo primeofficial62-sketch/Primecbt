@@ -2197,8 +2197,11 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
       b = b || {};
       if (!Object.prototype.hasOwnProperty.call(actions, b.action)) throw new HttpError(400, 'Unknown action.');
-      // The existing Supabase schedule authenticates with CRON_SECRET and can only start queued work.
-      if (b.action === 'run_jobs' && cronSecret()) {
+      // Only the Worker adapter can mark its private scheduled invocation as internal.
+      // Public requests still need a valid admin session; optional CRON_SECRET remains
+      // supported for a separately configured trusted scheduler.
+      if (b.action === 'run_jobs' && req.internalCron === true) req.cronOk = true;
+      else if (b.action === 'run_jobs' && cronSecret()) {
         const got = Buffer.from(String(req.headers['x-cron-secret'] || '')), want = Buffer.from(cronSecret());
         if (got.length === want.length && crypto.timingSafeEqual(got, want)) req.cronOk = true;
       }
