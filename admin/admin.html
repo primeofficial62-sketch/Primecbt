@@ -2569,7 +2569,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         if (!$('sheetBody')) return;
         $('sheetBody').innerHTML = rows.length ? rows.slice(0, 50).map(function (j) {
           var pct = Math.min(100, Math.round((Number(j.saved || 0) / Math.max(1, Number(j.target || 500))) * 100));
-          return '<div class="row"><div class="row-main"><div class="row-title">' + esc(j.course_title || 'Course') + '</div><div class="row-sub">' + esc(String(j.status || 'pending').toUpperCase()) + ' · ' + Number(j.saved || 0) + '/' + Number(j.target || 500) + ' questions' + (j.error ? ' · ' + esc(j.error) : '') + '</div><div class="progress"><span style="width:' + pct + '%"></span></div></div></div>';
+          return '<div class="row"><div class="row-main"><div class="row-title">' + esc(j.course_title || 'Course') + '</div><div class="row-sub">' + esc(String(j.stage || j.status || 'pending').replace(/_/g, ' ').toUpperCase()) + ' · ' + Number(j.saved || 0) + '/' + Number(j.target || 500) + ' questions' + (j.error ? ' · ' + esc(j.error) : '') + '</div><div class="progress"><span style="width:' + pct + '%"></span></div></div></div>';
         }).join('') : '<div class="empty">No PDF background jobs have been queued yet.</div>';
       } catch (e) { if ($('sheetBody')) $('sheetBody').innerHTML = emptyHtml(e.message); }
     }
@@ -2638,7 +2638,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         if ($('gqTotal')) $('gqTotal').textContent = totalSaved.toLocaleString() + ' questions added · ' + doneCount + '/' + ids.length + ' courses completed';
         active.forEach(function (j) {
           var i = jobs.findIndex(function (x) { return x.course.id === j.course_id; });
-          if (i >= 0) say(i, (j.status || 'pending').toUpperCase() + ' · ' + (j.saved || 0) + '/' + GQ_TOTAL + (j.error ? ' · ' + j.error : ''));
+          if (i >= 0) say(i, String(j.stage || j.status || 'pending').replace(/_/g, ' ').toUpperCase() + ' · ' + (j.saved || 0) + '/' + (Number(j.target) || GQ_TOTAL) + (j.error ? ' · ' + j.error : ''));
         });
         finished = active.length === ids.length && active.every(function (j) { return ['done','failed','cancelled'].indexOf(j.status) >= 0; });
         if (!finished) await sleep(12000);
