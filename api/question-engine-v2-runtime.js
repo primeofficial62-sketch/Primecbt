@@ -228,7 +228,15 @@ module.exports = function createQuestionEngineV2(deps) {
 
     const pages = await loadMaterialPages(material);
     const blueprint = await getBlueprint(course, material, pages);
-    const batchNumber = (Number(job.batch_no) || 0) + 1;
+    const unfinished = await rows('/rest/v1/qgen_batches?select=id,batch_number&job_id=eq.' +
+      encodeURIComponent(job.id) + '&status=neq.completed&order=batch_number.asc&limit=1');
+    let batchNumber;
+    if (unfinished.length) batchNumber = Number(unfinished[0].batch_number);
+    else {
+      const previous = await rows('/rest/v1/qgen_batches?select=batch_number&course_id=eq.' +
+        encodeURIComponent(course.id) + '&order=batch_number.desc&limit=1');
+      batchNumber = previous.length ? Number(previous[0].batch_number) + 1 : 1;
+    }
     const idempotencyKey = String(job.id) + ':' + batchNumber;
     let batchRows = await rows('/rest/v1/qgen_batches?select=*&idempotency_key=eq.' + encodeURIComponent(idempotencyKey) + '&limit=1');
     let batch = batchRows[0];
@@ -249,6 +257,11 @@ module.exports = function createQuestionEngineV2(deps) {
     let candidates = Array.isArray(checkpoint.candidates) ? checkpoint.candidates : [];
     let invalidCount = Number(checkpoint.invalid_count) || 0;
     let duplicateCount = Number(checkpoint.duplicate_count) || 0;
+    if (!candidates.length) {
+      const persisted = await rows('/rest/v1/qgen_candidates?select=candidate&batch_id=eq.' +
+        encodeURIComponent(batch.id) + '&order=created_at.asc');
+      if (persisted.length) candidates = persisted.map(function (r) { return r.candidate; });
+    }
     if (!candidates.length) {
       const requested = Math.min(BATCH_SIZE, Math.max(1, Number(job.target) - total));
       const generated = await generateCandidates(course, material, pages, blueprint, requested, batchNumber);
