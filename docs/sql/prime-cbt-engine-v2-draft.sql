@@ -10,6 +10,13 @@
 
 begin;
 
+create table if not exists public.qgen_pilot_courses (
+  course_id uuid primary key references public.courses(id) on delete cascade,
+  status text not null default 'pilot' check (status in ('pilot','approved','paused')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 create table if not exists public.qgen_course_blueprints (
   id uuid primary key default gen_random_uuid(),
   course_id uuid not null references public.courses(id) on delete cascade,
@@ -133,6 +140,7 @@ create index if not exists question_jobs_heartbeat_idx
   on public.question_jobs(status, heartbeat_at)
   where engine_version = 'v2';
 
+alter table public.qgen_pilot_courses enable row level security;
 alter table public.qgen_course_blueprints enable row level security;
 alter table public.qgen_batches enable row level security;
 alter table public.qgen_sources enable row level security;
@@ -140,9 +148,9 @@ alter table public.qgen_candidates enable row level security;
 alter table public.qgen_reviews enable row level security;
 alter table public.qgen_events enable row level security;
 
-revoke all on public.qgen_course_blueprints, public.qgen_batches, public.qgen_sources,
+revoke all on public.qgen_pilot_courses, public.qgen_course_blueprints, public.qgen_batches, public.qgen_sources,
   public.qgen_candidates, public.qgen_reviews, public.qgen_events from anon, authenticated;
-grant all on public.qgen_course_blueprints, public.qgen_batches, public.qgen_sources,
+grant all on public.qgen_pilot_courses, public.qgen_course_blueprints, public.qgen_batches, public.qgen_sources,
   public.qgen_candidates, public.qgen_reviews, public.qgen_events to service_role;
 grant usage, select on sequence public.qgen_events_id_seq to service_role;
 
