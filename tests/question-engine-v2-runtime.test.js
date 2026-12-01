@@ -58,6 +58,7 @@ test('processes one 25-question PDF batch through both independent review stages
       savedReviews.push(...opts.body);
       return { data: opts.body };
     }
+    if (path.startsWith('/rest/v1/question_jobs') && method === 'PATCH') return { data: [] };
     if (path === '/rest/v1/qgen_events' && method === 'POST') return { data: [] };
     throw new Error('Unexpected mock database call: ' + method + ' ' + path);
   }
