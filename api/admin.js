@@ -996,27 +996,28 @@ async function runJob(req, job, t0) {
   } catch (e) { try { await release({ status: 'failed', error: (e && e.message) || 'Job failed.' }); } catch (e2) {} }
 }
 async function processJobs(req) {
-  const t0 = Date.now();
-  // only one worker at a time
-  const busy = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&locked_until=gt.' + enc(new Date().toISOString()) + '&limit=1')).data || [];
+  const now = new Date().toISOString();
+  // Strictly one course per worker invocation. This avoids one long course starving
+  // the remaining queue and guarantees that courses are generated in order.
+  const busy = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&locked_until=gt.' + enc(now) + '&limit=1')).data || [];
   if (busy.length) return { skipped: 'busy' };
-  let worked = 0;
-  while (Date.now() - t0 < 150000) {
-    const iso = new Date().toISOString();
-    const cand = (await sb('/rest/v1/question_jobs?select=*&status=in.(pending,running)&or=(locked_until.is.null,locked_until.lt.' + enc(iso) + ')&order=created_at.asc&limit=10')).data || [];
-    const job = cand.filter(function (j) { return !j.retry_at || new Date(j.retry_at) <= new Date(); })[0];
-    if (!job) break;
-    // claim it: only one worker can win
-    const claimed = (await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&or=(locked_until.is.null,locked_until.lt.' + enc(iso) + ')', {
-      method: 'PATCH',
-      headers: { Prefer: 'return=representation' },
-      body: { status: 'running', locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString(), updated_at: iso }
-    })).data || [];
-    if (!claimed.length) continue;
-    worked++;
-    await runJob(req, claimed[0], t0);
-  }
-  return { worked: worked };
+
+  const cand = (await sb('/rest/v1/question_jobs?select=*&status=in.(pending,running)&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')&order=created_at.asc&limit=20')).data || [];
+  const job = cand.filter(function (j) {
+    return !j.retry_at || new Date(j.retry_at) <= new Date();
+  })[0];
+  if (!job) return { worked: 0, queued: cand.length };
+
+  // Atomic lease: only one scheduled invocation can claim this course.
+  const claimed = (await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')', {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: { status: 'running', locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString(), updated_at: now }
+  })).data || [];
+  if (!claimed.length) return { skipped: 'claimed-by-another-worker' };
+
+  await runJob(req, claimed[0], Date.now());
+  return { worked: 1, job_id: job.id };
 }
 
 /* ---------- PDF conversion validation ---------- */
