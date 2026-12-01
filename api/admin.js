@@ -927,44 +927,74 @@ const jobPatch = function (id, body) {
 async function runJob(req, job, t0) {
   const release = function (extra) { return jobPatch(job.id, Object.assign({ locked_until: null }, extra || {})); };
   try {
-    const course = ((await sb('/rest/v1/courses?id=eq.' + enc(job.course_id) + '&select=id')).data || [])[0];
+    const course = ((await sb('/rest/v1/courses?id=eq.' + enc(job.course_id) + '&select=id,title')).data || [])[0];
     if (!course) { await release({ status: 'failed', error: 'Course no longer exists.' }); return; }
-    let saved = job.saved, batchNo = job.batch_no, empty = job.empty_batches, fails = job.fails;
+    let saved = Number(job.saved) || 0, batchNo = Number(job.batch_no) || 0, empty = Number(job.empty_batches) || 0, fails = Number(job.fails) || 0;
+    if (job.job_kind === 'pdf') {
+      const ids = Array.isArray(job.material_ids) ? job.material_ids : [];
+      if (!ids.length) { await release({ status: 'failed', error: 'No PDF materials were attached to this job.' }); return; }
+      let courseCount = await safeCount('questions', '&course_id=eq.' + enc(job.course_id));
+      let materialIndex = Number(job.material_index) || 0;
+      while (courseCount < job.target) {
+        const elapsed = Date.now() - t0;
+        if (elapsed > 130000) { await release({ saved: Math.max(saved, courseCount - (Number(job.total_before) || 0)), batch_no: batchNo, empty_batches: empty, material_index: materialIndex }); return; }
+        const cur = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=status')).data || [])[0];
+        if (!cur || cur.status === 'cancelled') return;
+        const materialId = ids[materialIndex % ids.length];
+        const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=*')).data || [])[0];
+        if (!mat || !isPdfUrl(mat.file_url)) {
+          materialIndex = (materialIndex + 1) % ids.length; empty++;
+          await jobPatch(job.id, { material_index: materialIndex, empty_batches: empty });
+          if (empty >= ids.length * 2) { await release({ status: 'done', saved: Math.max(saved, courseCount - (Number(job.total_before) || 0)), error: 'Available PDFs could not produce more valid questions.' }); return; }
+          continue;
+        }
+        try {
+          const before = courseCount;
+          const requested = Math.min(100, job.target - courseCount);
+          const r = await actions.generate_questions(req, null, { material_id: materialId, course_id: job.course_id, count: requested, chosen: true, text: '' });
+          if (r && r.busy) {
+            await release({ saved: Math.max(saved, courseCount - (Number(job.total_before) || 0)), retry_at: new Date(Date.now() + 45000).toISOString(), error: 'A PDF is already being processed; this job will retry automatically.' });
+            return;
+          }
+          courseCount = await safeCount('questions', '&course_id=eq.' + enc(job.course_id));
+          const added = Math.max(0, courseCount - before);
+          saved = Math.max(saved, courseCount - (Number(job.total_before) || 0)); batchNo++; fails = 0;
+          if (added > 0) empty = 0;
+          else { empty++; materialIndex = (materialIndex + 1) % ids.length; }
+          await jobPatch(job.id, { saved: saved, batch_no: batchNo, empty_batches: empty, material_index: materialIndex, fails: 0, error: null, locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString() });
+          if (empty >= ids.length * 2) { await release({ status: 'done', saved: saved, error: 'The available PDFs could not produce additional valid, non-duplicate questions.' }); return; }
+        } catch (e) {
+          const msg = (e && e.message) || 'PDF question generation failed.';
+          fails++;
+          const hard = /No Gemini API key|not valid or missing|Course not found|Material not found/i.test(msg) || fails >= 8;
+          await release(hard ? { status: 'failed', error: msg, saved: saved, batch_no: batchNo, fails: fails } : { saved: saved, batch_no: batchNo, fails: fails, error: msg, retry_at: new Date(Date.now() + Math.min(10, fails) * 60000).toISOString() });
+          return;
+        }
+      }
+      await release({ status: 'done', saved: saved, batch_no: batchNo, empty_batches: empty, error: null });
+      return;
+    }
     while (saved < job.target) {
       const elapsed = Date.now() - t0;
-      if (elapsed > 150000) { await release({ saved: saved, batch_no: batchNo, empty_batches: empty }); return; }   // the next minute carries on
+      if (elapsed > 150000) { await release({ saved: saved, batch_no: batchNo, empty_batches: empty }); return; }
       const cur = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=status')).data || [])[0];
       if (!cur || cur.status === 'cancelled') return;
       try {
-        const r = await actions.generate_course_questions(req, null, {
-          course_id: job.course_id,
-          count: Math.min(100, job.target - saved),
-          batch_no: batchNo,
-          budget_ms: Math.min(150000, 180000 - elapsed)
-        });
+        const r = await actions.generate_course_questions(req, null, { course_id: job.course_id, count: Math.min(100, job.target - saved), batch_no: batchNo, budget_ms: Math.min(150000, 180000 - elapsed) });
         saved += r.saved; batchNo++; empty = r.saved ? 0 : empty + 1; fails = 0;
-        if (empty >= 4) {
-          await release({ status: 'done', saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: 'Could not find more new questions for this course.' });
-          return;
-        }
+        if (empty >= 4) { await release({ status: 'done', saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: 'Could not find more new questions for this course.' }); return; }
         await jobPatch(job.id, { saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: null, locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString() });
       } catch (e) {
         const msg = (e && e.message) || 'Question writing failed.';
         if (/Ran out of time/i.test(msg)) { await release({ saved: saved, batch_no: batchNo, empty_batches: empty }); return; }
-        fails++;
-        const hard = /No Gemini API key|not valid or missing/i.test(msg) || fails >= 6;
-        await release(hard
-          ? { status: 'failed', error: msg, saved: saved, batch_no: batchNo, empty_batches: empty, fails: fails }
-          : { error: msg, saved: saved, batch_no: batchNo, empty_batches: empty, fails: fails, retry_at: new Date(Date.now() + Math.min(30, fails * fails * 2) * 60000).toISOString() });
+        fails++; const hard = /No Gemini API key|not valid or missing/i.test(msg) || fails >= 6;
+        await release(hard ? { status: 'failed', error: msg, saved: saved, batch_no: batchNo, empty_batches: empty, fails: fails } : { error: msg, saved: saved, batch_no: batchNo, empty_batches: empty, fails: fails, retry_at: new Date(Date.now() + Math.min(30, fails * fails * 2) * 60000).toISOString() });
         return;
       }
     }
     await release({ status: 'done', saved: saved, batch_no: batchNo, empty_batches: empty, error: null });
-  } catch (e) {
-    try { await release({ error: (e && e.message) || 'Job failed.' }); } catch (e2) { /* ignore */ }
-  }
+  } catch (e) { try { await release({ status: 'failed', error: (e && e.message) || 'Job failed.' }); } catch (e2) {} }
 }
-
 async function processJobs(req) {
   const t0 = Date.now();
   // only one worker at a time
@@ -1499,10 +1529,37 @@ const actions = {
     return { queued: fresh.length, skipped: courses.length - fresh.length };
   },
 
+  // Durable PDF generation: one server-side job per course, using its selected PDFs.
+  async queue_pdf_generation(req, res, b) {
+    await requireAuth(req);
+    if (!(await hasKeys())) throw new HttpError(500, 'No Gemini API key found. Add one in Admin > API Keys.');
+    if (!Array.isArray(b.courses) || !b.courses.length) throw new HttpError(400, 'Select at least one course.');
+    const target = Math.min(Math.max(parseInt(b.target, 10) || 500, 1), 500);
+    const queued = [], skipped = [];
+    for (const item of b.courses.slice(0, 500)) {
+      if (!isId(String(item.course_id || '')) || !Array.isArray(item.material_ids)) continue;
+      const course = ((await sb('/rest/v1/courses?id=eq.' + enc(item.course_id) + '&select=id,title')).data || [])[0];
+      if (!course) continue;
+      const materialIds = [...new Set(item.material_ids.filter(isId))].slice(0, 100);
+      if (!materialIds.length) { skipped.push({ course_id: course.id, reason: 'No PDF materials selected.' }); continue; }
+      const active = (await sb('/rest/v1/question_jobs?select=id&course_id=eq.' + enc(course.id) + '&status=in.(pending,running)&limit=1')).data || [];
+      if (active.length) { skipped.push({ course_id: course.id, reason: 'A generation job is already active.' }); continue; }
+      const materials = (await sb('/rest/v1/materials?select=id,file_url&id=in.(' + materialIds.map(enc).join(',') + ')')).data || [];
+      const valid = materials.filter(m => isPdfUrl(m.file_url)).map(m => String(m.id));
+      if (!valid.length) { skipped.push({ course_id: course.id, reason: 'No readable PDF materials were found.' }); continue; }
+      const before = await safeCount('questions', '&course_id=eq.' + enc(course.id));
+      if (before >= target) { skipped.push({ course_id: course.id, reason: 'Already at target.' }); continue; }
+      const created = (await sb('/rest/v1/question_jobs', { method: 'POST', headers: { Prefer: 'return=representation' }, body: [{ course_id: course.id, course_title: course.title, target: target, saved: 0, job_kind: 'pdf', material_ids: valid, material_index: 0, total_before: before, status: 'pending' }] })).data || [];
+      if (created[0]) queued.push(created[0].id);
+    }
+    if (queued.length) background(processJobs({ cronOk: true }));
+    return { queued: queued.length, skipped: skipped, job_ids: queued, target: target };
+  },
+
   // Progress of the background jobs, for the admin page to show.
   async job_status(req) {
     await requireAuth(req);
-    const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,saved,status,error,created_at,updated_at&order=created_at.desc&limit=300')).data || [];
+    const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,saved,status,error,job_kind,created_at,updated_at&order=created_at.desc&limit=300')).data || [];
     const summary = { pending: 0, running: 0, done: 0, failed: 0, cancelled: 0 };
     rows.forEach(function (j) { summary[j.status] = (summary[j.status] || 0) + 1; });
     return { jobs: rows, summary: summary };
