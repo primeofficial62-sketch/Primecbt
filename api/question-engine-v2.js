@@ -25,24 +25,25 @@ function validateCandidate(candidate) {
   const question = cleanText(candidate.question);
   const explanation = cleanText(candidate.explanation);
   const options = Array.isArray(candidate.options) ? candidate.options.map(cleanText) : [];
-  const correctIndex = Number(candidate.correct_index);
+  const correctIndex = candidate.correct_index;
   const sourceType = String(candidate.source_type || '');
   const difficulty = String(candidate.difficulty || '');
 
-  if (question.length < 20) errors.push('question must contain at least 20 characters');
+  if (typeof candidate.question !== 'string' || question.length < 20) errors.push('question must be a string containing at least 20 characters');
   if (options.length !== 4) errors.push('exactly four answer options are required');
-  if (options.some(option => !option)) errors.push('all four answer options must be non-empty');
+  if (!Array.isArray(candidate.options) || candidate.options.some(option => typeof option !== 'string' || !cleanText(option))) errors.push('all four answer options must be non-empty strings');
   if (new Set(options.map(normalizeQuestionText)).size !== 4) errors.push('answer options must be distinct');
   if (!Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex > 3) errors.push('correct_index must be an integer from 0 to 3');
-  if (explanation.length < 40) errors.push('a detailed explanation of at least 40 characters is required');
+  if (typeof candidate.explanation !== 'string' || explanation.length < 40) errors.push('a detailed explanation of at least 40 characters is required');
   if (!DIFFICULTIES.has(difficulty)) errors.push('difficulty must be moderate, difficult, very_difficult or advanced');
   if (!SOURCE_TYPES.has(sourceType)) errors.push('source_type is invalid');
 
   if (sourceType === 'PDF_GROUNDED') {
     if (!cleanText(candidate.source_material_id)) errors.push('PDF-grounded questions require source_material_id');
     if (!Array.isArray(candidate.source_pages) || candidate.source_pages.length === 0 ||
-        candidate.source_pages.some(page => !Number.isInteger(page) || page < 1)) {
-      errors.push('PDF-grounded questions require positive integer source_pages');
+        candidate.source_pages.some(page => !Number.isInteger(page) || page < 1) ||
+        new Set(candidate.source_pages).size !== candidate.source_pages.length) {
+      errors.push('PDF-grounded questions require unique positive integer source_pages');
     }
     if (cleanText(candidate.source_quote).length < 12) errors.push('PDF-grounded questions require a supporting source_quote');
   }
