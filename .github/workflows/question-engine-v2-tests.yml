@@ -16,5 +16,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check Engine 2.0 server syntax
+        run: |
+          node --check api/admin.js
+          node --check api/question-engine-v2.js
+          node --check api/question-engine-v2-runtime.js
       - name: Run Engine 2.0 validation tests
         run: node --test tests/question-engine-v2.test.js
