@@ -706,6 +706,21 @@ const questionEngineV2 = createQuestionEngineV2({
   modelName: function () { return geminiModels()[0] || 'Gemini'; }
 });
 
+async function reservePilotCourse(courseId) {
+  const current = (await sb('/rest/v1/qgen_pilot_courses?select=course_id&order=created_at.asc&limit=11')).data || [];
+  if (current.some(function (r) { return String(r.course_id) === String(courseId); })) return true;
+  if (current.length >= 10) return false;
+  try {
+    await sb('/rest/v1/qgen_pilot_courses?on_conflict=course_id', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
+      body: { course_id: courseId, status: 'pilot' }
+    });
+  } catch (e) { /* re-check below; a concurrent request may have reserved it */ }
+  const check = (await sb('/rest/v1/qgen_pilot_courses?select=course_id&course_id=eq.' + enc(courseId) + '&limit=1')).data || [];
+  return check.length > 0;
+}
+
 async function setStatus(matId, patch) {
   try { await sb('/rest/v1/materials?id=eq.' + enc(matId), { method: 'PATCH', body: patch }); } catch (e) { /* columns not added yet: ignore */ }
 }
@@ -1492,6 +1507,7 @@ const actions = {
       const chosen = b.chosen ? picked.ambiguous.filter(function (c) { return String(c.id) === courseId; })[0] : null;
       if (!chosen) throw new HttpError(409, 'Several courses share this material code. Select the exact course from Questions > Questions from PDFs.');
     }
+    if (!(await reservePilotCourse(courseId))) throw new HttpError(403, 'The Engine 2.0 pilot is limited to 10 courses. This course can be added after pilot approval.');
     const active = (await sb('/rest/v1/question_jobs?select=id,material_ids&course_id=eq.' + enc(courseId) +
       '&engine_version=eq.v2&job_kind=eq.pdf&status=in.(pending,running)&limit=1')).data || [];
     if (active.length) {
@@ -1578,10 +1594,18 @@ const actions = {
     if (!(await hasKeys())) throw new HttpError(500, 'No Gemini API key found. Add one in Admin > API Keys.');
     if (!Array.isArray(b.courses) || !b.courses.length) throw new HttpError(400, 'Select at least one course.');
     const target = Math.min(Math.max(parseInt(b.target, 10) || 500, 1), 500);
-    const requested = b.courses.slice(0, 500).filter(function (x) {
+    let requested = b.courses.slice(0, 500).filter(function (x) {
       return x && isId(String(x.course_id || '')) && Array.isArray(x.material_ids);
     });
     if (!requested.length) throw new HttpError(400, 'No valid course records were received.');
+    const pilotSkipped = [];
+    const pilotAllowed = [];
+    for (const item of requested) {
+      if (await reservePilotCourse(String(item.course_id))) pilotAllowed.push(item);
+      else pilotSkipped.push({ course_id: String(item.course_id), reason: 'The Engine 2.0 pilot is limited to the first 10 registered courses. This course can be added after pilot approval.' });
+    }
+    requested = pilotAllowed;
+    if (!requested.length) return { queued: 0, newly_queued: 0, already_queued: 0, skipped: pilotSkipped, job_ids: [], target: target, pilot_courses_limit: 10 };
     const courseIds = [...new Set(requested.map(function (x) { return String(x.course_id); }))];
     const materialIds = [...new Set(requested.reduce(function (a, x) {
       return a.concat(x.material_ids.filter(isId).map(String));
@@ -1616,7 +1640,7 @@ const actions = {
       const id = String(j.course_id);
       if (!activeByCourse.has(id)) activeByCourse.set(id, j);
     });
-    const skipped = [], candidates = [];
+    const skipped = pilotSkipped.slice(), candidates = [];
     for (const item of requested) {
       const id = String(item.course_id), course = courseMap.get(id);
       if (!course) { skipped.push({ course_id: id, reason: 'Course not found.' }); continue; }
