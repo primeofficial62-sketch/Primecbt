@@ -155,3 +155,61 @@ test('counts existing questions toward the course total without generating extra
   assert.equal(result.total, 120);
   assert.equal(result.saved, 0);
 });
+
+
+test('runs an isolated Gemini pilot without making any database writes', async () => {
+  const quote = 'The source passage supporting each carefully constructed question.';
+  let reviewerCalls = 0;
+  let databaseCalls = 0;
+  const course = { id: 'course-dry', title: 'Wildlife Ecology', code: 'WLM 301' };
+  const material = { id: 'material-dry', title: 'Wildlife Ecology PDF' };
+  const pages = [{ page: 1, text: 'Lecture material. ' + quote + ' Additional course content for context.' }];
+  const engine = createQuestionEngineV2({
+    sb: async () => { databaseCalls++; throw new Error('Dry-run must not access the database.'); },
+    askGemini: async (_prompt, body) => {
+      const prompt = body.contents[0].parts[0].text;
+      if (prompt.startsWith('Build a concise university course assessment blueprint')) {
+        return JSON.stringify([{
+          topic: 'Population ecology', learning_outcomes: ['Interpret population growth'],
+          key_concepts: ['Population density'], source_pages: [1]
+        }]);
+      }
+      if (prompt.startsWith('COURSE:')) {
+        return JSON.stringify(Array.from({ length: 3 }, (_, i) => ({
+          topic: 'Population ecology', cognitive_level: 'application_problem_solving',
+          difficulty: 'difficult',
+          question: 'Which ecological principle best explains scenario number ' + (i + 1) + ' in this population study?',
+          options: ['First plausible option ' + i, 'Second plausible option ' + i, 'Third plausible option ' + i, 'Fourth plausible option ' + i],
+          correct_index: 2,
+          explanation: 'The correct choice follows from applying the population ecology principle to the scenario and evaluating the evidence.',
+          source_pages: [1], source_quote: quote
+        })));
+      }
+      if (prompt.includes('REVIEWER 1') || prompt.includes('REVIEWER 2')) {
+        reviewerCalls++;
+        const marker = prompt.indexOf('CANDIDATES:\\n');
+        const candidates = JSON.parse(prompt.slice(marker + 'CANDIDATES:\\n'.length));
+        return JSON.stringify(candidates.map(c => ({
+          candidate_key: c.candidate_key, decision: 'pass', score: 96,
+          findings: ['Independently verified against the cited source.']
+        })));
+      }
+      throw new Error('Unexpected Gemini prompt');
+    },
+    parseJsonArray: JSON.parse,
+    loadMaterialPages: async () => pages,
+    shuffleOptions: options => ({ options, correct_index: 2 }),
+    cleanSvg: () => null
+  });
+  const report = await engine.runDryRun(course, material, pages, 3);
+  assert.equal(report.dry_run, true);
+  assert.equal(report.persisted, false);
+  assert.equal(report.saved_to_question_bank, 0);
+  assert.equal(report.generated_count, 3);
+  assert.equal(report.deterministic_pass_count, 3);
+  assert.equal(report.reviewer_1.reviewed, 3);
+  assert.equal(report.reviewer_2.reviewed, 3);
+  assert.equal(report.reviewer_2.passed, 3);
+  assert.equal(reviewerCalls, 2);
+  assert.equal(databaseCalls, 0);
+});
