@@ -43,6 +43,18 @@ test('rejects PDF-grounded questions without page-level evidence', () => {
   assert.ok(result.errors.some(x => x.includes('source_quote')));
 });
 
+test('rejects non-numeric answer indexes instead of coercing them to option zero', () => {
+  const result = validateCandidate(validPdf({ correct_index: null }));
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(x => x.includes('correct_index')));
+});
+
+test('rejects duplicate source page references', () => {
+  const result = validateCandidate(validPdf({ source_pages: [3, 3] }));
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(x => x.includes('source_pages')));
+});
+
 test('requires explicit human approval for supplemental knowledge', () => {
   const candidate = validPdf({
     source_type: 'SUPPLEMENTAL_KNOWLEDGE',
