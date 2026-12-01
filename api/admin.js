@@ -634,10 +634,23 @@ async function loadMaterialText(mat, fallback) {
 const materialPagesCache = new Map();
 async function loadMaterialPagesV2(mat) {
   if (!mat || !/\.pdf(?:[?#]|$)/i.test(String(mat.file_url || ''))) throw new HttpError(400, 'Question Engine 2.0 requires an uploaded PDF source.');
+  let sourceUrl, baseUrl;
+  try { sourceUrl = new URL(String(mat.file_url)); baseUrl = new URL(supabaseUrl()); }
+  catch (e) { throw new HttpError(400, 'The PDF source URL is invalid.'); }
+  const storagePrefix = '/storage/v1/object/public/' + encodeURIComponent(storageBucket()) + '/';
+  if (sourceUrl.protocol !== 'https:' || sourceUrl.origin !== baseUrl.origin ||
+      sourceUrl.username || sourceUrl.password || sourceUrl.search || sourceUrl.hash ||
+      !sourceUrl.pathname.startsWith(storagePrefix)) {
+    throw new HttpError(400, 'Question Engine 2.0 only reads PDFs stored in the configured PRIME CBT materials bucket.');
+  }
+  const sourcePath = sourceUrl.pathname.slice(storagePrefix.length).split('/').map(function (part) { try { return decodeURIComponent(part); } catch (e) { return ''; } });
+  if (!sourcePath.length || sourcePath.some(function (part) { return !part || part === '.' || part === '..' || /[\\/\\u0000-\\u001f]/.test(part); })) {
+    throw new HttpError(400, 'The PDF storage path is invalid.');
+  }
   const cacheKey = String(mat.id) + '|' + String(mat.file_url);
   const cached = materialPagesCache.get(cacheKey);
   if (cached && Date.now() - cached.at < 15 * 60 * 1000) return cached.pages;
-  const response = await fetch(mat.file_url, { signal: AbortSignal.timeout(30000) });
+  const response = await fetch(sourceUrl.toString(), { signal: AbortSignal.timeout(30000) });
   if (!response.ok) throw new HttpError(502, 'Could not download the PDF source (' + response.status + ').');
   const buf = Buffer.from(await response.arrayBuffer());
   if (!buf.length || buf.slice(0, 5).toString() !== '%PDF-') throw new HttpError(400, 'The selected file is not a readable PDF.');
