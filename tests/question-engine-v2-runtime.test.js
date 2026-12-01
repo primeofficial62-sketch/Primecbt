@@ -1,0 +1,130 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const createQuestionEngineV2 = require('../api/question-engine-v2-runtime');
+
+test('processes one 25-question PDF batch through both independent review stages', async () => {
+  const savedQuestions = [];
+  const savedCandidates = [];
+  const savedReviews = [];
+  let reviewerCalls = 0;
+  let nextId = 0;
+
+  const course = { id: 'course-1', title: 'Wildlife Ecology', code: 'WLM 301' };
+  const material = { id: 'material-1', title: 'Wildlife Ecology Notes', file_url: 'https://example.test/wildlife.pdf' };
+  const quote = 'The source passage supporting each carefully constructed question.';
+
+  async function sb(path, opts = {}) {
+    const method = opts.method || 'GET';
+    if (path.startsWith('/rest/v1/courses?')) return { data: [course] };
+    if (path.startsWith('/rest/v1/materials?')) return { data: [material] };
+
+    if (path.startsWith('/rest/v1/questions?select=id')) {
+      return { data: [], res: { headers: { get: () => '0/' + savedQuestions.length } } };
+    }
+    if (path.startsWith('/rest/v1/questions?select=question')) {
+      return { data: savedQuestions.map(q => ({ question: q.question })) };
+    }
+    if (path === '/rest/v1/questions' && method === 'POST') {
+      savedQuestions.push(...opts.body);
+      return { data: opts.body };
+    }
+
+    if (path.startsWith('/rest/v1/qgen_course_blueprints') && method === 'GET') return { data: [] };
+    if (path.startsWith('/rest/v1/qgen_course_blueprints') && method === 'POST') {
+      return { data: [{ id: 'blueprint-1', version: 1, ...opts.body }] };
+    }
+    if (path.startsWith('/rest/v1/qgen_batches') && method === 'GET') return { data: [] };
+    if (path.startsWith('/rest/v1/qgen_batches') && method === 'POST') {
+      return { data: [{ id: 'batch-1', checkpoint: {}, ...opts.body }] };
+    }
+    if (path.startsWith('/rest/v1/qgen_batches') && method === 'PATCH') return { data: [] };
+
+    if (path.startsWith('/rest/v1/qgen_candidates') && method === 'GET') {
+      return { data: savedCandidates };
+    }
+    if (path === '/rest/v1/qgen_candidates' && method === 'POST') {
+      savedCandidates.push(...opts.body);
+      return { data: opts.body };
+    }
+    if (path.startsWith('/rest/v1/qgen_candidates') && method === 'PATCH') return { data: [] };
+
+    if (path.startsWith('/rest/v1/qgen_reviews') && method === 'GET') {
+      const stage = Number((path.match(/reviewer_stage=eq\.(\d+)/) || [])[1] || 0);
+      return { data: savedReviews.filter(r => !stage || r.reviewer_stage === stage) };
+    }
+    if (path === '/rest/v1/qgen_reviews' && method === 'POST') {
+      savedReviews.push(...opts.body);
+      return { data: opts.body };
+    }
+    if (path === '/rest/v1/qgen_events' && method === 'POST') return { data: [] };
+    throw new Error('Unexpected mock database call: ' + method + ' ' + path);
+  }
+
+  async function askGemini(_prompt, body) {
+    const prompt = body.contents[0].parts[0].text;
+    if (prompt.startsWith('Build a concise course assessment blueprint')) {
+      return JSON.stringify([{
+        topic: 'Population ecology',
+        learning_outcomes: ['Interpret population growth'],
+        key_concepts: ['Population density'],
+        source_pages: [1]
+      }]);
+    }
+    if (prompt.startsWith('COURSE:')) {
+      return JSON.stringify(Array.from({ length: 25 }, (_, i) => ({
+        topic: 'Population ecology',
+        cognitive_level: 'application_problem_solving',
+        difficulty: 'difficult',
+        question: 'Which ecological principle best explains scenario number ' + (i + 1) + ' in this population study?',
+        options: ['First plausible option ' + i, 'Second plausible option ' + i, 'Third plausible option ' + i, 'Fourth plausible option ' + i],
+        correct_index: 2,
+        explanation: 'The correct choice follows from applying the population ecology principle to the scenario and evaluating the evidence.',
+        source_pages: [1],
+        source_quote: quote
+      })));
+    }
+    if (prompt.includes('REVIEWER 1') || prompt.includes('REVIEWER 2')) {
+      reviewerCalls++;
+      const marker = prompt.indexOf('CANDIDATES:\n');
+      const candidates = JSON.parse(prompt.slice(marker + 'CANDIDATES:\n'.length));
+      return JSON.stringify(candidates.map(c => ({
+        candidate_key: c.candidate_key,
+        decision: 'pass',
+        score: 96,
+        findings: ['Correct answer verified against the cited source.']
+      })));
+    }
+    throw new Error('Unexpected Gemini prompt');
+  }
+
+  const engine = createQuestionEngineV2({
+    sb,
+    askGemini,
+    parseJsonArray: JSON.parse,
+    loadMaterialPages: async () => [{ page: 1, text: 'Lecture material. ' + quote + ' Additional course content for context.' }],
+    shuffleOptions: options => ({ options, correct_index: 2 }),
+    cleanSvg: () => null,
+    modelName: () => 'gemini-test'
+  });
+
+  const result = await engine.processBatch({
+    id: 'job-1',
+    course_id: course.id,
+    target: 25,
+    total_before: 0,
+    batch_no: 0,
+    material_index: 0,
+    material_ids: [material.id]
+  });
+
+  assert.equal(result.saved, 25);
+  assert.equal(result.total, 25);
+  assert.equal(result.completed, true);
+  assert.equal(reviewerCalls, 2);
+  assert.equal(savedReviews.length, 50);
+  assert.equal(savedQuestions.length, 25);
+  assert.ok(savedQuestions.every(q => q.source_type === 'PDF_GROUNDED'));
+  assert.ok(savedQuestions.every(q => q.difficulty_v2 === 'difficult'));
+});
