@@ -1659,7 +1659,7 @@ const actions = {
   // Progress of the background jobs, for the admin page to show.
   async job_status(req) {
     await requireAuth(req);
-    const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,saved,status,error,job_kind,created_at,updated_at&order=created_at.desc&limit=300')).data || [];
+    const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,saved,status,error,job_kind,engine_version,stage,created_at,updated_at&engine_version=eq.v2&order=created_at.desc&limit=300')).data || [];
     const summary = { pending: 0, running: 0, done: 0, failed: 0, cancelled: 0 };
     rows.forEach(function (j) { summary[j.status] = (summary[j.status] || 0) + 1; });
     return { jobs: rows, summary: summary };
@@ -1668,7 +1668,7 @@ const actions = {
   // Stops every job that is waiting or running.
   async cancel_jobs(req) {
     await requireAuth(req);
-    await sb('/rest/v1/question_jobs?status=in.(pending,running)', { method: 'PATCH', body: { status: 'cancelled', locked_until: null, updated_at: new Date().toISOString() } });
+    await sb('/rest/v1/question_jobs?engine_version=eq.v2&status=in.(pending,running)', { method: 'PATCH', body: { status: 'cancelled', locked_until: null, updated_at: new Date().toISOString() } });
     return { ok: true };
   },
 
