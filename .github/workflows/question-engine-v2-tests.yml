@@ -38,6 +38,8 @@ jobs:
       - name: Run Engine 2.0 validation tests
         run: node --test tests/question-engine-v2.test.js
       - name: Test migration against isolated PostgreSQL fixture
+        run: echo "Using a disposable PostgreSQL database; no Supabase project is modified."
+      - name: Apply migration to isolated PostgreSQL fixture
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/prime_cbt_test
         run: |
