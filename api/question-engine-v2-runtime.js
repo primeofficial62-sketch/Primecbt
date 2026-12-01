@@ -219,6 +219,13 @@ module.exports = function createQuestionEngineV2(deps) {
     });
   }
 
+  async function setJobStage(job, stage) {
+    await sb('/rest/v1/question_jobs?id=eq.' + encodeURIComponent(job.id), {
+      method: 'PATCH',
+      body: { stage: stage, heartbeat_at: new Date().toISOString(), updated_at: new Date().toISOString() }
+    });
+  }
+
   async function processBatch(job) {
     const courseRows = await rows('/rest/v1/courses?id=eq.' + encodeURIComponent(job.course_id) + '&select=id,title,code,description');
     const course = courseRows[0];
@@ -227,6 +234,7 @@ module.exports = function createQuestionEngineV2(deps) {
     const alreadyAdded = Math.max(0, total - (Number(job.total_before) || 0));
     if (alreadyAdded >= Number(job.target)) return { saved: 0, total: total, completed: true, batch_number: Number(job.batch_no) || 0 };
 
+    await setJobStage(job, 'extracting_pdf');
     const materialIds = Array.isArray(job.material_ids) ? job.material_ids.map(String) : [];
     if (!materialIds.length) throw new Error('This job has no selected PDF materials.');
     const index = (Number(job.material_index) || 0) % materialIds.length;
@@ -237,6 +245,7 @@ module.exports = function createQuestionEngineV2(deps) {
     }
 
     const pages = await loadMaterialPages(material);
+    await setJobStage(job, 'building_blueprint');
     const blueprint = await getBlueprint(course, material, pages);
     const unfinished = await rows('/rest/v1/qgen_batches?select=id,batch_number&job_id=eq.' +
       encodeURIComponent(job.id) + '&status=neq.completed&order=batch_number.asc&limit=1');
@@ -274,6 +283,7 @@ module.exports = function createQuestionEngineV2(deps) {
     }
     if (!candidates.length) {
       const requested = Math.min(BATCH_SIZE, Math.max(1, Number(job.target) - alreadyAdded));
+      await setJobStage(job, 'generating_candidates');
       const generated = await generateCandidates(course, material, pages, blueprint, requested, batchNumber);
       const existingRows = await rows('/rest/v1/questions?select=question&course_id=eq.' + encodeURIComponent(course.id) + '&order=created_at.desc&limit=5000');
       const fingerprints = new Set(existingRows.map(function (r) { return normalizeQuestionText(r.question); }));
@@ -331,6 +341,7 @@ module.exports = function createQuestionEngineV2(deps) {
       return { candidate_key: r.candidate_key, decision: r.decision, score: Number(r.score), findings: r.findings || [] };
     });
     if (stageOne.length !== candidates.length) {
+      await setJobStage(job, 'review_stage_1');
       stageOne = await reviewStage(1, course, candidates, pages);
       await persistReviews(batch.id, 1, stageOne);
       await sb('/rest/v1/qgen_candidates?batch_id=eq.' + encodeURIComponent(batch.id), {
@@ -356,6 +367,7 @@ module.exports = function createQuestionEngineV2(deps) {
       return { candidate_key: r.candidate_key, decision: r.decision, score: Number(r.score), findings: r.findings || [] };
     });
     if (stageTwo.length !== stageOnePassed.length) {
+      await setJobStage(job, 'review_stage_2');
       stageTwo = await reviewStage(2, course, stageOnePassed, pages);
       await persistReviews(batch.id, 2, stageTwo);
       for (const review of stageTwo) {
@@ -370,6 +382,7 @@ module.exports = function createQuestionEngineV2(deps) {
       await event(job.id, batch.id, 'review_stage_2_completed', { passed: stageTwo.filter(function (x) { return x.decision === 'pass'; }).length });
     }
 
+    await setJobStage(job, 'saving_approved_questions');
     const approved = candidates.filter(function (c) {
       const one = stageOne.find(function (x) { return x.candidate_key === c.candidate_key; });
       const two = stageTwo.find(function (x) { return x.candidate_key === c.candidate_key; });
