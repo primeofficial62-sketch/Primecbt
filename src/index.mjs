@@ -8,17 +8,13 @@ import { handleAdmin } from "./handlers/admin.mjs";
 export default {
   async scheduled(controller, env, ctx) {
     const secret = env.CRON_SECRET || "";
-    if (!secret) {
-      console.error("Cloudflare cron skipped: CRON_SECRET is not configured.");
-      return;
-    }
 
-    // Run the question queue inside the Scheduled invocation, not via waitUntil().
-    // The processor checkpoints progress and can run for up to 150 seconds.
+    // This is a private in-process Worker call, not a public HTTP endpoint.
+    // The adapter marks this exact internal origin as trusted for run_jobs.
     if (controller.cron === "* * * * *") {
       const response = await handleAdmin(new Request("https://internal/api/admin", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-cron-secret": secret },
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "run_jobs" })
       }), env, ctx);
       if (!response.ok) {
@@ -28,6 +24,10 @@ export default {
     }
 
     if (controller.cron === "0 7 * * *") {
+      if (!secret) {
+        console.error("Cloudflare daily nudge skipped: CRON_SECRET is not configured.");
+        return;
+      }
       const response = await handleDailyNudge(new Request("https://internal/api/daily-nudge", {
         method: "POST",
         headers: { authorization: "Bearer " + secret }
