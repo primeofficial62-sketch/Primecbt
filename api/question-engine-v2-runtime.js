@@ -442,8 +442,8 @@ module.exports = function createQuestionEngineV2(deps) {
     const readable = pages.filter(function (p) { return text(p.text).length >= 80; });
     if (!readable.length) throw new Error('The PDF has no readable text pages. No generic fallback is allowed.');
     const source = samplePages(readable, 45).map(function (p) {
-      return '[PAGE ' + p.page + ']\\n' + p.text.slice(0, 2600);
-    }).join('\\n\\n').slice(0, 85000);
+      return '[PAGE ' + p.page + ']\n' + p.text.slice(0, 2600);
+    }).join('\n\n').slice(0, 85000);
     const blueprintSchema = arraySchema({
       topic: { type: 'STRING' },
       learning_outcomes: { type: 'ARRAY', items: { type: 'STRING' } },
@@ -452,7 +452,7 @@ module.exports = function createQuestionEngineV2(deps) {
     }, ['topic', 'learning_outcomes', 'key_concepts', 'source_pages']);
     const blueprintPrompt = 'Build a concise university course assessment blueprint for ' + course.title +
       (course.code ? ' (' + course.code + ')' : '') +
-      ' using only these extracted PDF pages. Identify distinct topics, measurable learning outcomes, key concepts and relevant page numbers. Do not invent syllabus areas. Return 8 to 20 topic objects where supported.\\n\\n' + source;
+      ' using only these extracted PDF pages. Identify distinct topics, measurable learning outcomes, key concepts and relevant page numbers. Do not invent syllabus areas. Return 8 to 20 topic objects where supported.\n\n' + source;
     const blueprintRaw = parseJsonArray(await askGemini('', jsonBody(blueprintPrompt, blueprintSchema, 0.15)));
     if (!Array.isArray(blueprintRaw) || !blueprintRaw.length) throw new Error('Gemini could not build a source-grounded blueprint.');
     const blueprint = blueprintRaw.filter(function (x) {
