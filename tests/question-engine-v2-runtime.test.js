@@ -187,8 +187,8 @@ test('runs an isolated Gemini pilot without making any database writes', async (
       }
       if (prompt.includes('REVIEWER 1') || prompt.includes('REVIEWER 2')) {
         reviewerCalls++;
-        const marker = prompt.indexOf('CANDIDATES:\\n');
-        const candidates = JSON.parse(prompt.slice(marker + 'CANDIDATES:\\n'.length));
+        const marker = prompt.indexOf('CANDIDATES:\n');
+        const candidates = JSON.parse(prompt.slice(marker + 'CANDIDATES:\n'.length));
         return JSON.stringify(candidates.map(c => ({
           candidate_key: c.candidate_key, decision: 'pass', score: 96,
           findings: ['Independently verified against the cited source.']
