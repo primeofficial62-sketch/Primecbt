@@ -1591,6 +1591,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       row: function (r) { return { title: clipMath(r.question, 140), tag: r.ai_generated ? 'From PDF' : (r.difficulty || ''), tagClass: r.ai_generated ? 'green' : '', sub: courseName(r.course_id), sub2: r.source_quote ? 'Source: ' + clipMath(r.source_quote, 120) : '' }; },
       tools: [
         { label: 'Generate questions', icon: 'refresh', run: function (done) { openGenerateQuestions(done); } },
+        { label: 'Background generation jobs', icon: 'clock', run: function (done) { openBackgroundJobStatus(done); } },
         { label: 'Bulk import', icon: 'upload', run: function (done) { openImport(done); } },
         { label: 'Questions from PDFs', icon: 'file', run: function (done) { pickCourseForGeneration(done); } },
         { label: 'Audit existing questions (3 at a time)', icon: 'check', run: async function (done) {
@@ -2569,6 +2570,25 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       if (!picked.length) { toast('Select at least one course.', true); return; }
       var goBtn = $('gqGo'); if (goBtn) { goBtn.disabled = true; goBtn.textContent = 'Starting…'; } setTimeout(function () { runGenerateQuestions(picked, done); }, 1000);
     };
+  }
+
+  async function openBackgroundJobStatus(done) {
+    openSheet('Background generation jobs', '<div class="loading">Loading server jobs…</div>', '<button class="btn" id="bgJobsClose">Close</button>');
+    $('bgJobsClose').onclick = function () { closeSheet(); if (done) done(); };
+    async function refresh() {
+      try {
+        var data = await api('job_status', {}, 30000), rows = (data.jobs || []).filter(function (j) { return j.job_kind === 'pdf'; });
+        if (!$('sheetBody')) return;
+        $('sheetBody').innerHTML = rows.length ? rows.slice(0, 50).map(function (j) {
+          var pct = Math.min(100, Math.round((Number(j.saved || 0) / Math.max(1, Number(j.target || 500))) * 100));
+          return '<div class="row"><div class="row-main"><div class="row-title">' + esc(j.course_title || 'Course') + '</div><div class="row-sub">' + esc(String(j.status || 'pending').toUpperCase()) + ' · ' + Number(j.saved || 0) + '/' + Number(j.target || 500) + ' questions' + (j.error ? ' · ' + esc(j.error) : '') + '</div><div class="progress"><span style="width:' + pct + '%"></span></div></div></div>';
+        }).join('') : '<div class="empty">No PDF background jobs have been queued yet.</div>';
+      } catch (e) { if ($('sheetBody')) $('sheetBody').innerHTML = emptyHtml(e.message); }
+    }
+    await refresh();
+    var refreshBtn = document.createElement('button');
+    refreshBtn.className = 'btn'; refreshBtn.textContent = 'Refresh status'; refreshBtn.onclick = refresh;
+    if ($('sheetFoot')) $('sheetFoot').prepend(refreshBtn);
   }
 
   async function runGenerateQuestions(courses, done) {
