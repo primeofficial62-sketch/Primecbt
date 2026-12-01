@@ -128,3 +128,29 @@ test('processes one 25-question PDF batch through both independent review stages
   assert.ok(savedQuestions.every(q => q.source_type === 'PDF_GROUNDED'));
   assert.ok(savedQuestions.every(q => q.difficulty_v2 === 'difficult'));
 });
+
+
+test('counts existing questions toward the course total without generating extra rows', async () => {
+  async function sb(path) {
+    if (path.startsWith('/rest/v1/courses?')) return { data: [{ id: 'course-2', title: 'Botany', code: 'BOT 201' }] };
+    if (path.startsWith('/rest/v1/questions?select=id')) {
+      return { data: [], res: { headers: { get: () => '0/120' } } };
+    }
+    throw new Error('The completed job should not read PDFs or write rows: ' + path);
+  }
+  const engine = createQuestionEngineV2({
+    sb,
+    askGemini: async () => { throw new Error('Gemini must not be called for a completed target.'); },
+    parseJsonArray: JSON.parse,
+    loadMaterialPages: async () => { throw new Error('PDF extraction must not run.'); },
+    shuffleOptions: options => ({ options, correct_index: 0 }),
+    cleanSvg: () => null
+  });
+  const result = await engine.processBatch({
+    id: 'job-2', course_id: 'course-2', target: 20, total_before: 100,
+    batch_no: 4, material_index: 0, material_ids: ['material-2']
+  });
+  assert.equal(result.completed, true);
+  assert.equal(result.total, 120);
+  assert.equal(result.saved, 0);
+});
