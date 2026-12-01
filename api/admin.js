@@ -2291,6 +2291,10 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
       b = b || {};
       if (!Object.prototype.hasOwnProperty.call(actions, b.action)) throw new HttpError(400, 'Unknown action.');
+      // Preview Worker may only authenticate and run the no-write Gemini pilot.
+      if (setting('PRIME_CBT_PREVIEW_READ_ONLY', 'false') === 'true' && !['login', 'logout', 'qgen_v2_dry_run'].includes(b.action)) {
+        throw new HttpError(403, 'This preview is restricted to read-only question-engine testing.');
+      }
       // Only the Worker adapter can mark its private scheduled invocation as internal.
       // Public requests still need a valid admin session; optional CRON_SECRET remains
       // supported for a separately configured trusted scheduler.
