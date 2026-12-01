@@ -2523,7 +2523,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     $('gqCancel').onclick = function () { closeSheet(); };
     $('gqAll').onclick = async function () {
       var qn = pending.reduce(function (s, c) { return s + c._need; }, 0);
-      var ok = await confirmBox({ title: 'Generate for ' + pending.length + ' pending courses?', text: qn.toLocaleString() + ' questions will be written. Courses that already have ' + GQ_TOTAL + ' are skipped. This can take a long time.', yes: 'Start' });
+      var pilotCourses = pending.slice(0, 10); var pilotQuestions = pilotCourses.reduce(function (sum, c) { return sum + c._need; }, 0); var ok = await confirmBox({ title: 'Generate for ' + pilotCourses.length + ' pilot courses?', text: pilotQuestions.toLocaleString() + ' questions are targeted across the first 10 pending courses. Remaining courses stay untouched until pilot approval.', yes: 'Start pilot' });
       if (ok) { var startBtn = $('gqAll'); if (startBtn) { startBtn.disabled = true; startBtn.textContent = 'Starting in 1 second…'; } setTimeout(function () { runGenerateQuestions(pending.slice(0, 10), done); }, 1000); }
     };
     $('gqSel').onclick = function () { pickGenerateCourses(list, done); };
