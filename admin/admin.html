@@ -2758,19 +2758,23 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   function chip(text) { var c = $('genChip'); if (!c) return; c.hidden = !text; if (text) $('genChipT').textContent = text; }
   // The server writes questions by itself the moment a file is saved. This follows that run and reports the number added.
-  async function watchServerRun(m, say) {
-    var started = Date.now(), base = Number(m.qgen_count) || 0, idle = 0;
+  async function watchServerRun(course, m, say) {
+    var started = Date.now(), idle = 0;
     while (Date.now() - started < 12 * 60000) {
       await sleep(6000);
-      var x = null;
-      try { x = (await api('list', { table: 'materials', filters: { file_url: m.file_url }, limit: 1 })).rows[0]; } catch (e) { continue; }
-      if (!x) return { saved: 0 };
-      if (x.qgen_status === 'processing') { idle = 0; say('Writing questions\u2026 keep this tab open'); continue; }
-      if (x.qgen_status === 'done' || x.qgen_status === 'partial') return { saved: Math.max(0, (Number(x.qgen_count) || 0) - base), total: Number(x.qgen_count) || 0 };
-      if (x.qgen_status === 'failed') throw new Error(x.qgen_error || 'Question writing failed.');
-      if (++idle >= 10) return { retry: true };   // never started after about a minute: start it from here
+      var state;
+      try { state = await api('job_status', {}, 30000); } catch (e) { continue; }
+      var jobs = (state.jobs || []).filter(function (j) { return String(j.course_id) === String(course.id); });
+      var job = jobs[0];
+      if (!job) { if (++idle >= 10) return { retry: true }; continue; }
+      idle = 0;
+      if (job.status === 'failed') throw new Error(job.error || 'Question Engine 2.0 job failed.');
+      if (job.status === 'done' || job.status === 'cancelled') {
+        return { saved: Number(job.saved) || 0, total: Number(job.saved) || 0, failed: job.status === 'failed' };
+      }
+      say('Engine 2.0 · ' + String(job.stage || job.status).replace(/_/g, ' ') + ' · ' + (Number(job.saved) || 0) + '/' + (Number(job.target) || 0));
     }
-    throw new Error('Still working in the background. Check Questions again in a few minutes.');
+    throw new Error('Engine 2.0 is still processing. Check the Question Generator status again shortly.');
   }
   function queueSilent(course, m, chosen) {
     bgQueue.push({ course: course, m: m, chosen: chosen });
@@ -2787,7 +2791,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       try {
         var r = await generateCore(job.course, job.m, job.chosen, say);
         if (r.busy) {                       // the server already started writing them in the background: watch it finish
-          r = await watchServerRun(job.m, say);
+          r = await watchServerRun(job.course, job.m, say);
           if (r.retry) r = await generateCore(job.course, job.m, job.chosen, say);
         }
         if (r.already || !(r.saved > 0)) { bgSum.already++; }
