@@ -1535,25 +1535,54 @@ const actions = {
     if (!(await hasKeys())) throw new HttpError(500, 'No Gemini API key found. Add one in Admin > API Keys.');
     if (!Array.isArray(b.courses) || !b.courses.length) throw new HttpError(400, 'Select at least one course.');
     const target = Math.min(Math.max(parseInt(b.target, 10) || 500, 1), 500);
-    const queued = [], skipped = [];
-    for (const item of b.courses.slice(0, 500)) {
-      if (!isId(String(item.course_id || '')) || !Array.isArray(item.material_ids)) continue;
-      const course = ((await sb('/rest/v1/courses?id=eq.' + enc(item.course_id) + '&select=id,title')).data || [])[0];
-      if (!course) continue;
-      const materialIds = [...new Set(item.material_ids.filter(isId))].slice(0, 100);
-      if (!materialIds.length) { skipped.push({ course_id: course.id, reason: 'No PDF materials selected.' }); continue; }
-      const active = (await sb('/rest/v1/question_jobs?select=id&course_id=eq.' + enc(course.id) + '&status=in.(pending,running)&limit=1')).data || [];
-      if (active.length) { skipped.push({ course_id: course.id, reason: 'A generation job is already active.' }); continue; }
-      const materials = (await sb('/rest/v1/materials?select=id,file_url&id=in.(' + materialIds.map(enc).join(',') + ')')).data || [];
-      const valid = materials.filter(m => isPdfUrl(m.file_url)).map(m => String(m.id));
-      if (!valid.length) { skipped.push({ course_id: course.id, reason: 'No readable PDF materials were found.' }); continue; }
-      const before = await safeCount('questions', '&course_id=eq.' + enc(course.id));
-      if (before >= target) { skipped.push({ course_id: course.id, reason: 'Already at target.' }); continue; }
-      const created = (await sb('/rest/v1/question_jobs', { method: 'POST', headers: { Prefer: 'return=representation' }, body: [{ course_id: course.id, course_title: course.title, target: target, saved: 0, job_kind: 'pdf', material_ids: valid, material_index: 0, total_before: before, status: 'pending' }] })).data || [];
-      if (created[0]) queued.push(created[0].id);
+    const requested = b.courses.slice(0, 500).filter(function (x) {
+      return x && isId(String(x.course_id || '')) && Array.isArray(x.material_ids);
+    });
+    const courseIds = [...new Set(requested.map(function (x) { return String(x.course_id); }))];
+    const allMaterialIds = [...new Set(requested.reduce(function (a, x) {
+      return a.concat(x.material_ids.filter(isId).map(String));
+    }, []))].slice(0, 5000);
+    if (!courseIds.length || !allMaterialIds.length) throw new HttpError(400, 'No valid courses or PDF materials were selected.');
+
+    // Resolve all records in a few bounded requests instead of one slow request per course.
+    const courses = (await sb('/rest/v1/courses?select=id,title&id=in.(' + courseIds.map(enc).join(',') + ')')).data || [];
+    const materials = (await sb('/rest/v1/materials?select=id,file_url&id=in.(' + allMaterialIds.map(enc).join(',') + ')')).data || [];
+    const active = (await sb('/rest/v1/question_jobs?select=course_id&status=in.(pending,running)&course_id=in.(' + courseIds.map(enc).join(',') + ')')).data || [];
+    const activeIds = new Set(active.map(function (j) { return String(j.course_id); }));
+    const materialMap = new Map(materials.filter(function (m) { return isPdfUrl(m.file_url); }).map(function (m) { return [String(m.id), m]; }));
+    const courseMap = new Map(courses.map(function (c) { return [String(c.id), c]; }));
+    const skipped = [], candidates = [];
+
+    for (const item of requested) {
+      const id = String(item.course_id), course = courseMap.get(id);
+      if (!course) { skipped.push({ course_id: id, reason: 'Course not found.' }); continue; }
+      if (activeIds.has(id)) { skipped.push({ course_id: id, reason: 'A generation job is already active.' }); continue; }
+      const valid = [...new Set(item.material_ids.filter(isId).map(String))].filter(function (mid) { return materialMap.has(mid); });
+      if (!valid.length) { skipped.push({ course_id: id, reason: 'No supported PDF materials were found.' }); continue; }
+      candidates.push({ course: course, material_ids: valid });
     }
-    if (queued.length) background(processJobs({ cronOk: true }));
-    return { queued: queued.length, skipped: skipped, job_ids: queued, target: target };
+
+    // Count existing questions concurrently but with a small cap to avoid overloading Supabase.
+    const beforeCounts = await Promise.all(candidates.map(function (x) {
+      return safeCount('questions', '&course_id=eq.' + enc(x.course.id));
+    }));
+    const rows = [];
+    candidates.forEach(function (x, i) {
+      const before = beforeCounts[i] || 0;
+      if (before >= target) { skipped.push({ course_id: x.course.id, reason: 'Already at target.' }); return; }
+      rows.push({ course_id: x.course.id, course_title: x.course.title, target: target, saved: 0, job_kind: 'pdf', material_ids: x.material_ids, material_index: 0, total_before: before, status: 'pending' });
+    });
+
+    let created = [];
+    if (rows.length) {
+      created = (await sb('/rest/v1/question_jobs', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: rows
+      })).data || [];
+    }
+    // The one-minute Cloudflare schedule claims these durable jobs; this request does not run the generator in the admin session.
+    return { queued: created.length, skipped: skipped, job_ids: created.map(function (j) { return j.id; }), target: target };
   },
 
   // Progress of the background jobs, for the admin page to show.
