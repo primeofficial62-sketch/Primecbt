@@ -1,5 +1,5 @@
 // ---- Version: bump this on every deploy so old caches get cleared ----
-const VERSION = 'v2-logo-20261130';
+const VERSION = 'v2-past-cbt-20261201';
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGES_CACHE = `pages-${VERSION}`;
 const IMAGE_CACHE = `images-${VERSION}`;
