@@ -720,18 +720,11 @@ const questionEngineV2 = createQuestionEngineV2({
 });
 
 async function reservePilotCourse(courseId) {
-  const current = (await sb('/rest/v1/qgen_pilot_courses?select=course_id&order=created_at.asc&limit=11')).data || [];
-  if (current.some(function (r) { return String(r.course_id) === String(courseId); })) return true;
-  if (current.length >= 10) return false;
-  try {
-    await sb('/rest/v1/qgen_pilot_courses?on_conflict=course_id', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
-      body: { course_id: courseId, status: 'pilot' }
-    });
-  } catch (e) { /* re-check below; a concurrent request may have reserved it */ }
-  const check = (await sb('/rest/v1/qgen_pilot_courses?select=course_id&course_id=eq.' + enc(courseId) + '&limit=1')).data || [];
-  return check.length > 0;
+  const result = await sb('/rest/v1/rpc/qgen_reserve_pilot_course', {
+    method: 'POST',
+    body: { p_course_id: courseId }
+  });
+  return result.data === true || result.data === 'true';
 }
 
 async function setStatus(matId, patch) {
