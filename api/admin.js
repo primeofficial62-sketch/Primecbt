@@ -1025,7 +1025,7 @@ async function runJob(req, job, t0) {
     let saved = Number(job.saved) || 0, batchNo = Number(job.batch_no) || 0, empty = Number(job.empty_batches) || 0, fails = Number(job.fails) || 0;
     if (job.engine_version === 'v2' && job.job_kind === 'pdf') {
       try {
-        const result = await questionEngineV2.processBatch(job);
+        const result = await runCtx.run({ deadline: Date.now() + RUN_BUDGET_MS }, function () { return questionEngineV2.processBatch(job); });
         const totalSaved = Math.max(saved, Number(result.total || 0) - (Number(job.total_before) || 0));
         const emptyNow = result.saved > 0 ? 0 : empty + 1;
         const common = {
@@ -1540,7 +1540,7 @@ const actions = {
       return { saved: 0, rejected: 0, duplicates: 0, total: current, busy: true };
     }
     try {
-      const result = await questionEngineV2.processBatch(job);
+      const result = await runCtx.run({ deadline: Date.now() + RUN_BUDGET_MS }, function () { return questionEngineV2.processBatch(job); });
       const saved = Math.max(0, result.total - current);
       await jobPatch(job.id, {
         status: result.completed ? 'done' : 'pending',
