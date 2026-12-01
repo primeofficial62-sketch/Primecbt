@@ -644,7 +644,7 @@ async function loadMaterialPagesV2(mat) {
     throw new HttpError(400, 'Question Engine 2.0 only reads PDFs stored in the configured PRIME CBT materials bucket.');
   }
   const sourcePath = sourceUrl.pathname.slice(storagePrefix.length).split('/').map(function (part) { try { return decodeURIComponent(part); } catch (e) { return ''; } });
-  if (!sourcePath.length || sourcePath.some(function (part) { return !part || part === '.' || part === '..' || /[\\/\\u0000-\\u001f]/.test(part); })) {
+  if (!sourcePath.length || sourcePath.some(function (part) { return !part || part === '.' || part === '..' || part.indexOf('/') >= 0 || part.indexOf(String.fromCharCode(92)) >= 0 || /[\u0000-\u001f]/.test(part); })) {
     throw new HttpError(400, 'The PDF storage path is invalid.');
   }
   const cacheKey = String(mat.id) + '|' + String(mat.file_url);
