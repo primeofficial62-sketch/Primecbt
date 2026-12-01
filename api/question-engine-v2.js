@@ -45,7 +45,7 @@ function validateCandidate(candidate) {
         new Set(candidate.source_pages).size !== candidate.source_pages.length) {
       errors.push('PDF-grounded questions require unique positive integer source_pages');
     }
-    if (cleanText(candidate.source_quote).length < 12) errors.push('PDF-grounded questions require a supporting source_quote');
+    if (cleanText(candidate.source_quote).length < 15 || cleanText(candidate.source_quote).length > 240) errors.push('PDF-grounded questions require a 15–240 character supporting source_quote');
   }
 
   if (sourceType === 'ACADEMIC_REFERENCE') {
