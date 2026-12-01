@@ -1564,15 +1564,21 @@ const actions = {
     const activeRows = [];
     for (let i = 0; i < courseIds.length; i += 40) {
       const part = courseIds.slice(i, i + 40);
-      const rows = (await sb('/rest/v1/question_jobs?select=course_id&status=in.(pending,running)&course_id=in.(' + part.map(enc).join(',') + ')')).data || [];
+      // Only PDF jobs belong to this workflow. Existing pending/running jobs are
+      // reused and returned to the caller; they are not queue failures.
+      const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,status&job_kind=eq.pdf&status=in.(pending,running)&course_id=in.(' + part.map(enc).join(',') + ')')).data || [];
       activeRows.push.apply(activeRows, rows);
     }
-    const activeIds = new Set(activeRows.map(function (j) { return String(j.course_id); }));
+    const activeByCourse = new Map();
+    activeRows.forEach(function (j) {
+      const id = String(j.course_id);
+      if (!activeByCourse.has(id)) activeByCourse.set(id, j);
+    });
     const skipped = [], candidates = [];
     for (const item of requested) {
       const id = String(item.course_id), course = courseMap.get(id);
       if (!course) { skipped.push({ course_id: id, reason: 'Course not found.' }); continue; }
-      if (activeIds.has(id)) { skipped.push({ course_id: id, reason: 'A generation job is already active.' }); continue; }
+      if (activeByCourse.has(id)) continue;
       const valid = [...new Set(item.material_ids.filter(isId).map(String))].filter(function (mid) { return materialMap.has(mid); });
       if (!valid.length) { skipped.push({ course_id: id, reason: 'No supported PDF materials were found.' }); continue; }
       candidates.push({ course: course, material_ids: valid });
@@ -1606,7 +1612,15 @@ const actions = {
     }
     // Do not launch a worker per enqueue request. The one-minute Cloudflare cron
     // is the single dispatcher, guaranteeing only one course runs at a time.
-    return { queued: created.length, skipped: skipped, job_ids: created.map(function (j) { return j.id; }), target: target };
+    const reusedIds = Array.from(activeByCourse.values()).map(function (j) { return j.id; });
+    return {
+      queued: created.length + reusedIds.length,
+      newly_queued: created.length,
+      already_queued: reusedIds.length,
+      skipped: skipped,
+      job_ids: reusedIds.concat(created.map(function (j) { return j.id; })),
+      target: target
+    };
   },
 
   // Progress of the background jobs, for the admin page to show.
