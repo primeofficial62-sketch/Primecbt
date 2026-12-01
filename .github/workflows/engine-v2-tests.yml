@@ -1,0 +1,25 @@
+name: PRIME CBT Engine 2.0 tests
+
+on:
+  push:
+    branches:
+      - feat/prime-cbt-question-engine-v2
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  engine-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check server JavaScript syntax
+        run: |
+          node --check api/admin.js
+          node --check api/question-engine-v2.js
+          node --check api/question-engine-v2-runtime.js
+      - name: Run Engine 2.0 tests
+        run: node --test tests/question-engine-v2.test.js tests/question-engine-v2-runtime.test.js
