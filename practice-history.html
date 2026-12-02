@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Practice History — PRIME-CBT</title>
+<link rel="stylesheet" href="responsive.css">
+<link rel="stylesheet" href="nav.css">
+<style>
+:root{--bg:#060b1a;--card:#0f172a;--text:#f1f5f9;--muted:#94a3b8;--primary:#34d399;--border:#334155;--pad:clamp(14px,4vw,32px)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(120% 60% at 100% 0,rgba(52,211,153,.09),transparent 60%),var(--bg);color:var(--text);min-height:100dvh}
+a{color:inherit;text-decoration:none}button,input,select{font:inherit}
+.top{position:sticky;top:0;z-index:5;padding:calc(env(safe-area-inset-top,0px) + 14px) var(--pad) 14px;background:linear-gradient(var(--bg) 78%,transparent)}
+.top-inner,.wrap{max-width:900px;margin:auto}.head{display:flex;align-items:center;gap:12px}
+.back{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--border);border-radius:12px;background:var(--card);font-size:20px}
+h1{font-size:21px;letter-spacing:-.4px}.subtitle{font-size:12px;color:var(--muted);margin-top:3px}
+.wrap{padding:8px var(--pad) calc(100px + env(safe-area-inset-bottom))}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 18px}
+.stat{padding:13px 10px;background:rgba(15,23,42,.9);border:1px solid rgba(148,163,184,.16);border-radius:15px;min-width:0}
+.stat strong{display:block;font-size:20px}.stat span{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.filters{display:grid;grid-template-columns:1fr 145px;gap:9px;margin-bottom:14px}
+.filters input,.filters select{width:100%;min-width:0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);outline:none;font-size:13px}
+.filters input:focus,.filters select:focus{border-color:var(--primary)}
+.list{display:grid;gap:10px}
+.session{padding:15px;border:1px solid rgba(148,163,184,.16);border-radius:16px;background:linear-gradient(145deg,rgba(52,211,153,.055),var(--card) 58%)}
+.session-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.session h3{font-size:14px;line-height:1.4}.session-meta{font-size:11px;color:var(--muted);margin-top:4px}
+.score{font-size:18px;font-weight:800;white-space:nowrap;color:var(--primary)}
+.details{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.pill{padding:6px 8px;border:1px solid rgba(148,163,184,.15);border-radius:999px;color:#cbd5e1;font-size:10px;background:rgba(7,15,29,.5)}
+.review{display:flex;align-items:center;justify-content:center;padding:10px 12px;border:1px solid rgba(52,211,153,.32);border-radius:11px;color:var(--primary);font-size:12px;font-weight:700}
+.state{text-align:center;color:var(--muted);padding:36px 14px;border:1px dashed rgba(148,163,184,.22);border-radius:15px;font-size:13px;line-height:1.6}
+.count{font-size:11px;color:var(--muted);margin:0 2px 9px}
+.bottom-nav{position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:692px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:40;height:72px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:6px;border-radius:26px;background:linear-gradient(180deg,rgba(18,28,50,.9),rgba(10,16,32,.94));border:1px solid #273852;backdrop-filter:blur(22px);box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100%;color:#7F8CAC;font-size:.68rem;font-weight:500;border-radius:20px}
+.nav-item svg{width:23px;height:23px}.nav-item.active{color:#31D3A2;background:rgba(49,211,162,.08)}
+@media(min-width:820px){.bottom-nav{display:none}.wrap{padding-bottom:40px}.top{padding-left:32px;padding-right:32px}}
+@media(max-width:390px){.filters{grid-template-columns:1fr 112px}.summary{gap:6px}.stat{padding:11px 7px}.stat strong{font-size:17px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-inner head"><a class="back" href="practice.html" aria-label="Back to practice">‹</a><div><h1>Practice History</h1><p class="subtitle">Every completed session, all in one place</p></div></div></header>
+<main class="wrap">
+  <section class="summary" aria-label="Practice history summary">
+    <div class="stat"><strong id="totalSessions">—</strong><span>Sessions completed</span></div>
+    <div class="stat"><strong id="averageScore">—</strong><span>Average score</span></div>
+    <div class="stat"><strong id="bestScore">—</strong><span>Personal best</span></div>
+  </section>
+  <div class="filters"><input id="searchHistory" type="search" placeholder="Search course…" autocomplete="off"><select id="modeFilter" aria-label="Filter by mode"><option value="all">All modes</option><option value="practice">Practice</option><option value="timed">Timed</option></select></div>
+  <p class="count" id="resultCount">Loading your sessions…</p>
+  <section class="list" id="historyList"><div class="state">Loading your practice history…</div></section>
+</main>
+<nav class="bottom-nav" aria-label="Main navigation">
+  <a href="home.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
+  <a href="materials.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5a1 1 0 011-1h5a4 4 0 014 4v12a3 3 0 00-3-3H3a1 1 0 01-1-1zM22 5a1 1 0 00-1-1h-5a4 4 0 00-4 4v12a3 3 0 013-3h6a1 1 0 001-1z"/></svg><span>Materials</span></a>
+  <a href="practice.html" class="nav-item active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 14l2 2 4-4"/></svg><span>Practice</span></a>
+  <a href="progress.html" class="nav-item"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="13" width="4" height="8" rx="1"/><rect x="10" y="8" width="4" height="13" rx="1"/><rect x="16" y="3" width="4" height="18" rx="1"/></svg><span>Progress</span></a>
+  <a href="profile.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span>Profile</span></a>
+</nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+<script>
+const SUPABASE_URL="https://xuofkjjhupgmrphzgyun.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sessions=[];
+function duration(sec){if(sec==null||!Number.isFinite(Number(sec))||Number(sec)<=0)return 'Time not recorded';const n=Number(sec);if(n>=3600)return Math.floor(n/3600)+'h '+Math.floor(n%3600/60)+'m';return Math.floor(n/60)+'m '+Math.floor(n%60)+'s';}
+function render(){
+ const q=$('searchHistory').value.trim().toLowerCase(), mode=$('modeFilter').value;
+ const filtered=sessions.filter(s=>{
+  const title=((s.course&&s.course.code?s.course.code+' ':'')+(s.course&&s.course.title||'')).toLowerCase();
+  return (!q||title.includes(q))&&(mode==='all'||s.mode===mode);
+ });
+ $('resultCount').textContent=filtered.length+' of '+sessions.length+' sessions';
+ if(!filtered.length){$('historyList').innerHTML='<div class="state">'+(sessions.length?'No sessions match these filters. Try another search or mode.':'Your completed practice sessions will appear here after you submit your first test.')+'</div>';return;}
+ $('historyList').innerHTML=filtered.map(s=>{
+  const course=s.course||{title:'Course no longer available',code:''};
+  const name=(course.code?course.code+' · ':'')+course.title;
+  const score=Number(s.score_percent||0);
+  const date=new Date(s.created_at).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+  return '<article class="session"><div class="session-top"><div><h3>'+esc(name)+'</h3><p class="session-meta">'+esc(date)+'</p></div><div class="score">'+score+'%</div></div><div class="details"><span class="pill">'+esc(s.mode==='timed'?'Timed practice':'Practice')+'</span><span class="pill">'+Number(s.correct_count||0)+' / '+Number(s.total_questions||0)+' correct</span><span class="pill">'+duration(s.duration_seconds)+'</span></div><a class="review" href="results.html?result='+encodeURIComponent(s.id)+'">Review answers and corrections</a></article>';
+ }).join('');
+}
+async function init(){
+ try{
+  const {data:{session},error:authError}=await db.auth.getSession();
+  if(authError)throw authError;
+  if(!session||!session.user){$('historyList').innerHTML='<div class="state">Sign in to view your practice history.</div>';return;}
+  const {data,error}=await db.from('cbt_sessions').select('id,course_id,mode,total_questions,correct_count,score_percent,duration_seconds,created_at').eq('user_id',session.user.id).order('created_at',{ascending:false}).limit(100);
+  if(error)throw error;
+  sessions=data||[];
+  const ids=[...new Set(sessions.map(s=>s.course_id).filter(Boolean))];
+  let coursesById=new Map();
+  if(ids.length){const cr=await db.from('courses').select('id,title,code').in('id',ids);if(!cr.error)coursesById=new Map((cr.data||[]).map(c=>[String(c.id),c]));}
+  sessions=sessions.map(s=>({...s,course:coursesById.get(String(s.course_id))||null}));
+  $('totalSessions').textContent=String(sessions.length);
+  $('averageScore').textContent=sessions.length?Math.round(sessions.reduce((n,s)=>n+Number(s.score_percent||0),0)/sessions.length)+'%':'—';
+  $('bestScore').textContent=sessions.length?Math.max(...sessions.map(s=>Number(s.score_percent||0)))+'%':'—';
+  render();
+ }catch(error){console.error('[practice-history] load failed',error);$('resultCount').textContent='Could not load history';$('historyList').innerHTML='<div class="state">We couldn’t load your practice history. Check your connection and try again.</div>';}
+}
+$('searchHistory').addEventListener('input',render);
+$('modeFilter').addEventListener('change',render);
+init();
+</script>
+</body>
+</html>
