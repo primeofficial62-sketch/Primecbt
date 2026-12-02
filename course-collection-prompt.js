@@ -364,6 +364,11 @@
       const { data: sessionData } = await db.auth.getSession();
       const session = sessionData && sessionData.session;
       if (!session || !session.user) return;
+      db.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') {
+          try { sessionStorage.removeItem(VISIT_KEY + session.user.id); } catch (_) {}
+        }
+      });
       try { if (sessionStorage.getItem(VISIT_KEY + session.user.id)) return; } catch (_) {}
 
       const { data: profile, error } = await db.from('profiles')
