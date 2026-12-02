@@ -171,6 +171,13 @@ svg{width:20px;height:20px;flex:none}
       <div class="welcome-meta"><span class="meta-chip" id="courseScopeLabel">Loading your courses…</span><span class="meta-chip" id="courseTotalLabel">— courses</span></div>
     </div>
 
+    <section class="pc-challenge-section" aria-label="Official Quiz Challenges">
+      <div class="pc-challenge-heading"><div><h3>Quiz Challenges</h3><p>Join an official group CBT challenge hosted by PRIME-CBT</p></div></div>
+      <div class="pc-challenge-list" id="practiceChallenges" data-prime-challenges>
+        <div class="pc-challenge-empty">Loading official challenges…</div>
+      </div>
+    </section>
+
     <section class="intel-wrap" id="practiceIntelligence" aria-live="polite">
       <div class="intel-head"><div><h3>Your Practice Insights</h3><p>Based on your completed practice sessions</p></div><span class="meta-chip" id="intelWindow">Recent activity</span></div>
       <div class="intel-grid">
@@ -626,6 +633,6 @@ loadCourses().then(async () => { await loadLastPracticed(); await loadPracticeIn
   document.addEventListener('keydown',function(e){if(e.key==='Escape')sheet.classList.remove('open')});
 })();
 </script>
-<script src="sidebar.js"></script>
+<script src="challenges-widget.js"></script>\n<script src="sidebar.js"></script>
 </body>
 </html>
