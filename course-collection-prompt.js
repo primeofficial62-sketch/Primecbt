@@ -316,9 +316,15 @@
             } else courseIds.add(inserted.data.id);
           }
 
+          const semesterCourseRows = await db.from('department_courses').select('id').eq('institution_key', academic.institutionKey).eq('department_key', academic.departmentKey).eq('level_key', academic.levelKey).eq('semester', selectedSemester);
+          if (semesterCourseRows.error) throw semesterCourseRows.error;
+          const semesterIds = (semesterCourseRows.data || []).map(row => row.id);
+          if (semesterIds.length) {
+            const cleared = await db.from('student_department_courses').delete().eq('user_id', user.id).in('course_id', semesterIds);
+            if (cleared.error) throw cleared.error;
+          }
           const selections = [...courseIds].map((course_id) => ({ user_id: user.id, course_id }));
-          const linked = await db.from('student_department_courses')
-            .upsert(selections, { onConflict: 'user_id,course_id', ignoreDuplicates: true });
+          const linked = selections.length ? await db.from('student_department_courses').insert(selections) : { error: null };
           if (linked.error) throw linked.error;
 
           const now = new Date().toISOString();
@@ -337,7 +343,7 @@
           dialog.querySelector('[data-next]').addEventListener('click', () => { if (selectedSemester === 'First Semester') showCourseForm('Second Semester'); else close(); });
         } catch (error) {
           console.error('[course collection] save failed:', error);
-          setFeedback('We couldn’t save your courses just now. Please check your connection and try again.', true);
+          setFeedback('Save failed: ' + (error && error.message ? error.message : 'Please check your connection and try again.'), true);
           saveButton.disabled = false;
           saveButton.classList.remove('pcc-saving');
           saveButton.textContent = 'Try saving again';
@@ -345,18 +351,21 @@
         }
       });
 
-      const result = await db.from('department_courses')
+      const [result, existingSelections] = await Promise.all([db.from('department_courses')
         .select('id,course_title,course_code,course_code_key,semester')
         .eq('institution_key', academic.institutionKey)
         .eq('department_key', academic.departmentKey)
         .eq('level_key', academic.levelKey)
         .eq('semester', selectedSemester)
-        .order('course_code', { ascending: true }).limit(250);
-      if (result.error) {
+        .order('course_code', { ascending: true }).limit(250),
+        db.from('student_department_courses').select('course_id,department_courses!inner(semester)').eq('user_id', user.id).eq('department_courses.semester', selectedSemester)
+      ]);
+      if (result.error || existingSelections.error) {
         list.innerHTML = '';
         list.appendChild(make('div', 'pcc-empty', 'We couldn’t load existing courses. You can still add yours below; we’ll check for duplicates when you save.'));
       } else {
         catalogue = result.data || [];
+        (existingSelections.data || []).forEach(row => selectedIds.add(row.course_id));
         renderCatalogue();
       }
       updateSaveLabel();
@@ -411,7 +420,7 @@
       if (document.querySelector('.pcpr-banner')) return;
 
       const academic = {
-        semester: /second/i.test(String(profile.semester || meta.semester || '')) ? 'Second Semester' : 'First Semester',
+        semester: !profile.first_semester_courses_completed_at ? 'First Semester' : (!profile.second_semester_courses_completed_at ? 'Second Semester' : (/second/i.test(String(profile.semester || meta.semester || '')) ? 'Second Semester' : 'First Semester')),
         institution,
         department,
         level,
