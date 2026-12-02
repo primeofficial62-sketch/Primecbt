@@ -130,9 +130,13 @@
       overlay.remove();
       document.documentElement.style.overflow = oldOverflow;
     }
-    overlay.addEventListener('click', (event) => { if (event.target === overlay) close(); });
+    function deferForVisit() {
+      try { sessionStorage.setItem(VISIT_KEY + user.id, '1'); } catch (_) {}
+      close();
+    }
+    overlay.addEventListener('click', (event) => { if (event.target === overlay) deferForVisit(); });
     overlay.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') { event.preventDefault(); close(); }
+      if (event.key === 'Escape') { event.preventDefault(); deferForVisit(); }
       if (event.key === 'Tab') {
         const focusable = [...dialog.querySelectorAll('button:not(:disabled),input:not(:disabled)')];
         if (!focusable.length) return;
