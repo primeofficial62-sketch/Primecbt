@@ -799,6 +799,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const notifDot = $('notifDot'), popup = $('notifPopup');
   const popupQueue = [], seen = new Set();
   let popupBusy = false, popupTimer = null, notifs = [];
+  const dismissedAnnouncementIds = new Set();
   const TYPE_EMOJI = { welcome:'🎉', exam:'🎓', exams:'🎓', study:'📘', community:'💬', support:'🙏', announcement:'📢' };
 
   function timeAgo(iso) {
@@ -863,6 +864,10 @@ document.addEventListener('DOMContentLoaded', () => {
         .select('id, user_id, type, title, body, is_read, popup_shown, created_at')
         .eq('user_id', user.id).order('created_at', { ascending: false }).limit(20);
       notifs = data || [];
+      const { data: dismissedRows } = await supabaseClient.from('notification_dismissals')
+        .select('notification_id').eq('user_id', user.id);
+      dismissedAnnouncementIds.clear();
+      (dismissedRows || []).forEach((row) => dismissedAnnouncementIds.add(String(row.notification_id)));
       notifs.filter((n) => !n.popup_shown).sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).slice(0, 5).forEach(queuePopup);
       renderUpdates();
       supabaseClient.channel('notifications-' + user.id)
@@ -1130,17 +1135,26 @@ function mile(days) {
   // ----- Latest announcement banner (from the notifications already loaded) -----
   function renderAnnouncement() {
     const DAY7 = 7 * 864e5;
-    let gone = ''; try { gone = localStorage.getItem('pcbt_ann_gone') || ''; } catch (e) {}
-    const a = notifs.filter((n) => n.type === 'announcement' && String(n.id) !== gone && Date.now() - new Date(n.created_at).getTime() < DAY7)
+    const latest = notifs.filter((n) => n.type === 'announcement' && Date.now() - new Date(n.created_at).getTime() < DAY7)
       .sort((x, y) => new Date(y.created_at) - new Date(x.created_at))[0];
+    const a = latest && !dismissedAnnouncementIds.has(String(latest.id)) ? latest : null;
     $('annBanner').hidden = !a;
     if (!a) return;
     $('annTitle').textContent = a.title || 'Announcement';
     $('annText').textContent = a.body || '';
     $('annBanner').dataset.id = a.id;
   }
-  $('annClose').addEventListener('click', () => {
-    try { localStorage.setItem('pcbt_ann_gone', $('annBanner').dataset.id || ''); } catch (e) {}
+  $('annClose').addEventListener('click', async () => {
+    const id = $('annBanner').dataset.id || '';
+    const user = (await supabaseClient.auth.getUser()).data?.user;
+    if (!id || !user) return;
+    const { error } = await supabaseClient.from('notification_dismissals')
+      .upsert({ user_id: user.id, notification_id: id }, { onConflict: 'user_id,notification_id', ignoreDuplicates: true });
+    if (error) {
+      showToast('Could not save this dismissal. Please try again.');
+      return;
+    }
+    dismissedAnnouncementIds.add(String(id));
     $('annBanner').hidden = true;
   });
 
