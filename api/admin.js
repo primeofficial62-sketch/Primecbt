@@ -2194,6 +2194,102 @@ const actions = {
     return {ok:true,reply:reply,mode:result.mode||'direct',data:result};
   },
   
+
+  // Official Quiz Challenges — admin-session protected. Questions are selected only from the existing bank.
+  async quiz_challenges_list(req) {
+    await requireAuth(req);
+    const rows = (await sb('/rest/v1/quiz_challenges?select=*&order=created_at.desc&limit=100')).data || [];
+    const courseIds = [...new Set(rows.map(function(x){return x.course_id;}).filter(Boolean))];
+    const courses = courseIds.length ? ((await sb('/rest/v1/courses?select=id,title,code&id=in.(' + courseIds.map(enc).join(',') + ')')).data || []) : [];
+    const byId = {};
+    courses.forEach(function(c){byId[String(c.id)] = c;});
+    const ids = rows.map(function(x){return x.id;});
+    const counts = {};
+    if (ids.length) {
+      const links = (await sb('/rest/v1/quiz_challenge_questions?select=challenge_id&id=not.is.null&challenge_id=in.(' + ids.map(enc).join(',') + ')&limit=10000')).data || [];
+      links.forEach(function(x){counts[String(x.challenge_id)] = (counts[String(x.challenge_id)] || 0) + 1;});
+    }
+    return { challenges: rows.map(function(x){const c=byId[String(x.course_id)]||{};return Object.assign({},x,{course_title:c.title||c.code||'Course',course_code:c.code||'',assigned_questions:counts[String(x.id)]||0});}) };
+  },
+
+  async quiz_challenge_courses(req) {
+    await requireAuth(req);
+    const rows = (await sb('/rest/v1/courses?select=id,title,code&order=title.asc&limit=2000')).data || [];
+    return { courses: rows };
+  },
+
+  async quiz_challenge_create(req, res, b) {
+    await requireAuth(req);
+    const title = String(b.title || '').trim();
+    const courseId = String(b.course_id || '');
+    const count = Number(b.question_count);
+    const duration = Number(b.duration_minutes);
+    const startsAt = new Date(b.starts_at);
+    if (title.length < 3 || title.length > 120) throw new HttpError(400, 'Challenge title must be 3–120 characters.');
+    if (!isId(courseId)) throw new HttpError(400, 'Choose a valid course.');
+    if (!Number.isInteger(count) || count < 5 || count > 100) throw new HttpError(400, 'Choose between 5 and 100 questions.');
+    if (!Number.isInteger(duration) || duration < 1 || duration > 180) throw new HttpError(400, 'Duration must be 1–180 minutes.');
+    if (!Number.isFinite(startsAt.getTime()) || startsAt.getTime() < Date.now() + 60000) throw new HttpError(400, 'Set a start time at least one minute in the future.');
+    const course = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code&limit=1')).data || [])[0];
+    if (!course) throw new HttpError(400, 'Course not found.');
+
+    // Strict challenge pool: hard difficulty only, four distinct options, valid answer,
+    // explanation and a non-empty source quote. Easy/medium or incomplete bank items never qualify.
+    const bank = (await sb('/rest/v1/questions?select=id,options,correct_index,source_quote,explanation,difficulty&course_id=eq.' + enc(courseId) + '&difficulty=eq.hard&source_quote=not.is.null&explanation=not.is.null&limit=5000')).data || [];
+    const eligible = bank.filter(function(q){
+      const opts = Array.isArray(q.options) ? q.options.map(function(x){return String(x||'').trim();}) : [];
+      return q.difficulty === 'hard' && String(q.source_quote||'').trim().length >= 12 &&
+        String(q.explanation||'').trim().length >= 8 && opts.length === 4 &&
+        opts.every(Boolean) && new Set(opts).size === 4 &&
+        Number.isInteger(Number(q.correct_index)) && Number(q.correct_index) >= 0 && Number(q.correct_index) <= 3;
+    });
+    if (eligible.length < count) throw new HttpError(400, 'This course has only ' + eligible.length + ' challenge-ready hard questions. Add or improve hard questions in the Question Bank before creating a ' + count + '-question challenge.');
+    for (let i = eligible.length - 1; i > 0; i--) {
+      const j = crypto.randomInt(i + 1); const tmp = eligible[i]; eligible[i] = eligible[j]; eligible[j] = tmp;
+    }
+    const created = (await sb('/rest/v1/quiz_challenges', {
+      method:'POST', headers:{Prefer:'return=representation'},
+      body:{title:title,course_id:courseId,question_count:count,duration_minutes:duration,starts_at:startsAt.toISOString(),difficulty:'hard',status:'draft',created_by:'admin'}
+    })).data || [];
+    const challenge = created[0];
+    if (!challenge) throw new HttpError(500, 'Challenge could not be created.');
+    try {
+      await sb('/rest/v1/quiz_challenge_questions', {
+        method:'POST',
+        body:eligible.slice(0,count).map(function(q,i){return {challenge_id:challenge.id,question_id:q.id,position:i+1};})
+      });
+    } catch(e) {
+      try { await sb('/rest/v1/quiz_challenges?id=eq.' + enc(challenge.id), {method:'DELETE'}); } catch(cleanupError) {}
+      throw new HttpError(500, 'Challenge questions could not be attached. No incomplete challenge was saved.');
+    }
+    return {ok:true,challenge:challenge,eligible_questions:eligible.length};
+  },
+
+  async quiz_challenge_publish(req, res, b) {
+    await requireAuth(req);
+    if (!isId(String(b.id||''))) throw new HttpError(400, 'Challenge id is invalid.');
+    const row = ((await sb('/rest/v1/quiz_challenges?id=eq.' + enc(b.id) + '&select=*&limit=1')).data || [])[0];
+    if (!row) throw new HttpError(404, 'Challenge not found.');
+    if (row.status !== 'draft' && row.status !== 'scheduled' && row.status !== 'published') throw new HttpError(409, 'This challenge can no longer be published.');
+    const links = (await sb('/rest/v1/quiz_challenge_questions?select=id&challenge_id=eq.' + enc(row.id) + '&limit=101')).data || [];
+    if (links.length !== Number(row.question_count)) throw new HttpError(409, 'Question set is incomplete. Recreate the challenge from the hard-question bank.');
+    const updated = (await sb('/rest/v1/quiz_challenges?id=eq.' + enc(row.id), {
+      method:'PATCH', headers:{Prefer:'return=representation'},
+      body:{status:'published',published_at:row.published_at||new Date().toISOString(),updated_at:new Date().toISOString()}
+    })).data || [];
+    return {ok:true,challenge:updated[0]||row};
+  },
+
+  async quiz_challenge_cancel(req, res, b) {
+    await requireAuth(req);
+    if (!isId(String(b.id||''))) throw new HttpError(400, 'Challenge id is invalid.');
+    const row = ((await sb('/rest/v1/quiz_challenges?id=eq.' + enc(b.id) + '&select=id,status&limit=1')).data || [])[0];
+    if (!row) throw new HttpError(404, 'Challenge not found.');
+    if (row.status === 'completed') throw new HttpError(409, 'Completed challenges cannot be cancelled.');
+    await sb('/rest/v1/quiz_challenges?id=eq.' + enc(row.id), {method:'PATCH',body:{status:'cancelled',updated_at:new Date().toISOString()}});
+    return {ok:true};
+  },
+
 };
 
 module.exports = async function handler(req, res, cloudflareContext, workerEnv) {

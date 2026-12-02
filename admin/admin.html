@@ -3336,6 +3336,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       else if (sec.kind === 'pro') renderPro();
       else if (sec.kind === 'examprep') await renderExamPrep();
       else if (sec.kind === 'universities') await renderUniversities();
+      else if (sec.kind === 'quizchallenges') await renderQuizChallenges();
       else await renderList(sec);
     } catch (e) {
       if (current === id) $('view').innerHTML = emptyHtml(e.message || 'Something went wrong.', true);
@@ -3420,7 +3421,72 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   SECTIONS.splice(SECTIONS.map(function (s) { return s.id; }).indexOf('levels') + 1, 0,
     { id: 'examprep', label: 'Exam preparation', group: 'Sign-up lists', kind: 'examprep', icon: 'book' },
     { id: 'universities', label: 'Universities', group: 'Sign-up lists', kind: 'universities', icon: 'school' });
-    // API Keys section (added just before Settings)
+  
+  // Dedicated official challenge workspace; isolated from the existing admin sections.
+  SECTIONS.splice(SECTIONS.length - 1, 0, { id:'quizchallenges', label:'Quiz Challenges', group:'Academic tools', kind:'quizchallenges', icon:'trophy' });
+
+  async function renderQuizChallenges() {
+    var view = $('view');
+    view.innerHTML = '<div class="count">Loading official challenges…</div>';
+    try {
+      var results = await Promise.all([api('quiz_challenges_list'), api('quiz_challenge_courses')]);
+      if (current !== 'quizchallenges') return;
+      var challenges = results[0].challenges || [], courses = results[1].courses || [];
+      var courseOptions = '<option value="">Select a course</option>' + courses.map(function(c){
+        return '<option value="' + esc(c.id) + '">' + esc((c.code ? c.code + ' · ' : '') + c.title) + '</option>';
+      }).join('');
+      var rows = challenges.length ? challenges.map(function(c){
+        var statusClass = c.status === 'published' ? 'green' : c.status === 'cancelled' ? 'red' : 'amber';
+        var actions = c.status === 'draft' || c.status === 'scheduled'
+          ? '<button class="btn small primary" data-qc-publish="' + esc(c.id) + '">Publish</button> <button class="btn small danger" data-qc-cancel="' + esc(c.id) + '">Cancel</button>'
+          : c.status === 'published' ? '<button class="btn small danger" data-qc-cancel="' + esc(c.id) + '">Cancel</button>' : '';
+        return '<div class="row"><div class="row-main"><div class="row-title">' + esc(c.title) + ' <span class="tag ' + statusClass + '">' + esc(c.status) + '</span></div>' +
+          '<div class="row-sub">' + esc((c.course_code ? c.course_code + ' · ' : '') + c.course_title) + ' · ' + Number(c.assigned_questions||0) + '/' + Number(c.question_count) + ' hard questions</div>' +
+          '<div class="row-sub">' + Number(c.duration_minutes) + ' minutes · Starts ' + esc(new Date(c.starts_at).toLocaleString()) + '</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">' + actions + '</div></div>';
+      }).join('') : '<div class="empty">No official challenges yet. Create your first challenge above.</div>';
+      view.innerHTML = '<div class="stack">' +
+        '<div class="card stack"><div class="h3">Create official challenge</div><p class="hint">Only questions already in the PRIME-CBT Question Bank are used. The challenge builder accepts hard questions only and checks that every item has four distinct options, a valid answer, an explanation and source evidence.</p>' +
+        '<div class="fld"><label for="qcTitle">Challenge title</label><input id="qcTitle" maxlength="120" placeholder="e.g. PHY 101 — Official Challenge 01"></div>' +
+        '<div class="fld"><label for="qcCourse">Course</label><select id="qcCourse">' + courseOptions + '</select></div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">' +
+        '<div class="fld"><label for="qcCount">Questions</label><input id="qcCount" type="number" min="5" max="100" value="30"></div>' +
+        '<div class="fld"><label for="qcDuration">Duration (minutes)</label><input id="qcDuration" type="number" min="1" max="180" value="20"></div>' +
+        '<div class="fld"><label for="qcStart">Start date & time</label><input id="qcStart" type="datetime-local"></div></div>' +
+        '<div class="count">Difficulty: <strong>Hard only</strong> · Question source: <strong>Existing Question Bank only</strong></div>' +
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="qcCreate">Create draft</button><span class="hint" id="qcFeedback" role="status"></span></div></div>' +
+        '<div class="card stack"><div class="h3">Challenge management</div><div class="count">' + challenges.length + ' official challenge(s)</div>' + rows + '</div></div>';
+      $('qcCreate').onclick = async function(){
+        var btn=this, feedback=$('qcFeedback');
+        btn.disabled=true; btn.textContent='Checking question bank…'; feedback.textContent='';
+        try {
+          var start = $('qcStart').value;
+          if (!start) throw new Error('Choose the challenge start date and time.');
+          var out=await api('quiz_challenge_create',{title:$('qcTitle').value,course_id:$('qcCourse').value,question_count:Number($('qcCount').value),duration_minutes:Number($('qcDuration').value),starts_at:new Date(start).toISOString()});
+          feedback.textContent='Draft created with ' + out.challenge.question_count + ' verified hard questions. Review it below and publish when ready.';
+          await renderQuizChallenges();
+        } catch(e) { feedback.textContent=e.message||'Could not create challenge.'; }
+        finally { btn.disabled=false; btn.textContent='Create draft'; }
+      };
+      view.onclick = async function(e){
+        var publish=e.target.closest('[data-qc-publish]'), cancel=e.target.closest('[data-qc-cancel]');
+        if(publish){
+          if(!confirm('Publish this official challenge? It will become visible to eligible students.')) return;
+          publish.disabled=true;
+          try { await api('quiz_challenge_publish',{id:publish.getAttribute('data-qc-publish')}); await renderQuizChallenges(); }
+          catch(err){ alert(err.message||'Could not publish challenge.'); publish.disabled=false; }
+        } else if(cancel){
+          if(!confirm('Cancel this challenge?')) return;
+          cancel.disabled=true;
+          try { await api('quiz_challenge_cancel',{id:cancel.getAttribute('data-qc-cancel')}); await renderQuizChallenges(); }
+          catch(err){ alert(err.message||'Could not cancel challenge.'); cancel.disabled=false; }
+        }
+      };
+    } catch(e) {
+      view.innerHTML = emptyHtml(e.message || 'Could not load Quiz Challenges.', true);
+    }
+  }
+
+  // API Keys section (added just before Settings)
   SECTIONS.splice(SECTIONS.length - 1, 0, {
     id: 'apikeys', label: 'API Keys', group: 'Security', icon: 'lock', kind: 'list', table: 'api_keys', noun: 'API key', search: false,
     empty: 'No API keys yet. Add your first Gemini key.',
