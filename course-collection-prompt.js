@@ -323,6 +323,9 @@
             .eq('id', user.id).select('id').maybeSingle();
           if (saved.error) throw saved.error;
           if (!saved.data) throw new Error('Your profile could not be updated. Please try again.');
+          const snapshotCourses = document.getElementById('snapshotCourses');
+          if (snapshotCourses) snapshotCourses.textContent = String(courseIds.size);
+          window.dispatchEvent(new CustomEvent('pc:courses-updated', { detail: { count: courseIds.size } }));
 
           dialog.innerHTML =
             '<div class="pcc-success"><div class="pcc-success-icon" aria-hidden="true">✓</div><h2 class="pcc-title" id="pccTitle">Your courses are saved.</h2><p class="pcc-copy">Thank you for contributing to your department’s PRIME-CBT course list. Your courses are now connected to your profile, and classmates can reuse existing entries.</p><button class="pcc-primary" type="button" data-done style="margin-top:22px">Continue to PRIME-CBT</button></div>';
@@ -364,6 +367,11 @@
       const { data: sessionData } = await db.auth.getSession();
       const session = sessionData && sessionData.session;
       if (!session || !session.user) return;
+      db.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') {
+          try { sessionStorage.removeItem(VISIT_KEY + session.user.id); } catch (_) {}
+        }
+      });
       try { if (sessionStorage.getItem(VISIT_KEY + session.user.id)) return; } catch (_) {}
 
       const { data: profile, error } = await db.from('profiles')
