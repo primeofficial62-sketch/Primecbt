@@ -507,6 +507,7 @@
       let category = 'all';
       let query = '';
       let openLevel = 0;                   // 0 = level boxes
+      let navigationRestorePending = true;  // prevent the level picker flashing before saved navigation is restored
       let openCourseKey = '';
       let courseMode = 'mine';
       let navigationStorageKey = '';
@@ -821,6 +822,19 @@ function levelOf(m) {
 
       function render() {
         renderRecent();
+        // Do not paint the default level-selection screen while the signed-in user's
+        // saved level/course navigation is still being restored after a refresh.
+        if (navigationRestorePending) {
+          els.title.textContent = 'Your Materials';
+          els.back.hidden = true;
+          els.libraryControls.hidden = true;
+          els.moreWrap.hidden = true;
+          els.count.textContent = '';
+          els.state.hidden = true;
+          els.allGrid.className = 'grid';
+          els.allGrid.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+          return;
+        }
 
         const base = materials.filter(m =>
           (category === 'all' || sameCat(categoryOf(m), category)) && isLevelOn(levelOf(m))
@@ -1046,11 +1060,12 @@ async function loadLevels() {
       async function loadStudentCourses() {
         try {
           await loadClient();
-          if (!client) return;
+          if (!client) { navigationRestorePending = false; courseSelectionsLoaded = true; render(); return; }
           const { data: authData, error: authError } = await client.auth.getUser();
           const user = authData && authData.user;
-          if (authError || !user) { courseSelectionsLoaded = true; render(); return; }
+          if (authError || !user) { navigationRestorePending = false; courseSelectionsLoaded = true; render(); return; }
           restoreMaterialsNavigation(user.id);
+          navigationRestorePending = false;
           const [profileResult, selectionResult] = await Promise.all([
             client.from('profiles').select('level, study_level, institution, department').eq('id', user.id).maybeSingle(),
             client.from('student_department_courses')
@@ -1075,6 +1090,7 @@ async function loadLevels() {
           courseSelectionError = false;
           render();
         } catch (_) {
+          navigationRestorePending = false;
           courseSelectionError = true;
           courseSelectionsLoaded = true;
           render();
