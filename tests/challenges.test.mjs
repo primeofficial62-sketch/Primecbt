@@ -121,6 +121,10 @@ test("Live challenge delivery never sends correct answers or explanations to stu
       question_count: 1, duration_minutes: 10, starts_at: startsAt, status: "published", difficulty: "hard"
     }]), { status: 200 });
     if (url.includes("/rest/v1/courses?")) return new Response(JSON.stringify([{ id: "00000000-0000-4000-8000-000000000004", title: "General Physics", code: "PHY 101" }]), { status: 200 });
+    if (url.includes("/rest/v1/quiz_challenge_participants?") && url.includes("user_id=eq.")) return new Response(JSON.stringify([{
+      id: "00000000-0000-4000-8000-000000000006", challenge_id: challengeId, user_id: userId,
+      status: "registered", joined_at: startsAt, last_seen_at: new Date().toISOString()
+    }]), { status: 200 });
     if (url.includes("/rest/v1/quiz_challenge_participants?")) return new Response(JSON.stringify([{
       user_id: userId, joined_at: startsAt, last_seen_at: new Date().toISOString()
     }]), { status: 200 });
