@@ -50,7 +50,7 @@
     return match ? match[1] + ' Level' : raw;
   }
 
-  const CSS = \`
+  const CSS = `
 .pcc-overlay{position:fixed;inset:0;z-index:10020;display:flex;align-items:flex-end;justify-content:center;padding:0;background:rgba(2,7,17,.78);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);animation:pccFade .22s ease both}
 .pcc-dialog{width:100%;max-width:540px;max-height:92dvh;overflow:auto;padding:25px 20px calc(22px + env(safe-area-inset-bottom,0px));border:1px solid rgba(49,211,162,.25);border-bottom:0;border-radius:28px 28px 0 0;background:radial-gradient(110% 65% at 100% 0%,rgba(49,211,162,.13),transparent 60%),linear-gradient(160deg,#14213A 0%,#0D1628 68%,#0A1222 100%);color:#F1F5FF;box-shadow:0 -12px 55px rgba(0,0,0,.38);font-family:Inter,system-ui,sans-serif;animation:pccRise .3s cubic-bezier(.2,.8,.2,1) both}
 @media(min-width:620px){.pcc-overlay{align-items:center;padding:22px}.pcc-dialog{padding:30px 32px 28px;border-bottom:1px solid rgba(49,211,162,.25);border-radius:26px;box-shadow:0 28px 90px rgba(0,0,0,.5)}}
@@ -97,7 +97,7 @@
 @keyframes pccFade{from{opacity:0}to{opacity:1}}
 @keyframes pccRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.pcc-overlay,.pcc-dialog{animation:none}}
-\`;
+`;
 
   function addStyles() {
     if (document.getElementById('pcc-style')) return;
