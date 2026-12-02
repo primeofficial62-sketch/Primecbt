@@ -59,6 +59,11 @@
     }
 
     /* ---------- Bars ---------- */
+    .voice-panel{display:flex;align-items:center;gap:8px;padding:8px var(--pad);background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;z-index:25}
+    .voice-panel button,.voice-panel select{background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:8px 11px;font:inherit;font-size:12px}
+    .voice-panel button.primary{background:var(--emerald);color:#04251b;border-color:var(--emerald);font-weight:700}
+    .voice-status{font-size:12px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+    @media(max-width:520px){.voice-panel{gap:5px}.voice-panel button,.voice-panel select{padding:8px 9px}.voice-status{font-size:11px}}
     .topbar, .bottom-bar {
       display: flex;
       align-items: center;
@@ -369,6 +374,7 @@
         <button type="button" class="icon-btn" id="downloadBtn" aria-label="Download for offline" title="Download" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         </button>
+        <button type="button" class="reader-tool-btn" id="listenBtn" aria-label="Listen to this material" title="Voice reading">🔊</button>
         <button type="button" class="reader-tool-btn" id="pagesBtn" aria-label="Page thumbnails, bookmarks and notes" title="Pages and saved items">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/><rect x="14" y="16" width="7" height="5" rx="1"/></svg>
         </button>
@@ -386,6 +392,13 @@
         </button>
       </div>
     </header>
+    <section class="voice-panel" id="voicePanel" hidden aria-label="Voice reading controls">
+      <button type="button" class="primary" id="voicePlay">▶ Listen</button>
+      <button type="button" id="voicePause" disabled>Ⅱ Pause</button>
+      <button type="button" id="voiceStop" disabled>■ Stop</button>
+      <select id="voiceRate" aria-label="Reading speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option></select>
+      <span class="voice-status" id="voiceStatus" aria-live="polite">Ready to read the current page</span>
+    </section>
 
     <main class="viewer" id="viewer">
       <div class="pages" id="pages"></div>
