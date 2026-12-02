@@ -56,12 +56,12 @@
         return '<article class="pc-challenge-card" data-challenge="' + esc(item.id) + '">' +
           '<div class="pc-challenge-top"><div><div class="pc-challenge-kicker">Official PRIME Challenge</div>' +
           '<h4>' + esc(item.title) + '</h4><div class="pc-challenge-course">' + esc([item.course_code, item.course_title].filter(Boolean).join(" · ")) + '</div></div>' +
-          '<span class="pc-challenge-status">' + esc(statusText(item.starts_at)) + '</span></div>' +
+          '<span class="pc-challenge-status">' + esc(item.registration_open ? statusText(item.starts_at) : "Registration closed") + '</span></div>' +
           '<div class="pc-challenge-meta"><span>' + Number(item.question_count) + ' hard questions</span><span>' + Number(item.duration_minutes) + ' min</span>' +
           '<span>' + esc(dateText(item.starts_at)) + '</span></div>' +
           '<div class="pc-challenge-footer"><span class="pc-challenge-count">' + Number(item.participant_count) + ' registered</span>' +
-          '<button type="button" class="pc-challenge-join" data-join="' + esc(item.id) + '"' + (joined ? ' disabled' : '') + '>' +
-          (joined ? "You're registered" : "Join challenge") + '</button></div></article>';
+          '<button type="button" class="pc-challenge-join" data-join="' + esc(item.id) + '"' + (joined || !item.registration_open ? ' disabled' : '') + '>' +
+          (joined ? "You're registered" : (item.registration_open ? "Join challenge" : "Registration closed")) + '</button></div></article>';
       }).join("");
     };
     async function load() {
