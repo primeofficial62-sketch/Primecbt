@@ -568,6 +568,22 @@
         replyInput.focus();
       });
       actions.append(likeBtn, replyBtn);
+      if (post.accepted_reply_id === r.id) {
+        const accepted = el('span', 'pinned-badge', 'Best answer');
+        actions.append(accepted);
+      } else if (post.author_id === me.id) {
+        const acceptBtn = el('button', 'action-btn', 'Mark as best answer');
+        acceptBtn.type = 'button';
+        acceptBtn.addEventListener('click', async () => {
+          const { error } = await supabaseClient.from('discussion_posts')
+            .update({ accepted_reply_id: r.id }).eq('id', postId).eq('author_id', me.id);
+          if (error) { toast("Couldn't mark the best answer", true); return; }
+          post.accepted_reply_id = r.id;
+          renderReplies();
+          toast('Best answer saved');
+        });
+        actions.append(acceptBtn);
+      }
 
       card.append(head, body, actions);
       return card;
@@ -590,7 +606,7 @@
     /* ───── Data ───── */
     async function loadAll() {
       const { data: p, error: pe } = await supabaseClient.from('discussion_posts')
-        .select('id, author_id, course, title, body, is_pinned, created_at')
+        .select('id, author_id, course, title, body, is_pinned, accepted_reply_id, created_at')
         .eq('id', postId).maybeSingle();
       if (pe) throw pe;
       if (!p) return false;
