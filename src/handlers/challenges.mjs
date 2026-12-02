@@ -87,7 +87,7 @@ async function getParticipants(url, key, challengeId) {
   const ids = rows.map((row) => row.user_id);
   if (!ids.length) return { count: 0, active_count: 0, participants: [] };
   const profiles = await dbRequest(url, key,
-    "/rest/v1/student_public_profiles?select=id,full_name,avatar_url,department,study_level,level&id=in." + inFilter(ids)) || [];
+    "/rest/v1/profiles?select=id,full_name,avatar_url,department,study_level,level&id=in." + inFilter(ids)) || [];
   const byId = new Map(profiles.map((profile) => [String(profile.id), profile]));
   const activeAfter = Date.now() - 75000;
   const participants = rows.map((row) => {
@@ -280,7 +280,7 @@ async function getRoom(url, key, challenge, userId) {
       encodeURIComponent(challenge.id) + "&status=in.(submitted,expired)&order=score.desc,submitted_at.asc&limit=500") || [];
     const ids = [...new Set(attempts.map((item) => item.user_id))];
     const profiles = ids.length ? await dbRequest(url, key,
-      "/rest/v1/student_public_profiles?select=id,full_name,avatar_url,department,study_level,level&id=in." + inFilter(ids)) : [];
+      "/rest/v1/profiles?select=id,full_name,avatar_url,department,study_level,level&id=in." + inFilter(ids)) : [];
     const byId = new Map((profiles || []).map((profile) => [String(profile.id), profile]));
     result.leaderboard = attempts.map((item, index) => {
       const profile = byId.get(String(item.user_id)) || {};
