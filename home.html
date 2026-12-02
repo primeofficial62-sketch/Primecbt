@@ -530,23 +530,13 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
         </div>
       </section>
 
-      <!-- Study streak (reads the focus-session minutes already saved on this device) -->
-  <button type="button" class="card streak" id="streakCard" aria-label="Open focus session">
-    <div class="streak-top">
-      <span class="cd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 .3 1.2 1 2 2 2 0-3-.5-5 1-8z"/></svg></span>
-      <div class="streak-txt"><b id="stkDays">No streak yet</b><span id="stkToday">Start a focus session today</span></div>
-      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
-    </div>
-    <div class="week" id="stkWeek"></div>
-  </button>
-
   <!-- Continue learning -->
-      <a href="practice.html" class="card learn" id="learnCard">
+      <a href="materials.html" class="card learn" id="learnCard" aria-label="Continue your last learning activity">
         <div class="learn-row">
           <div style="min-width:0">
-            <div class="lab" id="learnLab">Start learning</div>
-            <h2 id="learnTitle">Pick a subject</h2>
-            <div class="sub" id="learnSub">Choose a subject to begin practising.</div>
+            <div class="lab" id="learnLab">Continue Learning</div>
+            <h2 id="learnTitle">Explore your materials</h2>
+            <div class="sub" id="learnSub">Your most recently opened course material will appear here.</div>
           </div>
           <svg class="corner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>
         </div>
@@ -1066,33 +1056,69 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function initLearning(user) {
     const card = $('learnCard');
-    $('learnLab').textContent = 'Choose a course';
-    $('learnTitle').textContent = 'Start practising';
-    $('learnSub').textContent = 'Choose a course and continue building your progress.';
-    card.href = 'practice.html';
-    $('learnBarWrap').style.visibility = 'hidden';
+    const lab = $('learnLab'), title = $('learnTitle'), sub = $('learnSub');
+    const barWrap = $('learnBarWrap'), bar = $('learnBar'), count = $('learnCount');
+    const setProgress = (value) => {
+      barWrap.style.visibility = value == null ? 'hidden' : 'visible';
+      bar.style.width = value == null ? '0%' : Math.max(0, Math.min(100, value)) + '%';
+    };
+    lab.textContent = 'Continue Learning';
+    title.textContent = 'Explore your materials';
+    sub.textContent = 'Your most recently opened course material will appear here.';
+    card.href = 'materials.html';
+    count.textContent = '';
+    setProgress(null);
     $('aiCard').href = 'ai-assistant.html?q=' + encodeURIComponent('Explain this topic simply');
+
+    // Prefer the student's most recently opened learning resource.
+    // materials.html saves this account-scoped record before navigating to the reader.
+    try {
+      const savedMaterial = readJSON('primecbt_last_material_' + user.id, null);
+      if (savedMaterial && savedMaterial.id && savedMaterial.title) {
+        const page = Math.max(1, Number(localStorage.getItem('primecbt_progress_' + savedMaterial.id)) || 1);
+        const totalPages = Math.max(0, Number(localStorage.getItem('primecbt_total_pages_' + savedMaterial.id)) || 0);
+        lab.textContent = 'Pick up where you left off';
+        title.textContent = savedMaterial.title;
+        const details = [savedMaterial.course, savedMaterial.topic].filter(Boolean);
+        if (totalPages > 0) details.push('Page ' + page + ' of ' + totalPages);
+        else if (page > 1) details.push('Last opened at page ' + page);
+        sub.textContent = details.length ? details.join(' · ') : 'Continue reading your last opened material.';
+        count.textContent = totalPages > 0 ? page + '/' + totalPages : '';
+        if (totalPages > 0) setProgress(page / totalPages * 100);
+        const file = savedMaterial.file_url || '';
+        card.href = 'pdf-reader.html?id=' + encodeURIComponent(savedMaterial.id) +
+          (file ? '&file=' + encodeURIComponent(file) : '');
+        putSnap({ last: { subject: savedMaterial.course || savedMaterial.title, topic: savedMaterial.topic || '' } });
+        return;
+      }
+    } catch (e) {
+      console.warn('[home] saved learning material unavailable:', e);
+    }
+
+    // If no resource has been opened yet, retain the existing CBT continuation as a fallback.
     try {
       const { data, error } = await supabaseClient.from('cbt_sessions')
         .select('course_id,created_at,total_questions,correct_count')
         .eq('user_id', user.id).order('created_at', { ascending: false }).limit(1);
-      if (error || !data || !data.length) { putSnap({ last: null }); return; }
+      if (error || !data || !data.length) {
+        putSnap({ last: null });
+        return;
+      }
       const session = data[0];
       const { data: course } = await supabaseClient.from('courses')
         .select('id,title,code').eq('id', session.course_id).maybeSingle();
       if (!course) return;
       const subject = course.code || course.title || 'Practice';
       putSnap({ last: { subject, topic: '' } });
-      $('learnLab').textContent = 'Continue Practising';
-      $('learnTitle').textContent = subject;
-      $('learnSub').textContent = 'Last practised ' + timeShort(session.created_at) + ' · ' + (session.total_questions || 0) + ' questions';
-      $('learnCount').textContent = (session.correct_count || 0) + '/' + (session.total_questions || 0);
-      $('learnBarWrap').style.visibility = 'visible';
-      $('learnBar').style.width = session.total_questions ? Math.round((session.correct_count || 0) / session.total_questions * 100) + '%' : '0%';
+      lab.textContent = 'Continue Practising';
+      title.textContent = subject;
+      sub.textContent = 'Last practised ' + timeShort(session.created_at) + ' · ' + (session.total_questions || 0) + ' questions';
+      count.textContent = (session.correct_count || 0) + '/' + (session.total_questions || 0);
+      setProgress(session.total_questions ? (session.correct_count || 0) / session.total_questions * 100 : 0);
       card.href = 'practice-setup.html?courseId=' + encodeURIComponent(course.id) +
         '&course=' + encodeURIComponent(course.title || subject) + '&mode=Quick%20Practice';
       $('aiCard').href = 'ai-assistant.html?q=' + encodeURIComponent('Explain ' + subject + ' simply');
-    } catch (e) { console.warn('[home] continue practice unavailable', e); }
+    } catch (e) { console.warn('[home] continue learning unavailable', e); }
   }
   async function initActivity(user) {
     const list = $('activityList');
@@ -1423,36 +1449,7 @@ document.addEventListener('DOMContentLoaded', () => {
 document.addEventListener('DOMContentLoaded', function () {
   if (location.hash === '#support') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
 });
-(function () {
-  try {
-    var pad = function (n) { return String(n).padStart(2, '0'); };
-    var ds = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
-    var draw = function (uid) {
-      var data = {};
-      try { data = JSON.parse(localStorage.getItem('pcbt_focus_' + uid)) || {}; } catch (e) {}
-      var n = 0, d = new Date();
-      if (!(data[ds(d)] > 0)) d.setDate(d.getDate() - 1);
-      while (data[ds(d)] > 0) { n++; d.setDate(d.getDate() - 1); }
-      var today = data[ds(new Date())] || 0;
-      document.getElementById('stkDays').textContent = n ? n + (n === 1 ? ' day streak' : ' day streak') : 'No streak yet';
-      document.getElementById('stkToday').textContent = today > 0 ? today + ' min focused today' : 'Start a focus session today';
-      var now = new Date(), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-      var labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], html = '';
-      for (var i = 0; i < 7; i++) {
-        var x = new Date(mon); x.setDate(mon.getDate() + i); var k = ds(x);
-        html += '<div class="day' + (data[k] > 0 ? ' on' : '') + (k === ds(now) ? ' today' : '') + '"><i></i>' + labels[i] + '</div>';
-      }
-      document.getElementById('stkWeek').innerHTML = html;
-    };
-    document.getElementById('streakCard').addEventListener('click', function () { document.getElementById('focusOpen').click(); });
-    supabaseClient.auth.getSession().then(function (r) {
-      var sess = r.data && r.data.session; if (!sess) return;
-      var uid = sess.user.id; draw(uid);
-      document.addEventListener('visibilitychange', function () { if (!document.hidden) draw(uid); });
-      document.getElementById('focusClose').addEventListener('click', function () { setTimeout(function () { draw(uid); }, 50); });
-    });
-  } catch (e) {}
-})();
+
 </script>
 <script src="pro-ui.js"></script>
 <script>
