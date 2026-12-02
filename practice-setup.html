@@ -269,6 +269,23 @@
     .info-card p { font-size: var(--fs-small); color: var(--muted-light); line-height: 1.5; }
     .info-card ul { margin: 10px 0 0; padding-left: 18px; font-size: var(--fs-small); color: var(--muted-light); line-height: 1.7; }
 
+
+    /* Session preview: a live, plain-language summary of the choices before starting. */
+    .session-preview {
+      margin: 4px 0 18px;
+      padding: 14px 15px;
+      border: 1px solid rgba(16,185,129,.25);
+      border-radius: 15px;
+      background: linear-gradient(145deg,rgba(16,185,129,.09),rgba(15,23,42,.82) 72%);
+    }
+    .session-preview-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:9px; }
+    .session-preview-head strong { font-size:var(--fs-body); color:var(--emerald-bright); }
+    .session-preview-head span { font-size:11px; color:var(--muted); }
+    .session-preview-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px 12px; }
+    .preview-item { min-width:0; }
+    .preview-item span { display:block; color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:.045em; margin-bottom:3px; }
+    .preview-item b { display:block; color:var(--text); font-size:12px; font-weight:600; overflow-wrap:anywhere; }
+
     /* ---------- Past question papers ---------- */
     .paper-list { display: grid; gap: 10px; }
     .paper-card {
@@ -491,6 +508,18 @@
             </span>
             <span class="toggle" aria-hidden="true"><span class="toggle-thumb"></span></span>
           </button>
+        </section>
+
+        <section class="session-preview" id="sessionPreview" aria-live="polite" aria-label="Session preview">
+          <div class="session-preview-head"><strong>Your session</strong><span>Updates as you make changes</span></div>
+          <div class="session-preview-grid">
+            <div class="preview-item"><span>Question set</span><b id="previewCount">—</b></div>
+            <div class="preview-item"><span>Difficulty</span><b id="previewDifficulty">—</b></div>
+            <div class="preview-item"><span>Answer feedback</span><b id="previewFeedback">—</b></div>
+            <div class="preview-item"><span>Question order</span><b id="previewOrder">—</b></div>
+            <div class="preview-item" id="previewDurationWrap"><span>Estimated duration</span><b id="previewDuration">—</b></div>
+            <div class="preview-item"><span>Available pool</span><b id="previewPool">—</b></div>
+          </div>
         </section>
       </div>
     </main>
@@ -1010,6 +1039,28 @@
       box.hidden = false;
     }
 
+    function renderSessionPreview(avail) {
+      const text = (id, value) => { const node = $(id); if (node) node.textContent = value; };
+      const n = Number(state.count) || 0;
+      const isMock = state.kind === 'mock';
+      const timed = isTimed();
+      const difficulty = (state.kind === 'quick' || state.kind === 'weak' || state.kind === 'mock' || state.kind === 'topic')
+        ? 'Mixed'
+        : (state.difficulty || 'mixed').replace(/^./, (c) => c.toUpperCase());
+      const modeLabel = ({ quick:'Quick Practice', weak:'Weak Topics', timed:'Timed Practice', mock:'Mock Exam', topic:'Topic Practice' })[state.kind]
+        || (state.mode === 'timed' ? 'Timed Practice' : 'General Practice');
+      text('previewCount', isMock ? (n + ' questions · full set') : (n ? n + ' questions' : 'Choose a question count'));
+      text('previewDifficulty', difficulty);
+      text('previewFeedback', timed ? 'At the end' : 'Instantly after each answer');
+      text('previewOrder', (state.kind === 'quick' || isMock || state.kind === 'weak' || state.kind === 'topic' || state.randomize) ? 'Shuffled' : 'Course order');
+      text('previewDuration', timed ? (totalMinutes() + ' minutes · ' + (isMock ? MOCK_SECS : state.pace) + ' sec/question') : 'No timer');
+      text('previewPool', (Number(avail) || 0).toLocaleString() + ' questions');
+      const wrap = $('previewDurationWrap');
+      if (wrap) wrap.hidden = !timed;
+      const head = document.querySelector('.session-preview-head strong');
+      if (head) head.textContent = modeLabel + ' preview';
+    }
+
     function render() {
       reconcile();
 
@@ -1074,6 +1125,7 @@
 
       el.toggle.setAttribute('aria-checked', String(state.randomize));
       renderInfo();
+      renderSessionPreview(avail);
 
       const mins = totalMinutes();
       const labels = {
