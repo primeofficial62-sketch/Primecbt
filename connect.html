@@ -81,12 +81,12 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>swit
 function switchTab(tab){currentTab=tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+tab));if(tab==='activity')loadActivity();if(tab==='classes')loadClasses();if(tab==='groups')loadGroups();}
 function courseOptions(){['postCourse','groupCourse','courseFilter'].forEach(id=>{const s=$(id);courses.forEach(c=>{const o=el('option','',c.code?(c.code+' — '+c.title):c.title);o.value=c.code||c.title;s.append(o)})})}
 async function loadCourses(){const {data,error}=await db.from('courses').select('id,title,code').order('code').limit(300);if(error)throw error;courses=data||[];courseOptions()}
-async function profileMap(ids){const unique=[...new Set(ids.filter(Boolean))];if(!unique.length)return;const {data}=await db.from('profiles').select('id,full_name,level,avatar_url').in('id',unique);(data||[]).forEach(p=>profile[p.id]=p)}
+async function profileMap(ids){const unique=[...new Set(ids.filter(Boolean))];if(!unique.length)return;const {data}=await db.from('student_public_profiles').select('id,full_name,department').in('id',unique);(data||[]).forEach(p=>profile[p.id]=p)}
 function author(id){return profile[id]||{full_name:'Student'}}
 function initials(n){return String(n||'Student').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()}
 function date(v){return new Date(v).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
 function empty(target,msg){$(target).replaceChildren(el('div','empty',msg))}
-function makePostCard(p){const who=author(p.author_id),card=el('article','card'),head=el('div','meta'),av=el('div','avatar',initials(who.full_name)),ident=el('div');ident.append(el('b','',who.full_name||'Student'),el('div','small muted',(who.level||'PRIME-CBT student')+' · '+date(p.created_at)));head.append(av,ident);card.append(head);
+function makePostCard(p){const who=author(p.author_id),card=el('article','card'),head=el('div','meta'),av=el('div','avatar',initials(who.full_name)),ident=el('div');ident.append(el('b','',who.full_name||'Student'),el('div','small muted',(who.department||'PRIME-CBT student')+' · '+date(p.created_at)));head.append(av,ident);card.append(head);
 if(p.course)card.append(el('span','pill',p.course));card.append(el('h3','post-title',p.title),el('p','post-body',p.body));
 const actions=el('div','actions'),like=el('button','action','♡ '+(p.like_count||0)),reply=el('button','action','View replies ('+(p.reply_count||0)+')'),report=el('button','action','Report');like.type=reply.type=report.type='button';
 like.addEventListener('click',()=>toggleLike(p,like));reply.addEventListener('click',()=>location.href='discussion.html?id='+encodeURIComponent(p.id));report.addEventListener('click',()=>reportPost(p.id));actions.append(like,reply,report);
