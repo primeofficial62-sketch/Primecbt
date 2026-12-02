@@ -509,11 +509,10 @@
       let openLevel = 0;                   // 0 = level boxes
       let navigationRestorePending = true;  // prevent the level picker flashing before saved navigation is restored
       let openCourseKey = '';
-      let courseMode = 'mine';
       let navigationStorageKey = '';
       function saveMaterialsNavigation() {
         if (!navigationStorageKey) return;
-        try { localStorage.setItem(navigationStorageKey, JSON.stringify({ level: openLevel, course: openCourseKey, mode: courseMode })); } catch (_) {}
+        try { localStorage.setItem(navigationStorageKey, JSON.stringify({ level: openLevel, course: openCourseKey })); } catch (_) {}
       }
       function restoreMaterialsNavigation(userId) {
         navigationStorageKey = 'primecbt_materials_navigation_v2:' + userId;
@@ -523,11 +522,9 @@
           const level = Number(saved.level);
           openLevel = LEVELS.includes(level) ? level : 0;
           openCourseKey = openLevel ? String(saved.course || '') : '';
-          courseMode = saved.mode === 'all' ? 'all' : 'mine';
         } catch (_) {}
       }
       let selectedCourseRecords = [];
-      let allDepartmentCourses = [];
       let studentAcademicLevel = 0;
       let courseSelectionsLoaded = false;
       let courseSelectionError = false;
@@ -738,25 +735,6 @@ function levelOf(m) {
         return '';
       }
 
-      function matchingDepartmentCourse(group, courses) {
-        const materialCode = normalCourseCode(group.key || (group.items[0] && courseOf(group.items[0])));
-        const materialLabel = normT(group.label || (group.items[0] && courseOf(group.items[0])));
-        return courses.find(course =>
-          (materialCode && [course.course_code, course.course_code_key].some(value => normalCourseCode(value) === materialCode)) ||
-          (materialLabel && normT(course.course_title) === materialLabel)
-        ) || null;
-      }
-
-      function courseSemester(group, selected) {
-        const selectedCourse = matchingDepartmentCourse(group, [...selected.values()]);
-        const materialSemester = group.items.map(item => item.semester || item.semester_name || item.term).find(Boolean);
-        return semesterName((selectedCourse && selectedCourse.semester) || materialSemester);
-      }
-
-      function groupIsSelected(group, selected) {
-        return !!matchingDepartmentCourse(group, [...selected.values()]);
-      }
-
       function semesterGroupHTML(groups, label, locked, showEmpty) {
         if (!groups.length && !showEmpty) return '';
         return '<section class="semester-group"><div class="semester-heading"><span>' + label + '</span><span class="semester-status' + (locked ? ' locked' : '') + '">' + (locked ? 'Locked' : 'Available') + '</span></div>' +
@@ -772,17 +750,17 @@ function levelOf(m) {
 
       const normalCourseCode = value => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       function parseAcademicLevel(value) {
-        const match = String(value || '').match(/\\d{3}/);
+        const match = String(value || '').match(/\d{3}/);
         return match ? Number(match[0]) : 0;
       }
       function selectedCourseMap(level) {
         const map = new Map();
         selectedCourseRecords.forEach(record => {
           const course = record.department_courses;
-          const courseLevel = course && String(course.level || '').match(/\\d{3}/);
-          if (!course || !courseLevel || Number(courseLevel[0]) !== level) return;
-          const code = normalCourseCode(course.course_code);
-          if (code) map.set(code, course);
+          const courseLevel = parseAcademicLevel(course && (course.level || course.level_key));
+          if (!course || courseLevel !== level) return;
+          // Keep each saved course row distinct: the same code can exist in both semesters.
+          map.set(String(course.id || record.course_id), course);
         });
         return map;
       }
@@ -878,15 +856,23 @@ function levelOf(m) {
           const levelMaterials = base.filter(m => levelOf(m) === openLevel);
           const allGroups = groupByCourse(levelMaterials);
           const selected = selectedCourseMap(openLevel);
-          // Personalise only when the student enters their own profile level and has saved courses there.
-          const useSavedCourses = studentAcademicLevel === openLevel && selected.size > 0 && !courseSelectionError;
+          // A saved course list applies only to the student's own academic level.
+          const useSavedCourses = studentAcademicLevel === openLevel && selected.size > 0;
+          els.myCoursesTab.hidden = true;
+          els.allCoursesTab.hidden = true;
+          if (courseSelectionError && studentAcademicLevel === openLevel) {
+            els.title.textContent = 'My Courses';
+            els.libraryIntro.textContent = 'Your saved courses could not be loaded. Please try again.';
+            els.state.hidden = false;
+            els.state.textContent = 'We could not retrieve your saved courses. Refresh the page to try again.';
+            els.allGrid.innerHTML = '';
+            els.count.textContent = '';
+            els.moreWrap.hidden = true;
+            return;
+          }
           if (!useSavedCourses) {
             els.title.textContent = openLevel + ' Level Courses';
-            els.libraryIntro.textContent = courseSelectionError
-              ? 'We could not load your saved course list just now. Showing all available courses instead.'
-              : 'Browse all available courses and learning materials for this level.';
-            els.myCoursesTab.hidden = true;
-            els.allCoursesTab.hidden = true;
+            els.libraryIntro.textContent = 'Browse all available courses and learning materials for this level.';
             els.allGrid.innerHTML = allGroups.map(group => courseCardHTML(group, false)).join('');
             els.count.textContent = allGroups.length ? allGroups.length + (allGroups.length === 1 ? ' course' : ' courses') : '';
             els.moreWrap.hidden = true;
@@ -896,45 +882,29 @@ function levelOf(m) {
             return;
           }
 
-          const selectedCourses = [...new Map([...selected.values()].map(course => [String(course.id || course.course_code_key || course.course_code), course])).values()];
-          const myGroups = selectedCourses.map(course => {
+          const myGroups = [...selected.values()].map(course => {
             const code = normalCourseCode(course.course_code_key || course.course_code);
             const existing = allGroups.find(group => {
-              const materialCode = normalCourseCode(group.key || courseOf(group.items[0]));
+              const materialCode = normalCourseCode(group.items[0] && courseOf(group.items[0]));
               return (code && code === materialCode) || normT(group.label) === normT(course.course_title);
             });
-            return existing || {
-              key: code.toLowerCase(),
+            return {
+              key: existing ? existing.key : (code || String(course.id)).toLowerCase(),
               label: course.course_title || course.course_code || 'Saved course',
-              items: []
+              items: existing ? existing.items : [],
+              semester: course.semester
             };
           }).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
-          const otherGroups = allGroups.filter(group => !groupIsSelected(group, selected));
-          const visibleGroups = courseMode === 'all' ? otherGroups : myGroups;
-          const firstSemesterGroups = visibleGroups.filter(group => courseSemester(group, selected) === 'first');
-          const secondSemesterGroups = visibleGroups.filter(group => courseSemester(group, selected) === 'second');
-          const unknownSemesterGroups = visibleGroups.filter(group => !courseSemester(group, selected));
-          // Keep courses with missing semester metadata visible under First Semester rather than dropping them.
-          const firstGroups = firstSemesterGroups.concat(unknownSemesterGroups);
-          els.title.textContent = openLevel + ' Level Courses';
-          els.libraryIntro.textContent = courseMode === 'all'
-            ? 'Browse courses you have not added to your saved course list.'
-            : 'Showing only the courses you saved on PRIME-CBT.';
-          els.myCoursesTab.hidden = false;
-          els.allCoursesTab.hidden = false;
-          els.myCoursesTab.classList.toggle('active', courseMode === 'mine');
-          els.allCoursesTab.classList.toggle('active', courseMode === 'all');
+          const secondSemesterGroups = myGroups.filter(group => semesterName(group.semester) === 'second');
+          const firstGroups = myGroups.filter(group => semesterName(group.semester) !== 'second');
+          els.title.textContent = 'My Courses';
+          els.libraryIntro.textContent = 'Showing only the courses you saved on PRIME-CBT.';
           els.allGrid.innerHTML = semesterGroupHTML(firstGroups, 'First Semester', false, true) +
             semesterGroupHTML(secondSemesterGroups, 'Second Semester', true, true);
-          els.count.textContent = visibleGroups.length ? visibleGroups.length + (visibleGroups.length === 1 ? ' course' : ' courses') : '';
+          els.count.textContent = myGroups.length + (myGroups.length === 1 ? ' saved course' : ' saved courses');
           els.moreWrap.hidden = true;
-          els.state.hidden = true;
-          if (!visibleGroups.length) {
-            els.state.hidden = false;
-            els.state.textContent = courseMode === 'mine'
-              ? 'No courses have been saved for this level yet.'
-              : 'There are no other courses with available materials for this level.';
-          }
+          els.state.hidden = myGroups.length > 0;
+          if (!myGroups.length) els.state.textContent = 'No courses have been saved for this level yet.';
           renderCourseThumbnails();
           return;
         }
@@ -1052,7 +1022,7 @@ async function loadLevels() {
           const next = data.filter(r => r.enabled).map(r => Number(r.level)).sort((a, b) => a - b);
           const changed = JSON.stringify(next) !== JSON.stringify(enabledLevels);
           enabledLevels = next;
-          if (openLevel && !next.includes(openLevel)) openLevel = 0;
+          if (openLevel && next.length && !next.includes(openLevel)) openLevel = 0;
           try { localStorage.setItem(LEVELS_KEY, JSON.stringify(next)); } catch {}
           return changed;
         } catch { return false; }
@@ -1076,16 +1046,9 @@ async function loadLevels() {
           const profile = profileResult && profileResult.data;
           const metadata = user.user_metadata || {};
           studentAcademicLevel = parseAcademicLevel(profile && (profile.level || profile.study_level) || metadata.level || metadata.study_level);
-          const institutionKey = String(profile && profile.institution || metadata.institution || metadata.school || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-          const departmentKey = String(profile && profile.department || metadata.department || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-          selectedCourseRecords = (selectionResult.data || []).filter(record => {
-            const course = record.department_courses || {};
-            const sameInstitution = !institutionKey || !course.institution_key || course.institution_key === institutionKey;
-            const sameDepartment = !departmentKey || !course.department_key || course.department_key === departmentKey;
-            return sameInstitution && sameDepartment && (!studentAcademicLevel || parseAcademicLevel(course.level) === studentAcademicLevel);
-          });
-          const allCoursesResult = await client.from('department_courses').select('course_title, course_code, course_code_key, level, semester, institution_key, department_key');
-          allDepartmentCourses = !allCoursesResult.error && Array.isArray(allCoursesResult.data) ? allCoursesResult.data : [];
+          // The selection relation is already scoped to this authenticated user by RLS.
+          // Do not discard valid selections by comparing profile display text with generated keys.
+          selectedCourseRecords = (selectionResult.data || []).filter(record => !!record.department_courses);
           courseSelectionsLoaded = true;
           courseSelectionError = false;
           render();
@@ -1183,7 +1146,6 @@ async function loadLevels() {
         if (levelCard) {
           openLevel = Number(levelCard.dataset.level);
           openCourseKey = '';
-          courseMode = 'mine';
           saveMaterialsNavigation();
           shown = PAGE_SIZE;
           try { history.pushState({ level: openLevel, course: '' }, ''); } catch {}
@@ -1216,8 +1178,6 @@ async function loadLevels() {
         render();
       });
 
-      els.myCoursesTab.addEventListener('click', () => { courseMode = 'mine'; saveMaterialsNavigation(); render(); });
-      els.allCoursesTab.addEventListener('click', () => { courseMode = 'all'; saveMaterialsNavigation(); render(); });
       els.state.addEventListener('click', e => {
         if (e.target && e.target.id === 'browseAllCourses') { courseMode = 'all'; render(); }
       });
@@ -1225,7 +1185,6 @@ async function loadLevels() {
       window.addEventListener('popstate', e => {
         openLevel = (e.state && e.state.level) || 0;
         openCourseKey = (e.state && e.state.course) || '';
-        courseMode = 'mine';
         shown = PAGE_SIZE;
         render();
       });
