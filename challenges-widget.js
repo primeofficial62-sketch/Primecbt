@@ -190,7 +190,7 @@
       content.innerHTML =
         '<div class="pc-room-hero"><div class="pc-room-eyebrow">Challenge completed</div><h2>' + esc(c.title) + '</h2>' +
         '<div class="pc-room-sub">The official timer has ended. Results and correct answers are now unlocked.</div>' +
-        (mine ? '<div class="pc-room-countdown">' + mine.score + '/' + mine.total_questions + '</div><div class="pc-room-sub">Your final score</div>' : '<div class="pc-room-countdown">—</div><div class="pc-room-sub">You did not start an attempt.</div>') + '</div>' +
+        (mine ? '<div class="pc-room-countdown">' + mine.score + '/' + mine.total_questions + '</div><div class="pc-room-sub">Your final score' + (mine.rank ? ' · Rank #' + mine.rank : '') + '</div>' : '<div class="pc-room-countdown">—</div><div class="pc-room-sub">You did not start an attempt.</div>') + '</div>' +
         '<div class="pc-room-section-title">Official leaderboard</div><div>' + leaderboard + '</div>' +
         (review ? '<div class="pc-room-section-title">Answer review</div>' + review : '') +
         '<button type="button" class="pc-room-primary" data-room-action="close">Close results</button>';
@@ -367,7 +367,7 @@
         button.disabled = false; button.textContent = "Enter waiting room";
         const card = button.closest(".pc-challenge-card");
         const count = card?.querySelector(".pc-challenge-count");
-        if (count) count.textContent = (Number((count.textContent.match(/\\d+/) || [0])[0]) + 1) + " registered";
+        if (count) count.textContent = (Number((count.textContent.match(/\d+/) || [0])[0]) + 1) + " registered";
       } catch (error) {
         button.disabled = false; button.textContent = "Join challenge";
         const alertNode = document.createElement("div"); alertNode.className = "pc-challenge-empty pc-challenge-error"; alertNode.textContent = error.message;
