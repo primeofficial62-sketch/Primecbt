@@ -1154,7 +1154,7 @@ async function loadLevels() {
           writeCache(materials);
           setLive(true, 'Live');
           startRealtimeWhenIdle();
-          loadCourseMap().then(changed => { if (changed) { renderCategories(); render(); } });
+          loadCourseMap().then(changed => { if (changed) { renderCategories(); refreshDiscoveryOptions(); render(); } });
           loadLevels().then(changed => { if (changed) render(); });
         } catch (err) {
           setLive(false, 'Offline');
