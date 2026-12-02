@@ -403,6 +403,9 @@
   }
 
   function run() { start().catch(() => {}); }
+  window.addEventListener('pc:profile-updated', () => {
+    setTimeout(run, 250);
+  });
   if (document.readyState === 'complete') setTimeout(run, 1100);
   else window.addEventListener('load', () => setTimeout(run, 1100), { once: true });
 })();
