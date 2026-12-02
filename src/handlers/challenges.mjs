@@ -317,9 +317,14 @@ async function saveAnswer(url, key, challenge, userId, body) {
   const order = attempt.option_orders?.[questionId];
   if (!Array.isArray(order) || !Number.isInteger(order[optionIndex])) throw new HttpError(400, "That answer option is not valid.");
   const answers = { ...(attempt.answers || {}), [questionId]: order[optionIndex] };
-  await dbRequest(url, key, "/rest/v1/quiz_challenge_attempts?id=eq." + encodeURIComponent(attempt.id) + "&status=eq.started", {
-    method: "PATCH", body: { answers, updated_at: nowIso() }
-  });
+  const saved = await dbRequest(url, key,
+    "/rest/v1/quiz_challenge_attempts?id=eq." + encodeURIComponent(attempt.id) +
+    "&status=eq.started&deadline_at=gt." + encodeURIComponent(nowIso()), {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: { answers, updated_at: nowIso() }
+    });
+  if (!saved?.length) throw new HttpError(409, "Time is up. Your answers are being submitted.");
   return { saved: true, question_id: questionId, selected_option: optionIndex };
 }
 async function submitAttempt(url, key, challenge, userId) {
