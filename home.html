@@ -392,6 +392,117 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
   .app.menu-open .site-menu{transform:translateX(0);visibility:visible}
 }
 
+
+
+/* PRIME-CBT unified dashboard skin: one continuous brand-colour environment */
+:root{
+  --dashboard-canvas:#070D1D;
+  --dashboard-surface:rgba(7,13,29,.16);
+  --dashboard-edge:rgba(49,211,162,.10);
+}
+html,body{background:var(--dashboard-canvas)!important}
+.app{
+  background:
+    radial-gradient(ellipse at 12% 24%,rgba(49,211,162,.095),transparent 42%),
+    radial-gradient(ellipse at 88% 66%,rgba(39,181,138,.075),transparent 44%),
+    linear-gradient(155deg,#070D1D 0%,#081321 48%,#070D1D 100%)!important;
+  border-color:transparent!important;
+}
+.page,.topbar,.content{background:transparent!important}
+.topbar{border-color:transparent!important}
+.content{gap:20px}
+.content::before{
+  background:
+    radial-gradient(ellipse at 16% 28%,rgba(49,211,162,.16),transparent 43%),
+    radial-gradient(ellipse at 82% 72%,rgba(39,181,138,.12),transparent 45%)!important;
+  filter:blur(34px)!important;opacity:.72!important;
+}
+.content::after{opacity:.28!important}
+
+/* Remove the stacked-card effect: features sit directly in the shared canvas. */
+.content .card,
+.content .learn,
+.content .welcome-card{
+  background-color:transparent!important;
+  background-image:none!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+.content .card{
+  background:linear-gradient(120deg,rgba(49,211,162,.035),rgba(7,13,29,.025))!important;
+  border-radius:18px;
+}
+.content .learn{
+  background:linear-gradient(105deg,rgba(49,211,162,.075),rgba(7,13,29,.015) 72%)!important;
+  border-left:2px solid rgba(49,211,162,.42)!important;
+  border-radius:0 16px 16px 0!important;
+  padding-left:17px;
+}
+.content .welcome-card{
+  background:
+    radial-gradient(ellipse at 88% 12%,rgba(49,211,162,.13),transparent 48%),
+    linear-gradient(110deg,rgba(49,211,162,.035),transparent 65%)!important;
+  border-radius:0!important;
+  border-bottom:1px solid rgba(49,211,162,.13)!important;
+}
+.welcome-card:after{display:none!important}
+.welcome-academics{border-top-color:rgba(49,211,162,.12)!important}
+.content .qa a{
+  background:transparent!important;
+  border:0!important;
+  border-radius:12px!important;
+  box-shadow:none!important;
+  padding:14px 6px!important;
+}
+.content .qa a:active{background:rgba(49,211,162,.08)!important}
+.content .act,.content .tool{
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+.content .act+.act{border-top:1px solid rgba(49,211,162,.09);margin-top:0}
+.content .cd-ico,.content .act-ico{
+  background:rgba(49,211,162,.075)!important;
+  border-color:transparent!important;
+}
+.content .cd-grid{border-top-color:rgba(49,211,162,.12)!important}
+.content .cd-box+.cd-box{border-left-color:rgba(49,211,162,.12)!important}
+
+/* Controls use the same canvas; emerald is reserved for meaningful actions and states. */
+.icon-btn,.profile-trigger{
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+.profile-trigger:active,.profile-trigger[aria-expanded="true"]{background:rgba(49,211,162,.08)!important}
+.profile-trigger-avatar{background-color:rgba(49,211,162,.10)!important}
+.btn-ghost{
+  background:transparent!important;
+  border-color:rgba(49,211,162,.22)!important;
+  color:var(--em)!important;
+  box-shadow:none!important;
+}
+.btn-solid{
+  background:var(--em)!important;
+  box-shadow:0 4px 14px rgba(49,211,162,.16)!important;
+}
+
+/* The mobile navigation shares the dashboard canvas instead of floating as another block. */
+html body nav.bottom-nav,html body nav.pn-bottom{
+  background:rgba(7,13,29,.90)!important;
+  border:1px solid rgba(49,211,162,.12)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.22)!important;
+  -webkit-backdrop-filter:blur(18px)!important;
+  backdrop-filter:blur(18px)!important;
+}
+html body nav.bottom-nav .nav-item.active,
+html body nav.pn-bottom .pn-item.is-active{
+  background:rgba(49,211,162,.085)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .content::before,.content::after{animation:none!important}
+}
+
 </style>
 </head>
 <body>
