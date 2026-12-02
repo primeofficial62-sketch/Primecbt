@@ -10,7 +10,6 @@
   const SUPABASE_URL = 'https://xuofkjjhupgmrphzgyun.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh';
   const SUPABASE_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
-  const VISIT_KEY = 'prime_course_prompt_dismissed_';
   const empty = (value) => !value || !String(value).trim();
 
   function findClient() {
@@ -131,7 +130,7 @@
       document.documentElement.style.overflow = oldOverflow;
     }
     function deferForVisit() {
-      try { sessionStorage.setItem(VISIT_KEY + user.id, '1'); } catch (_) {}
+      // Closing is temporary only. Incomplete semesters must prompt again after refresh.
       close();
     }
     overlay.addEventListener('click', (event) => { if (event.target === overlay) deferForVisit(); });
@@ -158,10 +157,7 @@
         context.appendChild(make('span', 'pcc-chip', value));
       });
       dialog.querySelector('[data-add]').addEventListener('click', showCourseForm);
-      dialog.querySelector('[data-later]').addEventListener('click', () => {
-        try { sessionStorage.setItem(VISIT_KEY + user.id, '1'); } catch (_) {}
-        close();
-      });
+      dialog.querySelector('[data-later]').addEventListener('click', close);
       dialog.querySelector('[data-add]').focus();
     }
 
@@ -423,13 +419,6 @@
       const { data: sessionData } = await db.auth.getSession();
       const session = sessionData && sessionData.session;
       if (!session || !session.user) return;
-      db.auth.onAuthStateChange((event) => {
-        if (event === 'SIGNED_OUT') {
-          try { sessionStorage.removeItem(VISIT_KEY + session.user.id); } catch (_) {}
-        }
-      });
-      try { if (sessionStorage.getItem(VISIT_KEY + session.user.id)) return; } catch (_) {}
-
       const { data: profile, error } = await db.from('profiles')
         .select('institution,college,department,level,study_level,semester,first_semester_courses_completed_at,second_semester_courses_completed_at')
         .eq('id', session.user.id).maybeSingle();
