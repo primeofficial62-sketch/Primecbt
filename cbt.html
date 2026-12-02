@@ -338,11 +338,11 @@ function render(animate = true) {
   const actions = document.createElement('div'); actions.className = 'tracker-actions';
   const nextUnanswered = document.createElement('button'); nextUnanswered.type = 'button'; nextUnanswered.className = 'jump-unanswered'; nextUnanswered.textContent = 'Next unanswered';
   nextUnanswered.addEventListener('click', () => {
-    const start = S.index + 1;
-    const next = S.qs.findIndex((item, offset) => offset >= start && !answered(item));
-    const first = S.qs.findIndex(item => !answered(item));
-    const target = next >= 0 ? next : first;
-    if (target >= 0) go(target); else toast('You have answered every question.');
+    for (let step = 1; step < S.qs.length; step++) {
+      const target = (S.index + step) % S.qs.length;
+      if (!answered(S.qs[target])) { go(target); return; }
+    }
+    toast(S.qs.every(answered) ? 'You have answered every question.' : 'This is the only unanswered question.');
   });
   const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'tracker-toggle';
   toggle.setAttribute('aria-expanded', String(paletteOpen));
