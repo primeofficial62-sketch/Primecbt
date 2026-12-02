@@ -396,7 +396,9 @@
       <button type="button" class="primary" id="voicePlay">▶ Listen</button>
       <button type="button" id="voicePause" disabled>Ⅱ Pause</button>
       <button type="button" id="voiceStop" disabled>■ Stop</button>
+      <select id="voiceChoice" aria-label="Voice"><option value="">Natural voice (recommended)</option></select>
       <select id="voiceRate" aria-label="Reading speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option></select>
+      <select id="voicePitch" aria-label="Voice tone"><option value="0.9">Lower tone</option><option value="1" selected>Natural tone</option><option value="1.08">Warmer tone</option><option value="1.16">Brighter tone</option></select>
       <span class="voice-status" id="voiceStatus" aria-live="polite">Ready to read the current page</span>
     </section>
 
@@ -659,6 +661,53 @@
       }
     }
     function hideState() { clearTimeout(slowTimer); $('state').hidden = true; }
+
+    let progressSyncTimer = null, progressSyncBusy = false;
+    async function currentProgressUser(sb) {
+      const { data, error } = await sb.auth.getSession();
+      if (error) throw error;
+      return data && data.session && data.session.user ? data.session.user : null;
+    }
+    async function fetchRemoteReadingProgress() {
+      if (!material || !material.id) return null;
+      const sb = await getSb();
+      const user = await currentProgressUser(sb);
+      if (!user) return null;
+      const { data, error } = await sb.from('material_reading_progress')
+        .select('current_page,total_pages,progress_percent,last_opened_at')
+        .eq('user_id', user.id).eq('material_id', String(material.id)).maybeSingle();
+      if (error) throw error;
+      return data || null;
+    }
+    async function syncReadingProgress() {
+      if (!material || !material.id || !totalPages || progressSyncBusy) return;
+      progressSyncBusy = true;
+      try {
+        const sb = await getSb();
+        const user = await currentProgressUser(sb);
+        if (!user) return;
+        const page = Math.min(Math.max(1, currentPage || 1), totalPages);
+        const percent = Math.min(100, Math.round((page / totalPages) * 10000) / 100);
+        const completed = page >= totalPages;
+        const now = new Date().toISOString();
+        const record = {
+          user_id: user.id, material_id: String(material.id),
+          material_title: material.title || 'Untitled material', course: material.course || null,
+          current_page: page, total_pages: totalPages, progress_percent: percent,
+          last_opened_at: now, completed_at: completed ? now : null, updated_at: now
+        };
+        const { error } = await sb.from('material_reading_progress').upsert(record, { onConflict: 'user_id,material_id' });
+        if (error) throw error;
+        storeSet(progressKey(material.id), page);
+      } catch (error) {
+        console.warn('[reading progress] sync failed; local progress retained', error);
+      } finally { progressSyncBusy = false; }
+    }
+    function queueProgressSync(immediate) {
+      clearTimeout(progressSyncTimer);
+      if (immediate) { syncReadingProgress(); return; }
+      progressSyncTimer = setTimeout(syncReadingProgress, 900);
+    }
 
     function loadReaderTools() {
       const saved=storeGet(readerToolsKey(),{});
@@ -1113,13 +1162,20 @@
       $('pageInput').max = totalPages;
       $('pageInput').disabled = false;
 
-      const saved = material && material.id ? storeGet(progressKey(material.id), 1) : 1;
+      let saved = material && material.id ? storeGet(progressKey(material.id), 1) : 1;
+      if (material && material.id) {
+        try {
+          const remote = await fetchRemoteReadingProgress();
+          if (remote && Number(remote.current_page) > 0) saved = Number(remote.current_page);
+        } catch (error) { console.warn('[reading progress] remote restore skipped', error); }
+      }
       currentPage = Math.min(Math.max(1, +saved || 1), totalPages);
 
       buildPages();
       loadReaderTools();
       hideState();
       goToPage(currentPage, false);
+      queueProgressSync(true);
       syncExplainFab();                 // the AI button is ready as soon as the document is open
     }
 
@@ -1295,6 +1351,10 @@
       const el = pageEls[n - 1];
       if (!el) return;
       currentPage = n;
+      if (material && material.id && totalPages) {
+        storeSet(progressKey(material.id), currentPage);
+        queueProgressSync(false);
+      }
       viewer.scrollTo({ top: Math.max(0, el.offsetTop - 12), behavior: smooth ? 'smooth' : 'auto' });
       updatePageInfo();
     }
@@ -1332,6 +1392,7 @@
           clearTimeout(saveTimer);
           saveTimer = setTimeout(() => {
             if (material && material.id) storeSet(progressKey(material.id), currentPage);
+            queueProgressSync(false);
           }, 400);
         }
       });
@@ -1339,6 +1400,36 @@
 
     /* ================= Voice reading ================= */
     let voiceToken = 0, activeUtterance = null, voiceRunning = false;
+    let availableReaderVoices = [];
+    function refreshReaderVoices() {
+      if (!('speechSynthesis' in window)) return;
+      availableReaderVoices = window.speechSynthesis.getVoices() || [];
+      const select = $('voiceChoice'), previous = select.value;
+      const english = availableReaderVoices.filter(v => /^en(-|_)/i.test(v.lang || ''));
+      const preferred = english.slice().sort((x,y) => {
+        const score = v => (/google/i.test(v.name) ? 5 : 0) + (/natural|neural|enhanced/i.test(v.name) ? 4 : 0) + (/en-US/i.test(v.lang) ? 2 : 0) + (!v.localService ? 1 : 0);
+        return score(y) - score(x);
+      });
+      select.innerHTML = '';
+      const recommended = document.createElement('option');
+      recommended.value = ''; recommended.textContent = 'Natural voice (recommended)';
+      select.appendChild(recommended);
+      availableReaderVoices.forEach((voice, index) => {
+        const option = document.createElement('option');
+        option.value = String(index); option.textContent = voice.name + ' (' + (voice.lang || 'unknown') + ')';
+        select.appendChild(option);
+      });
+      if (previous && availableReaderVoices[Number(previous)]) select.value = previous;
+      else {
+        const best = preferred[0], index = best ? availableReaderVoices.indexOf(best) : -1;
+        if (index >= 0) select.value = String(index);
+      }
+    }
+    if ('speechSynthesis' in window) {
+      refreshReaderVoices();
+      if (window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', refreshReaderVoices);
+      window.addEventListener('load', refreshReaderVoices, { once: true });
+    }
     function voiceStatus(message){ $('voiceStatus').textContent=message; }
     function voiceControls(running){
       $('voicePlay').disabled=running;
@@ -1379,6 +1470,13 @@
         voiceStatus('Reading page '+n+' of '+totalPages);
         const utterance=new SpeechSynthesisUtterance(text.slice(0,24000));
         utterance.rate=Number($('voiceRate').value)||1;
+        utterance.pitch=Number($('voicePitch').value)||1;
+        const voiceIndex = $('voiceChoice').value;
+        if (voiceIndex !== '' && availableReaderVoices[Number(voiceIndex)]) utterance.voice = availableReaderVoices[Number(voiceIndex)];
+        else {
+          const best = availableReaderVoices.find(v => /google/i.test(v.name) && /^en(-|_)/i.test(v.lang || '')) || availableReaderVoices.find(v => /^en(-|_)/i.test(v.lang || ''));
+          if (best) utterance.voice = best;
+        }
         utterance.onend=()=>{
           if(token!==voiceToken || !voiceRunning) return;
           if(n<totalPages){speakPage(n+1,token);}
