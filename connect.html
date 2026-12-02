@@ -17,11 +17,34 @@ input,textarea,select{width:100%;background:#0b1324;color:var(--text);border:1px
 .modal{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.72);display:none;align-items:flex-end;justify-content:center;padding:12px}.modal.open{display:flex}.modal-box{width:min(100%,600px);max-height:88dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px}.modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.close{border:0;background:var(--panel2);color:var(--text);border-radius:10px;padding:8px 11px}
 .group-msg{background:var(--panel2);border-radius:13px;padding:10px 12px;margin:8px 0;max-width:90%}.group-msg.mine{margin-left:auto;border:1px solid rgba(49,211,162,.35)}.group-msg b{font-size:.75rem}.group-msg p{font-size:.88rem;line-height:1.45;margin:5px 0 0;white-space:pre-wrap}
 @media(min-width:700px){.shell{padding:28px 24px 50px}.modal{align-items:center}.card{padding:18px}.hero{padding:22px}}
+
+/* PRIME-CBT primary bottom navigation — shared visual treatment */
+.bottom-nav{
+  position:fixed;left:50%;transform:translateX(-50%);
+  width:calc(100% - 28px);max-width:692px;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:40;
+  height:72px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;
+  padding:6px;border-radius:26px;
+  background:linear-gradient(180deg,rgba(18,28,50,.78),rgba(10,16,32,.86));
+  border:1px solid #273852;
+  backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);
+  box-shadow:0 14px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07);
+}
+.bottom-nav .nav-item{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  height:100%;min-width:0;background:none;border:none;color:#7F8CAC;
+  font-size:.68rem;font-weight:500;border-radius:20px;position:relative;text-decoration:none;
+}
+.bottom-nav .nav-item svg{width:24px;height:24px}
+.bottom-nav .nav-item.active{color:#31D3A2;font-weight:600;background:radial-gradient(70% 90% at 50% 0%,rgba(49,211,162,.16),rgba(49,211,162,.03))}
+.bottom-nav .nav-item.active::before{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;border-radius:0 0 4px 4px;background:#31D3A2;box-shadow:0 0 12px rgba(49,211,162,.5)}
+.bottom-nav .nav-item.active svg{filter:drop-shadow(0 0 6px rgba(49,211,162,.5))}
+@media(min-width:1024px){.bottom-nav{display:none!important}}
 </style></head>
-<body data-nav-parent="connect.html">
+<body data-nav-parent="connect.html" data-bottom-nav="off">
 <main class="shell">
 <header class="head"><div><div class="eyebrow">PRIME-CBT Connect</div><h1>Learn together.</h1><p>Ask questions, exchange ideas and study as a community.</p></div><button class="bell" id="activityShortcut" aria-label="Notifications">♧<span class="dot" id="notificationDot" hidden></span></button></header>
-<section class="hero"><div class="row"><strong>Your academic community</strong><span class="pill">CONNECT</span></div><p>Find course conversations, get answers, join study groups and attend live learning sessions — all in one place.</p><div style="margin-top:13px"><a class="btn secondary small" href="community.html">Open student chat ↗</a></div></section>
+<section class="hero"><div class="row"><strong>Your academic community</strong><span class="pill">CONNECT</span></div><p>Find course conversations, get answers, join study groups and attend live learning sessions — all in one place.</p></section>
 <nav class="tabs" aria-label="Connect sections">
 <button class="tab active" data-tab="community">Community</button><button class="tab" data-tab="courses">Course Discussions</button><button class="tab" data-tab="questions">Academic Q&amp;A</button><button class="tab" data-tab="groups">Study Groups</button><button class="tab" data-tab="classes">Live Classes</button><button class="tab" data-tab="activity">Activity</button>
 </nav>
@@ -113,6 +136,14 @@ async function loadClasses(){const {data,error}=await db.from('connect_live_clas
 const {data:regs}=await db.from('connect_live_class_registrations').select('class_id').eq('user_id',me.id);const registered=new Set((regs||[]).map(x=>x.class_id));classes.forEach(c=>{const card=el('article','card class-card'),row=el('div','row');row.append(el('h3','post-title',c.title),el('span','pill',c.status.replace('_',' ')));card.append(row,el('p','post-body',c.description||'Live learning session'),el('p','small muted',[c.course||'General',c.instructor||'PRIME-CBT',date(c.starts_at)].join(' · ')));const actions=el('div','actions');if(c.status==='scheduled'){const b=el('button','btn small',registered.has(c.id)?'Registered ✓':'Remind me');b.addEventListener('click',async()=>{if(registered.has(c.id)){const {error}=await db.from('connect_live_class_registrations').delete().eq('class_id',c.id).eq('user_id',me.id);if(!error){registered.delete(c.id);b.textContent='Remind me'}}else{const {error}=await db.from('connect_live_class_registrations').insert({class_id:c.id,user_id:me.id});if(!error){registered.add(c.id);b.textContent='Registered ✓'}else status('Could not register for this class.',true)}});actions.append(b)}if(c.status==='live'&&c.meeting_url){const a=el('a','btn small','Join live class');a.href=c.meeting_url;a.target='_blank';a.rel='noopener noreferrer';actions.append(a)}if(c.replay_url){const a=el('a','btn secondary small','Watch recording');a.href=c.replay_url;a.target='_blank';a.rel='noopener noreferrer';actions.append(a)}card.append(actions);root.append(card)})}
 async function loadActivity(){const {data,error}=await db.from('notifications').select('id,title,body,type,is_read,created_at,action_url').eq('user_id',me.id).order('created_at',{ascending:false}).limit(50);const root=$('activityList');root.replaceChildren();if(error){root.append(el('div','empty','Activity is temporarily unavailable.'));return}if(!data?.length){root.append(el('div','empty','You are all caught up. New Connect activity will appear here.'));$('notificationDot').hidden=true;return}const unread=data.some(n=>!n.is_read);$('notificationDot').hidden=!unread;data.forEach(n=>{const c=el('article','card'),r=el('div','row');r.append(el('b','',n.title),el('span','small muted',date(n.created_at)));c.append(r,el('p','post-body',n.body||'You have a new update.'));if(n.action_url){const a=el('a','btn secondary small','Open');a.href=n.action_url;c.append(a)}if(!n.is_read){const b=el('button','action','Mark as read');b.addEventListener('click',async()=>{await db.from('notifications').update({is_read:true}).eq('id',n.id).eq('user_id',me.id);b.remove()});c.append(b)}root.append(c)})}
 $('activityShortcut').addEventListener('click',()=>switchTab('activity'));$('newPost').addEventListener('click',()=>openComposer('discussion'));$('newCoursePost').addEventListener('click',()=>openComposer('course'));$('newQuestion').addEventListener('click',()=>openComposer('question'));$('newGroup').addEventListener('click',()=>modal('groupComposer'));$('postForm').addEventListener('submit',createPost);$('groupForm').addEventListener('submit',createGroup);$('groupMessageForm').addEventListener('submit',sendGroupMessage);$('feedSearch').addEventListener('input',renderPosts);$('courseFilter').addEventListener('change',renderPosts);
-db.auth.getSession().then(async({data,error})=>{if(error)throw error;me=data.session?.user;if(!me){location.replace('auth.html?mode=login&next='+encodeURIComponent('connect.html'));return}try{await loadCourses();await loadPosts();await loadGroups();await loadActivity();db.channel('prime-connect-live').on('postgres_changes',{event:'*',schema:'public',table:'discussion_posts'},()=>loadPosts()).on('postgres_changes',{event:'*',schema:'public',table:'notifications',filter:'user_id=eq.'+me.id},()=>loadActivity()).subscribe()}catch(e){console.error('[Connect]',e);status('Connect could not finish loading. Please refresh and try again.',true)}});
+db.auth.getSession().then(async({data,error})=>{if(error)throw error;me=data.session?.user;if(!me){location.replace('auth.html?mode=login&next='+encodeURIComponent('connect.html'));return}if(location.hash==='#classes')switchTab('classes');try{await loadCourses();await loadPosts();await loadGroups();await loadActivity();db.channel('prime-connect-live').on('postgres_changes',{event:'*',schema:'public',table:'discussion_posts'},()=>loadPosts()).on('postgres_changes',{event:'*',schema:'public',table:'notifications',filter:'user_id=eq.'+me.id},()=>loadActivity()).subscribe()}catch(e){console.error('[Connect]',e);status('Connect could not finish loading. Please refresh and try again.',true)}});
 })();
-</script></body></html>
+</script>
+<nav class="bottom-nav" aria-label="Main">
+<a href="home.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-8 9 8v9a1 1 0 01-1-1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
+<a href="practice.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 14l2 2 4-4"/></svg><span>Practice</span></a>
+<a href="materials.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5a1 1 0 011-1h5a4 4 0 014 4v12a3 3 0 00-3-3H3a1 1 0 01-1-1zM22 5a1 1 0 00-1-1h-5a4 4 0 00-4 4v12a3 3 0 013-3h6a1 1 0 001-1z"/></svg><span>Materials</span></a>
+<a href="connect.html" class="nav-item active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a4 4 0 01-4 4H8l-5 3V7a4 4 0 014-4h10a4 4 0 014 4z"/><path d="M8 10h8M8 14h5"/></svg><span>Connect</span></a>
+<a href="profile.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span>Profile</span></a>
+</nav>
+</body></html>
