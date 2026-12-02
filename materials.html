@@ -288,7 +288,6 @@
     /* The HTML hidden attribute must win over the component's flex layout. */
     .course-library-controls[hidden]{display:none!important}
     .course-library-intro{color:var(--muted);font-size:13px;line-height:1.5}
-    .course-library-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
     .semester-group{margin:18px 0 24px}
     .semester-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;font:600 15px Inter,system-ui,sans-serif;color:var(--text)}
     .semester-status{font:600 10px Inter,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:5px 9px;border-radius:999px;background:var(--em-soft);color:var(--emerald)}
@@ -435,9 +434,6 @@
         </div>
         <div class="course-library-controls" id="courseLibraryControls" hidden>
           <div class="course-library-intro" id="courseLibraryIntro"></div>
-          <div class="course-library-tabs" role="group" aria-label="Course list">
-            <button type="button" class="course-library-tab active" id="myCoursesTab">My Courses</button>
-            <button type="button" class="course-library-tab" id="allCoursesTab">View All Other Courses</button>
           </div>
         </div>
         <div class="grid" id="allGrid">
@@ -548,7 +544,6 @@
         moreWrap: $('moreWrap'), moreBtn: $('moreBtn'),
         title: $('allTitle'), back: $('backCourses'),
         libraryControls: $('courseLibraryControls'), libraryIntro: $('courseLibraryIntro'),
-        myCoursesTab: $('myCoursesTab'), allCoursesTab: $('allCoursesTab')
       };
 
       /* ================= Helpers ================= */
@@ -858,8 +853,6 @@ function levelOf(m) {
           const selected = selectedCourseMap(openLevel);
           // A saved course list applies only to the student's own academic level.
           const useSavedCourses = studentAcademicLevel === openLevel && selected.size > 0;
-          els.myCoursesTab.hidden = true;
-          els.allCoursesTab.hidden = true;
           if (courseSelectionError && studentAcademicLevel === openLevel) {
             els.title.textContent = 'My Courses';
             els.libraryIntro.textContent = 'Your saved courses could not be loaded. Please try again.';
@@ -1045,10 +1038,11 @@ async function loadLevels() {
           if (selectionResult.error) throw selectionResult.error;
           const profile = profileResult && profileResult.data;
           const metadata = user.user_metadata || {};
-          studentAcademicLevel = parseAcademicLevel(profile && (profile.level || profile.study_level) || metadata.level || metadata.study_level);
+          selectedCourseRecords = (selectionResult.data || []).filter(record => !!record.department_courses);
+          studentAcademicLevel = parseAcademicLevel(profile && (profile.level || profile.study_level) || metadata.level || metadata.study_level)
+            || parseAcademicLevel(selectedCourseRecords[0] && selectedCourseRecords[0].department_courses && selectedCourseRecords[0].department_courses.level);
           // The selection relation is already scoped to this authenticated user by RLS.
           // Do not discard valid selections by comparing profile display text with generated keys.
-          selectedCourseRecords = (selectionResult.data || []).filter(record => !!record.department_courses);
           courseSelectionsLoaded = true;
           courseSelectionError = false;
           render();
@@ -1179,7 +1173,6 @@ async function loadLevels() {
       });
 
       els.state.addEventListener('click', e => {
-        if (e.target && e.target.id === 'browseAllCourses') { courseMode = 'all'; render(); }
       });
 
       window.addEventListener('popstate', e => {
