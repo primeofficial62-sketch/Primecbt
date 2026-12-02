@@ -1201,7 +1201,9 @@ function mile(days) {
     }
     const institution = p.institution || meta.school || '';
     const department = p.department || meta.department || '';
-    const level = p.level || meta.level || '';
+    const rawLevel = p.level || p.study_level || meta.level || '';
+    const levelText = String(rawLevel || '').trim();
+    const level = levelText && /\blevel\b/i.test(levelText) ? levelText : (levelText ? levelText.replace(/\s*L$/i, '') + ' Level' : '');
     const semester = p.semester || meta.semester || '';
     const setAcademic = (wrapId, valueId, value) => {
       const wrap = $(wrapId), node = $(valueId);
