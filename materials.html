@@ -141,6 +141,12 @@
       font-size: 16px; /* prevents iOS zoom on focus */
     }
     .search-box input::placeholder { color: #7F8CAC; }
+    .discovery-wrap{display:grid;grid-template-columns:1.2fr 1fr .8fr;gap:8px;padding:4px var(--pad) 12px}
+    .discovery-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+    .discovery-field span{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+    .discovery-field select{width:100%;min-width:0;height:40px;padding:0 10px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:500 12px Inter,system-ui,sans-serif;outline:none}
+    .discovery-field select:focus{border-color:var(--emerald);box-shadow:0 0 0 2px rgba(49,211,162,.12)}
+    @media(max-width:360px){.discovery-wrap{grid-template-columns:1fr 1fr}.discovery-field:last-child{grid-column:1/-1}}
 
     /* Category chips are intentionally hidden: course and semester navigation is the primary library structure. */
     .categories {
@@ -404,8 +410,13 @@
     <div class="search-wrap">
       <label class="search-box">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-        <input type="search" id="searchInput" placeholder="Search materials or course code..." autocomplete="off" aria-label="Search materials">
+        <input type="search" id="searchInput" placeholder="Search course codes, topics or materials..." autocomplete="off" aria-label="Search materials">
       </label>
+    </div>
+    <div class="discovery-wrap" aria-label="Material discovery filters">
+      <label class="discovery-field"><span>Course</span><select id="courseFilter"><option value="">All courses</option></select></label>
+      <label class="discovery-field"><span>Semester</span><select id="semesterFilter"><option value="">All semesters</option><option value="first">First semester</option><option value="second">Second semester</option></select></label>
+      <label class="discovery-field"><span>Sort</span><select id="sortFilter"><option value="az">A–Z</option><option value="newest">Newest</option><option value="oldest">Oldest</option></select></label>
     </div>
 
     <!-- The All / PDF / Past questions tabs are drawn here by the script below (they show even before any data loads) -->
@@ -491,8 +502,8 @@
       const LEVELS_KEY = 'primecbt_levels_v1';
       const LEVELS = [100, 200, 300, 400, 500];
       const MIN_REFRESH_MS = 30000;        // don't refetch more often than this on tab focus
-      const NARROW_COLUMNS = 'id,title,file_url,category,course,file_type,pages,size_bytes,created_at';
-      const KEEP_FIELDS = ['id','title','name','file_url','url','pdf_url','file','category','course','course_code','file_type','pages','size_bytes','created_at'];
+      const NARROW_COLUMNS = 'id,title,file_url,category,course,topic,material_type,file_type,pages,size_bytes,created_at';
+      const KEEP_FIELDS = ['id','title','name','file_url','url','pdf_url','file','category','course','course_code','topic','material_type','file_type','pages','page_count','size_bytes','created_at'];
 
       /* These tabs always show, even when empty. They match the Type chosen in the admin panel. */
       const PINNED_CATEGORIES = ['PDF', 'Past questions'];
@@ -501,6 +512,9 @@
       let materials = [];
       let category = 'all';
       let query = '';
+      let courseFilter = '';
+      let semesterFilter = '';
+      let sortMode = 'az';
       let openLevel = 0;                   // 0 = level boxes
       let navigationRestorePending = false; // paint the Materials screen immediately; restore the last user navigation from local cache
       let openCourseKey = '';
@@ -538,6 +552,7 @@
       const $ = id => document.getElementById(id);
       const els = {
         cats: $('categories'), search: $('searchInput'),
+        courseFilter: $('courseFilter'), semesterFilter: $('semesterFilter'), sortFilter: $('sortFilter'),
         recentSection: $('recentSection'), recentGrid: $('recentGrid'),
         allGrid: $('allGrid'), count: $('countText'), state: $('stateBox'),
         dot: $('liveDot'), live: $('liveText'),
@@ -714,6 +729,55 @@ function levelOf(m) {
         els.recentGrid.innerHTML = recentItems.map(cardHTML).join('');
       }
 
+      function refreshDiscoveryOptions() {
+        const groups = groupByCourse(materials.filter(m => isLevelOn(levelOf(m))));
+        const current = courseFilter;
+        els.courseFilter.innerHTML = '<option value="">All courses</option>' + groups.map(g =>
+          '<option value="' + esc(g.key) + '">' + esc(g.label) + '</option>'
+        ).join('');
+        if (groups.some(g => g.key === current)) els.courseFilter.value = current;
+        else { courseFilter = ''; els.courseFilter.value = ''; }
+        const hasSemesterData = selectedCourseRecords.some(r => r.department_courses && semesterName(r.department_courses.semester));
+        els.semesterFilter.disabled = !hasSemesterData;
+        if (!hasSemesterData) { semesterFilter = ''; els.semesterFilter.value = ''; }
+        else els.semesterFilter.value = semesterFilter;
+      }
+
+      function discoverySemesterMap() {
+        const map = new Map();
+        selectedCourseRecords.forEach(record => {
+          const c = record.department_courses;
+          if (!c) return;
+          const key = normalCourseCode(c.course_code_key || c.course_code).toLowerCase().replace(/[^a-z0-9]+/g, '');
+          const semester = semesterName(c.semester);
+          if (!key || !semester) return;
+          if (!map.has(key)) map.set(key, new Set());
+          map.get(key).add(semester);
+        });
+        return map;
+      }
+
+      function applyDiscovery(list) {
+        let result = list.filter(m => {
+          const key = courseKey(m);
+          if (courseFilter && key !== courseFilter) return false;
+          if (semesterFilter) {
+            const semesters = discoverySemesterMap().get(key);
+            if (!semesters || !semesters.has(semesterFilter)) return false;
+          }
+          if (query) {
+            const haystack = [titleOf(m), courseOf(m), m.topic || '', m.category || '', m.material_type || ''].join(' ').toLowerCase();
+            if (!haystack.includes(query)) return false;
+          }
+          return true;
+        });
+        const dateValue = m => { const t = Date.parse(m.created_at || ''); return Number.isFinite(t) ? t : 0; };
+        if (sortMode === 'newest') result.sort((a,b) => dateValue(b)-dateValue(a));
+        else if (sortMode === 'oldest') result.sort((a,b) => dateValue(a)-dateValue(b));
+        else result.sort((a,b) => titleOf(a).localeCompare(titleOf(b),undefined,{numeric:true,sensitivity:'base'}));
+        return result;
+      }
+
       function groupByCourse(list) {
         const map = new Map();
         list.forEach(m => {
@@ -810,9 +874,9 @@ function levelOf(m) {
           return;
         }
 
-        const base = materials.filter(m =>
+        const base = applyDiscovery(materials.filter(m =>
           (category === 'all' || sameCat(categoryOf(m), category)) && isLevelOn(levelOf(m))
-        );
+        ));
 
         // Level boxes
         if (!openLevel && !query) {
@@ -958,6 +1022,7 @@ function levelOf(m) {
         signature = sig;
         materials = next;
         renderCategories();
+        refreshDiscoveryOptions();
         render();
         return true;
       }
@@ -1046,6 +1111,7 @@ async function loadLevels() {
           const profile = profileResult && profileResult.data;
           const metadata = user.user_metadata || {};
           selectedCourseRecords = (selectionResult.data || []).filter(record => !!record.department_courses);
+          refreshDiscoveryOptions();
           studentAcademicLevel = parseAcademicLevel(profile && (profile.level || profile.study_level) || metadata.level || metadata.study_level)
             || parseAcademicLevel(selectedCourseRecords[0] && selectedCourseRecords[0].department_courses && selectedCourseRecords[0].department_courses.level);
           // The selection relation is already scoped to this authenticated user by RLS.
@@ -1125,12 +1191,15 @@ async function loadLevels() {
       els.search.addEventListener('input', e => {
         const v = e.target.value.toLowerCase().trim();
         clearTimeout(searchTimer);
-        searchTimer = setTimeout(() => {   // debounce typing
+        searchTimer = setTimeout(() => {
           query = v;
           shown = PAGE_SIZE;
           render();
         }, 120);
       });
+      els.courseFilter.addEventListener('change', e => { courseFilter = e.target.value; shown = PAGE_SIZE; render(); });
+      els.semesterFilter.addEventListener('change', e => { semesterFilter = e.target.value; shown = PAGE_SIZE; render(); });
+      els.sortFilter.addEventListener('change', e => { sortMode = e.target.value || 'az'; shown = PAGE_SIZE; render(); });
 
       els.cats.addEventListener('click', e => {
         const chip = e.target.closest('.cat-chip');
@@ -1254,6 +1323,7 @@ async function loadLevels() {
       }
       // 2) Paint the page now, then fetch fresh data in the background.
       // A slow CDN, Supabase auth request, or offline connection must never leave this page blank.
+      refreshDiscoveryOptions();
       render();
       loadMaterials(true);
       loadStudentCourses();
