@@ -187,6 +187,18 @@
       const selectedIds = new Set();
       const drafts = [];
       let catalogue = [];
+      const draftStorageKey = 'primecbt_course_draft_v1:' + user.id + ':' + academic.institutionKey + ':' + academic.departmentKey + ':' + academic.levelKey;
+      function persistDraft() {
+        try { const all = JSON.parse(localStorage.getItem(draftStorageKey) || '{}'); all[selectedSemester] = { selectedIds:[...selectedIds], drafts:drafts.map(x=>({course_title:x.course_title,course_code:x.course_code,course_code_key:x.course_code_key})), titleInput:titleInput.value, codeInput:codeInput.value, updatedAt:Date.now() }; localStorage.setItem(draftStorageKey,JSON.stringify(all)); }
+        catch(error){ console.warn('[course collection] draft persistence failed',error); }
+      }
+      function restoreDraft() {
+        try { const saved=JSON.parse(localStorage.getItem(draftStorageKey)||'{}')[selectedSemester]; if(!saved)return; selectedIds.clear(); (saved.selectedIds||[]).forEach(id=>selectedIds.add(id)); drafts.splice(0,drafts.length,...(saved.drafts||[]).filter(x=>x&&x.course_title&&x.course_code)); titleInput.value=saved.titleInput||''; codeInput.value=saved.codeInput||''; }
+        catch(error){ console.warn('[course collection] draft restore failed',error); }
+      }
+      function clearSavedDraft() {
+        try { const all=JSON.parse(localStorage.getItem(draftStorageKey)||'{}'); delete all[selectedSemester]; if(Object.keys(all).length)localStorage.setItem(draftStorageKey,JSON.stringify(all)); else localStorage.removeItem(draftStorageKey); } catch(_) {}
+      }
 
       function setFeedback(message, isError) {
         feedback.textContent = message || '';
@@ -206,6 +218,7 @@
           checkbox.addEventListener('change', () => {
             if (checkbox.checked) selectedIds.add(course.id);
             else selectedIds.delete(course.id);
+            persistDraft();
             updateSaveLabel();
           });
           const copy = make('span', 'pcc-course-copy');
@@ -221,7 +234,7 @@
           row.appendChild(make('span', '', course.course_title + ' · ' + course.course_code));
           const remove = make('button', 'pcc-remove', 'Remove');
           remove.type = 'button';
-          remove.addEventListener('click', () => { drafts.splice(index, 1); renderDrafts(); updateSaveLabel(); });
+          remove.addEventListener('click', () => { drafts.splice(index, 1); persistDraft(); renderDrafts(); updateSaveLabel(); });
           row.appendChild(remove);
           addedWrap.appendChild(row);
         });
@@ -232,6 +245,8 @@
         saveButton.disabled = count === 0;
       }
 
+      titleInput.addEventListener('input', persistDraft);
+      codeInput.addEventListener('input', persistDraft);
       addButton.addEventListener('click', () => {
         const courseTitle = titleInput.value.trim();
         const courseCode = codeInput.value.trim();
@@ -243,11 +258,13 @@
         const existing = catalogue.find((course) => course.semester === selectedSemester && String(course.course_code_key) === courseCodeKey);
         if (existing) {
           selectedIds.add(existing.id);
+          persistDraft();
           renderCatalogue();
           updateSaveLabel();
           setFeedback('That course already exists in your department list. We’ve selected the existing entry.');
           titleInput.value = '';
           codeInput.value = '';
+          persistDraft();
           return;
         }
         const duplicateDraft = drafts.find((course) => course.course_code_key === courseCodeKey);
@@ -256,11 +273,13 @@
           return;
         }
         drafts.push({ course_title: courseTitle, course_code: courseCode, course_code_key: courseCodeKey });
+        persistDraft();
         renderDrafts();
         updateSaveLabel();
         setFeedback('Added to your list. You can add another course.');
         titleInput.value = '';
         codeInput.value = '';
+        persistDraft();
         titleInput.focus();
       });
 
@@ -334,6 +353,7 @@
             .eq('id', user.id).select('id').maybeSingle();
           if (saved.error) throw saved.error;
           if (!saved.data) throw new Error('Your profile could not be updated. Please try again.');
+          clearSavedDraft();
           const snapshotCourses = document.getElementById('snapshotCourses');
           if (snapshotCourses) snapshotCourses.textContent = String(courseIds.size);
           window.dispatchEvent(new CustomEvent('pc:courses-updated', { detail: { count: courseIds.size } }));
@@ -366,12 +386,15 @@
       } else {
         catalogue = result.data || [];
         (existingSelections.data || []).forEach(row => selectedIds.add(row.course_id));
+        restoreDraft();
         renderCatalogue();
+        renderDrafts();
       }
       updateSaveLabel();
       dialog.querySelectorAll('[data-sem]').forEach((tab) => {
         tab.setAttribute('aria-selected', String(tab.dataset.sem === selectedSemester));
         tab.addEventListener('click', async () => {
+          persistDraft();
           selectedSemester = tab.dataset.sem;
           drafts.splice(0); selectedIds.clear();
           dialog.querySelectorAll('[data-sem]').forEach(t => t.setAttribute('aria-selected', String(t === tab)));
@@ -383,6 +406,7 @@
           if (courses.error || selected.error) { setFeedback((courses.error || selected.error).message || 'Could not load saved courses.', true); return; }
           catalogue = courses.data || [];
           (selected.data || []).forEach(x => selectedIds.add(x.course_id));
+          restoreDraft();
           renderCatalogue(); renderDrafts(); updateSaveLabel();
         });
       });
