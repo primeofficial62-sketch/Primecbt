@@ -70,7 +70,7 @@
 .pcc-secondary:hover,.pcc-back:hover{background:rgba(255,255,255,.07);color:#F1F5FF}
 .pcc-section-title{margin:0 0 5px;font-size:19px;font-weight:750;letter-spacing:-.025em}
 .pcc-section-copy{margin:0 0 17px;color:#A8B6D4;font-size:13px;line-height:1.55}
-.pcc-list{display:flex;flex-direction:column;gap:8px;max-height:210px;overflow:auto;margin:0 0 16px}
+.pcc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.pcc-tab{min-height:43px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.04);color:#A8B6D4;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}.pcc-tab[aria-selected=true]{border-color:#31D3A2;background:rgba(49,211,162,.13);color:#6DE6C0}.pcc-list{display:flex;flex-direction:column;gap:8px;max-height:210px;overflow:auto;margin:0 0 16px}
 .pcc-course{display:flex;align-items:center;gap:11px;padding:12px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:rgba(255,255,255,.035);cursor:pointer}
 .pcc-course input{width:18px;height:18px;flex:0 0 18px;accent-color:#31D3A2}
 .pcc-course-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -165,11 +165,13 @@
       dialog.querySelector('[data-add]').focus();
     }
 
-    async function showCourseForm() {
+    async function showCourseForm(initialSemester) {
+      let selectedSemester = initialSemester || academic.semester || 'First Semester';
       dialog.innerHTML =
         '<div class="pcc-top"><div class="pcc-mark">' + icon + '</div><span class="pcc-kicker">Your academic profile</span></div>' +
         '<h2 class="pcc-section-title" id="pccTitle">Add the courses you offer</h2>' +
         '<p class="pcc-section-copy">Select courses already listed for your department, or add a missing one using its course title and course code.</p>' +
+        '<div class="pcc-tabs" role="tablist"><button class="pcc-tab" type="button" data-sem="First Semester" aria-selected="true">First Semester</button><button class="pcc-tab" type="button" data-sem="Second Semester" aria-selected="false">Second Semester</button></div>' +
         '<div class="pcc-list" data-list><div class="pcc-empty">Loading courses for your department…</div></div>' +
         '<div class="pcc-form-card"><label class="pcc-form-label" for="pccCourseTitle">Course title</label><input class="pcc-input" id="pccCourseTitle" maxlength="160" placeholder="e.g. Wildlife Ecology" autocomplete="off"><label class="pcc-form-label" for="pccCourseCode">Course code</label><input class="pcc-input" id="pccCourseCode" maxlength="40" placeholder="e.g. WEM 201" autocomplete="off" autocapitalize="characters"><button class="pcc-add" type="button" data-add-course>+ Add course to my list</button><div class="pcc-feedback" data-feedback aria-live="polite"></div><div data-added></div></div>' +
         '<button class="pcc-primary pcc-save" type="button" data-save>Save my courses <span aria-hidden="true">→</span></button>' +
@@ -196,7 +198,7 @@
           list.appendChild(make('div', 'pcc-empty', 'You’re helping create the first course list for your department. Add the courses you’re currently offering below.'));
           return;
         }
-        catalogue.forEach((course) => {
+        catalogue.filter((course) => course.semester === selectedSemester).forEach((course) => {
           const label = make('label', 'pcc-course');
           const checkbox = document.createElement('input');
           checkbox.type = 'checkbox';
@@ -238,7 +240,7 @@
           setFeedback('Enter both the course title and course code.', true);
           return;
         }
-        const existing = catalogue.find((course) => String(course.course_code_key) === courseCodeKey);
+        const existing = catalogue.find((course) => course.semester === selectedSemester && String(course.course_code_key) === courseCodeKey);
         if (existing) {
           selectedIds.add(existing.id);
           renderCatalogue();
@@ -281,6 +283,7 @@
               .eq('department_key', academic.departmentKey)
               .eq('level_key', academic.levelKey)
               .eq('course_code_key', draft.course_code_key)
+              .eq('semester', selectedSemester)
               .maybeSingle();
             if (lookup.error) throw lookup.error;
             if (lookup.data && lookup.data.id) {
@@ -294,6 +297,7 @@
               department_key: academic.departmentKey,
               level: academic.level,
               level_key: academic.levelKey,
+              semester: selectedSemester,
               course_title: draft.course_title,
               course_code: draft.course_code,
               course_code_key: draft.course_code_key,
@@ -305,21 +309,28 @@
                   .eq('institution_key', academic.institutionKey)
                   .eq('department_key', academic.departmentKey)
                   .eq('level_key', academic.levelKey)
-                  .eq('course_code_key', draft.course_code_key).single();
+                  .eq('course_code_key', draft.course_code_key).eq('semester', selectedSemester).single();
                 if (retry.error || !retry.data) throw inserted.error;
                 courseIds.add(retry.data.id);
               } else throw inserted.error;
             } else courseIds.add(inserted.data.id);
           }
 
+          const semesterCourseRows = await db.from('department_courses').select('id').eq('institution_key', academic.institutionKey).eq('department_key', academic.departmentKey).eq('level_key', academic.levelKey).eq('semester', selectedSemester);
+          if (semesterCourseRows.error) throw semesterCourseRows.error;
+          const semesterIds = (semesterCourseRows.data || []).map(row => row.id);
+          if (semesterIds.length) {
+            const cleared = await db.from('student_department_courses').delete().eq('user_id', user.id).in('course_id', semesterIds);
+            if (cleared.error) throw cleared.error;
+          }
           const selections = [...courseIds].map((course_id) => ({ user_id: user.id, course_id }));
-          const linked = await db.from('student_department_courses')
-            .upsert(selections, { onConflict: 'user_id,course_id', ignoreDuplicates: true });
+          const linked = selections.length ? await db.from('student_department_courses').insert(selections) : { error: null };
           if (linked.error) throw linked.error;
 
           const now = new Date().toISOString();
+          const completionField = selectedSemester === 'Second Semester' ? 'second_semester_courses_completed_at' : 'first_semester_courses_completed_at';
           const saved = await db.from('profiles')
-            .update({ course_submission_completed_at: now, updated_at: now })
+            .update({ [completionField]: now, updated_at: now })
             .eq('id', user.id).select('id').maybeSingle();
           if (saved.error) throw saved.error;
           if (!saved.data) throw new Error('Your profile could not be updated. Please try again.');
@@ -328,11 +339,11 @@
           window.dispatchEvent(new CustomEvent('pc:courses-updated', { detail: { count: courseIds.size } }));
 
           dialog.innerHTML =
-            '<div class="pcc-success"><div class="pcc-success-icon" aria-hidden="true">✓</div><h2 class="pcc-title" id="pccTitle">Your courses are saved.</h2><p class="pcc-copy">Thank you for contributing to your department’s PRIME-CBT course list. Your courses are now connected to your profile, and classmates can reuse existing entries.</p><button class="pcc-primary" type="button" data-done style="margin-top:22px">Continue to PRIME-CBT</button></div>';
-          dialog.querySelector('[data-done]').addEventListener('click', close);
+            '<div class="pcc-success"><div class="pcc-success-icon" aria-hidden="true">✓</div><h2 class="pcc-title" id="pccTitle">' + selectedSemester + ' saved.</h2><p class="pcc-copy">Your selections are saved to your profile. You can edit them later.</p><button class="pcc-primary" type="button" data-next style="margin-top:22px">' + (selectedSemester === 'First Semester' ? 'Add Second Semester courses' : 'Continue to PRIME-CBT') + '</button></div>';
+          dialog.querySelector('[data-next]').addEventListener('click', () => { if (selectedSemester === 'First Semester') showCourseForm('Second Semester'); else close(); });
         } catch (error) {
           console.error('[course collection] save failed:', error);
-          setFeedback('We couldn’t save your courses just now. Please check your connection and try again.', true);
+          setFeedback('Save failed: ' + (error && error.message ? error.message : 'Please check your connection and try again.'), true);
           saveButton.disabled = false;
           saveButton.classList.remove('pcc-saving');
           saveButton.textContent = 'Try saving again';
@@ -340,20 +351,41 @@
         }
       });
 
-      const result = await db.from('department_courses')
-        .select('id,course_title,course_code,course_code_key')
+      const [result, existingSelections] = await Promise.all([db.from('department_courses')
+        .select('id,course_title,course_code,course_code_key,semester')
         .eq('institution_key', academic.institutionKey)
         .eq('department_key', academic.departmentKey)
         .eq('level_key', academic.levelKey)
-        .order('course_code', { ascending: true }).limit(250);
-      if (result.error) {
+        .eq('semester', selectedSemester)
+        .order('course_code', { ascending: true }).limit(250),
+        db.from('student_department_courses').select('course_id,department_courses!inner(semester)').eq('user_id', user.id).eq('department_courses.semester', selectedSemester)
+      ]);
+      if (result.error || existingSelections.error) {
         list.innerHTML = '';
         list.appendChild(make('div', 'pcc-empty', 'We couldn’t load existing courses. You can still add yours below; we’ll check for duplicates when you save.'));
       } else {
         catalogue = result.data || [];
+        (existingSelections.data || []).forEach(row => selectedIds.add(row.course_id));
         renderCatalogue();
       }
       updateSaveLabel();
+      dialog.querySelectorAll('[data-sem]').forEach((tab) => {
+        tab.setAttribute('aria-selected', String(tab.dataset.sem === selectedSemester));
+        tab.addEventListener('click', async () => {
+          selectedSemester = tab.dataset.sem;
+          drafts.splice(0); selectedIds.clear();
+          dialog.querySelectorAll('[data-sem]').forEach(t => t.setAttribute('aria-selected', String(t === tab)));
+          list.innerHTML = '<div class="pcc-empty">Loading this semester’s courses…</div>';
+          const [courses, selected] = await Promise.all([
+            db.from('department_courses').select('id,course_title,course_code,course_code_key,semester').eq('institution_key', academic.institutionKey).eq('department_key', academic.departmentKey).eq('level_key', academic.levelKey).eq('semester', selectedSemester).order('course_code', {ascending:true}).limit(250),
+            db.from('student_department_courses').select('course_id,department_courses!inner(semester)').eq('user_id', user.id).eq('department_courses.semester', selectedSemester)
+          ]);
+          if (courses.error || selected.error) { setFeedback((courses.error || selected.error).message || 'Could not load saved courses.', true); return; }
+          catalogue = courses.data || [];
+          (selected.data || []).forEach(x => selectedIds.add(x.course_id));
+          renderCatalogue(); renderDrafts(); updateSaveLabel();
+        });
+      });
       titleInput.focus();
     }
 
@@ -375,9 +407,9 @@
       try { if (sessionStorage.getItem(VISIT_KEY + session.user.id)) return; } catch (_) {}
 
       const { data: profile, error } = await db.from('profiles')
-        .select('institution,college,department,level,study_level,course_submission_completed_at')
+        .select('institution,college,department,level,study_level,semester,first_semester_courses_completed_at,second_semester_courses_completed_at')
         .eq('id', session.user.id).maybeSingle();
-      if (error || !profile || profile.course_submission_completed_at) return;
+      if (error || !profile) return;
 
       const meta = session.user.user_metadata || {};
       const institution = String(profile.institution || meta.institution || meta.school || '').trim();
@@ -388,6 +420,7 @@
       if (document.querySelector('.pcpr-banner')) return;
 
       const academic = {
+        semester: !profile.first_semester_courses_completed_at ? 'First Semester' : (!profile.second_semester_courses_completed_at ? 'Second Semester' : (/second/i.test(String(profile.semester || meta.semester || '')) ? 'Second Semester' : 'First Semester')),
         institution,
         department,
         level,
@@ -396,7 +429,12 @@
         levelKey: levelKey(level)
       };
       if (!academic.institutionKey || !academic.departmentKey || !academic.levelKey) return;
-      startDialog(db, session.user, academic);
+      if (!profile.first_semester_courses_completed_at || !profile.second_semester_courses_completed_at) startDialog(db, session.user, academic);
+      if (!document.getElementById('pcc-edit-courses')) {
+        const edit = make('button', 'pcc-secondary', 'Edit my courses'); edit.id = 'pcc-edit-courses';
+        edit.style.cssText = 'position:fixed;right:14px;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:9997;width:auto;padding:0 14px;min-height:40px;border-radius:999px;background:#14213A;border:1px solid rgba(49,211,162,.35);color:#6DE6C0;font:700 12px Inter,system-ui,sans-serif;box-shadow:0 5px 18px rgba(0,0,0,.25)';
+        edit.addEventListener('click', () => startDialog(db, session.user, academic)); document.body.appendChild(edit);
+      }
     } catch (error) {
       console.warn('[course collection] prompt unavailable:', error);
     }
