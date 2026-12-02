@@ -443,11 +443,7 @@
       };
       if (!academic.institutionKey || !academic.departmentKey || !academic.levelKey) return;
       if (!profile.first_semester_courses_completed_at || !profile.second_semester_courses_completed_at) startDialog(db, session.user, academic);
-      if (!document.getElementById('pcc-edit-courses')) {
-        const edit = make('button', 'pcc-secondary', 'Edit my courses'); edit.id = 'pcc-edit-courses';
-        edit.style.cssText = 'position:fixed;right:14px;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:9997;width:auto;padding:0 14px;min-height:40px;border-radius:999px;background:#14213A;border:1px solid rgba(49,211,162,.35);color:#6DE6C0;font:700 12px Inter,system-ui,sans-serif;box-shadow:0 5px 18px rgba(0,0,0,.25)';
-        edit.addEventListener('click', () => startDialog(db, session.user, academic)); document.body.appendChild(edit);
-      }
+      // Course editing shortcut intentionally omitted from the home page for now.
     } catch (error) {
       console.warn('[course collection] prompt unavailable:', error);
     }
