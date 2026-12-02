@@ -66,6 +66,22 @@ button,a{touch-action:manipulation}button{font-family:inherit;color:inherit}
 .fb{margin-top:16px;padding:14px 16px;border-radius:14px;font-size:var(--fs-body);line-height:1.55;overflow-wrap:anywhere;white-space:pre-line;animation:in .3s ease both}
 .fb.ok{background:rgba(16,185,129,.12);border:1px solid var(--emerald);color:var(--em2)}.fb.bad{background:rgba(248,113,113,.12);border:1px solid var(--red);color:var(--red)}
 .fb strong{display:block;margin-bottom:4px}
+
+/* Compact live answer status and collapsible question palette. */
+.session-status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.session-status .status-cell{min-width:0;padding:9px 10px;border:1px solid rgba(148,163,184,.16);border-radius:12px;background:rgba(15,23,42,.66)}
+.session-status b{display:block;font-size:16px;line-height:1.2;color:var(--text);font-variant-numeric:tabular-nums}
+.session-status span{display:block;margin-top:3px;color:var(--muted);font-size:10px;line-height:1.3}
+.session-status .answered-count b{color:var(--em2)}
+.session-status .flagged-count b{color:var(--amber)}
+.tracker-head{align-items:center}
+.tracker-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tracker-toggle,.jump-unanswered{min-height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--border);background:rgba(30,41,59,.7);color:var(--text);font-size:11px;font-weight:650;cursor:pointer}
+.tracker-toggle[aria-expanded=true]{border-color:var(--em2);color:var(--em2);background:rgba(16,185,129,.08)}
+.jump-unanswered{color:var(--amber);border-color:rgba(251,191,36,.35)}
+.tracker[hidden]{display:none}
+@media(max-width:360px){.session-status{gap:5px}.session-status .status-cell{padding:8px 6px}.session-status b{font-size:14px}.session-status span{font-size:9px}}
+
 .tracker-wrap{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}.tracker-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}.tracker-title{font-size:var(--fs-small);font-weight:700;color:var(--text)}.tracker-legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:11px}.tracker-legend span{display:inline-flex;align-items:center;gap:4px}.tracker-legend i{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--border)}.tracker-legend .lg-a{background:var(--emerald)}.tracker-legend .lg-f{background:var(--amber)}.tracker{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:8px}
 .tb{height:40px;border-radius:12px;border:1.5px solid var(--border);background:rgba(30,41,59,.65);color:var(--muted);font-weight:600;font-size:.9rem;cursor:pointer;position:relative}
 .tb.a{border-color:var(--emerald);color:var(--em2);background:rgba(16,185,129,.1)}.tb.w{border-color:var(--red);color:var(--red);background:rgba(248,113,113,.1)}
@@ -160,6 +176,7 @@ const qMode = (window.PrimeQuota && !retakeId) ? PrimeQuota.modeFor(kind) : null
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
 
 const S = { attemptId:null, qid:null, qp:null, user:null, course:null, qs:[], answers:{}, flags:new Set(), index:0, endAt:null, startedAt:Date.now(), submitting:false, checking:false, done:false, retry:null };
+let paletteOpen = false;
 
 let tT; const toast = (m) => { el.toast.textContent = m; el.toast.hidden = false; clearTimeout(tT); tT = setTimeout(() => { el.toast.hidden = true; }, 3500); };
 function showMessage(title, body, btnText, action, href) {
@@ -282,6 +299,18 @@ function renderHeader() {
 function render(animate = true) {
   const q = S.qs[S.index], locked = instant && answered(q) && Number.isInteger(q.correct_index), chosen = S.answers[q.id];
   const card = document.createElement('section'); card.className = 'card'; if (!animate) card.style.animation = 'none';
+  const status = document.createElement('div'); status.className = 'session-status'; status.setAttribute('aria-label','Session answer summary');
+  const answeredTotal = S.qs.filter(answered).length, remainingTotal = S.qs.length - answeredTotal;
+  [
+    ['answered-count', answeredTotal, 'Answered'],
+    ['remaining-count', remainingTotal, 'Remaining'],
+    ['flagged-count', S.flags.size, 'Flagged']
+  ].forEach(([cls, value, label]) => {
+    const cell = document.createElement('div'); cell.className = 'status-cell ' + cls;
+    const number = document.createElement('b'); number.textContent = String(value);
+    const caption = document.createElement('span'); caption.textContent = label;
+    cell.append(number, caption); status.append(cell);
+  });
   const meta = document.createElement('div'); meta.className = 'qm';
   const count = document.createElement('span'); count.className = 'qc'; count.textContent = `Question ${S.index + 1} of ${S.qs.length}`;
   const flag = document.createElement('button'); flag.type = 'button'; flag.className = 'flag'; flag.setAttribute('aria-pressed', String(S.flags.has(q.id)));
@@ -297,7 +326,7 @@ function render(animate = true) {
     else if (chosen === i) b.classList.add('sel');
     b.addEventListener('click', () => choose(i)); list.append(b);
   });
-  const fig = buildFigure(q); fig ? card.append(meta, fig, text, list) : card.append(meta, text, list);
+  const fig = buildFigure(q); fig ? card.append(status, meta, fig, text, list) : card.append(status, meta, text, list);
   if (locked) {
     const ok = chosen === q.correct_index, fb = document.createElement('div'); fb.className = 'fb ' + (ok ? 'ok' : 'bad');
     const s = document.createElement('strong'); s.textContent = ok ? 'Correct!' : `Incorrect. The correct answer is ${LETTERS[q.correct_index]}. ${optText(q.options[q.correct_index])}`; fb.append(s);
@@ -305,11 +334,26 @@ function render(animate = true) {
   }
   const trackerWrap = document.createElement('section'); trackerWrap.className = 'tracker-wrap'; trackerWrap.setAttribute('aria-label', 'Question navigation');
   const trackerHead = document.createElement('div'); trackerHead.className = 'tracker-head';
-  const trackerTitle = document.createElement('span'); trackerTitle.className = 'tracker-title'; trackerTitle.textContent = 'Question palette';
+  const trackerTitle = document.createElement('span'); trackerTitle.className = 'tracker-title'; trackerTitle.textContent = 'Question navigation';
+  const actions = document.createElement('div'); actions.className = 'tracker-actions';
+  const nextUnanswered = document.createElement('button'); nextUnanswered.type = 'button'; nextUnanswered.className = 'jump-unanswered'; nextUnanswered.textContent = 'Next unanswered';
+  nextUnanswered.addEventListener('click', () => {
+    const start = S.index + 1;
+    const next = S.qs.findIndex((item, offset) => offset >= start && !answered(item));
+    const first = S.qs.findIndex(item => !answered(item));
+    const target = next >= 0 ? next : first;
+    if (target >= 0) go(target); else toast('You have answered every question.');
+  });
+  const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'tracker-toggle';
+  toggle.setAttribute('aria-expanded', String(paletteOpen));
+  toggle.textContent = paletteOpen ? 'Hide question list' : 'View question list';
+  toggle.addEventListener('click', () => { paletteOpen = !paletteOpen; render(false); });
+  actions.append(nextUnanswered, toggle); trackerHead.append(trackerTitle, actions); trackerWrap.append(trackerHead);
   const legend = document.createElement('div'); legend.className = 'tracker-legend';
+  legend.style.marginBottom = '10px';
   legend.innerHTML = '<span><i class="lg-a"></i>Answered</span><span><i></i>Unanswered</span><span><i class="lg-f"></i>Flagged</span>';
-  trackerHead.append(trackerTitle, legend); trackerWrap.append(trackerHead);
-  const tr = document.createElement('div'); tr.className = 'tracker';
+  trackerWrap.append(legend);
+  const tr = document.createElement('div'); tr.className = 'tracker'; tr.hidden = !paletteOpen;
   S.qs.forEach((x, i) => {
     const t = document.createElement('button'); t.type = 'button'; t.textContent = String(i + 1); t.setAttribute('aria-label', `Go to question ${i + 1}`); t.className = 'tb';
     if (answered(x)) t.classList.add(instant && S.answers[x.id] !== x.correct_index ? 'w' : 'a');
