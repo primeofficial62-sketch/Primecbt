@@ -96,7 +96,7 @@ svg{display:block}
 @media(prefers-reduced-motion:reduce){.profile-dropdown{animation:none}}
 
 /* Content */
-.content{flex:1;position:relative;isolation:isolate;overflow-y:auto;overflow-x:hidden;padding:6px 12px 0;padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--nav-h) + 40px);display:flex;flex-direction:column;gap:18px;scrollbar-width:none;overscroll-behavior:contain}
+.content{flex:1;position:relative;isolation:isolate;overflow-y:auto;overflow-x:hidden;padding:6px 12px 0;padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--nav-h) + 40px);display:flex;flex-direction:column;gap:14px;scrollbar-width:none;overscroll-behavior:contain}
 .content::before,.content::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;will-change:transform,opacity}
 .content::before{background:radial-gradient(ellipse at 18% 34%,rgba(49,211,162,.20),transparent 38%),radial-gradient(ellipse at 82% 18%,rgba(70,110,210,.20),transparent 36%),radial-gradient(ellipse at 72% 78%,rgba(49,211,162,.14),transparent 40%);filter:blur(26px);opacity:.85;animation:primeAmbientDrift 18s ease-in-out infinite alternate}
 .content::after{background:radial-gradient(circle at 16% 24%,rgba(49,211,162,.24) 0 1.5px,transparent 3px),radial-gradient(circle at 68% 16%,rgba(255,255,255,.18) 0 1.5px,transparent 3px),radial-gradient(circle at 82% 58%,rgba(49,211,162,.20) 0 2px,transparent 3.5px),radial-gradient(circle at 34% 76%,rgba(90,130,230,.18) 0 1.5px,transparent 3px),radial-gradient(circle at 92% 88%,rgba(255,255,255,.15) 0 1.5px,transparent 3px);opacity:.55;animation:primeParticleDrift 22s ease-in-out infinite alternate}
@@ -340,11 +340,11 @@ button.nav-item{background:none;border:none;font-family:inherit}
 .wa-btn{background:#25D366;box-shadow:none;color:#fff}
 
 @media (max-width:360px){
-  .topbar{padding-inline:14px}.content{padding-inline:14px;gap:14px}
+  .topbar{padding-inline:14px}.content{padding-inline:14px;gap:12px}
   .hello h1{font-size:1.45rem}.learn h2{font-size:1.2rem}
   .bottom-nav{left:8px;right:8px}.nav-item{font-size:.64rem}.qa a{font-size:.66rem}
 }
-@media (min-width:600px){.content{padding-inline:28px;gap:20px}.topbar{padding-inline:28px}.bottom-nav{left:24px;right:24px}}
+@media (min-width:600px){.content{padding-inline:28px;gap:16px}.topbar{padding-inline:28px}.bottom-nav{left:24px;right:24px}}
 @media (max-height:480px) and (orientation:landscape){.nav-item{flex-direction:row;gap:6px}.nav-item svg{width:20px;height:20px}:root{--nav-h:56px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
@@ -366,7 +366,7 @@ button.nav-item{background:none;border:none;font-family:inherit}
   .menu-link:hover,.menu-link.active{background:var(--surf);color:var(--em)}
   .menu-logout:hover{color:#f87171}
   .page{flex:1}
-  .content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:20px;padding:32px max(32px,calc((100% - 1200px)/2))}
+  .content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:16px;padding:32px max(32px,calc((100% - 1200px)/2))}
   .span-all{grid-column:1/-1}
   .online-pill.on{display:inline-flex}
   #updatesSection.on{display:block}
@@ -400,7 +400,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
   .app{max-width:none!important;width:100%!important;display:grid!important;grid-template-columns:260px minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;border-inline:0!important}
   .page{min-width:0;height:100%}
   .topbar{padding-inline:clamp(24px,3vw,48px)}
-  .content{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:start;gap:20px;padding:28px clamp(24px,3vw,48px) 40px!important}
+  .content{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:start;gap:16px;padding:28px clamp(24px,3vw,48px) 40px!important}
   .span-all{grid-column:1/-1}
   .toast{bottom:20px}
   .wa-fab{right:28px;bottom:28px}
