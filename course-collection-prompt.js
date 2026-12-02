@@ -264,6 +264,7 @@
           setFeedback('That course already exists in your department list. We’ve selected the existing entry.');
           titleInput.value = '';
           codeInput.value = '';
+          persistDraft();
           return;
         }
         const duplicateDraft = drafts.find((course) => course.course_code_key === courseCodeKey);
@@ -278,6 +279,7 @@
         setFeedback('Added to your list. You can add another course.');
         titleInput.value = '';
         codeInput.value = '';
+        persistDraft();
         titleInput.focus();
       });
 
