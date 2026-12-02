@@ -159,11 +159,11 @@ svg{display:block}
 .sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .sec-head h3{font-size:1.02rem;font-weight:600}
 
-/* Quick access */
-.qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.qa a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 4px 12px;background:var(--glass);border:1px solid var(--bd);border-radius:16px;font-size:.72rem;font-weight:500;color:var(--tx);transition:background .2s,transform .15s}
-.qa a:active{transform:scale(.96);background:var(--em-soft)}
-.qa svg{width:24px;height:24px;color:var(--em)}
+/* Quick Actions */
+.quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.quick-action{min-width:0;min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:13px 5px;background:var(--glass);border:1px solid var(--bd);border-radius:16px;color:var(--tx);font-size:.72rem;font-weight:600;text-align:center;transition:background .2s,transform .15s}
+.quick-action:active{transform:scale(.97);background:var(--em-soft)}
+.quick-action svg{width:24px;height:24px;color:var(--em);flex-shrink:0}
 
 /* Recent activity */
 .act{display:flex;align-items:center;gap:12px;padding:12px 14px}
@@ -557,12 +557,24 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
         <div id="weakList"></div>
       </section>
 
-      <!-- AI assistant shortcut -->
-      <a href="ai-assistant.html" class="card tool" id="aiCard">
-        <span class="cd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4H8M2 14h2M20 14h2M9 13v2M15 13v2"/></svg></span>
-        <span class="tool-body"><b>Ask the AI Assistant</b><span id="aiQ">"Explain this topic simply"</span></span>
-        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
-      </a>
+      <!-- Quick Actions -->
+      <section class="quick-actions-section" aria-labelledby="quickActionsTitle">
+        <div class="sec-head"><h3 id="quickActionsTitle">Quick Actions</h3></div>
+        <div class="quick-actions">
+          <a class="quick-action" href="practice.html" aria-label="Open My Courses">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v17H6.5A2.5 2.5 0 014 17.5z"/><path d="M4 17.5A2.5 2.5 0 016.5 15H20M8 7h8M8 10h6"/></svg>
+            <span>My Courses</span>
+          </a>
+          <a class="quick-action" href="community.html" aria-label="Open Live Classes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3zM8 2v3M16 2v3"/></svg>
+            <span>Live Classes</span>
+          </a>
+          <a class="quick-action" href="ai-assistant.html" aria-label="Ask AI Assistant">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4H8M2 14h2M20 14h2M9 13v2M15 13v2"/></svg>
+            <span>Ask AI Assistant</span>
+          </a>
+        </div>
+      </section>
 
       <!-- Recent activity -->
       <section>
