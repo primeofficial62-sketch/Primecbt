@@ -43,18 +43,14 @@ input,textarea,select{width:100%;background:#0b1324;color:var(--text);border:1px
 </style></head>
 <body data-nav-parent="connect.html" data-bottom-nav="off">
 <main class="shell">
-<header class="head"><div><div class="eyebrow">PRIME-CBT Connect</div><h1>Learn together.</h1><p>Ask questions, exchange ideas and study as a community.</p></div><button class="bell" id="activityShortcut" aria-label="Notifications">♧<span class="dot" id="notificationDot" hidden></span></button></header>
-<section class="hero"><div class="row"><strong>Your academic community</strong><span class="pill">CONNECT</span></div><p>Find course conversations, get answers, join study groups and attend live learning sessions — all in one place.</p></section>
-<nav class="tabs" aria-label="Connect sections">
-<button class="tab active" data-tab="community">Community</button><button class="tab" data-tab="courses">Course Discussions</button><button class="tab" data-tab="questions">Academic Q&amp;A</button><button class="tab" data-tab="groups">Study Groups</button><button class="tab" data-tab="classes">Live Classes</button><button class="tab" data-tab="activity">Notifications</button>
-</nav>
-<section class="connect-shortcuts" aria-label="Connect quick access">
-<button class="connect-shortcut" data-connect-tab="community"><span class="shortcut-icon">♧</span>Community</button>
-<button class="connect-shortcut" data-connect-tab="courses"><span class="shortcut-icon">▤</span>Course discussions</button>
-<button class="connect-shortcut" data-connect-tab="questions"><span class="shortcut-icon">Q&amp;A</span>Academic Q&amp;A</button>
+<header class="head"><div><div class="eyebrow">PRIME-CBT Connect</div><h1>Learn together.</h1><p>Your space to learn, ask, share and study with other PRIME-CBT students.</p></div><button class="bell" id="activityShortcut" aria-label="Notifications">♧<span class="dot" id="notificationDot" hidden></span></button></header>
+<section class="hero"><div class="row"><strong>Your academic community</strong><span class="pill">CONNECT</span></div><p>One shared student community, with focused study groups, academic discussions, direct messages and live learning.</p></section>
+<section class="connect-shortcuts" aria-label="Connect quick actions">
 <button class="connect-shortcut" data-connect-tab="groups"><span class="shortcut-icon">♙</span>Study groups</button>
+<button class="connect-shortcut" data-connect-tab="questions"><span class="shortcut-icon">Q&amp;A</span>Ask a question</button>
+<button class="connect-shortcut" data-connect-tab="courses"><span class="shortcut-icon">▤</span>Course discussions</button>
 <button class="connect-shortcut" data-connect-tab="classes"><span class="shortcut-icon">▣</span>Live classes</button>
-<button class="connect-shortcut" data-connect-tab="chat"><span class="shortcut-icon">▤</span>Messages</button>
+<button class="connect-shortcut" data-connect-tab="chat"><span class="shortcut-icon">✉</span>Messages</button>
 </section>
 <div id="status" class="notice" hidden></div>
 <section class="panel active" id="panel-community">
@@ -70,11 +66,12 @@ input,textarea,select{width:100%;background:#0b1324;color:var(--text);border:1px
 <section class="panel" id="panel-questions">
 <div class="row"><h2 class="section-title">Academic Q&amp;A</h2><button class="btn" id="newQuestion">＋ Ask a question</button></div>
 <p class="muted small">Ask a clear question, add its course and help another student when you can.</p>
+<div class="connect-segment" id="questionFilters"><button class="active" data-question-filter="all">All questions</button><button data-question-filter="unanswered">Unanswered</button><button data-question-filter="answered">Answered</button></div>
 <div id="questionList"><div class="empty">Loading questions…</div></div>
 </section>
 <section class="panel" id="panel-groups">
 <div class="row"><h2 class="section-title">Study groups</h2><button class="btn" id="newGroup">＋ Create group</button></div>
-<p class="muted small">Join a course group or create a focused space for collaborative learning.</p>
+<p class="muted small">The PRIME-CBT Community is the shared space for every student. Create a smaller public study group for a course, level or topic, then invite others to join.</p>
 <div id="groupList"><div class="empty">Loading study groups…</div></div>
 </section>
 <section class="panel" id="panel-classes">
@@ -109,7 +106,7 @@ function status(msg,error=false){const n=$('status');n.hidden=!msg;n.textContent
 function modal(id,open=true){$(id).classList.toggle('open',open)}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>modal(b.dataset.close,false)));
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));document.querySelectorAll('[data-connect-tab]').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.connectTab)));
-function switchTab(tab){currentTab=tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+tab));if(tab==='activity')loadActivity();if(tab==='classes')loadClasses();if(tab==='groups')loadGroups();}
+function switchTab(tab){currentTab=tab;document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+tab));if(tab==='activity')loadActivity();if(tab==='classes')loadClasses();if(tab==='groups')loadGroups();}
 function courseOptions(){['postCourse','groupCourse','courseFilter'].forEach(id=>{const s=$(id);courses.forEach(c=>{const o=el('option','',c.code?(c.code+' — '+c.title):c.title);o.value=c.code||c.title;s.append(o)})})}
 async function loadCourses(){const {data,error}=await db.from('courses').select('id,title,code').order('code').limit(300);if(error)throw error;courses=data||[];courseOptions()}
 async function profileMap(ids){const unique=[...new Set(ids.filter(Boolean))];if(!unique.length)return;const {data}=await db.from('student_public_profiles').select('id,full_name,department').in('id',unique);(data||[]).forEach(p=>profile[p.id]=p)}
