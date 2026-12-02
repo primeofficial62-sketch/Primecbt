@@ -152,6 +152,10 @@
         '<div class="pc-room-note">Keep this page open. We will update the room and participant list automatically.</div>';
     }
     function renderLive() {
+      if (room.attempt?.status === "submitted" || room.attempt?.status === "expired") {
+        content.innerHTML = '<div class="pc-room-hero"><div class="pc-room-eyebrow">Submission received</div><h2>Your answers are saved</h2><div class="pc-room-sub">Your score and the official leaderboard will unlock when the challenge timer ends.</div><div class="pc-room-countdown" id="pcUnlockTimer">' + fmt(Date.parse(room.challenge.deadline_at) - nowServer()) + '</div></div><div class="pc-room-note">You can safely close this window. Your submission is recorded.</div>';
+        return;
+      }
       if (room.attempt?.status !== "started") {
         content.innerHTML = '<div class="pc-room-hero"><div class="pc-room-eyebrow">Challenge in progress</div><h2>You're registered</h2><div class="pc-room-sub">The challenge has started. You can still enter while the official timer is running.</div></div><button class="pc-room-primary" data-room-action="start" type="button">Start challenge</button>';
         return;
@@ -202,9 +206,16 @@
       if (closed || busy) return;
       try {
         await api("POST", { action: "heartbeat" });
-        room = await api("GET");
-        serverOffset = Date.parse(room.server_time) - Date.now();
-        render();
+        const previousLiveAttempt = room?.state === "live" && room?.attempt?.status === "started";
+        const nextRoom = await api("GET");
+        serverOffset = Date.parse(nextRoom.server_time) - Date.now();
+        room = nextRoom;
+        if (previousLiveAttempt && room.state === "live" && room.attempt?.status === "started") {
+          const timer = content.querySelector("#pcExamTimer");
+          if (timer) timer.textContent = fmt(Date.parse(room.challenge.deadline_at) - nowServer());
+        } else {
+          render();
+        }
       } catch (error) {
         if (!closed) content.innerHTML = '<div class="pc-challenge-empty pc-challenge-error">' + esc(error.message) + '</div><button class="pc-room-primary" data-room-action="refresh">Try again</button>';
       }
@@ -225,11 +236,12 @@
       if (busy || room?.state !== "live") return;
       const q = room.questions?.[currentIndex];
       if (!q) return;
+      const previousOption = q.selected_option;
       busy = true; q.selected_option = optionIndex; render();
       try {
         await api("POST", { action: "save", question_id: q.id, option_index: optionIndex });
       } catch (error) {
-        q.selected_option = null;
+        q.selected_option = previousOption;
         const status = content.querySelector("#pcSaveStatus");
         if (status) status.textContent = error.message;
       } finally { busy = false; render(); }
@@ -239,8 +251,8 @@
       busy = true;
       try {
         await api("POST", { action: "submit" });
-        await refresh();
-        content.innerHTML = '<div class="pc-room-hero"><div class="pc-room-eyebrow">Submission received</div><h2>Your answers are saved</h2><div class="pc-room-sub">Your score and the official leaderboard will unlock when the challenge timer ends.</div><div class="pc-room-countdown" id="pcUnlockTimer">—</div></div>';
+        if (room?.attempt) room.attempt.status = "submitted";
+        render();
       } catch (error) {
         content.innerHTML = '<div class="pc-challenge-empty pc-challenge-error">' + esc(error.message) + '</div>';
       } finally { busy = false; }
@@ -255,7 +267,17 @@
       clockTimer = setInterval(() => {
         if (!room || closed) return;
         const node = content.querySelector("#pcRoomCountdown");
-        if (node) node.textContent = fmt(Date.parse(room.challenge.starts_at) - nowServer());
+        if (node) {
+          const left = Date.parse(room.challenge.starts_at) - nowServer();
+          node.textContent = fmt(left);
+          if (left <= 0) {
+            const startButton = content.querySelector('[data-room-action="start"]');
+            if (startButton && !room.attempt) { startButton.disabled = false; startButton.textContent = "Start challenge"; }
+            else if (startButton && room.attempt?.status === "started") { startButton.disabled = false; startButton.textContent = "Resume challenge"; }
+          }
+        }
+        const unlock = content.querySelector("#pcUnlockTimer");
+        if (unlock) unlock.textContent = fmt(Date.parse(room.challenge.deadline_at) - nowServer());
         const timer = content.querySelector("#pcExamTimer");
         if (timer) {
           const remaining = Date.parse(room.challenge.deadline_at) - nowServer();
