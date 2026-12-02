@@ -961,6 +961,7 @@
       pageAspect = new Array(totalPages).fill(vp.height / vp.width);
 
       $('totalPages').textContent = totalPages;
+      if (material && material.id) storeSet('primecbt_total_pages_' + material.id, totalPages);
       $('pageInput').max = totalPages;
       $('pageInput').disabled = false;
 
