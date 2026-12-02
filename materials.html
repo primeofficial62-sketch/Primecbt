@@ -434,7 +434,6 @@
         </div>
         <div class="course-library-controls" id="courseLibraryControls" hidden>
           <div class="course-library-intro" id="courseLibraryIntro"></div>
-          </div>
         </div>
         <div class="grid" id="allGrid">
           <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
@@ -1014,10 +1013,16 @@ async function loadLevels() {
           const { data, error } = await client.from('material_levels').select('level,enabled');
           if (error || !data) return false;
           const next = data.filter(r => r.enabled).map(r => Number(r.level)).sort((a, b) => a - b);
-          const changed = JSON.stringify(next) !== JSON.stringify(enabledLevels);
-          enabledLevels = next;
+          // An empty table means level availability has not been configured yet.
+          // Keep the standard levels visible; a populated all-disabled table stays empty.
+          const resolved = data.length ? next : null;
+          const changed = JSON.stringify(resolved) !== JSON.stringify(enabledLevels);
+          enabledLevels = resolved;
           if (openLevel && next.length && !next.includes(openLevel)) openLevel = 0;
-          try { localStorage.setItem(LEVELS_KEY, JSON.stringify(next)); } catch {}
+          try {
+            if (resolved === null) localStorage.removeItem(LEVELS_KEY);
+            else localStorage.setItem(LEVELS_KEY, JSON.stringify(resolved));
+          } catch {}
           return changed;
         } catch { return false; }
       }
@@ -1238,7 +1243,7 @@ async function loadLevels() {
       try { titleToCode = JSON.parse(localStorage.getItem(COURSEMAP_KEY)) || {}; } catch { titleToCode = {}; }
       try {
         const lv = JSON.parse(localStorage.getItem(LEVELS_KEY));
-        enabledLevels = Array.isArray(lv) ? lv : null;
+        enabledLevels = Array.isArray(lv) && lv.length ? lv : null;
       } catch { enabledLevels = null; }
       const cached = readCache();
       if (cached) {
