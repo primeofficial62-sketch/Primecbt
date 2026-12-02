@@ -1337,6 +1337,91 @@
       });
     }, { passive: true });
 
+    /* ================= Voice reading ================= */
+    let voiceToken = 0, activeUtterance = null, voiceRunning = false;
+    function voiceStatus(message){ $('voiceStatus').textContent=message; }
+    function voiceControls(running){
+      $('voicePlay').disabled=running;
+      $('voicePause').disabled=!running;
+      $('voiceStop').disabled=!running && !speechSynthesis?.speaking;
+      $('voicePause').textContent=speechSynthesis && speechSynthesis.paused?'▶ Resume':'Ⅱ Pause';
+    }
+    async function getReadablePageText(n){
+      if(officeMode){
+        await officePromise;
+        if(officeUnit==='image') return '';
+        const item=officeSlides && officeSlides[n-1];
+        return String(item||'').replace(/\\s+/g,' ').trim();
+      }
+      if(!pdfDoc) return '';
+      const page=await pdfDoc.getPage(n);
+      const content=await page.getTextContent();
+      return content.items.map(item=>item.str||'').join(' ').replace(/\\s+/g,' ').trim();
+    }
+    function stopVoice(message){
+      voiceToken++; voiceRunning=false;
+      if('speechSynthesis' in window) window.speechSynthesis.cancel();
+      activeUtterance=null; voiceControls(false);
+      if(message) voiceStatus(message);
+    }
+    async function speakPage(n, token){
+      if(token!==voiceToken || !voiceRunning) return;
+      if(n>totalPages){stopVoice('You have reached the end of this material.');return;}
+      try{
+        const text=await getReadablePageText(n);
+        if(token!==voiceToken || !voiceRunning) return;
+        if(!text){
+          stopVoice('This page has no selectable text for voice reading.');
+          toast('Voice reading needs selectable text. Scanned pages are not supported yet.');
+          return;
+        }
+        currentPage=n;goToPage(n,false);
+        voiceStatus('Reading page '+n+' of '+totalPages);
+        const utterance=new SpeechSynthesisUtterance(text.slice(0,24000));
+        utterance.rate=Number($('voiceRate').value)||1;
+        utterance.onend=()=>{
+          if(token!==voiceToken || !voiceRunning) return;
+          if(n<totalPages){speakPage(n+1,token);}
+          else stopVoice('Finished reading this material.');
+        };
+        utterance.onerror=(event)=>{
+          if(token!==voiceToken || event.error==='canceled' || event.error==='interrupted') return;
+          stopVoice('Voice reading could not continue. Try again.');
+        };
+        activeUtterance=utterance;
+        window.speechSynthesis.speak(utterance);
+        voiceControls(true);
+      }catch(error){
+        console.error('[voice reading]',error);
+        if(token===voiceToken) stopVoice('Could not read this page. Try again.');
+      }
+    }
+    $('listenBtn').addEventListener('click',()=>{
+      $('voicePanel').hidden=!$('voicePanel').hidden;
+      if(!$('voicePanel').hidden) voiceStatus('Ready to read from page '+currentPage+'.');
+    });
+    $('voicePlay').addEventListener('click',()=>{
+      if(!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)){
+        voiceStatus('Voice reading is not supported by this browser.');
+        toast('Please open PRIME-CBT in an updated browser that supports text-to-speech.');
+        return;
+      }
+      if(!pdfDoc && !officeMode){voiceStatus('Open a document first.');return;}
+      stopVoice();
+      voiceRunning=true;
+      const token=voiceToken;
+      speakPage(currentPage,token);
+    });
+    $('voicePause').addEventListener('click',()=>{
+      if(!('speechSynthesis' in window)) return;
+      if(window.speechSynthesis.paused){window.speechSynthesis.resume();$('voicePause').textContent='Ⅱ Pause';}
+      else{window.speechSynthesis.pause();$('voicePause').textContent='▶ Resume';}
+    });
+    $('voiceStop').addEventListener('click',()=>stopVoice('Reading stopped.'));
+    $('voiceRate').addEventListener('change',()=>{
+      if(voiceRunning){const page=currentPage;stopVoice('Speed updated.');voiceRunning=true;const token=voiceToken;speakPage(page,token);}
+    });
+
     $('pagesBtn').addEventListener('click',()=>openDrawer('pages'));
     $('drawerClose').addEventListener('click',()=>$('readerDrawer').hidden=true);
     document.querySelectorAll('[data-drawer-tab]').forEach(b=>b.addEventListener('click',()=>openDrawer(b.dataset.drawerTab)));
