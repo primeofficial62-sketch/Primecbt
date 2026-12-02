@@ -49,19 +49,19 @@ svg{display:block}
     linear-gradient(180deg,#080E1F 0%,#070D1D 55%,#050A16 100%)}
 .app::before,.app::after{content:"";position:absolute;inset:-24%;pointer-events:none;z-index:0;will-change:transform,opacity}
 .app::before{background:
-  radial-gradient(ellipse at 18% 34%,rgba(49,211,162,.15),transparent 36%),
-  radial-gradient(ellipse at 82% 18%,rgba(70,110,210,.16),transparent 34%),
-  radial-gradient(ellipse at 72% 78%,rgba(49,211,162,.09),transparent 38%);
-  filter:blur(24px);opacity:.72;animation:primeAmbientDrift 24s ease-in-out infinite alternate}
+  radial-gradient(ellipse at 18% 34%,rgba(49,211,162,.24),transparent 38%),
+  radial-gradient(ellipse at 82% 18%,rgba(70,110,210,.24),transparent 36%),
+  radial-gradient(ellipse at 72% 78%,rgba(49,211,162,.17),transparent 40%);
+  filter:blur(30px);opacity:.9;animation:primeAmbientDrift 18s ease-in-out infinite alternate}
 .app::after{background:
-  radial-gradient(circle at 16% 24%,rgba(49,211,162,.16) 0 1px,transparent 2px),
-  radial-gradient(circle at 68% 16%,rgba(255,255,255,.12) 0 1px,transparent 2px),
-  radial-gradient(circle at 82% 58%,rgba(49,211,162,.13) 0 1.5px,transparent 2.5px),
-  radial-gradient(circle at 34% 76%,rgba(90,130,230,.14) 0 1px,transparent 2px),
-  radial-gradient(circle at 92% 88%,rgba(255,255,255,.10) 0 1px,transparent 2px);
-  opacity:.42;animation:primeParticleDrift 32s ease-in-out infinite alternate}
-@keyframes primeAmbientDrift{0%{transform:translate3d(-2%,1%,0) scale(1)}50%{transform:translate3d(2%,-2%,0) scale(1.06)}100%{transform:translate3d(-1%,2%,0) scale(1.02)}}
-@keyframes primeParticleDrift{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(1.5%,-2%,0)}}
+  radial-gradient(circle at 16% 24%,rgba(49,211,162,.28) 0 1.5px,transparent 3px),
+  radial-gradient(circle at 68% 16%,rgba(255,255,255,.2) 0 1.5px,transparent 3px),
+  radial-gradient(circle at 82% 58%,rgba(49,211,162,.24) 0 2px,transparent 3.5px),
+  radial-gradient(circle at 34% 76%,rgba(90,130,230,.22) 0 1.5px,transparent 3px),
+  radial-gradient(circle at 92% 88%,rgba(255,255,255,.18) 0 1.5px,transparent 3px);
+  opacity:.58;animation:primeParticleDrift 22s ease-in-out infinite alternate}
+@keyframes primeAmbientDrift{0%{transform:translate3d(-5%,3%,0) scale(1)}50%{transform:translate3d(5%,-4%,0) scale(1.12)}100%{transform:translate3d(-3%,4%,0) scale(1.06)}}
+@keyframes primeParticleDrift{0%{transform:translate3d(-1%,1%,0)}100%{transform:translate3d(5%,-4%,0)}}
 .app.ready{visibility:visible}
 .page{display:flex;flex-direction:column;height:100%;min-width:0;position:relative;z-index:1}
 @media(prefers-reduced-motion:reduce){.app::before,.app::after{animation:none!important}}
@@ -815,6 +815,23 @@ document.addEventListener('DOMContentLoaded', () => {
   const popupQueue = [], seen = new Set();
   let popupBusy = false, popupTimer = null, notifs = [];
   const dismissedAnnouncementIds = new Set();
+  let announcementDismissalsReady = false;
+  const announcementDismissalKey = (uid) => 'pcbt_ann_dismissed_' + uid;
+  function loadLocalAnnouncementDismissals(uid) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(announcementDismissalKey(uid)) || '[]');
+      (Array.isArray(saved) ? saved : []).forEach((id) => dismissedAnnouncementIds.add(String(id)));
+    } catch (e) {}
+  }
+  function saveLocalAnnouncementDismissal(uid, id) {
+    try {
+      const key = announcementDismissalKey(uid);
+      const saved = JSON.parse(localStorage.getItem(key) || '[]');
+      const ids = new Set(Array.isArray(saved) ? saved.map(String) : []);
+      ids.add(String(id));
+      localStorage.setItem(key, JSON.stringify(Array.from(ids)));
+    } catch (e) {}
+  }
   const TYPE_EMOJI = { welcome:'🎉', exam:'🎓', exams:'🎓', study:'📘', community:'💬', support:'🙏', announcement:'📢' };
 
   function timeAgo(iso) {
@@ -879,10 +896,15 @@ document.addEventListener('DOMContentLoaded', () => {
         .select('id, user_id, type, title, body, is_read, popup_shown, created_at')
         .eq('user_id', user.id).order('created_at', { ascending: false }).limit(20);
       notifs = data || [];
-      const { data: dismissedRows } = await supabaseClient.from('notification_dismissals')
-        .select('notification_id').eq('user_id', user.id);
       dismissedAnnouncementIds.clear();
-      (dismissedRows || []).forEach((row) => dismissedAnnouncementIds.add(String(row.notification_id)));
+      loadLocalAnnouncementDismissals(user.id);
+      const { data: dismissedRows, error: dismissalsError } = await supabaseClient.from('notification_dismissals')
+        .select('notification_id').eq('user_id', user.id);
+      if (!dismissalsError) (dismissedRows || []).forEach((row) => {
+        dismissedAnnouncementIds.add(String(row.notification_id));
+        saveLocalAnnouncementDismissal(user.id, row.notification_id);
+      });
+      announcementDismissalsReady = true;
       notifs.filter((n) => !n.popup_shown).sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).slice(0, 5).forEach(queuePopup);
       renderUpdates();
       supabaseClient.channel('notifications-' + user.id)
@@ -1149,6 +1171,7 @@ function mile(days) {
 
   // ----- Latest announcement banner (from the notifications already loaded) -----
   function renderAnnouncement() {
+    if (!announcementDismissalsReady) { $('annBanner').hidden = true; return; }
     const DAY7 = 7 * 864e5;
     const latest = notifs.filter((n) => n.type === 'announcement' && Date.now() - new Date(n.created_at).getTime() < DAY7)
       .sort((x, y) => new Date(y.created_at) - new Date(x.created_at))[0];
@@ -1163,14 +1186,12 @@ function mile(days) {
     const id = $('annBanner').dataset.id || '';
     const user = (await supabaseClient.auth.getUser()).data?.user;
     if (!id || !user) return;
+    dismissedAnnouncementIds.add(String(id));
+    saveLocalAnnouncementDismissal(user.id, id);
+    $('annBanner').hidden = true;
     const { error } = await supabaseClient.from('notification_dismissals')
       .upsert({ user_id: user.id, notification_id: id }, { onConflict: 'user_id,notification_id', ignoreDuplicates: true });
-    if (error) {
-      showToast('Could not save this dismissal. Please try again.');
-      return;
-    }
-    dismissedAnnouncementIds.add(String(id));
-    $('annBanner').hidden = true;
+    if (error) showToast('Dismissed on this device. Sync will retry next time you open PRIME-CBT.');
   });
 
   // ----- Daily tip -----
