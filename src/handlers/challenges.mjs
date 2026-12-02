@@ -35,7 +35,7 @@ async function dbRequest(url, serviceKey, path, init = {}) {
 }
 
 async function authenticate(request, url, publicKey) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) throw new HttpError(401, "Please sign in to view Quiz Challenges.");
   const response = await fetch(url + "/auth/v1/user", {
     headers: { apikey: publicKey, Authorization: "Bearer " + token },
@@ -112,7 +112,7 @@ async function joinChallenge(url, serviceKey, userId, challengeId) {
 export async function handleChallenges(request, env) {
   try {
     if (request.method !== "GET" && request.method !== "POST") throw new HttpError(405, "Method not allowed.");
-    const url = (env.SUPABASE_URL || "https://xuofkjjhupgmrphzgyun.supabase.co").replace(/\\/$/, "");
+    const url = (env.SUPABASE_URL || "https://xuofkjjhupgmrphzgyun.supabase.co").replace(/\/$/, "");
     const publicKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh";
     const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
     if (!url || !publicKey || !serviceKey) throw new HttpError(503, "Quiz Challenges are not configured yet.");
