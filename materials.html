@@ -548,6 +548,7 @@
       let lastLoad = 0;
       let realtimeStarted = false;
       let titleToCode = {};                // normalised course title -> course code
+      let cloudRecent = [];
 
       const $ = id => document.getElementById(id);
       const els = {
@@ -646,9 +647,15 @@ function levelOf(m) {
         return parts;
       }
 
-      function cardHTML(m) {
+      function cardHTML(m, progress) {
         const href = 'pdf-reader.html?id=' + encodeURIComponent(m.id) + '&file=' + encodeURIComponent(urlOf(m));
-        const meta = metaParts(m).map(p => '<span>' + esc(p) + '</span>').join('');
+        let meta = metaParts(m).map(p => '<span>' + esc(p) + '</span>').join('');
+        if (progress) {
+          const page = Math.max(1, Number(progress.current_page) || 1);
+          const total = Math.max(0, Number(progress.total_pages) || 0);
+          const pct = Math.max(0, Math.min(100, Math.round(Number(progress.progress_percent) || 0)));
+          meta += '<span>Page ' + page + (total ? ' of ' + total : '') + '</span><span>' + pct + '% read</span>';
+        }
         const ic = iconClass(m);
         return (
           '<a href="' + href + '" class="material-card" data-id="' + esc(m.id) + '">' +
@@ -724,9 +731,32 @@ function levelOf(m) {
       }
 
       function renderRecent() {
-        const recentItems = getRecent().map(id => materials.find(m => String(m.id) === String(id))).filter(Boolean);
+        const records = cloudRecent.length ? cloudRecent : getRecent().map(id => ({ material_id: id }));
+        const recentItems = records.map(record => {
+          const item = materials.find(m => String(m.id) === String(record.material_id));
+          return item ? { item, record } : null;
+        }).filter(Boolean);
         els.recentSection.hidden = recentItems.length === 0;
-        els.recentGrid.innerHTML = recentItems.map(cardHTML).join('');
+        els.recentGrid.innerHTML = recentItems.map(({ item, record }) =>
+          cardHTML(item, record.current_page ? record : null)
+        ).join('');
+      }
+
+      async function loadCloudRecent() {
+        if (!client) return;
+        try {
+          const { data: authData } = await client.auth.getSession();
+          const user = authData && authData.session && authData.session.user;
+          if (!user) { cloudRecent = []; renderRecent(); return; }
+          const { data, error } = await client.from('material_reading_progress')
+            .select('material_id,material_title,course,current_page,total_pages,progress_percent,last_opened_at')
+            .eq('user_id', user.id).order('last_opened_at', { ascending: false }).limit(6);
+          if (error) throw error;
+          cloudRecent = data || [];
+          renderRecent();
+        } catch (error) {
+          console.warn('[materials] cloud reading history unavailable', error);
+        }
       }
 
       function refreshDiscoveryOptions() {
@@ -1152,6 +1182,7 @@ async function loadLevels() {
           const rows = data || [];
           applyData(rows);
           writeCache(materials);
+          await loadCloudRecent();
           setLive(true, 'Live');
           startRealtimeWhenIdle();
           loadCourseMap().then(changed => { if (changed) { renderCategories(); refreshDiscoveryOptions(); render(); } });
