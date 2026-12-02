@@ -1020,17 +1020,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const questionsEl = $('snapshotQuestions');
     const completedEl = $('snapshotCompleted');
     try {
-      const [profileResult, resultsResult] = await Promise.all([
+      const [profileResult, resultsResult, courseSelectionsResult] = await Promise.all([
         supabaseClient.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-        supabaseClient.from('test_results').select('total_questions').eq('user_id', user.id)
+        supabaseClient.from('test_results').select('total_questions').eq('user_id', user.id),
+        supabaseClient.from('student_department_courses').select('course_id', { count: 'exact', head: true }).eq('user_id', user.id)
       ]);
 
       // Course selection is being added to the profile flow in a later step.
       // Read it when that profile field exists; never invent a course count.
       const profile = profileResult && profileResult.data ? profileResult.data : {};
-      const courseList = ['courses', 'course_ids', 'registered_courses', 'selected_courses', 'offered_courses']
-        .map((key) => profile[key]).find((value) => Array.isArray(value));
-      coursesEl.textContent = courseList ? String(new Set(courseList.map(String)).size) : '—';
+      if (courseSelectionsResult && !courseSelectionsResult.error) {
+        coursesEl.textContent = String(courseSelectionsResult.count || 0);
+      } else {
+        const courseList = ['courses', 'course_ids', 'registered_courses', 'selected_courses', 'offered_courses']
+          .map((key) => profile[key]).find((value) => Array.isArray(value));
+        coursesEl.textContent = courseList ? String(new Set(courseList.map(String)).size) : '—';
+      }
 
       if (resultsResult && !resultsResult.error) {
         const rows = resultsResult.data || [];
