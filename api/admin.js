@@ -2212,6 +2212,61 @@ const actions = {
     return { challenges: rows.map(function(x){const c=byId[String(x.course_id)]||{};return Object.assign({},x,{course_title:c.title||c.code||'Course',course_code:c.code||'',assigned_questions:counts[String(x.id)]||0});}) };
   },
 
+  async quiz_challenge_control_room(req, res, b) {
+    await requireAuth(req);
+    const id = String(b.id || '');
+    if (!isId(id)) throw new HttpError(400, 'Challenge id is invalid.');
+    const challenge = ((await sb('/rest/v1/quiz_challenges?id=eq.' + enc(id) + '&select=id,title,status,starts_at,duration_minutes,question_count&limit=1')).data || [])[0];
+    if (!challenge) throw new HttpError(404, 'Challenge not found.');
+    const [participants, attempts] = await Promise.all([
+      sb('/rest/v1/quiz_challenge_participants?select=user_id,status,joined_at,last_seen_at&challenge_id=eq.' + enc(id) + '&order=joined_at.asc&limit=5000'),
+      sb('/rest/v1/quiz_challenge_attempts?select=user_id,status,score,total_questions,started_at,submitted_at&challenge_id=eq.' + enc(id) + '&limit=5000')
+    ]);
+    const people = participants.data || [], tries = attempts.data || [];
+    const userIds = [...new Set(people.map(x => x.user_id).filter(Boolean))];
+    const profiles = userIds.length ? ((await sb('/rest/v1/profiles?select=id,full_name,avatar_url,department,study_level,level&id=in.(' + userIds.map(enc).join(',') + ')&limit=5000')).data || []) : [];
+    const profileById = {};
+    profiles.forEach(x => { profileById[String(x.id)] = x; });
+    const attemptById = {};
+    tries.forEach(x => { attemptById[String(x.user_id)] = x; });
+    const activeAfter = Date.now() - 75000;
+    const completed = challenge.status === 'completed';
+    const roster = people.map(person => {
+      const attempt = attemptById[String(person.user_id)] || null;
+      const profile = profileById[String(person.user_id)] || {};
+      const online = Date.parse(person.last_seen_at || 0) >= activeAfter;
+      return {
+        name: profile.full_name || 'PRIME Student',
+        avatar_url: profile.avatar_url || null,
+        department: profile.department || null,
+        level: profile.study_level || profile.level || null,
+        online,
+        joined_at: person.joined_at,
+        attempt_status: attempt ? attempt.status : 'not_started',
+        score: completed && attempt ? Number(attempt.score || 0) : null,
+        total_questions: completed && attempt ? Number(attempt.total_questions || challenge.question_count) : null,
+        submitted_at: completed && attempt ? attempt.submitted_at : null
+      };
+    });
+    const counts = {
+      registered: roster.length,
+      online: roster.filter(x => x.online).length,
+      not_started: roster.filter(x => x.attempt_status === 'not_started').length,
+      in_progress: roster.filter(x => x.attempt_status === 'started').length,
+      submitted: roster.filter(x => x.attempt_status === 'submitted' || x.attempt_status === 'expired').length
+    };
+    const scored = completed ? roster.filter(x => x.score !== null) : [];
+    const average = scored.length ? Math.round(scored.reduce((sum, x) => sum + x.score, 0) / scored.length * 10) / 10 : null;
+    if (completed) scored.sort((a,b) => b.score - a.score || Date.parse(a.submitted_at || 0) - Date.parse(b.submitted_at || 0));
+    return {
+      challenge,
+      counts,
+      average_score: average,
+      leaderboard: completed ? scored.slice(0, 10) : [],
+      participants: roster
+    };
+  },
+
   async quiz_challenge_courses(req) {
     await requireAuth(req);
     const rows = (await sb('/rest/v1/courses?select=id,title,code&order=title.asc&limit=2000')).data || [];
