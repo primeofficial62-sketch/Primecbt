@@ -232,10 +232,14 @@ async function loadStudentCourseScope() {
   const selections = (selectionResult.data || []).filter(row => row.department_courses);
   studentLevel = parseStudentLevel(profile.level || profile.study_level || metadata.level || metadata.study_level);
   if (!studentLevel && selections.length) studentLevel = parseStudentLevel(selections[0].department_courses.level);
-  savedCourseKeys = new Set(selections.map(row => {
+  savedCourseKeys = new Set();
+  selections.forEach(row => {
     const c = row.department_courses;
-    return normalCourseKey(c.course_code_key || c.course_code || c.course_title);
-  }).filter(Boolean));
+    [c.course_code_key, c.course_code, c.course_title].forEach(value => {
+      const key = normalCourseKey(value);
+      if (key) savedCourseKeys.add(key);
+    });
+  });
   courseScope = selections.length ? 'saved' : 'level';
 }
 async function loadCourses() {
