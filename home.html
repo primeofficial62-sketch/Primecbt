@@ -42,15 +42,29 @@ button{font:inherit;color:inherit;cursor:pointer}
 svg{display:block}
 :focus-visible{outline:2px solid var(--em);outline-offset:2px}
 
-.app{width:100%;max-width:720px;height:100%;position:relative;overflow:hidden;visibility:hidden;border-inline:1px solid var(--bd2);display:flex;flex-direction:column;
+.app{width:100%;max-width:720px;height:100%;position:relative;overflow:hidden;visibility:hidden;border-inline:1px solid var(--bd2);display:flex;flex-direction:column;isolation:isolate;
   background:
     radial-gradient(120% 55% at 100% 0%,rgba(70,110,210,.18),transparent 60%),
     radial-gradient(80% 40% at 0% 38%,rgba(49,211,162,.11),transparent 70%),
     linear-gradient(180deg,#080E1F 0%,#070D1D 55%,#050A16 100%)}
-.app::before{content:"";position:absolute;top:-10%;right:-25%;width:75%;height:55%;pointer-events:none;
-  background:linear-gradient(118deg,transparent 30%,rgba(90,130,230,.07) 48%,transparent 62%);transform:rotate(-8deg)}
+.app::before,.app::after{content:"";position:absolute;inset:-24%;pointer-events:none;z-index:0;will-change:transform,opacity}
+.app::before{background:
+  radial-gradient(ellipse at 18% 34%,rgba(49,211,162,.15),transparent 36%),
+  radial-gradient(ellipse at 82% 18%,rgba(70,110,210,.16),transparent 34%),
+  radial-gradient(ellipse at 72% 78%,rgba(49,211,162,.09),transparent 38%);
+  filter:blur(24px);opacity:.72;animation:primeAmbientDrift 24s ease-in-out infinite alternate}
+.app::after{background:
+  radial-gradient(circle at 16% 24%,rgba(49,211,162,.16) 0 1px,transparent 2px),
+  radial-gradient(circle at 68% 16%,rgba(255,255,255,.12) 0 1px,transparent 2px),
+  radial-gradient(circle at 82% 58%,rgba(49,211,162,.13) 0 1.5px,transparent 2.5px),
+  radial-gradient(circle at 34% 76%,rgba(90,130,230,.14) 0 1px,transparent 2px),
+  radial-gradient(circle at 92% 88%,rgba(255,255,255,.10) 0 1px,transparent 2px);
+  opacity:.42;animation:primeParticleDrift 32s ease-in-out infinite alternate}
+@keyframes primeAmbientDrift{0%{transform:translate3d(-2%,1%,0) scale(1)}50%{transform:translate3d(2%,-2%,0) scale(1.06)}100%{transform:translate3d(-1%,2%,0) scale(1.02)}}
+@keyframes primeParticleDrift{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(1.5%,-2%,0)}}
 .app.ready{visibility:visible}
 .page{display:flex;flex-direction:column;height:100%;min-width:0;position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){.app::before,.app::after{animation:none!important}}
 
 /* Header */
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px;padding-top:calc(env(safe-area-inset-top,0px) + 12px);flex-shrink:0}
@@ -700,7 +714,8 @@ document.addEventListener('DOMContentLoaded', () => {
       $('learnBarWrap').style.visibility = 'hidden';
       $('learnCard').href = 'practice.html?subject=' + encodeURIComponent(sn.last.subject);
     }
-    $('appRoot').classList.add('ready');
+    // Keep the app hidden until the authoritative Supabase profile has loaded.
+    // Cached snapshot content is only a convenience for text fields, never a reveal trigger.
   })();
 
   // ----- Bottom nav: highlight current route -----
