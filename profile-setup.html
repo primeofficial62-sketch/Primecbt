@@ -428,6 +428,16 @@
           </label>
         </div>
 
+        <label class="field" data-field="semester">
+          <span class="field-label">Semester</span>
+          <select id="semesterSelect" name="semester">
+            <option value="">Select your semester</option>
+            <option value="First Semester">First Semester</option>
+            <option value="Second Semester">Second Semester</option>
+          </select>
+          <span class="field-error" role="alert">Please choose your semester</span>
+        </label>
+
         <label class="checkbox">
           <input type="checkbox" id="termsCheck">
           <span class="box"></span>
@@ -488,7 +498,7 @@
     try { sessionStorage.removeItem('auth_next'); } catch (e) {}
     window.location.replace(url);
   }
-  const prefill = { fullname: '', school: '', college: '', department: '', whatsapp: '', level: '', matric: '' };
+  const prefill = { fullname: '', school: '', college: '', department: '', whatsapp: '', level: '', semester: '', matric: '' };
 
   /* ---------- Helpers ---------- */
   function showToast(message, type = 'success') {
@@ -821,11 +831,13 @@
     prefill.department = meta.department || '';
     prefill.whatsapp = meta.whatsapp || '';
     prefill.level = meta.level || '';
+    prefill.semester = meta.semester || '';
     prefill.matric = meta.matric || '';
 
     $('fullname').value = name;
     $('whatsapp').value = prefill.whatsapp;
     $('matric').value = prefill.matric;
+    $('semesterSelect').value = prefill.semester;
     if (name) $('welcomeText').textContent = 'Welcome, ' + name.split(/\s+/)[0] + '! Just a few details to get you started.';
 
     // Lists load after we know what to pre-select
@@ -850,8 +862,9 @@
     const department = getValue('department');
     const whatsapp = normalizeWhatsapp($('whatsapp').value);
     const level = getValue('level');
+    const semester = $('semesterSelect').value;
 
-    ['fullname', 'school', 'college', 'department', 'whatsapp', 'level'].forEach(clearError);
+    ['fullname', 'school', 'college', 'department', 'whatsapp', 'level', 'semester'].forEach(clearError);
     let firstBad = null;
     const check = (key, ok) => { if (!ok) { setError(key); firstBad = firstBad || key; } };
     check('fullname', !!fullname);
@@ -860,6 +873,7 @@
     check('department', !!department);
     check('whatsapp', !!whatsapp);
     check('level', !!level);
+    check('semester', !!semester);
 
     if (firstBad) {
       const f = field(firstBad);
@@ -889,6 +903,8 @@
       institution: school,
       college,
       department,
+      level,
+      semester,
       whatsapp,
       updated_at: new Date().toISOString()
     };
@@ -917,6 +933,7 @@
         department_id: getId('department'),
         whatsapp,
         level,
+        semester,
         matric: $('matric').value.trim(),
         profile_completed: true
       }
