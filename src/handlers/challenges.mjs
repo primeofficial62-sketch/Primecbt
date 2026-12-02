@@ -243,16 +243,15 @@ async function scoreAttempt(url, key, challenge, attempt, status = "submitted") 
 async function getRoom(url, key, challenge, userId) {
   const participant = await getParticipant(url, key, challenge.id, userId);
   if (!participant || participant.status !== "registered") throw new HttpError(403, "Join this challenge before entering its waiting room.");
-  const [room, attempt] = await Promise.all([
-    getParticipants(url, key, challenge.id),
-    getAttempt(url, key, challenge.id, userId)
-  ]);
+  const room = await getParticipants(url, key, challenge.id);
   const startMs = Date.parse(challenge.starts_at), deadlineMs = challengeDeadline(challenge);
   let state = Date.now() < startMs ? "waiting" : Date.now() < deadlineMs ? "live" : "results";
-  let currentAttempt = attempt;
-  if (state === "results" && currentAttempt?.status === "started") {
-    currentAttempt = await scoreAttempt(url, key, challenge, currentAttempt, "expired");
+  if (state === "results") {
+    await dbRequest(url, key, "/rest/v1/rpc/finalize_quiz_challenge_attempts", {
+      method: "POST", body: { p_challenge_id: challenge.id }
+    });
   }
+  const currentAttempt = await getAttempt(url, key, challenge.id, userId);
   if (state === "results" && challenge.status === "published") {
     await dbRequest(url, key, "/rest/v1/quiz_challenges?id=eq." + encodeURIComponent(challenge.id) + "&status=eq.published", {
       method: "PATCH", body: { status: "completed", updated_at: nowIso() }
@@ -290,13 +289,15 @@ async function getRoom(url, key, challenge, userId) {
         avatar_url: profile.avatar_url || null, department: profile.department || null,
         level: profile.study_level || profile.level || null,
         score: Number(item.score || 0), total_questions: Number(item.total_questions),
-        submitted_at: item.submitted_at
+        submitted_at: item.submitted_at,
+        is_me: String(item.user_id) === String(userId)
       };
     });
     if (currentAttempt) {
       result.my_result = {
         score: Number(currentAttempt.score || 0), total_questions: Number(currentAttempt.total_questions),
-        status: currentAttempt.status
+        status: currentAttempt.status,
+        rank: result.leaderboard.find((entry) => entry.is_me)?.rank || null
       };
       result.review = await loadAttemptQuestions(url, key, currentAttempt, true);
     }
