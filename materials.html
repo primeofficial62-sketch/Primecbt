@@ -503,7 +503,7 @@
       let category = 'all';
       let query = '';
       let openLevel = 0;                   // 0 = level boxes
-      let navigationRestorePending = true;  // prevent the level picker flashing before saved navigation is restored
+      let navigationRestorePending = false; // paint the Materials screen immediately; restore the last user navigation from local cache
       let openCourseKey = '';
       let navigationStorageKey = '';
       function saveMaterialsNavigation() {
@@ -512,6 +512,7 @@
       }
       function restoreMaterialsNavigation(userId) {
         navigationStorageKey = 'primecbt_materials_navigation_v2:' + userId;
+        try { localStorage.setItem('primecbt_materials_last_user_v2', userId); } catch (_) {}
         try {
           const saved = JSON.parse(localStorage.getItem(navigationStorageKey) || 'null');
           if (!saved) return;
@@ -1227,7 +1228,13 @@ async function loadLevels() {
       window.addEventListener('pageshow', e => { if (e.persisted) loadMaterials(false); });
 
       /* ================= Start ================= */
-      // 1) Paint cached list immediately (no waiting for network)
+      // 1) Restore the last signed-in user's navigation from local storage and paint immediately.
+      // This avoids waiting for Supabase auth/network before showing the Materials screen.
+      try {
+        const lastUserId = localStorage.getItem('primecbt_materials_last_user_v2');
+        if (lastUserId) restoreMaterialsNavigation(lastUserId);
+      } catch (_) {}
+      navigationRestorePending = false;
       try { titleToCode = JSON.parse(localStorage.getItem(COURSEMAP_KEY)) || {}; } catch { titleToCode = {}; }
       try {
         const lv = JSON.parse(localStorage.getItem(LEVELS_KEY));
@@ -1239,7 +1246,9 @@ async function loadLevels() {
         applyData(cached.data);
         setLive(false, 'Updating…');
       }
-      // 2) Fetch fresh data in the background
+      // 2) Paint the page now, then fetch fresh data in the background.
+      // A slow CDN, Supabase auth request, or offline connection must never leave this page blank.
+      render();
       loadMaterials(true);
       loadStudentCourses();
     })();
