@@ -454,9 +454,13 @@ addEventListener('offline', syncOnline); syncOnline();
 /* ---- boot ---- */
 async function init() {
   try {
-    const { data: { session } } = await db.auth.getSession(); if (!session) return redirectToLogin();
-    const { data: { user }, error: ue } = await db.auth.getUser(); if (ue || !user) return redirectToLogin();
-    S.user = user; db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') redirectToLogin(); });
+    const { data: { session }, error: sessionError } = await db.auth.getSession();
+    if (sessionError) throw sessionError; // a network error is not a sign-out
+    if (!session || !session.user) return redirectToLogin();
+    // The session already contains the authenticated user. Avoid an extra
+    // network-dependent getUser() call that could wrongly kick out an offline student.
+    S.user = session.user;
+    db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') redirectToLogin(); });
     // RETAKE: take the course from the finished session itself, so the link never needs to carry it
     if (retakeId && !courseParam) {
       const { data: rt } = await db.rpc('get_retake_questions', { p_session_id: retakeId });

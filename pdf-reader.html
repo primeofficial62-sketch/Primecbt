@@ -59,6 +59,11 @@
     }
 
     /* ---------- Bars ---------- */
+    .voice-panel{display:flex;align-items:center;gap:8px;padding:8px var(--pad);background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;z-index:25}
+    .voice-panel button,.voice-panel select{background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:8px 11px;font:inherit;font-size:12px}
+    .voice-panel button.primary{background:var(--emerald);color:#04251b;border-color:var(--emerald);font-weight:700}
+    .voice-status{font-size:12px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+    @media(max-width:520px){.voice-panel{gap:5px}.voice-panel button,.voice-panel select{padding:8px 9px}.voice-status{font-size:11px}}
     .topbar, .bottom-bar {
       display: flex;
       align-items: center;
@@ -369,6 +374,7 @@
         <button type="button" class="icon-btn" id="downloadBtn" aria-label="Download for offline" title="Download" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         </button>
+        <button type="button" class="reader-tool-btn" id="listenBtn" aria-label="Listen to this material" title="Voice reading">🔊</button>
         <button type="button" class="reader-tool-btn" id="pagesBtn" aria-label="Page thumbnails, bookmarks and notes" title="Pages and saved items">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/><rect x="14" y="16" width="7" height="5" rx="1"/></svg>
         </button>
@@ -386,6 +392,13 @@
         </button>
       </div>
     </header>
+    <section class="voice-panel" id="voicePanel" hidden aria-label="Voice reading controls">
+      <button type="button" class="primary" id="voicePlay">▶ Listen</button>
+      <button type="button" id="voicePause" disabled>Ⅱ Pause</button>
+      <button type="button" id="voiceStop" disabled>■ Stop</button>
+      <select id="voiceRate" aria-label="Reading speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option></select>
+      <span class="voice-status" id="voiceStatus" aria-live="polite">Ready to read the current page</span>
+    </section>
 
     <main class="viewer" id="viewer">
       <div class="pages" id="pages"></div>
@@ -1323,6 +1336,91 @@
         }
       });
     }, { passive: true });
+
+    /* ================= Voice reading ================= */
+    let voiceToken = 0, activeUtterance = null, voiceRunning = false;
+    function voiceStatus(message){ $('voiceStatus').textContent=message; }
+    function voiceControls(running){
+      $('voicePlay').disabled=running;
+      $('voicePause').disabled=!running;
+      $('voiceStop').disabled=!running && !(window.speechSynthesis && window.speechSynthesis.speaking);
+      $('voicePause').textContent=window.speechSynthesis && window.speechSynthesis.paused?'▶ Resume':'Ⅱ Pause';
+    }
+    async function getReadablePageText(n){
+      if(officeMode){
+        await officePromise;
+        if(officeUnit==='image') return '';
+        const item=officeSlides && officeSlides[n-1];
+        return String(item||'').replace(/\\s+/g,' ').trim();
+      }
+      if(!pdfDoc) return '';
+      const page=await pdfDoc.getPage(n);
+      const content=await page.getTextContent();
+      return content.items.map(item=>item.str||'').join(' ').replace(/\\s+/g,' ').trim();
+    }
+    function stopVoice(message){
+      voiceToken++; voiceRunning=false;
+      if('speechSynthesis' in window) window.speechSynthesis.cancel();
+      activeUtterance=null; voiceControls(false);
+      if(message) voiceStatus(message);
+    }
+    async function speakPage(n, token){
+      if(token!==voiceToken || !voiceRunning) return;
+      if(n>totalPages){stopVoice('You have reached the end of this material.');return;}
+      try{
+        const text=await getReadablePageText(n);
+        if(token!==voiceToken || !voiceRunning) return;
+        if(!text){
+          stopVoice('This page has no selectable text for voice reading.');
+          toast('Voice reading needs selectable text. Scanned pages are not supported yet.');
+          return;
+        }
+        currentPage=n;goToPage(n,false);
+        voiceStatus('Reading page '+n+' of '+totalPages);
+        const utterance=new SpeechSynthesisUtterance(text.slice(0,24000));
+        utterance.rate=Number($('voiceRate').value)||1;
+        utterance.onend=()=>{
+          if(token!==voiceToken || !voiceRunning) return;
+          if(n<totalPages){speakPage(n+1,token);}
+          else stopVoice('Finished reading this material.');
+        };
+        utterance.onerror=(event)=>{
+          if(token!==voiceToken || event.error==='canceled' || event.error==='interrupted') return;
+          stopVoice('Voice reading could not continue. Try again.');
+        };
+        activeUtterance=utterance;
+        window.speechSynthesis.speak(utterance);
+        voiceControls(true);
+      }catch(error){
+        console.error('[voice reading]',error);
+        if(token===voiceToken) stopVoice('Could not read this page. Try again.');
+      }
+    }
+    $('listenBtn').addEventListener('click',()=>{
+      $('voicePanel').hidden=!$('voicePanel').hidden;
+      if(!$('voicePanel').hidden) voiceStatus('Ready to read from page '+currentPage+'.');
+    });
+    $('voicePlay').addEventListener('click',()=>{
+      if(!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)){
+        voiceStatus('Voice reading is not supported by this browser.');
+        toast('Please open PRIME-CBT in an updated browser that supports text-to-speech.');
+        return;
+      }
+      if(!pdfDoc && !officeMode){voiceStatus('Open a document first.');return;}
+      stopVoice();
+      voiceRunning=true;
+      const token=voiceToken;
+      speakPage(currentPage,token);
+    });
+    $('voicePause').addEventListener('click',()=>{
+      if(!('speechSynthesis' in window)) return;
+      if(window.speechSynthesis.paused){window.speechSynthesis.resume();$('voicePause').textContent='Ⅱ Pause';}
+      else{window.speechSynthesis.pause();$('voicePause').textContent='▶ Resume';}
+    });
+    $('voiceStop').addEventListener('click',()=>stopVoice('Reading stopped.'));
+    $('voiceRate').addEventListener('change',()=>{
+      if(voiceRunning){const page=currentPage;stopVoice('Speed updated.');voiceRunning=true;const token=voiceToken;speakPage(page,token);}
+    });
 
     $('pagesBtn').addEventListener('click',()=>openDrawer('pages'));
     $('drawerClose').addEventListener('click',()=>$('readerDrawer').hidden=true);
