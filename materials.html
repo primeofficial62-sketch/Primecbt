@@ -285,6 +285,8 @@
 
     /* Personalised course library */
     .course-library-controls{display:flex;flex-direction:column;gap:12px;margin:0 0 16px}
+    /* The HTML hidden attribute must win over the component's flex layout. */
+    .course-library-controls[hidden]{display:none!important}
     .course-library-intro{color:var(--muted);font-size:13px;line-height:1.5}
     .course-library-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
     .semester-group{margin:18px 0 24px}
