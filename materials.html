@@ -498,6 +498,7 @@
       let openCourseKey = '';
       let courseMode = 'mine';
       let selectedCourseRecords = [];
+      let courseSelectionsLoaded = false;
       let courseSelectionError = false;
       let enabledLevels = null;            // null = not loaded yet, show all                 // key of the course that is currently opened ('' = course list)
       let shown = PAGE_SIZE;
@@ -783,6 +784,15 @@ function levelOf(m) {
         els.libraryControls.hidden = !(openLevel && !openCourseKey && !query);
 
         if (openLevel && !openCourseKey && !query) {
+          if (!courseSelectionsLoaded) {
+            els.title.textContent = openLevel + ' Level Courses';
+            els.libraryControls.hidden = true;
+            els.allGrid.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+            els.count.textContent = '';
+            els.moreWrap.hidden = true;
+            els.state.hidden = true;
+            return;
+          }
           const levelMaterials = base.filter(m => levelOf(m) === openLevel);
           const allGroups = groupByCourse(levelMaterials);
           const selected = selectedCourseMap(openLevel);
@@ -936,16 +946,18 @@ async function loadLevels() {
           if (!client) return;
           const { data: authData, error: authError } = await client.auth.getUser();
           const user = authData && authData.user;
-          if (authError || !user) return;
+          if (authError || !user) { courseSelectionsLoaded = true; render(); return; }
           const { data, error } = await client.from('student_department_courses')
             .select('course_id, department_courses!inner(id, course_title, course_code, level, semester)')
             .eq('user_id', user.id);
           if (error) throw error;
           selectedCourseRecords = data || [];
+          courseSelectionsLoaded = true;
           courseSelectionError = false;
           render();
         } catch (_) {
           courseSelectionError = true;
+          courseSelectionsLoaded = true;
           render();
         }
       }
