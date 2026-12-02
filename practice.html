@@ -48,6 +48,21 @@ svg{width:20px;height:20px;flex:none}
 .activity-item .ico{width:38px;height:38px}
 .activity-item .bd span{font-size:11px}
 .section-note{font-size:12px;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0}
+.course-banner{padding:20px;margin-bottom:14px;border-radius:20px;background:radial-gradient(90% 130% at 100% 0,rgba(45,212,191,.16),transparent 65%),linear-gradient(145deg,#15263c,#0d1729 72%);border:1px solid rgba(52,211,153,.24)}
+.course-kicker{font-size:10px;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--primary)}
+.course-banner h2{font-size:23px;letter-spacing:-.55px;margin:7px 0 5px;overflow-wrap:anywhere}
+.course-banner p{font-size:13px;line-height:1.55;color:var(--muted)}
+.course-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 16px}
+.course-stat{min-width:0;padding:12px 10px;border:1px solid rgba(148,163,184,.16);border-radius:14px;background:rgba(15,23,42,.72)}
+.course-stat strong{display:block;font-size:19px;line-height:1.2;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.course-stat span{display:block;margin-top:4px;font-size:10px;line-height:1.35;color:var(--muted)}
+.course-start{margin-bottom:18px}
+.course-start .hero{padding:17px}
+.course-start .hero h3{font-size:16px}
+.course-start .hero p{margin-bottom:12px}
+.mode-card .bd span{line-height:1.45}
+@media(max-width:360px){.course-stats{gap:6px}.course-stat{padding:10px 7px}.course-stat strong{font-size:17px}.course-stat span{font-size:9.5px}}
+
 
 .btn{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;padding:14px;border-radius:14px;font-weight:700;font-size:15px;color:#04130d;background:linear-gradient(135deg,var(--primary),var(--teal))}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -150,15 +165,27 @@ svg{width:20px;height:20px;flex:none}
   </section>
 
   <section id="course" hidden>
-    <div class="hero">
-      <h2>General Practice</h2>
-      <p id="genDesc">Questions from all your materials for this course, mixed together.</p>
-      <a class="btn" id="genBtn" href="#">Start General Practice
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <div class="course-banner">
+      <div class="course-kicker">Course practice dashboard</div>
+      <h2 id="courseIntroTitle">Course</h2>
+      <p id="courseIntroDesc">Choose a practice mode or focus on a specific topic.</p>
     </div>
-    <div class="sec"><span>Other ways to practice</span></div>
+    <div class="course-stats" aria-label="Course practice overview">
+      <div class="course-stat"><strong id="courseQuestionStat">—</strong><span>Questions available</span></div>
+      <div class="course-stat"><strong id="courseTopicStat">—</strong><span>Topics covered</span></div>
+      <div class="course-stat"><strong id="courseLastStat">New</strong><span>Last practised</span></div>
+    </div>
+    <div class="course-start">
+      <div class="hero">
+        <h3>General Practice</h3>
+        <p id="genDesc">A mixed set of questions from this course. Practise at your own pace.</p>
+        <a class="btn" id="genBtn" href="#">Start General Practice
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+    </div>
+    <div class="sec"><span>Choose a practice mode</span><span class="section-note">Select how you want to train</span></div>
     <div class="modes" id="modes"></div>
-    <div class="sec"><span>Practice by topic</span><span id="topicCount"></span></div>
+    <div class="sec"><span>Practise by topic</span><span id="topicCount" class="section-note"></span></div>
     <div class="list" id="topics"></div>
     <div class="state" id="topicState" hidden></div>
   </section>
@@ -314,6 +341,16 @@ const link = (c, mode, extra) => 'practice-setup.html?courseId=' + enc(c.id) + '
   '&course=' + enc(c.title) + '&mode=' + enc(mode) + (extra || '');
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 
+function renderCourseDashboard(course, topicState) {
+  $('courseIntroTitle').textContent = course.title || course.code || 'Course practice';
+  $('courseIntroDesc').textContent = course.description || (course.code ? course.code + ' · Build confidence with focused practice, timed tests and topic revision.' : 'Build confidence with focused practice, timed tests and topic revision.');
+  $('courseQuestionStat').textContent = course.count == null ? '—' : Number(course.count).toLocaleString();
+  $('courseTopicStat').textContent = topicState && topicState.state === 'ready' ? Number(topicState.rows.length).toLocaleString() : (topicState && topicState.state === 'error' ? '—' : '…');
+  const courseIds = new Set(course.ids.map(String));
+  const last = recentSessions.find(row => courseIds.has(String(row.course_id)));
+  $('courseLastStat').textContent = last ? new Date(last.created_at).toLocaleDateString(undefined,{month:'short',day:'numeric'}) : 'New';
+}
+
 function render() {
   if (!loaded) return;
   const course = selectedCourse();
@@ -347,6 +384,8 @@ function render() {
     return;
   }
 
+  const initialTopics = topicCache[String(course.code || '').trim()] || { state: 'loading', rows: [] };
+  renderCourseDashboard(course, initialTopics);
   $('title').textContent = course.title;
   $('sub').textContent = course.count != null ? plural(course.count, 'question') + ' · choose how to practice' : 'Choose how to practice';
   $('q').placeholder = 'Search topics...';
@@ -409,6 +448,7 @@ async function loadLastPracticed() {
           esc((c.code ? c.code + ' · ' : '') + c.title) + '</b><span>' + esc(mode) + ' · ' + esc(questions) + ' · ' + esc(date) + '</span></div></div>';
       }).join('');
     }
+    if (selectedCourse()) render();
   } catch (e) { console.warn('[practice] recent activity unavailable', e); }
 }
 $('searchBtn').onclick = () => { const w = $('searchWrap'); w.classList.toggle('open'); if (w.classList.contains('open')) $('q').focus(); else resetSearch(); };
