@@ -26,26 +26,299 @@
     .pc-challenge-empty{padding:14px;border:1px dashed rgba(148,163,184,.24);border-radius:15px;color:#97a6cf;font-size:12px;line-height:1.5;background:rgba(16,24,43,.55)}
     .pc-challenge-error{color:#ff9b9b}
     @media(min-width:820px){.pc-challenge-list{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}}
+    .pc-room-backdrop{position:fixed;inset:0;z-index:99990;background:rgba(2,6,18,.88);backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;padding:12px}
+    .pc-room-backdrop.open{display:flex}
+    .pc-room-panel{width:min(920px,100%);max-height:94dvh;overflow:auto;background:#0b1222;border:1px solid rgba(148,163,184,.18);border-radius:22px;color:#edf3ff;box-shadow:0 25px 90px rgba(0,0,0,.5)}
+    .pc-room-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;background:rgba(11,18,34,.96);border-bottom:1px solid rgba(148,163,184,.13);backdrop-filter:blur(12px)}
+    .pc-room-head small{display:block;color:#31d3a2;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+    .pc-room-head strong{display:block;margin-top:4px;font-size:15px}
+    .pc-room-close{width:36px;height:36px;border:1px solid rgba(255,255,255,.13);border-radius:11px;background:#172239;color:#fff;font-size:20px}
+    .pc-room-content{padding:18px}
+    .pc-room-hero{padding:20px;border-radius:18px;background:linear-gradient(140deg,rgba(49,211,162,.15),rgba(16,25,45,.8));border:1px solid rgba(49,211,162,.22);text-align:center}
+    .pc-room-eyebrow{font-size:10px;color:#31d3a2;text-transform:uppercase;letter-spacing:.12em;font-weight:800}
+    .pc-room-hero h2{font-size:22px;margin:8px 0;color:#fff}
+    .pc-room-sub{font-size:12px;color:#aebbd5;line-height:1.6}
+    .pc-room-countdown{font-size:34px;font-weight:850;letter-spacing:.03em;margin:12px 0;color:#fff;font-variant-numeric:tabular-nums}
+    .pc-room-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}
+    .pc-room-stat{padding:12px 8px;border-radius:13px;background:#111d32;border:1px solid rgba(255,255,255,.07);text-align:center}
+    .pc-room-stat strong{display:block;font-size:18px;color:#fff}
+    .pc-room-stat span{display:block;margin-top:4px;font-size:10px;color:#9baaca}
+    .pc-room-section-title{font-size:13px;font-weight:800;margin:18px 0 10px}
+    .pc-room-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px}
+    .pc-room-person{display:flex;align-items:center;gap:9px;padding:9px;border-radius:12px;background:#111c30;border:1px solid rgba(255,255,255,.06);min-width:0}
+    .pc-room-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover;background:#24354e;display:grid;place-items:center;color:#d8e6f6;font-weight:800;font-size:12px}
+    .pc-room-person-name{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .pc-room-person-meta{font-size:9px;color:#9baaca;margin-top:3px}
+    .pc-room-online{width:7px;height:7px;border-radius:50%;background:#31d3a2;display:inline-block;margin-right:4px}
+    .pc-room-offline{background:#66758e}
+    .pc-room-primary{border:0;border-radius:13px;background:linear-gradient(135deg,#31d3a2,#1ba77d);color:#04170f;padding:13px 18px;font-weight:850;font-size:13px;width:100%;margin-top:16px}
+    .pc-room-primary:disabled{opacity:.55}
+    .pc-room-note{font-size:11px;line-height:1.6;color:#a6b4cd;text-align:center;margin-top:10px}
+    .pc-exam-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+    .pc-exam-timer{font-variant-numeric:tabular-nums;font-size:18px;font-weight:900;color:#ffcf70;background:rgba(245,181,68,.10);padding:9px 12px;border-radius:12px}
+    .pc-exam-progress{height:6px;background:#1c2940;border-radius:99px;overflow:hidden;margin:12px 0 16px}
+    .pc-exam-progress span{display:block;height:100%;background:#31d3a2}
+    .pc-exam-question{padding:17px;border:1px solid rgba(148,163,184,.17);border-radius:16px;background:#101b30}
+    .pc-exam-question-label{font-size:10px;color:#31d3a2;font-weight:800;text-transform:uppercase;letter-spacing:.1em}
+    .pc-exam-question h3{font-size:16px;line-height:1.6;color:#f5f7ff;margin:10px 0 16px;white-space:pre-wrap}
+    .pc-exam-question img{max-width:100%;max-height:230px;object-fit:contain;display:block;margin:10px auto;border-radius:10px}
+    .pc-exam-options{display:grid;gap:9px;margin-top:15px}
+    .pc-exam-option{display:flex;align-items:flex-start;gap:10px;text-align:left;padding:13px;border-radius:12px;border:1px solid rgba(148,163,184,.18);background:#142139;color:#e8eefb;font-size:12px;line-height:1.5}
+    .pc-exam-option.selected{border-color:#31d3a2;background:rgba(49,211,162,.13)}
+    .pc-exam-option:disabled{opacity:.75}
+    .pc-exam-option-key{width:23px;height:23px;flex:0 0 23px;border-radius:7px;display:grid;place-items:center;background:#263650;font-weight:800}
+    .pc-exam-nav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+    .pc-exam-nav button{width:32px;height:32px;border-radius:9px;background:#142139;color:#c8d3e8;border:1px solid rgba(255,255,255,.08);font-size:10px}
+    .pc-exam-nav button.answered{background:rgba(49,211,162,.18);border-color:#31d3a2;color:#72e6c1}
+    .pc-exam-nav button.current{outline:2px solid #31d3a2;outline-offset:1px}
+    .pc-exam-controls{display:flex;gap:9px;margin-top:14px}
+    .pc-exam-controls button{flex:1;padding:12px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:#182640;color:#eef4ff;font-size:12px;font-weight:750}
+    .pc-exam-controls .submit{background:#b45338;border-color:#b45338;color:#fff}
+    .pc-room-leader{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid rgba(255,255,255,.06)}
+    .pc-room-rank{width:25px;font-weight:900;color:#31d3a2;font-size:12px}
+    .pc-room-score{margin-left:auto;font-weight:850;font-size:12px}
+    .pc-review-item{padding:14px;margin-top:10px;border-radius:13px;background:#111d32;border:1px solid rgba(255,255,255,.07)}
+    .pc-review-item h4{font-size:12px;line-height:1.5;margin-bottom:8px}
+    .pc-review-answer{font-size:11px;line-height:1.6;margin-top:6px;color:#aebbd5}
+    .pc-review-correct{color:#5ee0ae}.pc-review-wrong{color:#ff9c9c}
+    @media(max-width:520px){.pc-room-backdrop{padding:0;align-items:stretch}.pc-room-panel{max-height:100dvh;border-radius:0;border-left:0;border-right:0}.pc-room-content{padding:13px}.pc-room-people{grid-template-columns:repeat(2,minmax(0,1fr))}.pc-room-hero h2{font-size:19px}}
   `;
   if (!document.getElementById("pcChallengeStyles")) {
     const node = document.createElement("style"); node.id = "pcChallengeStyles"; node.textContent = style; document.head.appendChild(node);
   }
-
+  function getSupabase() { return window.supabase?.createClient?.(SUPABASE_URL, SUPABASE_KEY); }
+  function createModal() {
+    let modal = document.getElementById("pcChallengeRoom");
+    if (modal) return modal;
+    modal = document.createElement("div");
+    modal.id = "pcChallengeRoom";
+    modal.className = "pc-room-backdrop";
+    modal.innerHTML = '<section class="pc-room-panel" role="dialog" aria-modal="true" aria-label="PRIME Quiz Challenge"><header class="pc-room-head"><div><small>PRIME-CBT • LIVE CHALLENGE</small><strong id="pcRoomTitle">Quiz Challenge</strong></div><button class="pc-room-close" type="button" data-room-action="close" aria-label="Close">×</button></header><div class="pc-room-content" id="pcRoomContent"><div class="pc-challenge-empty">Loading challenge room…</div></div></section>';
+    document.body.appendChild(modal);
+    return modal;
+  }
+  function avatar(person) {
+    const initials = esc((person.name || "P").split(/\s+/).slice(0,2).map(x => x[0]).join("").toUpperCase());
+    return person.avatar_url
+      ? '<img class="pc-room-avatar" src="' + esc(person.avatar_url) + '" alt="">'
+      : '<span class="pc-room-avatar">' + initials + '</span>';
+  }
+  function personCard(person) {
+    const meta = [person.level, person.department].filter(Boolean).join(" · ");
+    return '<div class="pc-room-person">' + avatar(person) + '<div style="min-width:0"><div class="pc-room-person-name">' + esc(person.name) + '</div><div class="pc-room-person-meta"><i class="pc-room-online ' + (person.online ? '' : 'pc-room-offline') + '"></i>' + (person.online ? 'Online now' : 'Registered') + (meta ? ' · ' + esc(meta) : '') + '</div></div></div>';
+  }
+  function initRoom(supabase) {
+    const modal = createModal(), content = modal.querySelector("#pcRoomContent"), title = modal.querySelector("#pcRoomTitle");
+    let challengeId = "", room = null, currentIndex = 0, serverOffset = 0, refreshTimer = null, clockTimer = null, busy = false, closed = true;
+    const nowServer = () => Date.now() + serverOffset;
+    const fmt = (ms) => {
+      const total = Math.max(0, Math.ceil(ms / 1000));
+      return String(Math.floor(total / 60)).padStart(2,"0") + ":" + String(total % 60).padStart(2,"0");
+    };
+    async function api(method, body) {
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) throw new Error("Your sign-in session could not be verified. Please sign in again.");
+      const url = "/api/challenges" + (challengeId ? "?challenge_id=" + encodeURIComponent(challengeId) : "");
+      const response = await fetch(url, {
+        method,
+        headers: { Authorization: "Bearer " + token, ...(body ? { "Content-Type": "application/json" } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+        cache: "no-store"
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "The challenge service is temporarily unavailable.");
+      return payload;
+    }
+    function peopleHtml(people) {
+      if (!people.length) return '<div class="pc-challenge-empty">Students who have registered will appear here.</div>';
+      return '<div class="pc-room-people">' + people.map(personCard).join("") + '</div>';
+    }
+    function renderWaiting() {
+      const c = room.challenge, left = Date.parse(c.starts_at) - nowServer();
+      const ready = left <= 0;
+      const hasAttempt = room.attempt?.status === "started";
+      content.innerHTML =
+        '<div class="pc-room-hero"><div class="pc-room-eyebrow">Official group CBT challenge</div><h2>' + esc(c.title) + '</h2>' +
+        '<div class="pc-room-sub">' + esc([c.course_code,c.course_title].filter(Boolean).join(" · ")) + '</div>' +
+        '<div class="pc-room-countdown" id="pcRoomCountdown">' + (ready ? '00:00' : fmt(left)) + '</div>' +
+        '<div class="pc-room-sub">' + (ready ? 'The scheduled start time has arrived.' : 'Time remaining before the synchronized start') + '</div></div>' +
+        '<div class="pc-room-stats"><div class="pc-room-stat"><strong>' + room.participant_count + '</strong><span>Registered</span></div>' +
+        '<div class="pc-room-stat"><strong>' + room.active_count + '</strong><span>Online now</span></div>' +
+        '<div class="pc-room-stat"><strong>' + c.question_count + '</strong><span>Hard questions</span></div></div>' +
+        '<div class="pc-room-section-title">Students in this challenge</div>' + peopleHtml(room.participants || []) +
+        '<div class="pc-room-section-title">Challenge rules</div><div class="pc-challenge-empty">One attempt per student. Your timer ends at the official deadline, even if you join late or refresh. Your answers save as you go. Correct answers and rankings stay hidden until the challenge closes.</div>' +
+        '<button class="pc-room-primary" type="button" data-room-action="start" ' + (!ready || busy ? 'disabled' : '') + '>' + (hasAttempt ? 'Resume challenge' : ready ? 'Start challenge' : 'Waiting for official start') + '</button>' +
+        '<div class="pc-room-note">Keep this page open. We will update the room and participant list automatically.</div>';
+    }
+    function renderLive() {
+      if (room.attempt?.status === "submitted" || room.attempt?.status === "expired") {
+        content.innerHTML = '<div class="pc-room-hero"><div class="pc-room-eyebrow">Submission received</div><h2>Your answers are saved</h2><div class="pc-room-sub">Your score and the official leaderboard will unlock when the challenge timer ends.</div><div class="pc-room-countdown" id="pcUnlockTimer">' + fmt(Date.parse(room.challenge.deadline_at) - nowServer()) + '</div></div><div class="pc-room-note">You can safely close this window. Your submission is recorded.</div>';
+        return;
+      }
+      if (room.attempt?.status !== "started") {
+        content.innerHTML = '<div class="pc-room-hero"><div class="pc-room-eyebrow">Challenge in progress</div><h2>You are registered</h2><div class="pc-room-sub">The challenge has started. You can still enter while the official timer is running.</div></div><button class="pc-room-primary" data-room-action="start" type="button">Start challenge</button>';
+        return;
+      }
+      const questions = room.questions || [];
+      if (!questions.length) {
+        content.innerHTML = '<div class="pc-challenge-empty">Restoring your attempt…</div>';
+        return;
+      }
+      currentIndex = Math.min(currentIndex, questions.length - 1);
+      const q = questions[currentIndex], answered = questions.filter(item => Number.isInteger(item.selected_option)).length;
+      const remaining = Date.parse(room.challenge.deadline_at) - nowServer();
+      const options = q.options.map((option, index) =>
+        '<button type="button" class="pc-exam-option ' + (q.selected_option === index ? 'selected' : '') + '" data-room-action="choose" data-option="' + index + '" ' + (busy ? 'disabled' : '') + '><span class="pc-exam-option-key">' + String.fromCharCode(65+index) + '</span><span>' + esc(option) + '</span></button>'
+      ).join("");
+      const nav = questions.map((item,index) => '<button type="button" data-room-action="goto" data-index="' + index + '" class="' + (index===currentIndex?'current ':'') + (Number.isInteger(item.selected_option)?'answered':'') + '">' + (index+1) + '</button>').join("");
+      content.innerHTML =
+        '<div class="pc-exam-top"><div><div class="pc-room-eyebrow">' + esc(room.challenge.course_code || 'PRIME CBT') + '</div><div class="pc-room-sub">Question ' + (currentIndex+1) + ' of ' + questions.length + ' · ' + answered + ' answered</div></div><div class="pc-exam-timer" id="pcExamTimer">' + fmt(remaining) + '</div></div>' +
+        '<div class="pc-exam-progress"><span style="width:' + (answered/questions.length*100) + '%"></span></div>' +
+        '<article class="pc-exam-question"><div class="pc-exam-question-label">Question ' + (currentIndex+1) + '</div><h3>' + esc(q.question) + '</h3>' +
+        (q.image_url ? '<img src="' + esc(q.image_url) + '" alt="Question illustration">' : '') +
+        '<div class="pc-exam-options">' + options + '</div></article>' +
+        '<div class="pc-room-section-title">Question navigation</div><div class="pc-exam-nav">' + nav + '</div>' +
+        '<div class="pc-exam-controls"><button type="button" data-room-action="prev" ' + (currentIndex===0?'disabled':'') + '>Previous</button><button type="button" data-room-action="next" ' + (currentIndex===questions.length-1?'disabled':'') + '>Next</button><button type="button" class="submit" data-room-action="submit">Submit</button></div>' +
+        '<div class="pc-room-note" id="pcSaveStatus">' + (busy ? 'Saving your answer…' : 'Your selected answers are saved automatically.') + '</div>';
+    }
+    function renderResults() {
+      const c = room.challenge, mine = room.my_result;
+      const leaders = room.leaderboard || [];
+      const leaderboard = leaders.length ? leaders.slice(0,30).map(person => '<div class="pc-room-leader"><span class="pc-room-rank">#' + person.rank + '</span>' + avatar(person) + '<div style="min-width:0"><div class="pc-room-person-name">' + esc(person.name) + '</div><div class="pc-room-person-meta">' + esc([person.level,person.department].filter(Boolean).join(" · ")) + '</div></div><span class="pc-room-score">' + person.score + '/' + person.total_questions + '</span></div>').join("") : '<div class="pc-challenge-empty">No completed attempts were recorded for this challenge.</div>';
+      const review = (room.review || []).map((q,index) => '<article class="pc-review-item"><h4>' + (index+1) + '. ' + esc(q.question) + '</h4><div class="pc-review-answer ' + (q.is_correct?'pc-review-correct':'pc-review-wrong') + '">Your answer: ' + (q.selected_option === null ? 'Not answered' : esc(q.options[q.selected_option])) + (q.is_correct ? ' · Correct' : ' · Incorrect') + '</div><div class="pc-review-answer pc-review-correct">Correct answer: ' + esc(q.options[q.correct_option]) + '</div>' + (q.explanation ? '<div class="pc-review-answer">' + esc(q.explanation) + '</div>' : '') + '</article>').join("");
+      content.innerHTML =
+        '<div class="pc-room-hero"><div class="pc-room-eyebrow">Challenge completed</div><h2>' + esc(c.title) + '</h2>' +
+        '<div class="pc-room-sub">The official timer has ended. Results and correct answers are now unlocked.</div>' +
+        (mine ? '<div class="pc-room-countdown">' + mine.score + '/' + mine.total_questions + '</div><div class="pc-room-sub">Your final score' + (mine.rank ? ' · Rank #' + mine.rank : '') + '</div>' : '<div class="pc-room-countdown">—</div><div class="pc-room-sub">You did not start an attempt.</div>') + '</div>' +
+        '<div class="pc-room-section-title">Official leaderboard</div><div>' + leaderboard + '</div>' +
+        (review ? '<div class="pc-room-section-title">Answer review</div>' + review : '') +
+        '<button type="button" class="pc-room-primary" data-room-action="close">Close results</button>';
+    }
+    function render() {
+      if (!room) return;
+      title.textContent = room.challenge.title;
+      if (room.state === "waiting") renderWaiting();
+      else if (room.state === "live") renderLive();
+      else renderResults();
+    }
+    async function refresh() {
+      if (closed || busy) return;
+      try {
+        await api("POST", { action: "heartbeat" });
+        const previousLiveAttempt = room?.state === "live" && room?.attempt?.status === "started";
+        const nextRoom = await api("GET");
+        serverOffset = Date.parse(nextRoom.server_time) - Date.now();
+        room = nextRoom;
+        if (previousLiveAttempt && room.state === "live" && room.attempt?.status === "started") {
+          const timer = content.querySelector("#pcExamTimer");
+          if (timer) timer.textContent = fmt(Date.parse(room.challenge.deadline_at) - nowServer());
+        } else {
+          render();
+        }
+      } catch (error) {
+        if (!closed) content.innerHTML = '<div class="pc-challenge-empty pc-challenge-error">' + esc(error.message) + '</div><button class="pc-room-primary" data-room-action="refresh">Try again</button>';
+      }
+    }
+    async function start() {
+      if (busy) return;
+      busy = true;
+      try {
+        await api("POST", { action: "start" });
+        room = await api("GET");
+        serverOffset = Date.parse(room.server_time) - Date.now();
+        currentIndex = 0;
+      } catch (error) {
+        content.innerHTML = '<div class="pc-challenge-empty pc-challenge-error">' + esc(error.message) + '</div><button class="pc-room-primary" data-room-action="refresh">Refresh room</button>';
+      } finally { busy = false; render(); }
+    }
+    async function choose(optionIndex) {
+      if (busy || room?.state !== "live") return;
+      const q = room.questions?.[currentIndex];
+      if (!q) return;
+      const previousOption = q.selected_option;
+      busy = true; q.selected_option = optionIndex; render();
+      try {
+        await api("POST", { action: "save", question_id: q.id, option_index: optionIndex });
+      } catch (error) {
+        q.selected_option = previousOption;
+        const status = content.querySelector("#pcSaveStatus");
+        if (status) status.textContent = error.message;
+      } finally { busy = false; render(); }
+    }
+    async function submit() {
+      if (busy || !confirm("Submit your challenge attempt now? You cannot change your answers after submission.")) return;
+      busy = true;
+      try {
+        await api("POST", { action: "submit" });
+        if (room?.attempt) room.attempt.status = "submitted";
+        render();
+      } catch (error) {
+        content.innerHTML = '<div class="pc-challenge-empty pc-challenge-error">' + esc(error.message) + '</div>';
+      } finally { busy = false; }
+    }
+    async function open(id) {
+      challengeId = id; closed = false; room = null; currentIndex = 0; busy = false;
+      modal.classList.add("open"); document.body.style.overflow = "hidden";
+      content.innerHTML = '<div class="pc-challenge-empty">Connecting to the challenge room…</div>';
+      await refresh();
+      clearInterval(refreshTimer); clearInterval(clockTimer);
+      refreshTimer = setInterval(refresh, 8000);
+      clockTimer = setInterval(() => {
+        if (!room || closed) return;
+        const node = content.querySelector("#pcRoomCountdown");
+        if (node) {
+          const left = Date.parse(room.challenge.starts_at) - nowServer();
+          node.textContent = fmt(left);
+          if (left <= 0) {
+            const startButton = content.querySelector('[data-room-action="start"]');
+            if (startButton && !room.attempt) { startButton.disabled = false; startButton.textContent = "Start challenge"; }
+            else if (startButton && room.attempt?.status === "started") { startButton.disabled = false; startButton.textContent = "Resume challenge"; }
+          }
+        }
+        const unlock = content.querySelector("#pcUnlockTimer");
+        if (unlock) unlock.textContent = fmt(Date.parse(room.challenge.deadline_at) - nowServer());
+        const timer = content.querySelector("#pcExamTimer");
+        if (timer) {
+          const remaining = Date.parse(room.challenge.deadline_at) - nowServer();
+          timer.textContent = fmt(remaining);
+          if (remaining <= 0) { clearInterval(clockTimer); refresh(); }
+        }
+      }, 1000);
+    }
+    function close() {
+      closed = true; clearInterval(refreshTimer); clearInterval(clockTimer);
+      modal.classList.remove("open"); document.body.style.overflow = "";
+    }
+    modal.addEventListener("click", async (event) => {
+      if (event.target === modal) return;
+      const button = event.target.closest("[data-room-action]");
+      if (!button) return;
+      const action = button.dataset.roomAction;
+      if (action === "close") return close();
+      if (action === "refresh") return refresh();
+      if (action === "start") return start();
+      if (action === "prev") { currentIndex = Math.max(0,currentIndex-1); return render(); }
+      if (action === "next") { currentIndex = Math.min((room.questions||[]).length-1,currentIndex+1); return render(); }
+      if (action === "goto") { currentIndex = Number(button.dataset.index)||0; return render(); }
+      if (action === "choose") return choose(Number(button.dataset.option));
+      if (action === "submit") return submit();
+    });
+    return open;
+  }
   function mount(container) {
     if (!container || container.dataset.loaded === "true") return;
     container.dataset.loaded = "true";
-    const supabase = window.supabase?.createClient?.(SUPABASE_URL, SUPABASE_KEY);
+    const supabase = getSupabase();
     if (!supabase) { container.innerHTML = '<div class="pc-challenge-empty">Challenges could not load right now.</div>'; return; }
+    const openRoom = initRoom(supabase);
     const statusText = (date) => {
-      const start = new Date(date);
-      const delta = start.getTime() - Date.now();
+      const delta = new Date(date).getTime() - Date.now();
       if (delta <= 0) return "Starting now";
       if (delta < 60 * 60 * 1000) return "Starts in " + Math.max(1, Math.ceil(delta / 60000)) + " min";
       return "Upcoming";
     };
-    const dateText = (date) => new Date(date).toLocaleString(undefined, {
-      weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
-    });
+    const dateText = (date) => new Date(date).toLocaleString(undefined, { weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit" });
     const render = (items) => {
       if (!items.length) {
         container.innerHTML = '<div class="pc-challenge-empty">No official Quiz Challenges have been published yet. New challenges created by PRIME-CBT will appear here.</div>';
@@ -55,13 +328,13 @@
         const joined = item.has_joined;
         return '<article class="pc-challenge-card" data-challenge="' + esc(item.id) + '">' +
           '<div class="pc-challenge-top"><div><div class="pc-challenge-kicker">Official PRIME Challenge</div>' +
-          '<h4>' + esc(item.title) + '</h4><div class="pc-challenge-course">' + esc([item.course_code, item.course_title].filter(Boolean).join(" · ")) + '</div></div>' +
+          '<h4>' + esc(item.title) + '</h4><div class="pc-challenge-course">' + esc([item.course_code,item.course_title].filter(Boolean).join(" · ")) + '</div></div>' +
           '<span class="pc-challenge-status">' + esc(item.registration_open ? statusText(item.starts_at) : "Registration closed") + '</span></div>' +
           '<div class="pc-challenge-meta"><span>' + Number(item.question_count) + ' hard questions</span><span>' + Number(item.duration_minutes) + ' min</span>' +
           '<span>' + esc(dateText(item.starts_at)) + '</span></div>' +
           '<div class="pc-challenge-footer"><span class="pc-challenge-count">' + Number(item.participant_count) + ' registered</span>' +
-          '<button type="button" class="pc-challenge-join" data-join="' + esc(item.id) + '"' + (joined || !item.registration_open ? ' disabled' : '') + '>' +
-          (joined ? "You're registered" : (item.registration_open ? "Join challenge" : "Registration closed")) + '</button></div></article>';
+          '<button type="button" class="pc-challenge-join" data-' + (joined ? 'enter' : 'join') + '="' + esc(item.id) + '"' + (!joined && !item.registration_open ? ' disabled' : '') + '>' +
+          (joined ? 'Enter waiting room' : (item.registration_open ? 'Join challenge' : 'Registration closed')) + '</button></div></article>';
       }).join("");
     };
     async function load() {
@@ -69,12 +342,14 @@
       const { data } = await supabase.auth.getSession();
       const token = data?.session?.access_token;
       if (!token) { container.innerHTML = '<div class="pc-challenge-empty">Sign in to view and join official challenges.</div>'; return; }
-      const response = await fetch("/api/challenges", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
+      const response = await fetch("/api/challenges", { headers:{Authorization:"Bearer "+token},cache:"no-store" });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || "Challenges could not load.");
       render(payload.challenges || []);
     }
     container.addEventListener("click", async (event) => {
+      const enter = event.target.closest("[data-enter]");
+      if (enter) { openRoom(enter.dataset.enter); return; }
       const button = event.target.closest("[data-join]");
       if (!button || button.disabled) return;
       button.disabled = true; button.textContent = "Joining…";
@@ -83,33 +358,25 @@
         const token = data?.session?.access_token;
         if (!token) throw new Error("Please sign in again to join.");
         const response = await fetch("/api/challenges", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-          body: JSON.stringify({ action: "join", challenge_id: button.dataset.join })
+          method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
+          body:JSON.stringify({action:"join",challenge_id:button.dataset.join})
         });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.error || "Could not join this challenge.");
-        button.textContent = "You're registered";
+        button.removeAttribute("data-join"); button.dataset.enter = button.closest("[data-challenge]").dataset.challenge;
+        button.disabled = false; button.textContent = "Enter waiting room";
         const card = button.closest(".pc-challenge-card");
         const count = card?.querySelector(".pc-challenge-count");
         if (count) count.textContent = (Number((count.textContent.match(/\d+/) || [0])[0]) + 1) + " registered";
       } catch (error) {
         button.disabled = false; button.textContent = "Join challenge";
-        const message = error?.message || "Could not join this challenge.";
-        const alertNode = document.createElement("div");
-        alertNode.className = "pc-challenge-empty pc-challenge-error";
-        alertNode.textContent = message;
+        const alertNode = document.createElement("div"); alertNode.className = "pc-challenge-empty pc-challenge-error"; alertNode.textContent = error.message;
         button.closest(".pc-challenge-card")?.appendChild(alertNode);
       }
     });
-    load().catch((error) => {
-      container.innerHTML = '<div class="pc-challenge-empty pc-challenge-error">' + esc(error?.message || "Challenges could not load.") + '</div>';
-    });
+    load().catch((error) => { container.innerHTML = '<div class="pc-challenge-empty pc-challenge-error">' + esc(error?.message || "Challenges could not load.") + '</div>'; });
   }
-
-  function start() {
-    document.querySelectorAll("[data-prime-challenges]").forEach(mount);
-  }
+  function start() { document.querySelectorAll("[data-prime-challenges]").forEach(mount); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();
