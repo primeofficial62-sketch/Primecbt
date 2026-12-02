@@ -281,6 +281,20 @@
     .level-card span { grid-area: sub; font-size: 12px; color: var(--muted); align-self: start; }
     .level-card::after { content: "\203A"; grid-area: chev; font-size: 24px; line-height: 1; color: var(--muted); }
 
+    /* Personalised course library */
+    .course-library-controls{display:flex;flex-direction:column;gap:12px;margin:0 0 16px}
+    .course-library-intro{color:var(--muted);font-size:13px;line-height:1.5}
+    .course-library-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .course-library-tab{min-height:42px;padding:9px 12px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:var(--muted);font:600 12px Inter,system-ui,sans-serif;cursor:pointer}
+    .course-library-tab.active{border-color:rgba(49,211,162,.5);background:var(--em-soft);color:var(--emerald)}
+    .course-card{min-height:104px;text-align:left;cursor:pointer}
+    .course-thumb{width:62px;height:78px;flex:0 0 62px;overflow:hidden;display:grid;place-items:center;border:1px solid rgba(49,211,162,.2);border-radius:9px;background:linear-gradient(145deg,#172640,#0B1425);color:var(--emerald)}
+    .course-thumb svg{width:26px;height:26px}
+    .course-thumb canvas{display:block;width:100%;height:100%;object-fit:cover}
+    .course-card .material-body{min-width:0}
+    .course-card .material-title{font-weight:700}
+    .course-empty-action{display:inline-flex;margin-top:12px;padding:10px 14px;border:1px solid rgba(49,211,162,.35);border-radius:11px;background:var(--em-soft);color:var(--emerald);font:600 12px Inter,system-ui,sans-serif;cursor:pointer}
+    @media(max-width:420px){.course-library-tab{font-size:11px;padding:8px 6px}.course-thumb{width:56px;flex-basis:56px;height:72px}}
     /* "Can't find a material?" card */
     .help-card { margin-top: 4px; border-color: rgba(49,211,162,.3); background: radial-gradient(90% 120% at 100% 0%, rgba(49,211,162,.12), transparent 60%), var(--glass); }
 
@@ -407,6 +421,13 @@
           </div>
           <span class="count" id="countText"></span>
         </div>
+        <div class="course-library-controls" id="courseLibraryControls" hidden>
+          <div class="course-library-intro" id="courseLibraryIntro"></div>
+          <div class="course-library-tabs" role="group" aria-label="Course list">
+            <button type="button" class="course-library-tab active" id="myCoursesTab">My Courses</button>
+            <button type="button" class="course-library-tab" id="allCoursesTab">View All Other Courses</button>
+          </div>
+        </div>
         <div class="grid" id="allGrid">
           <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
         </div>
@@ -474,6 +495,11 @@
       let category = 'all';
       let query = '';
       let openLevel = 0;                   // 0 = level boxes
+      let openCourseKey = '';
+      let courseMode = 'mine';
+      let selectedCourseRecords = [];
+      let courseSelectionsLoaded = false;
+      let courseSelectionError = false;
       let enabledLevels = null;            // null = not loaded yet, show all                 // key of the course that is currently opened ('' = course list)
       let shown = PAGE_SIZE;
       let filtered = [];
@@ -492,7 +518,9 @@
         allGrid: $('allGrid'), count: $('countText'), state: $('stateBox'),
         dot: $('liveDot'), live: $('liveText'),
         moreWrap: $('moreWrap'), moreBtn: $('moreBtn'),
-        title: $('allTitle'), back: $('backCourses')
+        title: $('allTitle'), back: $('backCourses'),
+        libraryControls: $('courseLibraryControls'), libraryIntro: $('courseLibraryIntro'),
+        myCoursesTab: $('myCoursesTab'), allCoursesTab: $('allCoursesTab')
       };
 
       /* ================= Helpers ================= */
@@ -594,14 +622,12 @@ function levelOf(m) {
 
       function courseCardHTML(g) {
         const n = g.items.length;
-        return (
-          '<button type="button" class="material-card course-card" data-course="' + esc(g.key) + '">' +
-            '<div class="file-icon guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' + ICONS.folder + '</svg></div>' +
-            '<div class="material-body"><div class="material-title">' + esc(g.label) + '</div>' +
-            '<div class="material-meta"><span>' + n + (n === 1 ? ' material' : ' materials') + '</span></div></div>' +
-            '<div class="material-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>' +
-          '</button>'
-        );
+        const preview = g.items.find(m => /pdf/i.test(typeOf(m)) || /\\.pdf(?:$|[?#])/i.test(urlOf(m))) || g.items[0];
+        const thumb = '<div class="course-thumb" data-course-thumb="' + esc(g.key) + '" data-file="' + esc(urlOf(preview)) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">' + ICONS.guide + '</svg></div>';
+        return '<button type="button" class="material-card course-card" data-course="' + esc(g.key) + '">' +
+          thumb + '<div class="material-body"><div class="material-title">' + esc(g.label) + '</div>' +
+          '<div class="material-meta"><span>' + n + (n === 1 ? ' material' : ' materials') + '</span></div></div>' +
+          '<div class="material-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div></button>';
       }
 
       /* Keep only the fields this page uses (smaller cache, faster JSON) */
@@ -679,6 +705,52 @@ function levelOf(m) {
         return 'No materials in this category.';
       }
 
+      const normalCourseCode = value => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      function selectedCourseMap(level) {
+        const map = new Map();
+        selectedCourseRecords.forEach(record => {
+          const course = record.department_courses;
+          const courseLevel = course && String(course.level || '').match(/\\d{3}/);
+          if (!course || !courseLevel || Number(courseLevel[0]) !== level) return;
+          const code = normalCourseCode(course.course_code);
+          if (code) map.set(code, course);
+        });
+        return map;
+      }
+
+      function renderCourseThumbnails() {
+        const nodes = [...els.allGrid.querySelectorAll('[data-course-thumb][data-file]')];
+        const pdfNodes = nodes.filter(node => /\\.pdf(?:$|[?#])/i.test(node.dataset.file));
+        if (!pdfNodes.length) return;
+        const loadPdfJs = () => new Promise(resolve => {
+          if (window.pdfjsLib) return resolve(window.pdfjsLib);
+          const script = document.createElement('script');
+          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+          script.onload = () => resolve(window.pdfjsLib || null);
+          script.onerror = () => resolve(null);
+          document.head.appendChild(script);
+        });
+        loadPdfJs().then(async pdfjs => {
+          if (!pdfjs) return;
+          pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          for (const node of pdfNodes) {
+            if (!node.isConnected || node.dataset.rendered) continue;
+            node.dataset.rendered = 'loading';
+            try {
+              const pdf = await pdfjs.getDocument({ url: node.dataset.file }).promise;
+              const page = await pdf.getPage(1);
+              const base = page.getViewport({ scale: 1 });
+              const viewport = page.getViewport({ scale: Math.min(150 / base.width, 190 / base.height) });
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, Math.floor(viewport.width));
+              canvas.height = Math.max(1, Math.floor(viewport.height));
+              await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+              if (node.isConnected) { node.replaceChildren(canvas); node.dataset.rendered = 'done'; }
+            } catch (_) { node.dataset.rendered = 'failed'; }
+          }
+        });
+      }
+
       function render() {
         renderRecent();
 
@@ -705,15 +777,60 @@ function levelOf(m) {
           return;
         }
 
-        // PDFs inside a level, or search results
+        // A level opens into its course library; selecting a course opens its materials.
         els.allGrid.className = 'grid';
         els.back.hidden = !openLevel;
-        els.title.textContent = openLevel ? openLevel + ' Level' : 'Search results';
+        els.back.textContent = openCourseKey ? '← Courses' : '← Levels';
+        els.libraryControls.hidden = !(openLevel && !openCourseKey && !query);
+
+        if (openLevel && !openCourseKey && !query) {
+          if (!courseSelectionsLoaded) {
+            els.title.textContent = openLevel + ' Level Courses';
+            els.libraryControls.hidden = true;
+            els.allGrid.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+            els.count.textContent = '';
+            els.moreWrap.hidden = true;
+            els.state.hidden = true;
+            return;
+          }
+          const levelMaterials = base.filter(m => levelOf(m) === openLevel);
+          const allGroups = groupByCourse(levelMaterials);
+          const selected = selectedCourseMap(openLevel);
+          const hasSelections = selected.size > 0;
+          const myGroups = allGroups.filter(group => selected.has(normalCourseCode(courseOf(group.items[0]))));
+          const visibleGroups = courseMode === 'all' || !hasSelections ? allGroups : myGroups;
+          els.title.textContent = openLevel + ' Level Courses';
+          els.libraryIntro.textContent = courseSelectionError
+            ? 'We could not load your saved course list just now. You can still browse available materials.'
+            : hasSelections
+              ? (courseMode === 'all' ? 'Browse all courses with available materials for this level.' : 'Showing your registered courses first.')
+              : 'Browse the available courses and learning materials for this level.';
+          els.myCoursesTab.hidden = !hasSelections;
+          els.allCoursesTab.hidden = !hasSelections;
+          els.myCoursesTab.classList.toggle('active', courseMode === 'mine');
+          els.allCoursesTab.classList.toggle('active', courseMode === 'all');
+          els.allGrid.innerHTML = visibleGroups.map(courseCardHTML).join('');
+          els.count.textContent = visibleGroups.length ? visibleGroups.length + (visibleGroups.length === 1 ? ' course' : ' courses') : '';
+          els.moreWrap.hidden = true;
+          if (!visibleGroups.length) {
+            els.state.hidden = false;
+            if (hasSelections && courseMode === 'mine') {
+              els.state.innerHTML = 'Your registered courses do not have materials available yet.<br><button type="button" class="course-empty-action" id="browseAllCourses">View all other courses</button>';
+            } else els.state.textContent = 'No course materials are available for this level yet.';
+          } else els.state.hidden = true;
+          renderCourseThumbnails();
+          return;
+        }
 
         filtered = base.filter(m =>
           (!openLevel || levelOf(m) === openLevel) &&
+          (!openCourseKey || courseKey(m) === openCourseKey) &&
           (!query || (titleOf(m) + ' ' + courseOf(m)).toLowerCase().includes(query))
         );
+        els.libraryControls.hidden = true;
+        els.title.textContent = openCourseKey
+          ? (groupByCourse(filtered)[0]?.label || openLevel + ' Level')
+          : openLevel ? openLevel + ' Level' : 'Search results';
 
         const visible = filtered.slice(0, shown);
         els.allGrid.innerHTML = visible.map(cardHTML).join('');
@@ -823,6 +940,28 @@ async function loadLevels() {
           return changed;
         } catch { return false; }
       }
+      async function loadStudentCourses() {
+        try {
+          await loadClient();
+          if (!client) return;
+          const { data: authData, error: authError } = await client.auth.getUser();
+          const user = authData && authData.user;
+          if (authError || !user) { courseSelectionsLoaded = true; render(); return; }
+          const { data, error } = await client.from('student_department_courses')
+            .select('course_id, department_courses!inner(id, course_title, course_code, level, semester)')
+            .eq('user_id', user.id);
+          if (error) throw error;
+          selectedCourseRecords = data || [];
+          courseSelectionsLoaded = true;
+          courseSelectionError = false;
+          render();
+        } catch (_) {
+          courseSelectionError = true;
+          courseSelectionsLoaded = true;
+          render();
+        }
+      }
+
       async function loadMaterials(force) {
         if (loading) return;
         if (!force && Date.now() - lastLoad < MIN_REFRESH_MS) return;
@@ -905,24 +1044,49 @@ async function loadLevels() {
       });
 
       els.allGrid.addEventListener('click', e => {
-        const card = e.target.closest('.level-card');
-        if (!card) return;
-        openLevel = Number(card.dataset.level);
-        shown = PAGE_SIZE;
-        try { history.pushState({ level: openLevel }, ''); } catch {}
-        render();
-        window.scrollTo(0, 0);
+        const levelCard = e.target.closest('.level-card');
+        if (levelCard) {
+          openLevel = Number(levelCard.dataset.level);
+          openCourseKey = '';
+          courseMode = 'mine';
+          shown = PAGE_SIZE;
+          try { history.pushState({ level: openLevel, course: '' }, ''); } catch {}
+          render();
+          window.scrollTo(0, 0);
+          return;
+        }
+        const courseCard = e.target.closest('.course-card');
+        if (courseCard) {
+          openCourseKey = courseCard.dataset.course || '';
+          shown = PAGE_SIZE;
+          try { history.pushState({ level: openLevel, course: openCourseKey }, ''); } catch {}
+          render();
+          window.scrollTo(0, 0);
+        }
       });
 
       els.back.addEventListener('click', () => {
-        if (history.state && history.state.level) { history.back(); return; }
-        openLevel = 0;
+        if (openCourseKey) {
+          openCourseKey = '';
+          try { history.replaceState({ level: openLevel, course: '' }, ''); } catch {}
+        } else {
+          openLevel = 0;
+          try { history.replaceState({}, ''); } catch {}
+        }
         shown = PAGE_SIZE;
         render();
+      });
+
+      els.myCoursesTab.addEventListener('click', () => { courseMode = 'mine'; render(); });
+      els.allCoursesTab.addEventListener('click', () => { courseMode = 'all'; render(); });
+      els.state.addEventListener('click', e => {
+        if (e.target && e.target.id === 'browseAllCourses') { courseMode = 'all'; render(); }
       });
 
       window.addEventListener('popstate', e => {
         openLevel = (e.state && e.state.level) || 0;
+        openCourseKey = (e.state && e.state.course) || '';
+        courseMode = 'mine';
         shown = PAGE_SIZE;
         render();
       });
@@ -986,6 +1150,7 @@ async function loadLevels() {
       }
       // 2) Fetch fresh data in the background
       loadMaterials(true);
+      loadStudentCourses();
     })();
   </script>
 
