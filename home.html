@@ -449,6 +449,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
         </div>
         <div class="welcome-academics" id="welcomeAcademics" hidden>
           <div class="welcome-academic-item" id="welcomeInstitutionWrap" hidden><span class="welcome-academic-icon">⌂</span><span id="welcomeInstitution"></span></div>
+          <div class="welcome-academic-item" id="welcomeCollegeWrap" hidden><span class="welcome-academic-icon">▱</span><span id="welcomeCollege"></span></div>
           <div class="welcome-academic-item" id="welcomeDepartmentWrap" hidden><span class="welcome-academic-icon">▱</span><span id="welcomeDepartment"></span></div>
           <div class="welcome-academic-item" id="welcomeLevelWrap" hidden><span class="welcome-academic-icon">▤</span><span id="welcomeLevel"></span></div>
           <div class="welcome-academic-item" id="welcomeSemesterWrap" hidden><span class="welcome-academic-icon">▦</span><span id="welcomeSemester"></span></div>
@@ -1200,11 +1201,13 @@ function mile(days) {
       else { ta.style.backgroundImage = ''; ta.textContent = firstName ? firstName.charAt(0).toUpperCase() : ''; }
     }
     const institution = p.institution || meta.school || '';
+    const college = p.college || meta.college || '';
     const department = p.department || meta.department || '';
     const rawLevel = p.level || p.study_level || meta.level || '';
     const levelText = String(rawLevel || '').trim();
     const level = levelText && /\blevel\b/i.test(levelText) ? levelText : (levelText ? levelText.replace(/\s*L$/i, '') + ' Level' : '');
-    const semester = p.semester || meta.semester || '';
+    const isFunaab = /funaab|federal university of agriculture|abeokuta/i.test(String(institution || ''));
+    const semester = p.semester || meta.semester || (isFunaab ? 'First Semester' : '');
     const setAcademic = (wrapId, valueId, value) => {
       const wrap = $(wrapId), node = $(valueId);
       if (!wrap || !node) return;
@@ -1213,10 +1216,11 @@ function mile(days) {
       wrap.hidden = !clean;
     };
     setAcademic('welcomeInstitutionWrap','welcomeInstitution',institution);
+    setAcademic('welcomeCollegeWrap','welcomeCollege',college);
     setAcademic('welcomeDepartmentWrap','welcomeDepartment',department);
     setAcademic('welcomeLevelWrap','welcomeLevel',level);
     setAcademic('welcomeSemesterWrap','welcomeSemester',semester);
-    $('welcomeAcademics').hidden = ![institution,department,level,semester].some(v => String(v || '').trim());
+    $('welcomeAcademics').hidden = ![institution,college,department,level,semester].some(v => String(v || '').trim());
   }
   let identityBusy = false;
   async function refreshIdentity() {
