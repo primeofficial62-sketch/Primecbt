@@ -165,16 +165,14 @@ svg{display:block}
 .quick-action:active{transform:scale(.97);background:var(--em-soft)}
 .quick-action svg{width:24px;height:24px;color:var(--em);flex-shrink:0}
 
-/* Recent activity */
-.act{display:flex;align-items:center;gap:12px;padding:12px 14px}
-.act+.act{margin-top:10px}
-.act-ico{width:38px;height:38px;border-radius:50%;background:var(--em-soft);border:1px solid var(--bd);color:var(--em);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.act-ico svg{width:20px;height:20px}
-.act-body{flex:1;min-width:0}
-.act-body b{display:block;font-size:.9rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.act-body span{display:block;font-size:.75rem;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.act-time{font-size:.72rem;color:var(--mut2);flex-shrink:0}
-.empty{font-size:.85rem;color:var(--mut);text-align:center;padding:18px 14px;line-height:1.5}
+/* Upcoming live classes */
+.upcoming-empty{display:flex;align-items:center;gap:12px;padding:15px}
+.upcoming-empty .upcoming-icon{width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex-shrink:0;border-radius:13px;background:var(--em-soft);border:1px solid var(--bd);color:var(--em)}
+.upcoming-empty .upcoming-icon svg{width:21px;height:21px}
+.upcoming-copy{flex:1;min-width:0}
+.upcoming-copy b{display:block;font-size:.88rem;font-weight:600}
+.upcoming-copy span{display:block;font-size:.76rem;color:var(--mut);line-height:1.45;margin-top:3px}
+.upcoming-link{font-size:.75rem;font-weight:700;color:var(--em);white-space:nowrap}
 
 /* Tool row + tip */
 .tool{width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:left}
@@ -580,10 +578,14 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
         </div>
       </section>
 
-      <!-- Recent activity -->
-      <section>
-        <div class="sec-head"><h3>Recent Activity</h3><a href="progress.html" class="link-btn">View all <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
-        <div id="activityList"></div>
+      <!-- Upcoming online live classes -->
+      <section aria-labelledby="upcomingClassesTitle">
+        <div class="sec-head"><h3 id="upcomingClassesTitle">Upcoming Classes</h3><a href="community.html" class="link-btn">View all <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+        <div class="card upcoming-empty">
+          <span class="upcoming-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M10 14l5 3-5 3z"/></svg></span>
+          <div class="upcoming-copy"><b>No upcoming live classes</b><span>Online classes scheduled for you will appear here with their joining details.</span></div>
+          <a class="upcoming-link" href="community.html">Open</a>
+        </div>
       </section>
 
       <!-- Focus session -->
@@ -1144,50 +1146,6 @@ document.addEventListener('DOMContentLoaded', () => {
       $('aiCard').href = 'ai-assistant.html?q=' + encodeURIComponent('Explain ' + subject + ' simply');
     } catch (e) { console.warn('[home] continue learning unavailable', e); }
   }
-  async function initActivity(user) {
-    const list = $('activityList');
-    list.innerHTML = '<div class="card empty">Loading your recent activity…</div>';
-    try {
-      const { data, error } = await supabaseClient.from('cbt_sessions')
-        .select('id,course_id,mode,total_questions,correct_count,score_percent,created_at')
-        .eq('user_id', user.id).order('created_at', { ascending: false }).limit(3);
-      if (error) throw error;
-      const sessions = data || [];
-      if (!sessions.length) {
-        list.innerHTML = '<div class="card empty">No activity yet. Finish a practice set and it will show up here.</div>';
-        return;
-      }
-      const ids = [...new Set(sessions.map(x => x.course_id).filter(Boolean))];
-      const { data: courses } = await supabaseClient.from('courses').select('id,title,code').in('id', ids);
-      const byId = new Map((courses || []).map(x => [String(x.id), x]));
-      list.innerHTML = '';
-      sessions.forEach((it) => {
-        const course = byId.get(String(it.course_id)) || {};
-        const subject = course.code || course.title || 'Practice session';
-        const row = document.createElement('div'); row.className = 'card act';
-        const ico = document.createElement('span'); ico.className = 'act-ico'; ico.innerHTML = CHECK;
-        const body = document.createElement('div'); body.className = 'act-body';
-        const b = document.createElement('b'); b.textContent = subject;
-        const s = document.createElement('span');
-        s.textContent = (it.mode === 'timed' ? 'Timed practice' : 'Practice') + ' · ' +
-          (it.correct_count || 0) + '/' + (it.total_questions || 0) + ' correct' +
-          (it.score_percent != null ? ' · ' + it.score_percent + '%' : '');
-        body.append(b, s);
-        const t = document.createElement('span'); t.className = 'act-time'; t.textContent = timeShort(it.created_at);
-        row.append(ico, body, t); list.appendChild(row);
-      });
-      try {
-        localStorage.setItem('pcbt_activity_' + user.id, JSON.stringify(sessions.map(it => {
-          const course = byId.get(String(it.course_id)) || {};
-          return { subject: course.code || course.title || 'Practice', text: (it.correct_count || 0) + '/' + (it.total_questions || 0) + ' correct', ts: it.created_at };
-        })));
-      } catch (_) {}
-    } catch (e) {
-      console.error('[home] recent activity failed:', e);
-      list.innerHTML = '<div class="card empty">Recent activity could not be loaded. Pull down to refresh.</div>';
-    }
-  }
-
   // ----- Focus session (stored on this device, per account) -----
   function initFocus(user) {
     const KEY = 'pcbt_focus_' + user.id;
@@ -1458,7 +1416,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Start profile hydration in the background so a slow profile query cannot
     // delay the dashboard features from initializing after refresh.
     refreshIdentity(user);
-    initTip(); initExam(user); initAcademicSnapshot(user); initLearning(user); initWeak(user); initActivity(user); initFocus(user); startNotifications(user);
+    initTip(); initExam(user); initAcademicSnapshot(user); initLearning(user); initWeak(user); initFocus(user); startNotifications(user);
     setTimeout(() => initPresence(user), 1500);
     $('appRoot').classList.add('ready');
   }
