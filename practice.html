@@ -37,6 +37,18 @@ svg{width:20px;height:20px;flex:none}
 .ar{color:var(--submuted)}
 .hero{padding:18px;border-radius:20px;background:linear-gradient(135deg,rgba(52,211,153,.18),rgba(15,23,42,.9) 70%);border:1px solid rgba(52,211,153,.3)}
 .hero h2{font-size:18px}.hero p{font-size:13px;color:var(--muted);margin:4px 0 14px}
+.welcome{padding:20px;margin-bottom:16px;background:radial-gradient(100% 120% at 100% 0,rgba(45,212,191,.17),transparent 65%),linear-gradient(145deg,#13243a,#0d1729 72%);border:1px solid rgba(52,211,153,.22);border-radius:20px}
+.welcome-kicker{font-size:11px;color:var(--primary);font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.welcome h2{font-size:23px;letter-spacing:-.6px;margin:7px 0 5px}
+.welcome p{font-size:13px;line-height:1.55;color:var(--muted)}
+.welcome-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.meta-chip{padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);font-size:11px;color:#cbd5e1}
+.activity{display:grid;gap:8px}
+.activity-item{display:flex;align-items:center;gap:12px;padding:12px 13px;border:1px solid rgba(148,163,184,.14);border-radius:14px;background:rgba(15,23,42,.7)}
+.activity-item .ico{width:38px;height:38px}
+.activity-item .bd span{font-size:11px}
+.section-note{font-size:12px;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0}
+
 .btn{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;padding:14px;border-radius:14px;font-weight:700;font-size:15px;color:#04130d;background:linear-gradient(135deg,var(--primary),var(--teal))}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .modes .card{flex-direction:column;align-items:flex-start;gap:10px}
@@ -118,13 +130,23 @@ svg{width:20px;height:20px;flex:none}
 
 <main class="wrap">
   <section id="home">
-    <div id="lastPracticed" class="hero" hidden style="margin-bottom:16px">
-      <h2>Last practiced</h2><p id="lastPracticedText">Pick up where you left off.</p>
-      <a class="btn" id="continueLast" href="#">Continue this course</a>
+    <div class="welcome">
+      <div class="welcome-kicker">Your learning space</div>
+      <h2>Ready to practise?</h2>
+      <p>Build confidence one question at a time. Choose a course and start practising at your own pace.</p>
+      <div class="welcome-meta"><span class="meta-chip" id="courseScopeLabel">Loading your courses…</span><span class="meta-chip" id="courseTotalLabel">— courses</span></div>
     </div>
-    <div class="sec"><span>All courses</span></div>
+    <div id="lastPracticed" class="hero" hidden style="margin-bottom:16px">
+      <h2>Pick up where you left off</h2><p id="lastPracticedText">Your latest practice course will appear here.</p>
+      <a class="btn" id="continueLast" href="#">Practise this course</a>
+    </div>
+    <div class="sec"><span id="courseHeading">My Practice Courses</span><span class="section-note" id="courseHeadingNote"></span></div>
     <div class="list" id="courses"></div>
     <div class="state" id="homeState" hidden></div>
+    <div id="recentActivitySection" hidden>
+      <div class="sec"><span>Recent Practice Activity</span><span class="section-note">Latest sessions</span></div>
+      <div class="activity" id="recentActivity"></div>
+    </div>
   </section>
 
   <section id="course" hidden>
@@ -161,6 +183,8 @@ const MODES = [
 ];
 
 let courses = [], loaded = false, query = '';
+let currentUser = null, savedCourseKeys = new Set(), courseScope = 'all';
+let studentLevel = 0, courseScopeError = false, recentSessions = [];
 const topicCache = {};   // course code -> {state:'loading'|'ready'|'error', rows:[]}
 
 const codeKey = c => String(c.code || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -181,25 +205,80 @@ function groupByCode(list) {
   });
 }
 
+function normalCourseKey(value) {
+  return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+function parseStudentLevel(value) {
+  const match = String(value || '').match(/(?:^|\\D)(100|200|300|400|500|600)(?:\\D|$)/);
+  return match ? Number(match[1]) : 0;
+}
+function courseLevel(course) {
+  const match = String(course.code || course.title || '').match(/\\b([1-6])\\d{2}\\b/);
+  return match ? Number(match[1]) * 100 : 0;
+}
+async function loadStudentCourseScope() {
+  const { data: authData, error: authError } = await sb.auth.getSession();
+  currentUser = authData && authData.session && authData.session.user;
+  if (authError || !currentUser) throw new Error('Please sign in again to load your practice courses.');
+  const [profileResult, selectionResult] = await Promise.all([
+    sb.from('profiles').select('level,study_level,institution,department').eq('id', currentUser.id).maybeSingle(),
+    sb.from('student_department_courses')
+      .select('course_id, department_courses!inner(id,course_title,course_code,course_code_key,level,level_key,semester,institution_key,department_key)')
+      .eq('user_id', currentUser.id)
+  ]);
+  if (selectionResult.error) throw selectionResult.error;
+  const profile = profileResult && profileResult.data || {};
+  const metadata = currentUser.user_metadata || {};
+  const selections = (selectionResult.data || []).filter(row => row.department_courses);
+  studentLevel = parseStudentLevel(profile.level || profile.study_level || metadata.level || metadata.study_level);
+  if (!studentLevel && selections.length) studentLevel = parseStudentLevel(selections[0].department_courses.level);
+  savedCourseKeys = new Set(selections.map(row => {
+    const c = row.department_courses;
+    return normalCourseKey(c.course_code_key || c.course_code || c.course_title);
+  }).filter(Boolean));
+  courseScope = selections.length ? 'saved' : 'level';
+}
 async function loadCourses() {
-  // Render the course list as soon as the small courses query completes.
-  // Counting every question is deliberately non-blocking; the old Promise.all
-  // kept the entire Practice page blank while the aggregate RPC was running.
+  try {
+    courseScopeError = false;
+    await loadStudentCourseScope();
+  } catch (error) {
+    courseScopeError = true;
+    loaded = true;
+    courses = [];
+    render();
+    showHomeError(error && error.message ? error.message : 'Could not load your saved courses.');
+    return;
+  }
   const res = await sb.from('courses').select('id,title,code,description').order('code', { ascending: true }).abortSignal(AbortSignal.timeout(12000));
   if (res.error) return showHomeError(res.error.message);
   const countByCourse = new Map();
   const pick = (r, ks) => { for (const k of ks) if (r[k] != null && r[k] !== '') return r[k]; return ''; };
-  const all = (res.data || []).map(c => ({
+  let all = (res.data || []).map(c => ({
     ...c,
     title: pick(c, ['title','name','course_name','course_title','subject']) || 'Untitled course',
     code: pick(c, ['code','course_code']),
     description: pick(c, ['description','desc','details','summary']),
-    count: countByCourse.has(String(c.id)) ? countByCourse.get(String(c.id)) : null
+    count: null
   }));
+  if (courseScope === 'saved') {
+    all = all.filter(c => {
+      const code = normalCourseKey(c.code);
+      const title = normalCourseKey(c.title);
+      return savedCourseKeys.has(code) || savedCourseKeys.has(title);
+    });
+  } else if (studentLevel) {
+    all = all.filter(c => courseLevel(c) === studentLevel);
+  } else {
+    // Fail closed rather than accidentally showing courses from every level.
+    courseScopeError = true;
+    all = [];
+  }
   courses = groupByCode(all);
   const label = c => String(c.code || c.title || '');
   courses.sort((a, b) => label(a).localeCompare(label(b), undefined, { numeric: true, sensitivity: 'base' }));
-  loaded = true; render();
+  loaded = true;
+  render();
   sb.rpc('question_counts').abortSignal(AbortSignal.timeout(10000)).then(({ data, error }) => {
     if (error || !Array.isArray(data)) return;
     countByCourse.clear();
@@ -211,7 +290,6 @@ async function loadCourses() {
     render();
   }).catch(() => {});
 }
-
 function showHomeError(msg) {
   const s = $('homeState'); s.hidden = false;
   s.innerHTML = 'Could not load courses. ' + esc(msg || '') + '<br><button type="button" id="retry">Try again</button>';
@@ -242,8 +320,12 @@ function render() {
 
   if (!course) {
     $('title').textContent = 'Practice Questions';
-    $('sub').textContent = courses.length ? plural(courses.length, 'course') + ' available' : 'Choose a subject to begin';
+    $('sub').textContent = courses.length ? plural(courses.length, 'course') + ' ready to practise' : 'Choose a subject to begin';
     $('q').placeholder = 'Search courses...';
+    $('courseScopeLabel').textContent = courseScope === 'saved' ? 'Your saved courses' : (studentLevel ? studentLevel + ' Level courses' : 'Course selection');
+    $('courseTotalLabel').textContent = plural(courses.length, 'course');
+    $('courseHeading').textContent = courseScope === 'saved' ? 'My Saved Practice Courses' : 'Courses for Your Level';
+    $('courseHeadingNote').textContent = courseScope === 'saved' ? 'Only your saved courses' : 'Available courses in your level';
     const list = courses.filter(c => !q || [c.title, c.code, c.description, ...c.members.map(m => m.title)].join(' ').toLowerCase().includes(q));
     $('courses').innerHTML = list.map(c => {
       const head = c.members.length > 1 ? c.code : [c.code, c.description].filter(Boolean).join(' — ');
@@ -252,7 +334,12 @@ function render() {
     }).join('');
     const s = $('homeState');
     s.hidden = list.length > 0;
-    if (!list.length) s.textContent = courses.length ? 'No courses match your search.' : 'No courses have been added yet.';
+    if (!list.length) {
+      if (q && courses.length) s.textContent = 'No courses match your search.';
+      else if (courseScopeError) s.textContent = 'We could not confirm your academic level. Please check your profile details and try again.';
+      else if (courseScope === 'saved') s.textContent = 'You have not saved any courses yet. Your saved courses will appear here once you select them.';
+      else s.textContent = 'No courses have been added for your level yet.';
+    }
     return;
   }
 
@@ -282,22 +369,43 @@ function render() {
 
 async function loadLastPracticed() {
   try {
-    const { data: { session } } = await sb.auth.getSession();
-    if (!session) return;
+    if (!currentUser) {
+      const { data: authData } = await sb.auth.getSession();
+      currentUser = authData && authData.session && authData.session.user;
+    }
+    if (!currentUser) return;
     const { data, error } = await sb.from('cbt_sessions')
       .select('course_id,created_at,mode,total_questions')
-      .eq('user_id', session.user.id)
-      .order('created_at', { ascending: false }).limit(1).abortSignal(AbortSignal.timeout(8000));
+      .eq('user_id', currentUser.id)
+      .order('created_at', { ascending: false }).limit(5).abortSignal(AbortSignal.timeout(8000));
     if (error || !data || !data.length) return;
-    const last = data[0];
-    const { data: course } = await sb.from('courses').select('id,title,code').eq('id', last.course_id).maybeSingle();
-    if (!course) return;
-    $('lastPracticed').hidden = false;
-    $('lastPracticedText').textContent = (course.code ? course.code + ' · ' : '') + course.title +
-      ' · ' + new Date(last.created_at).toLocaleDateString();
-    $('continueLast').href = 'practice-setup.html?courseId=' + enc(course.id) +
-      '&course=' + enc(course.title) + '&mode=Quick%20Practice';
-  } catch (e) { console.warn('[practice] last practiced unavailable', e); }
+    const ids = [...new Set(data.map(row => row.course_id).filter(Boolean))];
+    const { data: courseRows } = await sb.from('courses').select('id,title,code').in('id', ids);
+    const courseMap = new Map((courseRows || []).map(row => [String(row.id), row]));
+    recentSessions = data.map(row => ({ ...row, course: courseMap.get(String(row.course_id)) })).filter(row => row.course);
+    const latest = recentSessions[0];
+    const latestVisible = courses.some(c => c.ids.some(id => String(id) === String(latest && latest.course_id)));
+    if (latest && latestVisible) {
+      $('lastPracticed').hidden = false;
+      $('lastPracticedText').textContent = (latest.course.code ? latest.course.code + ' · ' : '') + latest.course.title +
+        ' · ' + new Date(latest.created_at).toLocaleDateString();
+      $('continueLast').href = 'practice-setup.html?courseId=' + enc(latest.course.id) +
+        '&course=' + enc(latest.course.title) + '&mode=Quick%20Practice';
+    }
+    const section = $('recentActivitySection');
+    const activity = $('recentActivity');
+    if (recentSessions.length) {
+      section.hidden = false;
+      activity.innerHTML = recentSessions.slice(0,4).map(row => {
+        const c = row.course;
+        const date = new Date(row.created_at).toLocaleDateString();
+        const mode = row.mode || 'Practice session';
+        const questions = row.total_questions ? plural(row.total_questions, 'question') : 'Practice session';
+        return '<div class="activity-item"><div class="ico blue">' + BOOK + '</div><div class="bd"><b>' +
+          esc((c.code ? c.code + ' · ' : '') + c.title) + '</b><span>' + esc(mode) + ' · ' + esc(questions) + ' · ' + esc(date) + '</span></div></div>';
+      }).join('');
+    }
+  } catch (e) { console.warn('[practice] recent activity unavailable', e); }
 }
 $('searchBtn').onclick = () => { const w = $('searchWrap'); w.classList.toggle('open'); if (w.classList.contains('open')) $('q').focus(); else resetSearch(); };
 function resetSearch() { query = ''; $('q').value = ''; }
@@ -310,8 +418,7 @@ let rt; const refetch = () => { clearTimeout(rt); rt = setTimeout(loadCourses, 1
 sb.channel('practice-live')
   .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, refetch)
   .subscribe(s => $('dot').classList.toggle('on', s === 'SUBSCRIBED'));
-loadCourses();
-loadLastPracticed();
+loadCourses().then(() => loadLastPracticed());
 </script>
 <!-- Floating bottom navigation -->
 <nav class="bottom-nav" aria-label="Main">
