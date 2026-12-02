@@ -264,6 +264,31 @@ button.nav-item{background:none;border:none;font-family:inherit}
 .cd-card::after{content:"";position:absolute;top:0;right:0;bottom:0;width:64%;background:var(--cd-img) right center/cover no-repeat;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 60%);mask-image:linear-gradient(90deg,transparent 0,#000 60%);pointer-events:none;z-index:0}
 .cd-card>*{position:relative;z-index:1}
 
+/* Compact Academic Snapshot */
+.snapshot-card{padding:14px 14px 12px}
+.snapshot-card::after{display:none}
+.snapshot-heading{display:flex;align-items:center;justify-content:space-between}
+.snapshot-heading .cd-head{gap:10px}
+.snapshot-heading .cd-ico{width:34px;height:34px}
+.snapshot-heading .cd-title h2{font-size:1rem}
+.snapshot-heading .cd-title p{font-size:.72rem}
+.snapshot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:13px;padding-top:12px;border-top:1px solid var(--bd2)}
+.snapshot-stat{min-width:0;padding:0 8px;border-left:1px solid var(--bd2)}
+.snapshot-stat:first-child{padding-left:0;border-left:0}
+.snapshot-stat:last-child{padding-right:0}
+.snapshot-value{font-size:clamp(1.05rem,4.5vw,1.35rem);font-weight:700;line-height:1.15;color:var(--tx);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.snapshot-exam .snapshot-value{color:var(--em)}
+.snapshot-label{font-size:clamp(.58rem,2.5vw,.69rem);line-height:1.25;color:var(--mut);margin-top:5px;overflow-wrap:anywhere}
+.snapshot-note{font-size:.62rem;color:var(--mut2);margin-top:3px;line-height:1.2}
+.snapshot-edit{margin-top:5px;padding:0;background:none;border:0;color:var(--em);font-size:.65rem;font-weight:600}
+.snapshot-date-form{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--bd2)}
+.snapshot-date-form[hidden]{display:none}
+.snapshot-date-form .date-input{height:40px;font-size:14px}
+.snapshot-date-form .btn-solid{height:40px;padding:0 14px;font-size:.85rem;border-radius:11px}
+.snapshot-date-form .link-btn{white-space:nowrap}
+@media(max-width:360px){.snapshot-card{padding:12px 10px}.snapshot-stat{padding-inline:5px}.snapshot-label{font-size:.56rem}.snapshot-value{font-size:1rem}}
+
+
 /* Continue Learning illustration (replace the url(...) with your own artwork if you like) */
 .learn::after{content:"";position:absolute;right:12px;top:12px;width:120px;height:96px;background:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20160%20120%27%3E%3Crect%20x=%2734%27%20y=%2746%27%20width=%2792%27%20height=%2754%27%20rx=%276%27%20fill=%27%230B1630%27%20stroke=%27%233B6FE0%27%20stroke-width=%273%27/%3E%3Crect%20x=%2746%27%20y=%2762%27%20width=%2744%27%20height=%274%27%20rx=%272%27%20fill=%27%2331D3A2%27/%3E%3Crect%20x=%2746%27%20y=%2772%27%20width=%2760%27%20height=%274%27%20rx=%272%27%20fill=%27%2331D3A2%27%20opacity=%27.7%27/%3E%3Crect%20x=%2746%27%20y=%2782%27%20width=%2736%27%20height=%274%27%20rx=%272%27%20fill=%27%2331D3A2%27%20opacity=%27.5%27/%3E%3Cpath%20d=%27M22%20104H138L130%20112H30Z%27%20fill=%27%233B6FE0%27/%3E%3Cpath%20d=%27M52%2038V54Q80%2066%20108%2054V38L80%2048Z%27%20fill=%27%232A55B8%27/%3E%3Cpath%20d=%27M80%208L128%2028L80%2046L32%2028Z%27%20fill=%27%233B6FE0%27/%3E%3Cpath%20d=%27M124%2031V52%27%20stroke=%27%2331D3A2%27%20stroke-width=%273%27/%3E%3Ccircle%20cx=%27124%27%20cy=%2755%27%20r=%274%27%20fill=%27%2331D3A2%27/%3E%3Ccircle%20cx=%27144%27%20cy=%2718%27%20r=%274%27%20fill=%27%2331D3A2%27/%3E%3Cpath%20d=%27M12%2040l6%206-6%206-6-6Z%27%20fill=%27%2331D3A2%27/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none;z-index:0}
 .learn>*{position:relative;z-index:1}
@@ -470,28 +495,38 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
         <button type="button" class="x-btn" id="installClose" aria-label="Dismiss">✕</button>
       </div>
 
-      <!-- Exam countdown -->
-      <section class="card cd-card" id="examPanel">
-        <div class="cd-head">
-          <span class="cd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
-          <div class="cd-title"><h2>Exam countdown</h2><p id="examCaption">Set your exam date to start counting down.</p></div>
-          <button type="button" class="cd-edit" id="examEdit" aria-label="Change exam date" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
-        </div>
-        <div id="examSet" style="display:none">
-          <div class="cd-grid" id="cdGrid">
-            <div class="cd-box"><div class="cd-num" id="cdD">0</div><div class="cd-lab">Days to go</div></div>
-            <div class="cd-box"><div class="cd-num" id="cdH">00</div><div class="cd-lab">Hours</div></div>
-            <div class="cd-box"><div class="cd-num" id="cdM">00</div><div class="cd-lab">Mins</div></div>
-            <div class="cd-box"><div class="cd-num" id="cdS">00</div><div class="cd-lab">Secs</div></div>
+      <!-- Academic snapshot -->
+      <section class="card cd-card snapshot-card" id="examPanel" aria-label="Academic Snapshot">
+        <div class="snapshot-heading">
+          <div class="cd-head">
+            <span class="cd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></span>
+            <div class="cd-title"><h2>Academic Snapshot</h2><p>A quick look at your academic activity.</p></div>
           </div>
-          <div class="mile" id="cdMile" hidden></div>
         </div>
-        <div id="examForm">
-          <div class="date-row">
-            <input type="date" class="date-input" id="examDate" aria-label="Exam date">
-            <button type="button" class="btn-solid" id="examSave">Save</button>
+        <div class="snapshot-grid">
+          <div class="snapshot-stat snapshot-exam">
+            <div class="snapshot-value" id="cdD">—</div>
+            <div class="snapshot-label">Exam Countdown</div>
+            <p class="snapshot-note" id="examCaption">Set your exam date</p>
+            <button type="button" class="snapshot-edit" id="examEdit" aria-label="Set or change exam date">Set date</button>
           </div>
-          <button type="button" class="link-btn" id="examCancel" style="display:none;margin-top:12px">Cancel</button>
+          <div class="snapshot-stat">
+            <div class="snapshot-value" id="snapshotCourses">—</div>
+            <div class="snapshot-label">My Courses</div>
+          </div>
+          <div class="snapshot-stat">
+            <div class="snapshot-value" id="snapshotQuestions">0</div>
+            <div class="snapshot-label">Questions Practised</div>
+          </div>
+          <div class="snapshot-stat">
+            <div class="snapshot-value" id="snapshotCompleted">—</div>
+            <div class="snapshot-label">Courses Completed</div>
+          </div>
+        </div>
+        <div id="examForm" class="snapshot-date-form" hidden>
+          <input type="date" class="date-input" id="examDate" aria-label="Exam date">
+          <button type="button" class="btn-solid" id="examSave">Save</button>
+          <button type="button" class="link-btn" id="examCancel">Cancel</button>
         </div>
       </section>
 
@@ -917,64 +952,49 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
   }
 
-  // ----- Exam countdown (date saved on the account) -----
+  // ----- Academic Snapshot: exam countdown and student activity ----- 
   function initExam(user) {
     let examDate = (user.user_metadata && user.user_metadata.exam_date) || null;
     let ticker = null;
-    const examSet = $('examSet'), examForm = $('examForm'), examEdit = $('examEdit'), input = $('examDate'), cap = $('examCaption');
+    const examForm = $('examForm'), examEdit = $('examEdit'), input = $('examDate'), cap = $('examCaption');
     input.min = dateStr(new Date());
-    const target = () => { const p = examDate.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]).getTime(); };
-    const pretty = () => {
-      const d = new Date(target());
-      return d.toLocaleDateString('en-GB', { weekday: 'short' }) + ', ' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-    };
 
-    function showForm(msg) {
-      examSet.style.display = 'none'; examForm.style.display = ''; examEdit.style.display = 'none';
-      const canCancel = examDate && examDate >= dateStr(new Date());
-      $('examCancel').style.display = canCancel ? '' : 'none';
-      cap.textContent = msg || 'Set your exam date to start counting down.';
-      input.value = canCancel ? examDate : '';
-    }
-    let mileKey = null;
-function mile(days) {
-  if (days === mileKey) return;
-  mileKey = days;
-  const n = days + (days === 1 ? ' day' : ' days');
-  let msg = '';
-  if (days === 0) msg = 'Final day. Do light revision and sleep early.';
-  else if (days === 1) msg = n + ' left. Light revision, then sleep early.';
-  else if (days <= 7) msg = n + ' left. Focus on weak topics and timed practice.';
-  else if (days <= 14) msg = n + ' left. Time to switch to past questions.';
-  else if (days <= 30) msg = n + ' left. Build a steady daily study routine.';
-  $('cdMile').hidden = !msg;
-  $('cdMile').textContent = msg;
-}
-    function tick() {
-      const diff = target() - Date.now();
-      if (diff <= 0) {
-        clearInterval(ticker);
-        if (examDate === dateStr(new Date())) {
-          examForm.style.display = 'none'; examSet.style.display = ''; examEdit.style.display = '';
-          cap.textContent = "Today is exam day. You've got this! 💪"; $('cdGrid').style.display = 'none';
-        } else showForm('Your exam date has passed. Set a new one.');
-        return;
-      }
-      const s = Math.floor(diff / 1000);
-      $('cdD').textContent = Math.floor(s / 86400);
-      $('cdH').textContent = pad(Math.floor((s % 86400) / 3600));
-      $('cdM').textContent = pad(Math.floor((s % 3600) / 60));
-      $('cdS').textContent = pad(s % 60);
-      mile(Math.floor(s / 86400));
+    function showForm(message) {
+      examForm.hidden = false;
+      cap.textContent = message || 'Choose your examination date.';
+      input.value = examDate && examDate >= dateStr(new Date()) ? examDate : '';
+      examEdit.textContent = examDate ? 'Change date' : 'Set date';
+      examEdit.hidden = true;
     }
     function render() {
-      clearInterval(ticker); mileKey = null;
-      if (!examDate) { showForm(); return; }
-      examForm.style.display = 'none'; examSet.style.display = ''; examEdit.style.display = '';
-      $('cdGrid').style.display = '';
-      cap.textContent = pretty();
-      tick(); ticker = setInterval(tick, 1000);
+      clearInterval(ticker);
+      examForm.hidden = true;
+      examEdit.hidden = false;
+      examEdit.textContent = examDate ? 'Change date' : 'Set date';
+      if (!examDate) {
+        $('cdD').textContent = '—';
+        cap.textContent = 'No exam date set';
+        return;
+      }
+      const targetParts = examDate.split('-').map(Number);
+      const target = new Date(targetParts[0], targetParts[1] - 1, targetParts[2]).getTime();
+      const pretty = new Date(target).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      cap.textContent = pretty;
+      const tick = () => {
+        const remaining = target - Date.now();
+        if (remaining <= 0) {
+          $('cdD').textContent = 'Today';
+          cap.textContent = examDate === dateStr(new Date()) ? 'Your exam is today' : 'Exam date has passed';
+          clearInterval(ticker);
+          return;
+        }
+        $('cdD').textContent = Math.ceil(remaining / 86400000) + 'd';
+      };
+      tick();
+      ticker = setInterval(tick, 60000);
     }
+
+    $('examEdit').addEventListener('click', () => showForm());
     $('examSave').addEventListener('click', async () => {
       const val = input.value;
       if (!val) { showToast('Pick your exam date first'); return; }
@@ -985,15 +1005,50 @@ function mile(days) {
       if (error) { showToast(error.message); return; }
       examDate = val; render(); showToast('Exam date saved ✅');
     });
-    examEdit.addEventListener('click', () => { clearInterval(ticker); showForm('Choose a new exam date.'); });
     $('examCancel').addEventListener('click', render);
     supabaseClient.auth.onAuthStateChange((event, sess) => {
       if (event === 'USER_UPDATED' && sess) {
-        const d = (sess.user.user_metadata && sess.user.user_metadata.exam_date) || null;
-        if (d !== examDate) { examDate = d; render(); }
+        const nextDate = (sess.user.user_metadata && sess.user.user_metadata.exam_date) || null;
+        if (nextDate !== examDate) { examDate = nextDate; render(); }
       }
     });
     render();
+  }
+
+  async function initAcademicSnapshot(user) {
+    const coursesEl = $('snapshotCourses');
+    const questionsEl = $('snapshotQuestions');
+    const completedEl = $('snapshotCompleted');
+    try {
+      const [profileResult, resultsResult] = await Promise.all([
+        supabaseClient.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+        supabaseClient.from('test_results').select('total_questions').eq('user_id', user.id)
+      ]);
+
+      // Course selection is being added to the profile flow in a later step.
+      // Read it when that profile field exists; never invent a course count.
+      const profile = profileResult && profileResult.data ? profileResult.data : {};
+      const courseList = ['courses', 'course_ids', 'registered_courses', 'selected_courses', 'offered_courses']
+        .map((key) => profile[key]).find((value) => Array.isArray(value));
+      coursesEl.textContent = courseList ? String(new Set(courseList.map(String)).size) : '—';
+
+      if (resultsResult && !resultsResult.error) {
+        const rows = resultsResult.data || [];
+        const total = rows.reduce((sum, row) => sum + Number(row.total_questions || 0), 0);
+        questionsEl.textContent = total.toLocaleString();
+      } else {
+        questionsEl.textContent = '—';
+      }
+
+      // Completion tracking has not been defined in the current student data model.
+      // Keep this blank until a real completion rule/source is introduced.
+      const completedList = ['completed_courses', 'completed_course_ids']
+        .map((key) => profile[key]).find((value) => Array.isArray(value));
+      completedEl.textContent = completedList ? String(new Set(completedList.map(String)).size) : '—';
+    } catch (error) {
+      console.warn('[home] academic snapshot data unavailable:', error);
+      questionsEl.textContent = '—';
+    }
   }
 
   // ----- Continue learning + recent activity -----
@@ -1348,7 +1403,7 @@ function mile(days) {
     // Start profile hydration in the background so a slow profile query cannot
     // delay the dashboard features from initializing after refresh.
     refreshIdentity(user);
-    initTip(); initExam(user); initLearning(user); initWeak(user); initActivity(user); initFocus(user); startNotifications(user);
+    initTip(); initExam(user); initAcademicSnapshot(user); initLearning(user); initWeak(user); initActivity(user); initFocus(user); startNotifications(user);
     setTimeout(() => initPresence(user), 1500);
     $('appRoot').classList.add('ready');
   }
