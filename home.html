@@ -1203,8 +1203,8 @@ function mile(days) {
     const institution = p.institution || meta.school || '';
     const rawCollege = p.college_acronym || p.college_code || p.college || meta.college || '';
     const collegeText = String(rawCollege || '').trim();
-    const collegeMatch = collegeText.match(/\\(([A-Z][A-Z0-9&-]{1,11})\\)/);
-    const college = collegeMatch ? collegeMatch[1] : (/^college of environmental resources management$/i.test(collegeText) ? 'COLERM' : (collegeText && !/^college\\b/i.test(collegeText) ? collegeText : (collegeText.match(/\\b[A-Z0-9]{2,12}\\b/) || [])[0] || collegeText.split(/\\s+/).filter(w => !/^(of|the|and|for)$/i.test(w)).map(w => w[0]).join('').toUpperCase()));
+    const collegeMatch = collegeText.match(/\(([A-Z][A-Z0-9&-]{1,11})\)/);
+    const college = collegeMatch ? collegeMatch[1] : (/^college of environmental resources management$/i.test(collegeText) ? 'COLERM' : (collegeText && !/^college\b/i.test(collegeText) ? collegeText : (collegeText.match(/\b[A-Z0-9]{2,12}\b/) || [])[0] || collegeText.split(/\s+/).filter(w => !/^(of|the|and|for)$/i.test(w)).map(w => w[0]).join('').toUpperCase()));
     const department = p.department || meta.department || '';
     const rawLevel = p.level || p.study_level || meta.level || '';
     const levelText = String(rawLevel || '').trim();
