@@ -138,19 +138,22 @@ svg{display:block}
 .date-input:focus{border-color:var(--em)}
 
 /* Continue learning */
-.learn{display:block;position:relative;overflow:hidden;padding:18px;border-color:#2A4058;
+.learn{display:block;position:relative;overflow:hidden;padding:13px 14px;border-color:#2A4058;
   background:radial-gradient(90% 120% at 100% 0%,rgba(49,211,162,.08),transparent 60%),linear-gradient(150deg,#10223A 0%,#0D1A2E 70%)}
-.learn-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.learn .lab{font-size:.85rem;color:rgba(241,245,255,.78);font-weight:500}
-.learn h2{font-size:1.35rem;font-weight:700;margin-top:4px;line-height:1.2;overflow-wrap:anywhere}
-.learn .sub{font-size:.85rem;color:var(--mut);margin-top:6px;overflow-wrap:anywhere}
-.learn .corner{width:20px;height:20px;color:rgba(241,245,255,.8);flex-shrink:0;align-self:flex-start}
-.learn-foot{display:flex;align-items:center;gap:12px;margin-top:16px}
-.bar{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.learn-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.learn .lab{font-size:.76rem;color:rgba(241,245,255,.78);font-weight:600;letter-spacing:.01em}
+.learn h2{font-size:1.12rem;font-weight:700;margin-top:3px;line-height:1.18;overflow-wrap:anywhere}
+.learn .sub{font-size:.78rem;color:var(--mut);margin-top:4px;line-height:1.35;overflow-wrap:anywhere}
+.learn .corner{width:18px;height:18px;color:rgba(241,245,255,.8);flex-shrink:0;align-self:flex-start}
+.learn-foot{display:flex;align-items:center;gap:9px;margin-top:10px}
+.bar{flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
 .bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--logo-grad-h);box-shadow:0 0 10px var(--logo-glow);transition:width .6s ease}
-.count{font-size:.78rem;color:var(--mut);font-variant-numeric:tabular-nums}
-.go{width:42px;height:42px;border-radius:50%;background:var(--logo-grad);color:#06101A;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 6px 18px var(--logo-glow)}
-.go svg{width:20px;height:20px}
+.count{font-size:.72rem;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.learn .go{width:32px;height:32px;border-radius:50%;background:var(--logo-grad);color:#06101A;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 12px var(--logo-glow)}
+.learn .go svg{width:16px;height:16px}
+.learn .go-label{font-size:.76rem;font-weight:700;color:var(--tx);white-space:nowrap}
+.learn.practice-mode::after{display:none}
+.learn.practice-mode .learn-row>div:first-child{padding-right:0}
 
 /* Section headings */
 .sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
@@ -543,7 +546,8 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
         <div class="learn-foot">
           <div class="bar" id="learnBarWrap"><i id="learnBar"></i></div>
           <span class="count" id="learnCount"></span>
-          <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
+          <span class="go-label">Continue</span>
+          <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
         </div>
       </a>
 
@@ -1066,6 +1070,7 @@ document.addEventListener('DOMContentLoaded', () => {
     title.textContent = 'Explore your materials';
     sub.textContent = 'Your most recently opened course material will appear here.';
     card.href = 'materials.html';
+    card.classList.remove('practice-mode');
     count.textContent = '';
     setProgress(null);
     $('aiCard').href = 'ai-assistant.html?q=' + encodeURIComponent('Explain this topic simply');
@@ -1109,12 +1114,15 @@ document.addEventListener('DOMContentLoaded', () => {
         .select('id,title,code').eq('id', session.course_id).maybeSingle();
       if (!course) return;
       const subject = course.code || course.title || 'Practice';
+      const total = Number(session.total_questions) || 0;
+      const correct = Number(session.correct_count) || 0;
       putSnap({ last: { subject, topic: '' } });
+      card.classList.add('practice-mode');
       lab.textContent = 'Continue Practising';
-      title.textContent = subject;
-      sub.textContent = 'Last practised ' + timeShort(session.created_at) + ' · ' + (session.total_questions || 0) + ' questions';
-      count.textContent = (session.correct_count || 0) + '/' + (session.total_questions || 0);
-      setProgress(session.total_questions ? (session.correct_count || 0) / session.total_questions * 100 : 0);
+      title.textContent = course.title || subject;
+      sub.textContent = [course.code, 'Last practised ' + timeShort(session.created_at), total + ' questions'].filter(Boolean).join(' · ');
+      count.textContent = correct + '/' + total + ' correct';
+      setProgress(total ? correct / total * 100 : 0);
       card.href = 'practice-setup.html?courseId=' + encodeURIComponent(course.id) +
         '&course=' + encodeURIComponent(course.title || subject) + '&mode=Quick%20Practice';
       $('aiCard').href = 'ai-assistant.html?q=' + encodeURIComponent('Explain ' + subject + ' simply');
