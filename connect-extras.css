@@ -35,3 +35,12 @@
 .connect-notification{position:relative}
 .connect-notification.unread{border-color:rgba(49,211,162,.5);background:linear-gradient(110deg,rgba(49,211,162,.08),var(--panel))}
 @media(min-width:700px){.connect-shortcuts{grid-template-columns:repeat(6,minmax(0,1fr))}.connect-chat-layout{grid-template-columns:minmax(240px,.8fr) minmax(0,1.4fr)}.connect-thread{display:flex;min-height:560px}.connect-thread-messages{max-height:440px}}
+
+
+/* Feed-first Connect layout: remove secondary top navigation */
+.connect-shortcuts{grid-template-columns:repeat(5,minmax(0,1fr));margin:14px 0 20px}
+.connect-shortcut{min-height:88px;justify-content:center;padding:12px 6px}
+.connect-shortcut:active{border-color:rgba(49,211,162,.65);transform:translateY(1px)}
+#panel-community>.row{margin-top:4px}
+@media(max-width:390px){.connect-shortcuts{gap:6px}.connect-shortcut{font-size:.65rem;padding:10px 3px}.connect-shortcut .shortcut-icon{width:30px;height:30px}}
+@media(min-width:700px){.connect-shortcuts{grid-template-columns:repeat(5,minmax(0,1fr))}}
