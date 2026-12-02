@@ -157,7 +157,7 @@
         return;
       }
       if (room.attempt?.status !== "started") {
-        content.innerHTML = '<div class="pc-room-hero"><div class="pc-room-eyebrow">Challenge in progress</div><h2>You're registered</h2><div class="pc-room-sub">The challenge has started. You can still enter while the official timer is running.</div></div><button class="pc-room-primary" data-room-action="start" type="button">Start challenge</button>';
+        content.innerHTML = '<div class="pc-room-hero"><div class="pc-room-eyebrow">Challenge in progress</div><h2>You are registered</h2><div class="pc-room-sub">The challenge has started. You can still enter while the official timer is running.</div></div><button class="pc-room-primary" data-room-action="start" type="button">Start challenge</button>';
         return;
       }
       const questions = room.questions || [];
