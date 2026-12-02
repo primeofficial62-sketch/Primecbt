@@ -1068,10 +1068,84 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // ----- Continue learning -----
-  // Continue-learning state is stored per account on this device.
+  // ----- Continue learning + recent activity -----
+  // Stored per account on this device. Practice pages write to these keys:
+  //   pcbt_last_<uid>     -> { subject, topic, done, total }
+  //   pcbt_activity_<uid> -> [{ subject, text, ts }]  (newest first)
+  // To read from Supabase instead, replace the two loaders below.
   const readJSON = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) || fallback; } catch (e) { return fallback; } };
+  const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
+  async function initLearning(user) {
+    const card = $('learnCard');
+    const lab = $('learnLab'), title = $('learnTitle'), sub = $('learnSub');
+    const barWrap = $('learnBarWrap'), bar = $('learnBar'), count = $('learnCount');
+    const setProgress = (value) => {
+      barWrap.style.visibility = value == null ? 'hidden' : 'visible';
+      bar.style.width = value == null ? '0%' : Math.max(0, Math.min(100, value)) + '%';
+    };
+    lab.textContent = 'Continue Learning';
+    title.textContent = 'Explore your materials';
+    sub.textContent = 'Your most recently opened course material will appear here.';
+    card.href = 'materials.html';
+    card.classList.remove('practice-mode');
+    count.textContent = '';
+    setProgress(null);
+    $('aiCard').href = 'ai-assistant.html?q=' + encodeURIComponent('Explain this topic simply');
+
+    // Prefer the student's most recently opened learning resource.
+    // materials.html saves this account-scoped record before navigating to the reader.
+    try {
+      const savedMaterial = readJSON('primecbt_last_material_' + user.id, null);
+      if (savedMaterial && savedMaterial.id && savedMaterial.title) {
+        const page = Math.max(1, Number(localStorage.getItem('primecbt_progress_' + savedMaterial.id)) || 1);
+        const totalPages = Math.max(0, Number(localStorage.getItem('primecbt_total_pages_' + savedMaterial.id)) || 0);
+        lab.textContent = 'Pick up where you left off';
+        title.textContent = savedMaterial.title;
+        const details = [savedMaterial.course, savedMaterial.topic].filter(Boolean);
+        if (totalPages > 0) details.push('Page ' + page + ' of ' + totalPages);
+        else if (page > 1) details.push('Last opened at page ' + page);
+        sub.textContent = details.length ? details.join(' · ') : 'Continue reading your last opened material.';
+        count.textContent = totalPages > 0 ? page + '/' + totalPages : '';
+        if (totalPages > 0) setProgress(page / totalPages * 100);
+        const file = savedMaterial.file_url || '';
+        card.href = 'pdf-reader.html?id=' + encodeURIComponent(savedMaterial.id) +
+          (file ? '&file=' + encodeURIComponent(file) : '');
+        putSnap({ last: { subject: savedMaterial.course || savedMaterial.title, topic: savedMaterial.topic || '' } });
+        return;
+      }
+    } catch (e) {
+      console.warn('[home] saved learning material unavailable:', e);
+    }
+
+    // If no resource has been opened yet, retain the existing CBT continuation as a fallback.
+    try {
+      const { data, error } = await supabaseClient.from('cbt_sessions')
+        .select('course_id,created_at,total_questions,correct_count')
+        .eq('user_id', user.id).order('created_at', { ascending: false }).limit(1);
+      if (error || !data || !data.length) {
+        putSnap({ last: null });
+        return;
+      }
+      const session = data[0];
+      const { data: course } = await supabaseClient.from('courses')
+        .select('id,title,code').eq('id', session.course_id).maybeSingle();
+      if (!course) return;
+      const subject = course.code || course.title || 'Practice';
+      const total = Number(session.total_questions) || 0;
+      const correct = Number(session.correct_count) || 0;
+      putSnap({ last: { subject, topic: '' } });
+      card.classList.add('practice-mode');
+      lab.textContent = 'Continue Practising';
+      title.textContent = course.title || subject;
+      sub.textContent = [course.code, 'Last practised ' + timeShort(session.created_at), total + ' questions'].filter(Boolean).join(' · ');
+      count.textContent = correct + '/' + total + ' correct';
+      setProgress(total ? correct / total * 100 : 0);
+      card.href = 'practice-setup.html?courseId=' + encodeURIComponent(course.id) +
+        '&course=' + encodeURIComponent(course.title || subject) + '&mode=Quick%20Practice';
+      $('aiCard').href = 'ai-assistant.html?q=' + encodeURIComponent('Explain ' + subject + ' simply');
+    } catch (e) { console.warn('[home] continue learning unavailable', e); }
+  }
   // ----- Focus session (stored on this device, per account) -----
   function initFocus(user) {
     const KEY = 'pcbt_focus_' + user.id;
