@@ -938,7 +938,26 @@ async function loadLevels() {
 
       document.addEventListener('click', e => {
         const card = e.target.closest('.material-card:not(.course-card)');
-        if (card) pushRecent(card.dataset.id);
+        if (!card) return;
+        const material = materials.find(item => String(item.id) === String(card.dataset.id));
+        pushRecent(card.dataset.id);
+        if (!material || !client) return;
+        e.preventDefault();
+        const destination = card.href;
+        client.auth.getSession().then(({ data }) => {
+          const user = data && data.session && data.session.user;
+          if (user) {
+            const record = {
+              id: String(material.id),
+              title: titleOf(material),
+              course: courseOf(material),
+              topic: material.topic || '',
+              file_url: urlOf(material),
+              opened_at: new Date().toISOString()
+            };
+            try { localStorage.setItem('primecbt_last_material_' + user.id, JSON.stringify(record)); } catch {}
+          }
+        }).catch(() => {}).finally(() => { window.location.href = destination; });
       });
 
       $('clearRecent').addEventListener('click', () => {
