@@ -180,10 +180,6 @@ svg{display:block}
 .tool-body b{display:block;font-size:.92rem;font-weight:600}
 .tool-body span{display:block;font-size:.78rem;color:var(--mut);margin-top:2px}
 .chev{width:18px;height:18px;color:var(--mut);flex-shrink:0}
-.tip{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-left:3px solid var(--em)}
-.tip>svg{width:22px;height:22px;color:var(--em);flex-shrink:0;margin-top:1px}
-.tip b{font-size:.88rem;font-weight:600}
-.tip p{font-size:.82rem;line-height:1.5;color:var(--mut);margin-top:3px}
 
 /* Floating bottom navigation */
 .bottom-nav{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:20;height:var(--nav-h);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:6px;border-radius:26px;
@@ -236,16 +232,6 @@ button.nav-item{background:none;border:none;font-family:inherit}
 .chip{padding:7px 13px;border-radius:999px;font-size:.78rem;font-weight:600;background:var(--dim);border:1px solid var(--bd);color:var(--mut)}
 .chip.active{background:var(--em-soft);border-color:var(--em);color:var(--em)}
 .chip:disabled{opacity:.5}
-.timer-ring{position:relative;width:150px;height:150px;margin:0 auto}
-.timer-ring svg{transform:rotate(-90deg)}
-.timer-ring circle{transition:stroke-dashoffset .3s linear}
-.timer-time{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums}
-.timer-actions{display:flex;gap:10px;justify-content:center}
-.timer-actions .btn-solid{min-width:120px}
-.focus-stats{display:flex;border-top:1px solid var(--bd2);padding-top:14px}
-.focus-stats>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px}
-.focus-stats b{font-size:1.2rem;font-variant-numeric:tabular-nums}
-.focus-stats span{font-size:.72rem;color:var(--mut)}
 .stars{display:flex;gap:6px;justify-content:center}
 .star{background:none;border:none;font-size:36px;line-height:1;color:#34456A;padding:2px}
 .star.on{color:#fbbf24}
@@ -588,23 +574,12 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
         </div>
       </section>
 
-      <!-- Focus session -->
-      <button type="button" class="card tool" id="focusOpen">
-        <span class="cd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M10 2h4M12 2v4M12 13.5V10M19 6l1.5-1.5"/></svg></span>
-        <span class="tool-body"><b>Focus session</b><span>Start a focused study session.</span></span>
-        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
-      </button>
-
       <div class="span-all" id="proCard" hidden></div>
       <div class="span-all" id="updatesSection">
         <div class="sec-head" style="margin-bottom:0"><h3>Latest updates</h3></div>
         <div id="updatesList"></div>
       </div>
 
-      <section class="card tip span-all">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 00-4 12.7V17a1 1 0 001 1h6a1 1 0 001-1v-2.3A7 7 0 0012 2z"/><path d="M9.5 20.5h5M10.5 22h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
-        <div><b>Daily tip</b><p id="tipText"></p></div>
-      </section>
     </main>
 
     <!-- Floating bottom navigation -->
@@ -661,23 +636,6 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
         <button type="button" class="more-tile danger" id="moreLogout">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>Log out</button>
       </div>
-    </div>
-  </div>
-
-  <div class="sheet-backdrop" id="focusSheet">
-    <div class="sheet" role="dialog" aria-modal="true" aria-label="Focus session">
-      <div class="sheet-head"><b>Focus session</b><button type="button" class="link-btn" id="focusClose">Close</button></div>
-      <div class="chip-row" id="durChips" style="justify-content:center">
-        <button type="button" class="chip" data-min="15">15m</button>
-        <button type="button" class="chip active" data-min="25">25m</button>
-        <button type="button" class="chip" data-min="45">45m</button>
-      </div>
-      <div class="timer-ring">
-        <svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="64" fill="none" stroke="#1E2B47" stroke-width="8"/><circle id="ringFg" cx="75" cy="75" r="64" fill="none" stroke="#31D3A2" stroke-width="8" stroke-linecap="round"/></svg>
-        <div class="timer-time" id="timerTime">25:00</div>
-      </div>
-      <div class="timer-actions"><button type="button" class="btn-solid" id="timerToggle">Start</button><button type="button" class="btn-ghost" id="timerReset">Reset</button></div>
-      <div class="focus-stats"><div><b id="focusToday">0</b><span>min focused today</span></div><div><b id="focusStreak">0</b><span>day streak</span></div></div>
     </div>
   </div>
 
@@ -790,17 +748,14 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ----- Sheets -----
-  const focusSheet = $('focusSheet'), sheet = $('supportSheet'), moreSheet = $('moreSheet');
+  const sheet = $('supportSheet'), moreSheet = $('moreSheet');
   $('moreBtn').addEventListener('click', () => moreSheet.classList.add('open'));
   $('moreClose').addEventListener('click', () => moreSheet.classList.remove('open'));
   moreSheet.addEventListener('click', (e) => { if (e.target === moreSheet) moreSheet.classList.remove('open'); });
   $('moreSupport').addEventListener('click', () => { moreSheet.classList.remove('open'); openSupport(); });
   $('moreLogout').addEventListener('click', () => $('logoutBtn').click());
-  $('focusOpen').addEventListener('click', () => focusSheet.classList.add('open'));
-  $('focusClose').addEventListener('click', () => focusSheet.classList.remove('open'));
-  focusSheet.addEventListener('click', (e) => { if (e.target === focusSheet) focusSheet.classList.remove('open'); });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { focusSheet.classList.remove('open'); sheet.classList.remove('open'); moreSheet.classList.remove('open'); $('waSheet').classList.remove('open'); }
+    if (e.key === 'Escape') { sheet.classList.remove('open'); moreSheet.classList.remove('open'); $('waSheet').classList.remove('open'); }
   });
 
   // ----- Support & Review -----
@@ -1146,61 +1101,6 @@ document.addEventListener('DOMContentLoaded', () => {
       $('aiCard').href = 'ai-assistant.html?q=' + encodeURIComponent('Explain ' + subject + ' simply');
     } catch (e) { console.warn('[home] continue learning unavailable', e); }
   }
-  // ----- Focus session (stored on this device, per account) -----
-  function initFocus(user) {
-    const KEY = 'pcbt_focus_' + user.id;
-    const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
-    const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
-    const C = 2 * Math.PI * 64, ring = $('ringFg');
-    ring.style.strokeDasharray = C;
-    const chips = document.querySelectorAll('#durChips .chip');
-    let minutes = 25, remaining = 1500, running = false, endAt = 0, timer = null;
-
-    const draw = () => {
-      $('timerTime').textContent = pad(Math.floor(remaining / 60)) + ':' + pad(remaining % 60);
-      ring.style.strokeDashoffset = C * (1 - remaining / (minutes * 60));
-    };
-    function streakOf(data) {
-      let n = 0; const d = new Date();
-      if (!(data[dateStr(d)] > 0)) d.setDate(d.getDate() - 1);
-      while (data[dateStr(d)] > 0) { n++; d.setDate(d.getDate() - 1); }
-      return n;
-    }
-    function drawStats() {
-      const data = load();
-      $('focusToday').textContent = data[dateStr(new Date())] || 0;
-      $('focusStreak').textContent = streakOf(data);
-    }
-    function setRunningUI(on) {
-      running = on;
-      $('timerToggle').textContent = on ? 'Pause' : (remaining < minutes * 60 ? 'Resume' : 'Start');
-      chips.forEach((c) => { c.disabled = on; });
-    }
-    const stopTicker = () => { clearInterval(timer); timer = null; };
-    function complete() {
-      stopTicker();
-      const data = load(), key = dateStr(new Date());
-      data[key] = (data[key] || 0) + minutes; save(data);
-      remaining = minutes * 60; setRunningUI(false); draw(); drawStats();
-      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-      showToast('Session complete! +' + minutes + ' min 🎉');
-    }
-    function tick() { remaining = Math.max(0, Math.round((endAt - Date.now()) / 1000)); draw(); if (remaining <= 0) complete(); }
-
-    $('timerToggle').addEventListener('click', () => {
-      if (running) { stopTicker(); setRunningUI(false); return; }
-      if (remaining <= 0) remaining = minutes * 60;
-      endAt = Date.now() + remaining * 1000; setRunningUI(true); timer = setInterval(tick, 250);
-    });
-    $('timerReset').addEventListener('click', () => { stopTicker(); remaining = minutes * 60; setRunningUI(false); draw(); });
-    chips.forEach((chip) => chip.addEventListener('click', () => {
-      if (running) return;
-      chips.forEach((c) => c.classList.remove('active')); chip.classList.add('active');
-      minutes = Number(chip.dataset.min); remaining = minutes * 60; setRunningUI(false); draw();
-    }));
-    draw(); drawStats();
-  }
-
   // ----- Weak topics -----
   // Practice pages save per-subject results in  pcbt_scores_<uid> -> { "Biology": { correct: 12, total: 30 }, ... }
   function initWeak(user) {
@@ -1246,28 +1146,6 @@ document.addEventListener('DOMContentLoaded', () => {
       .upsert({ user_id: user.id, notification_id: id }, { onConflict: 'user_id,notification_id', ignoreDuplicates: true });
     if (error) showToast('Dismissed on this device. Sync will retry next time you open PRIME-CBT.');
   });
-
-  // ----- Daily tip -----
-  const TIPS = [
-    'Read every option before you pick one. CBT questions often include answers that are almost right.',
-    'Skip the hard questions first and flag them. Come back with the time you saved.',
-    'Do a quick first pass at about a minute per question, then use leftover time on the tough ones.',
-    'Practise under timed conditions to build exam confidence.',
-    'Review your wrong answers, not just your score. Mistakes are the fastest way to improve.',
-    'Study in short focused blocks with a 5-minute break after each one.',
-    'A good night of sleep before the exam beats an all-night cram.',
-    'Eliminate the two clearly wrong options first, then decide between the rest.',
-    'If time allows, re-read flagged questions and fix careless slips.',
-    "Explain a topic out loud in your own words. If you can't, you haven't learnt it yet.",
-    'The night before, review formulas and key terms instead of starting new topics.',
-    'Eat and drink water before your exam. A hungry brain is a slow brain.',
-    'Write a one-line summary for each topic and revise those lines daily.',
-    'Test yourself instead of rereading. Recalling answers sticks better than highlighting.'
-  ];
-  function initTip() {
-    const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
-    $('tipText').textContent = TIPS[day % TIPS.length];
-  }
 
   // ----- Identity -----
   function pickAvatar(p, meta) {
@@ -1416,7 +1294,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Start profile hydration in the background so a slow profile query cannot
     // delay the dashboard features from initializing after refresh.
     refreshIdentity(user);
-    initTip(); initExam(user); initAcademicSnapshot(user); initLearning(user); initWeak(user); initFocus(user); startNotifications(user);
+    initExam(user); initAcademicSnapshot(user); initLearning(user); initWeak(user); startNotifications(user);
     setTimeout(() => initPresence(user), 1500);
     $('appRoot').classList.add('ready');
   }
