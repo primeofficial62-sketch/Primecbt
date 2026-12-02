@@ -579,7 +579,8 @@
       }
       function courseOf(m) {
         const c = String(m.course || m.course_code || '').trim();
-        return codeFrom(c) || titleToCode[normT(c)] || codeFrom(titleOf(m)) || c;
+        const fileName = urlOf(m).split('?')[0].split('#')[0].split('/').pop().replace(/^\\d{10,}-[0-9a-f]{6}-/i, '');
+        return codeFrom(c) || titleToCode[normT(c)] || codeFrom(titleOf(m)) || codeFrom(fileName) || c;
       }
       const courseKey = m => courseOf(m).toLowerCase().replace(/[^a-z0-9]+/g, '') || '__other';
 function levelOf(m) {
@@ -883,7 +884,7 @@ function levelOf(m) {
             });
             return {
               key: existing ? existing.key : (code || String(course.id)).toLowerCase(),
-              label: course.course_title || course.course_code || 'Saved course',
+              label: course.course_code || code || 'Saved course',
               items: existing ? existing.items : [],
               semester: course.semester
             };
