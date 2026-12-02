@@ -3197,11 +3197,13 @@ resendResetLink.addEventListener('click', async (e) => {
 
     const legacyMeta = session.user?.user_metadata || {};
     if (legacyMeta.prime_experience === 'external_exams' || legacyMeta.pathway === 'exam_preparation') {
+      // Never revoke a student's session automatically. This legacy account is
+      // blocked from Campus routing, but remains signed in until the student
+      // explicitly chooses Log out.
       routed = false;
-      await supabaseClient.auth.signOut();
       showPage();
       setMode('login');
-      showToast('This is an older External Exams account. External Exams is being rebuilt as a separate service and cannot sign in here.', 'error', 6500);
+      showToast('This is an older External Exams account. External Exams is being rebuilt separately. Your session has not been signed out.', 'error', 6500);
       return;
     }
 
