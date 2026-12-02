@@ -343,7 +343,8 @@ async function handlePost(url, key, challenge, userId, body) {
       return heartbeat(url, key, challenge.id, userId);
     case "start":
       if (!challenge) throw new HttpError(400, "Choose a challenge.");
-      if (!await getParticipant(url, key, challenge.id, userId)) throw new HttpError(403, "Join this challenge first.");
+      const participant = await getParticipant(url, key, challenge.id, userId);
+      if (!participant || participant.status !== "registered") throw new HttpError(403, "Join this challenge first.");
       const attempt = await createOrResumeAttempt(url, key, challenge, userId);
       return {
         started: true, deadline_at: attempt.deadline_at,
