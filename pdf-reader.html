@@ -1351,6 +1351,10 @@
       const el = pageEls[n - 1];
       if (!el) return;
       currentPage = n;
+      if (material && material.id && totalPages) {
+        storeSet(progressKey(material.id), currentPage);
+        queueProgressSync(false);
+      }
       viewer.scrollTo({ top: Math.max(0, el.offsetTop - 12), behavior: smooth ? 'smooth' : 'auto' });
       updatePageInfo();
     }
