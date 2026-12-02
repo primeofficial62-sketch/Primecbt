@@ -1345,9 +1345,9 @@ function mile(days) {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + session.access_token }
     }).catch(() => {});
-    // Wait for the saved profile row before revealing the dashboard.
-    // This prevents auth metadata (often full names) flashing before the saved short labels.
-    await refreshIdentity(user);
+    // Start profile hydration in the background so a slow profile query cannot
+    // delay the dashboard features from initializing after refresh.
+    refreshIdentity(user);
     initTip(); initExam(user); initLearning(user); initWeak(user); initActivity(user); initFocus(user); startNotifications(user);
     setTimeout(() => initPresence(user), 1500);
     $('appRoot').classList.add('ready');
