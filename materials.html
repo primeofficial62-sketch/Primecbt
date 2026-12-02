@@ -511,6 +511,7 @@
       let courseMode = 'mine';
       let selectedCourseRecords = [];
       let allDepartmentCourses = [];
+      let studentAcademicLevel = 0;
       let courseSelectionsLoaded = false;
       let courseSelectionError = false;
       let enabledLevels = null;            // null = not loaded yet, show all                 // key of the course that is currently opened ('' = course list)
@@ -636,7 +637,7 @@ function levelOf(m) {
       function courseCardHTML(g, locked) {
         const n = g.items.length;
         const preview = g.items.find(m => /pdf/i.test(typeOf(m)) || /\\.pdf(?:$|[?#])/i.test(urlOf(m))) || g.items[0];
-        const thumb = '<div class="course-thumb" data-course-thumb="' + esc(g.key) + '" data-file="' + esc(urlOf(preview)) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">' + ICONS.guide + '</svg></div>';
+        const thumb = '<div class="course-thumb"' + (preview && urlOf(preview) ? ' data-course-thumb="' + esc(g.key) + '" data-file="' + esc(urlOf(preview)) + '"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">' + ICONS.guide + '</svg></div>';
         const lock = locked ? '<span class="course-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Locked</span>' : '';
         return '<button type="button" class="material-card course-card' + (locked ? ' is-locked' : '') + '" data-course="' + esc(g.key) + '"' + (locked ? ' disabled aria-disabled="true" title="Second Semester is not available yet"' : '') + '>' +
           thumb + '<div class="material-body"><div class="material-title">' + esc(g.label) + '</div>' +
@@ -728,10 +729,11 @@ function levelOf(m) {
         return semesterName((selectedCourse && selectedCourse.semester) || (allCourse && allCourse.semester) || materialSemester);
       }
 
-      function semesterGroupHTML(groups, label, locked) {
-        if (!groups.length) return '';
-        return '<section class="semester-group"><div class="semester-heading"><span>' + label + '</span><span class="semester-status' + (locked ? ' locked' : '') + '">' + (locked ? 'Locked' : 'Available') + '</span></div><div class="grid">' +
-          groups.map(group => courseCardHTML(group, locked)).join('') + '</div></section>';
+      function semesterGroupHTML(groups, label, locked, showEmpty) {
+        if (!groups.length && !showEmpty) return '';
+        return '<section class="semester-group"><div class="semester-heading"><span>' + label + '</span><span class="semester-status' + (locked ? ' locked' : '') + '">' + (locked ? 'Locked' : 'Available') + '</span></div>' +
+          (groups.length ? '<div class="grid">' + groups.map(group => courseCardHTML(group, locked)).join('') + '</div>' :
+          '<p class="course-library-intro">' + (locked ? 'Second Semester courses will become available when they are unlocked.' : 'No courses are listed for this semester yet.') + '</p>') + '</section>';
       }
 
       function emptyMessage() {
@@ -741,6 +743,10 @@ function levelOf(m) {
       }
 
       const normalCourseCode = value => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      function parseAcademicLevel(value) {
+        const match = String(value || '').match(/\\d{3}/);
+        return match ? Number(match[0]) : 0;
+      }
       function selectedCourseMap(level) {
         const map = new Map();
         selectedCourseRecords.forEach(record => {
@@ -831,34 +837,58 @@ function levelOf(m) {
           const levelMaterials = base.filter(m => levelOf(m) === openLevel);
           const allGroups = groupByCourse(levelMaterials);
           const selected = selectedCourseMap(openLevel);
-          const hasSelections = selected.size > 0;
-          const myGroups = allGroups.filter(group => selected.has(normalCourseCode(courseOf(group.items[0]))));
+          // Personalise only when the student enters their own profile level and has saved courses there.
+          const useSavedCourses = studentAcademicLevel === openLevel && selected.size > 0 && !courseSelectionError;
+          if (!useSavedCourses) {
+            els.title.textContent = openLevel + ' Level Courses';
+            els.libraryIntro.textContent = courseSelectionError
+              ? 'We could not load your saved course list just now. Showing all available courses instead.'
+              : 'Browse all available courses and learning materials for this level.';
+            els.myCoursesTab.hidden = true;
+            els.allCoursesTab.hidden = true;
+            els.allGrid.innerHTML = allGroups.map(group => courseCardHTML(group, false)).join('');
+            els.count.textContent = allGroups.length ? allGroups.length + (allGroups.length === 1 ? ' course' : ' courses') : '';
+            els.moreWrap.hidden = true;
+            els.state.hidden = allGroups.length > 0;
+            if (!allGroups.length) els.state.textContent = 'No course materials are available for this level yet.';
+            renderCourseThumbnails();
+            return;
+          }
+
+          const myGroups = [...selected.entries()].map(([code, course]) => {
+            const existing = allGroups.find(group => normalCourseCode(courseOf(group.items[0])) === code);
+            return existing || {
+              key: code.toLowerCase(),
+              label: course.course_title || course.course_code || code,
+              items: []
+            };
+          }).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
           const otherGroups = allGroups.filter(group => !selected.has(normalCourseCode(courseOf(group.items[0]))));
-          const visibleGroups = courseMode === 'all' ? otherGroups : (hasSelections ? myGroups : allGroups);
-          const firstSemesterGroups = visibleGroups.filter(group => courseSemester(group, selected) !== 'second');
+          const visibleGroups = courseMode === 'all' ? otherGroups : myGroups;
+          const firstSemesterGroups = visibleGroups.filter(group => courseSemester(group, selected) === 'first');
           const secondSemesterGroups = visibleGroups.filter(group => courseSemester(group, selected) === 'second');
+          const unknownSemesterGroups = visibleGroups.filter(group => !courseSemester(group, selected));
+          // Keep courses with missing semester metadata visible under First Semester rather than dropping them.
+          const firstGroups = firstSemesterGroups.concat(unknownSemesterGroups);
           els.title.textContent = openLevel + ' Level Courses';
-          els.libraryIntro.textContent = courseSelectionError
-            ? 'We could not load your saved course list just now. You can still browse available materials.'
-            : hasSelections
-              ? (courseMode === 'all' ? 'Browse all courses with available materials for this level.' : 'Showing your registered courses first.')
-              : 'Browse the available courses and learning materials for this level.';
-          els.myCoursesTab.hidden = !hasSelections;
-          els.allCoursesTab.hidden = !hasSelections;
+          els.libraryIntro.textContent = courseMode === 'all'
+            ? 'Browse courses you have not added to your saved course list.'
+            : 'Showing only the courses you saved on PRIME-CBT.';
+          els.myCoursesTab.hidden = false;
+          els.allCoursesTab.hidden = false;
           els.myCoursesTab.classList.toggle('active', courseMode === 'mine');
           els.allCoursesTab.classList.toggle('active', courseMode === 'all');
-          els.allGrid.innerHTML = semesterGroupHTML(firstSemesterGroups, 'First Semester', false) +
-            semesterGroupHTML(secondSemesterGroups, 'Second Semester', true);
+          els.allGrid.innerHTML = semesterGroupHTML(firstGroups, 'First Semester', false, true) +
+            semesterGroupHTML(secondSemesterGroups, 'Second Semester', true, true);
           els.count.textContent = visibleGroups.length ? visibleGroups.length + (visibleGroups.length === 1 ? ' course' : ' courses') : '';
           els.moreWrap.hidden = true;
+          els.state.hidden = true;
           if (!visibleGroups.length) {
             els.state.hidden = false;
-            if (hasSelections && courseMode === 'mine') {
-              els.state.innerHTML = 'Your registered courses do not have materials available yet.<br><button type="button" class="course-empty-action" id="browseAllCourses">View all other courses</button>';
-            } else if (hasSelections && courseMode === 'all') {
-              els.state.textContent = 'There are no other courses with materials available for this level.';
-            } else els.state.textContent = 'No course materials are available for this level yet.';
-          } else els.state.hidden = true;
+            els.state.textContent = courseMode === 'mine'
+              ? 'No courses have been saved for this level yet.'
+              : 'There are no other courses with available materials for this level.';
+          }
           renderCourseThumbnails();
           return;
         }
@@ -988,11 +1018,16 @@ async function loadLevels() {
           const { data: authData, error: authError } = await client.auth.getUser();
           const user = authData && authData.user;
           if (authError || !user) { courseSelectionsLoaded = true; render(); return; }
-          const { data, error } = await client.from('student_department_courses')
-            .select('course_id, department_courses!inner(id, course_title, course_code, level, semester)')
-            .eq('user_id', user.id);
-          if (error) throw error;
-          selectedCourseRecords = data || [];
+          const [profileResult, selectionResult] = await Promise.all([
+            client.from('profiles').select('level, study_level').eq('id', user.id).maybeSingle(),
+            client.from('student_department_courses')
+              .select('course_id, department_courses!inner(id, course_title, course_code, level, semester)')
+              .eq('user_id', user.id)
+          ]);
+          if (selectionResult.error) throw selectionResult.error;
+          const profile = profileResult && profileResult.data;
+          studentAcademicLevel = parseAcademicLevel(profile && (profile.level || profile.study_level));
+          selectedCourseRecords = selectionResult.data || [];
           const allCoursesResult = await client.from('department_courses').select('course_title, course_code, level, semester');
           allDepartmentCourses = !allCoursesResult.error && Array.isArray(allCoursesResult.data) ? allCoursesResult.data : [];
           courseSelectionsLoaded = true;
