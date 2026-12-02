@@ -92,7 +92,7 @@
         button.textContent = "You're registered";
         const card = button.closest(".pc-challenge-card");
         const count = card?.querySelector(".pc-challenge-count");
-        if (count) count.textContent = (Number((count.textContent.match(/\\d+/) || [0])[0]) + 1) + " registered";
+        if (count) count.textContent = (Number((count.textContent.match(/\d+/) || [0])[0]) + 1) + " registered";
       } catch (error) {
         button.disabled = false; button.textContent = "Join challenge";
         const message = error?.message || "Could not join this challenge.";
