@@ -443,7 +443,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
           <div class="welcome-copy">
             <span class="welcome-eyebrow" id="greetText">Good morning,</span>
             <h1 id="greetName">Student</h1>
-            <p>Small steps every day lead to big results. Keep going!</p>
+            <p id="dailyMotivation" aria-live="polite">Small steps every day lead to big results. Keep going!</p>
           </div>
           <span class="welcome-mark" aria-hidden="true">✦</span>
         </div>
@@ -1177,6 +1177,56 @@ function mile(days) {
     const ver = p.updated_at || '';
     return ver && /^https?:/i.test(url) ? url + (url.indexOf('?') > -1 ? '&' : '?') + 'v=' + encodeURIComponent(ver) : url;
   }
+  function paintDailyMotivation() {
+    const messages = [
+      'Every question you practise today makes the next one less intimidating.',
+      'You do not need to know everything today; you only need to keep learning.',
+      'Small, consistent study sessions build the confidence that exams demand.',
+      'Your future results are shaped by the effort you put in when nobody is watching.',
+      'One difficult topic mastered is a victory worth celebrating.',
+      'Do not measure your progress against another student. Keep improving your own.',
+      'A focused thirty minutes can move you further than hours of distracted reading.',
+      'Mistakes are feedback. Learn from them, try again, and keep moving.',
+      'The goal is not just to finish a course; it is to understand what you have learned.',
+      'You are allowed to learn at your own pace, but do not give up on your goals.',
+      'Read with curiosity, practise with purpose, and revise with confidence.',
+      'A better score begins with the decision to prepare a little more today.',
+      'Turn the topic you keep avoiding into the one you understand next.',
+      'Your hard work today is an investment in the opportunities you want tomorrow.',
+      'Progress is built one lecture, one note, and one question at a time.',
+      'Stay curious. The knowledge you gain today can open doors tomorrow.',
+      'Do not wait until you feel ready. Start with one question and build momentum.',
+      'A challenging subject is not a reason to stop; it is a chance to grow.',
+      'Consistency beats last-minute panic. Give your learning time to take root.',
+      'Celebrate what you understand, then take the next step toward what you do not.',
+      'Your degree is a journey of skills, discipline, and knowledge. Keep showing up.',
+      'When studying feels difficult, remember why you started.',
+      'Ask questions, revisit your notes, and give yourself room to improve.',
+      'Every revision session is another chance to make knowledge stick.',
+      'Be patient with the process. Meaningful academic progress takes practice.',
+      'Prepare today so that confidence can meet opportunity tomorrow.',
+      'You can make a fresh start with the very next page you read.',
+      'Choose understanding over memorising; strong foundations carry you further.',
+      'Keep your goals in sight and make today count, one study task at a time.',
+      'You have made it this far. Keep learning, keep practising, keep believing.'
+    ];
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(new Date());
+      const dateParts = Object.fromEntries(parts.map(part => [part.type, part.value]));
+      const today = Date.UTC(Number(dateParts.year), Number(dateParts.month) - 1, Number(dateParts.day));
+      const dayNumber = Math.floor(today / 86400000);
+      const index = ((dayNumber % messages.length) + messages.length) % messages.length;
+      const node = $('dailyMotivation');
+      if (node) node.textContent = messages[index];
+    } catch (e) {
+      const node = $('dailyMotivation');
+      if (node) node.textContent = messages[new Date().getDay() % messages.length];
+    }
+  }
+  paintDailyMotivation();
+
   function paintIdentity(user, p) {
     const meta = user.user_metadata || {};
     const fullName = String(p.full_name || p.name || p.display_name || meta.full_name || meta.name || (user.email ? user.email.split('@')[0] : '') || '').trim();
