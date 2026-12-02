@@ -30,3 +30,35 @@ create index if not exists quiz_challenge_participants_presence_idx
 alter table public.quiz_challenge_attempts enable row level security;
 revoke all on public.quiz_challenge_attempts from anon, authenticated;
 revoke all on public.quiz_challenge_participants from anon, authenticated;
+
+create or replace function public.finalize_quiz_challenge_attempts(p_challenge_id uuid)
+returns integer
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  finalized_count integer;
+begin
+  update public.quiz_challenge_attempts as attempt
+  set score = coalesce((
+        select count(*)::integer
+        from jsonb_each(attempt.answers) as answer(question_id, selected_index)
+        join public.questions as question
+          on question.id = answer.question_id::uuid
+        where question.correct_index = (answer.selected_index #>> '{}')::integer
+      ), 0),
+      status = 'expired',
+      submitted_at = coalesce(attempt.submitted_at, now()),
+      updated_at = now()
+  where attempt.challenge_id = p_challenge_id
+    and attempt.status = 'started'
+    and attempt.deadline_at <= now();
+
+  get diagnostics finalized_count = row_count;
+  return finalized_count;
+end;
+$$;
+
+revoke all on function public.finalize_quiz_challenge_attempts(uuid) from public, anon, authenticated;
+grant execute on function public.finalize_quiz_challenge_attempts(uuid) to service_role;
