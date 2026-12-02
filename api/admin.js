@@ -2218,6 +2218,14 @@ const actions = {
     if (!isId(id)) throw new HttpError(400, 'Challenge id is invalid.');
     const challenge = ((await sb('/rest/v1/quiz_challenges?id=eq.' + enc(id) + '&select=id,title,status,starts_at,duration_minutes,question_count&limit=1')).data || [])[0];
     if (!challenge) throw new HttpError(404, 'Challenge not found.');
+    const deadline = Date.parse(challenge.starts_at) + Number(challenge.duration_minutes) * 60000;
+    if (challenge.status === 'published' && Number.isFinite(deadline) && deadline <= Date.now()) {
+      await sb('/rest/v1/rpc/finalize_quiz_challenge_attempts', {method:'POST', body:{p_challenge_id:id}});
+      await sb('/rest/v1/quiz_challenges?id=eq.' + enc(id) + '&status=eq.published', {
+        method:'PATCH', body:{status:'completed',updated_at:new Date().toISOString()}
+      });
+      challenge.status = 'completed';
+    }
     const [participants, attempts] = await Promise.all([
       sb('/rest/v1/quiz_challenge_participants?select=user_id,status,joined_at,last_seen_at&challenge_id=eq.' + enc(id) + '&order=joined_at.asc&limit=5000'),
       sb('/rest/v1/quiz_challenge_attempts?select=user_id,status,score,total_questions,started_at,submitted_at&challenge_id=eq.' + enc(id) + '&limit=5000')
