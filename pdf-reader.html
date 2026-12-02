@@ -1343,8 +1343,8 @@
     function voiceControls(running){
       $('voicePlay').disabled=running;
       $('voicePause').disabled=!running;
-      $('voiceStop').disabled=!running && !speechSynthesis?.speaking;
-      $('voicePause').textContent=speechSynthesis && speechSynthesis.paused?'▶ Resume':'Ⅱ Pause';
+      $('voiceStop').disabled=!running && !(window.speechSynthesis && window.speechSynthesis.speaking);
+      $('voicePause').textContent=window.speechSynthesis && window.speechSynthesis.paused?'▶ Resume':'Ⅱ Pause';
     }
     async function getReadablePageText(n){
       if(officeMode){
