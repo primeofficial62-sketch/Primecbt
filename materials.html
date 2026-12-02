@@ -722,7 +722,7 @@ function levelOf(m) {
       }
 
       function courseSemester(group, selected) {
-        const code = normalCourseCode(courseOf(group.items[0]));
+        const code = normalCourseCode(group.key || (group.items[0] && courseOf(group.items[0])));
         const selectedCourse = selected.get(code);
         const allCourse = allDepartmentCourses.find(course => normalCourseCode(course.course_code) === code);
         const materialSemester = group.items.map(item => item.semester || item.semester_name || item.term).find(Boolean);
