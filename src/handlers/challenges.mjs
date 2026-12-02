@@ -83,7 +83,8 @@ async function listChallenges(url, serviceKey, userId) {
         duration_minutes: row.duration_minutes,
         starts_at: row.starts_at,
         participant_count: counts.get(String(row.id)) || 0,
-        has_joined: joined.has(String(row.id))
+        has_joined: joined.has(String(row.id)),
+        registration_open: Date.parse(row.starts_at) > Date.now()
       };
     })
   };
