@@ -422,7 +422,7 @@
       '<div class="pp-h pp-noprint"><h2>Payment receipt</h2><button type="button" class="pp-x" id="ppRx" aria-label="Close">&#10005;</button></div>' +
       '<div class="pp-rc"><div class="pp-rc-top"><small>PRIME CBT</small><b>Payment receipt</b><span>' + esc(r.receipt_no || r.reference) + '</span></div>' +
       '<div class="pp-rc-b">' +
-      row('Plan', 'Prime ' + r.package_name) + row('Duration', r.plan_code === 'premium_3m' ? 'Full semester' : (r.months ? monthsTxt(r.months) : '-')) +
+      row('Plan', 'Prime ' + r.package_name) + row('Duration', r.months ? monthsTxt(r.months) : (r.plan_code === 'premium_3m' ? '3 months' : '-')) +
       row('Paid on', dateTxt(r.paid_at) + ', ' + timeTxt(r.paid_at)) +
       (r.expires_at ? row('Valid until', dateTxt(r.expires_at)) : '') +
       row('Reference', r.reference) + row('Receipt no.', r.receipt_no || '-') +
@@ -459,7 +459,7 @@
     var title, sub, btn = '', act = null;
     if (s.is_pro) {
       title = 'Prime ' + (s.plan_name || 'CBT Pro') + ' is active';
-      sub = s.plan_code === 'premium_3m' ? 'Valid until ' + (s.semester_name || 'the current semester') + ' ends' : (s.expires_at ? 'Valid until ' + dateTxt(s.expires_at) : 'Premium AI study tools are unlocked');
+      sub = s.expires_at ? 'Valid until ' + dateTxt(s.expires_at) : 'Premium AI study tools are unlocked';
       btn = 'View receipt'; act = viewLatestReceipt;
     } else if (s.can_subscribe) {
       title = 'Go Prime CBT Pro';
