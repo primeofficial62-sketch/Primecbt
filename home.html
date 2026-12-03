@@ -745,10 +745,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const putSnap = (o) => { try { localStorage.setItem(SNAP, JSON.stringify(Object.assign(getSnap() || {}, o))); } catch (e) {} };
   (function () {
     const sn = getSnap();
-    if (!sn || !sn.name) return;
-    const hr = new Date().getHours();
-    $('greetText').textContent = (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening') + ',';
-    $('greetName').textContent = sn.name;
+    if (!sn) return;
+    if (sn.name) {
+      const hr = new Date().getHours();
+      $('greetText').textContent = (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening') + ',';
+      $('greetName').textContent = sn.name;
+    }
+    if (sn.avatar) {
+      const avatar = $('topAvatarPhoto');
+      if (avatar) { avatar.textContent = ''; avatar.style.backgroundImage = 'url("' + String(sn.avatar).replace(/["\\]/g, '') + '")'; }
+    }
     if (sn.last && sn.last.subject) {
       $('learnLab').textContent = 'Continue Learning';
       $('learnTitle').textContent = sn.last.subject;
@@ -1342,13 +1348,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const hr = new Date().getHours();
     $('greetText').textContent = (hr < 12 ? 'Good morning,' : hr < 17 ? 'Good afternoon,' : 'Good evening,');
     $('greetName').textContent = firstName;
-    putSnap({ name: firstName });
+    const photo = pickAvatar(p, meta);
+    putSnap({ name: firstName, avatar: photo || '' });
     writeDashboardCache(user.id, { profile: safeCachedProfile(p) });
     $('menuUsername').textContent = fullName || 'Student';
     $('menuUsersub').textContent = user.email || '';
     $('dropdownName').textContent = fullName || 'Student';
     $('dropdownEmail').textContent = user.email || '';
-    const photo = pickAvatar(p, meta);
     ['menuAvatar','dropdownAvatar'].forEach((id) => {
       const av = $(id); if (!av) return;
       if (photo) { av.textContent = ''; av.style.backgroundImage = 'url("' + String(photo).replace(/["\\]/g, '') + '")'; }
@@ -1415,17 +1421,22 @@ document.addEventListener('DOMContentLoaded', () => {
     // Retry session restoration before treating a missing session as a real
     // sign-out. A brief offline/refresh-token network failure must not clear
     // the student's cached dashboard identity or send them to the login page.
-    for (let attempt = 0; attempt < 5 && !session; attempt++) {
-      try {
-        const res = await supabaseClient.auth.getSession();
-        session = res.data && res.data.session;
-        lastSessionError = res.error || null;
-      } catch (e) { lastSessionError = e; }
-      if (!session && attempt < 4) await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
-    }
+    // Never let Supabase session restoration hold the entire dashboard blank.
+    // A bounded wait allows the cached identity/hero to paint while auth retries quietly.
+    try {
+      const sessionResult = await Promise.race([
+        supabaseClient.auth.getSession(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Session restore timed out')), 3500))
+      ]);
+      session = sessionResult && sessionResult.data && sessionResult.data.session;
+      lastSessionError = sessionResult && sessionResult.error || null;
+    } catch (e) { lastSessionError = e; }
+
     if (!session) {
-      if (getSnap()) {
-        console.warn('[home] Session restoration is temporarily unavailable; keeping the student on the dashboard.', lastSessionError);
+      let hasStoredSession = false;
+      try { hasStoredSession = !!localStorage.getItem('sb-xuofkjjhupgmrphzgyun-auth-token'); } catch (e) {}
+      if (getSnap() || hasStoredSession || lastSessionError) {
+        console.warn('[home] Showing the dashboard shell while session restoration retries.', lastSessionError);
         $('appRoot').classList.add('ready');
         setTimeout(loadUser, 5000);
         return;

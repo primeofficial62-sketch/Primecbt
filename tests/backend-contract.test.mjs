@@ -7,6 +7,8 @@ const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8'
 const auth = await readFile(new URL('../auth.html', import.meta.url), 'utf8');
 const academics = await readFile(new URL('../academics.js', import.meta.url), 'utf8');
 const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
+const home = await readFile(new URL('../home.html', import.meta.url), 'utf8');
+const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 
 test('Premium assistant requests bypass daily quota while non-Premium requests retain the legacy check', () => {
   assert.match(assistant, /const quotaPromise = proAccess \? Promise\.resolve\(\{ allowed: true \}\) : useQuota\(token\)/);
@@ -185,4 +187,23 @@ test('assistant prefers OpenAI and Cloudflare before loading Gemini keys', () =>
   assert.ok(assistant.includes('const geminiKeys = await loadGeminiKeys()'));
   assert.ok(assistant.includes('openAiStream(env, providerMessages, maxTokens)'));
   assert.ok(assistant.includes('cloudflareAssistantResponse(env, providerMessages, maxTokens)'));
+});
+
+
+test('home dashboard paints cached identity and avatar before network refresh', () => {
+  assert.match(home, /if \(sn\.avatar\)[\s\S]*?topAvatarPhoto/);
+  assert.match(home, /putSnap\(\{ name: firstName, avatar: photo \|\| '' \}\)/);
+});
+
+test('home dashboard session restoration has a hard timeout and does not stay blank', () => {
+  assert.match(home, /Session restore timed out/);
+  assert.match(home, /setTimeout\(loadUser, 5000\)/);
+  assert.match(home, /appRoot'\)\.classList\.add\('ready'\)/);
+  assert.doesNotMatch(home, /for \(let attempt = 0; attempt < 5 && !session; attempt\+\+\)/);
+});
+
+
+test('service worker invalidates old static assets after dashboard recovery deploy', () => {
+  assert.match(serviceWorker, /v2-past-cbt-20261203-dashboard-fast/);
+  assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
