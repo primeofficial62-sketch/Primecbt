@@ -109,9 +109,10 @@ async function getParticipants(url, key, challengeId) {
   };
 }
 async function listChallenges(url, key, userId) {
+  const since = new Date(Date.now() - 180 * 60 * 1000).toISOString();
   const challenges = await dbRequest(url, key,
     "/rest/v1/quiz_challenges?select=id,title,course_id,question_count,duration_minutes,starts_at,status,published_at" +
-    "&status=eq.published" +
+    "&status=eq.published&starts_at=gte." + encodeURIComponent(since) +
     "&order=starts_at.asc&limit=75") || [];
   const visibleChallenges = challenges.filter((row) => Date.now() < challengeDeadline(row));
   if (!visibleChallenges.length) return { challenges: [] };
