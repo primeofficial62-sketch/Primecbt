@@ -3086,7 +3086,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       $('pk_cancel').onclick = function () { f.innerHTML = ''; };
       $('pk_save').onclick = async function () {
         var name = $('pk_name').value.trim();
-        var price = Number($('pk_price').value), old = $('pk_old').value === '' ? 0 : Number($('pk_old').value), months = Number($('pk_months').value);
+        var price = Number($('pk_price').value), old = $('pk_old').value === '' ? 0 : Number($('pk_old').value), months = $('pk_months') ? Number($('pk_months').value) : 3;
         if (!name) return toast('Give the package a name.', true);
         if (!(price >= 100)) return toast('Enter the price in naira.', true);
         if (old && old <= price) return toast('The old price must be higher than the price.', true);
