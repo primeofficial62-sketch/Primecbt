@@ -1835,6 +1835,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       stat(s.tests, 'Tests taken', 'chart', 'results', testsWeek ? '+' + testsWeek + ' this week' : '') +
       stat(s.questions, 'Questions', 'help', 'questions', '') +
       stat(s.courses, 'Courses', 'book', 'courses', '') +
+      stat(s.course_students, 'Students who added courses', 'book', 'students', num(s.course_selections) + ' course selections') +
       stat(s.materials, 'Materials', 'file', 'materials', '') +
       stat(s.posts, 'Discussion posts', 'chat', 'posts', '') +
       stat(s.tickets, 'Support tickets', 'life', 'support', openTickets && openTickets.length ? openTickets.length + ' open' : '', true) +
@@ -2939,8 +2940,25 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     var mode = premium.launch_mode || 'off';
     var flags = premium.feature_flags || {};
     var salesMode = info.mode || 'off';
+    var semester = info.semester || {};
+    var semesterActive = semester.active === true;
 
-    var h = '<div class="card stack" style="max-width:760px"><div class="h3">Subscription Sales Access</div>' +
+    var h = '<div class="card stack" style="max-width:760px"><div class="h3">Elite Semester Control</div>' +
+      '<div class="count">Elite access lasts for the semester you activate here. When you end the semester, every Elite subscription tied to it ends immediately. Starting a new semester creates a new access period; previous Elite subscriptions do not reactivate.</div>' +
+      '<div class="count">Status: <b>' + (semesterActive ? 'ACTIVE' : 'ENDED / NOT STARTED') + '</b>' +
+      (semester.name ? ' · ' + esc(semester.name) : '') +
+      (semester.ended_at ? ' · Ended ' + esc(new Date(semester.ended_at).toLocaleDateString()) : '') + '</div>';
+    if (semesterActive) {
+      h += '<button class="btn danger" id="eliteSemesterEnd">Mark this semester as ended</button>' +
+        '<div class="count">This immediately removes Elite access from students in this semester. Monthly Pro subscriptions are unaffected.</div>';
+    } else {
+      h += '<div class="fld"><label for="eliteSemesterName">New semester name</label><input id="eliteSemesterName" maxlength="100" placeholder="e.g. 2026/2027 First Semester"></div>' +
+        '<button class="btn primary" id="eliteSemesterStart">Start new Elite semester</button>' +
+        '<div class="count">Elite checkout stays unavailable until you start a semester.</div>';
+    }
+    h += '</div>';
+
+    h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Subscription Sales Access</div>' +
       '<div class="count">Current sales mode: <b>' + esc(salesMode.toUpperCase()) + '</b>. This controls who can see and buy Pro or Elite. It is separate from Premium feature visibility.</div>';
     [
       ['off', 'OFF — subscriptions hidden', 'No one can start a new subscription. Existing paid access continues until expiry.'],
@@ -2982,8 +3000,9 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     if (!rows.length) h += '<div class="count">No packages yet.</div>';
     rows.forEach(function (r) {
       var disc = r.original_price_kobo && r.original_price_kobo > r.price_kobo ? ' (was ' + naira(r.original_price_kobo) + ', save ' + naira(r.original_price_kobo - r.price_kobo) + ')' : '';
+      var packageDuration = r.code === 'premium_3m' ? 'Full semester' : r.months + (r.months === 1 ? ' month' : ' months');
       h += '<div class="fld" style="border-top:1px solid var(--line,#334155);padding-top:10px"><b>' + esc(r.name) + '</b> ' + (r.active ? '' : '<span class="count">(hidden)</span>') +
-        '<div class="count">' + naira(r.price_kobo) + ' for ' + r.months + (r.months === 1 ? ' month' : ' months') + esc(disc) + '</div>' +
+        '<div class="count">' + naira(r.price_kobo) + ' · ' + packageDuration + esc(disc) + '</div>' +
         '<div class="count">' + esc((r.benefits || []).join(' · ')) + '</div>' +
         '<button class="btn small" data-pedit="' + esc(r.id) + '">Edit</button> <button class="btn small" data-pdel="' + esc(r.id) + '">Delete</button></div>';
     });
@@ -2991,6 +3010,23 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       (rows.length >= 3 ? '<div class="count">You have 3 packages, the maximum. Delete one to add another.</div>' : '') +
       '<div id="proForm"></div></div>';
     view.innerHTML = h;
+
+    var semesterStart = $('eliteSemesterStart');
+    if (semesterStart) semesterStart.onclick = async function () {
+      var name = $('eliteSemesterName').value.trim();
+      if (!name) return toast('Enter a semester name first.', true);
+      if (!confirm('Start "' + name + '" as the active Elite semester? New Elite purchases will be tied to this semester.')) return;
+      semesterStart.disabled = true;
+      try { await api('pro_set_semester', { active: true, name: name }); toast('Elite semester started.'); renderPro(); }
+      catch (e) { semesterStart.disabled = false; toast(e.message, true); }
+    };
+    var semesterEnd = $('eliteSemesterEnd');
+    if (semesterEnd) semesterEnd.onclick = async function () {
+      if (!confirm('End "' + (semester.name || 'the current semester') + '" now? All Elite access tied to it will stop immediately. This cannot be undone.')) return;
+      semesterEnd.disabled = true;
+      try { await api('pro_set_semester', { active: false }); toast('Elite semester ended. Elite access has ended for this semester.'); renderPro(); }
+      catch (e) { semesterEnd.disabled = false; toast(e.message, true); }
+    };
 
     $('proSalesSave').onclick = async function () {
       var sel = document.querySelector('input[name=proSalesMode]:checked');
@@ -3040,7 +3076,9 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         '<div class="fld"><label for="pk_name">Name *</label><input id="pk_name" type="text" value="' + esc(r ? r.name : '') + '" placeholder="e.g. Premium"></div>' +
         '<div class="fld"><label for="pk_price">Price in naira *</label><input id="pk_price" type="number" inputmode="numeric" value="' + (r ? r.price_kobo / 100 : '') + '" placeholder="e.g. 5000"></div>' +
         '<div class="fld"><label for="pk_old">Old price in naira (optional, shows a discount)</label><input id="pk_old" type="number" inputmode="numeric" value="' + (r && r.original_price_kobo ? r.original_price_kobo / 100 : '') + '" placeholder="e.g. 7500"><div class="hint">Checkout shows the exact naira amount saved against the regular price.</div></div>' +
-        '<div class="fld"><label for="pk_months">Months *</label><input id="pk_months" type="number" inputmode="numeric" value="' + (r ? r.months : 1) + '"></div>' +
+        (r && r.code === 'premium_3m'
+          ? '<div class="fld"><label>Duration</label><div class="hint">Full semester — controlled by Elite Semester Control above.</div></div>'
+          : '<div class="fld"><label for="pk_months">Months *</label><input id="pk_months" type="number" inputmode="numeric" min="1" max="36" value="' + (r ? r.months : 1) + '"></div>') +
         '<div class="fld"><label for="pk_ben">Benefits (one per line, max 8)</label><textarea id="pk_ben" rows="5">' + esc(((r && r.benefits) || ['Unlimited AI explanations', 'Unlimited practice sessions']).join('\n')) + '</textarea></div>' +
         '<div class="fld"><label for="pk_order">Order (1 shows first)</label><input id="pk_order" type="number" inputmode="numeric" value="' + (r ? r.sort_order : rows.length + 1) + '"></div>' +
         '<div class="fld check"><input type="checkbox" id="pk_active"' + (!r || r.active ? ' checked' : '') + '><label for="pk_active" style="margin:0">Visible to students</label></div>' +
@@ -3048,13 +3086,13 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       $('pk_cancel').onclick = function () { f.innerHTML = ''; };
       $('pk_save').onclick = async function () {
         var name = $('pk_name').value.trim();
-        var price = Number($('pk_price').value), old = $('pk_old').value === '' ? 0 : Number($('pk_old').value), months = Number($('pk_months').value);
+        var price = Number($('pk_price').value), old = $('pk_old').value === '' ? 0 : Number($('pk_old').value), months = $('pk_months') ? Number($('pk_months').value) : 3;
         if (!name) return toast('Give the package a name.', true);
         if (!(price >= 100)) return toast('Enter the price in naira.', true);
         if (old && old <= price) return toast('The old price must be higher than the price.', true);
         var data = {
           name: name, price_kobo: Math.round(price * 100), original_price_kobo: old ? Math.round(old * 100) : null,
-          months: months, sort_order: Number($('pk_order').value) || 0, active: $('pk_active').checked,
+          months: (r && r.code === 'premium_3m') ? 3 : months, sort_order: Number($('pk_order').value) || 0, active: $('pk_active').checked,
           benefits: $('pk_ben').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean)
         };
         if (!r) data.code = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') + '_' + months + 'm';   // a package's code never changes after it is created
