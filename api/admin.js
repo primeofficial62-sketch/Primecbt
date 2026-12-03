@@ -341,6 +341,21 @@ async function countBy(table, col, filter) {
   } catch (e) { return 0; }
 }
 
+// Count distinct student owners without counting each selected course as a separate student.
+async function distinctCountBy(table, col, filter) {
+  const values = new Set();
+  let offset = 0;
+  while (offset < 50000) {
+    const r = await sb('/rest/v1/' + table + '?select=' + col + (filter || '') +
+      '&order=' + col + '.asc&limit=1000&offset=' + offset);
+    const rows = r.data || [];
+    rows.forEach(function (row) { if (row[col] != null) values.add(String(row[col])); });
+    if (rows.length < 1000) break;
+    offset += rows.length;
+  }
+  return values.size;
+}
+
 // Register background work with the active Cloudflare execution context.
 function background(promise) {
   const safe = Promise.resolve(promise).catch(function (e) { console.error('background job failed:', e && e.message); });
@@ -1201,9 +1216,12 @@ const actions = {
     const r = await Promise.all([
       safeCount('profiles', '&last_seen=gte.' + enc(since)), safeCount('profiles'), safeCount('test_results'), safeCount('questions'),
       safeCount('courses'), safeCount('materials'), safeCount('discussion_posts'), safeCount('support_tickets'),
-      safeCount('reviews', '&status=eq.new')
+      safeCount('reviews', '&status=eq.new'),
+      distinctCountBy('student_department_courses', 'user_id').catch(function () { return 0; }),
+      safeCount('student_department_courses')
     ]);
-    return { online: r[0], students: r[1], tests: r[2], questions: r[3], courses: r[4], materials: r[5], posts: r[6], tickets: r[7], reviews: r[8] };
+    return { online: r[0], students: r[1], tests: r[2], questions: r[3], courses: r[4], materials: r[5], posts: r[6], tickets: r[7], reviews: r[8],
+      course_students: r[9], course_selections: r[10] };
   },
 
   async students(req) {
@@ -1352,7 +1370,7 @@ const actions = {
   // Prime Pro: the switch, test emails, waitlist and paid counts for the Prime Pro page.
   async pro_get(req) {
     await requireAuth(req);
-    const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(pro_mode,pro_test_emails)')).data || [];
+    const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(pro_mode,pro_test_emails,elite_semester)')).data || [];
     const set = {};
     rows.forEach(function (r) { set[r.key] = r.value; });
     const mode = PRO_MODE_LIST.indexOf(set.pro_mode) > -1 ? set.pro_mode : 'off';
@@ -1366,8 +1384,39 @@ const actions = {
       test_emails: Array.isArray(set.pro_test_emails) ? set.pro_test_emails : [],
       waitlist: c[0],
       waitlist_pending: c[1],
-      paid: c[2]
+      paid: c[2],
+      semester: set.elite_semester && typeof set.elite_semester === 'object'
+        ? set.elite_semester : { id: null, name: null, active: false, started_at: null, ended_at: null }
     };
+  },
+
+  async pro_set_semester(req, res, b) {
+    await requireAuth(req);
+    const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=eq.elite_semester')).data || [];
+    const current = rows[0] && rows[0].value && typeof rows[0].value === 'object'
+      ? rows[0].value : { id: null, name: null, active: false };
+    const now = new Date().toISOString();
+    let next;
+    if (b.active === true) {
+      if (current.active) throw new HttpError(409, 'The current Elite semester is already active. End it before starting another semester.');
+      const name = String(b.name || '').trim().slice(0, 100);
+      if (!name) throw new HttpError(400, 'Enter a name for the new semester.');
+      next = { id: crypto.randomUUID(), name: name, active: true, started_at: now, ended_at: null };
+    } else if (b.active === false) {
+      if (!current.active || !current.id) throw new HttpError(409, 'There is no active Elite semester to end.');
+      const pending = await count('pro_payments',
+        '&plan_code=eq.premium_3m&semester_id=eq.' + enc(current.id) +
+        '&status=in.(initiated,pending)&expires_at=gt.' + enc(now));
+      if (pending > 0) throw new HttpError(409, 'There is an Elite checkout still pending. Wait for the 30-minute payment window to expire, then end the semester.');
+      next = Object.assign({}, current, { active: false, ended_at: now });
+    } else {
+      throw new HttpError(400, 'Choose whether to start or end the Elite semester.');
+    }
+    await sb('/rest/v1/admin_settings?on_conflict=key', {
+      method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
+      body: { key: 'elite_semester', value: next, updated_at: now }
+    });
+    return { ok: true, semester: next };
   },
 
   async pro_set_mode(req, res, b) {
