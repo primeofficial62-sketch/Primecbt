@@ -1013,6 +1013,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const coursesEl = $('snapshotCourses');
     const questionsEl = $('snapshotQuestions');
     const completedEl = $('snapshotCompleted');
+    const cached = readDashboardCache(user.id);
+    if (cached && cached.academic) {
+      coursesEl.textContent = cached.academic.courses;
+      questionsEl.textContent = cached.academic.questions;
+      completedEl.textContent = cached.academic.completed;
+    }
     try {
       const [profileResult, resultsResult, courseSelectionsResult] = await Promise.all([
         supabaseClient.from('profiles').select('*').eq('id', user.id).maybeSingle(),
@@ -1044,6 +1050,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const completedList = ['completed_courses', 'completed_course_ids']
         .map((key) => profile[key]).find((value) => Array.isArray(value));
       completedEl.textContent = completedList ? String(new Set(completedList.map(String)).size) : '—';
+      writeDashboardCache(user.id, { academic: { courses: coursesEl.textContent, questions: questionsEl.textContent, completed: completedEl.textContent } });
     } catch (error) {
       console.warn('[home] academic snapshot data unavailable:', error);
       questionsEl.textContent = '—';
@@ -1174,6 +1181,28 @@ document.addEventListener('DOMContentLoaded', () => {
     if (error) showToast('Dismissed on this device. Sync will retry next time you open PRIME-CBT.');
   });
 
+  // ----- Fast, account-scoped dashboard cache -----
+  // Render the last successful values immediately after the local auth session is restored,
+  // then replace them with fresh Supabase values in the background. Only public profile
+  // display fields and dashboard aggregates are cached; never cache tokens or private data.
+  const dashboardCacheKey = (uid) => 'pcbt_home_cache_v1_' + String(uid || '');
+  function readDashboardCache(uid) {
+    try { return JSON.parse(localStorage.getItem(dashboardCacheKey(uid)) || 'null'); } catch (e) { return null; }
+  }
+  function writeDashboardCache(uid, patch) {
+    if (!uid || !patch) return;
+    try {
+      const previous = readDashboardCache(uid) || {};
+      localStorage.setItem(dashboardCacheKey(uid), JSON.stringify(Object.assign({}, previous, patch, { savedAt: Date.now() })));
+    } catch (e) {}
+  }
+  const cachedProfileFields = ['full_name','name','display_name','avatar_url','avatar','photo_url','image_url','profile_image','picture','institution','college_acronym','college_code','college','department','level','study_level','semester'];
+  function safeCachedProfile(profile) {
+    const safe = {};
+    cachedProfileFields.forEach((key) => { if (profile && profile[key] != null) safe[key] = profile[key]; });
+    return safe;
+  }
+
   // ----- Identity -----
   function pickAvatar(p, meta) {
     const v = p.avatar_url || p.avatar || p.photo_url || p.image_url || p.profile_image || p.picture || meta.avatar_url || meta.avatar || meta.picture || '';
@@ -1243,6 +1272,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('greetText').textContent = (hr < 12 ? 'Good morning,' : hr < 17 ? 'Good afternoon,' : 'Good evening,');
     $('greetName').textContent = firstName;
     putSnap({ name: firstName });
+    writeDashboardCache(user.id, { profile: safeCachedProfile(p) });
     $('menuUsername').textContent = fullName || 'Student';
     $('menuUsersub').textContent = user.email || '';
     $('dropdownName').textContent = fullName || 'Student';
@@ -1333,6 +1363,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (needsProfileSetup(session.user)) { window.location.replace('profile-setup.html'); return; }
     const user = session.user;
+    // Paint the last known profile and academic summary immediately for this account.
+    // Network refreshes below update the cache without blocking the first render.
+    const cachedDashboard = readDashboardCache(user.id);
+    if (cachedDashboard && cachedDashboard.profile) paintIdentity(user, cachedDashboard.profile);
+    if (cachedDashboard && cachedDashboard.academic) {
+      $('snapshotCourses').textContent = cachedDashboard.academic.courses;
+      $('snapshotQuestions').textContent = cachedDashboard.academic.questions;
+      $('snapshotCompleted').textContent = cachedDashboard.academic.completed;
+    }
     fetch('/api/email?action=ping', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + session.access_token }
