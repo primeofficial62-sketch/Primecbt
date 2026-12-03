@@ -57,7 +57,14 @@ function shuffle(values) {
 function challengeDeadline(challenge) {
   return Date.parse(challenge.starts_at) + Number(challenge.duration_minutes) * 60000;
 }
-async function getChallenge(url, key, id) {
+async function challengeVisibilityAllows(url, key, user) {
+  const rows = await dbRequest(url, key, "/rest/v1/admin_settings?select=value&key=eq.quiz_challenge_visibility_mode&limit=1");
+  const mode = rows?.[0]?.value === "live" ? "live" : "test";
+  return mode === "live" || String(user?.email || "").toLowerCase() === "imodumicheal519@gmail.com";
+}
+async function getChallenge(url, key, id, user) {
+  if (!(await challengeVisibilityAllows(url, key, user))) throw new HttpError(404, "This challenge is not available.");
+
   if (!UUID_RE.test(id)) throw new HttpError(400, "Choose a valid challenge.");
   const rows = await dbRequest(url, key,
     "/rest/v1/quiz_challenges?select=id,title,course_id,question_count,duration_minutes,starts_at,status,difficulty&id=eq." +
@@ -108,7 +115,9 @@ async function getParticipants(url, key, challengeId) {
     participants
   };
 }
-async function listChallenges(url, key, userId) {
+async function listChallenges(url, key, user) {
+  if (!(await challengeVisibilityAllows(url, key, user))) return { challenges: [] };
+  const userId = user.id;
   const since = new Date(Date.now() - 180 * 60 * 1000).toISOString();
   const challenges = await dbRequest(url, key,
     "/rest/v1/quiz_challenges?select=id,title,course_id,question_count,duration_minutes,starts_at,status,published_at" +
@@ -141,8 +150,9 @@ async function listChallenges(url, key, userId) {
     };
   }) };
 }
-async function joinChallenge(url, key, userId, challengeId) {
-  const challenge = await getChallenge(url, key, challengeId);
+async function joinChallenge(url, key, user, challengeId) {
+  const userId = user.id;
+  const challenge = await getChallenge(url, key, challengeId, user);
   if (challenge.status !== "published") throw new HttpError(409, "This challenge is closed.");
   if (Date.now() >= challengeDeadline(challenge)) throw new HttpError(409, "This challenge has ended. Joining is now closed.");
   await dbRequest(url, key, "/rest/v1/quiz_challenge_participants?on_conflict=challenge_id%2Cuser_id", {
@@ -343,9 +353,10 @@ async function submitAttempt(url, key, challenge, userId) {
   }
   return { submitted: true, status: attempt.status, results_unlock_at: attempt.deadline_at };
 }
-async function handlePost(url, key, challenge, userId, body) {
+async function handlePost(url, key, challenge, user, body) {
+  const userId = user.id;
   switch (body.action) {
-    case "join": return joinChallenge(url, key, userId, String(body.challenge_id || ""));
+    case "join": return joinChallenge(url, key, user, String(body.challenge_id || ""));
     case "heartbeat":
       if (!challenge) throw new HttpError(400, "Choose a challenge.");
       return heartbeat(url, key, challenge.id, userId);
@@ -420,14 +431,14 @@ export async function handleChallenges(request, env) {
     const user = await authenticate(request, url, publicKey);
     const requestUrl = new URL(request.url);
     const challengeId = requestUrl.searchParams.get("challenge_id") || "";
-    const challenge = challengeId ? await getChallenge(url, serviceKey, challengeId) : null;
+    const challenge = challengeId ? await getChallenge(url, serviceKey, challengeId, user) : null;
     if (request.method === "GET") {
       if (challenge) return json(await getRoom(url, serviceKey, challenge, user.id));
-      return json(await listChallenges(url, serviceKey, user.id));
+      return json(await listChallenges(url, serviceKey, user));
     }
     const body = await request.json().catch(() => ({}));
-    if (body.action === "join") return json(await handlePost(url, serviceKey, null, user.id, body));
-    return json(await handlePost(url, serviceKey, challenge, user.id, body));
+    if (body.action === "join") return json(await handlePost(url, serviceKey, null, user, body));
+    return json(await handlePost(url, serviceKey, challenge, user, body));
   } catch (error) {
     const status = error instanceof HttpError ? error.status : 500;
     if (status === 500) console.error("Quiz Challenge API error:", error?.message || String(error));
