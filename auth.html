@@ -2143,7 +2143,7 @@ switcher.dataset.mode = mode;
     const c = schoolCfg();
     // FUNAAB's registration colleges/departments are managed in Supabase Admin.
     // Always prefer the live database list; static data is only a fallback.
-    if (isFunaab()) return academics || (c && c.list) || FALLBACK_ACADEMICS.map(([name, departments]) => ({ name, departments }));
+    if (regSchool.value === FUNAAB_SCHOOL) return academics || (c && c.list) || FALLBACK_ACADEMICS.map(([name, departments]) => ({ name, departments }));
     return c ? c.list : academics;
   }
   
