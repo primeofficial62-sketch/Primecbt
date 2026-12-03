@@ -70,9 +70,12 @@ function nextPacificMidnight() {
 async function markGeminiKeyLimited(key, model, detail) {
   if (!key?.id || !SUPABASE_SERVICE_KEY) return;
   const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded/i.test(String(detail || ''));
-  const retry = String(detail || '').match(/retry in (?:(\\d+)h)?(?:(\\d+)m)?(?:([\\d.]+)s)?/i);
+  const retry = String(detail || '').match(/retry in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i);
   const seconds = retry ? (+retry[1] || 0) * 3600 + (+retry[2] || 0) * 60 + (+retry[3] || 0) : 60;
   const until = daily ? nextPacificMidnight() : Date.now() + Math.max(30, seconds) * 1000;
+  key.exhausted_until = new Date(until).toISOString();
+  key.last_error = `[${model}]${daily ? '[DAILY_QUOTA]' : ''} ${String(detail || 'Gemini rate limited this key').slice(0, 180)}`;
+  geminiKeyCacheUntil = 0;
   try {
     await fetch(`${SUPABASE_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
       method: 'PATCH',
