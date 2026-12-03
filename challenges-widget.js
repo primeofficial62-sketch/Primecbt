@@ -338,6 +338,7 @@
     };
     const dateText = (date) => new Date(date).toLocaleString(undefined, { weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit" });
     const render = (items) => {
+      items = (items || []).filter((item) => !item.ended && item.status !== "completed");
       if (!items.length) {
         container.innerHTML = '<div class="pc-challenge-empty">No official Quiz Challenges have been published yet. New challenges created by PRIME-CBT will appear here.</div>';
         return;
@@ -372,7 +373,7 @@
       const response = await fetch("/api/challenges", { headers:{Authorization:"Bearer "+token},cache:"no-store" });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || "Challenges could not load.");
-      const items = payload.challenges || [];
+      const items = (payload.challenges || []).filter((item) => !item.ended && item.status !== "completed");
       try { localStorage.setItem(cacheKey, JSON.stringify(items)); } catch (_) {}
       render(items);
       } finally { challengeLoadInProgress = false; }
