@@ -1401,7 +1401,7 @@ const actions = {
     const emails = Array.isArray(b.preview_emails) ? b.preview_emails : [];
     if (emails.length > 10) throw new HttpError(400, 'You can allow up to 10 private preview accounts.');
     const cleanEmails = emails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean);
-    if (cleanEmails.some(function (email) { return !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email); })) {
+    if (cleanEmails.some(function (email) { return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); })) {
       throw new HttpError(400, 'Enter valid email addresses for private preview.');
     }
     const inputFlags = b.feature_flags && typeof b.feature_flags === 'object' ? b.feature_flags : {};
