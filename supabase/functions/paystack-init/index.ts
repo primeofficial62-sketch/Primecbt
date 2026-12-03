@@ -28,16 +28,10 @@ Deno.serve(async (req) => {
   if (!st?.can_subscribe) return json({ error: "not_available" }, 403);
   const { data: pk } = await admin.from("pro_packages").select("*").eq("code", code).eq("active", true).maybeSingle();
   if (!pk) return json({ error: "invalid_package" }, 400);
-  let semesterId: string | null = null;
-  if (pk.code === "premium_3m") {
-    const { data: semesterRow } = await admin.from("admin_settings").select("value").eq("key", "elite_semester").maybeSingle();
-    const semester = semesterRow?.value;
-    if (semester?.active !== true || !semester?.id) return json({ error: "elite_semester_not_active" }, 409);
-    semesterId = String(semester.id);
-  }
+  // Elite uses a personal three-month expiry from successful payment.
   await admin.rpc("expire_stale_pro_payments");
   const { data: open } = await admin.from("pro_payments").select("*").eq("user_id", user.id).eq("plan_code", pk.code).in("status", ["initiated", "pending"]).maybeSingle();
-  if (open?.raw?.access_code && open.amount_kobo === pk.price_kobo && (open.semester_id ?? null) === semesterId) {
+  if (open?.raw?.access_code && open.amount_kobo === pk.price_kobo) {
     return json({ reused: true, reference: open.reference, access_code: open.raw.access_code, authorization_url: open.raw.authorization_url, amount_kobo: open.amount_kobo, package_name: open.package_name, expires_at: open.expires_at });
   }
   if (open) await admin.rpc("mark_pro_payment", { p_reference: open.reference, p_status: "abandoned" });
@@ -45,7 +39,7 @@ Deno.serve(async (req) => {
   const expires_at = new Date(Date.now() + 30 * 60_000).toISOString();
   const site = Deno.env.get("SITE_URL") ?? "https://prime-cbt.name.ng";
   const { error: insErr } = await admin.from("pro_payments").insert({
-    user_id: user.id, reference, plan_code: pk.code, months: pk.months, semester_id: semesterId,
+    user_id: user.id, reference, plan_code: pk.code, months: pk.months, semester_id: null,
     amount_kobo: pk.price_kobo, package_name: pk.name, status: "initiated", currency: "NGN", expires_at,
   });
   if (insErr) return json({ error: "could_not_create_payment" }, 409);
@@ -56,7 +50,7 @@ Deno.serve(async (req) => {
       email: user.email, amount: pk.price_kobo, currency: "NGN", reference,
       channels: ["card", "bank_transfer", "ussd"],
       callback_url: `${site}/?payment_ref=${reference}`,
-      metadata: { user_id: user.id, package_code: pk.code, semester_id: semesterId, app: "prime-cbt" },
+      metadata: { user_id: user.id, package_code: pk.code, app: "prime-cbt" },
     }),
   });
   const j = await r.json().catch(() => ({}));
