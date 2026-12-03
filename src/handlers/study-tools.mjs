@@ -179,10 +179,10 @@ export async function handleStudyTools(request, env) {
     if (!auth.ok || !auth.data?.id) throw new HttpError(401, "Your session has expired. Please sign in again.");
     const body = await request.json().catch(() => ({}));
     const action = body.action;
-    if (action !== "summary" && action !== "flashcards") throw new HttpError(400, "Unknown action.");
-    const feature = action === "summary" ? "ai_summaries" : "ai_flashcards";
+    if (!["summary", "flashcards", "quiz", "mind_map"].includes(action)) throw new HttpError(400, "Unknown action.");
+    const feature = ({ summary: "ai_summaries", flashcards: "ai_flashcards", quiz: "ai_quiz_me", mind_map: "ai_mind_maps" })[action];
     const proAccess = await hasPrimeProAccess({ url, publicKey, token, user: auth.data, feature });
-    if (!proAccess) throw new HttpError(403, "PDF summaries and flashcards are PRIME-CBT Premium features. Upgrade to unlock them.");
+    if (!proAccess) throw new HttpError(403, "This AI study tool is available only to approved PRIME-CBT Premium users.");
 
     const geminiKeys = await loadGeminiKeys(env, url);
     if (!geminiKeys.length) throw new HttpError(500, "The assistant is not set up yet. No active Gemini keys are available.");
@@ -249,6 +249,35 @@ export async function handleStudyTools(request, env) {
         key_points: Array.isArray(output.key_points) ? output.key_points.map(String).slice(0, 15) : [],
         likely_questions: Array.isArray(output.likely_questions) ? output.likely_questions.map(String).slice(0, 10) : []
       });
+    }
+
+    if (action === "quiz") {
+      output = parseJson(await callGemini(env, url, geminiKeys, parts, SYSTEM,
+        head + "Create 10 challenging but fair multiple-choice revision questions using ONLY the supplied material. Each question must have exactly four distinct options and one unambiguous correct answer. Vary the correct answer position. Include a concise explanation grounded in the material. Return JSON: {\\"questions\\":[{\\"question\\":\\"\\",\\"options\\":[\\"\\",\\"\\",\\"\\",\\"\\"],\\"answer_index\\":0,\\"explanation\\":\\"\\"}]}" + tail));
+      const questions = Array.isArray(output?.questions)
+        ? output.questions.filter((q) => q && q.question && Array.isArray(q.options) && q.options.length === 4 &&
+            Number.isInteger(Number(q.answer_index)) && Number(q.answer_index) >= 0 && Number(q.answer_index) <= 3)
+          .map((q) => ({
+            question: String(q.question).slice(0, 1000),
+            options: q.options.map((v) => String(v).slice(0, 500)),
+            answer_index: Number(q.answer_index),
+            explanation: String(q.explanation || "").slice(0, 1500)
+          })).slice(0, 12)
+        : [];
+      if (questions.length < 5) throw new HttpError(502, "The assistant could not create a reliable quiz from this material. Please try another material.");
+      return json({ title: mat.title || "Material", clipped: materialText.length >= MAX_CHARS, questions });
+    }
+
+    if (action === "mind_map") {
+      output = parseJson(await callGemini(env, url, geminiKeys, parts, SYSTEM,
+        head + "Build a clear hierarchical study mind map using ONLY the supplied material. Give one central topic and 4 to 7 main branches. Each branch must contain 2 to 5 short child concepts. Keep labels concise and preserve important relationships. Return JSON: {\\"central_topic\\":\\"\\",\\"branches\\":[{\\"title\\":\\"\\",\\"children\\":[\\"\\"]}]}" + tail));
+      const branches = Array.isArray(output?.branches)
+        ? output.branches.filter((b) => b && b.title && Array.isArray(b.children) && b.children.length)
+          .map((b) => ({ title: String(b.title).slice(0, 160), children: b.children.map((v) => String(v).slice(0, 220)).slice(0, 6) }))
+          .slice(0, 8)
+        : [];
+      if (!output?.central_topic || branches.length < 3) throw new HttpError(502, "The assistant could not create a clear mind map from this material. Please try again.");
+      return json({ title: mat.title || "Material", clipped: materialText.length >= MAX_CHARS, central_topic: String(output.central_topic).slice(0, 180), branches });
     }
 
     output = parseJson(await callGemini(env, url, geminiKeys, parts, SYSTEM,
