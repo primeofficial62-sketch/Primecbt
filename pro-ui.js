@@ -440,11 +440,11 @@
     var title, sub, btn = '', act = null;
     if (s.is_pro) {
       title = 'Prime ' + (s.plan_name || 'CBT Pro') + ' is active';
-      sub = s.expires_at ? 'Valid until ' + dateTxt(s.expires_at) : 'Unlimited AI explanations and practice';
+      sub = s.expires_at ? 'Valid until ' + dateTxt(s.expires_at) : 'Premium AI study tools are unlocked';
       btn = 'View receipt'; act = viewLatestReceipt;
     } else if (s.can_subscribe) {
       title = 'Go Prime CBT Pro';
-      sub = 'Unlimited AI explanations and practice sessions';
+      sub = 'AI PDF explanations, summaries, flashcards and image understanding';
       btn = 'See plans'; act = openPlans;
     } else if (s.show_coming_soon) {
       title = 'Prime CBT Pro is coming soon';
