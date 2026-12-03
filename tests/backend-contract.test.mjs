@@ -250,3 +250,9 @@ test('PRIME COMMAND uses OpenAI and Cloudflare before its Gemini fallback', () =
   const gemini = block[0].indexOf('geminiCall(');
   assert.ok(openai >= 0 && cloudflare > openai && gemini > cloudflare);
 });
+
+test('Gemini daily quota cooldowns use the shared Pacific midnight reset', () => {
+  assert.match(assistant, /daily \? nextPacificMidnight\(\)/);
+  assert.match(studyTools, /daily \? nextPacificMidnight\(\)/);
+  assert.match(explainHandler, /daily \? nextPacificMidnight\(\)/);
+});
