@@ -299,7 +299,7 @@
     </main>
 
     <div class="bottom-actions" id="bottomActions" hidden>
-      <a class="btn btn-primary" id="practiceMoreBtn" href="practice-setup.html">Practice More</a>
+      <a class="btn btn-primary" id="practiceMoreBtn" href="practice-setup.html">Next Quiz</a>
       <button type="button" class="btn btn-retake" id="retakeBtn">🔁 Retake Practice</button>
       <a class="btn btn-secondary" href="home.html">Back to Home</a>
     </div>
@@ -468,7 +468,7 @@
 
       const q = m.courseId ? `?course=${encodeURIComponent(m.courseId)}` : '';
       $('practiceMoreBtn').href = CONFIG.setupPage + q;
-      $('practiceMoreBtn').textContent = m.title ? `Practice More ${m.title}` : 'Practice More';
+      $('practiceMoreBtn').textContent = m.title ? `Next Quiz · ${m.title}` : 'Next Quiz';
 
       renderReview();
 
