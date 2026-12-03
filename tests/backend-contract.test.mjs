@@ -166,3 +166,20 @@ test('admin exposes college creation and department-to-college assignment', () =
   assert.match(adminHtml, /key: 'college_id', label: 'College', type: 'select', lookup: 'colleges'/);
   assert.match(adminHtml, /This college appears on the student Auth page/);
 });
+
+
+test('admin dashboard refresh never starts automatic PDF question generation', () => {
+  const block = admin.match(/async stats\\(req\\) \\{[\\s\\S]*?\\n  },/);
+  assert.ok(block, 'stats handler should exist');
+  assert.doesNotMatch(block[0], /background\\(sweep\\(\\)\\)|autoGenerate\\(/);
+});
+
+test('assistant prefers OpenAI and Cloudflare before loading Gemini keys', () => {
+  assert.match(assistant, /async function openAiStream/);
+  assert.match(assistant, /env\\.OPENAI_API_KEY/);
+  assert.match(assistant, /async function cloudflareAssistantResponse/);
+  assert.match(assistant, /env\\.CLOUDFLARE_API_TOKEN/);
+  assert.match(assistant, /const geminiKeys = await loadGeminiKeys\\(\\)/);
+  assert.match(assistant, /openAiStream\\(env, providerMessages, maxTokens\\)/);
+  assert.match(assistant, /cloudflareAssistantResponse\\(env, providerMessages, maxTokens\\)/);
+});
