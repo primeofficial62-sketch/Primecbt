@@ -256,3 +256,12 @@ test('Gemini daily quota cooldowns use the shared Pacific midnight reset', () =>
   assert.match(studyTools, /daily \? nextPacificMidnight\(\)/);
   assert.match(explainHandler, /daily \? nextPacificMidnight\(\)/);
 });
+
+test('More Details tries OpenAI and Cloudflare before Gemini, even when the Gemini pool is empty', () => {
+  const openai = explainDetails.indexOf('let answer = await openAiDetails(prompt, image)');
+  const cloudflare = explainDetails.indexOf('answer = await cloudflareDetails(prompt)');
+  const gemini = explainDetails.indexOf('up = await openStream(keys, MODELS, parts, admin, attempts)');
+  assert.ok(openai >= 0 && cloudflare > openai && gemini > cloudflare);
+  assert.doesNotMatch(explainDetails, /if \(!keys\.length\) return json/);
+  assert.match(explainDetails, /if \(up!\.key\?\.id\)/);
+});
