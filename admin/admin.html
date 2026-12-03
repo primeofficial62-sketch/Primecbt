@@ -3491,7 +3491,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         '<div class="fld"><label for="qcDuration">Duration (minutes)</label><input id="qcDuration" type="number" min="1" max="180" value="20"></div>' +
         '<div class="fld"><label for="qcStart">Start date & time</label><input id="qcStart" type="datetime-local"></div></div>' +
         '<div class="count">Difficulty: <strong>Hard only</strong> · Question source: <strong>Existing Question Bank only</strong></div>' +
-        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="qcCreate">Create draft</button><span class="hint" id="qcFeedback" role="status"></span></div></div>' +
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="qcCreate">Create & publish</button><span class="hint" id="qcFeedback" role="status"></span></div></div>' +
         '<div id="qcControlRoom"></div><div class="card stack"><div class="h3">Challenge management</div><div class="count">' + challenges.length + ' official challenge(s)</div>' + rows + '</div></div>';
       $('qcCreate').onclick = async function(){
         var btn=this, feedback=$('qcFeedback');
@@ -3500,10 +3500,10 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           var start = $('qcStart').value;
           if (!start) throw new Error('Choose the challenge start date and time.');
           var out=await api('quiz_challenge_create',{title:$('qcTitle').value,course_id:$('qcCourse').value,question_count:Number($('qcCount').value),duration_minutes:Number($('qcDuration').value),starts_at:new Date(start).toISOString()});
-          feedback.textContent='Draft created with ' + out.challenge.question_count + ' verified hard questions. Review it below and publish when ready.';
+          feedback.textContent='Published successfully with ' + out.challenge.question_count + ' verified hard questions. It is now available to students.';
           await renderQuizChallenges();
         } catch(e) { feedback.textContent=e.message||'Could not create challenge.'; }
-        finally { btn.disabled=false; btn.textContent='Create draft'; }
+        finally { btn.disabled=false; btn.textContent='Create & publish'; }
       };
       view.onclick = async function(e){
         var monitor=e.target.closest('[data-qc-monitor]'), sendAnnouncement=e.target.closest('[data-qc-send-announcement]'), publish=e.target.closest('[data-qc-publish]'), cancel=e.target.closest('[data-qc-cancel]');
