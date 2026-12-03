@@ -177,15 +177,15 @@ export async function handleStudyTools(request, env) {
     if (!token) throw new HttpError(401, "Please sign in to use study tools.");
     const auth = await supabase(url, publicKey, token, "/auth/v1/user");
     if (!auth.ok || !auth.data?.id) throw new HttpError(401, "Your session has expired. Please sign in again.");
-    const proAccess = await hasPrimeProAccess({ url, publicKey, token, user: auth.data });
-    if (!proAccess) throw new HttpError(403, "PDF summaries and flashcards are PRIME-CBT Pro features. Upgrade to Pro to unlock them.");
-
-    const geminiKeys = await loadGeminiKeys(env, url);
-    if (!geminiKeys.length) throw new HttpError(500, "The assistant is not set up yet. No active Gemini keys are available.");
-
     const body = await request.json().catch(() => ({}));
     const action = body.action;
     if (action !== "summary" && action !== "flashcards") throw new HttpError(400, "Unknown action.");
+    const feature = action === "summary" ? "ai_summaries" : "ai_flashcards";
+    const proAccess = await hasPrimeProAccess({ url, publicKey, token, user: auth.data, feature });
+    if (!proAccess) throw new HttpError(403, "PDF summaries and flashcards are PRIME-CBT Premium features. Upgrade to unlock them.");
+
+    const geminiKeys = await loadGeminiKeys(env, url);
+    if (!geminiKeys.length) throw new HttpError(500, "The assistant is not set up yet. No active Gemini keys are available.");
     const materialId = String(body.material_id || "");
     if (!isId(materialId)) throw new HttpError(400, "Choose a material first.");
 
