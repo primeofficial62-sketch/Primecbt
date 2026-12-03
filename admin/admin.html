@@ -3435,11 +3435,37 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       var courseOptions = '<option value="">Select a course</option>' + courses.map(function(c){
         return '<option value="' + esc(c.id) + '">' + esc((c.code ? c.code + ' · ' : '') + c.title) + '</option>';
       }).join('');
+      var qcMonitorTimer = null;
+      async function loadControlRoom(challengeId) {
+        var panel = $('qcControlRoom');
+        panel.innerHTML = '<div class="card"><div class="count">Loading live control room…</div></div>';
+        try {
+          var data = await api('quiz_challenge_control_room', {id:challengeId});
+          var c = data.challenge, counts = data.counts || {};
+          var people = (data.participants || []).map(function(p){
+            var status = p.attempt_status === 'started' ? 'In progress' : p.attempt_status === 'submitted' ? 'Submitted' : p.attempt_status === 'expired' ? 'Expired' : 'Not started';
+            var tag = p.online ? 'green' : 'amber';
+            var score = c.status === 'completed' && p.score !== null ? '<span class="tag">' + p.score + '/' + p.total_questions + '</span>' : '';
+            return '<div class="row"><div class="av ' + (p.online ? 'on' : '') + '">' + esc((p.name || 'P').split(/\s+/).map(function(x){return x[0]||'';}).slice(0,2).join('').toUpperCase()) + '</div><div class="row-main"><div class="row-title">' + esc(p.name) + '</div><div class="row-sub">' + esc([p.level,p.department].filter(Boolean).join(' · ') || 'Student') + ' · ' + esc(status) + '</div></div><div><span class="tag ' + tag + '">' + (p.online ? 'Online' : 'Offline') + '</span> ' + score + '</div></div>';
+          }).join('') || '<div class="empty">No students have joined this challenge yet.</div>';
+          var leaderboard = c.status === 'completed'
+            ? '<div class="count">Average score: ' + (data.average_score === null ? '—' : data.average_score + '/' + c.question_count) + '</div>' +
+              ((data.leaderboard || []).length ? '<div class="h3">Top performers</div>' + data.leaderboard.map(function(p,i){return '<div class="row"><div class="row-main"><div class="row-title">#' + (i+1) + ' · ' + esc(p.name) + '</div><div class="row-sub">' + esc([p.level,p.department].filter(Boolean).join(' · ')) + '</div></div><span class="tag">' + p.score + '/' + p.total_questions + '</span></div>';}).join('') : '')
+            : '<div class="count">Scores and rankings stay hidden until the challenge is officially completed.</div>';
+          panel.innerHTML = '<div class="card stack"><div class="card-head"><h2>Live control room · ' + esc(c.title) + '</h2><span class="tag ' + (c.status === 'completed' ? 'green' : 'amber') + '">' + esc(c.status) + '</span><button class="btn small" id="qcRefresh">Refresh</button></div>' +
+            '<div class="stats"><div class="stat"><b>' + counts.registered + '</b><span>Registered</span></div><div class="stat"><b>' + counts.online + '</b><span>Online</span></div><div class="stat"><b>' + counts.not_started + '</b><span>Not started</span></div><div class="stat"><b>' + counts.in_progress + '</b><span>In progress</span></div><div class="stat"><b>' + counts.submitted + '</b><span>Submitted</span></div></div>' +
+            leaderboard + '<div class="h3">Participant monitor</div><div class="stack">' + people + '</div><div class="count">Online status uses the latest 75 seconds of student activity. This panel refreshes every 10 seconds.</div></div>';
+          $('qcRefresh').onclick = function(){ loadControlRoom(challengeId); };
+        } catch(error) {
+          panel.innerHTML = '<div class="card"><p class="muted">' + esc(error.message || 'Could not load the control room.') + '</p><button class="btn small" id="qcRetry">Try again</button></div>';
+          $('qcRetry').onclick = function(){ loadControlRoom(challengeId); };
+        }
+      }
       var rows = challenges.length ? challenges.map(function(c){
         var statusClass = c.status === 'published' ? 'green' : c.status === 'cancelled' ? 'red' : 'amber';
-        var actions = c.status === 'draft' || c.status === 'scheduled'
+        var actions = '<button class="btn small" data-qc-monitor="' + esc(c.id) + '">Monitor</button> ' + (c.status === 'draft' || c.status === 'scheduled'
           ? '<button class="btn small primary" data-qc-publish="' + esc(c.id) + '">Publish</button> <button class="btn small danger" data-qc-cancel="' + esc(c.id) + '">Cancel</button>'
-          : c.status === 'published' ? '<button class="btn small danger" data-qc-cancel="' + esc(c.id) + '">Cancel</button>' : '';
+          : c.status === 'published' ? '<button class="btn small danger" data-qc-cancel="' + esc(c.id) + '">Cancel</button>' : '');
         return '<div class="row"><div class="row-main"><div class="row-title">' + esc(c.title) + ' <span class="tag ' + statusClass + '">' + esc(c.status) + '</span></div>' +
           '<div class="row-sub">' + esc((c.course_code ? c.course_code + ' · ' : '') + c.course_title) + ' · ' + Number(c.assigned_questions||0) + '/' + Number(c.question_count) + ' hard questions</div>' +
           '<div class="row-sub">' + Number(c.duration_minutes) + ' minutes · Starts ' + esc(new Date(c.starts_at).toLocaleString()) + '</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">' + actions + '</div></div>';
@@ -3454,7 +3480,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         '<div class="fld"><label for="qcStart">Start date & time</label><input id="qcStart" type="datetime-local"></div></div>' +
         '<div class="count">Difficulty: <strong>Hard only</strong> · Question source: <strong>Existing Question Bank only</strong></div>' +
         '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="qcCreate">Create draft</button><span class="hint" id="qcFeedback" role="status"></span></div></div>' +
-        '<div class="card stack"><div class="h3">Challenge management</div><div class="count">' + challenges.length + ' official challenge(s)</div>' + rows + '</div></div>';
+        '<div id="qcControlRoom"></div><div class="card stack"><div class="h3">Challenge management</div><div class="count">' + challenges.length + ' official challenge(s)</div>' + rows + '</div></div>';
       $('qcCreate').onclick = async function(){
         var btn=this, feedback=$('qcFeedback');
         btn.disabled=true; btn.textContent='Checking question bank…'; feedback.textContent='';
@@ -3468,8 +3494,13 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         finally { btn.disabled=false; btn.textContent='Create draft'; }
       };
       view.onclick = async function(e){
-        var publish=e.target.closest('[data-qc-publish]'), cancel=e.target.closest('[data-qc-cancel]');
-        if(publish){
+        var monitor=e.target.closest('[data-qc-monitor]'), publish=e.target.closest('[data-qc-publish]'), cancel=e.target.closest('[data-qc-cancel]');
+        if(monitor){
+          var challengeId=monitor.getAttribute('data-qc-monitor');
+          if(qcMonitorTimer) clearInterval(qcMonitorTimer);
+          await loadControlRoom(challengeId);
+          qcMonitorTimer=setInterval(function(){ if(current==='quizchallenges' && $('qcControlRoom')) loadControlRoom(challengeId); else clearInterval(qcMonitorTimer); },10000);
+        } else if(publish){
           if(!confirm('Publish this official challenge? It will become visible to eligible students.')) return;
           publish.disabled=true;
           try { await api('quiz_challenge_publish',{id:publish.getAttribute('data-qc-publish')}); await renderQuizChallenges(); }
