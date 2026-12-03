@@ -47,6 +47,7 @@ button,a{touch-action:manipulation}button{font-family:inherit;color:inherit}
 .card{background:linear-gradient(150deg,rgba(52,211,153,.07),var(--surface) 45%);border:1px solid rgba(52,211,153,.16);border-radius:20px;padding:clamp(14px,4vw,22px);box-shadow:0 12px 30px -8px rgba(0,0,0,.45);animation:in .3s ease both}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .qm{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.qm{margin-bottom:18px}.qm-tools{display:flex;align-items:center;gap:7px}.hint-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 11px;border-radius:999px;border:1px solid rgba(251,191,36,.32);background:rgba(251,191,36,.08);color:#fbbf24;font-size:12px;font-weight:700;cursor:pointer}.hint-btn svg{width:16px;height:16px}.hint-panel{margin:-5px 0 16px;padding:12px 14px;border:1px solid rgba(251,191,36,.28);border-radius:13px;background:rgba(251,191,36,.07);color:#f6d58a;font-size:var(--fs-body);line-height:1.55}.qt{font-size:clamp(17px,4.6vw,21px);font-weight:600;line-height:1.58;letter-spacing:-.015em;margin-bottom:22px}.opts{gap:11px}.opt{min-height:58px;border-radius:16px;padding:14px 15px;background:rgba(30,41,59,.48);border-color:rgba(148,163,184,.23);transition:background .18s,border-color .18s,transform .18s,box-shadow .18s}.opt .l{width:30px;height:30px;border-radius:50%;background:rgba(148,163,184,.10)}.opt.sel{box-shadow:0 0 0 2px rgba(52,211,153,.08);background:rgba(52,211,153,.11)}.card{border-radius:22px;padding:clamp(17px,4.6vw,25px);background:linear-gradient(155deg,rgba(52,211,153,.055),rgba(15,23,42,.96) 42%);border-color:rgba(148,163,184,.17);box-shadow:0 18px 44px -22px rgba(0,0,0,.72)}.qc{background:rgba(148,163,184,.10);color:#cbd5e1}
 .qc{font-size:var(--fs-small);font-weight:700;color:var(--em2);background:rgba(16,185,129,.12);padding:5px 11px;border-radius:999px}
 .flag{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:rgba(30,41,59,.7);color:var(--muted);font-size:var(--fs-small);font-weight:600;cursor:pointer}
 .flag svg{width:14px;height:14px}.flag[aria-pressed=true]{color:var(--amber);border-color:rgba(251,191,36,.5);background:rgba(251,191,36,.1)}
@@ -315,7 +316,15 @@ function render(animate = true) {
   const count = document.createElement('span'); count.className = 'qc'; count.textContent = `Question ${S.index + 1} of ${S.qs.length}`;
   const flag = document.createElement('button'); flag.type = 'button'; flag.className = 'flag'; flag.setAttribute('aria-pressed', String(S.flags.has(q.id)));
   flag.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg>';
-  flag.append(S.flags.has(q.id) ? 'Flagged' : 'Flag'); flag.addEventListener('click', toggleFlag); meta.append(count, flag);
+  flag.append(S.flags.has(q.id) ? 'Flagged' : 'Flag'); flag.addEventListener('click', toggleFlag);
+  const tools = document.createElement('div'); tools.className = 'qm-tools';
+  const hint = document.createElement('button'); hint.type = 'button'; hint.className = 'hint-btn'; hint.setAttribute('aria-expanded','false'); hint.setAttribute('aria-label','Show hint');
+  hint.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18h6M10 22h4M8.5 14.5a6 6 0 1 1 7 0c-.8.6-1.2 1.4-1.3 2.5h-4.4c-.1-1.1-.5-1.9-1.3-2.5Z"/></svg><span>Hint</span>';
+  const hintPanel = document.createElement('div'); hintPanel.className = 'hint-panel'; hintPanel.hidden = true;
+  const suppliedHint = typeof q.hint === 'string' ? q.hint.trim() : '';
+  hintPanel.textContent = suppliedHint || 'Think about the main concept being tested. Recall the relevant definition or principle from your course materials before choosing.';
+  hint.addEventListener('click', () => { const open = hintPanel.hidden; hintPanel.hidden = !open; hint.setAttribute('aria-expanded',String(open)); });
+  tools.append(hint, flag); meta.append(count, tools);
   const text = document.createElement('div'); text.className = 'qt'; text.textContent = q.question;
   const list = document.createElement('div'); list.className = 'opts'; list.setAttribute('role', 'radiogroup');
   q.options.forEach((opt, i) => {
@@ -326,7 +335,7 @@ function render(animate = true) {
     else if (chosen === i) b.classList.add('sel');
     b.addEventListener('click', () => choose(i)); list.append(b);
   });
-  const fig = buildFigure(q); fig ? card.append(status, meta, fig, text, list) : card.append(status, meta, text, list);
+  const fig = buildFigure(q); if (fig) card.append(status, meta, hintPanel, fig, text, list); else card.append(status, meta, hintPanel, text, list);
   if (locked) {
     const ok = chosen === q.correct_index, fb = document.createElement('div'); fb.className = 'fb ' + (ok ? 'ok' : 'bad');
     const s = document.createElement('strong'); s.textContent = ok ? 'Correct!' : `Incorrect. The correct answer is ${LETTERS[q.correct_index]}. ${optText(q.options[q.correct_index])}`; fb.append(s);
