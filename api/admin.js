@@ -1198,8 +1198,7 @@ const actions = {
 
   async stats(req) {
     await requireAuth(req);
-    // automatically writes questions for any file that still has none (at most once every 2 minutes)
-    if (Date.now() - lastSweep > 120000) { lastSweep = Date.now(); background(sweep()); }
+    // Question generation is explicit-only. Dashboard refreshes must never start AI jobs.
     const since = new Date(Date.now() - 5 * 60000).toISOString();
     const r = await Promise.all([
       safeCount('profiles', '&last_seen=gte.' + enc(since)), safeCount('profiles'), safeCount('test_results'), safeCount('questions'),
