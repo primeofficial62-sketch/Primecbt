@@ -253,7 +253,7 @@ export async function handleStudyTools(request, env) {
 
     if (action === "quiz") {
       output = parseJson(await callGemini(env, url, geminiKeys, parts, SYSTEM,
-        head + "Create 10 challenging but fair multiple-choice revision questions using ONLY the supplied material. Each question must have exactly four distinct options and one unambiguous correct answer. Vary the correct answer position. Include a concise explanation grounded in the material. Return JSON: {\\"questions\\":[{\\"question\\":\\"\\",\\"options\\":[\\"\\",\\"\\",\\"\\",\\"\\"],\\"answer_index\\":0,\\"explanation\\":\\"\\"}]}" + tail));
+        head + "Create 10 challenging but fair multiple-choice revision questions using ONLY the supplied material. Each question must have exactly four distinct options and one unambiguous correct answer. Vary the correct answer position. Include a concise explanation grounded in the material. Return JSON: {\"questions\":[{\"question\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"answer_index\":0,\"explanation\":\"\"}]}" + tail));
       const questions = Array.isArray(output?.questions)
         ? output.questions.filter((q) => q && q.question && Array.isArray(q.options) && q.options.length === 4 &&
             typeof q.answer_index === "number" && Number.isInteger(q.answer_index) && q.answer_index >= 0 && q.answer_index <= 3)
@@ -270,7 +270,7 @@ export async function handleStudyTools(request, env) {
 
     if (action === "mind_map") {
       output = parseJson(await callGemini(env, url, geminiKeys, parts, SYSTEM,
-        head + "Build a clear hierarchical study mind map using ONLY the supplied material. Give one central topic and 4 to 7 main branches. Each branch must contain 2 to 5 short child concepts. Keep labels concise and preserve important relationships. Return JSON: {\\"central_topic\\":\\"\\",\\"branches\\":[{\\"title\\":\\"\\",\\"children\\":[\\"\\"]}]}" + tail));
+        head + "Build a clear hierarchical study mind map using ONLY the supplied material. Give one central topic and 4 to 7 main branches. Each branch must contain 2 to 5 short child concepts. Keep labels concise and preserve important relationships. Return JSON: {\"central_topic\":\"\",\"branches\":[{\"title\":\"\",\"children\":[\"\"]}]}" + tail));
       const branches = Array.isArray(output?.branches)
         ? output.branches.filter((b) => b && b.title && Array.isArray(b.children) && b.children.length)
           .map((b) => ({ title: String(b.title).slice(0, 160), children: b.children.map((v) => String(v).slice(0, 220)).slice(0, 6) }))
