@@ -2338,6 +2338,24 @@ const actions = {
   
 
   // Official Quiz Challenges — admin-session protected. Questions are selected only from the existing bank.
+  async quiz_challenge_visibility_get(req) {
+    await requireAuth(req);
+    const rows = (await sb('/rest/v1/admin_settings?select=value&key=eq.quiz_challenge_visibility_mode&limit=1')).data || [];
+    const mode = rows[0] && rows[0].value === 'live' ? 'live' : 'test';
+    return { mode: mode, test_email: 'imodumicheal519@gmail.com' };
+  },
+
+  async quiz_challenge_visibility_set(req, res, b) {
+    await requireAuth(req);
+    const mode = String(b.mode || '').toLowerCase();
+    if (!['test', 'live'].includes(mode)) throw new HttpError(400, 'Choose Test or Live.');
+    await sb('/rest/v1/admin_settings?on_conflict=key', {
+      method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
+      body: { key: 'quiz_challenge_visibility_mode', value: mode, updated_at: new Date().toISOString() }
+    });
+    return { ok: true, mode: mode, test_email: 'imodumicheal519@gmail.com' };
+  },
+
   async quiz_challenges_list(req) {
     await requireAuth(req);
     const rows = (await sb('/rest/v1/quiz_challenges?select=*&order=created_at.desc&limit=100')).data || [];
@@ -2515,7 +2533,11 @@ const actions = {
     })).data || [];
     let notified = 0;
     if (!wasPublished) {
-      const profiles = (await sb('/rest/v1/profiles?select=id&limit=20000')).data || [];
+      const visibilityRows = (await sb('/rest/v1/admin_settings?select=value&key=eq.quiz_challenge_visibility_mode&limit=1')).data || [];
+      const testMode = !visibilityRows.length || visibilityRows[0].value !== 'live';
+      const profiles = testMode
+        ? [{ id: '69c7e2eb-b628-4986-b29c-ca19a4ce14b3' }]
+        : ((await sb('/rest/v1/profiles?select=id&limit=20000')).data || []);
       const course = ((await sb('/rest/v1/courses?select=code,title&id=eq.' + enc(row.course_id) + '&limit=1')).data || [])[0] || {};
       const courseLabel = [course.code, course.title].filter(Boolean).join(' · ');
       notified = await createChallengeNotifications(
