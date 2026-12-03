@@ -54,6 +54,11 @@
     .pc-room-primary{border:0;border-radius:13px;background:linear-gradient(135deg,#31d3a2,#1ba77d);color:#04170f;padding:13px 18px;font-weight:850;font-size:13px;width:100%;margin-top:16px}
     .pc-room-primary:disabled{opacity:.55}
     .pc-room-note{font-size:11px;line-height:1.6;color:#a6b4cd;text-align:center;margin-top:10px}
+    .pc-host-announcements{padding:12px 14px;margin:12px 0;border:1px solid rgba(245,181,68,.35);border-radius:13px;background:rgba(245,181,68,.09)}
+    .pc-host-announcements h4{font-size:11px;color:#ffcf70;text-transform:uppercase;letter-spacing:.08em;margin:0 0 7px}
+    .pc-host-announcement{font-size:12px;line-height:1.55;color:#f3ead7;white-space:pre-wrap;overflow-wrap:anywhere}
+    .pc-host-announcement+.pc-host-announcement{border-top:1px solid rgba(245,181,68,.16);padding-top:8px;margin-top:8px}
+    .pc-host-announcement time{display:block;font-size:9px;color:#c6b48e;margin-top:4px}
     .pc-exam-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
     .pc-exam-timer{font-variant-numeric:tabular-nums;font-size:18px;font-weight:900;color:#ffcf70;background:rgba(245,181,68,.10);padding:9px 12px;border-radius:12px}
     .pc-exam-progress{height:6px;background:#1c2940;border-radius:99px;overflow:hidden;margin:12px 0 16px}
@@ -134,6 +139,14 @@
       if (!people.length) return '<div class="pc-challenge-empty">Students who have registered will appear here.</div>';
       return '<div class="pc-room-people">' + people.map(personCard).join("") + '</div>';
     }
+    function announcementPanel(items) {
+      if (!Array.isArray(items) || !items.length) return "";
+      return '<section class="pc-host-announcements" id="pcHostAnnouncements"><h4>Announcement from PRIME-CBT host</h4>' +
+        items.slice(-3).reverse().map(function(item) {
+          const when = item.created_at ? new Date(item.created_at).toLocaleString() : "";
+          return '<div class="pc-host-announcement">' + esc(item.message) + (when ? '<time>' + esc(when) + '</time>' : '') + '</div>';
+        }).join("") + '</section>';
+    }
     function renderWaiting() {
       const c = room.challenge, left = Date.parse(c.starts_at) - nowServer();
       const ready = left <= 0;
@@ -146,6 +159,7 @@
         '<div class="pc-room-stats"><div class="pc-room-stat"><strong>' + room.participant_count + '</strong><span>Registered</span></div>' +
         '<div class="pc-room-stat"><strong>' + room.active_count + '</strong><span>Online now</span></div>' +
         '<div class="pc-room-stat"><strong>' + c.question_count + '</strong><span>Hard questions</span></div></div>' +
+        announcementPanel(room.announcements) +
         '<div class="pc-room-section-title">Students in this challenge</div>' + peopleHtml(room.participants || []) +
         '<div class="pc-room-section-title">Challenge rules</div><div class="pc-challenge-empty">One attempt per student. Your timer ends at the official deadline, even if you join late or refresh. Your answers save as you go. Correct answers and rankings stay hidden until the challenge closes.</div>' +
         '<button class="pc-room-primary" type="button" data-room-action="start" ' + (!ready || busy ? 'disabled' : '') + '>' + (hasAttempt ? 'Resume challenge' : ready ? 'Start challenge' : 'Waiting for official start') + '</button>' +
@@ -153,11 +167,11 @@
     }
     function renderLive() {
       if (room.attempt?.status === "submitted" || room.attempt?.status === "expired") {
-        content.innerHTML = '<div class="pc-room-hero"><div class="pc-room-eyebrow">Submission received</div><h2>Your answers are saved</h2><div class="pc-room-sub">Your score and the official leaderboard will unlock when the challenge timer ends.</div><div class="pc-room-countdown" id="pcUnlockTimer">' + fmt(Date.parse(room.challenge.deadline_at) - nowServer()) + '</div></div><div class="pc-room-note">You can safely close this window. Your submission is recorded.</div>';
+        content.innerHTML = announcementPanel(room.announcements) + '<div class="pc-room-hero"><div class="pc-room-eyebrow">Submission received</div><h2>Your answers are saved</h2><div class="pc-room-sub">Your score and the official leaderboard will unlock when the challenge timer ends.</div><div class="pc-room-countdown" id="pcUnlockTimer">' + fmt(Date.parse(room.challenge.deadline_at) - nowServer()) + '</div></div><div class="pc-room-note">You can safely close this window. Your submission is recorded.</div>';
         return;
       }
       if (room.attempt?.status !== "started") {
-        content.innerHTML = '<div class="pc-room-hero"><div class="pc-room-eyebrow">Challenge in progress</div><h2>You are registered</h2><div class="pc-room-sub">The challenge has started. You can still enter while the official timer is running.</div></div><button class="pc-room-primary" data-room-action="start" type="button">Start challenge</button>';
+        content.innerHTML = announcementPanel(room.announcements) + '<div class="pc-room-hero"><div class="pc-room-eyebrow">Challenge in progress</div><h2>You are registered</h2><div class="pc-room-sub">The challenge has started. You can still enter while the official timer is running.</div></div><button class="pc-room-primary" data-room-action="start" type="button">Start challenge</button>';
         return;
       }
       const questions = room.questions || [];
@@ -173,6 +187,7 @@
       ).join("");
       const nav = questions.map((item,index) => '<button type="button" data-room-action="goto" data-index="' + index + '" class="' + (index===currentIndex?'current ':'') + (Number.isInteger(item.selected_option)?'answered':'') + '">' + (index+1) + '</button>').join("");
       content.innerHTML =
+        announcementPanel(room.announcements) + '<div id="pcHostAnnouncements"></div>' +
         '<div class="pc-exam-top"><div><div class="pc-room-eyebrow">' + esc(room.challenge.course_code || 'PRIME CBT') + '</div><div class="pc-room-sub">Question ' + (currentIndex+1) + ' of ' + questions.length + ' · ' + answered + ' answered</div></div><div class="pc-exam-timer" id="pcExamTimer">' + fmt(remaining) + '</div></div>' +
         '<div class="pc-exam-progress"><span style="width:' + (answered/questions.length*100) + '%"></span></div>' +
         '<article class="pc-exam-question"><div class="pc-exam-question-label">Question ' + (currentIndex+1) + '</div><h3>' + esc(q.question) + '</h3>' +
@@ -188,7 +203,7 @@
       const leaderboard = leaders.length ? leaders.slice(0,30).map(person => '<div class="pc-room-leader"><span class="pc-room-rank">#' + person.rank + '</span>' + avatar(person) + '<div style="min-width:0"><div class="pc-room-person-name">' + esc(person.name) + '</div><div class="pc-room-person-meta">' + esc([person.level,person.department].filter(Boolean).join(" · ")) + '</div></div><span class="pc-room-score">' + person.score + '/' + person.total_questions + '</span></div>').join("") : '<div class="pc-challenge-empty">No completed attempts were recorded for this challenge.</div>';
       const review = (room.review || []).map((q,index) => '<article class="pc-review-item"><h4>' + (index+1) + '. ' + esc(q.question) + '</h4><div class="pc-review-answer ' + (q.is_correct?'pc-review-correct':'pc-review-wrong') + '">Your answer: ' + (q.selected_option === null ? 'Not answered' : esc(q.options[q.selected_option])) + (q.is_correct ? ' · Correct' : ' · Incorrect') + '</div><div class="pc-review-answer pc-review-correct">Correct answer: ' + esc(q.options[q.correct_option]) + '</div>' + (q.explanation ? '<div class="pc-review-answer">' + esc(q.explanation) + '</div>' : '') + '</article>').join("");
       content.innerHTML =
-        '<div class="pc-room-hero"><div class="pc-room-eyebrow">Challenge completed</div><h2>' + esc(c.title) + '</h2>' +
+        announcementPanel(room.announcements) + '<div class="pc-room-hero"><div class="pc-room-eyebrow">Challenge completed</div><h2>' + esc(c.title) + '</h2>' +
         '<div class="pc-room-sub">The official timer has ended. Results and correct answers are now unlocked.</div>' +
         (mine ? '<div class="pc-room-countdown">' + mine.score + '/' + mine.total_questions + '</div><div class="pc-room-sub">Your final score' + (mine.rank ? ' · Rank #' + mine.rank : '') + '</div>' : '<div class="pc-room-countdown">—</div><div class="pc-room-sub">You did not start an attempt.</div>') + '</div>' +
         '<div class="pc-room-section-title">Official leaderboard</div><div>' + leaderboard + '</div>' +
@@ -213,6 +228,8 @@
         if (previousLiveAttempt && room.state === "live" && room.attempt?.status === "started") {
           const timer = content.querySelector("#pcExamTimer");
           if (timer) timer.textContent = fmt(Date.parse(room.challenge.deadline_at) - nowServer());
+          const hostBox = content.querySelector("#pcHostAnnouncements");
+          if (hostBox) hostBox.outerHTML = announcementPanel(room.announcements) || '<div id="pcHostAnnouncements"></div>';
         } else {
           render();
         }
