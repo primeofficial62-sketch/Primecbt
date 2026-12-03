@@ -123,13 +123,19 @@ async function loadGeminiKeys(env, url) {
   try { return await geminiKeyCachePromise; }
   finally { geminiKeyCachePromise = null; }
 }
+function nextPacificMidnight() {
+  const now = new Date();
+  const la = new Date(now.toLocaleString("en-US", { timeZone: "America/Los_Angeles" }));
+  const next = new Date(la); next.setHours(24, 0, 0, 0);
+  return now.getTime() + (next.getTime() - la.getTime());
+}
 async function markGeminiKeyLimited(env, url, key, model, detail) {
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
   if (!serviceKey || !key?.id) return;
-  const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded/i.test(String(detail || ""));
+  const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded|current quota/i.test(String(detail || ""));
   const retry = String(detail || "").match(/retry in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i);
   const seconds = retry ? (+retry[1] || 0) * 3600 + (+retry[2] || 0) * 60 + (+retry[3] || 0) : 60;
-  const until = daily ? Date.now() + 12 * 60 * 60 * 1000 : Date.now() + Math.max(30, seconds) * 1000;
+  const until = daily ? nextPacificMidnight() : Date.now() + Math.max(30, seconds) * 1000;
   key.exhausted_until = new Date(until).toISOString();
   key.last_error = "[" + model + "]" + (daily ? "[DAILY_QUOTA]" : "") + " " + String(detail || "Gemini rate limited this key").slice(0, 180);
   geminiKeyCacheUntil = 0;
