@@ -55,8 +55,9 @@ test("Quiz Challenge list accepts a verified student session and returns an empt
   globalThis.fetch = async (input) => {
     const url = String(input);
     if (url.endsWith("/auth/v1/user")) {
-      return new Response(JSON.stringify({ id: "00000000-0000-4000-8000-000000000001" }), { status: 200 });
+      return new Response(JSON.stringify({ id: "00000000-0000-4000-8000-000000000001", email: "imodumicheal519@gmail.com" }), { status: 200 });
     }
+    if (url.includes("/rest/v1/admin_settings?")) return new Response(JSON.stringify([{ value: "test" }]), { status: 200 });
     if (url.includes("/rest/v1/quiz_challenges")) return new Response("[]", { status: 200 });
     throw new Error("Unexpected test request: " + url);
   };
@@ -115,7 +116,8 @@ test("Live challenge delivery never sends correct answers or explanations to stu
   const deadlineAt = new Date(Date.now() + 9 * 60_000).toISOString();
   globalThis.fetch = async (input) => {
     const url = String(input);
-    if (url.endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: userId }), { status: 200 });
+    if (url.endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: userId, email: "imodumicheal519@gmail.com" }), { status: 200 });
+    if (url.includes("/rest/v1/admin_settings?")) return new Response(JSON.stringify([{ value: "test" }]), { status: 200 });
     if (url.includes("/rest/v1/quiz_challenges?")) return new Response(JSON.stringify([{
       id: challengeId, title: "PHY 101 Challenge", course_id: "00000000-0000-4000-8000-000000000004",
       question_count: 1, duration_minutes: 10, starts_at: startsAt, status: "published", difficulty: "hard"
