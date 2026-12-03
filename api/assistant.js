@@ -345,8 +345,8 @@ return async function handler(request) {
 
   const messages = (Array.isArray(body.messages) ? body.messages : [])
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
-    .slice(-20)
-    .map((m) => ({ role: m.role, content: m.content.slice(0, 30000) }));
+    .slice(-8)
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 6000) }));
 
   if (!messages.length || messages[messages.length - 1].role !== 'user') {
     return json({ error: 'Send a message first.' }, 400);
@@ -364,7 +364,8 @@ return async function handler(request) {
   }
 
   // 3. Daily limit
-  const quotaPromise = useQuota(token);
+  // Premium students have continuous AI access; retain the legacy quota only for non-Premium access.
+  const quotaPromise = proAccess ? Promise.resolve({ allowed: true }) : useQuota(token);
 
   const today = typeof body.today === 'string' && DATE_RE.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
   const last = messages[messages.length - 1];
@@ -396,8 +397,8 @@ return async function handler(request) {
   let upstream;
   let selectedKey = null;
   try {
-    outer: for (const model of MODELS) {
-      for (const key of geminiKeys) {
+    outer: for (const model of MODELS.slice(0, 2)) {
+      for (const key of geminiKeys.slice(0, 2)) {
         upstream = await fetch(GEMINI_URL, {
           method: 'POST',
           headers: { Authorization: `Bearer ${key.key}`, 'Content-Type': 'application/json' },
@@ -405,7 +406,7 @@ return async function handler(request) {
             model,
             stream: true,
             temperature: 0.5,
-            max_tokens: proAccess ? 1800 : 900,
+            max_tokens: proAccess ? 1200 : 700,
             messages: [{ role: 'system', content: proAccess ? SYSTEM_PROMPT(data, results, notes) : 'You are PRIME-CBT, a helpful university study tutor. Answer the student clearly and accurately. Explain concepts and calculations in simple steps, use examples when useful, and be honest when uncertain. Keep replies concise and mobile-friendly. Do not claim to know the student’s courses, scores, study history, or uploaded materials unless provided in this conversation. Image understanding, personalised student analytics, course-material retrieval, and advanced study tools are available only in PRIME-CBT Pro.' }, ...finalMessages],
           }),
           signal: AbortSignal.timeout(35000),
@@ -415,9 +416,10 @@ return async function handler(request) {
           break outer;
         }
         console.error('Gemini key/model failed:', key.label || 'pool-key', model, upstream.status);
-        // A 404 is model-specific: skip the rest of the keys for this model.
+        // Never fan one student request out across the key pool on quota/busy responses.
+        if (upstream.status === 429 || upstream.status === 503) break outer;
         if (upstream.status === 404) break;
-        if (![403, 429, 503].includes(upstream.status)) break outer;
+        if (upstream.status !== 403) break outer;
       }
     }
   } catch (err) {

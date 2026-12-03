@@ -454,7 +454,7 @@ async function geminiCall(model, body, timeoutMs) {
     if (keyCool[ck] && keyCool[ck] > now) return false;
     const tagged = String(k.last_error || '').match(/^\[([^\]]+)\]/);
     const appliesToModel = !tagged || tagged[1] === model;
-    return !(appliesToModel && isDailyQuota(k.last_error) && k.exhausted_until && new Date(k.exhausted_until).getTime() > now);
+    return !(k.exhausted_until && new Date(k.exhausted_until).getTime() > now);
   });
   if (!usable.length) {
     const dailyBlocked = keys.some(function (k) { const tagged = String(k.last_error || '').match(/^\[([^\]]+)\]/); const applies = !tagged || tagged[1] === model; return applies && isDailyQuota(k.last_error) && k.exhausted_until && new Date(k.exhausted_until).getTime() > now; });
@@ -472,7 +472,7 @@ async function geminiCall(model, body, timeoutMs) {
     });
   };
   let last = null;
-  for (const k of usable) {
+  for (const k of usable.slice(0, 2)) {
     const ck = k.id + '|' + model;
     if (keyCool[ck] && keyCool[ck] > Date.now()) continue;   // this key is at its limit for this model: skip it
     let bd = body;
@@ -499,6 +499,7 @@ async function geminiCall(model, body, timeoutMs) {
         k.last_error = '[' + model + ']' + (isDailyQuota(msg) ? '[DAILY_QUOTA] ' : ' ') + msg.slice(0, 240);
         try { await sb('/rest/v1/api_keys?id=eq.' + enc(k.id), { method: 'PATCH', body: { exhausted_until: k.exhausted_until, last_error: k.last_error } }); } catch (e) { /* ignore */ }
       }
+      if (isDailyQuota(msg)) break;
       continue;
     }
     if ((res.status === 400 || res.status === 401 || res.status === 403) && /api key/i.test(msg)) {   // bad or revoked key
@@ -516,46 +517,32 @@ async function askGemini(prompt, customBody) {
   const body = customBody || {
     systemInstruction: { parts: [{ text: 'You write multiple-choice exam questions for university students strictly from the course material you are given. Never use outside knowledge. Write all mathematics, formulas and chemical equations in LaTeX. Reply with a JSON array only, no other text.' }] },
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    generationConfig: {
-      temperature: 0.3,
-      maxOutputTokens: 16000,
-      responseMimeType: 'application/json',
-      responseSchema: QUESTIONS_SCHEMA
-    }
+    generationConfig: { temperature: 0.3, maxOutputTokens: 9000, responseMimeType: 'application/json', responseSchema: QUESTIONS_SCHEMA }
   };
-  let lastMsg = '', lastStatus = 0, dailyQuotaHit = false;
-  for (let round = 0; round < 3; round++) {
-    const tried = {};
-    for (const model of geminiModels()) {
-      if (tried[model] || (deadModel[model] && deadModel[model] > Date.now())) continue;   // skip models Google says do not exist
-      tried[model] = 1;
-      if (timeLeft() < 15000) throw new HttpError(504, 'Ran out of time on this run. It will carry on automatically.');
-      const r = await geminiCall(model, body), res = r.res, data = r.data;
-      if (res.ok) {
-        const cand = (data.candidates || [])[0];
-        if (!cand) {
-          const why = data.promptFeedback && data.promptFeedback.blockReason;
-          throw new HttpError(502, 'The question writer returned no answer' + (why ? ' (' + why + ')' : '') + '. Try again.');
-        }
-        return ((cand.content && cand.content.parts) || []).map(function (p) { return p.text || ''; }).join('');
+  let lastMsg = '', lastStatus = 0;
+  // One attempt per model; geminiCall is capped at two keys. Quota/busy errors
+  // are never retried across every key, model and round.
+  for (const model of geminiModels()) {
+    if (deadModel[model] && deadModel[model] > Date.now()) continue;
+    if (timeLeft() < 15000) throw new HttpError(504, 'Ran out of time on this run.');
+    const r = await geminiCall(model, body), res = r.res, data = r.data;
+    if (res.ok) {
+      const cand = (data.candidates || [])[0];
+      if (!cand) {
+        const why = data.promptFeedback && data.promptFeedback.blockReason;
+        throw new HttpError(502, 'The question writer returned no answer' + (why ? ' (' + why + ')' : '') + '. Try again.');
       }
-      lastStatus = res.status;
-      lastMsg = (data && data.error && data.error.message) || 'The question writer is not available.';
-      if (res.status === 429 && isDailyQuota(lastMsg)) dailyQuotaHit = true;
-      if (res.status === 401 || (res.status === 400 && /api key/i.test(lastMsg))) throw new HttpError(500, 'Your Gemini API keys are not valid or missing. Add a working key in API Keys.');
-      // model missing (404), not allowed (403), quota used up (429) or busy (503): try the next model
-      if (res.status === 404) deadModel[model] = Date.now() + 6 * 3600000;
-      if (res.status === 403 || res.status === 404 || res.status === 429 || res.status === 503) continue;
-      throw new HttpError(502, lastMsg);
+      return ((cand.content && cand.content.parts) || []).map(function (p) { return p.text || ''; }).join('');
     }
-    // Daily quota will not recover in a few seconds; do not burn time repeating the same calls.
-    if (dailyQuotaHit) break;
-    // A temporary rate limit or busy model may recover shortly.
-    if (lastStatus === 503 || (lastStatus === 429 && round < 1)) { await sleep(8000); continue; }
-    break;
+    lastStatus = res.status;
+    lastMsg = (data && data.error && data.error.message) || 'The question writer is not available.';
+    if (res.status === 404) { deadModel[model] = Date.now() + 6 * 3600000; continue; }
+    if (res.status === 403) continue;
+    if (res.status === 429) throw new HttpError(429, 'Gemini has temporarily limited this request. The key has been cooled down; please try again later.');
+    if (res.status === 503) throw new HttpError(503, 'Gemini is temporarily unavailable. Please try again later.');
+    throw new HttpError(502, lastMsg);
   }
-  if (dailyQuotaHit) throw new HttpError(429, 'Your Gemini API keys have reached their daily generation quota. The generator will retry after the quota reset; add a key from another Google AI Studio project for immediate capacity.');
-  throw new HttpError(502, lastMsg || 'The question writer is not available. Check your Gemini keys and quota in Google AI Studio.');
+  throw new HttpError(lastStatus || 502, lastMsg || 'No available Gemini model is ready. Check the API key status.');
 }
 
 // Splits long text into n parts, cutting at a line break where possible.
@@ -1794,16 +1781,12 @@ const actions = {
     return { ok: true };
   },
 
-  // Called every minute by the Supabase schedule (secret header), or by you.
+  // Background Gemini question generation is paused to protect the API key pool.
+  // Pending/running jobs are cancelled without deleting saved questions or materials.
   async run_jobs(req) {
     if (!req.cronOk) await requireAuth(req);
-    const w = { cronOk: true };
-    const context = executionCtx.getStore();
-    if (context && typeof context.waitUntil === 'function') {
-      background(processJobs(w));
-      return { started: true };
-    }
-    return await processJobs(w);
+    await actions.cancel_jobs({ ...req, cronOk: true });
+    return { paused: true, cancelled: true };
   },
 
   // Legacy question quality review: creates AI-suggested drafts only. Live questions are never changed here.

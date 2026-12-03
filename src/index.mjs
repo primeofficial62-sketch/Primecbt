@@ -10,17 +10,9 @@ export default {
   async scheduled(controller, env, ctx) {
     const secret = env.CRON_SECRET || "";
 
-    // This is a private in-process Worker call, not a public HTTP endpoint.
-    // The adapter marks this exact internal origin as trusted for run_jobs.
+    // The every-minute trigger now handles only non-AI challenge expiry.
+    // Background question generation is intentionally paused.
     if (controller.cron === "* * * * *") {
-      const response = await handleAdmin(new Request("https://internal/api/admin", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "run_jobs" })
-      }), env, ctx);
-      if (!response.ok) {
-        console.error("Cloudflare question queue failed:", response.status, (await response.text()).slice(0, 500));
-      }
       try {
         const result = await processEndedChallenges(env);
         if (result.completed || result.notifications) console.log("Quiz challenge expiry sweep:", result);

@@ -2,7 +2,7 @@ import { hasPrimeProAccess } from "../lib/pro-access.mjs";
 // Cloudflare Worker handler for /api/explain.
 // Uses the Fetch API and Worker bindings; no Vercel req/res or process.env.
 const MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"];
-const MAX_ATTEMPTS = 4;
+const MAX_ATTEMPTS = 2;
 const SYSTEM = `You are a friendly tutor helping university students understand study material.
 Explain ONLY what is on the given page. Do not invent content that is not there.
 Be clear and practical: start with the main idea in 1-2 sentences, then break down the key points, define technical terms simply, and end with one short "Remember this" line.
@@ -133,7 +133,8 @@ export async function handleExplain(request, env) {
     }
     if (image.length > 2500000) return json({ error: "This page is too large to read." }, 400);
 
-    // A shared cache hit does not consume the student's daily allowance.
+    // Reuse shared page explanations where possible. Premium explanations are on-demand
+    // and are not blocked or charged by the legacy daily allowance.
     if (mode === "explain") {
       const cacheResponse = await serviceRest(cfg,
         "page_explanations?select=explanation,file_url&material_key=eq." +
@@ -143,12 +144,7 @@ export async function handleExplain(request, env) {
         const rows = await cacheResponse.json();
         const hit = rows && rows[0];
         if (hit && (hit.file_url ?? null) === (body.file_url ?? null)) {
-          const usage = await studentRpc(cfg, "my_quota_usage", {}, token);
-          const limit = usage && usage.limits && usage.limits.ai ? usage.limits.ai.limit : null;
-          const quota = limit != null
-            ? { limit, remaining: Math.max(0, limit - (usage.ai_used || 0)) }
-            : null;
-          return json({ explanation: hit.explanation, cached: true, quota });
+          return json({ explanation: hit.explanation, cached: true, quota: null });
         }
       }
     }
@@ -158,24 +154,6 @@ export async function handleExplain(request, env) {
       console.error("No Gemini keys available");
       return json({ error: "AI is not configured yet." }, 500);
     }
-
-    quotaKey = materialKey + "|" + page;
-    const reservation = await studentRpc(cfg, "reserve_ai_explanation", { p_key: quotaKey }, token);
-    if (!reservation) {
-      return json({ error: "Couldn't check your daily allowance. Please try again." }, 503);
-    }
-    if (reservation.ok === false) {
-      if (reservation.reason === "auth") {
-        return json({ error: "Please log in to use AI explanations." }, 401);
-      }
-      return json({
-        code: "AI_LIMIT",
-        limit: reservation.limit,
-        remaining: 0,
-        error: "You've used all your free AI explanations for today. Your allowance resets at midnight (Lagos time)."
-      }, 429);
-    }
-    reserved = reservation.charged === true;
 
     const extra = mode === "simpler"
       ? "Explain it again in much simpler words, as if to a student who struggled to understand the first time."
@@ -214,6 +192,8 @@ export async function handleExplain(request, env) {
           );
           if (!response.ok) {
             console.error("Gemini error", key.label, model, response.status, (await response.text()).slice(0, 300));
+            if (response.status === 429 || response.status === 503) break outer;
+            if (response.status === 404) break;
             continue;
           }
           const data = await response.json();
@@ -271,10 +251,7 @@ export async function handleExplain(request, env) {
         })
       });
     }
-    return json({
-      explanation,
-      quota: { limit: reservation.limit, remaining: reservation.remaining }
-    });
+    return json({ explanation, cached: false, quota: null });
   } catch (error) {
     console.error("explain handler failed:", error?.message || String(error));
     if (reserved && quotaKey && token) {

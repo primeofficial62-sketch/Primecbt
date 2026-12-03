@@ -7,6 +7,10 @@ import JSZip from "jszip";
 const MAX_FILE_BYTES = 14 * 1024 * 1024;
 const MAX_CHARS = 60000;
 const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+let geminiKeyCache = null;
+let geminiKeyCacheUntil = 0;
+let geminiKeyCachePromise = null;
+const GEMINI_KEY_CACHE_MS = 30000;
 const SYSTEM = "You help university students revise. Use ONLY the material provided. Never use outside knowledge and never invent facts. Write maths in LaTeX with $...$ for inline maths. Reply with one JSON object only, no other text.";
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -74,6 +78,9 @@ async function supabase(url, publicKey, token, path, init = {}) {
   return { ok: response.ok, status: response.status, data };
 }
 async function loadGeminiKeys(env, url) {
+  if (geminiKeyCache && Date.now() < geminiKeyCacheUntil) return geminiKeyCache;
+  if (geminiKeyCachePromise) return geminiKeyCachePromise;
+  geminiKeyCachePromise = (async () => {
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
   const keys = [];
   if (serviceKey) {
@@ -105,7 +112,12 @@ async function loadGeminiKeys(env, url) {
   if (fallback && !keys.some((item) => item.key === fallback)) {
     keys.push({ id: null, label: "environment fallback", key: fallback, uses: 0 });
   }
+  geminiKeyCache = keys;
+  geminiKeyCacheUntil = Date.now() + GEMINI_KEY_CACHE_MS;
   return keys;
+  })();
+  try { return await geminiKeyCachePromise; }
+  finally { geminiKeyCachePromise = null; }
 }
 async function markGeminiKeyUsed(env, url, key) {
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
@@ -130,8 +142,8 @@ async function callGemini(env, url, keys, parts, system, prompt) {
   if (!keys.length) throw new HttpError(500, "The assistant is not set up yet. No active Gemini keys are available.");
   const models = [...new Set([env.GEMINI_MODEL, ...DEFAULT_MODELS].filter(Boolean))];
   let lastStatus = 0;
-  for (const model of models) {
-    for (const key of keys) {
+  for (const model of models.slice(0, 2)) {
+    for (const key of keys.slice(0, 2)) {
       const response = await fetch(
         "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
         {
@@ -142,7 +154,7 @@ async function callGemini(env, url, keys, parts, system, prompt) {
             contents: [{ role: "user", parts: [...parts, { text: prompt }] }],
             generationConfig: {
               temperature: 0.3,
-              maxOutputTokens: 6000,
+              maxOutputTokens: 3000,
               responseMimeType: "application/json"
             }
           }),
@@ -160,7 +172,10 @@ async function callGemini(env, url, keys, parts, system, prompt) {
       }
       lastStatus = response.status;
       console.error("Gemini key/model failed:", key.label || "pool-key", model, response.status);
-      if (![403, 404, 429, 503].includes(response.status)) break;
+      if (response.status === 429) throw new HttpError(429, "Gemini has temporarily limited this request. Please try again later.");
+      if (response.status === 503) throw new HttpError(503, "Gemini is temporarily unavailable. Please try again later.");
+      if (response.status === 404) break;
+      if (response.status !== 403) break;
     }
   }
   if (lastStatus === 429) throw new HttpError(429, "The assistant is busy right now. Please try again in a moment.");
@@ -189,13 +204,7 @@ export async function handleStudyTools(request, env) {
     const materialId = String(body.material_id || "");
     if (!isId(materialId)) throw new HttpError(400, "Choose a material first.");
 
-    const dailyLimit = Number(env.AI_DAILY_LIMIT) || 40;
-    const quota = await supabase(url, publicKey, token, "/rest/v1/rpc/ai_use_quota", {
-      method: "POST", body: { p_limit: dailyLimit }
-    });
-    if (quota.ok && quota.data?.allowed === false) {
-      throw new HttpError(429, "You have used your " + dailyLimit + " assistant uses for today. Come back tomorrow.");
-    }
+    // Premium study tools are on-demand and have no daily student cap.
 
     const material = await supabase(url, publicKey, token,
       "/rest/v1/materials?select=id,title,course,topic,file_url&id=eq." +
