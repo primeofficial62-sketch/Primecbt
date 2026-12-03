@@ -28,6 +28,82 @@ const GEMINI_KEY_CACHE_MS = 30000;
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
+const streamHeaders = (provider) => ({
+  'Content-Type': 'text/event-stream; charset=utf-8',
+  'Cache-Control': 'no-cache, no-transform',
+  'X-Accel-Buffering': 'no',
+  'X-Prime-AI-Provider': provider,
+});
+
+// OpenAI is the preferred assistant provider. A failed/limited request is not retried
+// across multiple OpenAI keys; the request moves to the next provider instead.
+async function openAiStream(env, messages, maxTokens) {
+  const key = env.OPENAI_API_KEY;
+  if (!key) return null;
+  try {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: env.OPENAI_ASSISTANT_MODEL || 'gpt-4o-mini',
+        stream: true,
+        temperature: 0.5,
+        max_tokens: maxTokens,
+        messages,
+      }),
+      signal: AbortSignal.timeout(35000),
+    });
+    if (response.ok) return response;
+    console.error('OpenAI assistant fallback:', response.status, (await response.text()).slice(0, 240));
+  } catch (error) {
+    console.error('OpenAI assistant request failed:', error?.message || String(error));
+  }
+  return null;
+}
+
+// Cloudflare Workers AI is a non-Gemini fallback. It is optional and activates only
+// when both server-side credentials are configured. Images continue to OpenAI/Gemini.
+async function cloudflareAssistantResponse(env, messages, maxTokens) {
+  const token = env.CLOUDFLARE_API_TOKEN;
+  const account = env.CLOUDFLARE_ACCOUNT_ID;
+  if (!token || !account) return null;
+  try {
+    const model = env.CLOUDFLARE_ASSISTANT_MODEL || '@cf/meta/llama-3.1-8b-instruct';
+    const response = await fetch(
+      'https://api.cloudflare.com/client/v4/accounts/' + encodeURIComponent(account) + '/ai/run/' + encodeURIComponent(model),
+      {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages, temperature: 0.5, max_tokens: maxTokens }),
+        signal: AbortSignal.timeout(35000),
+      },
+    );
+    if (!response.ok) {
+      console.error('Cloudflare Workers AI assistant fallback:', response.status, (await response.text()).slice(0, 240));
+      return null;
+    }
+    const payload = await response.json();
+    const answer = payload?.result?.response || payload?.result?.output_text || payload?.result?.output || '';
+    if (typeof answer !== 'string' || !answer.trim()) return null;
+    const encoder = new TextEncoder();
+    const chunks = answer.match(/[\\s\\S]{1,100}/g) || [answer];
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { role: 'assistant' } }] }) + '\\n\\n'));
+        for (const chunk of chunks) {
+          controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { content: chunk } }] }) + '\\n\\n'));
+        }
+        controller.enqueue(encoder.encode('data: [DONE]\\n\\n'));
+        controller.close();
+      },
+    });
+    return new Response(stream, { headers: streamHeaders('cloudflare-workers-ai') });
+  } catch (error) {
+    console.error('Cloudflare Workers AI assistant request failed:', error?.message || String(error));
+    return null;
+  }
+}
+
 async function loadGeminiKeys() {
   if (geminiKeyCache && Date.now() < geminiKeyCacheUntil) return geminiKeyCache;
   const keys = [];
@@ -348,10 +424,7 @@ return async function handler(request) {
 
   // PRIME-CBT AI is a Pro benefit. Enforced on the server, not just in the UI.
   let proAccess = false;
-  let geminiKeysPromise = null;
   try {
-    // Start the key-pool read alongside entitlement verification, rather than after all other setup.
-    if (request.method === 'POST') geminiKeysPromise = loadGeminiKeys();
     proAccess = await hasPrimeProAccess({ url: SUPABASE_URL, publicKey: SUPABASE_KEY, token, user, feature: 'ai_tutor' });
   } catch (error) {
     console.error("PRIME-CBT Pro access check failed:", error?.message || String(error));
@@ -398,11 +471,7 @@ return async function handler(request) {
     resultsBlock(user, token),
     last.content.length > 12 ? excerpts(last.content, token) : Promise.resolve(''),
   ]) : Promise.resolve(['Student context is available in PRIME-CBT Pro.', 'Test-result analysis is available in PRIME-CBT Pro.', 'Course-material retrieval is available in PRIME-CBT Pro.']);
-  const [quota, context, geminiKeys] = await Promise.all([
-    quotaPromise,
-    contextPromise,
-    geminiKeysPromise || loadGeminiKeys(),
-  ]);
+  const [quota, context] = await Promise.all([quotaPromise, contextPromise]);
   if (quota && quota.unavailable) {
     return json({ error: 'The assistant usage limit could not be checked. Please try again shortly.' }, 503);
   }
@@ -416,8 +485,27 @@ return async function handler(request) {
     ? [...messages.slice(0, -1), { role: 'user', content: [{ type: 'text', text: last.content }, { type: 'image_url', image_url: { url: image } }] }]
     : messages;
 
-  // 4. Ask Gemini (OpenAI-compatible endpoint). Keep the upstream wait bounded so students never sit through a long silent spinner.
-  if (!geminiKeys.length) return json({ error: 'The assistant is not set up yet. No active Gemini keys are available.' }, 500);
+  // 4. Prefer OpenAI, then Cloudflare Workers AI, and use Gemini only as the final fallback.
+  const systemMessage = {
+    role: 'system',
+    content: proAccess
+      ? SYSTEM_PROMPT(data, results, notes)
+      : 'You are PRIME-CBT, a helpful university study tutor. Answer the student clearly and accurately. Explain concepts and calculations in simple steps, use examples when useful, and be honest when uncertain. Keep replies concise and mobile-friendly. Do not claim to know the student’s courses, scores, study history, or uploaded materials unless provided in this conversation. Image understanding, personalised student analytics, course-material retrieval, and advanced study tools are available only in PRIME-CBT Pro.',
+  };
+  const providerMessages = [systemMessage, ...finalMessages];
+  const maxTokens = proAccess ? 1200 : 700;
+
+  const openAiResponse = await openAiStream(env, providerMessages, maxTokens);
+  if (openAiResponse) return new Response(openAiResponse.body, { headers: streamHeaders('openai') });
+
+  if (!image) {
+    const cloudflareResponse = await cloudflareAssistantResponse(env, providerMessages, maxTokens);
+    if (cloudflareResponse) return cloudflareResponse;
+  }
+
+  // Gemini is deliberately last in the provider order, preserving it for fallback only.
+  const geminiKeys = await loadGeminiKeys();
+  if (!geminiKeys.length) return json({ error: 'No AI provider is currently available. Please try again shortly.' }, 503);
   let upstream;
   let selectedKey = null;
   try {
@@ -431,7 +519,7 @@ return async function handler(request) {
             stream: true,
             temperature: 0.5,
             max_tokens: proAccess ? 1200 : 700,
-            messages: [{ role: 'system', content: proAccess ? SYSTEM_PROMPT(data, results, notes) : 'You are PRIME-CBT, a helpful university study tutor. Answer the student clearly and accurately. Explain concepts and calculations in simple steps, use examples when useful, and be honest when uncertain. Keep replies concise and mobile-friendly. Do not claim to know the student’s courses, scores, study history, or uploaded materials unless provided in this conversation. Image understanding, personalised student analytics, course-material retrieval, and advanced study tools are available only in PRIME-CBT Pro.' }, ...finalMessages],
+            messages: providerMessages,
           }),
           signal: AbortSignal.timeout(35000),
         });
@@ -465,13 +553,7 @@ return async function handler(request) {
 
   if (selectedKey) markGeminiKeyUsed(selectedKey).catch(() => {});
 
-  return new Response(upstream.body, {
-    headers: {
-      'Content-Type': 'text/event-stream; charset=utf-8',
-      'Cache-Control': 'no-cache, no-transform',
-      'X-Accel-Buffering': 'no',
-    },
-  });
+  return new Response(upstream.body, { headers: streamHeaders('gemini') });
 }
 
 }
