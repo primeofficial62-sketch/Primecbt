@@ -152,7 +152,7 @@ async function cloudflareDetails(prompt: string): Promise<string> {
 function asGeminiEventStream(answer: string): Response {
   const encoder = new TextEncoder();
   const payload = { candidates: [{ content: { parts: [{ text: answer }] }, finishReason: "STOP" }] };
-  const stream = new ReadableStream({ start(controller) { controller.enqueue(encoder.encode("data: " + JSON.stringify(payload) + "\\n\\n")); controller.close(); } });
+  const stream = new ReadableStream({ start(controller) { controller.enqueue(encoder.encode("data: " + JSON.stringify(payload) + "\n\n")); controller.close(); } });
   return new Response(stream, { headers: { "Content-Type": "text/event-stream; charset=utf-8" } });
 }
 
