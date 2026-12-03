@@ -504,6 +504,16 @@ async function init() {
     // The session already contains the authenticated user. Avoid an extra
     // network-dependent getUser() call that could wrongly kick out an offline student.
     S.user = session.user;
+    // Enforce Premium preview access on direct links as well as the setup page.
+    if (kind === 'weak') {
+      const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
+      if (premiumError) throw premiumError;
+      if (premium?.can_view_premium !== true || premium?.feature_flags?.advanced_practice_modes !== true) {
+        return showMessage('Advanced Practice Modes are in Premium preview',
+          'Weak Topics practice is currently available only to the approved PRIME-CBT Premium test account. Your regular practice remains available.',
+          'Back to Practice', null, 'practice.html');
+      }
+    }
     // Block direct-link bypasses for private-preview full mock exams.
     if (kind === 'mock' || P.get('exam') === '1') {
       const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
