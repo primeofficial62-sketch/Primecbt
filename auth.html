@@ -2139,7 +2139,13 @@ switcher.dataset.mode = mode;
   // classic-script global scope.
   let lastAcadSchool = null;
   function schoolCfg() { return (typeof SCHOOL_ACADEMICS !== 'undefined' && SCHOOL_ACADEMICS[regSchool.value]) || null; }
-  function currentAcademics() { const c = schoolCfg(); return c ? c.list : academics; }
+  function currentAcademics() {
+    const c = schoolCfg();
+    // FUNAAB's registration colleges/departments are managed in Supabase Admin.
+    // Always prefer the live database list; static data is only a fallback.
+    if (regSchool.value === FUNAAB_SCHOOL) return academics || (c && c.list) || FALLBACK_ACADEMICS.map(([name, departments]) => ({ name, departments }));
+    return c ? c.list : academics;
+  }
   
   const regSchool = document.getElementById('regSchool');
   const regCollege = document.getElementById('regCollege');
@@ -2242,7 +2248,9 @@ switcher.dataset.mode = mode;
     syncDropdowns();
   }
 
-  function fillColleges() {
+  function fillColleges(selected) {
+    const previousCollege = selected || regCollege.value;
+    const previousDepartment = regDept.value;
     const word = (schoolCfg() && schoolCfg().label) || 'College';
         const lbl = fieldCollege.querySelector('.field-label');
     if (lbl) lbl.textContent = word;
@@ -2254,7 +2262,8 @@ switcher.dataset.mode = mode;
       const acronym = schoolCfg() && schoolCfg().label === 'College' ? FUNAAB_COLLEGE_ACRONYMS[c.name] : '';
       regCollege.add(new Option(acronym ? `${c.name} (${acronym})` : c.name, c.name));
     });
-    fillDepartments('');
+    if (previousCollege && Array.from(regCollege.options).some(o => o.value === previousCollege)) regCollege.value = previousCollege;
+    fillDepartments(regCollege.value, previousDepartment);
     applyPendingAcad();
   }
 
@@ -2270,9 +2279,8 @@ switcher.dataset.mode = mode;
         .map(col => ({
           name: col.name,
           departments: d.data.filter(x => x.college_id === col.id).sort(bySort).map(x => x.name)
-        }))
-        .filter(col => col.departments.length);
-      if (!academics.length) throw new Error('no departments');
+        }));
+      if (!academics.length) throw new Error('no colleges');
     } catch (e) {
       academics = FALLBACK_ACADEMICS.map(([name, departments]) => ({ name, departments }));
     }
@@ -2519,6 +2527,17 @@ switcher.dataset.mode = mode;
   regDept.addEventListener('change', () => setFieldError(regDept, false));
   applySchoolMode();
   loadAcademics();
+
+  // Keep the registration dropdowns synchronized with Admin > Sign-up lists.
+  // Colleges and departments are public read-only lists; RLS protects all writes.
+  if (supabaseClient && typeof supabaseClient.channel === 'function') {
+    supabaseClient
+      .channel('prime-auth-academic-lists')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'colleges' }, () => loadAcademics())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'departments' }, () => loadAcademics())
+      .subscribe();
+  }
+  window.addEventListener('focus', () => loadAcademics());
 
   // ========== WHATSAPP NUMBER ==========
   // Saved in international format, e.g. 08012345678 -> +2348012345678.
