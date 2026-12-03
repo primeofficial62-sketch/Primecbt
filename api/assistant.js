@@ -93,7 +93,7 @@ async function cloudflareAssistantResponse(env, messages, maxTokens) {
         for (const chunk of chunks) {
           controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { content: chunk } }] }) + '\n\n'));
         }
-        controller.enqueue(encoder.encode('data: [DONE]\\n\\n'));
+        controller.enqueue(encoder.encode('data: [DONE]\n\n'));
         controller.close();
       },
     });
