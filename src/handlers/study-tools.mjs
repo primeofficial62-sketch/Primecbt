@@ -83,6 +83,7 @@ async function loadGeminiKeys(env, url) {
   geminiKeyCachePromise = (async () => {
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
   const keys = [];
+  const databaseKeyValues = new Set();
   if (serviceKey) {
     const path = "/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until,last_error&enabled=eq.true&order=last_used.asc.nullsfirst";
     const attempts = [
@@ -100,6 +101,7 @@ async function loadGeminiKeys(env, url) {
           continue;
         }
         for (const item of await response.json()) {
+          if (item.key) databaseKeyValues.add(item.key);
           if ((!item.provider || item.provider === "gemini") && item.key &&
               (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now())) keys.push(item);
         }
@@ -110,7 +112,8 @@ async function loadGeminiKeys(env, url) {
     }
   }
   const fallback = env.GEMINI_API_KEY || env.GOOGLE_API_KEY || "";
-  if (fallback && !keys.some((item) => item.key === fallback)) {
+  // A DB key in cooldown must not be reintroduced through the environment fallback.
+  if (fallback && !databaseKeyValues.has(fallback)) {
     keys.push({ id: null, label: "environment fallback", key: fallback, uses: 0 });
   }
   geminiKeyCache = keys;
