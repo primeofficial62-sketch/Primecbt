@@ -3517,6 +3517,8 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           try {
             await api('quiz_challenge_announce',{id:challengeId,message:message});
             qcAnnouncementDraft='';
+            var messageInput=$('qcAnnouncementMessage');
+            if(messageInput) messageInput.value='';
             await loadControlRoom(challengeId);
           } catch(err) {
             if(feedback) feedback.textContent=err.message||'Could not send announcement.';
