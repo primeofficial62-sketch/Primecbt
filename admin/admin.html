@@ -2981,7 +2981,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     h += '<div class="card stack" style="max-width:640px;margin-top:14px"><div class="h3">Premium packages (' + rows.length + ' of 3)</div>';
     if (!rows.length) h += '<div class="count">No packages yet.</div>';
     rows.forEach(function (r) {
-      var disc = r.original_price_kobo && r.original_price_kobo > r.price_kobo ? ' (was ' + naira(r.original_price_kobo) + ', save ' + Math.round((1 - r.price_kobo / r.original_price_kobo) * 100) + '%)' : '';
+      var disc = r.original_price_kobo && r.original_price_kobo > r.price_kobo ? ' (was ' + naira(r.original_price_kobo) + ', save ' + naira(r.original_price_kobo - r.price_kobo) + ')' : '';
       h += '<div class="fld" style="border-top:1px solid var(--line,#334155);padding-top:10px"><b>' + esc(r.name) + '</b> ' + (r.active ? '' : '<span class="count">(hidden)</span>') +
         '<div class="count">' + naira(r.price_kobo) + ' for ' + r.months + (r.months === 1 ? ' month' : ' months') + esc(disc) + '</div>' +
         '<div class="count">' + esc((r.benefits || []).join(' · ')) + '</div>' +
@@ -3039,7 +3039,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       f.innerHTML = '<div class="stack" style="margin-top:12px;border-top:1px solid var(--line,#334155);padding-top:12px"><div class="h3">' + (r ? 'Edit package' : 'New package') + '</div>' +
         '<div class="fld"><label for="pk_name">Name *</label><input id="pk_name" type="text" value="' + esc(r ? r.name : '') + '" placeholder="e.g. Premium"></div>' +
         '<div class="fld"><label for="pk_price">Price in naira *</label><input id="pk_price" type="number" inputmode="numeric" value="' + (r ? r.price_kobo / 100 : '') + '" placeholder="e.g. 5000"></div>' +
-        '<div class="fld"><label for="pk_old">Old price in naira (optional, shows a discount)</label><input id="pk_old" type="number" inputmode="numeric" value="' + (r && r.original_price_kobo ? r.original_price_kobo / 100 : '') + '" placeholder="e.g. 7500"><div class="hint">The "Save %" badge is worked out for you.</div></div>' +
+        '<div class="fld"><label for="pk_old">Old price in naira (optional, shows a discount)</label><input id="pk_old" type="number" inputmode="numeric" value="' + (r && r.original_price_kobo ? r.original_price_kobo / 100 : '') + '" placeholder="e.g. 7500"><div class="hint">Checkout shows the exact naira amount saved against the regular price.</div></div>' +
         '<div class="fld"><label for="pk_months">Months *</label><input id="pk_months" type="number" inputmode="numeric" value="' + (r ? r.months : 1) + '"></div>' +
         '<div class="fld"><label for="pk_ben">Benefits (one per line, max 8)</label><textarea id="pk_ben" rows="5">' + esc(((r && r.benefits) || ['Unlimited AI explanations', 'Unlimited practice sessions']).join('\n')) + '</textarea></div>' +
         '<div class="fld"><label for="pk_order">Order (1 shows first)</label><input id="pk_order" type="number" inputmode="numeric" value="' + (r ? r.sort_order : rows.length + 1) + '"></div>' +
