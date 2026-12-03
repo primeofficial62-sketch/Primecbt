@@ -3,7 +3,7 @@ import { handleDailyNudge } from "./handlers/daily-nudge.mjs";
 import { handleEmail } from "./handlers/email.mjs";
 import { handleExplain } from "./handlers/explain.mjs";
 import { handleStudyTools } from "./handlers/study-tools.mjs";
-import { handleChallenges } from "./handlers/challenges.mjs";
+import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
 import { handleAdmin } from "./handlers/admin.mjs";
 
 export default {
@@ -20,6 +20,12 @@ export default {
       }), env, ctx);
       if (!response.ok) {
         console.error("Cloudflare question queue failed:", response.status, (await response.text()).slice(0, 500));
+      }
+      try {
+        const result = await processEndedChallenges(env);
+        if (result.completed || result.notifications) console.log("Quiz challenge expiry sweep:", result);
+      } catch (error) {
+        console.error("Quiz challenge expiry sweep failed:", error?.message || String(error));
       }
       return;
     }
