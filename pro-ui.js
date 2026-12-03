@@ -15,7 +15,7 @@
 */
 (function () {
   'use strict';
-  var VERSION = 'v5', db = null, st = null, loading = null, resumed = false, mounts = [], introOn = true;
+  var VERSION = 'v6', db = null, st = null, loading = null, resumed = false, mounts = [], introOn = true;
   var REF_KEY = 'prime_pay_ref', INTRO_KEY = 'prime_pro_intro', REF_RE = /^PCBT_[A-Za-z0-9]{10,40}$/;
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -116,7 +116,24 @@
       '.pp-row span:first-child{color:#94a3b8}.pp-row span:last-child{text-align:right;word-break:break-all}' +
       '.pp-total{display:flex;justify-content:space-between;align-items:center;padding-top:14px;font-weight:800}.pp-total span:last-child{color:#34d399;font-size:1.3rem}' +
       '.pp-toast{position:fixed;left:16px;right:16px;bottom:90px;z-index:3100;background:#10182B;color:#f1f5f9;border:1px solid #10b981;border-radius:14px;padding:13px 15px;font:600 .85rem Inter,system-ui,sans-serif;text-align:center}' +
-      '@media print{body>*:not(#pp-receipt-ov){display:none!important}#pp-receipt-ov{position:static;background:#fff;display:block}#pp-receipt-ov .pp-sheet{max-width:none;border:0;background:#fff;padding:0}.pp-noprint{display:none!important}}';
+      '@media print{body>*:not(#pp-receipt-ov){display:none!important}#pp-receipt-ov{position:static;background:#fff;display:block}#pp-receipt-ov .pp-sheet{max-width:none;border:0;background:#fff;padding:0}.pp-noprint{display:none!important}}' +
+      '.pp-sc{background:radial-gradient(ellipse at 50% -10%,rgba(16,185,129,.18),transparent 42%),#070d1c;color:#f1f5f9}' +
+      '.pp-sc-top{padding:calc(env(safe-area-inset-top,0px) + 24px) 18px 22px}' +
+      '.pp-sc-top .pp-x{background:#142238;color:#d8e6f3;border:1px solid #263c52}' +
+      '.pp-sc-gem{background:linear-gradient(135deg,#10b981,#047857);box-shadow:0 12px 36px rgba(16,185,129,.2)}' +
+      '.pp-sc-h{font-size:1.05rem;letter-spacing:.08em;color:#a9b8cb}.pp-sc-h span{font-size:1.65rem;color:#f4f8fc;font-weight:800}' +
+      '.pp-bcard{max-width:540px;background:rgba(15,27,46,.9);color:#e8f0f7;border:1px solid #243b51;box-shadow:0 18px 45px rgba(0,0,0,.18)}' +
+      '.pp-bcard .pp-bc b{color:#f3f7fb}.pp-bcard .pp-bc span{color:#9aadc0}' +
+      '.pp-buy{background:#0b1424;color:#f1f5f9;border-top:1px solid #22364b;border-radius:26px 26px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.28)}' +
+      '.pp-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;overflow:visible;padding:14px 2px 8px;margin:0}' +
+      '.pp-opt{min-width:0;width:100%;min-height:154px;border:1px solid #294057;border-radius:18px;padding:15px 13px 16px;background:linear-gradient(160deg,#14243a,#0d192b);color:#f1f5f9;transition:border-color .18s,background .18s,transform .18s;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}' +
+      '.pp-opt:active{transform:scale(.985)}.pp-opt.pp-sel{border:2px solid #10b981;padding:14px 12px 15px;background:linear-gradient(155deg,rgba(16,185,129,.17),#102238);box-shadow:0 0 0 3px rgba(16,185,129,.09)}' +
+      '.pp-radio{width:18px;height:18px;border-color:#60758a;margin:0 0 13px}.pp-opt.pp-sel .pp-radio{border-color:#10b981}.pp-opt.pp-sel .pp-radio:after{background:#10b981}' +
+      '.pp-oname{font-size:.9rem;color:#b9c9d8;font-weight:700}.pp-oprice{font-size:1.55rem;letter-spacing:-.04em;color:#f8fafc;margin-top:5px}.pp-odur{font-size:.78rem;color:#a0b4c8;margin-top:4px}' +
+      '.pp-owas{font-size:.76rem;color:#8da1b6;margin-top:8px;text-decoration:none}.pp-obadge{position:static;display:inline-block;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.35);color:#6ee7b7;font-size:.7rem;padding:5px 9px;margin-top:9px;width:auto}' +
+      '.pp-opt.pp-hasbadge{padding-bottom:16px;margin-bottom:0}.pp-subbtn{background:linear-gradient(135deg,#10b981,#059669);color:#03251b;box-shadow:0 8px 24px rgba(16,185,129,.2);font-weight:800}.pp-subbtn:focus-visible,.pp-opt:focus-visible{outline:3px solid rgba(52,211,153,.6);outline-offset:3px}' +
+      '.pp-buy .pp-note{color:#91a5b9}.pp-preview-note{max-width:540px;margin:0 auto 4px;padding:9px 12px;border:1px solid rgba(16,185,129,.25);border-radius:11px;background:rgba(16,185,129,.08);color:#9ee6cb;text-align:center;font-size:.74rem}' +
+      '@media(max-width:360px){.pp-plans{grid-template-columns:1fr}.pp-opt{min-height:130px}}';
     document.head.appendChild(s);
   }
 
@@ -254,24 +271,25 @@
       }).join('');
     }
     var opts = plans.map(function (p) {
-      return '<button type="button" class="pp-opt' + (p.discount_percent ? ' pp-hasbadge' : '') + '" data-code="' + esc(p.code) + '" role="radio" aria-checked="false">' +
-        '<span class="pp-radio"></span><span class="pp-oname">' + esc(p.name) + '</span>' +
-        '<span class="pp-oprice">' + naira(p.price) + '</span><span class="pp-odur">for ' + monthsTxt(p.months) + '</span>' +
-        (p.original_price ? '<span class="pp-owas">' + naira(p.original_price) + '</span>' : '') +
-        (p.discount_percent ? '<span class="pp-obadge">Save ' + esc(p.discount_percent) + '%</span>' : '') + '</button>';
+      var savings = p.original_price ? Math.max(0, Number(p.original_price) - Number(p.price)) : 0;
+      return '<button type="button" class="pp-opt' + (savings ? ' pp-hasbadge' : '') + (p.code === sel ? ' pp-sel' : '') + '" data-code="' + esc(p.code) + '" role="radio" aria-checked="' + (p.code === sel ? 'true' : 'false') + '">' +
+        '<span class="pp-radio" aria-hidden="true"></span><span class="pp-oname">PRIME ' + esc(p.name) + '</span>' +
+        '<span class="pp-oprice">' + naira(p.price) + '</span><span class="pp-odur">' + monthsTxt(p.months) + ' access</span>' +
+        (p.original_price ? '<span class="pp-owas">Regular value ' + naira(p.original_price) + '</span>' : '') +
+        (savings ? '<span class="pp-obadge">Save ' + naira(savings) + '</span>' : '') + '</button>';
     }).join('');
 
     var o = document.createElement('div'); o.id = 'pp-plans'; o.className = 'pp-sc';
-    o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Subscribe to Prime CBT Pro');
+    o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Choose a PRIME subscription');
     o.innerHTML = '<div class="pp-sc-top"><button type="button" class="pp-x" id="ppSClose" aria-label="Close">&#10005;</button>' +
       '<div class="pp-sc-gem">' + GEM + '</div>' +
-      '<h2 class="pp-sc-h">Choose your plan<span>PRIME Pro &amp; Elite</span></h2>' +
+      '<h2 class="pp-sc-h">Choose your plan<span>Study further. Achieve more.</span></h2>' +
       '<div class="pp-bcard" id="ppPlanBenefits"></div></div>' +
       '<div class="pp-buy"><div class="pp-buy-in">' +
-      (test ? '<div class="pp-test">TEST PHASE: only you can see this. Payments here are real.</div>' : '') +
+      (test ? '<div class="pp-preview-note">Private preview · Available only to authorised accounts</div>' : '') +
       '<div class="pp-plans" role="radiogroup" aria-label="Choose a plan">' + opts + '</div>' +
       '<button type="button" class="pp-subbtn" id="ppSub"></button>' +
-      '<div class="pp-note">Secure payment with Paystack by card, bank transfer or USSD. Your plan starts as soon as payment is confirmed. <span style="opacity:.5">(' + VERSION + ')</span></div></div></div>';
+      '<div class="pp-note">Secure checkout with Paystack. Pay by card, bank transfer or USSD. Your subscription activates after payment is confirmed.</div></div></div>';
     document.body.appendChild(o);
 
     var subBtn = o.querySelector('#ppSub');
