@@ -4,7 +4,7 @@
 // while Premium Launch is in PRIVATE mode. User-editable metadata is never trusted.
 export async function getPrimePremiumAccess({ url, publicKey, token }) {
   const response = await fetch(
-    url.replace(/\\/$/, "") + "/rest/v1/rpc/premium_access_status",
+    url.replace(/\/$/, "") + "/rest/v1/rpc/premium_access_status",
     {
       method: "POST",
       headers: {
