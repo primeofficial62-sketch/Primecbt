@@ -107,6 +107,7 @@ async function cloudflareAssistantResponse(env, messages, maxTokens) {
 async function loadGeminiKeys() {
   if (geminiKeyCache && Date.now() < geminiKeyCacheUntil) return geminiKeyCache;
   const keys = [];
+  const databaseKeyValues = new Set();
   if (SUPABASE_SERVICE_KEY) {
     const path = `${SUPABASE_URL}/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until,last_error&enabled=eq.true&order=last_used.asc.nullsfirst`;
     const attempts = [
@@ -121,6 +122,7 @@ async function loadGeminiKeys() {
           continue;
         }
         for (const item of await response.json()) {
+          if (item.key) databaseKeyValues.add(item.key);
           if ((!item.provider || item.provider === 'gemini') && item.key &&
               (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now())) keys.push(item);
         }
@@ -130,7 +132,8 @@ async function loadGeminiKeys() {
       }
     }
   }
-  if (env.GEMINI_API_KEY && !keys.some((item) => item.key === env.GEMINI_API_KEY)) {
+  // Do not re-add an environment key that is already in the DB but currently exhausted.
+  if (env.GEMINI_API_KEY && !databaseKeyValues.has(env.GEMINI_API_KEY)) {
     keys.push({ id: null, label: 'environment fallback', key: env.GEMINI_API_KEY, uses: 0 });
   }
   geminiKeyCache = keys;
