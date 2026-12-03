@@ -1040,7 +1040,7 @@ document.addEventListener('DOMContentLoaded', () => {
     render();
   }
 
-  async function initAcademicSnapshot(user) {
+  async function initAcademicSnapshot(user, profilePromise) {
     const coursesEl = $('snapshotCourses');
     const questionsEl = $('snapshotQuestions');
     const completedEl = $('snapshotCompleted');
@@ -1051,15 +1051,14 @@ document.addEventListener('DOMContentLoaded', () => {
       completedEl.textContent = cached.academic.completed;
     }
     try {
-      const [profileResult, resultsResult, courseSelectionsResult] = await Promise.all([
-        supabaseClient.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+      const [profile, resultsResult, courseSelectionsResult] = await Promise.all([
+        profilePromise || fetchProfile(user),
         supabaseClient.from('test_results').select('total_questions').eq('user_id', user.id),
         supabaseClient.from('student_department_courses').select('course_id', { count: 'exact', head: true }).eq('user_id', user.id)
       ]);
 
-      // Course selection is being added to the profile flow in a later step.
-      // Read it when that profile field exists; never invent a course count.
-      const profile = profileResult && profileResult.data ? profileResult.data : {};
+      // Profile identity and academic summary share one account-scoped profile read.
+      // Course selection is read from the same record; never invent a course count.
       if (courseSelectionsResult && !courseSelectionsResult.error) {
         coursesEl.textContent = String(courseSelectionsResult.count || 0);
       } else {
@@ -1394,7 +1393,17 @@ document.addEventListener('DOMContentLoaded', () => {
     refreshPremiumHero();
   }
   let identityBusy = false;
-  async function refreshIdentity(userOverride) {
+  async function fetchProfile(user) {
+    try {
+      const { data, error } = await supabaseClient.from('profiles').select('*').eq('id', user.id).maybeSingle();
+      return !error && data ? data : {};
+    } catch (e) {
+      console.warn('[home] profile data unavailable:', e);
+      return {};
+    }
+  }
+
+  async function refreshIdentity(userOverride, profilePromise) {
     if (identityBusy) return false;
     identityBusy = true;
     try {
@@ -1404,10 +1413,8 @@ document.addEventListener('DOMContentLoaded', () => {
         user = u && u.user;
       }
       if (!user) return false;
-      let p = {};
-      const { data, error } = await supabaseClient.from('profiles').select('*').eq('id', user.id).maybeSingle();
-      if (!error && data) p = data;
-      paintIdentity(user, p);
+      const p = await (profilePromise || fetchProfile(user));
+      paintIdentity(user, p || {});
       return true;
     } catch (e) {
       return false;
@@ -1461,8 +1468,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }).catch(() => {});
     // Start profile hydration in the background so a slow profile query cannot
     // delay the dashboard features from initializing after refresh.
-    refreshIdentity(user);
-    initExam(user); initAcademicSnapshot(user); initLearning(user); initWeak(user); startNotifications(user);
+    const profilePromise = fetchProfile(user);
+    refreshIdentity(user, profilePromise);
+    initExam(user); initAcademicSnapshot(user, profilePromise); initLearning(user); initWeak(user); startNotifications(user);
     setTimeout(() => initPresence(user), 1500);
     $('appRoot').classList.add('ready');
   }
