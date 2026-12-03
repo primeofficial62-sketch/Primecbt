@@ -143,6 +143,6 @@ test('admin sign-up lists can manage colleges and their departments', async () =
   assert.match(admin, /id: 'departments'.*table: 'departments'/);
   assert.match(admin, /key: 'college_id'.*lookup: 'colleges'/);
   assert.match(api, /colleges: \{ cols: \['name', 'sort_order', 'is_active'\]/);
-  assert.match(api, /college_id, 'name', 'sort_order', 'is_active'/);
+  assert.match(api, /departments: \\{ cols: \\['school_id', 'faculty_id', 'college_id', 'name', 'sort_order', 'is_active'\\]/);
   assert.match(auth, /'Public Health'/);
 });
