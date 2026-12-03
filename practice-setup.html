@@ -1260,6 +1260,31 @@
     el.start.addEventListener('click', async () => {
       if (!state.course || !(state.count > 0)) return;
 
+      // Full Mock Exams are private-preview Premium functionality.
+      // The server-side entitlement RPC is checked before building a session URL.
+      if (state.kind === 'mock') {
+        el.start.disabled = true;
+        el.startLabel.textContent = 'Checking Premium access…';
+        try {
+          const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
+          if (premiumError) throw premiumError;
+          if (premium?.can_view_premium !== true || premium?.feature_flags?.full_mock_exams !== true) {
+            showMessage('Mock Exams are in Premium preview',
+              'Full-length Mock Exams are currently available only to the approved PRIME-CBT Premium test account. Your normal practice is unchanged.',
+              'Back to Practice', () => { location.href = CONFIG.fallbackPage; });
+            return;
+          }
+        } catch (premiumError) {
+          showMessage('Could not verify Premium access',
+            'Please check your connection and try again. No exam has been started.',
+            'Try again', () => location.reload());
+          return;
+        } finally {
+          el.start.disabled = false;
+          render();
+        }
+      }
+
       // Free Plan check (nothing is consumed here; the session is counted when the first answer is given)
       const qm = window.PrimeQuota && PrimeQuota.modeFor(state.kind);
       if (qm) {
