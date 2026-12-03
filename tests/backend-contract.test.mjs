@@ -103,14 +103,19 @@ test('database migration pins function search paths and removes duplicate indexe
 
 test('automatic question-generation jobs are paused and cancelled without deleting saved questions', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  assert.match(admin, /async run_jobs\(req\)[\\s\\S]*?actions\\.cancel_jobs\\(\\{ \\.\\.\\.req, cronOk: true \\}\\)/);
-  assert.doesNotMatch(admin.match(/async run_jobs\\(req\\) \\{[\\s\\S]*?\\n  \\},/)?.[0] || '', /processJobs\\(/);
+  const start = admin.indexOf('async run_jobs(req)');
+  const end = admin.indexOf('\n  },', start);
+  const block = admin.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.ok(block.includes('actions.cancel_jobs'));
+  assert.ok(!block.includes('processJobs('));
 });
 
 test('study tools and PDF explanations do not enforce legacy daily AI caps for Premium users', async () => {
   const study = await readFile(new URL('../src/handlers/study-tools.mjs', import.meta.url), 'utf8');
   const explain = await readFile(new URL('../src/handlers/explain.mjs', import.meta.url), 'utf8');
-  assert.doesNotMatch(study, /rpc\\/ai_use_quota|AI_DAILY_LIMIT/);
+  assert.ok(!study.includes('ai_use_quota'));
+  assert.doesNotMatch(study, /AI_DAILY_LIMIT/);
   assert.doesNotMatch(explain, /reserve_ai_explanation/);
   assert.match(study, /maxOutputTokens: 3000/);
   assert.match(explain, /const MAX_ATTEMPTS = 2/);
