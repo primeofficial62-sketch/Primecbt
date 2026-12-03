@@ -2226,9 +2226,10 @@ const actions = {
       });
       challenge.status = 'completed';
     }
-    const [participants, attempts] = await Promise.all([
+    const [participants, attempts, announcements] = await Promise.all([
       sb('/rest/v1/quiz_challenge_participants?select=user_id,status,joined_at,last_seen_at&challenge_id=eq.' + enc(id) + '&order=joined_at.asc&limit=5000'),
-      sb('/rest/v1/quiz_challenge_attempts?select=user_id,status,score,total_questions,started_at,submitted_at&challenge_id=eq.' + enc(id) + '&limit=5000')
+      sb('/rest/v1/quiz_challenge_attempts?select=user_id,status,score,total_questions,started_at,submitted_at&challenge_id=eq.' + enc(id) + '&limit=5000'),
+      sb('/rest/v1/quiz_challenge_announcements?select=id,message,created_at&challenge_id=eq.' + enc(id) + '&order=created_at.desc&limit=20')
     ]);
     const people = participants.data || [], tries = attempts.data || [];
     const userIds = [...new Set(people.map(x => x.user_id).filter(Boolean))];
@@ -2271,8 +2272,27 @@ const actions = {
       counts,
       average_score: average,
       leaderboard: completed ? scored.slice(0, 10) : [],
-      participants: roster
+      participants: roster,
+      announcements: announcements.data || []
     };
+  },
+
+  async quiz_challenge_announce(req, res, b) {
+    await requireAuth(req);
+    const id = String(b.id || '');
+    const message = String(b.message || '').trim();
+    if (!isId(id)) throw new HttpError(400, 'Challenge id is invalid.');
+    if (!message || message.length > 500) throw new HttpError(400, 'Write an announcement between 1 and 500 characters.');
+    const challenge = ((await sb('/rest/v1/quiz_challenges?id=eq.' + enc(id) + '&select=id,status&limit=1')).data || [])[0];
+    if (!challenge) throw new HttpError(404, 'Challenge not found.');
+    if (challenge.status !== 'published') throw new HttpError(409, 'Announcements are available only while a challenge is published.');
+    const rows = (await sb('/rest/v1/quiz_challenge_announcements', {
+      method:'POST',
+      headers:{Prefer:'return=representation'},
+      body:{challenge_id:id,message:message}
+    })).data || [];
+    if (!rows.length) throw new HttpError(502, 'The announcement could not be saved. Please try again.');
+    return {ok:true,announcement:rows[0]};
   },
 
   async quiz_challenge_courses(req) {
