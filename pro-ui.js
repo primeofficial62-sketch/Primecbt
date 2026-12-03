@@ -247,10 +247,12 @@
     var plans = st.plans, test = st.mode === 'test';
     var sel = (plans.filter(function (p) { return p.discount_percent; })[0] || plans[0]).code;
 
-    var cardItems = benefitList().map(function (b, i) {
-      var s = splitBenefit(b);
-      return '<div class="pp-bc">' + benefitIcon(i) + '<b>' + esc(s.t) + '</b>' + (s.d ? '<span>' + esc(s.d) + '</span>' : '') + '</div>';
-    }).join('');
+    function planBenefitHtml(plan) {
+      return (plan && Array.isArray(plan.benefits) ? plan.benefits : []).map(function (b, i) {
+        var s = splitBenefit(String(b || ''));
+        return '<div class="pp-bc">' + benefitIcon(i) + '<b>' + esc(s.t) + '</b>' + (s.d ? '<span>' + esc(s.d) + '</span>' : '') + '</div>';
+      }).join('');
+    }
     var opts = plans.map(function (p) {
       return '<button type="button" class="pp-opt' + (p.discount_percent ? ' pp-hasbadge' : '') + '" data-code="' + esc(p.code) + '" role="radio" aria-checked="false">' +
         '<span class="pp-radio"></span><span class="pp-oname">' + esc(p.name) + '</span>' +
@@ -264,7 +266,7 @@
     o.innerHTML = '<div class="pp-sc-top"><button type="button" class="pp-x" id="ppSClose" aria-label="Close">&#10005;</button>' +
       '<div class="pp-sc-gem">' + GEM + '</div>' +
       '<h2 class="pp-sc-h">Get better grades with<span>Prime CBT Pro</span></h2>' +
-      '<div class="pp-bcard">' + cardItems + '</div></div>' +
+      '<div class="pp-bcard" id="ppPlanBenefits"></div></div>' +
       '<div class="pp-buy"><div class="pp-buy-in">' +
       (test ? '<div class="pp-test">TEST PHASE: only you can see this. Payments here are real.</div>' : '') +
       '<div class="pp-plans" role="radiogroup" aria-label="Choose a plan">' + opts + '</div>' +
@@ -279,6 +281,7 @@
         var on = b.getAttribute('data-code') === sel;
         b.classList.toggle('pp-sel', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
       });
+      o.querySelector('#ppPlanBenefits').innerHTML = planBenefitHtml(plan);
       subBtn.textContent = 'Subscribe with ' + naira(plan.price) + ' for ' + monthsTxt(plan.months);
     }
     o.querySelectorAll('.pp-opt').forEach(function (b) { b.onclick = function () { sel = b.getAttribute('data-code'); paint(); }; });
