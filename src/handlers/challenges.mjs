@@ -117,7 +117,7 @@ async function listChallenges(url, key, userId) {
   if (!visibleChallenges.length) return { challenges: [] };
   const ids = visibleChallenges.map((row) => row.id);
   const [courses, registrations] = await Promise.all([
-    dbRequest(url, key, "/rest/v1/courses?select=id,title,code&id=in." + inFilter([...new Set(challenges.map((row) => row.course_id))])),
+    dbRequest(url, key, "/rest/v1/courses?select=id,title,code&id=in." + inFilter([...new Set(visibleChallenges.map((row) => row.course_id))])),
     dbRequest(url, key, "/rest/v1/quiz_challenge_participants?select=challenge_id,user_id&status=eq.registered&challenge_id=in." + inFilter(ids) + "&limit=10000")
   ]);
   const courseMap = new Map((courses || []).map((course) => [String(course.id), course]));
