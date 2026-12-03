@@ -1697,15 +1697,25 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       row: function (r) { return { title: r.name, sub: 'Order ' + r.sort_order }; }
     },
     {
-      id: 'departments', label: 'Departments', group: 'Sign-up lists', icon: 'layers', kind: 'list', table: 'departments', noun: 'department', empty: 'No departments yet.',
-      filter: { key: 'school_id', label: 'All schools', lookup: 'schools', lookupLabel: 'name' },
-      prepare: function () { return lookup('schools', 'name'); },
+      id: 'colleges', label: 'Colleges', group: 'Sign-up lists', icon: 'school', kind: 'list', table: 'colleges', noun: 'college', empty: 'No colleges yet.',
       fields: [
-        { key: 'school_id', label: 'School', type: 'select', lookup: 'schools', lookupLabel: 'name', required: true },
-        { key: 'name', label: 'Department name', type: 'text', required: true },
-        { key: 'sort_order', label: 'Order', type: 'number', def: 0 }
+        { key: 'name', label: 'College name', type: 'text', required: true },
+        { key: 'sort_order', label: 'Display order', type: 'number', def: 0 },
+        { key: 'is_active', label: 'Availability', type: 'select', opts: [['true', 'Visible on sign-up'], ['false', 'Hidden from sign-up']], def: 'true', required: true }
       ],
-      row: function (r) { var s = (lookups.schools || []).filter(function (x) { return x[0] === r.school_id; })[0]; return { title: r.name, sub: s ? s[1] : '' }; }
+      row: function (r) { return { title: r.name, tag: r.is_active === false ? 'Hidden' : 'Visible', tagClass: r.is_active === false ? 'amber' : 'green', sub: 'Display order ' + r.sort_order }; }
+    },
+    {
+      id: 'departments', label: 'College departments', group: 'Sign-up lists', icon: 'layers', kind: 'list', table: 'departments', noun: 'department', empty: 'No college departments yet.',
+      filter: { key: 'college_id', label: 'All colleges', lookup: 'colleges', lookupLabel: 'name' },
+      prepare: function () { return lookup('colleges', 'name'); },
+      fields: [
+        { key: 'college_id', label: 'College', type: 'select', lookup: 'colleges', lookupLabel: 'name', required: true },
+        { key: 'name', label: 'Department name', type: 'text', required: true },
+        { key: 'sort_order', label: 'Display order', type: 'number', def: 0 },
+        { key: 'is_active', label: 'Availability', type: 'select', opts: [['true', 'Visible on sign-up'], ['false', 'Hidden from sign-up']], def: 'true', required: true }
+      ],
+      row: function (r) { var c = (lookups.colleges || []).filter(function (x) { return x[0] === r.college_id; })[0]; return { title: r.name, tag: r.is_active === false ? 'Hidden' : 'Visible', tagClass: r.is_active === false ? 'amber' : 'green', sub: c ? c[1] : 'No college linked' }; }
     },
     {
       id: 'levels', label: 'Levels', group: 'Sign-up lists', icon: 'stairs', kind: 'list', table: 'levels', noun: 'level', search: false, empty: 'No levels yet.',

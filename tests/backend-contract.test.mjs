@@ -133,3 +133,16 @@ test('background queue entry points cannot create or start new AI generation job
     assert.doesNotMatch(block, /processJobs\(|question_jobs.*POST/);
   }
 });
+
+
+test('admin sign-up lists can manage colleges and their departments', async () => {
+  const admin = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
+  const api = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const auth = await readFile(new URL('../auth.html', import.meta.url), 'utf8');
+  assert.match(admin, /id: 'colleges'.*table: 'colleges'/);
+  assert.match(admin, /id: 'departments'.*table: 'departments'/);
+  assert.match(admin, /key: 'college_id'.*lookup: 'colleges'/);
+  assert.match(api, /colleges: \{ cols: \['name', 'sort_order', 'is_active'\]/);
+  assert.match(api, /college_id, 'name', 'sort_order', 'is_active'/);
+  assert.match(auth, /'Public Health'/);
+});
