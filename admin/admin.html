@@ -2999,6 +2999,14 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       '<button class="btn primary" id="proExtendSave">Extend subscription</button></div>';
     view.innerHTML = h;
 
+    $('proExtendSave').onclick = async function () {
+      var userId = $('proExtendUser').value.trim();
+      var days = Number($('proExtendDays').value);
+      if (!userId || !Number.isInteger(days) || days < 1 || days > 3650) return toast('Enter a valid User ID and extension days.', true);
+      if (!confirm('Add ' + days + ' days to this student subscription?')) return;
+      try { var result = await api('pro_extend_subscription', { user_id: userId, days: days }); toast('Subscription extended. New expiry: ' + new Date(result.expires_at).toLocaleString()); }
+      catch (e) { toast(e.message, true); }
+    };
     $('proSalesSave').onclick = async function () {
       var sel = document.querySelector('input[name=proSalesMode]:checked');
       if (!sel) return;
