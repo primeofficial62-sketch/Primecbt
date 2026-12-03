@@ -111,7 +111,7 @@ async function getParticipants(url, key, challengeId) {
 async function listChallenges(url, key, userId) {
   const challenges = await dbRequest(url, key,
     "/rest/v1/quiz_challenges?select=id,title,course_id,question_count,duration_minutes,starts_at,status,published_at" +
-    "&status=eq.published&starts_at=lte." + encodeURIComponent(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()) +
+    "&status=eq.published" +
     "&order=starts_at.asc&limit=75") || [];
   const visibleChallenges = challenges.filter((row) => Date.now() < challengeDeadline(row));
   if (!visibleChallenges.length) return { challenges: [] };
