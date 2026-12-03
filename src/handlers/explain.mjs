@@ -87,7 +87,7 @@ async function loadKeys(cfg) {
 }
 async function markExplainKeyLimited(cfg, key, model, detail) {
   if (!key?.id) return;
-  const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded/i.test(String(detail || ""));
+  const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded|current quota/i.test(String(detail || ""));
   const retry = String(detail || "").match(/retry in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i);
   const seconds = retry ? (+retry[1] || 0) * 3600 + (+retry[2] || 0) * 60 + (+retry[3] || 0) : 60;
   const until = daily ? nextPacificMidnight() : Date.now() + Math.max(30, seconds) * 1000;
