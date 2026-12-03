@@ -230,6 +230,42 @@ async function sb(path, opts) {
 }
 const enc = encodeURIComponent;
 
+// Idempotent in-app challenge notifications. Delivery rows prevent duplicate fan-out
+// when an admin retries publish/announce or an API request is replayed.
+async function createChallengeNotifications(challengeId, eventKey, userIds, title, body) {
+  const uniqueIds = [...new Set((userIds || []).filter(Boolean).map(String))];
+  let sent = 0;
+  for (let i = 0; i < uniqueIds.length; i += 500) {
+    const batch = uniqueIds.slice(i, i + 500);
+    const claimed = (await sb('/rest/v1/quiz_challenge_notification_deliveries?on_conflict=challenge_id,user_id,event_key', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
+      body: batch.map(function (userId) {
+        return { challenge_id: challengeId, user_id: userId, event_key: eventKey };
+      })
+    })).data || [];
+    for (let j = 0; j < claimed.length; j += 500) {
+      const rows = claimed.slice(j, j + 500).map(function (item) {
+        return {
+          user_id: item.user_id,
+          title: title,
+          body: body,
+          type: 'exam',
+          is_read: false,
+          send_email: false,
+          action_url: '/practice'
+        };
+      });
+      if (rows.length) {
+        await sb('/rest/v1/notifications', { method: 'POST', body: rows });
+        sent += rows.length;
+      }
+    }
+  }
+  return sent;
+}
+
+
 /* ---------- PIN + session ---------- */
 function hashPin(pin, salt) {
   salt = salt || crypto.randomBytes(16).toString('hex');
@@ -2292,7 +2328,14 @@ const actions = {
       body:{challenge_id:id,message:message}
     })).data || [];
     if (!rows.length) throw new HttpError(502, 'The announcement could not be saved. Please try again.');
-    return {ok:true,announcement:rows[0]};
+    const participantRows = (await sb('/rest/v1/quiz_challenge_participants?select=user_id&challenge_id=eq.' + enc(id) + '&status=eq.registered&limit=20000')).data || [];
+    const notified = await createChallengeNotifications(
+      id, 'announcement:' + rows[0].id,
+      participantRows.map(function (person) { return person.user_id; }),
+      'New Quiz Challenge announcement',
+      message
+    );
+    return {ok:true,announcement:rows[0],notified:notified};
   },
 
   async quiz_challenge_courses(req) {
@@ -2356,11 +2399,24 @@ const actions = {
     if (row.status !== 'draft' && row.status !== 'scheduled' && row.status !== 'published') throw new HttpError(409, 'This challenge can no longer be published.');
     const links = (await sb('/rest/v1/quiz_challenge_questions?select=id&challenge_id=eq.' + enc(row.id) + '&limit=101')).data || [];
     if (links.length !== Number(row.question_count)) throw new HttpError(409, 'Question set is incomplete. Recreate the challenge from the hard-question bank.');
+    const wasPublished = row.status === 'published';
     const updated = (await sb('/rest/v1/quiz_challenges?id=eq.' + enc(row.id), {
       method:'PATCH', headers:{Prefer:'return=representation'},
       body:{status:'published',published_at:row.published_at||new Date().toISOString(),updated_at:new Date().toISOString()}
     })).data || [];
-    return {ok:true,challenge:updated[0]||row};
+    let notified = 0;
+    if (!wasPublished) {
+      const profiles = (await sb('/rest/v1/profiles?select=id&limit=20000')).data || [];
+      const course = ((await sb('/rest/v1/courses?select=code,title&id=eq.' + enc(row.course_id) + '&limit=1')).data || [])[0] || {};
+      const courseLabel = [course.code, course.title].filter(Boolean).join(' · ');
+      notified = await createChallengeNotifications(
+        row.id, 'published',
+        profiles.map(function (profile) { return profile.id; }),
+        'A new PRIME Quiz Challenge is available',
+        row.title + (courseLabel ? ' (' + courseLabel + ')' : '') + ' is now open for registration. Join from Practice → Quiz Challenge.'
+      );
+    }
+    return {ok:true,challenge:updated[0]||row,notified:notified};
   },
 
   async quiz_challenge_cancel(req, res, b) {
