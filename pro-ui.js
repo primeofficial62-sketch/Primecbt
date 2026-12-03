@@ -24,6 +24,7 @@
   var dateTxt = function (d) { return d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }) : ''; };
   var timeTxt = function (d) { return d ? new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' }) : ''; };
   var monthsTxt = function (n) { return n + (Number(n) === 1 ? ' month' : ' months'); };
+  var durationTxt = function (p) { return p && p.code === 'premium_3m' ? 'Full semester' : (p && p.duration) || monthsTxt(p && p.months); };
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
   var GEM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3l3 6 3-6M12 21L9 9M12 21l3-12"/></svg>';
@@ -274,7 +275,7 @@
       var savings = p.original_price ? Math.max(0, Number(p.original_price) - Number(p.price)) : 0;
       return '<button type="button" class="pp-opt' + (savings ? ' pp-hasbadge' : '') + (p.code === sel ? ' pp-sel' : '') + '" data-code="' + esc(p.code) + '" role="radio" aria-checked="' + (p.code === sel ? 'true' : 'false') + '">' +
         '<span class="pp-radio" aria-hidden="true"></span><span class="pp-oname">PRIME ' + esc(p.name) + '</span>' +
-        '<span class="pp-oprice">' + naira(p.price) + '</span><span class="pp-odur">' + monthsTxt(p.months) + ' access</span>' +
+        '<span class="pp-oprice">' + naira(p.price) + '</span><span class="pp-odur">' + durationTxt(p) + ' access</span>' +
         (p.original_price ? '<span class="pp-owas">Regular value ' + naira(p.original_price) + '</span>' : '') +
         (savings ? '<span class="pp-obadge">Save ' + naira(savings) + '</span>' : '') + '</button>';
     }).join('');
@@ -300,7 +301,7 @@
         b.classList.toggle('pp-sel', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
       });
       o.querySelector('#ppPlanBenefits').innerHTML = planBenefitHtml(plan);
-      subBtn.textContent = 'Subscribe with ' + naira(plan.price) + ' for ' + monthsTxt(plan.months);
+      subBtn.textContent = 'Subscribe with ' + naira(plan.price) + ' for ' + durationTxt(plan);
     }
     o.querySelectorAll('.pp-opt').forEach(function (b) { b.onclick = function () { sel = b.getAttribute('data-code'); paint(); }; });
     o.querySelector('#ppSClose').onclick = function () { o.remove(); };
@@ -370,11 +371,11 @@
       dropRef(); cleanUrl(); o.remove();
       if (d.status === 'refunded') { toast('This payment was refunded.'); await refresh(); return; }
       var months = 0;
-      try { var q = await db.from('pro_payments').select('months').eq('reference', ref).maybeSingle(); months = q && q.data && q.data.months; } catch (e) { /* receipt shows a dash */ }
+      try { var q = await db.from('pro_payments').select('months,plan_code').eq('reference', ref).maybeSingle(); months = q && q.data && q.data.months; var planCode = q && q.data && q.data.plan_code; } catch (e) { /* receipt shows a dash */ }
       await refresh();
       if (window.PrimeQuota && window.PrimeQuota.usage) { try { window.PrimeQuota.usage(db, true); } catch (e) { /* ignore */ } }
       splash({
-        reference: d.reference, receipt_no: d.receipt_no, package_name: d.package_name, months: months,
+        reference: d.reference, receipt_no: d.receipt_no, package_name: d.package_name, months: months, plan_code: planCode || d.plan_code,
         amount_kobo: d.amount_kobo, paid_at: d.paid_at, expires_at: d.expires_at_plan || (st && st.expires_at), emailed: false
       });
       return;
@@ -421,7 +422,7 @@
       '<div class="pp-h pp-noprint"><h2>Payment receipt</h2><button type="button" class="pp-x" id="ppRx" aria-label="Close">&#10005;</button></div>' +
       '<div class="pp-rc"><div class="pp-rc-top"><small>PRIME CBT</small><b>Payment receipt</b><span>' + esc(r.receipt_no || r.reference) + '</span></div>' +
       '<div class="pp-rc-b">' +
-      row('Plan', 'Prime ' + r.package_name) + row('Duration', r.months ? monthsTxt(r.months) : '-') +
+      row('Plan', 'Prime ' + r.package_name) + row('Duration', r.plan_code === 'premium_3m' ? 'Full semester' : (r.months ? monthsTxt(r.months) : '-')) +
       row('Paid on', dateTxt(r.paid_at) + ', ' + timeTxt(r.paid_at)) +
       (r.expires_at ? row('Valid until', dateTxt(r.expires_at)) : '') +
       row('Reference', r.reference) + row('Receipt no.', r.receipt_no || '-') +
@@ -437,7 +438,7 @@
   async function viewLatestReceipt() {
     if (!db) return;
     try {
-      var q = await db.from('pro_payments').select('reference,receipt_no,package_name,months,amount_kobo,paid_at').eq('status', 'success').order('paid_at', { ascending: false }).limit(1);
+      var q = await db.from('pro_payments').select('reference,receipt_no,package_name,months,plan_code,amount_kobo,paid_at').eq('status', 'success').order('paid_at', { ascending: false }).limit(1);
       var p = q && q.data && q.data[0];
       if (!p) { toast('No payment found yet.'); return; }
       p.expires_at = st && st.expires_at;
@@ -458,7 +459,7 @@
     var title, sub, btn = '', act = null;
     if (s.is_pro) {
       title = 'Prime ' + (s.plan_name || 'CBT Pro') + ' is active';
-      sub = s.expires_at ? 'Valid until ' + dateTxt(s.expires_at) : 'Premium AI study tools are unlocked';
+      sub = s.plan_code === 'premium_3m' ? 'Valid until ' + (s.semester_name || 'the current semester') + ' ends' : (s.expires_at ? 'Valid until ' + dateTxt(s.expires_at) : 'Premium AI study tools are unlocked');
       btn = 'View receipt'; act = viewLatestReceipt;
     } else if (s.can_subscribe) {
       title = 'Go Prime CBT Pro';
