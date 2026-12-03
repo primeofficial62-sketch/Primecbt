@@ -346,23 +346,31 @@
         return '<article class="pc-challenge-card" data-challenge="' + esc(item.id) + '">' +
           '<div class="pc-challenge-top"><div><div class="pc-challenge-kicker">Official PRIME Challenge</div>' +
           '<h4>' + esc(item.title) + '</h4><div class="pc-challenge-course">' + esc([item.course_code,item.course_title].filter(Boolean).join(" · ")) + '</div></div>' +
-          '<span class="pc-challenge-status">' + esc(item.registration_open ? statusText(item.starts_at) : "Registration closed") + '</span></div>' +
+          '<span class="pc-challenge-status">' + esc(item.ended ? "Challenge ended" : (item.registration_open ? statusText(item.starts_at) : "Registration closed")) + '</span></div>' +
           '<div class="pc-challenge-meta"><span>' + Number(item.question_count) + ' hard questions</span><span>' + Number(item.duration_minutes) + ' min</span>' +
           '<span>' + esc(dateText(item.starts_at)) + '</span></div>' +
           '<div class="pc-challenge-footer"><span class="pc-challenge-count">' + Number(item.participant_count) + ' registered</span>' +
           '<button type="button" class="pc-challenge-join" data-' + (joined ? 'enter' : 'join') + '="' + esc(item.id) + '"' + (!joined && !item.registration_open ? ' disabled' : '') + '>' +
-          (joined ? 'Enter waiting room' : (item.registration_open ? 'Join challenge' : 'Registration closed')) + '</button></div></article>';
+          (joined ? (item.ended ? 'View results' : 'Enter waiting room') : (item.registration_open ? 'Join challenge' : (item.ended ? 'Challenge ended' : 'Registration closed'))) + '</button></div></article>';
       }).join("");
     };
     async function load() {
-      container.innerHTML = '<div class="pc-challenge-empty">Loading official challenges…</div>';
       const { data } = await supabase.auth.getSession();
       const token = data?.session?.access_token;
-      if (!token) { container.innerHTML = '<div class="pc-challenge-empty">Sign in to view and join official challenges.</div>'; return; }
+      const uid = data?.session?.user?.id;
+      if (!token || !uid) { container.innerHTML = '<div class="pc-challenge-empty">Sign in to view and join official challenges.</div>'; return; }
+      const cacheKey = "pcbt_challenge_cards_" + uid;
+      try {
+        const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+        if (Array.isArray(cached)) render(cached);
+        else container.innerHTML = '<div class="pc-challenge-empty">Loading official challenges…</div>';
+      } catch (_) { container.innerHTML = '<div class="pc-challenge-empty">Loading official challenges…</div>'; }
       const response = await fetch("/api/challenges", { headers:{Authorization:"Bearer "+token},cache:"no-store" });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || "Challenges could not load.");
-      render(payload.challenges || []);
+      const items = payload.challenges || [];
+      try { localStorage.setItem(cacheKey, JSON.stringify(items)); } catch (_) {}
+      render(items);
     }
     container.addEventListener("click", async (event) => {
       const enter = event.target.closest("[data-enter]");
