@@ -1,0 +1,69 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const SB = Deno.env.get("SUPABASE_URL")!;
+  const PSK = Deno.env.get("PAYSTACK_SECRET_KEY");
+  if (!PSK) return json({ error: "payments_not_configured" }, 503);
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const userClient = createClient(SB, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: authHeader } } });
+  const { data: { user } } = await userClient.auth.getUser();
+  if (!user || !user.email) return json({ error: "unauthorized" }, 401);
+  const admin = createClient(SB, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const body = await req.json().catch(() => ({}));
+  const code = String(body.package_code ?? "");
+  const since = new Date(Date.now() - 10 * 60_000).toISOString();
+  const { count } = await admin.from("pro_payments").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
+  if ((count ?? 0) >= 8) return json({ error: "rate_limited" }, 429);
+  const { data: st } = await userClient.rpc("pro_status");
+  if (!st?.can_subscribe) return json({ error: "not_available" }, 403);
+  const { data: pk } = await admin.from("pro_packages").select("*").eq("code", code).eq("active", true).maybeSingle();
+  if (!pk) return json({ error: "invalid_package" }, 400);
+  let semesterId: string | null = null;
+  if (pk.code === "premium_3m") {
+    const { data: semesterRow } = await admin.from("admin_settings").select("value").eq("key", "elite_semester").maybeSingle();
+    const semester = semesterRow?.value;
+    if (semester?.active !== true || !semester?.id) return json({ error: "elite_semester_not_active" }, 409);
+    semesterId = String(semester.id);
+  }
+  await admin.rpc("expire_stale_pro_payments");
+  const { data: open } = await admin.from("pro_payments").select("*").eq("user_id", user.id).eq("plan_code", pk.code).in("status", ["initiated", "pending"]).maybeSingle();
+  if (open?.raw?.access_code && open.amount_kobo === pk.price_kobo && (open.semester_id ?? null) === semesterId) {
+    return json({ reused: true, reference: open.reference, access_code: open.raw.access_code, authorization_url: open.raw.authorization_url, amount_kobo: open.amount_kobo, package_name: open.package_name, expires_at: open.expires_at });
+  }
+  if (open) await admin.rpc("mark_pro_payment", { p_reference: open.reference, p_status: "abandoned" });
+  const reference = "PCBT_" + crypto.randomUUID().replace(/-/g, "").slice(0, 24);
+  const expires_at = new Date(Date.now() + 30 * 60_000).toISOString();
+  const site = Deno.env.get("SITE_URL") ?? "https://prime-cbt.name.ng";
+  const { error: insErr } = await admin.from("pro_payments").insert({
+    user_id: user.id, reference, plan_code: pk.code, months: pk.months, semester_id: semesterId,
+    amount_kobo: pk.price_kobo, package_name: pk.name, status: "initiated", currency: "NGN", expires_at,
+  });
+  if (insErr) return json({ error: "could_not_create_payment" }, 409);
+  const r = await fetch("https://api.paystack.co/transaction/initialize", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${PSK}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: user.email, amount: pk.price_kobo, currency: "NGN", reference,
+      channels: ["card", "bank_transfer", "ussd"],
+      callback_url: `${site}/?payment_ref=${reference}`,
+      metadata: { user_id: user.id, package_code: pk.code, semester_id: semesterId, app: "prime-cbt" },
+    }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.status) {
+    await admin.rpc("mark_pro_payment", { p_reference: reference, p_status: "failed", p_gateway_response: String(j.message ?? "init_failed").slice(0, 200) });
+    return json({ error: "gateway_error" }, 502);
+  }
+  await admin.from("pro_payments").update({ status: "pending", raw: { access_code: j.data.access_code, authorization_url: j.data.authorization_url } }).eq("reference", reference);
+  return json({ reference, access_code: j.data.access_code, authorization_url: j.data.authorization_url, amount_kobo: pk.price_kobo, package_name: pk.name, expires_at });
+});
