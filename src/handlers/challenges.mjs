@@ -243,7 +243,11 @@ async function scoreAttempt(url, key, challenge, attempt, status = "submitted") 
 async function getRoom(url, key, challenge, userId) {
   const participant = await getParticipant(url, key, challenge.id, userId);
   if (!participant || participant.status !== "registered") throw new HttpError(403, "Join this challenge before entering its waiting room.");
-  const room = await getParticipants(url, key, challenge.id);
+  const [room, announcements] = await Promise.all([
+    getParticipants(url, key, challenge.id),
+    dbRequest(url, key, "/rest/v1/quiz_challenge_announcements?select=id,message,created_at&challenge_id=eq." +
+      encodeURIComponent(challenge.id) + "&order=created_at.desc&limit=20")
+  ]);
   const startMs = Date.parse(challenge.starts_at), deadlineMs = challengeDeadline(challenge);
   let state = Date.now() < startMs ? "waiting" : Date.now() < deadlineMs ? "live" : "results";
   if (state === "results") {
@@ -266,6 +270,7 @@ async function getRoom(url, key, challenge, userId) {
     },
     state, server_time: nowIso(), participant_count: room.count, active_count: room.active_count,
     participants: room.participants,
+    announcements: (announcements || []).reverse(),
     attempt: currentAttempt ? {
       id: currentAttempt.id, status: currentAttempt.status,
       deadline_at: currentAttempt.deadline_at, submitted_at: currentAttempt.submitted_at
