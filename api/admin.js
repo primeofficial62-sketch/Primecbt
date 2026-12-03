@@ -63,6 +63,8 @@ const COOKIE = 'admin_session';
 const WEEK = 7 * 24 * 3600;
 const UPLOAD_EXT = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'heic'];
 const PRO_MODE_LIST = ['off', 'coming_soon', 'test', 'live'];
+const PREMIUM_FEATURE_KEYS = ["unlimited_practice","full_mock_exams","advanced_practice_modes","detailed_answer_explanations","advanced_performance_insights","ai_tutor","ai_summaries","ai_flashcards","ai_quiz_me","ai_mind_maps","audio_explainer","ai_video_recommendations","ai_image_understanding","offline_study_downloads","reading_progress_tracker","gpa_cgpa_planner","smart_revision_planner"];
+const PREMIUM_LAUNCH_MODES = ['off', 'private', 'live'];
 
 // Background work is registered with the Cloudflare execution context by the Worker adapter.
 let PDFLib = null;
@@ -1377,6 +1379,47 @@ const actions = {
       body: { key: 'pro_mode', value: b.mode, updated_at: new Date().toISOString() }
     });
     return { ok: true, mode: b.mode };
+  },
+
+  // PRIME Premium: private preview and public launch are independent of paid entitlements.
+  async premium_get(req) {
+    await requireAuth(req);
+    const keys = 'premium_launch_mode,premium_preview_emails,premium_feature_flags';
+    const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
+    const values = {};
+    rows.forEach(function (r) { values[r.key] = r.value; });
+    return {
+      launch_mode: values.premium_launch_mode || 'off',
+      preview_emails: Array.isArray(values.premium_preview_emails) ? values.premium_preview_emails : [],
+      feature_flags: values.premium_feature_flags && typeof values.premium_feature_flags === 'object' ? values.premium_feature_flags : {}
+    };
+  },
+
+  async premium_set(req, res, b) {
+    await requireAuth(req);
+    if (PREMIUM_LAUNCH_MODES.indexOf(b.launch_mode) < 0) throw new HttpError(400, 'Choose a valid Premium launch mode.');
+    const emails = Array.isArray(b.preview_emails) ? b.preview_emails : [];
+    if (emails.length > 10) throw new HttpError(400, 'You can allow up to 10 private preview accounts.');
+    const cleanEmails = emails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean);
+    if (cleanEmails.some(function (email) { return !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email); })) {
+      throw new HttpError(400, 'Enter valid email addresses for private preview.');
+    }
+    const inputFlags = b.feature_flags && typeof b.feature_flags === 'object' ? b.feature_flags : {};
+    const flags = {};
+    PREMIUM_FEATURE_KEYS.forEach(function (key) { flags[key] = inputFlags[key] === true; });
+    const now = new Date().toISOString();
+    for (const row of [
+      { key: 'premium_launch_mode', value: b.launch_mode },
+      { key: 'premium_preview_emails', value: Array.from(new Set(cleanEmails)) },
+      { key: 'premium_feature_flags', value: flags }
+    ]) {
+      await sb('/rest/v1/admin_settings?on_conflict=key', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates' },
+        body: { key: row.key, value: row.value, updated_at: now }
+      });
+    }
+    return { ok: true, launch_mode: b.launch_mode, preview_emails: Array.from(new Set(cleanEmails)), feature_flags: flags };
   },
 
   // Tells everyone on the waitlist that Pro is live. Each person gets one notification (the database function marks them as told).
