@@ -129,6 +129,7 @@ test("Live challenge delivery never sends correct answers or explanations to stu
       user_id: userId, joined_at: startsAt, last_seen_at: new Date().toISOString()
     }]), { status: 200 });
     if (url.includes("/rest/v1/profiles?")) return new Response(JSON.stringify([{ id: userId, full_name: "Test Student", avatar_url: null }]), { status: 200 });
+    if (url.includes("/rest/v1/quiz_challenge_announcements?")) return new Response(JSON.stringify([{id:"00000000-0000-4000-8000-000000000007",message:"Challenge begins in one minute.",created_at:new Date().toISOString()}]), { status: 200 });
     if (url.includes("/rest/v1/quiz_challenge_attempts?")) return new Response(JSON.stringify([{
       id: "00000000-0000-4000-8000-000000000005", challenge_id: challengeId, user_id: userId,
       status: "started", started_at: startsAt, deadline_at: deadlineAt,
@@ -154,6 +155,8 @@ test("Live challenge delivery never sends correct answers or explanations to stu
     assert.equal(response.status, 200);
     const payload = await response.json();
     assert.equal(payload.state, "live");
+    assert.equal(payload.announcements.length, 1);
+    assert.equal(payload.announcements[0].message, "Challenge begins in one minute.");
     assert.equal(payload.questions.length, 1);
     assert.equal(payload.questions[0].question, "Which quantity is a vector?");
     assert.equal("correct_option" in payload.questions[0], false);

@@ -3436,7 +3436,10 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         return '<option value="' + esc(c.id) + '">' + esc((c.code ? c.code + ' · ' : '') + c.title) + '</option>';
       }).join('');
       var qcMonitorTimer = null;
+      var qcAnnouncementDraft = '';
       async function loadControlRoom(challengeId) {
+        var previousDraft = $('qcAnnouncementMessage');
+        if (previousDraft) qcAnnouncementDraft = previousDraft.value;
         var panel = $('qcControlRoom');
         panel.innerHTML = '<div class="card"><div class="count">Loading live control room…</div></div>';
         try {
@@ -3448,14 +3451,23 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
             var score = c.status === 'completed' && p.score !== null ? '<span class="tag">' + p.score + '/' + p.total_questions + '</span>' : '';
             return '<div class="row"><div class="av ' + (p.online ? 'on' : '') + '">' + esc((p.name || 'P').split(/\s+/).map(function(x){return x[0]||'';}).slice(0,2).join('').toUpperCase()) + '</div><div class="row-main"><div class="row-title">' + esc(p.name) + '</div><div class="row-sub">' + esc([p.level,p.department].filter(Boolean).join(' · ') || 'Student') + ' · ' + esc(status) + '</div></div><div><span class="tag ' + tag + '">' + (p.online ? 'Online' : 'Offline') + '</span> ' + score + '</div></div>';
           }).join('') || '<div class="empty">No students have joined this challenge yet.</div>';
+          var announcementHistory = (data.announcements || []).map(function(item){
+            return '<div class="row"><div class="row-main"><div class="row-title">' + esc(item.message) + '</div><div class="row-sub">' + esc(new Date(item.created_at).toLocaleString()) + '</div></div></div>';
+          }).join('') || '<div class="empty">No host announcements have been sent yet.</div>';
           var leaderboard = c.status === 'completed'
             ? '<div class="count">Average score: ' + (data.average_score === null ? '—' : data.average_score + '/' + c.question_count) + '</div>' +
               ((data.leaderboard || []).length ? '<div class="h3">Top performers</div>' + data.leaderboard.map(function(p,i){return '<div class="row"><div class="row-main"><div class="row-title">#' + (i+1) + ' · ' + esc(p.name) + '</div><div class="row-sub">' + esc([p.level,p.department].filter(Boolean).join(' · ')) + '</div></div><span class="tag">' + p.score + '/' + p.total_questions + '</span></div>';}).join('') : '')
             : '<div class="count">Scores and rankings stay hidden until the challenge is officially completed.</div>';
           panel.innerHTML = '<div class="card stack"><div class="card-head"><h2>Live control room · ' + esc(c.title) + '</h2><span class="tag ' + (c.status === 'completed' ? 'green' : 'amber') + '">' + esc(c.status) + '</span><button class="btn small" id="qcRefresh">Refresh</button></div>' +
             '<div class="stats"><div class="stat"><b>' + counts.registered + '</b><span>Registered</span></div><div class="stat"><b>' + counts.online + '</b><span>Online</span></div><div class="stat"><b>' + counts.not_started + '</b><span>Not started</span></div><div class="stat"><b>' + counts.in_progress + '</b><span>In progress</span></div><div class="stat"><b>' + counts.submitted + '</b><span>Submitted</span></div></div>' +
-            leaderboard + '<div class="h3">Participant monitor</div><div class="stack">' + people + '</div><div class="count">Online status uses the latest 75 seconds of student activity. This panel refreshes every 10 seconds.</div></div>';
+            leaderboard +
+            '<div class="h3">Send an announcement</div><div class="fld"><label for="qcAnnouncementMessage">Message for all registered participants</label><textarea id="qcAnnouncementMessage" maxlength="500" rows="3" placeholder="Type an official challenge update…">' + esc(qcAnnouncementDraft) + '</textarea><div class="count">Up to 500 characters. New messages appear in the student challenge room.</div></div>' +
+            '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="qcSendAnnouncement" data-qc-send-announcement="' + esc(c.id) + '" ' + (c.status !== 'published' ? 'disabled' : '') + '>Send announcement</button><span class="hint" id="qcAnnouncementFeedback"></span></div>' +
+            '<div class="h3">Recent announcements</div><div class="stack">' + announcementHistory + '</div>' +
+            '<div class="h3">Participant monitor</div><div class="stack">' + people + '</div><div class="count">Online status uses the latest 75 seconds of student activity. This panel refreshes every 10 seconds.</div></div>';
           $('qcRefresh').onclick = function(){ loadControlRoom(challengeId); };
+          var announcementInput = $('qcAnnouncementMessage');
+          if (announcementInput) announcementInput.oninput = function(){ qcAnnouncementDraft = this.value; };
         } catch(error) {
           panel.innerHTML = '<div class="card"><p class="muted">' + esc(error.message || 'Could not load the control room.') + '</p><button class="btn small" id="qcRetry">Try again</button></div>';
           $('qcRetry').onclick = function(){ loadControlRoom(challengeId); };
@@ -3494,12 +3506,29 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         finally { btn.disabled=false; btn.textContent='Create draft'; }
       };
       view.onclick = async function(e){
-        var monitor=e.target.closest('[data-qc-monitor]'), publish=e.target.closest('[data-qc-publish]'), cancel=e.target.closest('[data-qc-cancel]');
-        if(monitor){
+        var monitor=e.target.closest('[data-qc-monitor]'), sendAnnouncement=e.target.closest('[data-qc-send-announcement]'), publish=e.target.closest('[data-qc-publish]'), cancel=e.target.closest('[data-qc-cancel]');
+        if(sendAnnouncement){
+          var challengeId=sendAnnouncement.getAttribute('data-qc-send-announcement');
+          var message=$('qcAnnouncementMessage') ? $('qcAnnouncementMessage').value.trim() : '';
+          var feedback=$('qcAnnouncementFeedback');
+          if(!message){ if(feedback) feedback.textContent='Write a message first.'; return; }
+          sendAnnouncement.disabled=true;
+          if(feedback) feedback.textContent='Sending…';
+          try {
+            await api('quiz_challenge_announce',{id:challengeId,message:message});
+            qcAnnouncementDraft='';
+            var messageInput=$('qcAnnouncementMessage');
+            if(messageInput) messageInput.value='';
+            await loadControlRoom(challengeId);
+          } catch(err) {
+            if(feedback) feedback.textContent=err.message||'Could not send announcement.';
+            sendAnnouncement.disabled=false;
+          }
+        } else if(monitor){
           var challengeId=monitor.getAttribute('data-qc-monitor');
           if(qcMonitorTimer) clearInterval(qcMonitorTimer);
           await loadControlRoom(challengeId);
-          qcMonitorTimer=setInterval(function(){ if(current==='quizchallenges' && $('qcControlRoom')) loadControlRoom(challengeId); else clearInterval(qcMonitorTimer); },10000);
+          qcMonitorTimer=setInterval(function(){ if(current==='quizchallenges' && $('qcControlRoom')) { var input=$('qcAnnouncementMessage'); if(!input || document.activeElement!==input) loadControlRoom(challengeId); } else clearInterval(qcMonitorTimer); },10000);
         } else if(publish){
           if(!confirm('Publish this official challenge? It will become visible to eligible students.')) return;
           publish.disabled=true;
