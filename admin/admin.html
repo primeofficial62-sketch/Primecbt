@@ -3564,7 +3564,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         '<div id="qcControlRoom"></div><div class="card stack"><div class="h3">Challenge management</div><div class="count">' + challenges.length + ' official challenge(s)</div>' + rows + '</div></div>';
       $('qcTestAdd').onclick = async function(){
         var btn=this, email=String($('qcTestEmail').value||'').trim().toLowerCase(), feedback=$('qcTestFeedback');
-        if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){ feedback.textContent='Enter a valid student email address.'; return; }
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ feedback.textContent='Enter a valid student email address.'; return; }
         if(testEmails.indexOf(email)>=0){ feedback.textContent='This email is already a test account.'; return; }
         btn.disabled=true; feedback.textContent='Adding…';
         try { await api('quiz_challenge_test_accounts_set',{emails:testEmails.concat([email])}); await renderQuizChallenges(); }
