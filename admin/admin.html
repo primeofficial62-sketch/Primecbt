@@ -2956,7 +2956,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         '<span><b>' + m[1] + '</b><br><span class="count">' + m[2] + '</span></span></label>';
     });
     h += '<div class="fld"><label for="premiumPreviewEmails">Private preview accounts (one email per line)</label><textarea id="premiumPreviewEmails" rows="3">' +
-      esc((premium.preview_emails || []).join('\\n')) + '</textarea><div class="count">Authorised: ' + esc((premium.preview_emails || []).join(', ') || 'none') + '</div></div>' +
+      esc((premium.preview_emails || []).join('\n')) + '</textarea><div class="count">Authorised: ' + esc((premium.preview_emails || []).join(', ') || 'none') + '</div></div>' +
       '<div class="h3">Premium feature controls</div><div class="count">Enable a feature only after it is implemented and tested.</div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">';
     PREMIUM_FEATURES.forEach(function (feature) {
@@ -2988,7 +2988,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       var sel = document.querySelector('input[name=premiumLaunchMode]:checked');
       if (!sel) return;
       if (sel.value === 'live' && !confirm('Launch PRIME Premium publicly? Every student will see the Premium experience.')) return;
-      var emails = $('premiumPreviewEmails').value.split('\\n').map(function (email) { return email.trim().toLowerCase(); }).filter(Boolean);
+      var emails = $('premiumPreviewEmails').value.split('\n').map(function (email) { return email.trim().toLowerCase(); }).filter(Boolean);
       var featureFlags = {};
       document.querySelectorAll('.premiumFeatureFlag').forEach(function (input) {
         featureFlags[input.getAttribute('data-feature')] = input.checked;
