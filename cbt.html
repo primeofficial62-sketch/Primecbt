@@ -504,6 +504,16 @@ async function init() {
     // The session already contains the authenticated user. Avoid an extra
     // network-dependent getUser() call that could wrongly kick out an offline student.
     S.user = session.user;
+    // Block direct-link bypasses for private-preview full mock exams.
+    if (kind === 'mock' || P.get('exam') === '1') {
+      const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
+      if (premiumError) throw premiumError;
+      if (premium?.can_view_premium !== true || premium?.feature_flags?.full_mock_exams !== true) {
+        return showMessage('Mock Exams are in Premium preview',
+          'This full-length exam is available only to the approved PRIME-CBT Premium test account. Your regular practice sessions remain available.',
+          'Back to Practice', null, 'practice.html');
+      }
+    }
     if (qMode && !retakeId && window.PrimeQuota) {
       const usage = await PrimeQuota.usage(db, true);
       const cap = usage && usage.limits && usage.limits[qMode] && usage.limits[qMode].max_questions;
