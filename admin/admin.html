@@ -3489,7 +3489,8 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     try {
       var results = await Promise.all([api('quiz_challenges_list'), api('quiz_challenge_courses'), api('quiz_challenge_visibility_get')]);
       if (current !== 'quizchallenges') return;
-      var challenges = results[0].challenges || [], courses = results[1].courses || [], visibility = results[2] || {mode:'test',test_email:'imodumicheal519@gmail.com'};
+      var challenges = results[0].challenges || [], courses = results[1].courses || [], visibility = results[2] || {mode:'test',test_emails:['imodumicheal519@gmail.com']};
+      var testEmails = Array.isArray(visibility.test_emails) ? visibility.test_emails : (visibility.test_email ? [visibility.test_email] : ['imodumicheal519@gmail.com']);
       var courseOptions = '<option value="">Select a course</option>' + courses.map(function(c){
         return '<option value="' + esc(c.id) + '">' + esc((c.code ? c.code + ' · ' : '') + c.title) + '</option>';
       }).join('');
@@ -3540,10 +3541,17 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           '<div class="row-sub">' + esc((c.course_code ? c.course_code + ' · ' : '') + c.course_title) + ' · ' + Number(c.assigned_questions||0) + '/' + Number(c.question_count) + ' hard questions</div>' +
           '<div class="row-sub">' + Number(c.duration_minutes) + ' minutes · Starts ' + esc(new Date(c.starts_at).toLocaleString()) + '</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">' + actions + '</div></div>';
       }).join('') : '<div class="empty">No official challenges yet. Create your first challenge above.</div>';
+      var testAccountRows = testEmails.length ? testEmails.map(function(email){
+        return '<div class="row"><div class="row-main"><div class="row-title">' + esc(email) + '</div><div class="row-sub">Authorized test account</div></div><button class="btn small danger" type="button" data-qc-test-remove="' + esc(email) + '">Remove</button></div>';
+      }).join('') : '<div class="empty">No test accounts added. Add at least one email to use Test mode.</div>';
       view.innerHTML = '<div class="stack">' +
-        '<div class="card stack"><div class="h3">Quiz Challenge visibility</div><p class="hint">Test shows challenges only to the approved test account. Live makes them visible to every student.</p>' +
-        '<div class="fld"><label for="qcVisibilityMode">Visibility mode</label><select id="qcVisibilityMode"><option value="test" ' + (visibility.mode === 'test' ? 'selected' : '') + '>Test — only the test account</option><option value="live" ' + (visibility.mode === 'live' ? 'selected' : '') + '>Live — all students</option></select></div>' +
-        '<div class="count">Test account: <strong>imodumicheal519@gmail.com</strong></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="qcVisibilitySave">Save visibility</button><span class="hint" id="qcVisibilityFeedback"></span></div></div>' +
+        '<div class="card stack"><div class="h3">Quiz Challenge visibility</div><p class="hint">Test mode shows official challenges only to the email addresses in your tester list. Live makes them visible to every student.</p>' +
+        '<div class="fld"><label for="qcVisibilityMode">Visibility mode</label><select id="qcVisibilityMode"><option value="test" ' + (visibility.mode === 'test' ? 'selected' : '') + '>Test — approved test accounts only</option><option value="live" ' + (visibility.mode === 'live' ? 'selected' : '') + '>Live — all students</option></select></div>' +
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="qcVisibilitySave">Save visibility</button><span class="hint" id="qcVisibilityFeedback"></span></div></div>' +
+        '<div class="card stack"><div class="h3">Test Accounts</div><p class="hint">Add the email address a student uses to sign in to PRIME-CBT. They will be allowed to access test-mode Quiz Challenges. Removing an email revokes that access.</p>' +
+        '<div class="fld"><label for="qcTestEmail">Student email address</label><input id="qcTestEmail" type="email" autocomplete="email" maxlength="254" placeholder="student@example.com"></div>' +
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="qcTestAdd">Add test account</button><span class="hint" id="qcTestFeedback"></span></div>' +
+        '<div class="h3">Authorized testers (' + testEmails.length + ')</div><div class="stack" id="qcTestAccountList">' + testAccountRows + '</div></div>' +
         '<div class="card stack"><div class="h3">Create official challenge</div><p class="hint">Only questions already in the PRIME-CBT Question Bank are used. The challenge builder accepts hard questions only and checks that every item has four distinct options, a valid answer, an explanation and source evidence.</p>' +
         '<div class="fld"><label for="qcTitle">Challenge title</label><input id="qcTitle" maxlength="120" placeholder="e.g. PHY 101 — Official Challenge 01"></div>' +
         '<div class="fld"><label for="qcCourse">Course</label><select id="qcCourse">' + courseOptions + '</select></div>' +
@@ -3554,6 +3562,23 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         '<div class="count">Difficulty: <strong>Hard only</strong> · Question source: <strong>Existing Question Bank only</strong></div>' +
         '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="qcCreate">Create & publish</button><span class="hint" id="qcFeedback" role="status"></span></div></div>' +
         '<div id="qcControlRoom"></div><div class="card stack"><div class="h3">Challenge management</div><div class="count">' + challenges.length + ' official challenge(s)</div>' + rows + '</div></div>';
+      $('qcTestAdd').onclick = async function(){
+        var btn=this, email=String($('qcTestEmail').value||'').trim().toLowerCase(), feedback=$('qcTestFeedback');
+        if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){ feedback.textContent='Enter a valid student email address.'; return; }
+        if(testEmails.indexOf(email)>=0){ feedback.textContent='This email is already a test account.'; return; }
+        btn.disabled=true; feedback.textContent='Adding…';
+        try { await api('quiz_challenge_test_accounts_set',{emails:testEmails.concat([email])}); await renderQuizChallenges(); }
+        catch(e){ feedback.textContent=e.message||'Could not add test account.'; btn.disabled=false; }
+      };
+      view.querySelectorAll('[data-qc-test-remove]').forEach(function(btn){
+        btn.onclick=async function(){
+          var email=this.getAttribute('data-qc-test-remove');
+          if(!confirm('Remove ' + email + ' from the PRIME-CBT test accounts?')) return;
+          this.disabled=true;
+          try { await api('quiz_challenge_test_accounts_set',{emails:testEmails.filter(function(item){return item!==email;})}); await renderQuizChallenges(); }
+          catch(e){ var feedback=$('qcTestFeedback'); if(feedback) feedback.textContent=e.message||'Could not remove test account.'; this.disabled=false; }
+        };
+      });
       $('qcVisibilitySave').onclick = async function(){
         var button=this, feedback=$('qcVisibilityFeedback');
         button.disabled=true; feedback.textContent='Saving…';

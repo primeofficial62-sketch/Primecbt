@@ -79,6 +79,41 @@ test("Quiz Challenge list accepts a verified student session and returns an empt
   }
 });
 
+test("Quiz Challenge test mode allows emails from the admin-managed tester list", async () => {
+  const originalFetch = globalThis.fetch;
+  const userId = "00000000-0000-4000-8000-000000000001";
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) {
+      return new Response(JSON.stringify({ id: userId, email: "newtester@example.com" }), { status: 200 });
+    }
+    if (url.includes("/rest/v1/admin_settings?")) {
+      return new Response(JSON.stringify([
+        { key: "quiz_challenge_visibility_mode", value: "test" },
+        { key: "quiz_challenge_test_emails", value: ["imodumicheal519@gmail.com", "newtester@example.com"] }
+      ]), { status: 200 });
+    }
+    if (url.includes("/rest/v1/quiz_challenges?")) return new Response("[]", { status: 200 });
+    throw new Error("Unexpected test request: " + url);
+  };
+  try {
+    const response = await handleChallenges(
+      new Request("https://prime-cbt.name.ng/api/challenges", {
+        headers: { authorization: "Bearer valid-test-token" }
+      }),
+      {
+        SUPABASE_URL: "https://example.supabase.co",
+        SUPABASE_PUBLISHABLE_KEY: "public-test-key",
+        SUPABASE_SERVICE_ROLE_KEY: "server-only-test-key"
+      }
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { challenges: [] });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("Quiz Challenge actions require a challenge id", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {

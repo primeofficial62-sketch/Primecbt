@@ -2340,9 +2340,25 @@ const actions = {
   // Official Quiz Challenges — admin-session protected. Questions are selected only from the existing bank.
   async quiz_challenge_visibility_get(req) {
     await requireAuth(req);
-    const rows = (await sb('/rest/v1/admin_settings?select=value&key=eq.quiz_challenge_visibility_mode&limit=1')).data || [];
-    const mode = rows[0] && rows[0].value === 'live' ? 'live' : 'test';
-    return { mode: mode, test_email: 'imodumicheal519@gmail.com' };
+    const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(quiz_challenge_visibility_mode,quiz_challenge_test_emails)')).data || [];
+    const values = {}; rows.forEach(function (row) { values[row.key] = row.value; });
+    const mode = values.quiz_challenge_visibility_mode === 'live' ? 'live' : 'test';
+    const test_emails = Array.isArray(values.quiz_challenge_test_emails) ? values.quiz_challenge_test_emails : ['imodumicheal519@gmail.com'];
+    return { mode: mode, test_emails: test_emails, test_email: test_emails[0] || '' };
+  },
+
+  async quiz_challenge_test_accounts_set(req, res, b) {
+    await requireAuth(req);
+    if (!Array.isArray(b.emails) || b.emails.length > 200) throw new HttpError(400, 'Add no more than 200 test accounts.');
+    const emails = Array.from(new Set(b.emails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean)));
+    if (emails.some(function (email) { return email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); })) {
+      throw new HttpError(400, 'One or more email addresses are invalid.');
+    }
+    await sb('/rest/v1/admin_settings?on_conflict=key', {
+      method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
+      body: { key: 'quiz_challenge_test_emails', value: emails, updated_at: new Date().toISOString() }
+    });
+    return { ok: true, test_emails: emails };
   },
 
   async quiz_challenge_visibility_set(req, res, b) {
