@@ -1404,7 +1404,7 @@ const actions = {
       next = { id: crypto.randomUUID(), name: name, active: true, started_at: now, ended_at: null };
     } else if (b.active === false) {
       if (!current.active || !current.id) throw new HttpError(409, 'There is no active Elite semester to end.');
-      const pending = await countBy('pro_payments', 'id',
+      const pending = await count('pro_payments',
         '&plan_code=eq.premium_3m&semester_id=eq.' + enc(current.id) +
         '&status=in.(initiated,pending)&expires_at=gt.' + enc(now));
       if (pending > 0) throw new HttpError(409, 'There is an Elite checkout still pending. Wait for the 30-minute payment window to expire, then end the semester.');
