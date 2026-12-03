@@ -1105,6 +1105,50 @@ function validateConversionUrl(raw) {
 }
 
 /* ---------- actions ---------- */
+async function primeCommandAiReply(history, message) {
+  const system = 'You are PRIME COMMAND, an assistant inside the PRIME CBT admin panel. Be concise and fast. Do not invent live platform figures or claim to perform actions. Common platform data, question generation and approvals are handled by the admin system. Explain how to use the available admin workflows when relevant.';
+  const openAiKey = String(setting('OPENAI_API_KEY', ''));
+  const openAiMessages = [{ role: 'system', content: system }]
+    .concat(history.map(function (item) { return { role: item.role === 'model' ? 'assistant' : 'user', content: (item.parts || []).map(function (p) { return p.text || ''; }).join('') }; }))
+    .concat([{ role: 'user', content: message }]);
+  if (openAiKey) {
+    try {
+      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + openAiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: setting('OPENAI_ADMIN_MODEL', setting('OPENAI_ASSISTANT_MODEL', 'gpt-4o-mini')), messages: openAiMessages, max_tokens: 500, temperature: 0.2 }),
+        signal: AbortSignal.timeout(12000)
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const answer = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+        if (typeof answer === 'string' && answer.trim()) return answer.trim();
+      } else console.error('PRIME COMMAND OpenAI fallback:', response.status);
+    } catch (error) { console.error('PRIME COMMAND OpenAI request failed:', error && error.message || String(error)); }
+  }
+  const cfToken = String(setting('CLOUDFLARE_API_TOKEN', ''));
+  const cfAccount = String(setting('CLOUDFLARE_ACCOUNT_ID', ''));
+  if (cfToken && cfAccount) {
+    try {
+      const model = setting('CLOUDFLARE_ASSISTANT_MODEL', '@cf/meta/llama-3.1-8b-instruct');
+      const response = await fetch('https://api.cloudflare.com/client/v4/accounts/' + encodeURIComponent(cfAccount) + '/ai/run/' + encodeURIComponent(model), {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + cfToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: openAiMessages, max_tokens: 500 }),
+        signal: AbortSignal.timeout(12000)
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const answer = data && data.result && (data.result.response || data.result.output_text || data.result.output);
+        if (typeof answer === 'string' && answer.trim()) return answer.trim();
+      } else console.error('PRIME COMMAND Cloudflare AI fallback:', response.status);
+    } catch (error) { console.error('PRIME COMMAND Cloudflare AI request failed:', error && error.message || String(error)); }
+  }
+  const body = { systemInstruction: { parts: [{ text: system }] }, contents: history.concat([{ role: 'user', parts: [{ text: message }] }]), generationConfig: { temperature: 0.2, maxOutputTokens: 500 } };
+  const response = await geminiCall(geminiModels()[0], body, 12000);
+  const parts = response.res.ok ? ((response.data.candidates || [])[0] || {}).content : null;
+  return parts && parts.parts ? parts.parts.map(function (p) { return p.text || ''; }).join('').trim() : '';
+}
 const actions = {
   async convert_pdf(req, res, b) {
     await requireAuth(req);
@@ -2206,13 +2250,9 @@ const actions = {
       result={mode:'help'};
     } else {
       const history=(Array.isArray(b.history)?b.history:[]).slice(-4).filter(function(x){return x&&(x.role==='user'||x.role==='model')&&typeof x.text==='string';}).map(function(x){return {role:x.role,parts:[{text:x.text.slice(0,1200)}]};});
-      const body={systemInstruction:{parts:[{text:'You are PRIME COMMAND, an assistant inside the PRIME CBT admin panel. Be concise and fast. Do not invent live platform figures or claim to perform actions. Common platform data, question generation and approvals are handled by the admin system. Explain how to use the available admin workflows when relevant.'}]},contents:history.concat([{role:'user',parts:[{text:message}]}]),generationConfig:{temperature:0.2,maxOutputTokens:500}};
-      const model=geminiModels()[0];
-      const response=await geminiCall(model,body,12000);
-      const parts=response.res.ok?((response.data.candidates||[])[0]||{}).content:null;
-      reply=parts&&parts.parts?parts.parts.map(function(p){return p.text||'';}).join('').trim():'';
-      if(!reply) reply='I can quickly handle platform statistics, student searches, exam analytics, question-bank review and approval workflows. Ask me to perform one of those admin tasks.';
-      result={mode:response.res.ok?'assistant':'quick_fallback'};
+      const aiReply = await primeCommandAiReply(history, message);
+      reply = aiReply || 'I can quickly handle platform statistics, student searches, exam analytics, question-bank review and approval workflows. Ask me to perform one of those admin tasks.';
+      result = { mode: aiReply ? 'assistant' : 'quick_fallback' };
     }
     logTask('command',message.slice(0,100), 'completed', result);
     return {ok:true,reply:reply,mode:result.mode||'direct',data:result};
