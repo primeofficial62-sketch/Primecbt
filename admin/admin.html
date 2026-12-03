@@ -2938,8 +2938,22 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     var rows = pk.rows || [];
     var mode = premium.launch_mode || 'off';
     var flags = premium.feature_flags || {};
+    var salesMode = info.mode || 'off';
 
-    var h = '<div class="card stack" style="max-width:760px"><div class="h3">Premium Launch Control</div>' +
+    var h = '<div class="card stack" style="max-width:760px"><div class="h3">Subscription Sales Access</div>' +
+      '<div class="count">Current sales mode: <b>' + esc(salesMode.toUpperCase()) + '</b>. This controls who can see and buy Pro or Elite. It is separate from Premium feature visibility.</div>';
+    [
+      ['off', 'OFF — subscriptions hidden', 'No one can start a new subscription. Existing paid access continues until expiry.'],
+      ['coming_soon', 'COMING SOON — waitlist only', 'Students can join the waitlist but cannot check out.'],
+      ['test', 'PRIVATE TEST — authorised accounts only', 'Only private preview accounts and separately approved test accounts can see checkout. Paystack transactions are real charges.'],
+      ['live', 'LIVE — subscriptions open to all', 'All logged-in students can see Pro and Elite and pay through Paystack.']
+    ].forEach(function (m) {
+      h += '<label class="fld check" style="align-items:flex-start;gap:10px"><input type="radio" name="proSalesMode" value="' + m[0] + '"' + (salesMode === m[0] ? ' checked' : '') + '>' +
+        '<span><b>' + m[1] + '</b><br><span class="count">' + m[2] + '</span></span></label>';
+    });
+    h += '<button class="btn primary" id="proSalesSave">Save subscription sales mode</button><div class="count" id="proSalesSt"></div></div>';
+
+    h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Premium Launch Control</div>' +
       '<div class="count">Public launch: <b>' + esc(mode.toUpperCase()) + '</b>. Private preview is separate from paid subscriptions.</div>';
     [
       ['off', 'OFF — hidden from everyone', 'The normal school-testing experience remains unchanged.'],
@@ -2978,6 +2992,16 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       '<div id="proForm"></div></div>';
     view.innerHTML = h;
 
+    $('proSalesSave').onclick = async function () {
+      var sel = document.querySelector('input[name=proSalesMode]:checked');
+      if (!sel) return;
+      if (sel.value === 'live' && !confirm('Open Pro and Elite subscriptions to every logged-in student? Paystack payments will be real charges.')) return;
+      try {
+        await api('pro_set_mode', { mode: sel.value });
+        toast('Subscription sales mode saved: ' + sel.value.toUpperCase());
+        renderPro();
+      } catch (e) { toast(e.message, true); }
+    };
     $('premiumSave').onclick = async function () {
       var sel = document.querySelector('input[name=premiumLaunchMode]:checked');
       if (!sel) return;
