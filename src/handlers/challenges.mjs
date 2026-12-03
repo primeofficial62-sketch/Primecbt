@@ -135,7 +135,7 @@ async function listChallenges(url, key, userId) {
       duration_minutes: row.duration_minutes, starts_at: row.starts_at,
       participant_count: counts.get(String(row.id)) || 0,
       has_joined: joined.has(String(row.id)),
-      registration_open: row.status === "published" && Date.parse(row.starts_at) > Date.now(),
+      registration_open: row.status === "published" && Date.now() < challengeDeadline(row),
       ended: row.status === "completed" || Date.now() >= challengeDeadline(row)
     };
   }) };
@@ -143,7 +143,7 @@ async function listChallenges(url, key, userId) {
 async function joinChallenge(url, key, userId, challengeId) {
   const challenge = await getChallenge(url, key, challengeId);
   if (challenge.status !== "published") throw new HttpError(409, "This challenge is closed.");
-  if (Date.parse(challenge.starts_at) <= Date.now()) throw new HttpError(409, "Registration has closed because this challenge has started.");
+  if (Date.now() >= challengeDeadline(challenge)) throw new HttpError(409, "This challenge has ended. Joining is now closed.");
   await dbRequest(url, key, "/rest/v1/quiz_challenge_participants?on_conflict=challenge_id%2Cuser_id", {
     method: "POST",
     headers: { Prefer: "resolution=merge-duplicates,return=minimal" },

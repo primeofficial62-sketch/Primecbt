@@ -329,6 +329,7 @@
     const supabase = getSupabase();
     if (!supabase) { container.innerHTML = '<div class="pc-challenge-empty">Challenges could not load right now.</div>'; return; }
     const openRoom = initRoom(supabase);
+    let challengeLoadInProgress = false;
     const statusText = (date) => {
       const delta = new Date(date).getTime() - Date.now();
       if (delta <= 0) return "Starting now";
@@ -355,6 +356,9 @@
       }).join("");
     };
     async function load() {
+      if (challengeLoadInProgress) return;
+      challengeLoadInProgress = true;
+      try {
       const { data } = await supabase.auth.getSession();
       const token = data?.session?.access_token;
       const uid = data?.session?.user?.id;
@@ -371,6 +375,7 @@
       const items = payload.challenges || [];
       try { localStorage.setItem(cacheKey, JSON.stringify(items)); } catch (_) {}
       render(items);
+      } finally { challengeLoadInProgress = false; }
     }
     container.addEventListener("click", async (event) => {
       const enter = event.target.closest("[data-enter]");
@@ -390,16 +395,20 @@
         if (!response.ok) throw new Error(payload.error || "Could not join this challenge.");
         button.removeAttribute("data-join"); button.dataset.enter = button.closest("[data-challenge]").dataset.challenge;
         button.disabled = false; button.textContent = "Enter waiting room";
+        load().catch(() => {});
         const card = button.closest(".pc-challenge-card");
         const count = card?.querySelector(".pc-challenge-count");
         if (count) count.textContent = (Number((count.textContent.match(/\d+/) || [0])[0]) + 1) + " registered";
       } catch (error) {
         button.disabled = false; button.textContent = "Join challenge";
+        load().catch(() => {});
         const alertNode = document.createElement("div"); alertNode.className = "pc-challenge-empty pc-challenge-error"; alertNode.textContent = error.message;
         button.closest(".pc-challenge-card")?.appendChild(alertNode);
       }
     });
-    load().catch((error) => { container.innerHTML = '<div class="pc-challenge-empty pc-challenge-error">' + esc(error?.message || "Challenges could not load.") + '</div>'; });
+    load().catch((error) => { if (!container.querySelector(".pc-challenge-card")) container.innerHTML = '<div class="pc-challenge-empty pc-challenge-error">' + esc(error?.message || "Challenges could not load.") + '</div>'; });
+    const liveRefresh = setInterval(() => { if (document.visibilityState === "visible") load().catch(() => {}); }, 5000);
+    window.addEventListener("pagehide", () => clearInterval(liveRefresh), { once: true });
   }
   function start() { document.querySelectorAll("[data-prime-challenges]").forEach(mount); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
