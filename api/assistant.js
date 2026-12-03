@@ -86,7 +86,7 @@ async function cloudflareAssistantResponse(env, messages, maxTokens) {
     const answer = payload?.result?.response || payload?.result?.output_text || payload?.result?.output || '';
     if (typeof answer !== 'string' || !answer.trim()) return null;
     const encoder = new TextEncoder();
-    const chunks = answer.match(/[\\s\\S]{1,100}/g) || [answer];
+    const chunks = answer.match(/[\s\S]{1,100}/g) || [answer];
     const stream = new ReadableStream({
       start(controller) {
         controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { role: 'assistant' } }] }) + '\\n\\n'));
