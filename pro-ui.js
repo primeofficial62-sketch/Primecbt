@@ -15,7 +15,7 @@
 */
 (function () {
   'use strict';
-  var VERSION = 'v4', db = null, st = null, loading = null, resumed = false, mounts = [], introOn = true;
+  var VERSION = 'v5', db = null, st = null, loading = null, resumed = false, mounts = [], introOn = true;
   var REF_KEY = 'prime_pay_ref', INTRO_KEY = 'prime_pro_intro', REF_RE = /^PCBT_[A-Za-z0-9]{10,40}$/;
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -265,7 +265,7 @@
     o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Subscribe to Prime CBT Pro');
     o.innerHTML = '<div class="pp-sc-top"><button type="button" class="pp-x" id="ppSClose" aria-label="Close">&#10005;</button>' +
       '<div class="pp-sc-gem">' + GEM + '</div>' +
-      '<h2 class="pp-sc-h">Get better grades with<span>Prime CBT Pro</span></h2>' +
+      '<h2 class="pp-sc-h">Choose your plan<span>PRIME Pro &amp; Elite</span></h2>' +
       '<div class="pp-bcard" id="ppPlanBenefits"></div></div>' +
       '<div class="pp-buy"><div class="pp-buy-in">' +
       (test ? '<div class="pp-test">TEST PHASE: only you can see this. Payments here are real.</div>' : '') +
