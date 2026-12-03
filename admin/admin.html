@@ -2923,12 +2923,6 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   }
   
   /* ================= Prime Pro (switch, packages, waitlist) ================= */
-  var PRO_MODES = [
-    ['off', 'Off', 'Nobody sees Pro anywhere.'],
-    ['coming_soon', 'Coming soon', 'Everyone sees a "Coming soon" card and can join the waitlist.'],
-    ['test', 'Test', 'Only the test account sees and can buy Pro. Everyone else sees nothing.'],
-    ['live', 'Live', 'Everyone can see and buy Pro.']
-  ];
   var PREMIUM_FEATURES = [["unlimited_practice","Unlimited CBT practice"],["full_mock_exams","Full-length mock examinations"],["advanced_practice_modes","Advanced practice modes"],["detailed_answer_explanations","Detailed answer explanations"],["advanced_performance_insights","Advanced performance insights"],["ai_tutor","AI Tutor"],["ai_summaries","AI Summaries"],["ai_flashcards","AI Flashcards"],["ai_quiz_me","AI Quiz Me"],["ai_mind_maps","AI Mind Maps"],["audio_explainer","Audio Explainer"],["ai_video_recommendations","AI Video Recommendations"],["ai_image_understanding","AI Image Understanding"],["offline_study_downloads","Offline Study Downloads"],["reading_progress_tracker","Reading Progress Tracker"],["gpa_cgpa_planner","GPA and CGPA Planner"],["smart_revision_planner","Smart Revision Planner"]];
   var naira = function (kobo) { return '\u20a6' + (Number(kobo || 0) / 100).toLocaleString(); };
 
