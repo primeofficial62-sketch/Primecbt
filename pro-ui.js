@@ -24,7 +24,7 @@
   var dateTxt = function (d) { return d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }) : ''; };
   var timeTxt = function (d) { return d ? new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' }) : ''; };
   var monthsTxt = function (n) { return n + (Number(n) === 1 ? ' month' : ' months'); };
-  var durationTxt = function (p) { return p && p.code === 'premium_3m' ? 'Full semester' : (p && p.duration) || monthsTxt(p && p.months); };
+  var durationTxt = function (p) { return (p && p.duration) || monthsTxt(p && p.months); };
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
   var GEM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3l3 6 3-6M12 21L9 9M12 21l3-12"/></svg>';
