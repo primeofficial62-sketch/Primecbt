@@ -56,8 +56,8 @@ begin
       select 1
       from jsonb_array_elements_text(
         coalesce((select value from public.admin_settings where key = 'premium_preview_emails'), '[]'::jsonb)
-      ) as allowed_email
-      where lower(allowed_email) = em
+      ) as emails(allowed_email)
+      where lower(emails.allowed_email) = em
     );
   end if;
 
