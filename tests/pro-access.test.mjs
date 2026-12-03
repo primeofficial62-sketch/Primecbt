@@ -30,9 +30,9 @@ test("ordinary student cannot see or use private preview", async () => {
   finally { globalThis.fetch = originalFetch; }
 });
 
-test("paid subscriber receives access only when public launch is live", async () => {
+test("verified paid subscriber keeps access during the private rollout", async () => {
   globalThis.fetch = async () => new Response(JSON.stringify({
-    launch_mode: "live", is_preview: false, is_paid: true,
+    launch_mode: "private", is_preview: false, is_paid: true,
     can_view_premium: true, has_premium_access: true,
     feature_flags: { ai_tutor: true }
   }), { status: 200 });
