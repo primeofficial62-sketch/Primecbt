@@ -2388,7 +2388,10 @@ const actions = {
       try { await sb('/rest/v1/quiz_challenges?id=eq.' + enc(challenge.id), {method:'DELETE'}); } catch(cleanupError) {}
       throw new HttpError(500, 'Challenge questions could not be attached. No incomplete challenge was saved.');
     }
-    return {ok:true,challenge:challenge,eligible_questions:eligible.length};
+    // Creating a challenge means making it available to students. Publish only after
+    // every verified hard question has been attached successfully; this also sends the
+    // existing idempotent in-app publication notifications.
+    return await actions.quiz_challenge_publish(req, res, {id:challenge.id});
   },
 
   async quiz_challenge_publish(req, res, b) {
