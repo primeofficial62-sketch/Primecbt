@@ -44,6 +44,7 @@ async function loadKeys(cfg) {
   if (loadingKeys) return loadingKeys;
   loadingKeys = (async () => {
   const out = [];
+  const databaseKeyValues = new Set();
   const path = "api_keys?select=id,label,key,provider,uses,exhausted_until,last_error&enabled=eq.true&order=last_used.asc.nullsfirst";
   // New Supabase secret keys and legacy service-role JWTs are handled
   // differently by some gateway configurations. Try the configured key as
@@ -64,6 +65,7 @@ async function loadKeys(cfg) {
       }
       const rows = await response.json();
       for (const item of rows || []) {
+        if (item.key) databaseKeyValues.add(item.key);
         if ((!item.provider || item.provider === "gemini") && item.key &&
             (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now())) out.push(item);
       }
@@ -72,7 +74,8 @@ async function loadKeys(cfg) {
       console.error("api_keys load failed", error?.message || String(error));
     }
   }
-  if (cfg.geminiFallback && !out.some((item) => item.key === cfg.geminiFallback)) {
+  // Do not bypass a persisted cooldown when the environment key duplicates a DB key.
+  if (cfg.geminiFallback && !databaseKeyValues.has(cfg.geminiFallback)) {
     out.push({ id: null, label: "env", key: cfg.geminiFallback, uses: 0 });
   }
   cachedKeys = out;
