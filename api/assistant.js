@@ -391,7 +391,7 @@ return async function handler(request) {
     ? [...messages.slice(0, -1), { role: 'user', content: [{ type: 'text', text: last.content }, { type: 'image_url', image_url: { url: image } }] }]
     : messages;
 
-  // 4. Ask Gemini (OpenAI-compatible endpoint), trying the next model if one is missing or out of quota
+  // 4. Ask Gemini (OpenAI-compatible endpoint). Keep the upstream wait bounded so students never sit through a long silent spinner.
   if (!geminiKeys.length) return json({ error: 'The assistant is not set up yet. No active Gemini keys are available.' }, 500);
   let upstream;
   let selectedKey = null;
@@ -408,7 +408,7 @@ return async function handler(request) {
             max_tokens: proAccess ? 1800 : 900,
             messages: [{ role: 'system', content: proAccess ? SYSTEM_PROMPT(data, results, notes) : 'You are PRIME-CBT, a helpful university study tutor. Answer the student clearly and accurately. Explain concepts and calculations in simple steps, use examples when useful, and be honest when uncertain. Keep replies concise and mobile-friendly. Do not claim to know the student’s courses, scores, study history, or uploaded materials unless provided in this conversation. Image understanding, personalised student analytics, course-material retrieval, and advanced study tools are available only in PRIME-CBT Pro.' }, ...finalMessages],
           }),
-          signal: AbortSignal.timeout(90000),
+          signal: AbortSignal.timeout(35000),
         });
         if (upstream.ok) {
           selectedKey = key;
@@ -422,7 +422,7 @@ return async function handler(request) {
     }
   } catch (err) {
     console.error('Gemini fetch failed:', err);
-    return json({ error: "Couldn't reach the AI service. Please try again." }, 502);
+    return json({ error: err?.name === 'TimeoutError' || err?.name === 'AbortError' ? 'The AI is taking too long to respond. Please try again.' : "Couldn't reach the AI service. Please try again." }, 504);
   }
 
   if (!upstream.ok) {
