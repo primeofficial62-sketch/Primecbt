@@ -228,6 +228,7 @@ const MODES = [
 let courses = [], loaded = false, query = '';
 let currentUser = null, savedCourseKeys = new Set(), courseScope = 'all';
 let studentLevel = 0, courseScopeError = false, recentSessions = [];
+let premiumFeatureFlags = {}; // private preview and live feature visibility
 const topicCache = {};   // course code -> {state:'loading'|'ready'|'error', rows:[]}
 
 const codeKey = c => String(c.code || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -263,6 +264,10 @@ async function loadStudentCourseScope() {
   const { data: authData, error: authError } = await sb.auth.getSession();
   currentUser = authData && authData.session && authData.session.user;
   if (authError || !currentUser) throw new Error('Please sign in again to load your practice courses.');
+  try {
+    const { data: premium, error: premiumError } = await sb.rpc('premium_access_status');
+    premiumFeatureFlags = !premiumError && premium && premium.can_view_premium === true ? (premium.feature_flags || {}) : {};
+  } catch (_) { premiumFeatureFlags = {}; }
   const [profileResult, selectionResult] = await Promise.all([
     sb.from('profiles').select('level,study_level,institution,department').eq('id', currentUser.id).maybeSingle(),
     sb.from('student_department_courses')
@@ -406,7 +411,9 @@ function render() {
   $('sub').textContent = course.count != null ? plural(course.count, 'question') + ' · choose how to practice' : 'Choose how to practice';
   $('q').placeholder = 'Search topics...';
   $('genBtn').href = link(course, 'General Practice');
-  $('modes').innerHTML = MODES.map(m => '<a class="card" href="' + link(course, m.name) + '"><div class="ico ' + m.color + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' + m.icon +
+  const visibleModes = MODES.filter(m => m.name !== 'Mock Exam' || premiumFeatureFlags.full_mock_exams === true);
+  if (premiumFeatureFlags.advanced_practice_modes === true) visibleModes.push({ name:'Weak Topics', desc:'Target questions you previously missed', color:'purple', icon:'<path d="M12 3v18M3 12h18"/><path d="M7 7l10 10M17 7L7 17"/>' });
+  $('modes').innerHTML = visibleModes.map(m => '<a class="card" href="' + link(course, m.name) + '"><div class="ico ' + m.color + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' + m.icon +
     '</svg></div><div class="bd"><b>' + m.name + '</b><span>' + m.desc + '</span></div></a>').join('');
 
   const tc = topicCache[String(course.code || '').trim()] || { state: 'loading', rows: [] };
