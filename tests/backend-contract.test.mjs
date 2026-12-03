@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const assistant = await readFile(new URL('../api/assistant.js', import.meta.url), 'utf8');
+const studyTools = await readFile(new URL('../src/handlers/study-tools.mjs', import.meta.url), 'utf8');
+const explainHandler = await readFile(new URL('../src/handlers/explain.mjs', import.meta.url), 'utf8');
+const explainDetails = await readFile(new URL('../index.ts', import.meta.url), 'utf8');
 const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
 const auth = await readFile(new URL('../auth.html', import.meta.url), 'utf8');
 const academics = await readFile(new URL('../academics.js', import.meta.url), 'utf8');
@@ -206,4 +209,50 @@ test('home dashboard session restoration has a hard timeout and does not stay bl
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
   assert.match(serviceWorker, /v2-past-cbt-20261203-dashboard-fast/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
+});
+
+test('Gemini environment fallbacks cannot bypass persisted database cooldowns', () => {
+  assert.match(assistant, /databaseKeyValues\.has\(env\.GEMINI_API_KEY\)/);
+  assert.match(studyTools, /databaseKeyValues\.has\(fallback\)/);
+  assert.match(explainHandler, /databaseKeyValues\.has\(cfg\.geminiFallback\)/);
+});
+
+test('text-based study tools try OpenAI and Cloudflare before loading Gemini keys', () => {
+  const block = studyTools.match(/async function generateStudyJson\([\s\S]*?\n}\n/);
+  assert.ok(block, 'generateStudyJson should exist');
+  const openai = block[0].indexOf('env.OPENAI_API_KEY');
+  const cloudflare = block[0].indexOf('env.CLOUDFLARE_API_TOKEN');
+  const gemini = block[0].indexOf('loadGeminiKeys(env, url)');
+  assert.ok(openai >= 0 && cloudflare > openai && gemini > cloudflare);
+  assert.match(studyTools, /await generateStudyJson\(env, url, parts, SYSTEM, materialText,/);
+});
+
+test('page explanations use OpenAI and Cloudflare before Gemini and respect cooldowns', () => {
+  const openai = explainHandler.indexOf('await openAiExplanation(env, prompt, image)');
+  const cloudflare = explainHandler.indexOf('await cloudflareExplanation(env, prompt)');
+  const gemini = explainHandler.indexOf('const keys = await loadKeys(cfg)');
+  assert.ok(openai >= 0 && cloudflare > openai && gemini > cloudflare);
+  assert.match(explainHandler, /nextPacificMidnight\(\)/);
+});
+
+test('explain-details filters exhausted Gemini keys and persists daily cooldowns without key-pool fanout', () => {
+  assert.match(explainDetails, /const MAX_ATTEMPTS = 2/);
+  assert.match(explainDetails, /\.filter\(\(k: any\) => !k\.exhausted_until/);
+  assert.match(explainDetails, /exhausted_until: new Date\(until\)\.toISOString\(\)/);
+  assert.match(explainDetails, /if \(daily\) return null/);
+});
+
+test('PRIME COMMAND uses OpenAI and Cloudflare before its Gemini fallback', () => {
+  const block = admin.match(/async function primeCommandAiReply\([\s\S]*?\n}\n/);
+  assert.ok(block, 'primeCommandAiReply should exist');
+  const openai = block[0].indexOf('OPENAI_API_KEY');
+  const cloudflare = block[0].indexOf('CLOUDFLARE_API_TOKEN');
+  const gemini = block[0].indexOf('geminiCall(');
+  assert.ok(openai >= 0 && cloudflare > openai && gemini > cloudflare);
+});
+
+test('Gemini daily quota cooldowns use the shared Pacific midnight reset', () => {
+  assert.match(assistant, /daily \? nextPacificMidnight\(\)/);
+  assert.match(studyTools, /daily \? nextPacificMidnight\(\)/);
+  assert.match(explainHandler, /daily \? nextPacificMidnight\(\)/);
 });

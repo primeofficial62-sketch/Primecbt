@@ -44,6 +44,7 @@ async function loadKeys(cfg) {
   if (loadingKeys) return loadingKeys;
   loadingKeys = (async () => {
   const out = [];
+  const databaseKeyValues = new Set();
   const path = "api_keys?select=id,label,key,provider,uses,exhausted_until,last_error&enabled=eq.true&order=last_used.asc.nullsfirst";
   // New Supabase secret keys and legacy service-role JWTs are handled
   // differently by some gateway configurations. Try the configured key as
@@ -64,6 +65,7 @@ async function loadKeys(cfg) {
       }
       const rows = await response.json();
       for (const item of rows || []) {
+        if (item.key) databaseKeyValues.add(item.key);
         if ((!item.provider || item.provider === "gemini") && item.key &&
             (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now())) out.push(item);
       }
@@ -72,7 +74,8 @@ async function loadKeys(cfg) {
       console.error("api_keys load failed", error?.message || String(error));
     }
   }
-  if (cfg.geminiFallback && !out.some((item) => item.key === cfg.geminiFallback)) {
+  // Do not bypass a persisted cooldown when the environment key duplicates a DB key.
+  if (cfg.geminiFallback && !databaseKeyValues.has(cfg.geminiFallback)) {
     out.push({ id: null, label: "env", key: cfg.geminiFallback, uses: 0 });
   }
   cachedKeys = out;
@@ -84,10 +87,10 @@ async function loadKeys(cfg) {
 }
 async function markExplainKeyLimited(cfg, key, model, detail) {
   if (!key?.id) return;
-  const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded/i.test(String(detail || ""));
+  const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded|current quota/i.test(String(detail || ""));
   const retry = String(detail || "").match(/retry in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i);
   const seconds = retry ? (+retry[1] || 0) * 3600 + (+retry[2] || 0) * 60 + (+retry[3] || 0) : 60;
-  const until = daily ? Date.now() + 12 * 60 * 60 * 1000 : Date.now() + Math.max(30, seconds) * 1000;
+  const until = daily ? nextPacificMidnight() : Date.now() + Math.max(30, seconds) * 1000;
   key.exhausted_until = new Date(until).toISOString();
   cachedKeysUntil = 0;
   await serviceRest(cfg, "api_keys?id=eq." + encodeURIComponent(key.id), {
@@ -113,6 +116,35 @@ async function studentRpc(cfg, fn, args, token) {
   } catch {
     return null;
   }
+}
+
+function nextPacificMidnight() {
+  const now = new Date();
+  const la = new Date(now.toLocaleString("en-US", { timeZone: "America/Los_Angeles" }));
+  const next = new Date(la); next.setHours(24, 0, 0, 0);
+  return now.getTime() + (next.getTime() - la.getTime());
+}
+async function openAiExplanation(env, prompt, image) {
+  const key = env.OPENAI_API_KEY; if (!key) return "";
+  try {
+    const content = [{ type: "text", text: prompt }];
+    if (image) content.push({ type: "image_url", image_url: { url: /^data:image\\//i.test(image) ? image : "data:image/jpeg;base64," + image } });
+    const response = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ model: env.OPENAI_ASSISTANT_MODEL || "gpt-4o-mini", messages: [{ role: "system", content: SYSTEM }, { role: "user", content: image ? content : prompt }], max_tokens: 900 }), signal: AbortSignal.timeout(20000) });
+    if (!response.ok) { console.error("OpenAI page explanation fallback:", response.status); return ""; }
+    const data = await response.json(), answer = data.choices?.[0]?.message?.content;
+    return typeof answer === "string" ? answer.trim() : "";
+  } catch (error) { console.error("OpenAI page explanation failed:", error?.message || String(error)); return ""; }
+}
+async function cloudflareExplanation(env, prompt) {
+  const token = env.CLOUDFLARE_API_TOKEN, account = env.CLOUDFLARE_ACCOUNT_ID;
+  if (!token || !account) return "";
+  try {
+    const model = env.CLOUDFLARE_ASSISTANT_MODEL || "@cf/meta/llama-3.1-8b-instruct";
+    const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(account) + "/ai/run/" + encodeURIComponent(model), { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt }], max_tokens: 900 }), signal: AbortSignal.timeout(20000) });
+    if (!response.ok) { console.error("Cloudflare page explanation fallback:", response.status); return ""; }
+    const data = await response.json(), answer = data?.result?.response || data?.result?.output_text || data?.result?.output || "";
+    return typeof answer === "string" ? answer.trim() : "";
+  } catch (error) { console.error("Cloudflare page explanation failed:", error?.message || String(error)); return ""; }
 }
 
 export async function handleExplain(request, env) {
@@ -175,82 +207,40 @@ export async function handleExplain(request, env) {
       }
     }
 
-    const keys = await loadKeys(cfg);
-    if (!keys.length) {
-      console.error("No Gemini keys available");
-      return json({ error: "AI is not configured yet." }, 500);
-    }
-
-    const extra = mode === "simpler"
-      ? "Explain it again in much simpler words, as if to a student who struggled to understand the first time."
-      : mode === "example"
-      ? "Give 1-2 concrete, relatable worked examples that make this page's content easy to understand."
-      : "Explain this page in detail.";
-    const prompt = "Course/material: " + (body.title ?? "Unknown") +
-      (body.category ? " (" + body.category + ")" : "") +
-      "\nPage " + page + "\n\n" + extra +
-      (pageText ? "\n\nPage text:\n\"\"\"\n" + pageText + "\n\"\"\"" :
-        "\n\nThe page is attached as an image.");
-    const parts = [];
-    if (image) parts.push({ inlineData: { mimeType: "image/jpeg", data: image } });
-    parts.push({ text: prompt });
-    const geminiBody = JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents: [{ role: "user", parts }],
-      generationConfig: { maxOutputTokens: 3000, temperature: 0.5 }
-    });
-
-    let explanation = "";
+    // Use the configured non-Gemini providers first. Gemini is reserved for the final fallback.
+    let explanation = await openAiExplanation(env, prompt, image);
+    if (!explanation && !image) explanation = await cloudflareExplanation(env, prompt);
     let usedKey = null;
-    let tries = 0;
-    outer: for (const model of MODELS) {
-      for (const key of keys) {
-        if (tries++ >= MAX_ATTEMPTS) break outer;
-        try {
-          const response = await fetch(
-            "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent",
-            {
-              method: "POST",
-              headers: { "x-goog-api-key": key.key, "content-type": "application/json" },
-              body: geminiBody,
-              signal: AbortSignal.timeout(15000)
+    let geminiUnavailable = false;
+    if (!explanation) {
+      const keys = await loadKeys(cfg);
+      geminiUnavailable = keys.length === 0;
+      let tries = 0;
+      outer: for (const model of MODELS) {
+        for (const key of keys) {
+          if (tries++ >= MAX_ATTEMPTS) break outer;
+          try {
+            const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", { method: "POST", headers: { "x-goog-api-key": key.key, "content-type": "application/json" }, body: geminiBody, signal: AbortSignal.timeout(15000) });
+            if (!response.ok) {
+              const detail = (await response.text()).slice(0, 300);
+              console.error("Gemini page explanation failed", key.label, model, response.status, detail);
+              if (response.status === 429) { await markExplainKeyLimited(cfg, key, model, detail); break outer; }
+              if (response.status === 503) break outer;
+              if (response.status === 404) break;
+              continue;
             }
-          );
-          if (!response.ok) {
-            const detail = (await response.text()).slice(0, 300);
-            console.error("Gemini error", key.label, model, response.status, detail);
-            if (response.status === 429) {
-              await markExplainKeyLimited(cfg, key, model, detail);
-              break outer;
-            }
-            if (response.status === 503) break outer;
-            if (response.status === 404) break;
-            continue;
-          }
-          const data = await response.json();
-          const answer = ((data.candidates?.[0]?.content?.parts) || [])
-            .map((part) => part.text || "").join("").trim();
-          if (answer) {
-            explanation = answer;
-            usedKey = key;
-            break outer;
-          }
-          console.error("Gemini empty answer", key.label, model,
-            data.promptFeedback || data.candidates?.[0]?.finishReason || "");
-        } catch (error) {
-          console.error("Gemini request failed", key.label, model, String(error?.name || error));
+            const data = await response.json();
+            const answer = (data.candidates?.[0]?.content?.parts || []).map((part) => part.text || "").join("").trim();
+            if (answer) { explanation = answer; usedKey = key; break outer; }
+            console.error("Gemini empty answer", key.label, model, data.promptFeedback || data.candidates?.[0]?.finishReason || "");
+          } catch (error) { console.error("Gemini request failed", key.label, model, String(error?.name || error)); }
         }
       }
     }
-
     if (!explanation) {
-      if (reserved) {
-        await studentRpc(cfg, "finish_ai_explanation", { p_key: quotaKey, p_success: false }, token);
-        reserved = false;
-      }
-      return json({ error: "The AI is busy right now. You were not charged. Try again shortly." }, 502);
+      if (reserved) { await studentRpc(cfg, "finish_ai_explanation", { p_key: quotaKey, p_success: false }, token); reserved = false; }
+      return json({ error: geminiUnavailable ? "The AI providers are unavailable right now. Gemini's daily quota is exhausted; please try again after 9:00 AM Nigeria time. You were not charged." : "The AI is busy right now. You were not charged. Try again shortly." }, 503);
     }
-
     if (usedKey && usedKey.id) {
       serviceRest(cfg, "api_keys?id=eq." + encodeURIComponent(usedKey.id), {
         method: "PATCH",

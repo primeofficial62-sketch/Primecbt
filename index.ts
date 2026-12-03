@@ -11,12 +11,20 @@ const json = (b: unknown, s = 200) =>
 
 const GEMINI = "https://generativelanguage.googleapis.com/v1beta";
 const PUB_KEY = "sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh";
-const MAX_ATTEMPTS = 6;
+const MAX_ATTEMPTS = 2; // hard cap: never fan a single request across the whole key pool
 // Fastest model first (the lite model does not "think" before answering), then the normal Flash.
 const MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"];
 
 // Instance-local: skip a key/model pair that just hit its limit, without touching the shared api_keys table.
 const cooldown = new Map<string, number>();
+
+function nextPacificMidnight(): number {
+  const now = new Date();
+  const la = new Date(now.toLocaleString("en-US", { timeZone: "America/Los_Angeles" }));
+  const next = new Date(la);
+  next.setHours(24, 0, 0, 0);
+  return now.getTime() + (next.getTime() - la.getTime());
+}
 
 async function discoverModels(key: string): Promise<string[]> {
   try {
@@ -65,7 +73,23 @@ async function openStream(keys: any[], models: string[], parts: any[], admin: an
       attempts.push({ key: k.label, model, status: r.status });
 
       if (r.status === 404) { dead.add(model); await r.text(); break; }
-      if (r.status === 429) { cooldown.set(cd, Date.now() + 5 * 60_000); await r.text(); continue; }
+      if (r.status === 429) {
+        const detail = (await r.text()).slice(0, 300);
+        const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded|current quota/i.test(detail);
+        const retry = detail.match(/retry in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i);
+        const seconds = retry ? (+retry[1] || 0) * 3600 + (+retry[2] || 0) * 60 + (+retry[3] || 0) : 60;
+        const until = daily ? nextPacificMidnight() : Date.now() + Math.max(30, seconds) * 1000;
+        cooldown.set(cd, until);
+        if (k.id) {
+          await admin.from("api_keys").update({
+            exhausted_until: new Date(until).toISOString(),
+            last_error: "[" + model + "]" + (daily ? "[DAILY_QUOTA]" : "") + " " + detail
+          }).eq("id", k.id);
+        }
+        // Daily quota is key-scoped. Do not burn more keys for the same request.
+        if (daily) return null;
+        continue;
+      }
       if (r.status === 400 || r.status === 401 || r.status === 403) {
         const t = (await r.text()).slice(0, 300);
         if (/api key|API_KEY|permission|denied/i.test(t)) {
@@ -126,14 +150,18 @@ Deno.serve(async (req) => {
     if (cached) return json({ answer: cached, cached: true });
 
     const nowMs = Date.now();
-    const keys = ((keysRes as any).data || [])
-      .filter((k: any) => !k.provider || k.provider === "gemini")
-      .sort((a: any, b: any) => {
-        const ea = a.exhausted_until && new Date(a.exhausted_until).getTime() > nowMs ? 1 : 0;
-        const eb = b.exhausted_until && new Date(b.exhausted_until).getTime() > nowMs ? 1 : 0;
-        return ea - eb || (new Date(a.last_used || 0).getTime() - new Date(b.last_used || 0).getTime());
-      });
-    if (!keys.length) return json({ error: "The AI is not configured yet. Please contact support." }, 503);
+    const allGeminiKeys = ((keysRes as any).data || [])
+      .filter((k: any) => !k.provider || k.provider === "gemini");
+    const keys = allGeminiKeys
+      .filter((k: any) => !k.exhausted_until || new Date(k.exhausted_until).getTime() <= nowMs)
+      .sort((a: any, b: any) =>
+        new Date(a.last_used || 0).getTime() - new Date(b.last_used || 0).getTime()
+      );
+    if (!keys.length) return json({
+      error: allGeminiKeys.length
+        ? "Gemini has reached its daily quota. Please try again after 9:00 AM Nigeria time."
+        : "The AI is not configured yet. Please contact support."
+    }, 503);
 
     // Daily AI allowance (shared with /api/explain). One unit per page per day,
     // so "More details" on a page the student already paid for today costs nothing extra.
