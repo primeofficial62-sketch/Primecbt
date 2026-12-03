@@ -29,15 +29,15 @@ begin
       ) as emails(allowed_email) where lower(emails.allowed_email) = em
     );
   end if;
-  if uid is not null and launch_mode in ('private', 'live') then
+  if uid is not null and launch_mode = 'live' then
     paid_access := public.is_pro(uid);
   end if;
   return jsonb_build_object(
     'launch_mode', launch_mode,
     'is_preview', preview_allowed,
     'is_paid', paid_access,
-    'can_view_premium', (launch_mode = 'live' or preview_allowed or paid_access),
-    'has_premium_access', (launch_mode = 'live' or preview_allowed or paid_access),
+    'can_view_premium', (uid is not null and (launch_mode = 'live' or preview_allowed)),
+    'has_premium_access', (uid is not null and (launch_mode = 'live' or preview_allowed)),
     'feature_flags', flags
   );
 end;
