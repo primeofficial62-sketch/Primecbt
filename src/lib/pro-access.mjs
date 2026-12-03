@@ -1,16 +1,12 @@
 // Server-side PRIME-CBT Pro entitlement check shared by AI endpoints.
-const EXEMPT_EMAIL_SHA256 = "2cec4153e53c5ff27cc8f91810588230376fea5b8b76062b4a5df27187687eee";
-
+// Paid access is determined only by the verified Supabase profile and its expiry.
+// Do not hard-code staff/test email exemptions here: the admin's test-email list is
+// a UI/rollout allowlist, not a substitute for a paid entitlement.
 export async function hasPrimeProAccess({ url, publicKey, token, user }) {
-  const email = String(user?.email || "").trim().toLowerCase();
-  if (email) {
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email));
-    const hash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-    if (hash === EXEMPT_EMAIL_SHA256) return true;
-  }
+  if (!user?.id) return false;
 
   const response = await fetch(
-    url.replace(/\/$/, "") + "/rest/v1/profiles?select=plan,plan_expires_at&id=eq." +
+    url.replace(/\/$/, "") + "/rest/v1/profiles?select=plan,plan_code,plan_expires_at&id=eq." +
       encodeURIComponent(user.id) + "&limit=1",
     { headers: { apikey: publicKey, Authorization: "Bearer " + token }, signal: AbortSignal.timeout(7000) }
   );
@@ -18,7 +14,8 @@ export async function hasPrimeProAccess({ url, publicKey, token, user }) {
   const rows = await response.json();
   const profile = rows?.[0];
   const plan = String(profile?.plan || "").trim().toLowerCase();
-  if (!["pro", "premium"].includes(plan)) return false;
+  const planCode = String(profile?.plan_code || "").trim().toLowerCase();
+  if (!["pro", "premium", "elite"].includes(plan) && !["pro_1m", "premium_3m", "elite_3m"].includes(planCode)) return false;
   if (!profile.plan_expires_at) return true;
   const expires = Date.parse(profile.plan_expires_at);
   return Number.isFinite(expires) && expires > Date.now();
