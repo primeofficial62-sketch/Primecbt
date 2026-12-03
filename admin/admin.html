@@ -2945,7 +2945,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     [
       ['off', 'OFF — subscriptions hidden', 'No one can start a new subscription. Existing paid access continues until expiry.'],
       ['coming_soon', 'COMING SOON — waitlist only', 'Students can join the waitlist but cannot check out.'],
-      ['test', 'PRIVATE TEST — authorised accounts only', 'Only private preview accounts and separately approved test accounts can see checkout. Paystack transactions are real charges.'],
+      ['test', 'PRIVATE TEST — authorised accounts only', 'Only approved private preview accounts can see checkout. Paystack transactions are real charges.'],
       ['live', 'LIVE — subscriptions open to all', 'All logged-in students can see Pro and Elite and pay through Paystack.']
     ].forEach(function (m) {
       h += '<label class="fld check" style="align-items:flex-start;gap:10px"><input type="radio" name="proSalesMode" value="' + m[0] + '"' + (salesMode === m[0] ? ' checked' : '') + '>' +
