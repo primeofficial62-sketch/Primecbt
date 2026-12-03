@@ -256,7 +256,7 @@ export async function handleStudyTools(request, env) {
         head + "Create 10 challenging but fair multiple-choice revision questions using ONLY the supplied material. Each question must have exactly four distinct options and one unambiguous correct answer. Vary the correct answer position. Include a concise explanation grounded in the material. Return JSON: {\\"questions\\":[{\\"question\\":\\"\\",\\"options\\":[\\"\\",\\"\\",\\"\\",\\"\\"],\\"answer_index\\":0,\\"explanation\\":\\"\\"}]}" + tail));
       const questions = Array.isArray(output?.questions)
         ? output.questions.filter((q) => q && q.question && Array.isArray(q.options) && q.options.length === 4 &&
-            Number.isInteger(Number(q.answer_index)) && Number(q.answer_index) >= 0 && Number(q.answer_index) <= 3)
+            typeof q.answer_index === "number" && Number.isInteger(q.answer_index) && q.answer_index >= 0 && q.answer_index <= 3)
           .map((q) => ({
             question: String(q.question).slice(0, 1000),
             options: q.options.map((v) => String(v).slice(0, 500)),
