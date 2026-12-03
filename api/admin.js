@@ -608,7 +608,7 @@ async function ocrPdfWithGemini(buf) {
       const mid = from + Math.ceil((to - from) / 2);
       return (await piece(from, mid)) + '\n' + (await piece(mid, to));
     }
-    try { return await ocrPiece(bytes); } catch (e) { return await ocrPiece(bytes); }   // one retry
+    return await ocrPiece(bytes);   // no duplicate OCR call after a failed Gemini request
   }
   async function worker() {
     // stop starting new pieces when the time budget is nearly used up

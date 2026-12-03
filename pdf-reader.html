@@ -1916,7 +1916,7 @@
             ...payload
           }, partial => { if (myReq === exReq) paintStream(partial); });
         } else {
-          // Short explanation / Simpler / Example run on /api/explain (counts against the daily allowance)
+          // Short explanation / Simpler / Example use the Premium on-demand /api/explain route.
           const { resp, data } = await postJson('/api/explain', tok, {
             material_key: materialKey,
             file_url: material.file_url,
