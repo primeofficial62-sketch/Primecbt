@@ -278,7 +278,7 @@ ${text.trim() ? `PAGE ${page} TEXT:\n"""\n${text}\n"""` : "The page text could n
 
     if (!up) {
       await settle(false);   // the AI never answered: give the unit back
-      const allLimited = keys.length === 0 || (attempts.length > 0 && attempts.every((a) => a.status === 429));
+      const allLimited = (keys.length === 0 && allGeminiKeys.length > 0) || (attempts.length > 0 && attempts.every((a) => a.status === 429));
       return json({
         error: allLimited
           ? "The AI has reached its limit for now. Please try again in a few minutes (daily limits reset at 9:00 AM)."
