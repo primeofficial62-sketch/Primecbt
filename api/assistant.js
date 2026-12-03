@@ -89,9 +89,9 @@ async function cloudflareAssistantResponse(env, messages, maxTokens) {
     const chunks = answer.match(/[\s\S]{1,100}/g) || [answer];
     const stream = new ReadableStream({
       start(controller) {
-        controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { role: 'assistant' } }] }) + '\\n\\n'));
+        controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { role: 'assistant' } }] }) + '\n\n'));
         for (const chunk of chunks) {
-          controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { content: chunk } }] }) + '\\n\\n'));
+          controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { content: chunk } }] }) + '\n\n'));
         }
         controller.enqueue(encoder.encode('data: [DONE]\\n\\n'));
         controller.close();
