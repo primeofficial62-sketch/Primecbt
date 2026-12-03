@@ -49,6 +49,7 @@ begin
   if not exists (select 1 from public.quiz_challenge_attempts where challenge_id=source.id and user_id=p_user_id and status in ('submitted','expired')) then
     raise exception 'Complete the previous challenge before requesting a rematch.';
   end if;
+  update public.quiz_challenge_rematches set status='expired' where source_challenge_id=source.id and status='pending' and expires_at<=now();
   select * into session_row from public.quiz_challenge_rematches
    where source_challenge_id=source.id and status='pending' and expires_at>now() limit 1;
   if found then raise exception 'A rematch invitation is already active for this challenge.'; end if;
@@ -59,7 +60,9 @@ begin
     select rematch.id,question_id,position from public.quiz_challenge_questions where challenge_id=source.id;
   insert into public.quiz_challenge_rematches(source_challenge_id,rematch_challenge_id,requested_by,expires_at)
     values(source.id,rematch.id,p_user_id,now()+interval '60 seconds') returning * into session_row;
-  for invitee in select user_id from public.quiz_challenge_participants where challenge_id=source.id and status='registered' loop
+  for invitee in select participant.user_id from public.quiz_challenge_participants participant
+    join public.quiz_challenge_attempts attempt on attempt.challenge_id=participant.challenge_id and attempt.user_id=participant.user_id
+    where participant.challenge_id=source.id and participant.status='registered' and attempt.status in ('submitted','expired') loop
     insert into public.quiz_challenge_rematch_responses(rematch_id,user_id,response)
     values(session_row.id,invitee,case when invitee=p_user_id then 'accepted' else 'pending' end)
     on conflict(rematch_id,user_id) do nothing;
@@ -83,6 +86,8 @@ begin
   update public.quiz_challenge_rematch_responses set response=p_response,responded_at=now()
    where rematch_id=p_rematch_id and user_id=p_user_id and response='pending';
   if not found then raise exception 'You have already responded or are not invited.'; end if;
+  insert into public.notifications(user_id,title,body,type,is_read,send_email,action_url)
+  values(session_row.requested_by,'Rematch response received',case when p_response='accepted' then 'A participant accepted your challenge rematch.' else 'A participant declined your challenge rematch.' end,'exam',false,false,'/practice');
   return jsonb_build_object('response',p_response);
 end $$;
 
@@ -96,6 +101,7 @@ begin
   select * into session_row from public.quiz_challenge_rematches where id=p_rematch_id for update;
   if not found or session_row.status<>'pending' then raise exception 'This rematch is no longer available.'; end if;
   if session_row.requested_by<>p_user_id then raise exception 'Only the rematch host can start this round.'; end if;
+  if session_row.expires_at<=now() then update public.quiz_challenge_rematches set status='expired' where id=p_rematch_id; raise exception 'This rematch invitation has expired.'; end if;
   select count(*) into accepted_count from public.quiz_challenge_rematch_responses where rematch_id=p_rematch_id and response='accepted';
   if accepted_count<2 then raise exception 'At least two participants must accept before starting.'; end if;
   update public.quiz_challenge_rematches set status='started',started_at=now() where id=p_rematch_id;
