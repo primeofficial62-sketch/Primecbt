@@ -254,7 +254,9 @@
     var bubble = addAssistantBubble();
     var full = '';
     var raf = 0;
+    var timeoutId = null;
     controller = new AbortController();
+    timeoutId = setTimeout(function () { if (controller) { controller.abort('timeout'); } }, 45000);
 
     function paint() {
       raf = 0;
@@ -297,6 +299,7 @@
         throw err;
       }
 
+      if (!res.body || !res.body.getReader) throw new Error('The AI connection did not return a readable response. Please try again.');
       var reader = res.body.getReader();
       var decoder = new TextDecoder();
       var buf = '';
@@ -319,20 +322,30 @@
         }
       }
 
+      buf += decoder.decode();
+      if (buf.trim().indexOf('data:') === 0) {
+        var finalData = buf.trim().slice(5).trim();
+        if (finalData && finalData !== '[DONE]') {
+          try { var finalJson = JSON.parse(finalData); var finalDelta = finalJson.choices && finalJson.choices[0] && finalJson.choices[0].delta && finalJson.choices[0].delta.content; if (finalDelta) full += finalDelta; } catch (e) { /* incomplete final event */ }
+        }
+      }
       if (raf) cancelAnimationFrame(raf);
-      if (!full.trim()) throw new Error('The assistant sent an empty reply. Please try again.');
+      if (!full.trim()) throw new Error('The AI connection ended without a reply. Please try again.');
       await keep();
     } catch (err) {
       if (raf) cancelAnimationFrame(raf);
       if (err && err.name === 'AbortError') {
-        // Stopped by the student: keep what was already written
-        if (full.trim()) await keep(); else bubble.remove();
+        if (controller && controller.signal.reason === 'timeout') {
+          bubble.remove();
+          addError('Prime AI took too long to respond. Please try again.');
+        } else if (full.trim()) await keep(); else bubble.remove();
       } else {
         bubble.remove();
         addError(!navigator.onLine ? "You're offline. Reconnect and try again." : (err && err.message) || "Couldn't reach the assistant. Please try again.");
         if (err && err.status === 401) setTimeout(function () { window.location.replace('/auth.html?mode=login'); }, 1800);
       }
     } finally {
+      if (timeoutId) clearTimeout(timeoutId);
       controller = null;
       setBusy(false);
       refreshActions();
