@@ -105,6 +105,57 @@ async function openStream(keys: any[], models: string[], parts: any[], admin: an
   return null;
 }
 
+async function openAiDetails(prompt: string, image: string): Promise<string> {
+  const key = Deno.env.get("OPENAI_API_KEY") || "";
+  if (!key) return "";
+  try {
+    const userContent: any = image
+      ? [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: "data:image/jpeg;base64," + image } }]
+      : prompt;
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: Deno.env.get("OPENAI_EXPLAIN_MODEL") || Deno.env.get("OPENAI_ASSISTANT_MODEL") || "gpt-4o-mini",
+        messages: [{ role: "system", content: "You are a careful university tutor. Explain only the supplied page material and do not invent facts." }, { role: "user", content: userContent }],
+        max_tokens: 2500,
+        temperature: 0.3
+      }),
+      signal: AbortSignal.timeout(25000)
+    });
+    if (!response.ok) { console.error("explain-details OpenAI fallback:", response.status); return ""; }
+    const data = await response.json();
+    const answer = data?.choices?.[0]?.message?.content;
+    return typeof answer === "string" ? answer.trim() : "";
+  } catch (error) { console.error("explain-details OpenAI request failed:", (error as Error).message || String(error)); return ""; }
+}
+
+async function cloudflareDetails(prompt: string): Promise<string> {
+  const token = Deno.env.get("CLOUDFLARE_API_TOKEN") || "";
+  const account = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") || "";
+  if (!token || !account) return "";
+  try {
+    const model = Deno.env.get("CLOUDFLARE_ASSISTANT_MODEL") || "@cf/meta/llama-3.1-8b-instruct";
+    const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(account) + "/ai/run/" + encodeURIComponent(model), {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "system", content: "You are a careful university tutor. Explain only the supplied page material and do not invent facts." }, { role: "user", content: prompt }], max_tokens: 2500 }),
+      signal: AbortSignal.timeout(25000)
+    });
+    if (!response.ok) { console.error("explain-details Cloudflare fallback:", response.status); return ""; }
+    const data = await response.json();
+    const answer = data?.result?.response || data?.result?.output_text || data?.result?.output || "";
+    return typeof answer === "string" ? answer.trim() : "";
+  } catch (error) { console.error("explain-details Cloudflare request failed:", (error as Error).message || String(error)); return ""; }
+}
+
+function asGeminiEventStream(answer: string): Response {
+  const encoder = new TextEncoder();
+  const payload = { candidates: [{ content: { parts: [{ text: answer }] }, finishReason: "STOP" }] };
+  const stream = new ReadableStream({ start(controller) { controller.enqueue(encoder.encode("data: " + JSON.stringify(payload) + "\\n\\n")); controller.close(); } });
+  return new Response(stream, { headers: { "Content-Type": "text/event-stream; charset=utf-8" } });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
@@ -157,11 +208,7 @@ Deno.serve(async (req) => {
       .sort((a: any, b: any) =>
         new Date(a.last_used || 0).getTime() - new Date(b.last_used || 0).getTime()
       );
-    if (!keys.length) return json({
-      error: allGeminiKeys.length
-        ? "Gemini has reached its daily quota. Please try again after 9:00 AM Nigeria time."
-        : "The AI is not configured yet. Please contact support."
-    }, 503);
+    // Keep going: OpenAI and Cloudflare may still answer even when every Gemini key is cooling down.
 
     // Daily AI allowance (shared with /api/explain). One unit per page per day,
     // so "More details" on a page the student already paid for today costs nothing extra.
@@ -211,16 +258,27 @@ ${text.trim() ? `PAGE ${page} TEXT:\n"""\n${text}\n"""` : "The page text could n
     if (image) parts.push({ inline_data: { mime_type: "image/jpeg", data: image } });
 
     const attempts: any[] = [];
-    let up = await openStream(keys, MODELS, parts, admin, attempts);
-    if (!up && attempts.length && attempts.every((a) => a.status === 404)) {
-      const found = await discoverModels(keys[0].key);   // both aliases gone: ask Google what exists
-      if (found.length) up = await openStream(keys, found, parts, admin, attempts);
+    let up: any = null;
+    let provider = "";
+    let answer = await openAiDetails(prompt, image);
+    if (answer) { up = { res: asGeminiEventStream(answer), key: null, model: "openai" }; provider = "openai"; }
+    if (!up && !image) {
+      answer = await cloudflareDetails(prompt);
+      if (answer) { up = { res: asGeminiEventStream(answer), key: null, model: "cloudflare-workers-ai" }; provider = "cloudflare-workers-ai"; }
     }
-    console.log("explain-details attempts:", JSON.stringify(attempts));
+    if (!up) {
+      up = await openStream(keys, MODELS, parts, admin, attempts);
+      if (!up && keys.length && attempts.length && attempts.every((a) => a.status === 404)) {
+        const found = await discoverModels(keys[0].key);
+        if (found.length) up = await openStream(keys, found, parts, admin, attempts);
+      }
+      if (up) provider = "gemini";
+    }
+    console.log("explain-details provider:", provider || "unavailable", "attempts:", JSON.stringify(attempts));
 
     if (!up) {
       await settle(false);   // the AI never answered: give the unit back
-      const allLimited = attempts.length > 0 && attempts.every((a) => a.status === 429);
+      const allLimited = keys.length === 0 || (attempts.length > 0 && attempts.every((a) => a.status === 429));
       return json({
         error: allLimited
           ? "The AI has reached its limit for now. Please try again in a few minutes (daily limits reset at 9:00 AM)."
@@ -265,7 +323,7 @@ ${text.trim() ? `PAGE ${page} TEXT:\n"""\n${text}\n"""` : "The page text could n
             await settle(true);   // delivered: confirm the charge
             if (material_key && finish === "STOP") await admin.from("page_details").upsert({ material_key, page, content: answer });
             await admin.from("explain_usage").insert({ user_id: user.id });
-            await admin.from("api_keys").update({ last_used: new Date().toISOString(), uses: (up!.key.uses || 0) + 1, last_error: null }).eq("id", up!.key.id);
+            if (up!.key?.id) await admin.from("api_keys").update({ last_used: new Date().toISOString(), uses: (up!.key.uses || 0) + 1, last_error: null }).eq("id", up!.key.id);
           } else {
             await settle(false);  // nothing came back: refund
           }
