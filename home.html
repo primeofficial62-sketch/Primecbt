@@ -97,13 +97,7 @@ svg{display:block}
 .premium-hero-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
 .premium-hero-pills span{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);padding:5px 8px;border-radius:999px;color:#E6F4F1;font-size:.65rem;font-weight:600}
 .premium-hero-art{position:absolute;right:18px;bottom:8px;font-size:6.5rem;line-height:1;color:rgba(91,225,190,.10);pointer-events:none}
-.hero-carousel-controls{display:flex;align-items:center;justify-content:space-between;padding:0 20px 12px;position:relative;z-index:3}
-.hero-carousel-controls[hidden]{display:none}
-.hero-dots{display:flex;align-items:center;gap:6px}
-.hero-dot{width:7px;height:7px;border:0;border-radius:99px;background:rgba(255,255,255,.28);padding:0;transition:width .25s,background .25s}
-.hero-dot.is-active{width:20px;background:var(--em)}
-.hero-slide-count{font-size:.65rem;color:var(--mut);font-variant-numeric:tabular-nums}
-@media(min-width:600px){.hero-slide,.hero-student{padding:23px}.hero-carousel-controls{padding-inline:23px}}
+@media(min-width:600px){.hero-slide,.hero-student{padding:23px}}
 @media(prefers-reduced-motion:reduce){.hero-slide{transition:none!important}}
 .welcome-card:after{content:"";position:absolute;right:-55px;top:-80px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(49,211,162,.12),transparent 68%);pointer-events:none}
 .welcome-topline{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -504,9 +498,6 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
         </div>
 
           </article>
-        </div>
-        <div class="hero-carousel-controls" id="heroCarouselControls" hidden aria-label="Hero slides">
-          <div class="hero-dots" id="heroDots"></div><span class="hero-slide-count" id="heroSlideCount">1 / 3</span>
         </div>
       </section>
       <div class="online-pill span-all" id="onlinePill"><span class="online-dot"></span><span id="onlineText"></span></div>
@@ -1299,25 +1290,21 @@ document.addEventListener('DOMContentLoaded', () => {
   paintDailyMotivation();
 
 
-  let heroSlideIndex = 0, heroSlideTimer = null, heroTouchStartX = null;
+  let heroSlideIndex = 0, heroSlideTimer = null;
   function heroSlides(){return Array.from(document.querySelectorAll('[data-hero-slide]'));}
   function setHeroSlide(index){
     const slides=heroSlides();if(!slides.length)return;
     heroSlideIndex=(index+slides.length)%slides.length;
     slides.forEach((el,i)=>{el.classList.toggle('is-active',i===heroSlideIndex);el.setAttribute('aria-hidden',i===heroSlideIndex?'false':'true');});
-    document.querySelectorAll('[data-hero-dot]').forEach((el,i)=>el.classList.toggle('is-active',i===heroSlideIndex));
-    const count=$('heroSlideCount');if(count)count.textContent=(heroSlideIndex+1)+' / '+slides.length;
   }
   function startHeroCarousel(){
     if(heroSlideTimer)clearInterval(heroSlideTimer);
-    const controls=$('heroCarouselControls');if(controls)controls.hidden=false;
     setHeroSlide(0);
     heroSlideTimer=setInterval(()=>{if(!document.hidden)setHeroSlide(heroSlideIndex+1);},6500);
   }
   async function refreshPremiumHero(){
     const hero=$('studentHero');if(!hero)return;
     hero.querySelectorAll('[data-hero-slide="premium"],[data-hero-slide="practice"],[data-hero-slide="revision"],[data-hero-slide="insights"]').forEach(el=>el.remove());
-    const controls=$('heroCarouselControls');if(controls)controls.hidden=true;
     if(heroSlideTimer){clearInterval(heroSlideTimer);heroSlideTimer=null;}
     try{
       const {data,error}=await supabaseClient.rpc('premium_access_status');
@@ -1344,12 +1331,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if(practice)add('practice','Go beyond the basics.','Prepare with detailed explanations and advanced ways to practise for your exams.',[...(flags.unlimited_practice?['Unlimited practice']:[]),...(flags.detailed_answer_explanations?['Detailed explanations']:[]),...(flags.advanced_practice_modes?['Advanced practice']:[]),...(flags.full_mock_exams?['Full mock exams']:[])], 'https://images.unsplash.com/photo-1753613648131-f8189bf05bcf?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=1600', 'premium-hero-practice');
       if(revision)add('revision','Revise smarter. Remember more.','Turn your learning into lasting knowledge with smarter revision and tools that help you stay on track.',[...(flags.ai_flashcards?['AI flashcards']:[]),...(flags.ai_quiz_me?['Practice quizzes']:[]),...(flags.ai_mind_maps?['Mind maps']:[]),...(flags.smart_revision_planner?['Revision planner']:[]),...(flags.reading_progress_tracker?['Reading tracker']:[]),...(flags.offline_study_downloads?['Offline study']:[])], 'https://www.bccs.bristol.sch.uk/_site/data/files/images/navigation/page/31/grid-11-6A8E36AE935A14B8D7051272B4C94C98.jpg', 'premium-hero-revision');
       if(insights)add('insights','See your progress clearly.','Understand your performance, follow your academic growth and plan your next steps with confidence.',[...(flags.advanced_performance_insights?['Performance insights']:[]),...(flags.gpa_cgpa_planner?['GPA & CGPA planner']:[]),...(flags.reading_progress_tracker?['Reading progress']:[])], 'https://simulya.com.br/images/cover/simulya-cover-main-2026.webp', 'premium-hero-insights');
-      const dots=$('heroDots');if(dots){dots.replaceChildren();heroSlides().forEach((_,i)=>{const dot=document.createElement('button');dot.type='button';dot.className='hero-dot';dot.dataset.heroDot=String(i);dot.setAttribute('aria-label','Show slide '+(i+1));dot.addEventListener('click',()=>{setHeroSlide(i);startHeroCarousel();});dots.appendChild(dot);});}
-      if (!hero.dataset.swipeReady) {
-        hero.dataset.swipeReady = '1';
-        hero.addEventListener('touchstart',e=>{heroTouchStartX=e.changedTouches[0]?.clientX??null;},{passive:true});
-        hero.addEventListener('touchend',e=>{if(heroTouchStartX==null)return;const dx=e.changedTouches[0].clientX-heroTouchStartX;heroTouchStartX=null;if(Math.abs(dx)>45){setHeroSlide(heroSlideIndex+(dx<0?1:-1));startHeroCarousel();}},{passive:true});
-      }
       startHeroCarousel();
     }catch(e){/* Fail closed: retain the original student hero only. */}
   }
