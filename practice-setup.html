@@ -1328,7 +1328,7 @@
           if (!u || !u.limits || !u.limits[qm0]) return;
           const cap = u.limits[qm0] && u.limits[qm0].max_questions; state.maxQ = Number.isFinite(Number(cap)) && Number(cap) > 0 ? Number(cap) : null; if (!el.form.hidden) render();
           const n = PrimeQuota.left(u, qm0), ql = $('quotaLine');
-          ql.textContent = n + ' of ' + u.limits[qm0].limit + (n === 1 ? ' session' : ' sessions') + ' left today';
+          const qcap = u.limits[qm0].max_questions; ql.textContent = (qcap ? 'Basic plan: up to ' + qcap + ' questions per session · ' : '') + n + ' of ' + u.limits[qm0].limit + (n === 1 ? ' session' : ' sessions') + ' left today';
           ql.hidden = false;
         });
 
