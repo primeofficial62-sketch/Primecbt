@@ -109,11 +109,11 @@ async function getParticipants(url, key, challengeId) {
   };
 }
 async function listChallenges(url, key, userId) {
-  const since = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
+  const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const challenges = await dbRequest(url, key,
     "/rest/v1/quiz_challenges?select=id,title,course_id,question_count,duration_minutes,starts_at,status,published_at" +
-    "&status=eq.published&starts_at=gte." + encodeURIComponent(since) +
-    "&order=starts_at.asc&limit=50") || [];
+    "&status=in.(published,completed)&starts_at=gte." + encodeURIComponent(since) +
+    "&order=starts_at.asc&limit=75") || [];
   if (!challenges.length) return { challenges: [] };
   const ids = challenges.map((row) => row.id);
   const [courses, registrations] = await Promise.all([
@@ -134,7 +134,9 @@ async function listChallenges(url, key, userId) {
       course_code: course.code || "", question_count: row.question_count,
       duration_minutes: row.duration_minutes, starts_at: row.starts_at,
       participant_count: counts.get(String(row.id)) || 0,
-      has_joined: joined.has(String(row.id)), registration_open: Date.parse(row.starts_at) > Date.now()
+      has_joined: joined.has(String(row.id)),
+      registration_open: row.status === "published" && Date.parse(row.starts_at) > Date.now(),
+      ended: row.status === "completed" || Date.now() >= challengeDeadline(row)
     };
   }) };
 }
@@ -365,6 +367,48 @@ async function handlePost(url, key, challenge, userId, body) {
     default: throw new HttpError(400, "Unknown Quiz Challenge action.");
   }
 }
+export async function processEndedChallenges(env) {
+  const url = (env.SUPABASE_URL || "https://xuofkjjhupgmrphzgyun.supabase.co").replace(/\/$/, "");
+  const key = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (!url || !key) throw new Error("Quiz challenge service credentials are missing.");
+  const now = nowIso();
+  const due = await dbRequest(url, key,
+    "/rest/v1/quiz_challenges?select=id,title,starts_at,duration_minutes,status&status=eq.published&limit=200") || [];
+  let completed = 0, notifications = 0;
+  for (const challenge of due) {
+    if (Date.now() < challengeDeadline(challenge)) continue;
+    await dbRequest(url, key, "/rest/v1/quiz_challenges?id=eq." + encodeURIComponent(challenge.id) + "&status=eq.published", {
+      method: "PATCH", body: { status: "completed", updated_at: now }
+    });
+    completed++;
+    const participants = await dbRequest(url, key,
+      "/rest/v1/quiz_challenge_participants?select=user_id&challenge_id=eq." +
+      encodeURIComponent(challenge.id) + "&status=eq.registered&limit=20000") || [];
+    const userIds = [...new Set(participants.map((row) => row.user_id).filter(Boolean))];
+    for (let offset = 0; offset < userIds.length; offset += 500) {
+      const batch = userIds.slice(offset, offset + 500);
+      const claimed = await dbRequest(url, key,
+        "/rest/v1/quiz_challenge_notification_deliveries?on_conflict=challenge_id%2Cuser_id%2Cevent_key", {
+          method: "POST",
+          headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
+          body: batch.map((userId) => ({ challenge_id: challenge.id, user_id: userId, event_key: "ended" }))
+        }) || [];
+      if (claimed.length) {
+        await dbRequest(url, key, "/rest/v1/notifications", {
+          method: "POST",
+          body: claimed.map((row) => ({
+            user_id: row.user_id, title: "Quiz Challenge Ended",
+            body: challenge.title + " has ended. Your results are now available in PRIME-CBT.",
+            type: "exam", is_read: false, send_email: false, action_url: "/practice"
+          }))
+        });
+        notifications += claimed.length;
+      }
+    }
+  }
+  return { completed, notifications };
+}
+
 export async function handleChallenges(request, env) {
   try {
     if (request.method !== "GET" && request.method !== "POST") throw new HttpError(405, "Method not allowed.");
