@@ -501,21 +501,6 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
           <div class="welcome-academic-item" id="welcomeSemesterWrap" hidden><span class="welcome-academic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3m-3 3h7"/></svg></span><span id="welcomeSemester"></span></div>
         </div>
 
-          <article class="hero-slide premium-hero-slide" data-hero-slide="premium" aria-label="PRIME Premium learning tools">
-            <div class="premium-hero-content">
-              <span class="premium-kicker">✦ PRIME PREMIUM</span>
-              <h2>Make every study session count.</h2>
-              <p>Get more from your preparation with powerful AI learning tools and deeper practice.</p>
-              <div class="premium-hero-pills"><span>AI Tutor</span><span>AI Summaries</span><span>Flashcards</span></div>
-            </div><span class="premium-hero-art" aria-hidden="true">✦</span>
-          </article>
-          <article class="hero-slide premium-hero-slide premium-hero-practice" data-hero-slide="practice" aria-label="PRIME Premium practice">
-            <div class="premium-hero-content">
-              <span class="premium-kicker">✦ PRACTISE WITH PURPOSE</span>
-              <h2>Go beyond the basics.</h2>
-              <p>Prepare with detailed explanations and advanced ways to practise for your exams.</p>
-              <div class="premium-hero-pills"><span>Detailed explanations</span><span>Advanced practice</span></div>
-            </div><span class="premium-hero-art" aria-hidden="true">◎</span>
           </article>
         </div>
         <div class="hero-carousel-controls" id="heroCarouselControls" hidden aria-label="Hero slides">
@@ -1353,8 +1338,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if(ai)add('premium','Make every study session count.','Get more from your preparation with powerful AI learning tools and deeper understanding.',[...(flags.ai_tutor?['AI Tutor']:[]),...(flags.ai_summaries?['AI Summaries']:[]),...(flags.ai_flashcards?['Flashcards']:[])],'✦','');
       if(practice)add('practice','Go beyond the basics.','Prepare with detailed explanations and advanced ways to practise for your exams.',[...(flags.detailed_answer_explanations?['Detailed explanations']:[]),...(flags.advanced_practice_modes?['Advanced practice']:[]),...(flags.full_mock_exams?['Full mock exams']:[])],'◎','premium-hero-practice');
       const dots=$('heroDots');if(dots){dots.replaceChildren();heroSlides().forEach((_,i)=>{const dot=document.createElement('button');dot.type='button';dot.className='hero-dot';dot.dataset.heroDot=String(i);dot.setAttribute('aria-label','Show slide '+(i+1));dot.addEventListener('click',()=>{setHeroSlide(i);startHeroCarousel();});dots.appendChild(dot);});}
-      hero.addEventListener('touchstart',e=>{heroTouchStartX=e.changedTouches[0]?.clientX??null;},{passive:true});
-      hero.addEventListener('touchend',e=>{if(heroTouchStartX==null)return;const dx=e.changedTouches[0].clientX-heroTouchStartX;heroTouchStartX=null;if(Math.abs(dx)>45){setHeroSlide(heroSlideIndex+(dx<0?1:-1));startHeroCarousel();}},{passive:true});
+      if (!hero.dataset.swipeReady) {
+        hero.dataset.swipeReady = '1';
+        hero.addEventListener('touchstart',e=>{heroTouchStartX=e.changedTouches[0]?.clientX??null;},{passive:true});
+        hero.addEventListener('touchend',e=>{if(heroTouchStartX==null)return;const dx=e.changedTouches[0].clientX-heroTouchStartX;heroTouchStartX=null;if(Math.abs(dx)>45){setHeroSlide(heroSlideIndex+(dx<0?1:-1));startHeroCarousel();}},{passive:true});
+      }
       startHeroCarousel();
     }catch(e){/* Fail closed: retain the original student hero only. */}
   }
