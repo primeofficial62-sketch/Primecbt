@@ -1314,16 +1314,18 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   async function refreshPremiumHero(){
     const hero=$('studentHero');if(!hero)return;
-    hero.querySelectorAll('[data-hero-slide="premium"],[data-hero-slide="practice"]').forEach(el=>el.remove());
+    hero.querySelectorAll('[data-hero-slide="premium"],[data-hero-slide="practice"],[data-hero-slide="revision"],[data-hero-slide="insights"]').forEach(el=>el.remove());
     const controls=$('heroCarouselControls');if(controls)controls.hidden=true;
     if(heroSlideTimer){clearInterval(heroSlideTimer);heroSlideTimer=null;}
     try{
       const {data,error}=await supabaseClient.rpc('premium_access_status');
       if(error||!data||data.can_view_premium!==true)return;
       const flags=data.feature_flags||{};
-      const ai=flags.ai_tutor||flags.ai_summaries||flags.ai_flashcards;
-      const practice=flags.detailed_answer_explanations||flags.advanced_practice_modes||flags.full_mock_exams;
-      if(!ai&&!practice)return;
+      const ai=flags.ai_tutor||flags.ai_summaries||flags.ai_flashcards||flags.ai_quiz_me||flags.ai_mind_maps||flags.audio_explainer||flags.ai_video_recommendations||flags.ai_image_understanding;
+      const practice=flags.unlimited_practice||flags.detailed_answer_explanations||flags.advanced_practice_modes||flags.full_mock_exams;
+      const revision=flags.ai_flashcards||flags.ai_quiz_me||flags.ai_mind_maps||flags.smart_revision_planner||flags.reading_progress_tracker||flags.offline_study_downloads;
+      const insights=flags.advanced_performance_insights||flags.gpa_cgpa_planner||flags.reading_progress_tracker;
+      if(!ai&&!practice&&!revision&&!insights)return;
       const track=$('heroTrack');
       const add=(kind,title,copy,tags,art,cls)=>{
         const slide=document.createElement('article');slide.className='hero-slide premium-hero-slide '+(cls||'');slide.dataset.heroSlide=kind;slide.setAttribute('aria-label',title);
@@ -1335,8 +1337,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const symbol=document.createElement('span');symbol.className='premium-hero-art';symbol.textContent=art;symbol.setAttribute('aria-hidden','true');
         body.append(kicker,h,p,pills);slide.append(body,symbol);track.appendChild(slide);
       };
-      if(ai)add('premium','Make every study session count.','Get more from your preparation with powerful AI learning tools and deeper understanding.',[...(flags.ai_tutor?['AI Tutor']:[]),...(flags.ai_summaries?['AI Summaries']:[]),...(flags.ai_flashcards?['Flashcards']:[])],'✦','');
-      if(practice)add('practice','Go beyond the basics.','Prepare with detailed explanations and advanced ways to practise for your exams.',[...(flags.detailed_answer_explanations?['Detailed explanations']:[]),...(flags.advanced_practice_modes?['Advanced practice']:[]),...(flags.full_mock_exams?['Full mock exams']:[])],'◎','premium-hero-practice');
+      if(ai)add('premium','Make every study session count.','Get more from your preparation with powerful AI learning tools and deeper understanding.',[...(flags.ai_tutor?['AI Tutor']:[]),...(flags.ai_summaries?['AI Summaries']:[]),...(flags.ai_flashcards?['Flashcards']:[]),...(flags.ai_quiz_me?['AI Quiz Me']:[]),...(flags.ai_mind_maps?['Mind Maps']:[]),...(flags.audio_explainer?['Audio Explainer']:[]),...(flags.ai_video_recommendations?['Video recommendations']:[]),...(flags.ai_image_understanding?['Image understanding']:[])],'✦','');
+      if(practice)add('practice','Go beyond the basics.','Prepare with detailed explanations and advanced ways to practise for your exams.',[...(flags.unlimited_practice?['Unlimited practice']:[]),...(flags.detailed_answer_explanations?['Detailed explanations']:[]),...(flags.advanced_practice_modes?['Advanced practice']:[]),...(flags.full_mock_exams?['Full mock exams']:[])],'◎','premium-hero-practice');
+      if(revision)add('revision','Revise smarter. Remember more.','Turn your learning into lasting knowledge with smarter revision and tools that help you stay on track.',[...(flags.ai_flashcards?['AI flashcards']:[]),...(flags.ai_quiz_me?['Practice quizzes']:[]),...(flags.ai_mind_maps?['Mind maps']:[]),...(flags.smart_revision_planner?['Revision planner']:[]),...(flags.reading_progress_tracker?['Reading tracker']:[]),...(flags.offline_study_downloads?['Offline study']:[])],'✎','premium-hero-revision');
+      if(insights)add('insights','See your progress clearly.','Understand your performance, follow your academic growth and plan your next steps with confidence.',[...(flags.advanced_performance_insights?['Performance insights']:[]),...(flags.gpa_cgpa_planner?['GPA & CGPA planner']:[]),...(flags.reading_progress_tracker?['Reading progress']:[])],'↗','premium-hero-insights');
       const dots=$('heroDots');if(dots){dots.replaceChildren();heroSlides().forEach((_,i)=>{const dot=document.createElement('button');dot.type='button';dot.className='hero-dot';dot.dataset.heroDot=String(i);dot.setAttribute('aria-label','Show slide '+(i+1));dot.addEventListener('click',()=>{setHeroSlide(i);startHeroCarousel();});dots.appendChild(dot);});}
       if (!hero.dataset.swipeReady) {
         hero.dataset.swipeReady = '1';
