@@ -2923,37 +2923,46 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   }
   
   /* ================= Prime Pro (switch, packages, waitlist) ================= */
-  var PRO_MODES = [
-    ['off', 'Off', 'Nobody sees Pro anywhere.'],
-    ['coming_soon', 'Coming soon', 'Everyone sees a "Coming soon" card and can join the waitlist.'],
-    ['test', 'Test', 'Only the test account sees and can buy Pro. Everyone else sees nothing.'],
-    ['live', 'Live', 'Everyone can see and buy Pro.']
-  ];
+  var PREMIUM_FEATURES = [["unlimited_practice","Unlimited CBT practice"],["full_mock_exams","Full-length mock examinations"],["advanced_practice_modes","Advanced practice modes"],["detailed_answer_explanations","Detailed answer explanations"],["advanced_performance_insights","Advanced performance insights"],["ai_tutor","AI Tutor"],["ai_summaries","AI Summaries"],["ai_flashcards","AI Flashcards"],["ai_quiz_me","AI Quiz Me"],["ai_mind_maps","AI Mind Maps"],["audio_explainer","Audio Explainer"],["ai_video_recommendations","AI Video Recommendations"],["ai_image_understanding","AI Image Understanding"],["offline_study_downloads","Offline Study Downloads"],["reading_progress_tracker","Reading Progress Tracker"],["gpa_cgpa_planner","GPA and CGPA Planner"],["smart_revision_planner","Smart Revision Planner"]];
   var naira = function (kobo) { return '\u20a6' + (Number(kobo || 0) / 100).toLocaleString(); };
 
   async function renderPro() {
     var view = $('view');
     view.innerHTML = '<div class="count">Loading…</div>';
-    var info, pk;
+    var info, pk, premium;
     try {
       info = await api('pro_get');
+      premium = await api('premium_get');
       pk = await api('list', { table: 'pro_packages', limit: 10 });
     } catch (e) { view.innerHTML = emptyHtml(e.message, true); return; }
     var rows = pk.rows || [];
-    var mode = info.mode;
+    var mode = premium.launch_mode || 'off';
+    var flags = premium.feature_flags || {};
 
-    var h = '<div class="card stack" style="max-width:640px"><div class="h3">Pro switch</div>' +
-      '<div class="count">Test account: ' + esc((info.test_emails || []).join(', ') || 'none') + '</div>';
-    PRO_MODES.forEach(function (m) {
-      h += '<label class="fld check" style="align-items:flex-start;gap:10px"><input type="radio" name="proMode" value="' + m[0] + '"' + (mode === m[0] ? ' checked' : '') + '>' +
+    var h = '<div class="card stack" style="max-width:760px"><div class="h3">Premium Launch Control</div>' +
+      '<div class="count">Public launch: <b>' + esc(mode.toUpperCase()) + '</b>. Private preview is separate from paid subscriptions.</div>';
+    [
+      ['off', 'OFF — hidden from everyone', 'The normal school-testing experience remains unchanged.'],
+      ['private', 'PRIVATE PREVIEW — test accounts only', 'Only authorised preview accounts can see enabled Premium features.'],
+      ['live', 'LIVE — visible to all students', 'Premium tools and upgrade options become visible. Paid access is still required to use them.']
+    ].forEach(function (m) {
+      h += '<label class="fld check" style="align-items:flex-start;gap:10px"><input type="radio" name="premiumLaunchMode" value="' + m[0] + '"' + (mode === m[0] ? ' checked' : '') + '>' +
         '<span><b>' + m[1] + '</b><br><span class="count">' + m[2] + '</span></span></label>';
     });
-    h += '<button class="btn primary" id="proSave">Save switch</button><div class="count" id="proSt"></div></div>';
+    h += '<div class="fld"><label for="premiumPreviewEmails">Private preview accounts (one email per line)</label><textarea id="premiumPreviewEmails" rows="3">' +
+      esc((premium.preview_emails || []).join('\n')) + '</textarea><div class="count">Authorised: ' + esc((premium.preview_emails || []).join(', ') || 'none') + '</div></div>' +
+      '<div class="h3">Premium feature controls</div><div class="count">Enable a feature only after it is implemented and tested.</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">';
+    PREMIUM_FEATURES.forEach(function (feature) {
+      h += '<label class="fld check" style="align-items:center;gap:9px"><input type="checkbox" class="premiumFeatureFlag" data-feature="' + feature[0] + '"' +
+        (flags[feature[0]] === true ? ' checked' : '') + '><span>' + feature[1] + '</span></label>';
+    });
+    h += '</div><button class="btn primary" id="premiumSave">Save Premium controls</button><div class="count" id="premiumSt"></div></div>';
 
     h += '<div class="card stack" style="max-width:640px;margin-top:14px"><div class="h3">Waitlist</div>' +
       '<div class="count">' + num(info.waitlist) + ' on the waitlist, ' + num(info.waitlist_pending) + ' not told yet. ' + num(info.paid) + ' paid upgrades so far.</div>' +
-      '<button class="btn" id="proNotify"' + (info.waitlist_pending ? '' : ' disabled') + '>Tell the waitlist Pro is live</button>' +
-      '<div class="count">Do this after you switch to Live. Each person gets one notification.</div></div>';
+      '<button class="btn" id="proNotify"' + (info.waitlist_pending ? '' : ' disabled') + '>Tell the waitlist Premium is live</button>' +
+      '<div class="count">Do this only after you publicly launch Premium. Each person gets one notification.</div></div>';
 
     h += '<div class="card stack" style="max-width:640px;margin-top:14px"><div class="h3">Premium packages (' + rows.length + ' of 3)</div>';
     if (!rows.length) h += '<div class="count">No packages yet.</div>';
@@ -2969,15 +2978,23 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       '<div id="proForm"></div></div>';
     view.innerHTML = h;
 
-    $('proSave').onclick = async function () {
-      var sel = document.querySelector('input[name=proMode]:checked');
+    $('premiumSave').onclick = async function () {
+      var sel = document.querySelector('input[name=premiumLaunchMode]:checked');
       if (!sel) return;
-      if (sel.value === 'live' && !confirm('Go LIVE? Every student will be able to see and buy Pro.')) return;
-      try { await api('pro_set_mode', { mode: sel.value }); toast('Pro is now ' + sel.value); renderPro(); }
-      catch (e) { toast(e.message, true); }
+      if (sel.value === 'live' && !confirm('Launch PRIME Premium publicly? Every student will see the Premium experience.')) return;
+      var emails = $('premiumPreviewEmails').value.split('\n').map(function (email) { return email.trim().toLowerCase(); }).filter(Boolean);
+      var featureFlags = {};
+      document.querySelectorAll('.premiumFeatureFlag').forEach(function (input) {
+        featureFlags[input.getAttribute('data-feature')] = input.checked;
+      });
+      try {
+        await api('premium_set', { launch_mode: sel.value, preview_emails: emails, feature_flags: featureFlags });
+        toast('Premium controls saved. Public launch: ' + sel.value.toUpperCase());
+        renderPro();
+      } catch (e) { toast(e.message, true); }
     };
     $('proNotify').onclick = async function () {
-      if (!confirm('Send "Prime CBT Pro is live" to everyone on the waitlist?')) return;
+      if (!confirm('Send "PRIME Premium is live" to everyone on the waitlist?')) return;
       try { var r = await api('pro_notify_waitlist'); toast('Sent to ' + r.sent + ' students'); renderPro(); }
       catch (e) { toast(e.message, true); }
     };
@@ -3416,7 +3433,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   }
 
   SECTIONS.splice(SECTIONS.length - 1, 0, { id: 'maintenance', label: 'Maintenance', group: 'Security', kind: 'maintenance', icon: 'shield' });
-  SECTIONS.splice(SECTIONS.length - 1, 0, { id: 'pro', label: 'Prime Pro', group: 'Security', kind: 'pro', icon: 'star' });
+  SECTIONS.splice(SECTIONS.length - 1, 0, { id: 'pro', label: 'PRIME Premium Management', group: 'Security', kind: 'pro', icon: 'star' });
     // Exam preparation switch + Universities manager, placed right after "Levels" in the menu
   SECTIONS.splice(SECTIONS.map(function (s) { return s.id; }).indexOf('levels') + 1, 0,
     { id: 'examprep', label: 'Exam preparation', group: 'Sign-up lists', kind: 'examprep', icon: 'book' },

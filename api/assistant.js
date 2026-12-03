@@ -328,7 +328,7 @@ return async function handler(request) {
   try {
     // Start the key-pool read alongside entitlement verification, rather than after all other setup.
     if (request.method === 'POST') geminiKeysPromise = loadGeminiKeys();
-    proAccess = await hasPrimeProAccess({ url: SUPABASE_URL, publicKey: SUPABASE_KEY, token, user });
+    proAccess = await hasPrimeProAccess({ url: SUPABASE_URL, publicKey: SUPABASE_KEY, token, user, feature: 'ai_tutor' });
   } catch (error) {
     console.error("PRIME-CBT Pro access check failed:", error?.message || String(error));
     return json({ error: "We couldn't verify your PRIME-CBT Pro access. Please try again." }, 503);

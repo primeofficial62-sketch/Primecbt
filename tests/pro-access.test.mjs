@@ -1,63 +1,60 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { hasPrimeProAccess } from "../src/lib/pro-access.mjs";
+import { hasPrimeProAccess, getPrimePremiumAccess } from "../src/lib/pro-access.mjs";
 
 const user = { id: "student-1", email: "student@example.com" };
 const originalFetch = globalThis.fetch;
+const args = { url: "https://example.supabase.co", publicKey: "public", token: "token", user };
 
-test("test-account email does not bypass a free profile", async () => {
-  globalThis.fetch = async () => new Response(JSON.stringify([
-    { plan: "free", plan_code: null, plan_expires_at: null }
-  ]), { status: 200 });
+test("allowlisted preview account receives private preview access without a paid profile", async () => {
+  globalThis.fetch = async (url) => {
+    assert.match(String(url), /rpc\/premium_access_status$/);
+    return new Response(JSON.stringify({
+      launch_mode: "private", is_preview: true, is_paid: false,
+      can_view_premium: true, has_premium_access: true,
+      feature_flags: { ai_tutor: true }
+    }), { status: 200 });
+  };
   try {
-    assert.equal(await hasPrimeProAccess({
-      url: "https://example.supabase.co", publicKey: "public", token: "token",
-      user: { id: "owner", email: "imodumicheal519@gmail.com" }
-    }), false);
+    assert.equal(await hasPrimeProAccess(args), true);
+    assert.equal(await hasPrimeProAccess({ ...args, feature: "ai_tutor" }), true);
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test("active Pro profile receives access", async () => {
-  globalThis.fetch = async () => new Response(JSON.stringify([
-    { plan: "pro", plan_expires_at: new Date(Date.now() + 86400000).toISOString() }
-  ]), { status: 200 });
+test("ordinary student cannot see or use private preview", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    launch_mode: "private", is_preview: false, is_paid: false,
+    can_view_premium: false, has_premium_access: false, feature_flags: {}
+  }), { status: 200 });
+  try { assert.equal(await hasPrimeProAccess(args), false); }
+  finally { globalThis.fetch = originalFetch; }
+});
+
+test("paid subscriber receives access only when public launch is live", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    launch_mode: "live", is_preview: false, is_paid: true,
+    can_view_premium: true, has_premium_access: true,
+    feature_flags: { ai_tutor: true }
+  }), { status: 200 });
+  try { assert.equal(await hasPrimeProAccess(args), true); }
+  finally { globalThis.fetch = originalFetch; }
+});
+
+test("feature switches are enforced for premium endpoints", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    launch_mode: "private", is_preview: true, is_paid: false,
+    can_view_premium: true, has_premium_access: true,
+    feature_flags: { ai_tutor: true, ai_mind_maps: false }
+  }), { status: 200 });
   try {
-    assert.equal(await hasPrimeProAccess({
-      url: "https://example.supabase.co", publicKey: "public", token: "token", user
-    }), true);
+    assert.equal(await hasPrimeProAccess({ ...args, feature: "ai_tutor" }), true);
+    assert.equal(await hasPrimeProAccess({ ...args, feature: "ai_mind_maps" }), false);
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test("free and expired accounts are denied", async () => {
-  for (const profile of [
-    { plan: null, plan_expires_at: null },
-    { plan: "pro", plan_expires_at: new Date(Date.now() - 86400000).toISOString() }
-  ]) {
-    globalThis.fetch = async () => new Response(JSON.stringify([profile]), { status: 200 });
-    try {
-      assert.equal(await hasPrimeProAccess({
-        url: "https://example.supabase.co", publicKey: "public", token: "token", user
-      }), false);
-    } finally { globalThis.fetch = originalFetch; }
-  }
-});
-
-test("a Pro profile with no expiry is treated as an admin-granted lifetime plan", async () => {
-  globalThis.fetch = async () => new Response(JSON.stringify([
-    { plan: "pro", plan_expires_at: null }
-  ]), { status: 200 });
-  try {
-    assert.equal(await hasPrimeProAccess({
-      url: "https://example.supabase.co", publicKey: "public", token: "token", user
-    }), true);
-  } finally { globalThis.fetch = originalFetch; }
-});
-
-test("profile lookup errors fail closed", async () => {
+test("access lookup errors fail closed", async () => {
   globalThis.fetch = async () => new Response("denied", { status: 403 });
   try {
-    await assert.rejects(() => hasPrimeProAccess({
-      url: "https://example.supabase.co", publicKey: "public", token: "token", user
-    }), /Could not verify PRIME-CBT Pro access/);
+    await assert.rejects(() => getPrimePremiumAccess(args), /Could not verify PRIME-CBT Premium access/);
   } finally { globalThis.fetch = originalFetch; }
 });
