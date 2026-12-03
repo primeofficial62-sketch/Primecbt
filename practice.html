@@ -132,24 +132,6 @@ svg{width:20px;height:20px;flex:none}
 @media (min-width:1280px){.modes{grid-template-columns:repeat(4,minmax(0,1fr))}}
   
 
-/* Practice intelligence + history */
-.intel-wrap{margin:18px 0 8px;padding:17px;border:1px solid rgba(52,211,153,.22);border-radius:20px;background:linear-gradient(145deg,rgba(52,211,153,.09),rgba(15,23,42,.94) 62%)}
-.intel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}
-.intel-head h3{font-size:16px}.intel-head p{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.45}
-.intel-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:13px}
-.intel-stat{padding:11px 9px;border-radius:13px;background:rgba(7,15,29,.72);border:1px solid rgba(148,163,184,.14);min-width:0}
-.intel-stat strong{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.intel-stat span{display:block;font-size:10px;color:var(--muted);margin-top:4px}
-.intel-topics{display:grid;gap:8px}
-.intel-topic{display:flex;align-items:center;gap:10px;padding:11px;border-radius:13px;background:rgba(7,15,29,.65);border:1px solid rgba(148,163,184,.13)}
-.intel-topic .bd{min-width:0;flex:1}.intel-topic b{display:block;font-size:13px}.intel-topic small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
-.intel-score{font-weight:700;color:var(--amber);font-size:13px;white-space:nowrap}
-.intel-action{padding:8px 10px;border:1px solid rgba(52,211,153,.35);border-radius:10px;color:var(--primary);font-size:11px;font-weight:700;white-space:nowrap}
-.intel-empty{padding:13px;border:1px dashed rgba(148,163,184,.25);border-radius:13px;color:var(--muted);font-size:12px;line-height:1.5}
-.history-link{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:14px;border:1px solid rgba(52,211,153,.22);border-radius:15px;background:rgba(15,23,42,.72)}
-.history-link b{display:block;font-size:13px}.history-link span{display:block;color:var(--muted);font-size:11px;margin-top:3px}
-@media(max-width:360px){.intel-grid{gap:6px}.intel-stat{padding:9px 7px}.intel-stat strong{font-size:16px}}
-
 </style>
 </head>
 <body>
@@ -178,16 +160,7 @@ svg{width:20px;height:20px;flex:none}
       </div>
     </section>
 
-    <section class="intel-wrap" id="practiceIntelligence" aria-live="polite">
-      <div class="intel-head"><div><h3>Your Practice Insights</h3><p>Based on your completed practice sessions</p></div><span class="meta-chip" id="intelWindow">Recent activity</span></div>
-      <div class="intel-grid">
-        <div class="intel-stat"><strong id="intelAccuracy">—</strong><span>Average accuracy</span></div>
-        <div class="intel-stat"><strong id="intelSessions">—</strong><span>Sessions analysed</span></div>
-        <div class="intel-stat"><strong id="intelTrend">—</strong><span>Recent trend</span></div>
-      </div>
-      <div class="sec" style="margin:8px 0 9px"><span>Topics to strengthen</span><span class="section-note" id="intelTopicNote"></span></div>
-      <div class="intel-topics" id="intelTopics"><div class="intel-empty">Loading your insights…</div></div>
-    </section>
+    
     <div id="lastPracticed" class="hero" hidden style="margin-bottom:16px">
       <h2>Pick up where you left off</h2><p id="lastPracticedText">Your latest practice course will appear here.</p>
       <a class="btn" id="continueLast" href="#">Practise this course</a>
@@ -454,101 +427,6 @@ function render() {
 }
 
 
-async function loadPracticeIntelligence() {
-  const wrap = $('practiceIntelligence');
-  const topicBox = $('intelTopics');
-  try {
-    if (!currentUser) {
-      const { data: authData, error: authError } = await sb.auth.getSession();
-      if (authError) throw authError;
-      currentUser = authData && authData.session && authData.session.user;
-    }
-    if (!currentUser) { wrap.hidden = true; return; }
-    const { data: sessions, error: sessionError } = await sb.from('cbt_sessions')
-      .select('id,course_id,created_at,score_percent,total_questions,correct_count,mode')
-      .eq('user_id', currentUser.id).order('created_at',{ascending:false}).limit(30);
-    if (sessionError) throw sessionError;
-    if (!sessions || !sessions.length) {
-      $('intelAccuracy').textContent = '—'; $('intelSessions').textContent = '0'; $('intelTrend').textContent = '—';
-      topicBox.innerHTML = '<div class="intel-empty">Complete your first practice session and your accuracy trends and topic recommendations will appear here.</div>';
-      return;
-    }
-    const sessionIds = sessions.map(x => x.id);
-    const questionResults = await sb.from('cbt_session_answers')
-      .select('session_id,question_id,is_correct').in('session_id',sessionIds).limit(6000);
-    if (questionResults.error) throw questionResults.error;
-    const answers = questionResults.data || [];
-    const questionIds = [...new Set(answers.map(x => x.question_id).filter(Boolean))];
-    let topicRows = [], materialRows = [];
-    if (questionIds.length) {
-      const qr = await sb.from('question_topics').select('question_id,topic_key,material_id').in('question_id',questionIds).limit(12000);
-      if (qr.error) throw qr.error;
-      topicRows = qr.data || [];
-      const materialIds = [...new Set(topicRows.map(x => x.material_id).filter(Boolean))];
-      if (materialIds.length) {
-        const mr = await sb.from('material_topics').select('material_id,topic_key,topic').in('material_id',materialIds).limit(12000);
-        if (mr.error) throw mr.error;
-        materialRows = mr.data || [];
-      }
-    }
-    const names = new Map();
-    materialRows.forEach(x => { const k=String(x.material_id)+'|'+String(x.topic_key); if(!names.has(k)&&x.topic) names.set(k,x.topic); });
-    const sessionMap = new Map(sessions.map(x => [String(x.id),x]));
-    const topicByQuestion = new Map();
-    topicRows.forEach(x => {
-      const q=String(x.question_id), key=String(x.topic_key||'');
-      if(!key) return;
-      if(!topicByQuestion.has(q)) topicByQuestion.set(q,new Map());
-      const map=topicByQuestion.get(q);
-      const label=names.get(String(x.material_id)+'|'+key)||key.replace(/[-_]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
-      if(!map.has(key)) map.set(key,{key,label});
-    });
-    const totals = new Map();
-    answers.forEach(a => {
-      const session=sessionMap.get(String(a.session_id)); if(!session) return;
-      const tags=topicByQuestion.get(String(a.question_id)); if(!tags) return;
-      tags.forEach(tag => {
-        const id=String(session.course_id)+'|'+tag.key;
-        if(!totals.has(id)) totals.set(id,{courseId:session.course_id,key:tag.key,label:tag.label,total:0,correct:0});
-        const t=totals.get(id); t.total++; if(a.is_correct===true) t.correct++;
-      });
-    });
-    const avg = Math.round(sessions.reduce((n,x)=>n+Number(x.score_percent||0),0)/sessions.length);
-    $('intelAccuracy').textContent = avg+'%';
-    $('intelSessions').textContent = String(sessions.length);
-    const recent=sessions.slice(0,5), prior=sessions.slice(5,10);
-    if(prior.length) {
-      const delta=Math.round(recent.reduce((n,x)=>n+Number(x.score_percent||0),0)/recent.length-prior.reduce((n,x)=>n+Number(x.score_percent||0),0)/prior.length);
-      $('intelTrend').textContent=(delta>0?'+':'')+delta+'%';
-      $('intelTrend').style.color=delta>0?'var(--primary)':delta<0?'var(--red)':'var(--text)';
-      $('intelWindow').textContent='Compared with previous 5';
-    } else {
-      $('intelTrend').textContent='Building'; $('intelTrend').style.color='var(--text)';
-      $('intelWindow').textContent='Early baseline';
-    }
-    const courseMap=new Map(courses.flatMap(c=>c.ids.map(id=>[String(id),c])));
-    const weak=[...totals.values()].filter(x=>x.total>=3)
-      .map(x=>({...x,percent:Math.round(x.correct/x.total*100)}))
-      .filter(x=>x.percent<70).sort((a,b)=>a.percent-b.percent).slice(0,3);
-    if(!weak.length) {
-      topicBox.innerHTML = '<div class="intel-empty">'+(totals.size?'No clear weak topic yet. Keep practising; topic insights appear after at least three tagged answers per topic.':'Topic-level insights will appear as your answered questions are linked to study topics.')+'</div>';
-      $('intelTopicNote').textContent='No priority gaps';
-      return;
-    }
-    $('intelTopicNote').textContent=weak.length+' priority '+(weak.length===1?'topic':'topics');
-    topicBox.innerHTML=weak.map(x=>{
-      const course=courseMap.get(String(x.courseId));
-      const courseName=course?(course.code||course.title):'Course practice';
-      const href='practice-setup.html?courseId='+encodeURIComponent(x.courseId)+'&course='+encodeURIComponent(course?course.title:courseName)+'&mode=Topic%20Practice&topicKey='+encodeURIComponent(x.key)+'&topicName='+encodeURIComponent(x.label);
-      return '<div class="intel-topic"><div class="bd"><b>'+esc(x.label)+'</b><small>'+esc(courseName)+' · '+x.correct+'/'+x.total+' correct</small></div><span class="intel-score">'+x.percent+'%</span><a class="intel-action" href="'+href+'">Practise</a></div>';
-    }).join('');
-  } catch(error) {
-    console.warn('[practice] insights unavailable',error);
-    topicBox.innerHTML='<div class="intel-empty">Your insights could not load right now. Your practice history and sessions are still available below.</div>';
-    $('intelAccuracy').textContent='—'; $('intelSessions').textContent='—'; $('intelTrend').textContent='—';
-  }
-}
-
 async function loadLastPracticed() {
   try {
     if (!currentUser) {
@@ -601,7 +479,7 @@ let rt; const refetch = () => { clearTimeout(rt); rt = setTimeout(loadCourses, 1
 sb.channel('practice-live')
   .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, refetch)
   .subscribe(s => $('dot').classList.toggle('on', s === 'SUBSCRIBED'));
-loadCourses().then(async () => { await loadLastPracticed(); await loadPracticeIntelligence(); });
+loadCourses().then(loadLastPracticed);
 </script>
 <!-- Floating bottom navigation -->
 <nav class="bottom-nav" aria-label="Main">
