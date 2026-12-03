@@ -207,6 +207,42 @@ async function callGemini(env, url, keys, parts, system, prompt) {
   throw new HttpError(502, "The AI service had a problem (" + lastStatus + "). Please try again.");
 }
 
+async function generateStudyJson(env, url, parts, system, materialText, prompt) {
+  // Extracted DOCX/PPTX text can use the configured providers before Gemini.
+  // PDFs remain on Gemini's native document input so embedded figures/layout are preserved.
+  if (materialText) {
+    if (env.OPENAI_API_KEY) {
+      try {
+        const response = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST", headers: { Authorization: "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: env.OPENAI_STUDY_MODEL || env.OPENAI_ASSISTANT_MODEL || "gpt-4o-mini", messages: [{ role: "system", content: system }, { role: "user", content: prompt }], response_format: { type: "json_object" }, max_tokens: 3000, temperature: 0.3 }),
+          signal: AbortSignal.timeout(30000)
+        });
+        if (response.ok) { const data = await response.json(); const parsed = parseJson(data.choices?.[0]?.message?.content); if (parsed) return parsed; }
+        else console.error("OpenAI study tool fallback:", response.status);
+      } catch (error) { console.error("OpenAI study tool request failed:", error?.message || String(error)); }
+    }
+    const token = env.CLOUDFLARE_API_TOKEN, account = env.CLOUDFLARE_ACCOUNT_ID;
+    if (token && account) {
+      try {
+        const model = env.CLOUDFLARE_ASSISTANT_MODEL || "@cf/meta/llama-3.1-8b-instruct";
+        const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(account) + "/ai/run/" + encodeURIComponent(model), {
+          method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: [{ role: "system", content: system }, { role: "user", content: prompt }], max_tokens: 3000 }),
+          signal: AbortSignal.timeout(30000)
+        });
+        if (response.ok) { const data = await response.json(); const parsed = parseJson(data?.result?.response || data?.result?.output_text || data?.result?.output || ""); if (parsed) return parsed; }
+        else console.error("Cloudflare study tool fallback:", response.status);
+      } catch (error) { console.error("Cloudflare study tool request failed:", error?.message || String(error)); }
+    }
+  }
+  const keys = await loadGeminiKeys(env, url);
+  if (!keys.length) throw new HttpError(503, "Gemini's daily quota is exhausted and the other AI providers are unavailable. Please try again after 9:00 AM Nigeria time.");
+  const parsed = parseJson(await callGemini(env, url, keys, parts, system, prompt));
+  if (!parsed) throw new HttpError(502, "The AI sent an unreadable answer. Please try again.");
+  return parsed;
+}
+
 export async function handleStudyTools(request, env) {
   try {
     if (request.method !== "POST") throw new HttpError(405, "Method not allowed.");
@@ -224,8 +260,6 @@ export async function handleStudyTools(request, env) {
     const proAccess = await hasPrimeProAccess({ url, publicKey, token, user: auth.data, feature });
     if (!proAccess) throw new HttpError(403, "This AI study tool is available only to approved PRIME-CBT Premium users.");
 
-    const geminiKeys = await loadGeminiKeys(env, url);
-    if (!geminiKeys.length) throw new HttpError(500, "The assistant is not set up yet. No active Gemini keys are available.");
     const materialId = String(body.material_id || "");
     if (!isId(materialId)) throw new HttpError(400, "Choose a material first.");
 
@@ -272,9 +306,9 @@ export async function handleStudyTools(request, env) {
     const tail = materialText ? "\n\n<material>\n" + materialText + "\n</material>" : "";
     let output;
     if (action === "summary") {
-      output = parseJson(await callGemini(env, url, geminiKeys, parts, SYSTEM,
+      output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
         head + "Write a revision summary of the attached PDF/material. Use only the supplied material.\n" +
-        "Return JSON in this shape: {\"summary\":\"3 to 5 short paragraphs in plain markdown\",\"key_points\":[\"8 to 12 short bullet points\"],\"likely_questions\":[\"5 to 8 questions a lecturer could ask in an exam\"]}" + tail));
+        "Return JSON in this shape: {\"summary\":\"3 to 5 short paragraphs in plain markdown\",\"key_points\":[\"8 to 12 short bullet points\"],\"likely_questions\":[\"5 to 8 questions a lecturer could ask in an exam\"]}" + tail);
       if (!output?.summary) throw new HttpError(502, "The assistant sent an unreadable answer. Please try again.");
       return json({
         title: mat.title || "Material",
@@ -286,8 +320,8 @@ export async function handleStudyTools(request, env) {
     }
 
     if (action === "quiz") {
-      output = parseJson(await callGemini(env, url, geminiKeys, parts, SYSTEM,
-        head + "Create 10 challenging but fair multiple-choice revision questions using ONLY the supplied material. Each question must have exactly four distinct options and one unambiguous correct answer. Vary the correct answer position. Include a concise explanation grounded in the material. Return JSON: {\"questions\":[{\"question\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"answer_index\":0,\"explanation\":\"\"}]}" + tail));
+      output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
+        head + "Create 10 challenging but fair multiple-choice revision questions using ONLY the supplied material. Each question must have exactly four distinct options and one unambiguous correct answer. Vary the correct answer position. Include a concise explanation grounded in the material. Return JSON: {\"questions\":[{\"question\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"answer_index\":0,\"explanation\":\"\"}]}" + tail);
       const questions = Array.isArray(output?.questions)
         ? output.questions.filter((q) => q && q.question && Array.isArray(q.options) && q.options.length === 4 &&
             typeof q.answer_index === "number" && Number.isInteger(q.answer_index) && q.answer_index >= 0 && q.answer_index <= 3)
@@ -303,8 +337,8 @@ export async function handleStudyTools(request, env) {
     }
 
     if (action === "mind_map") {
-      output = parseJson(await callGemini(env, url, geminiKeys, parts, SYSTEM,
-        head + "Build a clear hierarchical study mind map using ONLY the supplied material. Give one central topic and 4 to 7 main branches. Each branch must contain 2 to 5 short child concepts. Keep labels concise and preserve important relationships. Return JSON: {\"central_topic\":\"\",\"branches\":[{\"title\":\"\",\"children\":[\"\"]}]}" + tail));
+      output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
+        head + "Build a clear hierarchical study mind map using ONLY the supplied material. Give one central topic and 4 to 7 main branches. Each branch must contain 2 to 5 short child concepts. Keep labels concise and preserve important relationships. Return JSON: {\"central_topic\":\"\",\"branches\":[{\"title\":\"\",\"children\":[\"\"]}]}" + tail);
       const branches = Array.isArray(output?.branches)
         ? output.branches.filter((b) => b && b.title && Array.isArray(b.children) && b.children.length)
           .map((b) => ({ title: String(b.title).slice(0, 160), children: b.children.map((v) => String(v).slice(0, 220)).slice(0, 6) }))
@@ -314,9 +348,9 @@ export async function handleStudyTools(request, env) {
       return json({ title: mat.title || "Material", clipped: materialText.length >= MAX_CHARS, central_topic: String(output.central_topic).slice(0, 180), branches });
     }
 
-    output = parseJson(await callGemini(env, url, geminiKeys, parts, SYSTEM,
+    output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
       head + "Make 15 flashcards from the attached PDF/material. Cover different facts. Keep front to a short question or term and back to a short, clear answer (1 to 3 sentences).\n" +
-      "Return JSON in this shape: {\"cards\":[{\"front\":\"\",\"back\":\"\"}]}" + tail));
+      "Return JSON in this shape: {\"cards\":[{\"front\":\"\",\"back\":\"\"}]}" + tail);
     const cards = Array.isArray(output?.cards)
       ? output.cards.filter((card) => card && card.front && card.back)
         .map((card) => ({ front: String(card.front), back: String(card.back) })).slice(0, 30)
