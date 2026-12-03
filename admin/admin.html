@@ -2940,23 +2940,6 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     var mode = premium.launch_mode || 'off';
     var flags = premium.feature_flags || {};
     var salesMode = info.mode || 'off';
-    var semester = info.semester || {};
-    var semesterActive = semester.active === true;
-
-    var h = '<div class="card stack" style="max-width:760px"><div class="h3">Elite Semester Control</div>' +
-      '<div class="count">Elite access lasts for the semester you activate here. When you end the semester, every Elite subscription tied to it ends immediately. Starting a new semester creates a new access period; previous Elite subscriptions do not reactivate.</div>' +
-      '<div class="count">Status: <b>' + (semesterActive ? 'ACTIVE' : 'ENDED / NOT STARTED') + '</b>' +
-      (semester.name ? ' · ' + esc(semester.name) : '') +
-      (semester.ended_at ? ' · Ended ' + esc(new Date(semester.ended_at).toLocaleDateString()) : '') + '</div>';
-    if (semesterActive) {
-      h += '<button class="btn danger" id="eliteSemesterEnd">Mark this semester as ended</button>' +
-        '<div class="count">This immediately removes Elite access from students in this semester. Monthly Pro subscriptions are unaffected.</div>';
-    } else {
-      h += '<div class="fld"><label for="eliteSemesterName">New semester name</label><input id="eliteSemesterName" maxlength="100" placeholder="e.g. 2026/2027 First Semester"></div>' +
-        '<button class="btn primary" id="eliteSemesterStart">Start new Elite semester</button>' +
-        '<div class="count">Elite checkout stays unavailable until you start a semester.</div>';
-    }
-    h += '</div>';
 
     h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Subscription Sales Access</div>' +
       '<div class="count">Current sales mode: <b>' + esc(salesMode.toUpperCase()) + '</b>. This controls who can see and buy Pro or Elite. It is separate from Premium feature visibility.</div>';
@@ -3000,7 +2983,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     if (!rows.length) h += '<div class="count">No packages yet.</div>';
     rows.forEach(function (r) {
       var disc = r.original_price_kobo && r.original_price_kobo > r.price_kobo ? ' (was ' + naira(r.original_price_kobo) + ', save ' + naira(r.original_price_kobo - r.price_kobo) + ')' : '';
-      var packageDuration = r.code === 'premium_3m' ? 'Full semester' : r.months + (r.months === 1 ? ' month' : ' months');
+      var packageDuration = r.months + (r.months === 1 ? ' month' : ' months');
       h += '<div class="fld" style="border-top:1px solid var(--line,#334155);padding-top:10px"><b>' + esc(r.name) + '</b> ' + (r.active ? '' : '<span class="count">(hidden)</span>') +
         '<div class="count">' + naira(r.price_kobo) + ' · ' + packageDuration + esc(disc) + '</div>' +
         '<div class="count">' + esc((r.benefits || []).join(' · ')) + '</div>' +
@@ -3009,6 +2992,11 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     h += '<button class="btn primary" id="proAdd"' + (rows.length >= 3 ? ' disabled' : '') + '>' + icon('plus') + 'Add package</button>' +
       (rows.length >= 3 ? '<div class="count">You have 3 packages, the maximum. Delete one to add another.</div>' : '') +
       '<div id="proForm"></div></div>';
+    h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Extend a student subscription</div>' +
+      '<div class="count">Add extra time to an existing Pro or Elite subscription. The extension is added after its current expiry date; expired plans restart from today.</div>' +
+      '<div class="fld"><label for="proExtendUser">Student User ID</label><input id="proExtendUser" type="text" placeholder="Paste the student UUID"></div>' +
+      '<div class="fld"><label for="proExtendDays">Extra days</label><input id="proExtendDays" type="number" min="1" max="3650" value="30"></div>' +
+      '<button class="btn primary" id="proExtendSave">Extend subscription</button></div>';
     view.innerHTML = h;
 
     var semesterStart = $('eliteSemesterStart');
@@ -3028,6 +3016,14 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       catch (e) { semesterEnd.disabled = false; toast(e.message, true); }
     };
 
+    $('proExtendSave').onclick = async function () {
+      var userId = $('proExtendUser').value.trim();
+      var days = Number($('proExtendDays').value);
+      if (!userId || !Number.isInteger(days) || days < 1 || days > 3650) return toast('Enter a valid User ID and extension days.', true);
+      if (!confirm('Add ' + days + ' days to this student subscription?')) return;
+      try { var result = await api('pro_extend_subscription', { user_id: userId, days: days }); toast('Subscription extended. New expiry: ' + new Date(result.expires_at).toLocaleString()); }
+      catch (e) { toast(e.message, true); }
+    };
     $('proSalesSave').onclick = async function () {
       var sel = document.querySelector('input[name=proSalesMode]:checked');
       if (!sel) return;
