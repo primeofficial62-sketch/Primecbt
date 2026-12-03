@@ -1,5 +1,5 @@
 -- PRIME-CBT private premium rollout controls.
--- Public launch stays OFF; only the explicitly allowlisted preview account can see
+-- Public launch remains unavailable; the allowlisted preview account can see
 -- and use enabled premium features while launch_mode = 'private'.
 insert into public.admin_settings (key, value, updated_at)
 values
