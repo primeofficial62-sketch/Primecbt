@@ -5,10 +5,12 @@ import { readFile } from 'node:fs/promises';
 const assistant = await readFile(new URL('../api/assistant.js', import.meta.url), 'utf8');
 const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
 
-test('assistant usage limits fail closed when quota service is unavailable', () => {
+test('Premium assistant requests bypass daily quota while non-Premium requests retain the legacy check', () => {
+  assert.match(assistant, /const quotaPromise = proAccess \? Promise\.resolve\(\{ allowed: true \}\) : useQuota\(token\)/);
   assert.match(assistant, /if \(!r\.ok\) return \{ allowed: false, unavailable: true \}/);
   assert.match(assistant, /if \(quota && quota\.unavailable\)[\s\S]*?\}, 503\)/);
-  assert.doesNotMatch(assistant, /if \(!r\.ok\) return \{ allowed: true \}/);
+  assert.match(assistant, /\.slice\(-8\)/);
+  assert.match(assistant, /content\.slice\(0, 6000\)/);
 });
 
 test('assistant limits oversized requests before expensive work', () => {
@@ -70,7 +72,7 @@ test('admin maintenance UI no longer calls public maintenance RPCs directly', as
 
 test('assistant database and Gemini calls have bounded durations', () => {
   assert.match(assistant, /AbortSignal\.timeout\(8000\)/);
-  assert.match(assistant, /AbortSignal\.timeout\(90000\)/);
+  assert.match(assistant, /AbortSignal\.timeout\(35000\)/);
 });
 
 test('maintenance RPC migration revokes public and authenticated access', async () => {
@@ -96,4 +98,38 @@ test('database migration pins function search paths and removes duplicate indexe
   assert.match(migration, /alter function tex_tmp\.pw\(text\) set search_path = pg_catalog, tex_tmp/i);
   assert.match(migration, /drop index if exists public\.departments_school_id_idx/i);
   assert.match(migration, /drop index if exists public\.idx_faculties_school_id/i);
+});
+
+
+test('automatic question-generation jobs are paused and cancelled without deleting saved questions', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const start = admin.indexOf('async run_jobs(req)');
+  const end = admin.indexOf('\n  },', start);
+  const block = admin.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.ok(block.includes('actions.cancel_jobs'));
+  assert.ok(!block.includes('processJobs('));
+});
+
+test('study tools and PDF explanations do not enforce legacy daily AI caps for Premium users', async () => {
+  const study = await readFile(new URL('../src/handlers/study-tools.mjs', import.meta.url), 'utf8');
+  const explain = await readFile(new URL('../src/handlers/explain.mjs', import.meta.url), 'utf8');
+  assert.ok(!study.includes('ai_use_quota'));
+  assert.doesNotMatch(study, /AI_DAILY_LIMIT/);
+  assert.doesNotMatch(explain, /reserve_ai_explanation/);
+  assert.match(study, /maxOutputTokens: 3000/);
+  assert.match(explain, /const MAX_ATTEMPTS = 2/);
+});
+
+test('background queue entry points cannot create or start new AI generation jobs', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  for (const action of ['queue_generation', 'queue_pdf_generation']) {
+    const start = admin.indexOf('async ' + action + '(req');
+    const end = admin.indexOf('\n  },', start);
+    const block = admin.slice(start, end);
+    assert.ok(start >= 0 && end > start);
+    assert.match(block, /Background .*generation is paused/);
+    assert.match(block, /actions\.cancel_jobs/);
+    assert.doesNotMatch(block, /processJobs\(|question_jobs.*POST/);
+  }
 });

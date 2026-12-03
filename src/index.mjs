@@ -10,8 +10,7 @@ export default {
   async scheduled(controller, env, ctx) {
     const secret = env.CRON_SECRET || "";
 
-    // This is a private in-process Worker call, not a public HTTP endpoint.
-    // The adapter marks this exact internal origin as trusted for run_jobs.
+    // This private Worker call now cancels any unfinished question jobs; it never invokes Gemini.
     if (controller.cron === "* * * * *") {
       const response = await handleAdmin(new Request("https://internal/api/admin", {
         method: "POST",
@@ -19,7 +18,7 @@ export default {
         body: JSON.stringify({ action: "run_jobs" })
       }), env, ctx);
       if (!response.ok) {
-        console.error("Cloudflare question queue failed:", response.status, (await response.text()).slice(0, 500));
+        console.error("Question-job cancellation failed:", response.status, (await response.text()).slice(0, 300));
       }
       try {
         const result = await processEndedChallenges(env);
