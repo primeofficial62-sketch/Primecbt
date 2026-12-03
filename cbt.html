@@ -152,7 +152,7 @@ const courseIds = (P.get('courseIds') || '').split(',').map(s => s.trim()).filte
 const idsParam = (P.get('ids') || '').split(',').map(s => s.trim()).filter(Boolean);   // exact question list (topic / weak practice)
 const topicName = (P.get('topicName') || '').trim();
 const kind = P.get('kind') || '';
-const wantCount = Math.max(1, parseInt(P.get('count'), 10) || 10);
+let wantCount = Math.max(1, parseInt(P.get('count'), 10) || 10);
 const difficulty = ['easy','medium','hard','mixed'].includes(P.get('difficulty')) ? P.get('difficulty') : 'mixed';
 const mode = P.get('mode') === 'timed' ? 'timed' : 'practice';
 const instant = mode === 'practice' && P.get('feedback') !== 'end';
@@ -241,7 +241,7 @@ async function fetchQuestions(saved) {
     })).filter(valid);
   }
 
-  if (idsParam.length) { const list = await fetchByIds(idsParam); return randomize ? shuffle(list) : list; }
+  if (idsParam.length) { const list = await fetchByIds(idsParam.slice(0, wantCount)); return randomize ? shuffle(list) : list; }
 
   const cids = courseIds.length ? courseIds : [S.course.id];
   // Select only the requested number on the server. The RPC prioritises unseen
@@ -504,6 +504,11 @@ async function init() {
     // The session already contains the authenticated user. Avoid an extra
     // network-dependent getUser() call that could wrongly kick out an offline student.
     S.user = session.user;
+    if (qMode && !retakeId && window.PrimeQuota) {
+      const usage = await PrimeQuota.usage(db, true);
+      const cap = usage && usage.limits && usage.limits[qMode] && usage.limits[qMode].max_questions;
+      if (Number.isFinite(Number(cap)) && Number(cap) > 0) wantCount = Math.min(wantCount, Number(cap));
+    }
     db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') redirectToLogin(); });
     // RETAKE: take the course from the finished session itself, so the link never needs to carry it
     if (retakeId && !courseParam) {
@@ -520,9 +525,9 @@ async function init() {
     S.attemptId = (saved && saved.attemptId) || newId();   // one id per attempt: refresh / resume never counts twice
     S.qid = (saved && saved.qid) || null;
     S.qs = await fetchQuestions(saved);
-    if (qMode === 'general') {   // General Practice question cap (only present while Free Plan limits are on)
+    if (qMode && !saved && window.PrimeQuota) {   // Basic-plan question cap applies to every practice mode
       const u = await PrimeQuota.usage(db);
-      const cap = u && u.limits && u.limits.general && u.limits.general.max_questions;
+      const cap = u && u.limits && u.limits[qMode] && u.limits[qMode].max_questions;
       if (cap && S.qs.length > cap) S.qs = S.qs.slice(0, cap);
     }
     if (!S.qs.length) { el.title.textContent = S.course.title || 'Practice session'; el.sub.textContent = 'No questions available'; return showMessage('No questions available', 'There aren’t any questions for these settings. Go back and adjust them.', 'Back to setup', null, el.back.href); }

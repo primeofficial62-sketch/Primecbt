@@ -990,7 +990,7 @@
 
     /* ---------- Render ---------- */
     // General Practice question cap (only set while the Free Plan limits are switched on)
-    const capQ = () => (state.kind === 'generic' && state.maxQ) ? state.maxQ : Infinity;
+    const capQ = () => state.maxQ ? state.maxQ : Infinity;
     function countOptions() {
       const avail = Math.min(poolSize(), capQ());
       if (avail <= 0) return [];
@@ -1265,7 +1265,7 @@
       if (qm) {
         const u = await PrimeQuota.usage(db, true);
         if (u && PrimeQuota.left(u, qm) === 0) { PrimeQuota.showLimit(qm, u.limits[qm].limit); return; }
-        if (qm === 'general' && state.maxQ) state.count = Math.min(state.count, state.maxQ);
+        if (state.maxQ) state.count = Math.min(state.count, state.maxQ);
       }
 
       const id = String(state.course[C.courseId]);
@@ -1326,9 +1326,9 @@
         const qm0 = window.PrimeQuota && PrimeQuota.modeFor(state.kind);
         if (qm0) PrimeQuota.usage(db).then((u) => {
           if (!u || !u.limits || !u.limits[qm0]) return;
-          if (qm0 === 'general') { state.maxQ = u.limits.general.max_questions; if (!el.form.hidden) render(); }
+          const cap = u.limits[qm0] && u.limits[qm0].max_questions; state.maxQ = Number.isFinite(Number(cap)) && Number(cap) > 0 ? Number(cap) : null; if (!el.form.hidden) render();
           const n = PrimeQuota.left(u, qm0), ql = $('quotaLine');
-          ql.textContent = n + ' of ' + u.limits[qm0].limit + (n === 1 ? ' session' : ' sessions') + ' left today';
+          const qcap = u.limits[qm0].max_questions; ql.textContent = (qcap ? 'Basic plan: up to ' + qcap + ' questions per session · ' : '') + n + ' of ' + u.limits[qm0].limit + (n === 1 ? ' session' : ' sessions') + ' left today';
           ql.hidden = false;
         });
 
