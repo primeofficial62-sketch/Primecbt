@@ -1259,6 +1259,29 @@
 
     el.start.addEventListener('click', async () => {
       if (!state.course || !(state.count > 0)) return;
+      // Advanced Practice Modes are available only to the private preview account until Premium goes live.
+      if (state.kind === 'weak') {
+        el.start.disabled = true;
+        el.startLabel.textContent = 'Checking Premium access…';
+        try {
+          const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
+          if (premiumError) throw premiumError;
+          if (premium?.can_view_premium !== true || premium?.feature_flags?.advanced_practice_modes !== true) {
+            showMessage('Advanced Practice Modes are in Premium preview',
+              'Weak Topics practice is currently available only to the approved PRIME-CBT Premium test account. Your regular practice remains unchanged.',
+              'Back to Practice', () => { location.href = CONFIG.fallbackPage; });
+            return;
+          }
+        } catch (_) {
+          showMessage('Could not verify Premium access',
+            'Please check your connection and try again. No practice session has been started.',
+            'Try again', () => location.reload());
+          return;
+        } finally {
+          el.start.disabled = false;
+          render();
+        }
+      }
 
       // Full Mock Exams are private-preview Premium functionality.
       // The server-side entitlement RPC is checked before building a session URL.
