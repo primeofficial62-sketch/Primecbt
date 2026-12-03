@@ -109,13 +109,13 @@ async function getParticipants(url, key, challengeId) {
   };
 }
 async function listChallenges(url, key, userId) {
-  const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const challenges = await dbRequest(url, key,
     "/rest/v1/quiz_challenges?select=id,title,course_id,question_count,duration_minutes,starts_at,status,published_at" +
-    "&status=in.(published,completed)&starts_at=gte." + encodeURIComponent(since) +
+    "&status=eq.published&starts_at=lte." + encodeURIComponent(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()) +
     "&order=starts_at.asc&limit=75") || [];
-  if (!challenges.length) return { challenges: [] };
-  const ids = challenges.map((row) => row.id);
+  const visibleChallenges = challenges.filter((row) => Date.now() < challengeDeadline(row));
+  if (!visibleChallenges.length) return { challenges: [] };
+  const ids = visibleChallenges.map((row) => row.id);
   const [courses, registrations] = await Promise.all([
     dbRequest(url, key, "/rest/v1/courses?select=id,title,code&id=in." + inFilter([...new Set(challenges.map((row) => row.course_id))])),
     dbRequest(url, key, "/rest/v1/quiz_challenge_participants?select=challenge_id,user_id&status=eq.registered&challenge_id=in." + inFilter(ids) + "&limit=10000")
@@ -127,7 +127,7 @@ async function listChallenges(url, key, userId) {
     counts.set(id, (counts.get(id) || 0) + 1);
     if (String(row.user_id) === String(userId)) joined.add(id);
   });
-  return { challenges: challenges.map((row) => {
+  return { challenges: visibleChallenges.map((row) => {
     const course = courseMap.get(String(row.course_id)) || {};
     return {
       id: row.id, title: row.title, course_title: course.title || course.code || "Course",
