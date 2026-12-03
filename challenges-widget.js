@@ -140,7 +140,7 @@
       return '<div class="pc-room-people">' + people.map(personCard).join("") + '</div>';
     }
     function announcementPanel(items) {
-      if (!Array.isArray(items) || !items.length) return "";
+      if (!Array.isArray(items) || !items.length) return '<div id="pcHostAnnouncements"></div>';
       return '<section class="pc-host-announcements" id="pcHostAnnouncements"><h4>Announcement from PRIME-CBT host</h4>' +
         items.slice(-3).reverse().map(function(item) {
           const when = item.created_at ? new Date(item.created_at).toLocaleString() : "";
@@ -187,7 +187,7 @@
       ).join("");
       const nav = questions.map((item,index) => '<button type="button" data-room-action="goto" data-index="' + index + '" class="' + (index===currentIndex?'current ':'') + (Number.isInteger(item.selected_option)?'answered':'') + '">' + (index+1) + '</button>').join("");
       content.innerHTML =
-        announcementPanel(room.announcements) + '<div id="pcHostAnnouncements"></div>' +
+        announcementPanel(room.announcements) +
         '<div class="pc-exam-top"><div><div class="pc-room-eyebrow">' + esc(room.challenge.course_code || 'PRIME CBT') + '</div><div class="pc-room-sub">Question ' + (currentIndex+1) + ' of ' + questions.length + ' · ' + answered + ' answered</div></div><div class="pc-exam-timer" id="pcExamTimer">' + fmt(remaining) + '</div></div>' +
         '<div class="pc-exam-progress"><span style="width:' + (answered/questions.length*100) + '%"></span></div>' +
         '<article class="pc-exam-question"><div class="pc-exam-question-label">Question ' + (currentIndex+1) + '</div><h3>' + esc(q.question) + '</h3>' +
