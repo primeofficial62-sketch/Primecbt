@@ -2355,7 +2355,7 @@ const actions = {
     if (!isId(courseId)) throw new HttpError(400, 'Choose a valid course.');
     if (!Number.isInteger(count) || count < 5 || count > 100) throw new HttpError(400, 'Choose between 5 and 100 questions.');
     if (!Number.isInteger(duration) || duration < 1 || duration > 180) throw new HttpError(400, 'Duration must be 1–180 minutes.');
-    if (!Number.isFinite(startsAt.getTime()) || startsAt.getTime() < Date.now() + 60000) throw new HttpError(400, 'Set a start time at least one minute in the future.');
+    if (!Number.isFinite(startsAt.getTime())) throw new HttpError(400, 'Enter a valid start date and time.');
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code&limit=1')).data || [])[0];
     if (!course) throw new HttpError(400, 'Course not found.');
 
