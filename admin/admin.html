@@ -3056,7 +3056,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         '<div class="fld"><label for="pk_price">Price in naira *</label><input id="pk_price" type="number" inputmode="numeric" value="' + (r ? r.price_kobo / 100 : '') + '" placeholder="e.g. 5000"></div>' +
         '<div class="fld"><label for="pk_old">Old price in naira (optional, shows a discount)</label><input id="pk_old" type="number" inputmode="numeric" value="' + (r && r.original_price_kobo ? r.original_price_kobo / 100 : '') + '" placeholder="e.g. 7500"><div class="hint">Checkout shows the exact naira amount saved against the regular price.</div></div>' +
         (r && r.code === 'premium_3m'
-          ? '<div class="fld"><label>Duration</label><div class="hint">3 months from the student's payment date.</div></div>'
+          ? '<div class="fld"><label>Duration</label><div class="hint">3 months from the student&#39;s payment date.</div></div>'
           : '<div class="fld"><label for="pk_months">Months *</label><input id="pk_months" type="number" inputmode="numeric" min="1" max="36" value="' + (r ? r.months : 1) + '"></div>') +
         '<div class="fld"><label for="pk_ben">Benefits (one per line, max 8)</label><textarea id="pk_ben" rows="5">' + esc(((r && r.benefits) || ['Unlimited AI explanations', 'Unlimited practice sessions']).join('\n')) + '</textarea></div>' +
         '<div class="fld"><label for="pk_order">Order (1 shows first)</label><input id="pk_order" type="number" inputmode="numeric" value="' + (r ? r.sort_order : rows.length + 1) + '"></div>' +
