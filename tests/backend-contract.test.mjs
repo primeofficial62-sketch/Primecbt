@@ -4,6 +4,9 @@ import { readFile } from 'node:fs/promises';
 
 const assistant = await readFile(new URL('../api/assistant.js', import.meta.url), 'utf8');
 const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+const auth = await readFile(new URL('../auth.html', import.meta.url), 'utf8');
+const academics = await readFile(new URL('../academics.js', import.meta.url), 'utf8');
+const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
 
 test('Premium assistant requests bypass daily quota while non-Premium requests retain the legacy check', () => {
   assert.match(assistant, /const quotaPromise = proAccess \? Promise\.resolve\(\{ allowed: true \}\) : useQuota\(token\)/);
@@ -145,4 +148,21 @@ test('admin sign-up lists can manage colleges and their departments', async () =
   assert.match(api, /colleges: \{ cols: \['name', 'sort_order', 'is_active'\]/);
   assert.ok(api.includes("departments: { cols: ['school_id', 'faculty_id', 'college_id', 'name', 'sort_order', 'is_active']"));
   assert.match(auth, /'Public Health'/);
+});
+
+test('FUNAAB Auth college and department dropdowns use admin-managed live records', () => {
+  assert.match(auth, /if \(regSchool\.value === FUNAAB_SCHOOL\) return academics/);
+  assert.match(auth, /from\('colleges'\)\.select\('id,name,sort_order'\)/);
+  assert.match(auth, /from\('departments'\)\.select\('name,college_id,sort_order'\)/);
+  assert.match(auth, /table: 'colleges'/);
+  assert.match(auth, /table: 'departments'/);
+  assert.doesNotMatch(auth, /\.filter\(col => col\.departments\.length\)/);
+  assert.match(academics, /College of Biosciences', \['Biochemistry', 'Microbiology', 'Public Health'/);
+});
+
+test('admin exposes college creation and department-to-college assignment', () => {
+  assert.match(adminHtml, /id: 'colleges', label: 'Registration Colleges'/);
+  assert.match(adminHtml, /id: 'departments', label: 'Departments by College'/);
+  assert.match(adminHtml, /key: 'college_id', label: 'College', type: 'select', lookup: 'colleges'/);
+  assert.match(adminHtml, /This college appears on the student Auth page/);
 });
