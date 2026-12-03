@@ -2248,7 +2248,9 @@ switcher.dataset.mode = mode;
     syncDropdowns();
   }
 
-  function fillColleges() {
+  function fillColleges(selected) {
+    const previousCollege = selected || regCollege.value;
+    const previousDepartment = regDept.value;
     const word = (schoolCfg() && schoolCfg().label) || 'College';
         const lbl = fieldCollege.querySelector('.field-label');
     if (lbl) lbl.textContent = word;
@@ -2260,7 +2262,8 @@ switcher.dataset.mode = mode;
       const acronym = schoolCfg() && schoolCfg().label === 'College' ? FUNAAB_COLLEGE_ACRONYMS[c.name] : '';
       regCollege.add(new Option(acronym ? `${c.name} (${acronym})` : c.name, c.name));
     });
-    fillDepartments('');
+    if (previousCollege && Array.from(regCollege.options).some(o => o.value === previousCollege)) regCollege.value = previousCollege;
+    fillDepartments(regCollege.value, previousDepartment);
     applyPendingAcad();
   }
 
