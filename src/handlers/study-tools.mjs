@@ -84,7 +84,7 @@ async function loadGeminiKeys(env, url) {
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
   const keys = [];
   if (serviceKey) {
-    const path = "/rest/v1/api_keys?select=id,label,key,provider,uses&enabled=eq.true&order=last_used.asc.nullsfirst";
+    const path = "/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until,last_error&enabled=eq.true&order=last_used.asc.nullsfirst";
     const attempts = [
       { apikey: serviceKey },
       { apikey: serviceKey, Authorization: "Bearer " + serviceKey }
@@ -100,7 +100,8 @@ async function loadGeminiKeys(env, url) {
           continue;
         }
         for (const item of await response.json()) {
-          if ((!item.provider || item.provider === "gemini") && item.key) keys.push(item);
+          if ((!item.provider || item.provider === "gemini") && item.key &&
+              (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now())) keys.push(item);
         }
         if (keys.length) break;
       } catch (error) {
@@ -118,6 +119,21 @@ async function loadGeminiKeys(env, url) {
   })();
   try { return await geminiKeyCachePromise; }
   finally { geminiKeyCachePromise = null; }
+}
+async function markGeminiKeyLimited(env, url, key, model, detail) {
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (!serviceKey || !key?.id) return;
+  const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded/i.test(String(detail || ""));
+  const retry = String(detail || "").match(/retry in (?:(\\d+)h)?(?:(\\d+)m)?(?:([\\d.]+)s)?/i);
+  const seconds = retry ? (+retry[1] || 0) * 3600 + (+retry[2] || 0) * 60 + (+retry[3] || 0) : 60;
+  const until = daily ? Date.now() + 12 * 60 * 60 * 1000 : Date.now() + Math.max(30, seconds) * 1000;
+  try {
+    await fetch(url + "/rest/v1/api_keys?id=eq." + encodeURIComponent(key.id), {
+      method: "PATCH",
+      headers: { apikey: serviceKey, ...(serviceKey.startsWith("eyJ") ? { Authorization: "Bearer " + serviceKey } : {}), "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ exhausted_until: new Date(until).toISOString(), last_error: "[" + model + "]" + (daily ? "[DAILY_QUOTA]" : "") + " " + String(detail || "Gemini rate limited this key").slice(0, 180) })
+    });
+  } catch { /* cooldown persistence must not break the student response */ }
 }
 async function markGeminiKeyUsed(env, url, key) {
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
@@ -172,7 +188,10 @@ async function callGemini(env, url, keys, parts, system, prompt) {
       }
       lastStatus = response.status;
       console.error("Gemini key/model failed:", key.label || "pool-key", model, response.status);
-      if (response.status === 429) throw new HttpError(429, "Gemini has temporarily limited this request. Please try again later.");
+      if (response.status === 429) {
+        await markGeminiKeyLimited(env, url, key, model, data?.error?.message || "");
+        throw new HttpError(429, "Gemini has temporarily limited this request. Please try again later.");
+      }
       if (response.status === 503) throw new HttpError(503, "Gemini is temporarily unavailable. Please try again later.");
       if (response.status === 404) break;
       if (response.status !== 403) break;

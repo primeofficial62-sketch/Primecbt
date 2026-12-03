@@ -32,7 +32,7 @@ async function loadGeminiKeys() {
   if (geminiKeyCache && Date.now() < geminiKeyCacheUntil) return geminiKeyCache;
   const keys = [];
   if (SUPABASE_SERVICE_KEY) {
-    const path = `${SUPABASE_URL}/rest/v1/api_keys?select=id,label,key,provider,uses&enabled=eq.true&order=last_used.asc.nullsfirst`;
+    const path = `${SUPABASE_URL}/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until,last_error&enabled=eq.true&order=last_used.asc.nullsfirst`;
     const attempts = [
       { apikey: SUPABASE_SERVICE_KEY },
       { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` }
@@ -45,7 +45,8 @@ async function loadGeminiKeys() {
           continue;
         }
         for (const item of await response.json()) {
-          if ((!item.provider || item.provider === 'gemini') && item.key) keys.push(item);
+          if ((!item.provider || item.provider === 'gemini') && item.key &&
+              (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now())) keys.push(item);
         }
         if (keys.length) break;
       } catch (error) {
@@ -59,6 +60,26 @@ async function loadGeminiKeys() {
   geminiKeyCache = keys;
   geminiKeyCacheUntil = Date.now() + GEMINI_KEY_CACHE_MS;
   return keys;
+}
+function nextPacificMidnight() {
+  const now = new Date();
+  const la = new Date(now.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
+  const next = new Date(la); next.setHours(24, 0, 0, 0);
+  return now.getTime() + (next - la);
+}
+async function markGeminiKeyLimited(key, model, detail) {
+  if (!key?.id || !SUPABASE_SERVICE_KEY) return;
+  const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded/i.test(String(detail || ''));
+  const retry = String(detail || '').match(/retry in (?:(\\d+)h)?(?:(\\d+)m)?(?:([\\d.]+)s)?/i);
+  const seconds = retry ? (+retry[1] || 0) * 3600 + (+retry[2] || 0) * 60 + (+retry[3] || 0) : 60;
+  const until = daily ? nextPacificMidnight() : Date.now() + Math.max(30, seconds) * 1000;
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
+      method: 'PATCH',
+      headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ exhausted_until: new Date(until).toISOString(), last_error: `[${model}]${daily ? '[DAILY_QUOTA]' : ''} ${String(detail || 'Gemini rate limited this key').slice(0, 180)}` })
+    });
+  } catch { /* cooldown persistence must not break the student response */ }
 }
 async function markGeminiKeyUsed(key) {
   if (!key?.id || !SUPABASE_SERVICE_KEY) return;
@@ -417,7 +438,12 @@ return async function handler(request) {
         }
         console.error('Gemini key/model failed:', key.label || 'pool-key', model, upstream.status);
         // Never fan one student request out across the key pool on quota/busy responses.
-        if (upstream.status === 429 || upstream.status === 503) break outer;
+        if (upstream.status === 429) {
+          const detail = await upstream.clone().text().catch(() => '');
+          await markGeminiKeyLimited(key, model, detail);
+          break outer;
+        }
+        if (upstream.status === 503) break outer;
         if (upstream.status === 404) break;
         if (upstream.status !== 403) break outer;
       }

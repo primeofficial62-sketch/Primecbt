@@ -182,8 +182,8 @@ async function extractText(buf) {
 
 // Speed + size settings
 const MAX_TEXT = 800000;      // max characters read from one file
-function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '5'), 10) || 5, 1), 10); }
-function ocrConcurrency() { return Math.min(Math.max(parseInt(setting('OCR_CONCURRENCY', '6'), 10) || 6, 1), 12); }
+function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '2'), 10) || 2, 1), 4); }
+function ocrConcurrency() { return Math.min(Math.max(parseInt(setting('OCR_CONCURRENCY', '2'), 10) || 2, 1), 4); }
 const OCR_PAGES = 12;                    // pages per OCR request
 const OCR_MAX_BYTES = 10 * 1024 * 1024;  // max size of one OCR piece
 
@@ -1650,119 +1650,18 @@ const actions = {
     });
   },
 
-  // Starts question writing on the server. It keeps running after you close the site.
-  // course_id is one course's id, or "all" for every course. target = new questions to add per course (default 100).
-  async queue_generation(req, res, b) {
+  // Background question generation is paused while Gemini usage is being protected.
+  async queue_generation(req) {
     await requireAuth(req);
-    if (!(await hasKeys())) throw new HttpError(500, 'No Gemini API key found. Open the API Keys section in this panel and add one.');
-    const target = Math.min(Math.max(parseInt(b.target, 10) || 100, 5), 500);
-    let courses;
-    if (b.course_id === 'all') courses = (await sb('/rest/v1/courses?select=id,title&limit=1000')).data || [];
-    else {
-      if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
-      courses = (await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title')).data || [];
-    }
-    if (!courses.length) throw new HttpError(400, 'Course not found.');
-    const active = ((await sb('/rest/v1/question_jobs?select=course_id&status=in.(pending,running)')).data || []).map(function (j) { return String(j.course_id); });
-    const fresh = courses.filter(function (c) { return active.indexOf(String(c.id)) < 0; });
-    for (let i = 0; i < fresh.length; i += 200) {
-      await sb('/rest/v1/question_jobs', { method: 'POST', body: fresh.slice(i, i + 200).map(function (c) { return { course_id: c.id, course_title: c.title, target: target }; }) });
-    }
-    background(processJobs({ cronOk: true }));   // start right now; the every-minute schedule takes over after
-    return { queued: fresh.length, skipped: courses.length - fresh.length };
+    await actions.cancel_jobs({ ...req, cronOk: true });
+    throw new HttpError(503, 'Background question generation is paused to protect Gemini usage. Existing questions and materials are safe.');
   },
 
-  // Durable PDF generation: one server-side job per course, using its selected PDFs.
-  async queue_pdf_generation(req, res, b) {
+  // Durable PDF question generation is paused as well.
+  async queue_pdf_generation(req) {
     await requireAuth(req);
-    if (!(await hasKeys())) throw new HttpError(500, 'No Gemini API key found. Add one in Admin > API Keys.');
-    if (!Array.isArray(b.courses) || !b.courses.length) throw new HttpError(400, 'Select at least one course.');
-    const target = Math.min(Math.max(parseInt(b.target, 10) || 500, 1), 500);
-    const requested = b.courses.slice(0, 500).filter(function (x) {
-      return x && isId(String(x.course_id || '')) && Array.isArray(x.material_ids);
-    });
-    if (!requested.length) throw new HttpError(400, 'No valid course records were received.');
-    const courseIds = [...new Set(requested.map(function (x) { return String(x.course_id); }))];
-    const materialIds = [...new Set(requested.reduce(function (a, x) {
-      return a.concat(x.material_ids.filter(isId).map(String));
-    }, []))].slice(0, 5000);
-    if (!materialIds.length) throw new HttpError(400, 'No valid PDF material IDs were received.');
-
-    // Keep every PostgREST URL small; a university-wide request can contain hundreds of courses/PDFs.
-    async function fetchInChunks(table, select, ids, size) {
-      const out = [];
-      for (let i = 0; i < ids.length; i += size) {
-        const part = ids.slice(i, i + size);
-        const rows = (await sb('/rest/v1/' + table + '?select=' + select + '&id=in.(' + part.map(enc).join(',') + ')')).data || [];
-        out.push.apply(out, rows);
-      }
-      return out;
-    }
-    const courses = await fetchInChunks('courses', 'id,title', courseIds, 40);
-    const materials = await fetchInChunks('materials', 'id,file_url', materialIds, 80);
-    const courseMap = new Map(courses.map(function (c) { return [String(c.id), c]; }));
-    const materialMap = new Map(materials.filter(function (m) { return isPdfUrl(m.file_url); }).map(function (m) { return [String(m.id), m]; }));
-
-    const activeRows = [];
-    for (let i = 0; i < courseIds.length; i += 40) {
-      const part = courseIds.slice(i, i + 40);
-      // Only PDF jobs belong to this workflow. Existing pending/running jobs are
-      // reused and returned to the caller; they are not queue failures.
-      const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,status&job_kind=eq.pdf&status=in.(pending,running)&course_id=in.(' + part.map(enc).join(',') + ')')).data || [];
-      activeRows.push.apply(activeRows, rows);
-    }
-    const activeByCourse = new Map();
-    activeRows.forEach(function (j) {
-      const id = String(j.course_id);
-      if (!activeByCourse.has(id)) activeByCourse.set(id, j);
-    });
-    const skipped = [], candidates = [];
-    for (const item of requested) {
-      const id = String(item.course_id), course = courseMap.get(id);
-      if (!course) { skipped.push({ course_id: id, reason: 'Course not found.' }); continue; }
-      if (activeByCourse.has(id)) continue;
-      const valid = [...new Set(item.material_ids.filter(isId).map(String))].filter(function (mid) { return materialMap.has(mid); });
-      if (!valid.length) { skipped.push({ course_id: id, reason: 'No supported PDF materials were found.' }); continue; }
-      candidates.push({ course: course, material_ids: valid });
-    }
-
-    // Count with a bounded concurrency to avoid flooding Supabase with hundreds of simultaneous requests.
-    const beforeCounts = new Array(candidates.length);
-    for (let i = 0; i < candidates.length; i += 8) {
-      const group = candidates.slice(i, i + 8);
-      const counts = await Promise.all(group.map(function (x) {
-        return count('questions', '&course_id=eq.' + enc(x.course.id));
-      }));
-      counts.forEach(function (n, j) { beforeCounts[i + j] = n; });
-    }
-
-    const rows = [];
-    candidates.forEach(function (x, i) {
-      const before = beforeCounts[i] || 0;
-      if (before >= target) { skipped.push({ course_id: x.course.id, reason: 'Already at target.' }); return; }
-      rows.push({ course_id: x.course.id, course_title: x.course.title, target: target, saved: 0, job_kind: 'pdf', material_ids: x.material_ids, material_index: 0, total_before: before, status: 'pending' });
-    });
-
-    let created = [];
-    // Insert in small chunks so the database request stays bounded.
-    for (let i = 0; i < rows.length; i += 40) {
-      const part = rows.slice(i, i + 40);
-      const result = (await sb('/rest/v1/question_jobs', {
-        method: 'POST', headers: { Prefer: 'return=representation' }, body: part
-      })).data || [];
-      created.push.apply(created, result);
-    }
-    // Do not launch a worker per enqueue request. The one-minute Cloudflare cron
-    // is the single dispatcher, guaranteeing only one course runs at a time.
-    const reusedIds = Array.from(activeByCourse.values()).map(function (j) { return j.id; });
-    return {
-      queued: created.length + reusedIds.length,
-      newly_queued: created.length,
-      already_queued: reusedIds.length,
-      skipped: skipped,
-      job_ids: reusedIds.concat(created.map(function (j) { return j.id; })),
-      target: target
-    };
+    await actions.cancel_jobs({ ...req, cronOk: true });
+    throw new HttpError(503, 'Background PDF question generation is paused to protect Gemini usage. Existing questions and materials are safe.');
   },
 
   // Progress of the background jobs, for the admin page to show.

@@ -3,6 +3,9 @@ import { hasPrimeProAccess } from "../lib/pro-access.mjs";
 // Uses the Fetch API and Worker bindings; no Vercel req/res or process.env.
 const MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"];
 const MAX_ATTEMPTS = 2;
+let cachedKeys = null;
+let cachedKeysUntil = 0;
+let loadingKeys = null;
 const SYSTEM = `You are a friendly tutor helping university students understand study material.
 Explain ONLY what is on the given page. Do not invent content that is not there.
 Be clear and practical: start with the main idea in 1-2 sentences, then break down the key points, define technical terms simply, and end with one short "Remember this" line.
@@ -37,8 +40,11 @@ async function serviceRest(cfg, path, init = {}) {
 }
 
 async function loadKeys(cfg) {
+  if (cachedKeys && Date.now() < cachedKeysUntil) return cachedKeys;
+  if (loadingKeys) return loadingKeys;
+  loadingKeys = (async () => {
   const out = [];
-  const path = "api_keys?select=id,label,key,provider,uses&enabled=eq.true&order=last_used.asc.nullsfirst";
+  const path = "api_keys?select=id,label,key,provider,uses,exhausted_until,last_error&enabled=eq.true&order=last_used.asc.nullsfirst";
   // New Supabase secret keys and legacy service-role JWTs are handled
   // differently by some gateway configurations. Try the configured key as
   // the API key first, then retry with the Authorization header if needed.
@@ -58,7 +64,8 @@ async function loadKeys(cfg) {
       }
       const rows = await response.json();
       for (const item of rows || []) {
-        if ((!item.provider || item.provider === "gemini") && item.key) out.push(item);
+        if ((!item.provider || item.provider === "gemini") && item.key &&
+            (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now())) out.push(item);
       }
       if (out.length) break;
     } catch (error) {
@@ -68,7 +75,24 @@ async function loadKeys(cfg) {
   if (cfg.geminiFallback && !out.some((item) => item.key === cfg.geminiFallback)) {
     out.push({ id: null, label: "env", key: cfg.geminiFallback, uses: 0 });
   }
+  cachedKeys = out;
+  cachedKeysUntil = Date.now() + 30000;
   return out;
+  })();
+  try { return await loadingKeys; }
+  finally { loadingKeys = null; }
+}
+async function markExplainKeyLimited(cfg, key, model, detail) {
+  if (!key?.id) return;
+  const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded/i.test(String(detail || ""));
+  const retry = String(detail || "").match(/retry in (?:(\\d+)h)?(?:(\\d+)m)?(?:([\\d.]+)s)?/i);
+  const seconds = retry ? (+retry[1] || 0) * 3600 + (+retry[2] || 0) * 60 + (+retry[3] || 0) : 60;
+  const until = daily ? Date.now() + 12 * 60 * 60 * 1000 : Date.now() + Math.max(30, seconds) * 1000;
+  await serviceRest(cfg, "api_keys?id=eq." + encodeURIComponent(key.id), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify({ exhausted_until: new Date(until).toISOString(), last_error: "[" + model + "]" + (daily ? "[DAILY_QUOTA]" : "") + " " + String(detail || "Gemini rate limited this key").slice(0, 180) })
+  }).catch(() => {});
 }
 
 async function studentRpc(cfg, fn, args, token) {
@@ -191,8 +215,13 @@ export async function handleExplain(request, env) {
             }
           );
           if (!response.ok) {
-            console.error("Gemini error", key.label, model, response.status, (await response.text()).slice(0, 300));
-            if (response.status === 429 || response.status === 503) break outer;
+            const detail = (await response.text()).slice(0, 300);
+            console.error("Gemini error", key.label, model, response.status, detail);
+            if (response.status === 429) {
+              await markExplainKeyLimited(cfg, key, model, detail);
+              break outer;
+            }
+            if (response.status === 503) break outer;
             if (response.status === 404) break;
             continue;
           }

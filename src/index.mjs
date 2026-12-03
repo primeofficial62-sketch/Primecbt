@@ -10,9 +10,16 @@ export default {
   async scheduled(controller, env, ctx) {
     const secret = env.CRON_SECRET || "";
 
-    // The every-minute trigger now handles only non-AI challenge expiry.
-    // Background question generation is intentionally paused.
+    // This private Worker call now cancels any unfinished question jobs; it never invokes Gemini.
     if (controller.cron === "* * * * *") {
+      const response = await handleAdmin(new Request("https://internal/api/admin", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "run_jobs" })
+      }), env, ctx);
+      if (!response.ok) {
+        console.error("Question-job cancellation failed:", response.status, (await response.text()).slice(0, 300));
+      }
       try {
         const result = await processEndedChallenges(env);
         if (result.completed || result.notifications) console.log("Quiz challenge expiry sweep:", result);
