@@ -2999,31 +2999,6 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       '<button class="btn primary" id="proExtendSave">Extend subscription</button></div>';
     view.innerHTML = h;
 
-    var semesterStart = $('eliteSemesterStart');
-    if (semesterStart) semesterStart.onclick = async function () {
-      var name = $('eliteSemesterName').value.trim();
-      if (!name) return toast('Enter a semester name first.', true);
-      if (!confirm('Start "' + name + '" as the active Elite semester? New Elite purchases will be tied to this semester.')) return;
-      semesterStart.disabled = true;
-      try { await api('pro_set_semester', { active: true, name: name }); toast('Elite semester started.'); renderPro(); }
-      catch (e) { semesterStart.disabled = false; toast(e.message, true); }
-    };
-    var semesterEnd = $('eliteSemesterEnd');
-    if (semesterEnd) semesterEnd.onclick = async function () {
-      if (!confirm('End "' + (semester.name || 'the current semester') + '" now? All Elite access tied to it will stop immediately. This cannot be undone.')) return;
-      semesterEnd.disabled = true;
-      try { await api('pro_set_semester', { active: false }); toast('Elite semester ended. Elite access has ended for this semester.'); renderPro(); }
-      catch (e) { semesterEnd.disabled = false; toast(e.message, true); }
-    };
-
-    $('proExtendSave').onclick = async function () {
-      var userId = $('proExtendUser').value.trim();
-      var days = Number($('proExtendDays').value);
-      if (!userId || !Number.isInteger(days) || days < 1 || days > 3650) return toast('Enter a valid User ID and extension days.', true);
-      if (!confirm('Add ' + days + ' days to this student subscription?')) return;
-      try { var result = await api('pro_extend_subscription', { user_id: userId, days: days }); toast('Subscription extended. New expiry: ' + new Date(result.expires_at).toLocaleString()); }
-      catch (e) { toast(e.message, true); }
-    };
     $('proSalesSave').onclick = async function () {
       var sel = document.querySelector('input[name=proSalesMode]:checked');
       if (!sel) return;
@@ -3073,7 +3048,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         '<div class="fld"><label for="pk_price">Price in naira *</label><input id="pk_price" type="number" inputmode="numeric" value="' + (r ? r.price_kobo / 100 : '') + '" placeholder="e.g. 5000"></div>' +
         '<div class="fld"><label for="pk_old">Old price in naira (optional, shows a discount)</label><input id="pk_old" type="number" inputmode="numeric" value="' + (r && r.original_price_kobo ? r.original_price_kobo / 100 : '') + '" placeholder="e.g. 7500"><div class="hint">Checkout shows the exact naira amount saved against the regular price.</div></div>' +
         (r && r.code === 'premium_3m'
-          ? '<div class="fld"><label>Duration</label><div class="hint">Full semester — controlled by Elite Semester Control above.</div></div>'
+          ? '<div class="fld"><label>Duration</label><div class="hint">3 months from the student's payment date.</div></div>'
           : '<div class="fld"><label for="pk_months">Months *</label><input id="pk_months" type="number" inputmode="numeric" min="1" max="36" value="' + (r ? r.months : 1) + '"></div>') +
         '<div class="fld"><label for="pk_ben">Benefits (one per line, max 8)</label><textarea id="pk_ben" rows="5">' + esc(((r && r.benefits) || ['Unlimited AI explanations', 'Unlimited practice sessions']).join('\n')) + '</textarea></div>' +
         '<div class="fld"><label for="pk_order">Order (1 shows first)</label><input id="pk_order" type="number" inputmode="numeric" value="' + (r ? r.sort_order : rows.length + 1) + '"></div>' +
