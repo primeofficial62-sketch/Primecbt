@@ -5,13 +5,15 @@ import { hasPrimeProAccess } from "../src/lib/pro-access.mjs";
 const user = { id: "student-1", email: "student@example.com" };
 const originalFetch = globalThis.fetch;
 
-test("explicit account exception receives access without a profile lookup", async () => {
-  globalThis.fetch = async () => { throw new Error("should not query profile"); };
+test("test-account email does not bypass a free profile", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify([
+    { plan: "free", plan_code: null, plan_expires_at: null }
+  ]), { status: 200 });
   try {
     assert.equal(await hasPrimeProAccess({
       url: "https://example.supabase.co", publicKey: "public", token: "token",
-      user: { id: "owner", email: "ImoduMicheal519@gmail.com" }
-    }), true);
+      user: { id: "owner", email: "imodumicheal519@gmail.com" }
+    }), false);
   } finally { globalThis.fetch = originalFetch; }
 });
 

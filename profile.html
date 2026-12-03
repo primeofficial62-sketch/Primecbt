@@ -507,6 +507,8 @@
         <div class="menu-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h17M8 15l4-4 3 2 5-7"/></svg><span><strong>My Academic Overview</strong><small style="display:block;color:var(--muted-2);font-size:.78rem;margin-top:3px">Performance, practice statistics and learning progress</small></span></div><span aria-hidden="true">›</span>
       </a>
 
+      <div class="full" id="proBanner" hidden></div>
+
       <!-- Main Menu -->
       <section class="menu-card animate-fade-up delay-2">
         <a href="account.html" class="menu-item">
@@ -614,6 +616,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="pro-ui.js"></script>
   <script>
     /* ====== CONFIG: use the SAME URL and anon key as auth.html ====== */
     const SUPABASE_URL = 'https://xuofkjjhupgmrphzgyun.supabase.co';
@@ -790,6 +793,17 @@
         renderFromAuthOnly();
         await loadAll();
         subscribeRealtime();
+
+        // Render the same database-driven PRIME Pro/Elite subscription card used on Home.
+        // Keep the intro sheet disabled here so the profile page never opens a surprise modal.
+        if (window.PrimePro) {
+          PrimePro.init(sb, { intro: false }).then(function () {
+            PrimePro.mount($('proBanner'), { compact: true });
+          });
+          document.addEventListener('prime:pro-changed', function () {
+            PrimePro.mount($('proBanner'), { compact: true });
+          });
+        }
 
         sb.auth.onAuthStateChange((event) => {
           if (event === 'SIGNED_OUT') window.location.href = 'auth.html';
