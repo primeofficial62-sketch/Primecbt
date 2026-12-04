@@ -31,7 +31,7 @@ case "$MODE" in
   --verify)
     echo "Verifying source and destination content: $SOURCE -> $DEST"
     rclone check "$SOURCE" "$DEST" --one-way --download \
-      --checkers 8 --progress --combined -
+      --checkers 8 --progress
     ;;
   --sizes)
     echo "SOURCE"
