@@ -1,7 +1,7 @@
 (function () {
   "use strict";
-  const SUPABASE_URL = "https://xuofkjjhupgmrphzgyun.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh";
+  const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
   const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
