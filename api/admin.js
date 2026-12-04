@@ -1,6 +1,6 @@
 // PRIME-CBT admin API. Runtime configuration is supplied through Cloudflare Worker environment bindings.
 // Keep all secrets in Cloudflare Worker Secrets; never commit keys to this file.
-//   SUPABASE_URL                 e.g. https://xuofkjjhupgmrphzgyun.supabase.co
+//   SUPABASE_URL                 e.g. https://ibuqvaqlkpcqqreybiec.supabase.co
 //   SUPABASE_SERVICE_ROLE_KEY    Supabase > Settings > API Keys > secret / service_role key
 //   ADMIN_SESSION_SECRET         any long random text (40+ characters)
 //   CRON_SECRET                  secret that lets the Supabase every-minute schedule start background question writing
