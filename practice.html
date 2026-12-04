@@ -241,7 +241,7 @@ function parseStudentLevel(value) {
   return match ? Number(match[1]) : 0;
 }
 function courseLevel(course) {
-  const match = String(course.code || course.title || '').match(/\b([1-6])\d{2}\b/);
+  const match = String(course.code || course.title || '').match(/(?:^|\D)([1-6])\d{2}(?:\D|$)/);
   return match ? Number(match[1]) * 100 : 0;
 }
 async function loadStudentCourseScope() {
@@ -455,7 +455,14 @@ $('searchBtn').onclick = () => { const w = $('searchWrap'); w.classList.toggle('
 function resetSearch() { query = ''; $('q').value = ''; }
 $('q').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); render(); });
 $('backBtn').addEventListener('click', e => { if (selectedId()) { e.preventDefault(); resetSearch(); history.pushState(null, '', location.pathname + location.search); render(); } });
-window.addEventListener('hashchange', () => { resetSearch(); render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => {
+  resetSearch();
+  // Changing levels must reload the level-scoped course list from Supabase.
+  // Course-to-dashboard navigation within the same level only needs a render.
+  if (selectedLevel() !== selectedLevelView) loadCourses();
+  else render();
+  window.scrollTo(0, 0);
+});
 window.addEventListener('popstate', render);
 
 let rt; const refetch = () => { clearTimeout(rt); rt = setTimeout(loadCourses, 1500); };
