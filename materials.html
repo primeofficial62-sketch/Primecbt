@@ -1066,6 +1066,7 @@ async function loadLevels() {
         } catch { return false; }
       }
       async function loadStudentCourses() {
+        setLive(false, 'Loading courses…');
         try {
           await loadClient();
           if (!client) throw new Error('Could not connect to the PRIME-CBT database.');
@@ -1093,12 +1094,31 @@ async function loadLevels() {
           if (!institutionKey || !departmentKey) {
             throw new Error('Your institution or department is missing from your profile. Update your academic profile and try again.');
           }
-          const { data, error } = await client.from('department_courses')
-            .select('id, institution, institution_key, department, department_key, level, level_key, course_title, course_code, course_code_key, semester')
-            .eq('institution_key', institutionKey)
-            .eq('department_key', departmentKey)
-            .order('course_code', { ascending: true })
-            .limit(1000);
+
+          // Accept the institution/department aliases already used by the existing
+          // catalogue. FUNAAB entries were historically saved under both "funaab"
+          // and the full university name; WEM was also saved as an abbreviation.
+          const institutionKeys = [institutionKey];
+          if (institutionKey.includes('funaab') || institutionKey.includes('federaluniversityofagricultureabeokuta')) {
+            institutionKeys.push('funaab', 'federaluniversityofagricultureabeokuta');
+          }
+          const departmentKeys = [departmentKey];
+          if (['wem', 'wildlifeecotourismmanagement', 'wildlifeandecotourismmanagement'].includes(departmentKey) ||
+              departmentKey.includes('wildlife') || departmentKey === 'wem') {
+            departmentKeys.push('wem', 'wildlifeecotourismmanagement', 'wildlifeandecotourismmanagement');
+          }
+          const uniqueInstitutionKeys = [...new Set(institutionKeys)];
+          const uniqueDepartmentKeys = [...new Set(departmentKeys)];
+          setLive(false, 'Loading courses…');
+          const { data, error } = await Promise.race([
+            client.from('department_courses')
+              .select('id, institution, institution_key, department, department_key, level, level_key, course_title, course_code, course_code_key, semester')
+              .in('institution_key', uniqueInstitutionKeys)
+              .in('department_key', uniqueDepartmentKeys)
+              .order('course_code', { ascending: true })
+              .limit(1000),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('Course catalogue request timed out. Check your connection and tap Try again.')), 15000))
+          ]);
           if (error) throw error;
           departmentCourseCatalogue = data || [];
           studentAcademicLevel = parseAcademicLevel((profile && (profile.level || profile.study_level)) || metadata.level || metadata.study_level);
