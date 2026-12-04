@@ -21,7 +21,7 @@
   '}';
   document.head.appendChild(css);
 
-  var links = [['home.html','Home'],['practice.html','Practice'],['connect.html','Connect'],['progress.html','Progress'],['materials.html','Materials'],['my-study-plan.html','Study Plan'],['ai-assistant.html','AI Assistant'],['profile.html','Profile'],['home.html#support','Support & Review']];
+  var links = [['home.html','Home'],['practice.html','Practice'],['connect.html','Connect'],['progress.html','Progress'],['lessons.html','Lessons'],['my-study-plan.html','Study Plan'],['ai-assistant.html','AI Assistant'],['profile.html','Profile'],['home.html#support','Support & Review']];
   var here = (location.pathname.split('/').pop() || 'home.html').toLowerCase();
 
   var nav = document.createElement('nav');
