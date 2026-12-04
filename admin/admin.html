@@ -1593,9 +1593,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       row: function (r) { return { title: clipMath(r.question, 140), tag: r.ai_generated ? 'AI-generated' : (r.difficulty || ''), tagClass: r.ai_generated ? 'green' : '', sub: courseName(r.course_id), sub2: r.source_quote ? 'Source: ' + clipMath(r.source_quote, 120) : '' }; },
       tools: [
         { label: 'Generate questions', icon: 'refresh', run: function (done) { openGenerateQuestions(done); } },
-        { label: 'Background generation jobs', icon: 'clock', run: function (done) { openBackgroundJobStatus(done); } },
         { label: 'Bulk import', icon: 'upload', run: function (done) { openImport(done); } },
-        { label: 'Questions from PDFs', icon: 'file', run: function (done) { pickCourseForGeneration(done); } },
         { label: 'Audit existing questions (3 at a time)', icon: 'check', run: async function (done) {
           try {
             var before = await api('quality_review_status', {}, 30000);
