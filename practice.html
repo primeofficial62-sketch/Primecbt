@@ -157,8 +157,8 @@ svg{width:20px;height:20px;flex:none}
     </section>
 
     
-    <div class="sec"><span id="courseHeading">My Practice Courses</span><span class="section-note" id="courseHeadingNote"></span></div>
-    <div class="list" id="courses"></div>
+    <div class="sec"><span id="courseHeading">Choose Your Level</span><span class="section-note" id="courseHeadingNote">Select your academic level</span></div>
+    <div class="list" id="levels"></div><div class="list" id="courses" hidden></div>
     <div class="state" id="homeState" hidden></div>
 
   </section>
@@ -208,7 +208,7 @@ const MODES = [
   { name:'Past Questions', desc:'Previous examinations', color:'purple', icon:'<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8"/>' }
 ];
 
-let courses = [], loaded = false, query = '';
+let courses = [], loaded = false, query = '', selectedLevelView = 0;
 let currentUser = null, savedCourseKeys = new Set(), savedDepartmentCourses = [], courseScope = 'all';
 let studentLevel = 0, courseScopeError = false;
 let premiumFeatureFlags = {}; // private preview and live feature visibility
@@ -216,7 +216,8 @@ const topicCache = {};   // course code -> {state:'loading'|'ready'|'error', row
 
 const codeKey = c => String(c.code || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const selectedId = () => { const m = location.hash.match(/course=([^&]+)/); return m ? decodeURIComponent(m[1]) : null; };
-const selectedCourse = () => courses.find(c => c.ids.some(x => String(x) === selectedId())) || null;
+const selectedLevel = () => { const m = location.hash.match(/level=(100|200|300|400|500)/); return m ? Number(m[1]) : 0; };
+const selectedCourse = () => courses.find(c => (c.ids || []).some(x => String(x) === selectedId())) || null;
 let tt; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3500); };
 
 // Courses that share one code are shown as ONE course, questions added together
@@ -297,26 +298,39 @@ async function loadCourses() {
     description: pick(c, ['description','desc','details','summary']),
     count: null
   }));
-  if (courseScope === 'saved') {
-    all = all.filter(c => savedCourseKeys.has(normalCourseKey(c.code)));
-    const availableCodes = new Set(all.map(c => normalCourseKey(c.code)));
-    savedDepartmentCourses.forEach(dc => {
-      const key = normalCourseKey(dc.course_code);
-      if (!key || availableCodes.has(key)) return;
-      all.push({ id: null, title: dc.course_title || dc.course_code || 'Saved course', code: dc.course_code || '',
-        description: [dc.level, dc.semester].filter(Boolean).join(' · '), count: 0, unavailable: true });
-      availableCodes.add(key);
-    });
+  const activeLevel = selectedLevel();
+  selectedLevelView = activeLevel;
+  if (activeLevel) {
+    const savedForLevel = savedDepartmentCourses.filter(dc => parseStudentLevel(dc.level || dc.level_key) === activeLevel);
+    if (savedForLevel.length) {
+      courseScope = 'saved';
+      const levelKeys = new Set();
+      savedForLevel.forEach(dc => [dc.course_code_key, dc.course_code, dc.course_title].forEach(v => {
+        const key = normalCourseKey(v); if (key) levelKeys.add(key);
+      }));
+      all = all.filter(c => levelKeys.has(normalCourseKey(c.code)));
+      const matchedKeys = new Set(all.map(c => normalCourseKey(c.code)));
+      savedForLevel.forEach(dc => {
+        const key = normalCourseKey(dc.course_code);
+        if (!key || matchedKeys.has(key)) return;
+        all.push({ id: null, ids: [], title: dc.course_title || dc.course_code || 'Saved course', code: dc.course_code || '',
+          description: [dc.level, dc.semester].filter(Boolean).join(' · '), count: 0, unavailable: true, members: [] });
+        matchedKeys.add(key);
+      });
+    } else {
+      courseScope = 'level';
+      all = all.filter(c => courseLevel(c) === activeLevel);
+    }
   } else {
-    // Students without saved courses see the general 100 Level catalogue.
-    studentLevel = 100;
-    all = all.filter(c => courseLevel(c) === 100);
+    courseScope = 'levels';
+    all = [];
   }
   courses = groupByCode(all);
   const label = c => String(c.code || c.title || '');
   courses.sort((a, b) => label(a).localeCompare(label(b), undefined, { numeric: true, sensitivity: 'base' }));
   loaded = true;
   render();
+  if (!activeLevel) { render(); return; }
   sb.rpc('question_counts').abortSignal(AbortSignal.timeout(10000)).then(({ data, error }) => {
     if (error || !Array.isArray(data)) return;
     countByCourse.clear();
@@ -360,37 +374,38 @@ function renderCourseDashboard(course, topicState) {
 function render() {
   if (!loaded) return;
   const course = selectedCourse();
-  if (selectedId() && !course) { toast('That course is no longer available.'); history.replaceState(null, '', location.pathname + location.search); return render(); }
+  if (selectedId() && !course) { toast('That course is no longer available.'); history.replaceState(null, '', location.pathname + location.search + (selectedLevel() ? '#level=' + selectedLevel() : '')); return render(); }
   const q = query;
   $('home').hidden = !!course; $('course').hidden = !course;
-  $('backBtn').classList.toggle('in-course', !!course);
+  $('backBtn').classList.toggle('in-course', !!course || !!selectedLevel());
 
   if (!course) {
-    $('title').textContent = 'Practice Questions';
-    $('sub').textContent = courses.length ? plural(courses.length, 'course') + ' ready to practise' : 'Choose a subject to begin';
-    $('q').placeholder = 'Search courses...';
-    $('courseScopeLabel').textContent = courseScope === 'saved' ? 'Your saved courses' : (studentLevel ? studentLevel + ' Level courses' : 'Course selection');
-    $('courseTotalLabel').textContent = plural(courses.length, 'course');
-    $('courseHeading').textContent = courseScope === 'saved' ? 'My Saved Practice Courses' : 'Courses for Your Level';
-    $('courseHeadingNote').textContent = courseScope === 'saved' ? 'Only your saved courses' : 'Available courses in your level';
-    const list = courses.filter(c => !q || [c.title, c.code, c.description, ...c.members.map(m => m.title)].join(' ').toLowerCase().includes(q));
+    const level = selectedLevel();
+    $('title').textContent = level ? level + ' Level Practice' : 'Practice Questions';
+    $('sub').textContent = level ? (courses.length ? plural(courses.length, 'course') + ' available' : 'Courses for this level') : 'Choose your academic level';
+    $('q').placeholder = level ? 'Search courses...' : 'Choose a level first';
+    $('courseScopeLabel').textContent = level ? (courseScope === 'saved' ? 'Your saved courses' : 'All courses in ' + level + ' Level') : '100 Level to 500 Level';
+    $('courseTotalLabel').textContent = level ? plural(courses.length, 'course') : '5 levels';
+    $('courseHeading').textContent = level ? (courseScope === 'saved' ? 'Your Saved Courses' : 'All ' + level + ' Level Courses') : 'Choose Your Level';
+    $('courseHeadingNote').textContent = level ? (courseScope === 'saved' ? 'Courses you selected' : 'General course catalogue') : 'Select your academic level';
+    $('levels').hidden = !!level;
+    $('courses').hidden = !level;
+    if (!level) {
+      $('levels').innerHTML = [100,200,300,400,500].map(n => '<a class="card" href="#level=' + n + '"><div class="num">' + (n/100) + '</div><div class="bd"><b>' + n + ' Level</b><span>View courses and practice questions</span></div>' + ARROW + '</a>').join('');
+      $('homeState').hidden = true;
+      return;
+    }
+    const list = courses.filter(c => !q || [c.title, c.code, c.description, ...(c.members || []).map(m => m.title)].join(' ').toLowerCase().includes(q));
     $('courses').innerHTML = list.map(c => {
-      const head = c.members.length > 1 ? c.code : [c.code, c.description].filter(Boolean).join(' — ');
+      const head = c.members && c.members.length > 1 ? c.code : [c.code, c.description].filter(Boolean).join(' — ');
       if (c.unavailable) return '<div class="card" aria-disabled="true" style="opacity:.68"><div class="ico">' + BOOK + '</div><div class="bd"><b>' + esc(c.title) +
         '</b><span>' + esc(head && head !== c.title ? head + ' · ' : '') + '0 questions · Not available for practice yet</span></div></div>';
-      if (c.unavailable) return '<div class="card" aria-disabled="true" style="opacity:.68"><div class="ico">' + BOOK + '</div><div class="bd"><b>' + esc(c.title) +
-        '</b><span>' + esc(head && head !== c.title ? head + ' · ' : '') + '0 questions · Not available for practice yet</span></div></div>';
-      return '<a class="card" href="#course=' + enc(c.id) + '"><div class="ico">' + BOOK + '</div><div class="bd"><b>' + esc(c.title) +
+      return '<a class="card" href="#level=' + level + '&course=' + enc(c.id) + '"><div class="ico">' + BOOK + '</div><div class="bd"><b>' + esc(c.title) +
         '</b><span>' + esc(head && head !== c.title ? head + ' · ' : '') + (c.count != null ? plural(c.count, 'question') : 'Questions') + '</span></div>' + ARROW + '</a>';
     }).join('');
     const s = $('homeState');
     s.hidden = list.length > 0;
-    if (!list.length) {
-      if (q && courses.length) s.textContent = 'No courses match your search.';
-      else if (courseScopeError) s.textContent = 'We could not confirm your academic level. Please check your profile details and try again.';
-      else if (courseScope === 'saved') s.textContent = 'You have not saved any courses yet. Your saved courses will appear here once you select them.';
-      else s.textContent = 'No courses have been added for your level yet.';
-    }
+    if (!list.length) s.textContent = q ? 'No courses match your search.' : 'No courses have been added for this level yet.';
     return;
   }
 
@@ -433,6 +448,7 @@ window.addEventListener('popstate', render);
 let rt; const refetch = () => { clearTimeout(rt); rt = setTimeout(loadCourses, 1500); };
 sb.channel('practice-live')
   .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, refetch)
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'student_department_courses', filter: currentUser ? 'user_id=eq.' + currentUser.id : undefined }, refetch)
   .subscribe(s => $('dot').classList.toggle('on', s === 'SUBSCRIBED'));
 loadCourses();
 </script>
