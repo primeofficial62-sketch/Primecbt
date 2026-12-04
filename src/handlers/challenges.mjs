@@ -305,13 +305,26 @@ async function getRoom(url, key, challenge, userId) {
     const profiles = ids.length ? await dbRequest(url, key,
       "/rest/v1/profiles?select=id,full_name,avatar_url,department,study_level,level&id=in." + inFilter(ids)) : [];
     const byId = new Map((profiles || []).map((profile) => [String(profile.id), profile]));
-    result.leaderboard = attempts.map((item, index) => {
+    // Score is primary; faster submission wins a score tie. If score and
+    // completion timestamp are identical, participants share the same rank.
+    const orderedAttempts = attempts.slice().sort((a, b) =>
+      Number(b.score || 0) - Number(a.score || 0) ||
+      Date.parse(a.submitted_at || 0) - Date.parse(b.submitted_at || 0) ||
+      String(a.user_id).localeCompare(String(b.user_id))
+    );
+    let previousScore = null, previousSubmittedAt = null, currentRank = 0;
+    result.leaderboard = orderedAttempts.map((item, index) => {
+      const score = Number(item.score || 0);
+      const submittedAt = Date.parse(item.submitted_at || 0);
+      if (index === 0 || score !== previousScore || submittedAt !== previousSubmittedAt) currentRank = index + 1;
+      previousScore = score;
+      previousSubmittedAt = submittedAt;
       const profile = byId.get(String(item.user_id)) || {};
       return {
-        rank: index + 1, name: profile.full_name || "PRIME Student",
+        rank: currentRank, name: profile.full_name || "PRIME Student",
         avatar_url: profile.avatar_url || null, department: profile.department || null,
         level: profile.study_level || profile.level || null,
-        score: Number(item.score || 0), total_questions: Number(item.total_questions),
+        score, total_questions: Number(item.total_questions),
         submitted_at: item.submitted_at,
         is_me: String(item.user_id) === String(userId)
       };
