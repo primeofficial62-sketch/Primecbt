@@ -1,4 +1,4 @@
-Push notifications setup (Supabase project xuofkjjhupgmrphzgyun)
+Push notifications setup (Supabase project ibuqvaqlkpcqqreybiec)
 Already done in Supabase
 Migration push_notifications_tables: push_tokens, push_prefs, push_log (RLS on), RPCs register_push_token / unregister_push_token.
 Edge Function send-push (verify_jwt off; protected by x-push-secret). It returns 503 until the secrets below exist.
