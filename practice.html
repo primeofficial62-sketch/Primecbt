@@ -43,16 +43,12 @@ svg{width:20px;height:20px;flex:none}
 .welcome p{font-size:13px;line-height:1.55;color:var(--muted)}
 .welcome-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .meta-chip{padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);font-size:11px;color:#cbd5e1}
-.activity{display:grid;gap:8px}
-.activity-item{display:flex;align-items:center;gap:12px;padding:12px 13px;border:1px solid rgba(148,163,184,.14);border-radius:14px;background:rgba(15,23,42,.7)}
-.activity-item .ico{width:38px;height:38px}
-.activity-item .bd span{font-size:11px}
 .section-note{font-size:12px;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0}
 .course-banner{padding:20px;margin-bottom:14px;border-radius:20px;background:radial-gradient(90% 130% at 100% 0,rgba(45,212,191,.16),transparent 65%),linear-gradient(145deg,#15263c,#0d1729 72%);border:1px solid rgba(52,211,153,.24)}
 .course-kicker{font-size:10px;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--primary)}
 .course-banner h2{font-size:23px;letter-spacing:-.55px;margin:7px 0 5px;overflow-wrap:anywhere}
 .course-banner p{font-size:13px;line-height:1.55;color:var(--muted)}
-.course-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 16px}
+.course-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 16px}
 .course-stat{min-width:0;padding:12px 10px;border:1px solid rgba(148,163,184,.16);border-radius:14px;background:rgba(15,23,42,.72)}
 .course-stat strong{display:block;font-size:19px;line-height:1.2;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .course-stat span{display:block;margin-top:4px;font-size:10px;line-height:1.35;color:var(--muted)}
@@ -161,22 +157,9 @@ svg{width:20px;height:20px;flex:none}
     </section>
 
     
-    <div id="lastPracticed" class="hero" hidden style="margin-bottom:16px">
-      <h2>Pick up where you left off</h2><p id="lastPracticedText">Your latest practice course will appear here.</p>
-      <a class="btn" id="continueLast" href="#">Practise this course</a>
-    </div>
     <div class="sec"><span id="courseHeading">My Practice Courses</span><span class="section-note" id="courseHeadingNote"></span></div>
     <div class="list" id="courses"></div>
     <div class="state" id="homeState" hidden></div>
-    <div id="recentActivitySection" hidden>
-      <div class="sec"><span>Recent Practice Activity</span><span class="section-note">Latest sessions</span></div>
-      <div class="activity" id="recentActivity"></div>
-    </div>
-
-    <a class="history-link" href="practice-history.html">
-      <span><b>View full practice history</b><span>Review past sessions, scores and corrections</span></span>
-      <span class="ar" aria-hidden="true">→</span>
-    </a>
 
   </section>
 
@@ -189,7 +172,7 @@ svg{width:20px;height:20px;flex:none}
     <div class="course-stats" aria-label="Course practice overview">
       <div class="course-stat"><strong id="courseQuestionStat">—</strong><span>Questions available</span></div>
       <div class="course-stat"><strong id="courseTopicStat">—</strong><span>Topics covered</span></div>
-      <div class="course-stat"><strong id="courseLastStat">New</strong><span>Last practised</span></div>
+      
     </div>
     <div class="course-start">
       <div class="hero">
@@ -226,8 +209,8 @@ const MODES = [
 ];
 
 let courses = [], loaded = false, query = '';
-let currentUser = null, savedCourseKeys = new Set(), courseScope = 'all';
-let studentLevel = 0, courseScopeError = false, recentSessions = [];
+let currentUser = null, savedCourseKeys = new Set(), savedDepartmentCourses = [], courseScope = 'all';
+let studentLevel = 0, courseScopeError = false;
 let premiumFeatureFlags = {}; // private preview and live feature visibility
 const topicCache = {};   // course code -> {state:'loading'|'ready'|'error', rows:[]}
 
@@ -257,7 +240,7 @@ function parseStudentLevel(value) {
   return match ? Number(match[1]) : 0;
 }
 function courseLevel(course) {
-  const match = String(course.code || course.title || '').match(/\b([1-6])\\d{2}\b/);
+  const match = String(course.code || course.title || '').match(/\b([1-6])\d{2}\b/);
   return match ? Number(match[1]) * 100 : 0;
 }
 async function loadStudentCourseScope() {
@@ -281,6 +264,7 @@ async function loadStudentCourseScope() {
   studentLevel = parseStudentLevel(profile.level || profile.study_level || metadata.level || metadata.study_level);
   if (!studentLevel && selections.length) studentLevel = parseStudentLevel(selections[0].department_courses.level);
   savedCourseKeys = new Set();
+  savedDepartmentCourses = selections.map(row => row.department_courses);
   selections.forEach(row => {
     const c = row.department_courses;
     [c.course_code_key, c.course_code, c.course_title].forEach(value => {
@@ -314,17 +298,19 @@ async function loadCourses() {
     count: null
   }));
   if (courseScope === 'saved') {
-    all = all.filter(c => {
-      const code = normalCourseKey(c.code);
-      const title = normalCourseKey(c.title);
-      return savedCourseKeys.has(code) || savedCourseKeys.has(title);
+    all = all.filter(c => savedCourseKeys.has(normalCourseKey(c.code)));
+    const availableCodes = new Set(all.map(c => normalCourseKey(c.code)));
+    savedDepartmentCourses.forEach(dc => {
+      const key = normalCourseKey(dc.course_code);
+      if (!key || availableCodes.has(key)) return;
+      all.push({ id: null, title: dc.course_title || dc.course_code || 'Saved course', code: dc.course_code || '',
+        description: [dc.level, dc.semester].filter(Boolean).join(' · '), count: 0, unavailable: true });
+      availableCodes.add(key);
     });
-  } else if (studentLevel) {
-    all = all.filter(c => courseLevel(c) === studentLevel);
   } else {
-    // Fail closed rather than accidentally showing courses from every level.
-    courseScopeError = true;
-    all = [];
+    // Students without saved courses see the general 100 Level catalogue.
+    studentLevel = 100;
+    all = all.filter(c => courseLevel(c) === 100);
   }
   courses = groupByCode(all);
   const label = c => String(c.code || c.title || '');
@@ -368,8 +354,7 @@ function renderCourseDashboard(course, topicState) {
   $('courseQuestionStat').textContent = course.count == null ? '—' : Number(course.count).toLocaleString();
   $('courseTopicStat').textContent = topicState && topicState.state === 'ready' ? Number(topicState.rows.length).toLocaleString() : (topicState && topicState.state === 'error' ? '—' : '…');
   const courseIds = new Set(course.ids.map(String));
-  const last = recentSessions.find(row => courseIds.has(String(row.course_id)));
-  $('courseLastStat').textContent = last ? new Date(last.created_at).toLocaleDateString(undefined,{month:'short',day:'numeric'}) : 'New';
+
 }
 
 function render() {
@@ -391,6 +376,8 @@ function render() {
     const list = courses.filter(c => !q || [c.title, c.code, c.description, ...c.members.map(m => m.title)].join(' ').toLowerCase().includes(q));
     $('courses').innerHTML = list.map(c => {
       const head = c.members.length > 1 ? c.code : [c.code, c.description].filter(Boolean).join(' — ');
+      if (c.unavailable) return '<div class="card" aria-disabled="true" style="opacity:.68"><div class="ico">' + BOOK + '</div><div class="bd"><b>' + esc(c.title) +
+        '</b><span>' + esc(head && head !== c.title ? head + ' · ' : '') + '0 questions · Not available for practice yet</span></div></div>';
       return '<a class="card" href="#course=' + enc(c.id) + '"><div class="ico">' + BOOK + '</div><div class="bd"><b>' + esc(c.title) +
         '</b><span>' + esc(head && head !== c.title ? head + ' · ' : '') + (c.count != null ? plural(c.count, 'question') : 'Questions') + '</span></div>' + ARROW + '</a>';
     }).join('');
@@ -434,47 +421,6 @@ function render() {
 }
 
 
-async function loadLastPracticed() {
-  try {
-    if (!currentUser) {
-      const { data: authData } = await sb.auth.getSession();
-      currentUser = authData && authData.session && authData.session.user;
-    }
-    if (!currentUser) return;
-    const { data, error } = await sb.from('cbt_sessions')
-      .select('course_id,created_at,mode,total_questions')
-      .eq('user_id', currentUser.id)
-      .order('created_at', { ascending: false }).limit(5).abortSignal(AbortSignal.timeout(8000));
-    if (error || !data || !data.length) return;
-    const ids = [...new Set(data.map(row => row.course_id).filter(Boolean))];
-    const { data: courseRows } = await sb.from('courses').select('id,title,code').in('id', ids);
-    const courseMap = new Map((courseRows || []).map(row => [String(row.id), row]));
-    recentSessions = data.map(row => ({ ...row, course: courseMap.get(String(row.course_id)) })).filter(row => row.course);
-    const latest = recentSessions[0];
-    const latestVisible = courses.some(c => c.ids.some(id => String(id) === String(latest && latest.course_id)));
-    if (latest && latestVisible) {
-      $('lastPracticed').hidden = false;
-      $('lastPracticedText').textContent = (latest.course.code ? latest.course.code + ' · ' : '') + latest.course.title +
-        ' · ' + new Date(latest.created_at).toLocaleDateString();
-      $('continueLast').href = 'practice-setup.html?courseId=' + enc(latest.course.id) +
-        '&course=' + enc(latest.course.title) + '&mode=Quick%20Practice';
-    }
-    const section = $('recentActivitySection');
-    const activity = $('recentActivity');
-    if (recentSessions.length) {
-      section.hidden = false;
-      activity.innerHTML = recentSessions.slice(0,4).map(row => {
-        const c = row.course;
-        const date = new Date(row.created_at).toLocaleDateString();
-        const mode = row.mode || 'Practice session';
-        const questions = row.total_questions ? plural(row.total_questions, 'question') : 'Practice session';
-        return '<div class="activity-item"><div class="ico blue">' + BOOK + '</div><div class="bd"><b>' +
-          esc((c.code ? c.code + ' · ' : '') + c.title) + '</b><span>' + esc(mode) + ' · ' + esc(questions) + ' · ' + esc(date) + '</span></div></div>';
-      }).join('');
-    }
-    if (selectedCourse()) render();
-  } catch (e) { console.warn('[practice] recent activity unavailable', e); }
-}
 $('searchBtn').onclick = () => { const w = $('searchWrap'); w.classList.toggle('open'); if (w.classList.contains('open')) $('q').focus(); else resetSearch(); };
 function resetSearch() { query = ''; $('q').value = ''; }
 $('q').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); render(); });
@@ -486,7 +432,7 @@ let rt; const refetch = () => { clearTimeout(rt); rt = setTimeout(loadCourses, 1
 sb.channel('practice-live')
   .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, refetch)
   .subscribe(s => $('dot').classList.toggle('on', s === 'SUBSCRIBED'));
-loadCourses().then(loadLastPracticed);
+loadCourses();
 </script>
 <!-- Floating bottom navigation -->
 <nav class="bottom-nav" aria-label="Main">
@@ -518,6 +464,7 @@ loadCourses().then(loadLastPracticed);
   document.addEventListener('keydown',function(e){if(e.key==='Escape')sheet.classList.remove('open')});
 })();
 </script>
-<script src="challenges-widget.js"></script>\n<script src="sidebar.js"></script>
+<script src="challenges-widget.js"></script>
+<script src="sidebar.js"></script>
 </body>
 </html>
