@@ -1638,121 +1638,165 @@ const actions = {
       return { saved: out.saved, rejected: out.rejected, duplicates: out.duplicates, total: out.total, already: !!out.already, course_title: out.course_title };
     } finally { unlock(key); }
   },
-  // Writes new questions for ONE course from its title and description (no file needed).
-  // Used by Questions > Generate questions, and by the background jobs below (parallel batches of up to 100 until a course has its target).
-  // Generates large course batches through parallel, smaller Gemini requests, then validates and inserts once.
+  // Topic-first question generation. Existing course topics are required; lesson content is optional supporting material.
+  async generation_sources(req, res, b) {
+    await requireAuth(req);
+    if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
+    const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
+    if (!course) throw new HttpError(404, 'Course not found.');
+    const mappings = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(course.id) + '&select=id,course_id,course_code,course_title&limit=100')).data || [];
+    if (!mappings.length) return { course: course, topics: [], lesson_count: 0, message: 'No syllabus topics are linked to this course yet.' };
+    const mappingIds = mappings.map(function (x) { return String(x.id); }).filter(isId);
+    const topics = mappingIds.length
+      ? ((await sb('/rest/v1/learning_topics?department_course_id=in.(' + mappingIds.map(enc).join(',') + ')&select=id,title,description,department_course_id,sort_order&order=sort_order.asc&limit=1500')).data || [])
+      : [];
+    const topicIds = topics.map(function (x) { return String(x.id); }).filter(isId);
+    const lessons = topicIds.length
+      ? ((await sb('/rest/v1/learning_lessons?topic_id=in.(' + topicIds.map(enc).join(',') + ')&select=id,topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000')).data || [])
+      : [];
+    const byTopic = {};
+    lessons.forEach(function (l) {
+      const k = String(l.topic_id);
+      if (!byTopic[k]) byTopic[k] = [];
+      byTopic[k].push(l);
+    });
+    return {
+      course: course,
+      lesson_count: lessons.filter(function (l) { return String(l.content || l.summary || '').trim().length > 80; }).length,
+      topics: topics.map(function (t) {
+        const items = byTopic[String(t.id)] || [];
+        return {
+          id: t.id,
+          title: t.title,
+          description: t.description || '',
+          lesson_count: items.length,
+          has_material: items.some(function (l) { return String(l.content || l.summary || '').trim().length > 80; })
+        };
+      })
+    };
+  },
+
+  // Writes one small, syllabus-grounded batch. The admin UI repeats this call until the chosen total is reached.
   async generate_course_questions(req, res, b) {
     await requireAuth(req);
     if (!(await hasKeys())) throw new HttpError(500, 'No Gemini API key found. Open the API Keys section in this panel and add one.');
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
-    const want = Math.min(Math.max(parseInt(b.count, 10) || 25, 1), 100);
+    const want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 15);
     const batchNo = Math.max(parseInt(b.batch_no, 10) || 0, 0);
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
-    if (!course) throw new HttpError(400, 'Course not found.');
+    if (!course) throw new HttpError(404, 'Course not found.');
 
-    const budget = Math.min(RUN_BUDGET_MS, Math.max(30000, parseInt(b.budget_ms, 10) || RUN_BUDGET_MS));
-    return runCtx.run({ deadline: Date.now() + budget }, async function () {
-      const existing = {}, stems = [];
-      ((await sb('/rest/v1/questions?course_id=eq.' + enc(course.id) + '&select=question&order=created_at.desc&limit=5000')).data || []).forEach(function (q) {
-        existing[normQ(q.question)] = 1;
-        if (stems.length < 40) stems.push(String(q.question).slice(0, 110));
-      });
+    const mappings = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(course.id) + '&select=id&limit=100')).data || [];
+    const mappingIds = mappings.map(function (x) { return String(x.id); }).filter(isId);
+    if (!mappingIds.length) throw new HttpError(409, 'No existing syllabus topics are linked to this course. Add the course topics in Content Studio first.');
+    const allTopics = (await sb('/rest/v1/learning_topics?department_course_id=in.(' + mappingIds.map(enc).join(',') + ')&select=id,title,description,department_course_id,sort_order&order=sort_order.asc&limit=1500')).data || [];
+    if (!allTopics.length) throw new HttpError(409, 'This course has no saved topics yet. Add its topics before generating questions.');
 
-      // Several smaller requests run at the same time. Smaller outputs return faster and
-      // avoid asking one model response to compose an oversized 100-question JSON document.
-      const parallel = Math.min(6, generationConcurrency(), Math.max(1, Math.ceil(want / 10)));
-      const perBatch = Math.ceil(want / parallel);
-      // Smaller outputs finish faster and reduce timeout risk for large requests.
-      const askPerBatch = Math.min(Math.ceil(perBatch * 1.15), 24);
-      const avoid = stems.map(function (s) { return '- ' + s; }).join('\n');
+    const requestedIds = Array.isArray(b.topic_ids) ? b.topic_ids.map(String).filter(isId) : [];
+    const topics = requestedIds.length ? allTopics.filter(function (t) { return requestedIds.indexOf(String(t.id)) >= 0; }) : allTopics;
+    if (!topics.length) throw new HttpError(400, 'Select at least one existing course topic.');
+    const topic = topics[batchNo % topics.length];
+    const topicIds = [String(topic.id)];
+    const lessons = (await sb('/rest/v1/learning_lessons?topic_id=in.(' + topicIds.map(enc).join(',') + ')&select=title,summary,content,status,sort_order&order=sort_order.asc&limit=100')).data || [];
+    const lessonParts = lessons.map(function (l) {
+      return [l.title, l.summary, l.content].filter(Boolean).join('\n');
+    }).filter(Boolean);
+    const source = [
+      'Course: ' + (course.code ? course.code + ' — ' : '') + course.title,
+      course.description ? 'Course description: ' + course.description : '',
+      'Topic: ' + topic.title,
+      topic.description ? 'Topic description: ' + topic.description : '',
+      lessonParts.length ? 'Available lesson material:\n' + lessonParts.join('\n\n') : ''
+    ].filter(Boolean).join('\n\n').slice(0, 10000);
+    if (source.replace(/\s/g, '').length < 80) {
+      throw new HttpError(409, 'The selected topic has too little source content. Add a fuller topic description or lesson content before generating academically challenging questions.');
+    }
 
-      function makeBody(partIndex) {
-        const prompt =
-          'Course: ' + course.title + (course.code ? ' (' + course.code + ')' : '') + '\n' +
-          (course.description ? 'Description: ' + String(course.description).slice(0, 600) + '\n' : '') +
-          '\nWrite ' + askPerBatch + ' multiple-choice exam questions for university students taking this course, using standard, well-established textbook knowledge.\n' +
-          'Accuracy matters most: only write a question if you are certain of the correct answer.\n' +
-          '- This is set number ' + (batchNo + 1) + ', parallel section ' + (partIndex + 1) + ' of ' + parallel + '. Use a different selection of syllabus topics from the other sections.\n' +
-          '- Spread questions across the WHOLE syllabus. Never repeat or reword the same fact.\n' +
-          '- Each question has exactly 4 plausible, mutually exclusive options and exactly one correct option. Do not use all/none of the above.\n' +
-          '- correct_index is the correct option position starting at 0. difficulty is easy, medium or hard. explanation is one or two useful sentences.\n' +
-          '- Write all maths, formulas and chemical equations in LaTeX. Inline: \\( ... \\) On its own line: \\[ ... \\]. Inside JSON, double every backslash.\n' +
-          (avoid ? '- Existing questions to avoid:\n' + avoid + '\n' : '') +
-          'Return a JSON array only: [{"question":"","options":["","","",""],"correct_index":0,"explanation":"","difficulty":"medium"}]';
-        return {
-          systemInstruction: { parts: [{ text: 'You write accurate, non-repeating multiple-choice exam questions for university students. Return valid JSON only.' }] },
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.6,
-            maxOutputTokens: 7500,
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: 'ARRAY',
-              items: {
-                type: 'OBJECT',
-                properties: {
-                  question: { type: 'STRING' },
-                  options: { type: 'ARRAY', items: { type: 'STRING' } },
-                  correct_index: { type: 'INTEGER' },
-                  explanation: { type: 'STRING' },
-                  difficulty: { type: 'STRING', enum: ['easy', 'medium', 'hard'] }
-                },
-                required: ['question', 'options', 'correct_index', 'explanation', 'difficulty']
-              }
-            }
-          }
-        };
-      }
-
-      const generated = await Promise.allSettled(Array.from({ length: parallel }, function (_, i) {
-        return askGemini('', makeBody(i));
-      }));
-      const rejectedCalls = generated.filter(function (r) { return r.status === 'rejected'; });
-      const allItems = [];
-      generated.forEach(function (r) {
-        if (r.status !== 'fulfilled') return;
-        const parsed = parseJsonArray(r.value);
-        if (parsed) parsed.forEach(function (item) { allItems.push(item); });
-      });
-      if (!allItems.length) {
-        const first = rejectedCalls[0];
-        throw first ? first.reason : new HttpError(502, 'The question writer returned an unreadable answer. Please try again.');
-      }
-
-      let rejected = 0, duplicates = 0;
-      const rows = [];
-      allItems.forEach(function (it) {
-        if (rows.length >= want) return;
-        const options = it && Array.isArray(it.options) ? it.options.map(function (o) { return String(o == null ? '' : o).trim(); }) : [];
-        const ok = it && typeof it.question === 'string' && it.question.trim().length > 10 &&
-          options.length === 4 && options.every(Boolean) &&
-          new Set(options.map(normQ)).size === 4 &&
-          Number.isInteger(it.correct_index) && it.correct_index >= 0 && it.correct_index < 4;
-        if (!ok) { rejected++; return; }
-        const key = normQ(it.question);
-        if (existing[key]) { duplicates++; return; }
-        existing[key] = 1;
-        const mixed = shuffleOptions(options, it.correct_index);
-        rows.push({
-          course_id: course.id,
-          question: it.question.trim(),
-          options: mixed.options,
-          correct_index: mixed.correct_index,
-          explanation: (it.explanation || '').toString().trim() || null,
-          difficulty: ['easy', 'medium', 'hard'].indexOf(it.difficulty) > -1 ? it.difficulty : 'medium',
-          ai_generated: false
-        });
-      });
-      if (rows.length) await insertQuestions(rows);
-      return {
-        saved: rows.length,
-        rejected: rejected + rejectedCalls.length,
-        duplicates: duplicates,
-        course_title: course.title,
-        parallel_requests: parallel,
-        partial: rejectedCalls.length > 0
-      };
+    const existingRows = (await sb('/rest/v1/questions?course_id=eq.' + enc(course.id) + '&select=question&order=created_at.desc&limit=5000')).data || [];
+    const existing = {};
+    const stems = [];
+    existingRows.forEach(function (q) {
+      const key = normQ(q.question);
+      if (key) existing[key] = 1;
+      if (stems.length < 18) stems.push(String(q.question || '').slice(0, 100));
     });
+    const avoid = stems.map(function (s) { return '- ' + s; }).join('\n');
+    const hardTarget = Math.round(want * 0.8);
+    const mediumTarget = want - hardTarget;
+    const prompt =
+      'Course: ' + course.title + (course.code ? ' (' + course.code + ')' : '') + '\n' +
+      'Selected syllabus topic: ' + topic.title + '\n\n' +
+      'Generate exactly ' + want + ' original university examination MCQs using ONLY the syllabus topic and lesson source below. ' +
+      'Difficulty distribution must be exactly ' + hardTarget + ' HARD and ' + mediumTarget + ' MEDIUM. Do not create easy questions.\n' +
+      'HARD means application to unfamiliar but course-grounded scenarios, multi-step reasoning, interpretation, analysis, calculations or comparison of related concepts. It must not mean trick wording, ambiguity or obscure unsupported facts. MEDIUM tests meaningful understanding and application.\n' +
+      'Every question must have exactly four distinct, plausible options and exactly one defensibly correct answer. Avoid "all of the above" and "none of the above". Provide a clear explanation of about two concise sentences. Keep every answer supported by the supplied source.\n' +
+      (avoid ? 'Do not repeat or rephrase these existing course questions:\n' + avoid + '\n' : '') +
+      'Return JSON array only. Each object: question, options, correct_index (0-3), explanation, difficulty ("hard" or "medium").\n\n' +
+      '<COURSE_SOURCE>\n' + source + '\n</COURSE_SOURCE>';
+    const schema = {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          question: { type: 'STRING' },
+          options: { type: 'ARRAY', items: { type: 'STRING' } },
+          correct_index: { type: 'INTEGER' },
+          explanation: { type: 'STRING' },
+          difficulty: { type: 'STRING', enum: ['medium', 'hard'] }
+        },
+        required: ['question', 'options', 'correct_index', 'explanation', 'difficulty']
+      }
+    };
+    const raw = await askGemini('', {
+      systemInstruction: { parts: [{ text: 'You are a rigorous university examination setter. Generate source-faithful, difficult but fair MCQs. Never invent facts beyond the supplied course source. Return valid JSON only.' }] },
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.45, maxOutputTokens: 4300, responseMimeType: 'application/json', responseSchema: schema }
+    });
+    const items = parseJsonArray(raw) || [];
+    let rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0;
+    const rows = [];
+    items.forEach(function (it) {
+      if (rows.length >= want) return;
+      const options = it && Array.isArray(it.options) ? it.options.map(function (o) { return String(o == null ? '' : o).trim(); }) : [];
+      const difficulty = String(it && it.difficulty || '').toLowerCase();
+      const explanation = String(it && it.explanation || '').trim();
+      const ok = it && typeof it.question === 'string' && it.question.trim().length > 15 &&
+        options.length === 4 && options.every(Boolean) && new Set(options.map(normQ)).size === 4 &&
+        Number.isInteger(it.correct_index) && it.correct_index >= 0 && it.correct_index < 4 &&
+        explanation.length >= 40 && ['hard', 'medium'].indexOf(difficulty) >= 0;
+      if (!ok) { rejected++; return; }
+      if (difficulty === 'hard' && hardSaved >= hardTarget) { rejected++; return; }
+      if (difficulty === 'medium' && mediumSaved >= mediumTarget) { rejected++; return; }
+      const key = normQ(it.question);
+      if (existing[key]) { duplicates++; return; }
+      existing[key] = 1;
+      const mixed = shuffleOptions(options, it.correct_index);
+      rows.push({
+        course_id: course.id,
+        question: it.question.trim(),
+        options: mixed.options,
+        correct_index: mixed.correct_index,
+        explanation: explanation,
+        difficulty: difficulty,
+        ai_generated: true
+      });
+      if (difficulty === 'hard') hardSaved++; else mediumSaved++;
+    });
+    if (rows.length) await insertQuestions(rows);
+    return {
+      saved: rows.length,
+      rejected: rejected,
+      duplicates: duplicates,
+      course_title: course.title,
+      topic_title: topic.title,
+      topic_index: batchNo % topics.length,
+      topic_count: topics.length,
+      source_characters: source.length,
+      requested: want,
+      hard_saved: hardSaved,
+      medium_saved: mediumSaved,
+      shortfall: Math.max(0, want - rows.length)
+    };
   },
 
   // Background question generation is paused while Gemini usage is being protected.
