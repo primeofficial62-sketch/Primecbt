@@ -3349,9 +3349,6 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       if (s.group !== group) { group = s.group; h += '<div class="nav-group">' + esc(group) + '</div>'; }
       h += '<button class="nav" data-go="' + s.id + '" data-nav="' + s.id + '">' + icon(s.icon) + '<span>' + esc(s.label) + '</span></button>';
     });
-    h += '<div class="nav-group">Learning</div>';
-    h += '<button class="nav" data-go="learningstudio" data-nav="learningstudio">' + icon('book') + '<span>Admin Content Studio</span></button>';
-    h += '<button class="nav" data-go="studentlessons" data-nav="studentlessons">' + icon('book') + '<span>Student Lessons</span></button>';
     h += '<div class="side-foot"><button class="nav" id="navLock">' + icon('lock') + '<span>Lock panel</span></button></div>';
     $('drawer').innerHTML = h;
     $('navLock').onclick = lockNow;
