@@ -1924,9 +1924,18 @@ const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
         return { from: () => q, auth: new Proxy({ onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), getSession: () => Promise.resolve({ data: { session: null } }) }, { get: (t, k) => k in t ? t[k] : fail }) };
       })();
 
+  async function authRequest(run) {
+    try {
+      return await run();
+    } catch (error) {
+      return { data: null, error: { message: error && error.message ? error.message : 'Network request failed' } };
+    }
+  }
+
   // ========== FRIENDLY ERRORS ==========
   function friendlyError(msg) {
     const m = String(msg || '').toLowerCase();
+    if (m.includes('535') || m.includes('authentication failed')) return 'Email delivery is temporarily unavailable. Your account may have been created, but verification or recovery email could not be sent. Please try again after the email service is repaired.';
     if (m.includes('invalid login')) return 'Wrong email or password. Check both, or tap "Forgot password?".';
     if (m.includes('already registered') || m.includes('already been registered')) return 'This email already has an account. Please sign in instead.';
     if (m.includes('not confirmed')) return "Your email isn't verified yet. We'll send you a new code.";
@@ -2737,11 +2746,11 @@ const meta = {
 
       setLoading(stepNext, true);
 
-      const { data, error } = await supabaseClient.auth.signUp({
+      const { data, error } = await authRequest(() => supabaseClient.auth.signUp({
         email: email,
         password: password,
         options: { data: meta, emailRedirectTo: window.location.origin + '/auth.html?mode=login' }
-      });
+      }));
 
       setLoading(stepNext, false);
 
@@ -2871,23 +2880,29 @@ const meta = {
 
     setLoading(btn, true);
 
-    const { data, error } = await supabaseClient.auth.signInWithPassword({
+    const { data, error } = await authRequest(() => supabaseClient.auth.signInWithPassword({
       email: email,
       password: password
-    });
+    }));
 
     setLoading(btn, false);
 
     if (error) {
       if (/not confirmed/i.test(error.message)) {
+        const { error: resendError } = await authRequest(() =>
+          supabaseClient.auth.resend({ type: 'signup', email: email })
+        );
+        if (resendError) {
+          showToast(friendlyError(resendError.message), 'error', 6500);
+          return;
+        }
         pendingVerifyEmail = email;
         saveProgress({ verifyEmail: email });
-        await supabaseClient.auth.resend({ type: 'signup', email: email });
         document.getElementById('verifySubtext').textContent = `Your email isn't verified yet. We sent a ${CODE_LENGTH}-digit code to ${email}.`;
         setMode('verify');
         buildOtpInputs();
         runCooldown(document.getElementById('resendCodeLink'), 30, 'Resend code');
-        showToast(friendlyError(error.message), 'error');
+        showToast('Verification code sent. Check your inbox and spam folder.', 'success');
         return;
       }
       if (/invalid login/i.test(error.message)) {
@@ -2965,11 +2980,11 @@ const meta = {
     }
 
     setLoading(btn, true);
-    const { error } = await supabaseClient.auth.verifyOtp({
+    const { error } = await authRequest(() => supabaseClient.auth.verifyOtp({
       email: pendingVerifyEmail,
       token: code,
       type: 'signup'
-    });
+    }));
     setLoading(btn, false);
 
     if (error) {
@@ -2995,7 +3010,7 @@ const meta = {
     e.preventDefault();
     if (!pendingVerifyEmail || isCooling(resendCodeLink)) return;
     runCooldown(resendCodeLink, 30, 'Resend code');
-    const { error } = await supabaseClient.auth.resend({ type: 'signup', email: pendingVerifyEmail });
+    const { error } = await authRequest(() => supabaseClient.auth.resend({ type: 'signup', email: pendingVerifyEmail }));
     if (error) {
       stopCooldown(resendCodeLink, 'Resend code');
       showToast(friendlyError(error.message), 'error');
