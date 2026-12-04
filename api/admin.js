@@ -525,7 +525,7 @@ async function askXkiroQuestions(prompt) {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'authorization': 'Bearer ' + key, 'apikey': key },
     body: JSON.stringify({ prompt: prompt }),
-    signal: AbortSignal.timeout(95000)
+    signal: AbortSignal.timeout(70000)
   });
   const raw = await response.text();
   let data = {};
@@ -1735,7 +1735,6 @@ const actions = {
   // Writes one small batch from the complete course syllabus. Brief lesson notes do not block generation; the admin UI repeats calls until the selected course total is reached.
   async generate_course_questions(req, res, b) {
     await requireAuth(req);
-    if (!(await hasKeys())) throw new HttpError(500, 'No Gemini API key found. Open the API Keys section in this panel and add one.');
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
     let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 15);
     const batchNo = Math.max(parseInt(b.batch_no, 10) || 0, 0);
@@ -1833,18 +1832,8 @@ const actions = {
         required: ['question', 'options', 'correct_index', 'explanation', 'difficulty']
       }
     };
-    let raw;
-    try {
-      raw = await askXkiroQuestions(prompt);
-    } catch (xkiroError) {
-      console.log('xKiro course generator unavailable; checking Gemini fallback:', String(xkiroError && xkiroError.message || xkiroError).slice(0, 180));
-      if (!(await hasKeys())) throw xkiroError;
-      raw = await askGemini('', {
-        systemInstruction: { parts: [{ text: 'You are an experienced university lecturer and examination setter. Use established subject knowledge to create accurate, syllabus-aligned questions even when lesson notes are brief. Never fabricate course-specific facts. Return valid JSON only.' }] },
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.45, maxOutputTokens: 4300, responseMimeType: 'application/json', responseSchema: schema }
-      });
-    }
+    // This generator is xKiro-only. Never silently route question writing to Gemini.
+    const raw = await askXkiroQuestions(prompt);
     const items = parseJsonArray(raw) || [];
     let rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0;
     const rows = [];
