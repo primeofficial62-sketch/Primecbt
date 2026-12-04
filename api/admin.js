@@ -1396,7 +1396,7 @@ const actions = {
         await sb('/rest/v1/' + b.table + '?id=eq.' + enc(b.id), { method: 'PATCH', body: body });
         return b.id;
       }
-      const r = await sb('/rest/v1/' + b.table, { method: 'POST', body: body, headers: b.table === 'materials' ? { Prefer: 'return=representation' } : {} });
+      const r = await sb('/rest/v1/' + b.table, { method: 'POST', body: body, headers: { Prefer: 'return=representation' } });
       return r.data && r.data[0] ? r.data[0].id : null;
     }
     let savedId = null;
