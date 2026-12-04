@@ -2672,14 +2672,16 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     existingCount = Math.max(0, Number(existingCount) || 0);
     var additionalTarget = Math.max(0, target - existingCount);
     if (!additionalTarget) { toast('This course already has ' + existingCount.toLocaleString() + ' questions. It has reached your target of ' + target.toLocaleString() + '.', false, 7000); if (done) done(); return; }
-    genBusy = true; gqStop = false;
+    genBusy = true; if (!autoContinue) gqStop = false;
     var label = (course.code ? course.code + ' — ' : '') + course.title;
-    openSheet('Generating questions · ' + label,
-      '<div class="count" id="gqTotal">Preparing topic-based generation…</div>' +
-      '<div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:0;background:var(--emerald,#10b981);transition:width .2s"></div></div>' +
-      '<div class="stack" id="gqLog"></div>',
-      '<button class="btn danger-solid" id="gqStop">Stop after current batch</button>');
-    $('gqStop').onclick = function () { gqStop = true; var b = $('gqStop'); if (b) { b.disabled = true; b.textContent = 'Stopping…'; } };
+    if (!autoContinue) {
+      openSheet('Generating questions · ' + label,
+        '<div class="count" id="gqTotal">Preparing topic-based generation…</div>' +
+        '<div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:0;background:var(--emerald,#10b981);transition:width .2s"></div></div>' +
+        '<div class="stack" id="gqLog"></div>',
+        '<button class="btn danger-solid" id="gqStop">Stop after current batch</button>');
+      $('gqStop').onclick = function () { gqStop = true; var b = $('gqStop'); if (b) { b.disabled = true; b.textContent = 'Stopping…'; } };
+    }
     var saved = 0, rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0, batchNo = 0, noProgress = 0, errors = 0;
     var hardGoal = Math.round(additionalTarget * 0.8), mediumGoal = additionalTarget - hardGoal;
     function paint(message) {
@@ -2734,7 +2736,6 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       genBusy = false;
       var close = $('gqStop');
       if (autoContinue) {
-        closeSheet();
         if (done) done();
       } else if (close) { close.className = 'btn primary'; close.disabled = false; close.textContent = 'Done'; close.onclick = function () { closeSheet(); if (done) done(); }; }
     }
