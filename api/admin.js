@@ -1421,7 +1421,7 @@ const actions = {
       } else throw e;
     }
     // A readable file was added: write its questions automatically in the background.
-    if (b.table === 'materials' && savedId != null && isPdfUrl(data.file_url)) background(autoGenerate(savedId));
+    // Saving a legacy material record never starts question generation. Generation is explicitly topic-based.
     return { ok: true, id: savedId };
   },
 
