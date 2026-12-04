@@ -2539,8 +2539,9 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       var chosen = Array.prototype.filter.call(document.querySelectorAll('.gqTopic'), function (x) { return x.checked; }).map(function (x) { return x.value; });
       if (!chosen.length) { toast('Select at least one topic.', true); return; }
       var course = list.filter(function (c) { return String(c.id) === String(courseId); })[0];
+      var quantity = Number($('gqQuantity').value);
       closeSheet(true);
-      runGenerateQuestions(course, Number($('gqQuantity').value), chosen, done);
+      runGenerateQuestions(course, quantity, chosen, done);
     };
   }
 
