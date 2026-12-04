@@ -1158,7 +1158,7 @@ const actions = {
   async lesson_ai(req,res,b) {
     await requireAuth(req);
     const mode=String(b.mode||''), id=String(b.lesson_id||'');
-    if(!['structure','questions'].includes(mode)||!isId(id))throw new HttpError(400,'Invalid lesson assistant request.');
+    if(!['structure','questions','assist'].includes(mode)||!isId(id))throw new HttpError(400,'Invalid lesson assistant request.');
     const lesson=((await sb('/rest/v1/learning_lessons?id=eq.'+enc(id)+'&select=*&limit=1')).data||[])[0];
     if(!lesson)throw new HttpError(404,'Lesson not found.');
     const topic=((await sb('/rest/v1/learning_topics?id=eq.'+enc(lesson.topic_id)+'&select=*&limit=1')).data||[])[0];
@@ -1171,6 +1171,8 @@ const actions = {
     if(source.length>30000)throw new HttpError(400,'Maximum AI input is 30,000 characters.');
     const prompt=mode==='structure'
       ? 'Organise this university lesson without adding unsupported facts. Return JSON only: {"title":"","summary":"","content":""}. Use readable Markdown headings, paragraphs, definitions, supported examples, key takeaways and revision points. Preserve formulas. SOURCE:\n'+source
+      : mode==='assist'
+      ? 'Answer the admin request using only the lesson as the source. You may explain a difficult concept step by step, identify missing sections, point out weak or unclear explanations, suggest improvements, or quality-check structure and completeness. Do not invent facts. Clearly label suggestions requiring a lecturer/source check. Return JSON only: {"response":"useful Markdown answer"}. ADMIN REQUEST: '+String(b.prompt||'Review this lesson for gaps and unclear explanations.').slice(0,1200)+'\n\nLESSON SOURCE:\n'+source
       : 'Generate exactly five university MCQs based only on this lesson. Return JSON only: {"questions":[{"question":"","options":["","","",""],"correct_index":0,"explanation":"At least four meaningful sentences explaining why the correct answer is right and why a plausible distractor is wrong.","hint":"A clue that does not reveal the answer.","difficulty":"easy|medium|hard"}]}. Four distinct options and one correct answer. LESSON:\n'+source;
     const body={systemInstruction:{parts:[{text:'You are PRIME-CBT PDF Reader, the admin assistant inside the lesson editor. Be accurate and source-faithful. Return valid JSON only.'}]},contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:.25,maxOutputTokens:6500,responseMimeType:'application/json'}};
     let result=null, status=502, message='AI assistant unavailable.';
@@ -1179,6 +1181,7 @@ const actions = {
     const raw=((((result.candidates||[])[0]||{}).content||{}).parts||[]).map(p=>p.text||'').join('').trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
     let parsed;try{parsed=JSON.parse(raw);}catch(_){throw new HttpError(502,'AI returned invalid JSON; nothing was saved.');}
     if(mode==='structure'){if(!parsed.content||String(parsed.content).trim().length<200)throw new HttpError(502,'AI did not return a complete lesson.');return {title:String(parsed.title||lesson.title),summary:String(parsed.summary||''),content:String(parsed.content)};}
+    if(mode==='assist'){if(!String(parsed.response||'').trim())throw new HttpError(502,'The assistant returned no useful response.');return {response:String(parsed.response).slice(0,12000)};}
     const rows=[];
     for(const q of (Array.isArray(parsed.questions)?parsed.questions:[]).slice(0,8)){const opts=Array.isArray(q.options)?q.options.map(x=>String(x).trim()).slice(0,4):[],exp=String(q.explanation||'').trim(),n=exp.split(/[.!?]+/).map(x=>x.trim()).filter(Boolean).length,ci=Number(q.correct_index);if(!String(q.question||'').trim()||opts.length!==4||new Set(opts.map(x=>x.toLowerCase())).size!==4||!Number.isInteger(ci)||ci<0||ci>3||n<4)continue;rows.push({lesson_id:id,department_course_id:dc.id,course_id:dc.course_id,question:String(q.question).trim(),options:opts,correct_index:ci,explanation:exp,hint:String(q.hint||''),difficulty:['easy','medium','hard'].includes(q.difficulty)?q.difficulty:'medium',status:'draft'});}
     if(!rows.length)throw new HttpError(502,'Questions did not meet the four-sentence explanation and option-quality checks.');
