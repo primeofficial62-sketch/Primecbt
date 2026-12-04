@@ -19,7 +19,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 
 function settings(env) {
   return {
-    url: (env.SUPABASE_URL || "https://xuofkjjhupgmrphzgyun.supabase.co").replace(/\/$/, ""),
+    url: (env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""),
     serviceKey: env.SUPABASE_SERVICE_ROLE_KEY || "",
     publicKey: env.SUPABASE_PUBLISHABLE_KEY || "",
     geminiFallback: env.GEMINI_API_KEY || ""
