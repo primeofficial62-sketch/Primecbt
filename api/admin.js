@@ -1582,6 +1582,9 @@ const actions = {
   // and the public link to save in the "File link" box.
   async upload_url(req, res, b) {
     await requireAuth(req);
+    throw new HttpError(410, 'File uploads have been retired. Use Admin → Content Studio to create native lessons.');
+    /* Legacy upload implementation retained below for historical reference. */
+    await requireAuth(req);
     const original = String(b.name || 'file');
     const ext = (original.split('.').pop() || '').toLowerCase();
     if (UPLOAD_EXT.indexOf(ext) < 0) throw new HttpError(400, 'This file type is not allowed.');
