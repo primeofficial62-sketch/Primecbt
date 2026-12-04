@@ -2508,7 +2508,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           box.innerHTML = '<div class="empty">No topics are linked to this course yet. Add the course topics in Content Studio first.</div>';
           return;
         }
-        box.innerHTML = '<div class="row-sub">' + topics.length + ' saved topic(s) · ' + (sourceCache.lesson_count || 0) + ' lesson(s) with supporting content</div>' +
+        box.innerHTML = '<div class="row" style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span class="row-sub">' + topics.length + ' saved topic(s) · ' + (sourceCache.lesson_count || 0) + ' lesson(s) with supporting content</span><b>' + Number(sourceCache.existing_question_count || 0).toLocaleString() + ' existing questions</b></div><div class="hint">The quantity you choose is the final course total. Existing questions count toward it; AI adds only the difference.</div>' +
           '<label class="row" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="gqAllTopics" checked><span class="row-title">Use all course topics</span></label>' +
           '<div id="gqTopicList" class="stack">' + topics.map(function (t, i) {
             return '<label class="row" style="display:flex;gap:10px;align-items:center"><input type="checkbox" class="gqTopic" value="' + esc(t.id) + '" checked><span class="row-main"><span class="row-title">' + esc(t.title || 'Untitled topic') + '</span><span class="row-sub">' + (t.lesson_count || 0) + ' lesson(s)' + (t.has_material ? ' · lesson content available' : ' · topic description only') + '</span></span></label>';
@@ -2539,12 +2539,15 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       var course = list.filter(function (c) { return String(c.id) === String(courseId); })[0];
       var quantity = Number($('gqQuantity').value);
       closeSheet(true);
-      runGenerateQuestions(course, quantity, chosen, done);
+      runGenerateQuestions(course, quantity, chosen, Number(sourceCache.existing_question_count || 0), done);
     };
   }
 
-  async function runGenerateQuestions(course, target, topicIds, done) {
+  async function runGenerateQuestions(course, target, topicIds, existingCount, done) {
     if (genBusy) { toast('Question generation is already running.', true); return; }
+    existingCount = Math.max(0, Number(existingCount) || 0);
+    var additionalTarget = Math.max(0, target - existingCount);
+    if (!additionalTarget) { toast('This course already has ' + existingCount.toLocaleString() + ' questions. It has reached your target of ' + target.toLocaleString() + '.', false, 7000); if (done) done(); return; }
     genBusy = true; gqStop = false;
     var label = (course.code ? course.code + ' — ' : '') + course.title;
     openSheet('Generating questions · ' + label,
@@ -2554,26 +2557,27 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       '<button class="btn danger-solid" id="gqStop">Stop after current batch</button>');
     $('gqStop').onclick = function () { gqStop = true; var b = $('gqStop'); if (b) { b.disabled = true; b.textContent = 'Stopping…'; } };
     var saved = 0, rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0, batchNo = 0, noProgress = 0, errors = 0;
-    var hardGoal = Math.round(target * 0.8), mediumGoal = target - hardGoal;
+    var hardGoal = Math.round(additionalTarget * 0.8), mediumGoal = additionalTarget - hardGoal;
     function paint(message) {
-      var pct = Math.min(100, Math.round(saved / target * 100));
-      if ($('gqTotal')) $('gqTotal').textContent = message || (saved.toLocaleString() + ' / ' + target.toLocaleString() + ' accepted · ' + hardSaved + ' hard · ' + mediumSaved + ' medium');
+      var pct = Math.min(100, Math.round((existingCount + saved) / target * 100));
+      if ($('gqTotal')) $('gqTotal').textContent = message || ((existingCount + saved).toLocaleString() + ' / ' + target.toLocaleString() + ' total questions · ' + saved.toLocaleString() + ' added · ' + hardSaved + ' hard · ' + mediumSaved + ' medium');
       if ($('gqBar')) $('gqBar').style.width = pct + '%';
       if ($('gqLog')) $('gqLog').innerHTML = '<div class="row"><div class="row-main"><div class="row-title">' + esc(label) + '</div><div class="row-sub">Batch ' + batchNo + ' · ' + rejected + ' rejected · ' + duplicates + ' duplicates · ' + errors + ' failed request(s)</div></div></div>';
     }
     try {
-      while (saved < target && !gqStop && noProgress < 3 && errors < 4) {
-        var ask = Math.min(GQ_BATCH, target - saved);
+      while (saved < additionalTarget && !gqStop && noProgress < 3 && errors < 4) {
+        var ask = Math.min(GQ_BATCH, additionalTarget - saved);
         var hardNeed = Math.max(0, hardGoal - hardSaved);
         var mediumNeed = Math.max(0, mediumGoal - mediumSaved);
         var hardThis = Math.min(hardNeed, Math.round(ask * hardNeed / Math.max(1, hardNeed + mediumNeed)));
         var mediumThis = ask - hardThis;
         if (mediumThis > mediumNeed) { mediumThis = mediumNeed; hardThis = ask - mediumThis; }
-        paint('Generating batch ' + (batchNo + 1) + ' · ' + saved + ' of ' + target + ' accepted…');
+        paint('Generating batch ' + (batchNo + 1) + ' · ' + (existingCount + saved) + ' of ' + target + ' total…');
         try {
           var result = await api('generate_course_questions', {
             course_id: course.id,
             count: ask,
+            total_target: target,
             batch_no: batchNo,
             topic_ids: topicIds,
             hard_count: hardThis,
@@ -2588,7 +2592,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           errors = 0;
           noProgress = added ? 0 : noProgress + 1;
           batchNo++;
-          paint('Accepted ' + saved.toLocaleString() + ' of ' + target.toLocaleString() + ' · Last topic: ' + (result.topic_title || 'Course topic'));
+          paint('Course total: ' + (existingCount + saved).toLocaleString() + ' of ' + target.toLocaleString() + ' · Added ' + saved.toLocaleString() + ' · Last topic: ' + (result.topic_title || 'Course topic'));
         } catch (e) {
           errors++; batchNo++;
           paint('Batch failed (' + errors + '/4): ' + (e.message || 'Unknown error'));
@@ -2596,9 +2600,9 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           if (errors < 4) await sleep(1800);
         }
       }
-      var complete = saved >= target;
-      paint(complete ? 'Completed: ' + saved + ' questions saved.' : (gqStop ? 'Stopped after ' + saved + ' accepted questions.' : 'Paused: ' + saved + ' accepted. The source may need more detail or the API may be unavailable.'));
-      toast((complete ? 'Generated ' : 'Generated partially: ') + saved + ' questions for ' + label + (rejected ? ' · ' + rejected + ' rejected' : '') + (duplicates ? ' · ' + duplicates + ' duplicates skipped' : ''), !complete, 8000);
+      var complete = (existingCount + saved) >= target;
+      paint(complete ? 'Completed: course now has ' + (existingCount + saved).toLocaleString() + ' questions (' + saved.toLocaleString() + ' added).' : (gqStop ? 'Stopped at ' + (existingCount + saved).toLocaleString() + ' total questions.' : 'Paused at ' + (existingCount + saved).toLocaleString() + ' total questions. The source may need more detail or the API may be unavailable.'));
+      toast((complete ? 'Course total reached ' : 'Partially completed at ') + (existingCount + saved) + ' total questions for ' + label + ' (' + saved + ' added)' + (rejected ? ' · ' + rejected + ' rejected' : '') + (duplicates ? ' · ' + duplicates + ' duplicates skipped' : ''), !complete, 8000);
     } catch (e) {
       paint('Generation stopped: ' + (e.message || 'Unknown error'));
       toast(e.message || 'Question generation failed.', true, 8000);
