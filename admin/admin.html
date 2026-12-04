@@ -2575,7 +2575,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           box.innerHTML = '<div class="empty">No topics are currently available for this course on the Practice page. Check Practice first, then refresh this list.</div>';
           return;
         }
-        box.innerHTML = '<div class="row" style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span class="row-sub">' + (sourceCache.topic_source === 'questions' ? 'Practice question topics' : 'Published Practice topics') + ' · ' + topics.length + ' topic(s) · ' + (sourceCache.lesson_count || 0) + ' lesson(s) with supporting content</span><b>' + Number(sourceCache.existing_question_count || 0).toLocaleString() + ' existing questions</b></div><div class="hint">The quantity you choose is the final course total. Existing questions count toward it; AI adds only the difference.</div>' +
+        box.innerHTML = '<div class="row" style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span class="row-sub">' + (sourceCache.topic_source === 'questions' ? 'Practice question topics' : 'Published Practice topics') + ' · ' + topics.length + ' topic(s) · ' + (sourceCache.lesson_count || 0) + ' lesson(s) with supporting content</span><b>' + Number(sourceCache.existing_question_count || 0).toLocaleString() + ' existing questions</b></div><div class="hint">The quantity you choose is the final course total (up to 500). Every batch uses the complete collated course syllabus — all published topics and available lesson content — not one topic at a time. Existing questions count toward the total.</div>' +
           '<label class="gq-all-topics"><input type="checkbox" id="gqAllTopics" checked><span class="row-title">Use all course topics</span></label>' +
           '<div id="gqTopicList" class="gq-topic-grid">' + topics.map(function (t, i) {
             return '<label class="gq-topic-card"><input type="checkbox" class="gqTopic" value="' + esc(t.id) + '" checked><span class="gq-topic-copy"><span class="row-title">' + esc(t.title || 'Untitled topic') + '</span><span class="row-sub">' + (t.lesson_count || 0) + ' lesson(s)' + (t.has_material ? ' · lesson content available' : ' · topic description only') + '</span></span></label>';
@@ -2651,8 +2651,16 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           await new Promise(function (resolve) {
             runGenerateQuestions(course, target, topics.map(function (t) { return t.id; }), existing, function () { resolve(); }, true);
           });
-          summary.completed++;
-          summary.added += Math.max(0, target - existing);
+          var verified = await api('generation_sources', { course_id: course.id }, 45000);
+          var finalCount = Math.max(0, Number(verified.existing_question_count) || 0);
+          summary.added += Math.max(0, finalCount - existing);
+          if (finalCount >= target) {
+            summary.completed++;
+            log('Completed ' + label + ' — verified ' + finalCount.toLocaleString() + '/' + target + ' questions.');
+          } else {
+            summary.failed++;
+            log('Not complete: ' + label + ' is at ' + finalCount.toLocaleString() + '/' + target + '. The generator stopped before reaching the target; no questions were deleted.');
+          }
         } catch (courseError) {
           summary.failed++;
           log('Could not process ' + label + ': ' + (courseError.message || 'Unknown error'));
