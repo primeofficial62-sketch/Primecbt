@@ -217,9 +217,10 @@
         const celebrateKey = 'primecbt:challenge-podium:' + c.id;
         if (leaders.length && !sessionStorage.getItem(celebrateKey)) {
           sessionStorage.setItem(celebrateKey, '1');
-          const medals = ['🥇','🥈','🥉'], places = ['1st place','2nd place','3rd place'];
+          const medals = {1:'🥇',2:'🥈',3:'🥉'}, places = {1:'1st place',2:'2nd place',3:'3rd place'};
+          const winners = leaders.filter(person => Number(person.rank) <= 3);
           celebration = '<section class="pc-podium-celebration" role="status"><div class="pc-podium-title">🎉 Congratulations to our winners!</div><div class="pc-podium-grid">' +
-            leaders.slice(0,3).map((person,index) => '<div class="pc-podium-person"><div class="pc-podium-medal">' + medals[index] + '</div><div class="pc-podium-place">' + places[index] + '</div><div class="pc-podium-name">' + esc(person.name) + '</div><div class="pc-podium-congrats">Well done! ' + person.score + '/' + person.total_questions + '</div></div>').join('') +
+            winners.map(person => '<div class="pc-podium-person"><div class="pc-podium-medal">' + (medals[person.rank] || '🏅') + '</div><div class="pc-podium-place">' + (places[person.rank] || ('Joint place #' + person.rank)) + '</div><div class="pc-podium-name">' + esc(person.name) + '</div><div class="pc-podium-congrats">Well done! ' + person.score + '/' + person.total_questions + '</div></div>').join('') +
             '</div></section>';
         }
       } catch (_) {}
