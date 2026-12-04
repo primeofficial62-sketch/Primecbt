@@ -359,8 +359,15 @@ function applyLevelCourses(activeLevel) {
   selectedLevelView = activeLevel;
   let all = catalogueCourses.slice();
   if (activeLevel) {
-    const savedForLevel = savedDepartmentCourses.filter(dc => parseStudentLevel(dc.level || dc.level_key) === activeLevel);
-    if (savedForLevel.length) {
+    // 200 Level is intentionally catalogue-wide: students must be able to
+    // practise every available 200L course even if only one course is saved
+    // in their profile. Other levels retain the saved-course-first behaviour.
+    if (activeLevel === 200) {
+      courseScope = 'level';
+      all = all.filter(c => courseLevel(c) === 200);
+    } else {
+      const savedForLevel = savedDepartmentCourses.filter(dc => parseStudentLevel(dc.level || dc.level_key) === activeLevel);
+      if (savedForLevel.length) {
       courseScope = 'saved';
       // The department-course row already stores the canonical courses.id.
       // Match by that foreign key first; code-only matching breaks when the
@@ -384,9 +391,10 @@ function applyLevelCourses(activeLevel) {
         if (id) matchedIds.add(id);
         if (key) matchedKeys.add(key);
       });
-    } else {
-      courseScope = 'level';
-      all = all.filter(c => courseLevel(c) === activeLevel);
+      } else {
+        courseScope = 'level';
+        all = all.filter(c => courseLevel(c) === activeLevel);
+      }
     }
   } else {
     courseScope = 'levels';
