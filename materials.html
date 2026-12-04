@@ -15,7 +15,7 @@
   <!-- Inter for body text, Lora for headings (same as the home page) -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
   <!-- Warm up the page people open next -->
-  <link rel="prefetch" href="pdf-reader.html">
+  
   <link rel="stylesheet" href="responsive.css">
 
   <style>
@@ -649,7 +649,7 @@ function levelOf(m) {
       }
 
       function cardHTML(m, progress) {
-        const href = 'pdf-reader.html?id=' + encodeURIComponent(m.id) + '&file=' + encodeURIComponent(urlOf(m));
+        const href = '#';
         let meta = metaParts(m).map(p => '<span>' + esc(p) + '</span>').join('');
         if (progress) {
           const page = Math.max(1, Number(progress.current_page) || 1);
@@ -982,7 +982,7 @@ function levelOf(m) {
         els.moreWrap.hidden = true;
         els.state.hidden = false;
         els.state.innerHTML = esc(msg) + '<br><button type="button" id="retryBtn">Try again</button>';
-        $('retryBtn').addEventListener('click', () => loadMaterials(true));
+        $('retryBtn').addEventListener('click', () => loadStudentCourses());
       }
 
       function applyData(list) {
@@ -1291,10 +1291,9 @@ async function loadLevels() {
       });
 
       // Refresh when the app comes back to the foreground or the network returns (throttled)
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) loadMaterials(false); });
-      window.addEventListener('online', () => loadMaterials(true));
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) loadStudentCourses(); });
+      window.addEventListener('online', () => loadStudentCourses());
       window.addEventListener('offline', () => setLive(false, 'Offline'));
-      window.addEventListener('pageshow', e => { if (e.persisted) loadMaterials(false); });
 
       /* ================= Start ================= */
       // 1) Restore the last signed-in user's navigation from local storage and paint immediately.
@@ -1304,22 +1303,8 @@ async function loadLevels() {
         if (lastUserId) restoreMaterialsNavigation(lastUserId);
       } catch (_) {}
       navigationRestorePending = false;
-      try { titleToCode = JSON.parse(localStorage.getItem(COURSEMAP_KEY)) || {}; } catch { titleToCode = {}; }
-      try {
-        const lv = JSON.parse(localStorage.getItem(LEVELS_KEY));
-        enabledLevels = Array.isArray(lv) && lv.length ? lv : null;
-      } catch { enabledLevels = null; }
-      const cached = readCache();
-      if (cached) {
-        if (cached.mode === 'all') selectMode = 'all';
-        applyData(cached.data);
-        setLive(false, 'Updating…');
-      }
-      // 2) Paint the page now, then fetch fresh data in the background.
-      // A slow CDN, Supabase auth request, or offline connection must never leave this page blank.
-      refreshDiscoveryOptions();
+      // Render the shell immediately; the department course catalogue loads from the active project.
       render();
-      loadMaterials(true);
       loadStudentCourses();
     })();
   </script>
