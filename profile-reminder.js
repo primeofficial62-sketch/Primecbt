@@ -23,8 +23,8 @@
   window.__pcProfileReminder = true;
   if (/(^|\/)(auth|profile-setup|legal)\.html$/i.test(location.pathname)) return;
 
-  const SUPABASE_URL = 'https://xuofkjjhupgmrphzgyun.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh';
+  const SUPABASE_URL = 'https://ibuqvaqlkpcqqreybiec.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
   const SUPABASE_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
   const FUNAAB_SCHOOL = 'Federal University of Agriculture, Abeokuta';
   const DISMISS_KEY = 'pc_profile_reminder_dismissed'; // per browser session: "Not now" hides it until next visit
