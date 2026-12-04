@@ -5,8 +5,8 @@
   "compatibility_date": "2026-11-27",
   "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env"],
   "vars": {
-    "SUPABASE_URL": "https://xuofkjjhupgmrphzgyun.supabase.co",
-    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh"
+    "SUPABASE_URL": "https://ibuqvaqlkpcqqreybiec.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV"
   },
   "assets": {
     "directory": "./",
