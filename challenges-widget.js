@@ -86,6 +86,17 @@
     .pc-review-item h4{font-size:12px;line-height:1.5;margin-bottom:8px}
     .pc-review-answer{font-size:11px;line-height:1.6;margin-top:6px;color:#aebbd5}
     .pc-review-correct{color:#5ee0ae}.pc-review-wrong{color:#ff9c9c}
+    .pc-podium-celebration{margin:18px 0;padding:22px 16px;border:1px solid rgba(245,181,68,.45);border-radius:18px;background:linear-gradient(135deg,rgba(245,181,68,.14),rgba(49,211,162,.08));animation:pcCelebrateIn .65s cubic-bezier(.2,.8,.2,1) both}
+    .pc-podium-title{text-align:center;font-size:20px;font-weight:950;color:#ffdc91;margin-bottom:14px}
+    .pc-podium-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+    .pc-podium-person{text-align:center;padding:13px 7px;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:rgba(8,15,29,.58);animation:pcMedalPop .7s both}
+    .pc-podium-person:nth-child(2){animation-delay:.12s}.pc-podium-person:nth-child(3){animation-delay:.24s}
+    .pc-podium-medal{font-size:30px;line-height:1.3}.pc-podium-place{font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#ffdc91}
+    .pc-podium-name{font-weight:850;font-size:13px;overflow-wrap:anywhere;margin:5px 0}.pc-podium-congrats{font-size:11px;color:#cbd5e1}
+    @keyframes pcCelebrateIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+    @keyframes pcMedalPop{0%{opacity:0;transform:translateY(15px) scale(.75)}75%{transform:translateY(-3px) scale(1.04)}100%{opacity:1;transform:none}}
+    @media(max-width:420px){.pc-podium-grid{gap:5px}.pc-podium-person{padding:10px 4px}.pc-podium-name{font-size:11px}}
+    @media(prefers-reduced-motion:reduce){.pc-podium-celebration,.pc-podium-person{animation:none}}
     @media(max-width:520px){.pc-room-backdrop{padding:0;align-items:stretch}.pc-room-panel{max-height:100dvh;border-radius:0;border-left:0;border-right:0}.pc-room-content{padding:13px}.pc-room-people{grid-template-columns:repeat(2,minmax(0,1fr))}.pc-room-hero h2{font-size:19px}}
   `;
   if (!document.getElementById("pcChallengeStyles")) {
@@ -201,12 +212,23 @@
       const c = room.challenge, mine = room.my_result;
       const leaders = room.leaderboard || [];
       const leaderboard = leaders.length ? leaders.slice(0,30).map(person => '<div class="pc-room-leader"><span class="pc-room-rank">#' + person.rank + '</span>' + avatar(person) + '<div style="min-width:0"><div class="pc-room-person-name">' + esc(person.name) + '</div><div class="pc-room-person-meta">' + esc([person.level,person.department].filter(Boolean).join(" · ")) + '</div></div><span class="pc-room-score">' + person.score + '/' + person.total_questions + '</span></div>').join("") : '<div class="pc-challenge-empty">No completed attempts were recorded for this challenge.</div>';
+      let celebration = '';
+      try {
+        const celebrateKey = 'primecbt:challenge-podium:' + c.id;
+        if (leaders.length && !sessionStorage.getItem(celebrateKey)) {
+          sessionStorage.setItem(celebrateKey, '1');
+          const medals = ['🥇','🥈','🥉'], places = ['1st place','2nd place','3rd place'];
+          celebration = '<section class="pc-podium-celebration" role="status"><div class="pc-podium-title">🎉 Congratulations to our winners!</div><div class="pc-podium-grid">' +
+            leaders.slice(0,3).map((person,index) => '<div class="pc-podium-person"><div class="pc-podium-medal">' + medals[index] + '</div><div class="pc-podium-place">' + places[index] + '</div><div class="pc-podium-name">' + esc(person.name) + '</div><div class="pc-podium-congrats">Well done! ' + person.score + '/' + person.total_questions + '</div></div>').join('') +
+            '</div></section>';
+        }
+      } catch (_) {}
       const review = (room.review || []).map((q,index) => '<article class="pc-review-item"><h4>' + (index+1) + '. ' + esc(q.question) + '</h4><div class="pc-review-answer ' + (q.is_correct?'pc-review-correct':'pc-review-wrong') + '">Your answer: ' + (q.selected_option === null ? 'Not answered' : esc(q.options[q.selected_option])) + (q.is_correct ? ' · Correct' : ' · Incorrect') + '</div><div class="pc-review-answer pc-review-correct">Correct answer: ' + esc(q.options[q.correct_option]) + '</div>' + (q.explanation ? '<div class="pc-review-answer">' + esc(q.explanation) + '</div>' : '') + '</article>').join("");
       content.innerHTML =
         announcementPanel(room.announcements) + '<div class="pc-room-hero"><div class="pc-room-eyebrow">Challenge completed</div><h2>' + esc(c.title) + '</h2>' +
         '<div class="pc-room-sub">The official timer has ended. Results and correct answers are now unlocked.</div>' +
         (mine ? '<div class="pc-room-countdown">' + mine.score + '/' + mine.total_questions + '</div><div class="pc-room-sub">Your final score' + (mine.rank ? ' · Rank #' + mine.rank : '') + '</div>' : '<div class="pc-room-countdown">—</div><div class="pc-room-sub">You did not start an attempt.</div>') + '</div>' +
-        '<div class="pc-room-section-title">Official leaderboard</div><div>' + leaderboard + '</div>' +
+        celebration + '<div class="pc-room-section-title">Official leaderboard</div><div>' + leaderboard + '</div>' +
         (review ? '<div class="pc-room-section-title">Answer review</div>' + review : '') +
         '<button type="button" class="pc-room-primary" data-room-action="close">Close results</button>';
     }
