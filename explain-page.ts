@@ -1,8 +1,8 @@
 // Vercel Serverless Function: /api/explain
 // Env: GEMINI_API_KEY, SUPABASE_SERVICE_ROLE_KEY (SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY optional)
 
-const SUPABASE_URL = process.env.SUPABASE_URL || "https://xuofkjjhupgmrphzgyun.supabase.co";
-const PUB_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh";
+const SUPABASE_URL = process.env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co";
+const PUB_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
 const MODEL = "gemini-2.5-flash";
 
 const SYSTEM = `You are a friendly tutor helping university students understand study material.
