@@ -161,6 +161,16 @@
     @media (min-width: 1024px) { .content { padding-bottom: 40px; } }
     @media (max-width: 560px) { .live small { display: none; } .live { padding: 8px; } .live b { display: none; } }
 
+    /* Compact topic selection cards in the AI question generator */
+    .gq-topic-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:9px; max-height:300px; overflow:auto; padding:2px; }
+    .gq-topic-card { display:flex; align-items:flex-start; gap:9px; min-width:0; padding:11px 12px; border:1px solid var(--line); border-radius:11px; background:var(--surface); cursor:pointer; }
+    .gq-topic-card:has(input:checked) { border-color:var(--accent); background:var(--accent-soft); }
+    .gq-topic-card input,.gq-all-topics input { width:17px; min-width:17px; height:17px; min-height:17px; margin:2px 0 0; padding:0; accent-color:var(--accent); }
+    .gq-topic-copy { display:flex; flex-direction:column; gap:3px; min-width:0; }
+    .gq-topic-copy .row-title { white-space:normal; overflow-wrap:anywhere; line-height:1.35; }
+    .gq-topic-copy .row-sub { margin:0; }
+    .gq-all-topics { display:flex; align-items:center; gap:9px; padding:10px 12px; margin-bottom:9px; border:1px solid var(--line); border-radius:10px; background:var(--surface-2); cursor:pointer; }
+    @media(max-width:520px) { .gq-topic-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; } .gq-topic-card { padding:9px; gap:7px; } }
     /* ---------- controls ---------- */
     .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .bar .grow { flex: 1 1 auto; }
@@ -2539,7 +2549,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     list.sort(function (a, b) { return String(a.code || a.title).localeCompare(String(b.code || b.title)); });
     if (!list.length) { toast('Add a course first.', true); return; }
     openSheet('AI question generation',
-      '<div class="fld"><label for="gqCourse">Course *</label><select id="gqCourse"><option value="">Choose a course…</option>' +
+      '<div class="fld"><label for="gqCourse">Course *</label><select id="gqCourse"><option value="">Choose a course…</option><option value="__all__">All courses — bring each course up to target</option>' +
         list.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc((c.code ? c.code + ' — ' : '') + c.title) + '</option>'; }).join('') +
       '</select></div>' +
       '<div class="fld"><label for="gqQuantity">Number of questions</label><select id="gqQuantity"><option value="50">50 questions</option><option value="100">100 questions</option><option value="200">200 questions</option><option value="500" selected>500 questions</option><option value="1000">1,000 questions</option></select></div>' +
@@ -2552,6 +2562,11 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       var id = this.value, box = $('gqSource'), startBtn = $('gqStart');
       sourceCache = null; startBtn.disabled = true;
       if (!id) { box.innerHTML = '<div class="muted small">Choose a course to load its topics.</div>'; return; }
+      if (id === '__all__') {
+        box.innerHTML = '<div class="card" style="padding:12px"><b>All-course generation</b><div class="hint" style="margin-top:5px">Every course below your selected target will be topped up to that exact total. Courses already at or above the target will be skipped. Courses without available topics will also be skipped.</div></div>';
+        startBtn.disabled = false;
+        return;
+      }
       box.innerHTML = '<div class="loading">Loading saved course topics…</div>';
       try {
         sourceCache = await api('generation_sources', { course_id: id }, 45000);
@@ -2561,9 +2576,9 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           return;
         }
         box.innerHTML = '<div class="row" style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span class="row-sub">' + (sourceCache.topic_source === 'questions' ? 'Practice question topics' : 'Published Practice topics') + ' · ' + topics.length + ' topic(s) · ' + (sourceCache.lesson_count || 0) + ' lesson(s) with supporting content</span><b>' + Number(sourceCache.existing_question_count || 0).toLocaleString() + ' existing questions</b></div><div class="hint">The quantity you choose is the final course total. Existing questions count toward it; AI adds only the difference.</div>' +
-          '<label class="row" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="gqAllTopics" checked><span class="row-title">Use all course topics</span></label>' +
-          '<div id="gqTopicList" class="stack">' + topics.map(function (t, i) {
-            return '<label class="row" style="display:flex;gap:10px;align-items:center"><input type="checkbox" class="gqTopic" value="' + esc(t.id) + '" checked><span class="row-main"><span class="row-title">' + esc(t.title || 'Untitled topic') + '</span><span class="row-sub">' + (t.lesson_count || 0) + ' lesson(s)' + (t.has_material ? ' · lesson content available' : ' · topic description only') + '</span></span></label>';
+          '<label class="gq-all-topics"><input type="checkbox" id="gqAllTopics" checked><span class="row-title">Use all course topics</span></label>' +
+          '<div id="gqTopicList" class="gq-topic-grid">' + topics.map(function (t, i) {
+            return '<label class="gq-topic-card"><input type="checkbox" class="gqTopic" value="' + esc(t.id) + '" checked><span class="gq-topic-copy"><span class="row-title">' + esc(t.title || 'Untitled topic') + '</span><span class="row-sub">' + (t.lesson_count || 0) + ' lesson(s)' + (t.has_material ? ' · lesson content available' : ' · topic description only') + '</span></span></label>';
           }).join('') + '</div>';
         $('gqAllTopics').onchange = function () {
           Array.prototype.forEach.call(document.querySelectorAll('.gqTopic'), function (x) { x.checked = $('gqAllTopics').checked; x.disabled = $('gqAllTopics').checked; });
@@ -2585,17 +2600,74 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     };
     $('gqStart').onclick = function () {
       var courseId = $('gqCourse').value;
+      var quantity = Number($('gqQuantity').value);
+      if (courseId === '__all__') {
+        closeSheet(true);
+        runGenerateAllCourses(list, quantity, done);
+        return;
+      }
       if (!courseId || !sourceCache || !(sourceCache.topics || []).length) { toast('Choose a course with saved topics first.', true); return; }
       var chosen = Array.prototype.filter.call(document.querySelectorAll('.gqTopic'), function (x) { return x.checked; }).map(function (x) { return x.value; });
       if (!chosen.length) { toast('Select at least one topic.', true); return; }
       var course = list.filter(function (c) { return String(c.id) === String(courseId); })[0];
-      var quantity = Number($('gqQuantity').value);
       closeSheet(true);
       runGenerateQuestions(course, quantity, chosen, Number(sourceCache.existing_question_count || 0), done);
     };
   }
 
-  async function runGenerateQuestions(course, target, topicIds, existingCount, done) {
+  async function runGenerateAllCourses(courses, target, done) {
+    if (genBusy) { toast('Question generation is already running.', true); return; }
+    var summary = { completed: 0, skipped: 0, failed: 0, added: 0 };
+    openSheet('Generating for all courses',
+      '<div class="count" id="gqAllStatus">Preparing course list…</div><div class="stack" id="gqAllLog"></div>',
+      '<button class="btn danger-solid" id="gqAllStop">Stop after current course</button>');
+    gqStop = false;
+    $('gqAllStop').onclick = function () { gqStop = true; this.disabled = true; this.textContent = 'Stopping…'; };
+    var log = function (message) {
+      var el = $('gqAllLog');
+      if (el) el.insertAdjacentHTML('afterbegin', '<div class="row"><div class="row-main"><div class="row-sub">' + esc(message) + '</div></div></div>');
+    };
+    try {
+      for (var i = 0; i < courses.length; i++) {
+        if (gqStop) break;
+        var course = courses[i];
+        var label = (course.code ? course.code + ' — ' : '') + course.title;
+        $('gqAllStatus').textContent = 'Checking course ' + (i + 1) + ' of ' + courses.length + ' · ' + label;
+        try {
+          var source = await api('generation_sources', { course_id: course.id }, 45000);
+          var existing = Math.max(0, Number(source.existing_question_count) || 0);
+          if (existing >= target) {
+            summary.skipped++;
+            log('Skipped ' + label + ' — already has ' + existing.toLocaleString() + ' questions (target ' + target + ').');
+            continue;
+          }
+          var topics = source.topics || [];
+          if (!topics.length) {
+            summary.skipped++;
+            log('Skipped ' + label + ' — no available Practice topics.');
+            continue;
+          }
+          log('Starting ' + label + ' · ' + existing.toLocaleString() + '/' + target + ' questions.');
+          await new Promise(function (resolve) {
+            runGenerateQuestions(course, target, topics.map(function (t) { return t.id; }), existing, function () { resolve(); }, true);
+          });
+          summary.completed++;
+          summary.added += Math.max(0, target - existing);
+        } catch (courseError) {
+          summary.failed++;
+          log('Could not process ' + label + ': ' + (courseError.message || 'Unknown error'));
+        }
+      }
+      var status = 'Finished · ' + summary.completed + ' course(s) processed · ' + summary.skipped + ' skipped · ' + summary.failed + ' failed.';
+      if ($('gqAllStatus')) $('gqAllStatus').textContent = status;
+      toast(status, summary.failed > 0, 9000);
+    } finally {
+      var stop = $('gqAllStop');
+      if (stop) { stop.className = 'btn primary'; stop.textContent = 'Done'; stop.disabled = false; stop.onclick = function () { closeSheet(); if (done) done(); }; }
+    }
+  }
+
+  async function runGenerateQuestions(course, target, topicIds, existingCount, done, autoContinue) {
     if (genBusy) { toast('Question generation is already running.', true); return; }
     existingCount = Math.max(0, Number(existingCount) || 0);
     var additionalTarget = Math.max(0, target - existingCount);
@@ -2661,7 +2733,10 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     } finally {
       genBusy = false;
       var close = $('gqStop');
-      if (close) { close.className = 'btn primary'; close.disabled = false; close.textContent = 'Done'; close.onclick = function () { closeSheet(); if (done) done(); }; }
+      if (autoContinue) {
+        closeSheet();
+        if (done) done();
+      } else if (close) { close.className = 'btn primary'; close.disabled = false; close.textContent = 'Done'; close.onclick = function () { closeSheet(); if (done) done(); }; }
     }
   }
 
