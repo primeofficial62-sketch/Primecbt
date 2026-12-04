@@ -1715,7 +1715,7 @@ const actions = {
     };
   },
 
-  // Writes one small, syllabus-grounded batch. The admin UI repeats this call until the chosen total is reached.
+  // Writes one small batch from the complete course syllabus. Brief lesson notes do not block generation; the admin UI repeats calls until the selected course total is reached.
   async generate_course_questions(req, res, b) {
     await requireAuth(req);
     if (!(await hasKeys())) throw new HttpError(500, 'No Gemini API key found. Open the API Keys section in this panel and add one.');
