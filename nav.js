@@ -13,8 +13,8 @@
   const b = document.body;
   if (!b || b.dataset.nav === 'off' || document.getElementById('pnDrawer')) return;
 
-  const SUPABASE_URL = 'https://xuofkjjhupgmrphzgyun.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh';
+  const SUPABASE_URL = 'https://ibuqvaqlkpcqqreybiec.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
   const LOGIN_PAGE = 'auth.html';
   const SUPPORT_FALLBACK = 'home.html#support';   // used only if the page has no support handler
 
