@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/prime-cbt-mark.svg?v=20261130">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="preconnect" href="https://xuofkjjhupgmrphzgyun.supabase.co" crossorigin>
+<link rel="preconnect" href="https://ibuqvaqlkpcqqreybiec.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js">
@@ -728,8 +728,8 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
 <script src="profile-gate.js"></script>
 <script>
 if (location.search.indexOf('payment_ref=') > -1) location.replace('home.html' + location.search);
-const SUPABASE_URL = "https://xuofkjjhupgmrphzgyun.supabase.co";
-const SUPABASE_KEY = "sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh";
+const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
+const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const setAppH = () => document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px');
 setAppH(); window.addEventListener('resize', setAppH);
@@ -1441,7 +1441,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!session) {
       let hasStoredSession = false;
-      try { hasStoredSession = !!localStorage.getItem('sb-xuofkjjhupgmrphzgyun-auth-token'); } catch (e) {}
+      try { hasStoredSession = !!localStorage.getItem('sb-ibuqvaqlkpcqqreybiec-auth-token'); } catch (e) {}
       if (getSnap() || hasStoredSession || lastSessionError) {
         console.warn('[home] Showing the dashboard shell while session restoration retries.', lastSessionError);
         $('appRoot').classList.add('ready');
