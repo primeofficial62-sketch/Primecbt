@@ -232,7 +232,7 @@
     .material-card:active { transform: scale(0.99); }
 
     /* Course card is a button, so reset the button look */
-    .course-card { width: 100%; text-align: left; font: inherit; cursor: pointer; }
+    .course-card { width: 100%; text-align: left; font: inherit; cursor: pointer; }\n    .discovery-wrap[hidden], .icon-btn[hidden] { display:none !important; }
 
     .file-icon {
       width: 46px; height: 46px; flex-shrink: 0;
@@ -400,12 +400,7 @@
         <h1>Materials</h1>
         <p><span class="live-dot" id="liveDot"></span><span id="liveText">Connecting…</span></p>
       </div>
-      <a href="downloads.html" class="icon-btn" aria-label="Downloads" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-        </svg>
-      </a>
-    </header>
+ </header>
 
     <div class="search-wrap">
       <label class="search-box">
@@ -899,7 +894,7 @@ function levelOf(m) {
 
         const codeKey = value => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
         const levelNumber = course => {
-          const match = String(course.level_key || course.level || '').match(/(?:^|\\D)(100|200|300|400|500|600)(?:\\D|$)/);
+          const match = String(course.level_key || course.level || '').match(/(?:^|\D)(100|200|300|400|500|600)(?:\D|$)/);
           return match ? Number(match[1]) : 0;
         };
         const courseIdentity = course => String(levelNumber(course)) + ':' + codeKey(course.course_code_key || course.course_code);
