@@ -1,0 +1,65 @@
+name: PRIME CBT Supabase Migration Preflight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: primecbt-supabase-migration-preflight
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Verify source and destination database access
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check required secrets are configured
+        shell: bash
+        env:
+          SOURCE_DATABASE_URL: ${{ secrets.SOURCE_DATABASE_URL }}
+          TARGET_DATABASE_URL: ${{ secrets.TARGET_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$SOURCE_DATABASE_URL" || { echo "Missing SOURCE_DATABASE_URL secret."; exit 1; }
+          test -n "$TARGET_DATABASE_URL" || { echo "Missing TARGET_DATABASE_URL secret."; exit 1; }
+          echo "Both database connection secrets are present."
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Read-only source and destination checks
+        shell: bash
+        env:
+          SOURCE_DATABASE_URL: ${{ secrets.SOURCE_DATABASE_URL }}
+          TARGET_DATABASE_URL: ${{ secrets.TARGET_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          export PGCONNECT_TIMEOUT=10
+          export PGSSLMODE=require
+
+          source_tables="$(psql "$SOURCE_DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';")"
+          source_migrations="$(psql "$SOURCE_DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM supabase_migrations.schema_migrations;" 2>/dev/null || echo "unavailable")"
+          target_tables="$(psql "$TARGET_DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';")"
+
+          echo "Source connection: OK"
+          echo "Source public base tables: $source_tables"
+          echo "Source migration history rows: $source_migrations"
+          echo "Destination connection: OK"
+          echo "Destination public base tables: $target_tables"
+
+          if [ "$source_tables" -lt 1 ]; then
+            echo "STOP: source returned no public base tables."
+            exit 1
+          fi
+
+          if [ "$target_tables" -ne 0 ]; then
+            echo "STOP: destination is not empty. No changes were made."
+            exit 1
+          fi
+
+          echo "PREFLIGHT PASSED. This workflow performed read-only checks only; no data was copied or changed."
