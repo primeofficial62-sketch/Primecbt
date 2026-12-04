@@ -190,8 +190,12 @@ const OCR_MAX_BYTES = 10 * 1024 * 1024;  // max size of one OCR piece
 // What the panel may touch. columns = fields it may write. search = fields the search box looks in.
 const TABLES = {
   support_tickets: { cols: ['status'], search: ['subject', 'email', 'message'], order: 'created_at', del: true },
+  department_courses: { cols: [], search: ['course_code', 'course_title', 'department', 'institution'], order: 'course_code', asc: true, del: false },
+  learning_topics: { cols: ['department_course_id', 'title', 'description', 'sort_order', 'status', 'published_at'], search: ['title', 'description'], order: 'sort_order', asc: true, del: true },
+  learning_lessons: { cols: ['topic_id', 'title', 'content', 'summary', 'estimated_minutes', 'sort_order', 'status', 'version', 'published_at'], search: ['title', 'summary'], order: 'sort_order', asc: true, del: true },
+  learning_question_drafts: { cols: ['status'], search: ['question'], order: 'created_at', del: false },
   courses: { cols: ['title', 'code', 'description'], search: ['title', 'code'], order: 'title', asc: true, del: true },
-  questions: { cols: ['course_id', 'question', 'options', 'correct_index', 'explanation', 'difficulty', 'image_url', 'svg'], search: ['question'], order: 'created_at', del: true },
+  questions: { cols: ['course_id', 'question', 'options', 'correct_index', 'explanation', 'difficulty', 'image_url', 'svg', 'hint'], search: ['question'], order: 'created_at', del: true },
   materials: { cols: ['title', 'course', 'topic', 'category', 'material_type', 'file_url', 'page_count', 'size_bytes'], search: ['title', 'course', 'topic'], order: 'created_at', del: true },
   achievements: { cols: ['title', 'slug', 'description', 'icon', 'metric', 'threshold', 'sort_order'], search: ['title', 'slug'], order: 'sort_order', asc: true, del: true },
   discussion_posts: { cols: ['title', 'body', 'is_pinned'], search: ['title', 'body'], order: 'created_at', del: true },
@@ -1150,6 +1154,57 @@ async function primeCommandAiReply(history, message) {
   return parts && parts.parts ? parts.parts.map(function (p) { return p.text || ''; }).join('').trim() : '';
 }
 const actions = {
+
+  async lesson_ai(req,res,b) {
+    await requireAuth(req);
+    const mode=String(b.mode||''), id=String(b.lesson_id||'');
+    if(!['structure','questions'].includes(mode)||!isId(id))throw new HttpError(400,'Invalid lesson assistant request.');
+    const lesson=((await sb('/rest/v1/learning_lessons?id=eq.'+enc(id)+'&select=*&limit=1')).data||[])[0];
+    if(!lesson)throw new HttpError(404,'Lesson not found.');
+    const topic=((await sb('/rest/v1/learning_topics?id=eq.'+enc(lesson.topic_id)+'&select=*&limit=1')).data||[])[0];
+    if(!topic)throw new HttpError(404,'Topic not found.');
+    const dc=((await sb('/rest/v1/department_courses?id=eq.'+enc(topic.department_course_id)+'&select=id,course_id&limit=1')).data||[])[0];
+    if(!dc)throw new HttpError(404,'Course not found.');
+    if(mode==='questions'&&!dc.course_id)throw new HttpError(409,'This course is not safely linked to the question bank.');
+    const source=String(b.content||lesson.content||'').trim();
+    if(source.length<300)throw new HttpError(400,'Add at least 300 characters first.');
+    if(source.length>30000)throw new HttpError(400,'Maximum AI input is 30,000 characters.');
+    const prompt=mode==='structure'
+      ? 'Organise this university lesson without adding unsupported facts. Return JSON only: {"title":"","summary":"","content":""}. Use readable Markdown headings, paragraphs, definitions, supported examples, key takeaways and revision points. Preserve formulas. SOURCE:\n'+source
+      : 'Generate exactly five university MCQs based only on this lesson. Return JSON only: {"questions":[{"question":"","options":["","","",""],"correct_index":0,"explanation":"At least four meaningful sentences explaining why the correct answer is right and why a plausible distractor is wrong.","hint":"A clue that does not reveal the answer.","difficulty":"easy|medium|hard"}]}. Four distinct options and one correct answer. LESSON:\n'+source;
+    const body={systemInstruction:{parts:[{text:'You are PRIME-CBT PDF Reader, the admin assistant inside the lesson editor. Be accurate and source-faithful. Return valid JSON only.'}]},contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:.25,maxOutputTokens:6500,responseMimeType:'application/json'}};
+    let result=null, status=502, message='AI assistant unavailable.';
+    for(const model of geminiModels()){const r=await geminiCall(model,body,45000);if(r.res&&r.res.ok){result=r.data;break;}status=r.res&&r.res.status||502;message=r.data&&r.data.error&&r.data.error.message||message;if(![404,429,503].includes(status))break;}
+    if(!result)throw new HttpError(status===429?429:502,message);
+    const raw=((((result.candidates||[])[0]||{}).content||{}).parts||[]).map(p=>p.text||'').join('').trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
+    let parsed;try{parsed=JSON.parse(raw);}catch(_){throw new HttpError(502,'AI returned invalid JSON; nothing was saved.');}
+    if(mode==='structure'){if(!parsed.content||String(parsed.content).trim().length<200)throw new HttpError(502,'AI did not return a complete lesson.');return {title:String(parsed.title||lesson.title),summary:String(parsed.summary||''),content:String(parsed.content)};}
+    const rows=[];
+    for(const q of (Array.isArray(parsed.questions)?parsed.questions:[]).slice(0,8)){const opts=Array.isArray(q.options)?q.options.map(x=>String(x).trim()).slice(0,4):[],exp=String(q.explanation||'').trim(),n=exp.split(/[.!?]+/).map(x=>x.trim()).filter(Boolean).length,ci=Number(q.correct_index);if(!String(q.question||'').trim()||opts.length!==4||new Set(opts.map(x=>x.toLowerCase())).size!==4||!Number.isInteger(ci)||ci<0||ci>3||n<4)continue;rows.push({lesson_id:id,department_course_id:dc.id,course_id:dc.course_id,question:String(q.question).trim(),options:opts,correct_index:ci,explanation:exp,hint:String(q.hint||''),difficulty:['easy','medium','hard'].includes(q.difficulty)?q.difficulty:'medium',status:'draft'});}
+    if(!rows.length)throw new HttpError(502,'Questions did not meet the four-sentence explanation and option-quality checks.');
+    const saved=await sb('/rest/v1/learning_question_drafts',{method:'POST',body:rows,headers:{Prefer:'return=representation'}});
+    return {created:(saved.data||[]).length,questions:saved.data||[]};
+  },
+  async publish_lesson(req,res,b) {
+    await requireAuth(req);const id=String(b.lesson_id||'');if(!isId(id))throw new HttpError(400,'Invalid lesson id.');
+    const l=((await sb('/rest/v1/learning_lessons?id=eq.'+enc(id)+'&select=id,topic_id,content&limit=1')).data||[])[0];if(!l)throw new HttpError(404,'Lesson not found.');
+    if(String(l.content||'').trim().length<200)throw new HttpError(400,'Add at least 200 characters before publishing.');
+    const now=new Date().toISOString();await sb('/rest/v1/learning_topics?id=eq.'+enc(l.topic_id),{method:'PATCH',body:{status:'published',published_at:now,updated_at:now}});await sb('/rest/v1/learning_lessons?id=eq.'+enc(id),{method:'PATCH',body:{status:'published',published_at:now,updated_at:now}});return {ok:true};
+  },
+  async review_lesson_question(req,res,b) {
+    await requireAuth(req);const id=String(b.id||''),decision=String(b.decision||'');if(!isId(id)||!['approve','reject'].includes(decision))throw new HttpError(400,'Invalid review action.');
+    const d=((await sb('/rest/v1/learning_question_drafts?id=eq.'+enc(id)+'&select=*&limit=1')).data||[])[0];if(!d)throw new HttpError(404,'Draft not found.');if(d.status!=='draft')throw new HttpError(409,'Draft already reviewed.');
+    if(decision==='reject'){await sb('/rest/v1/learning_question_drafts?id=eq.'+enc(id),{method:'PATCH',body:{status:'rejected',reviewed_at:new Date().toISOString()}});return {ok:true};}
+    if(!d.course_id)throw new HttpError(409,'No verified course mapping exists.');
+    if(String(d.explanation||'').split(/[.!?]+/).map(x=>x.trim()).filter(Boolean).length<4)throw new HttpError(400,'Explanation needs at least four meaningful sentences.');
+    const dupe=((await sb('/rest/v1/questions?select=id&course_id=eq.'+enc(d.course_id)+'&question=eq.'+enc(d.question)+'&limit=1')).data||[])[0];if(dupe)throw new HttpError(409,'Duplicate question exists in this course.');
+    const q=await sb('/rest/v1/questions',{method:'POST',body:{course_id:d.course_id,question:d.question,options:d.options,correct_index:d.correct_index,explanation:d.explanation,hint:d.hint||'',difficulty:d.difficulty,ai_generated:true},headers:{Prefer:'return=representation'}});
+    const qid=q.data&&q.data[0]&&q.data[0].id;await sb('/rest/v1/learning_question_drafts?id=eq.'+enc(id),{method:'PATCH',body:{status:'approved',published_question_id:qid,reviewed_at:new Date().toISOString()}});return {ok:true,question_id:qid};
+  },
+  async lesson_library(req) {
+    await requireAuth(req);const courses=(await sb('/rest/v1/department_courses?select=id,course_id,institution,department,level,course_code,course_title&order=course_code.asc&limit=1500')).data||[];return {courses};
+  },
+
   async convert_pdf(req, res, b) {
     await requireAuth(req);
     const fileUrl = validateConversionUrl(b.file_url);
