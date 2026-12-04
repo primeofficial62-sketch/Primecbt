@@ -1756,24 +1756,27 @@ const actions = {
     const requestedIds = Array.isArray(b.topic_ids) ? b.topic_ids.map(String).filter(function (x) { return !!x.trim(); }) : [];
     const topics = requestedIds.length ? allTopics.filter(function (t) { return requestedIds.indexOf(String(t.id)) >= 0; }) : allTopics;
     if (!topics.length) throw new HttpError(400, 'Select at least one existing course topic.');
+    // Use every selected topic and all published lesson content as the course-wide syllabus.
+    // A short topic description is not a reason to stop generation: the model may use
+    // established subject knowledge within the listed course/topic boundaries.
     const topic = topics[batchNo % topics.length];
-    const topicIds = topicSource === 'lessons' && isId(String(topic.id)) ? [String(topic.id)] : [];
+    const topicIds = topicSource === 'lessons' ? topics.map(function (t) { return String(t.id); }).filter(isId) : [];
     const lessons = topicIds.length
-      ? ((await sb('/rest/v1/learning_lessons?topic_id=in.(' + topicIds.map(enc).join(',') + ')&status=eq.published&select=title,summary,content,status,sort_order&order=sort_order.asc&limit=100')).data || [])
+      ? ((await sb('/rest/v1/learning_lessons?topic_id=in.(' + topicIds.map(enc).join(',') + ')&status=eq.published&select=topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000')).data || [])
       : [];
     const lessonParts = lessons.map(function (l) {
-      return [l.title, l.summary, l.content].filter(Boolean).join('\n');
+      const owner = topics.find(function (t) { return String(t.id) === String(l.topic_id); });
+      return [(owner ? owner.title + ' — ' : '') + (l.title || 'Lesson'), l.summary, l.content].filter(Boolean).join('\n');
     }).filter(Boolean);
+    const syllabus = topics.map(function (t) {
+      return '- ' + String(t.title || 'Untitled topic') + (t.description ? ': ' + String(t.description) : '');
+    }).join('\n');
     const source = [
       'Course: ' + (course.code ? course.code + ' — ' : '') + course.title,
       course.description ? 'Course description: ' + course.description : '',
-      'Topic: ' + topic.title,
-      topic.description ? 'Topic description: ' + topic.description : '',
-      lessonParts.length ? 'Available lesson material:\n' + lessonParts.join('\n\n') : ''
-    ].filter(Boolean).join('\n\n').slice(0, 10000);
-    if (source.replace(/\s/g, '').length < 80) {
-      throw new HttpError(409, 'The selected topic has too little source content. Add a fuller topic description or lesson content before generating academically challenging questions.');
-    }
+      'Complete published syllabus topics:\n' + syllabus,
+      lessonParts.length ? 'Published lesson materials:\n' + lessonParts.join('\n\n') : 'No detailed lesson text is published yet. Use the course title and complete topic list as the syllabus outline.'
+    ].filter(Boolean).join('\n\n').slice(0, 24000);
 
     const existingRows = (await sb('/rest/v1/questions?course_id=eq.' + enc(course.id) + '&select=question&order=created_at.desc&limit=5000')).data || [];
     const existing = {};
@@ -1791,8 +1794,8 @@ const actions = {
     const mediumTarget = useSuppliedMix ? suppliedMedium : want - hardTarget;
     const prompt =
       'Course: ' + course.title + (course.code ? ' (' + course.code + ')' : '') + '\n' +
-      'Selected syllabus topic: ' + topic.title + '\n\n' +
-      'Generate exactly ' + want + ' original university examination MCQs using ONLY the syllabus topic and lesson source below. ' +
+      'Current topic focus: ' + topic.title + '. Use the complete course syllabus and all listed topics as the overall scope.\n\n' +
+      'Generate exactly ' + want + ' original university examination MCQs. The lesson text may be brief or unavailable; in that case use reliable, established university-level subject knowledge that directly fits the course and listed syllabus topics. Do not require facts to appear verbatim in the lesson text, but do not invent course-specific policies, local statistics, or unsupported claims. Cover the listed topics broadly across batches.\n' +
       'Difficulty distribution must be exactly ' + hardTarget + ' HARD and ' + mediumTarget + ' MEDIUM. Do not create easy questions.\n' +
       'HARD means application to unfamiliar but course-grounded scenarios, multi-step reasoning, interpretation, analysis, calculations or comparison of related concepts. It must not mean trick wording, ambiguity or obscure unsupported facts. MEDIUM tests meaningful understanding and application.\n' +
       'Every question must have exactly four distinct, plausible options and exactly one defensibly correct answer. Avoid "all of the above" and "none of the above". Provide a clear explanation of about two concise sentences. Keep every answer supported by the supplied source.\n' +
@@ -1814,7 +1817,7 @@ const actions = {
       }
     };
     const raw = await askGemini('', {
-      systemInstruction: { parts: [{ text: 'You are a rigorous university examination setter. Generate source-faithful, difficult but fair MCQs. Never invent facts beyond the supplied course source. Return valid JSON only.' }] },
+      systemInstruction: { parts: [{ text: 'You are an experienced university lecturer and examination setter. Use established subject knowledge to create accurate, syllabus-aligned questions even when lesson notes are brief. Never fabricate course-specific facts. Return valid JSON only.' }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.45, maxOutputTokens: 4300, responseMimeType: 'application/json', responseSchema: schema }
     });
