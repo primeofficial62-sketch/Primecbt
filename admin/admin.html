@@ -2560,10 +2560,10 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         sourceCache = await api('generation_sources', { course_id: id }, 45000);
         var topics = sourceCache.topics || [];
         if (!topics.length) {
-          box.innerHTML = '<div class="empty">No matching syllabus topics were found for this course. Try another course or check its exact course-code mapping in the Learning section.</div>';
+          box.innerHTML = '<div class="empty">No topics are currently available for this course on the Practice page. Check Practice first, then refresh this list.</div>';
           return;
         }
-        box.innerHTML = '<div class="row" style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span class="row-sub">' + topics.length + ' saved topic(s) · ' + (sourceCache.lesson_count || 0) + ' lesson(s) with supporting content</span><b>' + Number(sourceCache.existing_question_count || 0).toLocaleString() + ' existing questions</b></div><div class="hint">The quantity you choose is the final course total. Existing questions count toward it; AI adds only the difference.</div>' +
+        box.innerHTML = '<div class="row" style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span class="row-sub">' + topics.length + ' ' + (sourceCache.topic_source === 'questions' ? 'Practice question topics' : 'Published Practice topics') + ' · ' + topics.length + ' topic(s) · ' + (sourceCache.lesson_count || 0) + ' lesson(s) with supporting content</span><b>' + Number(sourceCache.existing_question_count || 0).toLocaleString() + ' existing questions</b></div><div class="hint">The quantity you choose is the final course total. Existing questions count toward it; AI adds only the difference.</div>' +
           '<label class="row" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="gqAllTopics" checked><span class="row-title">Use all course topics</span></label>' +
           '<div id="gqTopicList" class="stack">' + topics.map(function (t, i) {
             return '<label class="row" style="display:flex;gap:10px;align-items:center"><input type="checkbox" class="gqTopic" value="' + esc(t.id) + '" checked><span class="row-main"><span class="row-title">' + esc(t.title || 'Untitled topic') + '</span><span class="row-sub">' + (t.lesson_count || 0) + ' lesson(s)' + (t.has_material ? ' · lesson content available' : ' · topic description only') + '</span></span></label>';
