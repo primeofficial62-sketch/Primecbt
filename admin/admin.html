@@ -2474,185 +2474,139 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       generateForCourse(list[+v]);
     };
   }
-  /* ================= GENERATE QUESTIONS (All / Select) ================= */
-      var GQ_TOTAL = 500, GQ_BATCH = 100, GQ_BATCH_PAR = 1, GQ_COURSE_PAR = 4, gqStop = false;
-  var GQ_CHUNK = 7000;
-  var gqTextCache = {};
-  // Counts the questions each course already has (courses sharing a code count as one).
-  async function loadGenState(rows) {
-    var groups = {}, list = [];
-    rows.forEach(function (c) {
-      var k = cmpName(c.code || c.title); if (!k) return;
-      if (!groups[k]) { groups[k] = { c: c, ids: [] }; list.push(groups[k]); }
-      groups[k].ids.push(c.id);
-    });
-    var counts = await questionCounts();
-    list.forEach(function (g) { g.n = 0; g.ids.forEach(function (id) { g.n += counts[id] || 0; }); });
-    var out = list.map(function (g) {
-      var c = Object.assign({}, g.c);
-      c._n = g.n || 0;
-      c._need = Math.max(0, GQ_TOTAL - c._n);
-      return c;
-    });
-    out.sort(function (a, b) { return String(a.code || a.title).localeCompare(String(b.code || b.title)); });
-    return out;
-  }
+  /* ================= TOPIC-BASED AI QUESTION GENERATION ================= */
+  var GQ_BATCH = 10, gqStop = false;
 
   async function openGenerateQuestions(done) {
-    if (genBusy) { toast('Questions are already being made. Please wait.', true); return; }
-    openSheet('Generate questions', '<div class="count">Checking which courses already have their questions…</div>', '<button class="btn" id="gqCancel">Cancel</button>');
+    if (genBusy) { toast('Question generation is already running.', true); return; }
+    var courses;
+    try { courses = await allCourses(); } catch (e) { toast(e.message, true); return; }
+    var seen = {}, list = [];
+    courses.forEach(function (c) {
+      var key = cmpName(c.code || c.title);
+      if (key && !seen[key]) { seen[key] = 1; list.push(c); }
+    });
+    list.sort(function (a, b) { return String(a.code || a.title).localeCompare(String(b.code || b.title)); });
+    if (!list.length) { toast('Add a course first.', true); return; }
+    openSheet('AI question generation',
+      '<div class="fld"><label for="gqCourse">Course *</label><select id="gqCourse"><option value="">Choose a course…</option>' +
+        list.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc((c.code ? c.code + ' — ' : '') + c.title) + '</option>'; }).join('') +
+      '</select></div>' +
+      '<div class="fld"><label for="gqQuantity">Number of questions</label><select id="gqQuantity"><option value="50">50 questions</option><option value="100">100 questions</option><option value="200">200 questions</option><option value="500" selected>500 questions</option><option value="1000">1,000 questions</option></select></div>' +
+      '<div class="fld"><label>Source topics *</label><div class="hint">Questions are generated from the existing course topics. Available lesson content is automatically used as supporting material.</div><div id="gqSource" class="stack"><div class="muted small">Choose a course to load its topics.</div></div></div>' +
+      '<div class="fld"><div class="row-sub">Difficulty: <b>80% Hard · 20% Medium · 0% Easy</b></div><div class="row-sub">Questions are generated in small batches and saved directly to the existing question bank.</div></div>',
+      '<button class="btn" id="gqCancel">Cancel</button><button class="btn primary" id="gqStart" disabled>Generate questions</button>');
     $('gqCancel').onclick = function () { closeSheet(); };
-    var list;
-    try { list = await loadGenState(await allCourses()); } catch (e) { toast(e.message, true); closeSheet(); return; }
-    if (!$('gqCancel')) return;   // closed meanwhile
-    if (!list.length) { closeSheet(); toast('Add a course first.', true); return; }
-    var pending = list.filter(function (c) { return c._need > 0; });
-    var finished = list.length - pending.length;
-
-    openSheet('Generate questions',
-      '<div class="count">' + finished + ' course' + (finished === 1 ? '' : 's') + ' already generated (' + GQ_TOTAL + '+ questions). ' + pending.length + ' still need questions.</div>' +
-      '<div class="stack">' +
-      '<button class="btn primary" id="gqAll"' + (pending.length ? '' : ' disabled') + '>Generate all pending (' + pending.length + ')</button>' +
-      '<button class="btn" id="gqSel">Select courses</button></div>',
-      '<button class="btn" id="gqCancel">Cancel</button>');
-    $('gqCancel').onclick = function () { closeSheet(); };
-    $('gqAll').onclick = async function () {
-      var qn = pending.reduce(function (s, c) { return s + c._need; }, 0);
-      var ok = await confirmBox({ title: 'Generate for ' + pending.length + ' pending courses?', text: qn.toLocaleString() + ' questions will be written. Courses that already have ' + GQ_TOTAL + ' are skipped. This can take a long time.', yes: 'Start' });
-      if (ok) { var startBtn = $('gqAll'); if (startBtn) { startBtn.disabled = true; startBtn.textContent = 'Starting in 1 second…'; } setTimeout(function () { runGenerateQuestions(pending, done); }, 1000); }
-    };
-    $('gqSel').onclick = function () { pickGenerateCourses(list, done); };
-  }
-
-  function pickGenerateCourses(list, done) {
-    openSheet('Select courses',
-      '<div class="fld"><input id="gqQ" type="search" placeholder="Search courses" autocomplete="off"></div>' +
-      '<div class="count" id="gqCount">0 selected</div>' +
-      '<div class="stack" id="gqList">' + list.map(function (c, i) {
-        var isDone = c._need === 0;
-        return '<label class="row gqrow" data-t="' + esc((c.code || '') + ' ' + c.title).toLowerCase() + '" style="display:flex;gap:10px;align-items:center;cursor:' + (isDone ? 'default;opacity:.55' : 'pointer') + '">' +
-          '<input type="checkbox" class="gqc" data-i="' + i + '"' + (isDone ? ' disabled' : '') + '><span class="row-title">' + esc(c.code ? c.code + ' - ' + c.title : c.title) +
-          '</span><span class="row-sub" style="margin-left:auto">' + (isDone ? '\u2713 Generated (' + c._n + ')' : c._n + ' / ' + GQ_TOTAL) + '</span></label>';
-      }).join('') + '</div>',
-      '<button class="btn" id="gqCancelSelect">Cancel</button><button class="btn" id="gqAllTick">Tick all</button><button class="btn primary" id="gqGo">Generate</button>');
-    var boxes = function () { return Array.prototype.slice.call(document.querySelectorAll('.gqc')); };
-    var count = function () { $('gqCount').textContent = boxes().filter(function (b) { return b.checked; }).length + ' selected'; };
-    boxes().forEach(function (b) { b.onchange = count; });
-    $('gqQ').oninput = function () {
-      var q = this.value.toLowerCase().trim();
-      Array.prototype.forEach.call(document.querySelectorAll('.gqrow'), function (r) { r.style.display = !q || r.getAttribute('data-t').indexOf(q) > -1 ? 'flex' : 'none'; });
-    };
-    $('gqAllTick').onclick = function () {
-      var vis = boxes().filter(function (b) { return !b.disabled && b.closest('.gqrow').style.display !== 'none'; });
-      var on = vis.some(function (b) { return !b.checked; });
-      vis.forEach(function (b) { b.checked = on; }); count();
-    };
-    $('gqCancelSelect').onclick = function () { closeSheet(); };
-    $('gqGo').onclick = function () {
-      var picked = boxes().filter(function (b) { return b.checked; }).map(function (b) { return list[+b.getAttribute('data-i')]; });
-      if (!picked.length) { toast('Select at least one course.', true); return; }
-      var goBtn = $('gqGo'); if (goBtn) { goBtn.disabled = true; goBtn.textContent = 'Starting…'; } setTimeout(function () { runGenerateQuestions(picked, done); }, 1000);
-    };
-  }
-
-  async function openBackgroundJobStatus(done) {
-    openSheet('Background generation jobs', '<div class="loading">Loading server jobs…</div>', '<button class="btn" id="bgJobsClose">Close</button>');
-    $('bgJobsClose').onclick = function () { closeSheet(); if (done) done(); };
-    async function refresh() {
+    var sourceCache = null;
+    $('gqCourse').onchange = async function () {
+      var id = this.value, box = $('gqSource'), startBtn = $('gqStart');
+      sourceCache = null; startBtn.disabled = true;
+      if (!id) { box.innerHTML = '<div class="muted small">Choose a course to load its topics.</div>'; return; }
+      box.innerHTML = '<div class="loading">Loading saved course topics…</div>';
       try {
-        var data = await api('job_status', {}, 30000), rows = (data.jobs || []).filter(function (j) { return j.job_kind === 'pdf'; });
-        if (!$('sheetBody')) return;
-        $('sheetBody').innerHTML = rows.length ? rows.slice(0, 50).map(function (j) {
-          var pct = Math.min(100, Math.round((Number(j.saved || 0) / Math.max(1, Number(j.target || 500))) * 100));
-          return '<div class="row"><div class="row-main"><div class="row-title">' + esc(j.course_title || 'Course') + '</div><div class="row-sub">' + esc(String(j.status || 'pending').toUpperCase()) + ' · ' + Number(j.saved || 0) + '/' + Number(j.target || 500) + ' questions' + (j.error ? ' · ' + esc(j.error) : '') + '</div><div class="progress"><span style="width:' + pct + '%"></span></div></div></div>';
-        }).join('') : '<div class="empty">No PDF background jobs have been queued yet.</div>';
-      } catch (e) { if ($('sheetBody')) $('sheetBody').innerHTML = emptyHtml(e.message); }
-    }
-    await refresh();
-    var refreshBtn = document.createElement('button');
-    refreshBtn.className = 'btn'; refreshBtn.textContent = 'Refresh status'; refreshBtn.onclick = refresh;
-    if ($('sheetFoot')) $('sheetFoot').prepend(refreshBtn);
+        sourceCache = await api('generation_sources', { course_id: id }, 45000);
+        var topics = sourceCache.topics || [];
+        if (!topics.length) {
+          box.innerHTML = '<div class="empty">No topics are linked to this course yet. Add the course topics in Content Studio first.</div>';
+          return;
+        }
+        box.innerHTML = '<div class="row-sub">' + topics.length + ' saved topic(s) · ' + (sourceCache.lesson_count || 0) + ' lesson(s) with supporting content</div>' +
+          '<label class="row" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="gqAllTopics" checked><span class="row-title">Use all course topics</span></label>' +
+          '<div id="gqTopicList" class="stack">' + topics.map(function (t, i) {
+            return '<label class="row" style="display:flex;gap:10px;align-items:center"><input type="checkbox" class="gqTopic" value="' + esc(t.id) + '" checked><span class="row-main"><span class="row-title">' + esc(t.title || 'Untitled topic') + '</span><span class="row-sub">' + (t.lesson_count || 0) + ' lesson(s)' + (t.has_material ? ' · lesson content available' : ' · topic description only') + '</span></span></label>';
+          }).join('') + '</div>';
+        $('gqAllTopics').onchange = function () {
+          Array.prototype.forEach.call(document.querySelectorAll('.gqTopic'), function (x) { x.checked = $('gqAllTopics').checked; x.disabled = $('gqAllTopics').checked; });
+          startBtn.disabled = !$('gqAllTopics').checked && !Array.prototype.some.call(document.querySelectorAll('.gqTopic'), function (x) { return x.checked; });
+        };
+        Array.prototype.forEach.call(document.querySelectorAll('.gqTopic'), function (x) {
+          x.disabled = true;
+          x.onchange = function () {
+            var all = Array.prototype.every.call(document.querySelectorAll('.gqTopic'), function (y) { return y.checked; });
+            $('gqAllTopics').checked = all;
+            startBtn.disabled = !Array.prototype.some.call(document.querySelectorAll('.gqTopic'), function (y) { return y.checked; });
+          };
+        });
+        startBtn.disabled = false;
+      } catch (e) {
+        sourceCache = null;
+        box.innerHTML = '<div class="empty">' + esc(e.message || 'Could not load course topics.') + '</div>';
+      }
+    };
+    $('gqStart').onclick = function () {
+      var courseId = $('gqCourse').value;
+      if (!courseId || !sourceCache || !(sourceCache.topics || []).length) { toast('Choose a course with saved topics first.', true); return; }
+      var chosen = Array.prototype.filter.call(document.querySelectorAll('.gqTopic'), function (x) { return x.checked; }).map(function (x) { return x.value; });
+      if (!chosen.length) { toast('Select at least one topic.', true); return; }
+      var course = list.filter(function (c) { return String(c.id) === String(courseId); })[0];
+      closeSheet(true);
+      runGenerateQuestions(course, Number($('gqQuantity').value), chosen, done);
+    };
   }
 
-  async function runGenerateQuestions(courses, done) {
-    if (genBusy) { toast('Questions are already being queued.', true); return; }
+  async function runGenerateQuestions(course, target, topicIds, done) {
+    if (genBusy) { toast('Question generation is already running.', true); return; }
     genBusy = true; gqStop = false;
-    openSheet('Generating courses one by one',
-      '<div class="count" id="gqTotal">Preparing course list…</div><div class="stack" id="gqLog"></div>',
-      '<button class="btn danger-solid" id="gqStop">Close</button>');
-    $('gqStop').onclick = function () { gqStop = true; closeSheet(); };
-    var say = function (i, msg) { var el = $('gq_' + i); if (el) el.textContent = msg; };
-    var ids = [], queueErrors = [];
+    var label = (course.code ? course.code + ' — ' : '') + course.title;
+    openSheet('Generating questions · ' + label,
+      '<div class="count" id="gqTotal">Preparing topic-based generation…</div>' +
+      '<div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:0;background:var(--emerald,#10b981);transition:width .2s"></div></div>' +
+      '<div class="stack" id="gqLog"></div>',
+      '<button class="btn danger-solid" id="gqStop">Stop after current batch</button>');
+    $('gqStop').onclick = function () { gqStop = true; var b = $('gqStop'); if (b) { b.disabled = true; b.textContent = 'Stopping…'; } };
+    var saved = 0, rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0, batchNo = 0, noProgress = 0, errors = 0;
+    var hardGoal = Math.round(target * 0.8), mediumGoal = target - hardGoal;
+    function paint(message) {
+      var pct = Math.min(100, Math.round(saved / target * 100));
+      if ($('gqTotal')) $('gqTotal').textContent = message || (saved.toLocaleString() + ' / ' + target.toLocaleString() + ' accepted · ' + hardSaved + ' hard · ' + mediumSaved + ' medium');
+      if ($('gqBar')) $('gqBar').style.width = pct + '%';
+      if ($('gqLog')) $('gqLog').innerHTML = '<div class="row"><div class="row-main"><div class="row-title">' + esc(label) + '</div><div class="row-sub">Batch ' + batchNo + ' · ' + rejected + ' rejected · ' + duplicates + ' duplicates · ' + errors + ' failed request(s)</div></div></div>';
+    }
     try {
-      var mats = await allMaterials(), jobs = [];
-      for (var i = 0; i < courses.length; i++) {
-        var c = courses[i];
-        var selected = mats.filter(function (m) { return isPdfMaterial(m) && sameCourse(c, m.course); });
-        if (selected.length) jobs.push({ course: c, material_ids: selected.map(function (m) { return m.id; }) });
-      }
-      if (!jobs.length) throw new Error('No PDF materials were found for the selected courses.');
-      if ($('gqLog')) $('gqLog').innerHTML = jobs.map(function (j, i) {
-        var c = j.course;
-        return '<div class="row"><div class="row-main"><div class="row-title">' + esc(c.code ? c.code + ' - ' + c.title : c.title) + '</div><div class="row-sub" id="gq_' + i + '">Waiting in sequence…</div></div></div>';
-      }).join('');
-
-      // Enqueue exactly one course per request. A failure in one course is isolated and does not abort the rest.
-      for (var n = 0; n < jobs.length && !gqStop; n++) {
-        var item = jobs[n], c = item.course;
-        if ($('gqTotal')) $('gqTotal').textContent = 'Queueing course ' + (n + 1) + ' of ' + jobs.length + '…';
-        say(n, 'Submitting this course to the server…');
+      while (saved < target && !gqStop && noProgress < 3 && errors < 4) {
+        var ask = Math.min(GQ_BATCH, target - saved);
+        var hardNeed = Math.max(0, hardGoal - hardSaved);
+        var mediumNeed = Math.max(0, mediumGoal - mediumSaved);
+        var hardThis = Math.min(ask, hardNeed);
+        var mediumThis = ask - hardThis;
+        if (mediumThis > mediumNeed) { mediumThis = mediumNeed; hardThis = ask - mediumThis; }
+        paint('Generating batch ' + (batchNo + 1) + ' · ' + saved + ' of ' + target + ' accepted…');
         try {
-          var queued = await api('queue_pdf_generation', {
-            target: GQ_TOTAL,
-            courses: [{ course_id: c.id, material_ids: item.material_ids }]
-          }, 60000);
-          var made = queued.job_ids || [];
-          if (made.length) {
-            ids = ids.concat(made);
-            say(n, 'Saved on server · waiting for its turn');
-          } else {
-            var reason = (queued.skipped || []).map(function (x) { return x.reason; }).join(' ') || 'Server did not create a job.';
-            say(n, 'Not queued · ' + reason);
-            queueErrors.push((c.code || c.title) + ': ' + reason);
-          }
+          var result = await api('generate_course_questions', {
+            course_id: course.id,
+            count: ask,
+            batch_no: batchNo,
+            topic_ids: topicIds,
+            hard_count: hardThis,
+            medium_count: mediumThis
+          }, 90000);
+          var added = Number(result.saved) || 0;
+          saved += added;
+          hardSaved += Number(result.hard_saved) || 0;
+          mediumSaved += Number(result.medium_saved) || 0;
+          rejected += Number(result.rejected) || 0;
+          duplicates += Number(result.duplicates) || 0;
+          errors = 0;
+          noProgress = added ? 0 : noProgress + 1;
+          batchNo++;
+          paint('Accepted ' + saved.toLocaleString() + ' of ' + target.toLocaleString() + ' · Last topic: ' + (result.topic_title || 'Course topic'));
         } catch (e) {
-          say(n, 'Queue error · ' + e.message);
-          queueErrors.push((c.code || c.title) + ': ' + e.message);
+          errors++; batchNo++;
+          paint('Batch failed (' + errors + '/4): ' + (e.message || 'Unknown error'));
+          if (e.status === 401) throw e;
+          if (errors < 4) await sleep(1800);
         }
       }
-      if (!ids.length) throw new Error('No course jobs were saved. ' + queueErrors.slice(0, 3).join(' | '));
-      if ($('gqTotal')) $('gqTotal').textContent = ids.length + ' course job(s) saved. The server will generate them one by one; you can leave this page.';
-      // Display-only polling; Cloudflare processes the durable queue independently of the browser.
-      var finished = false;
-      while (!finished && !gqStop) {
-        var state = await api('job_status', {}, 30000);
-        var active = (state.jobs || []).filter(function (j) { return ids.indexOf(j.id) >= 0; });
-        var totalSaved = active.reduce(function (n, j) { return n + (Number(j.saved) || 0); }, 0);
-        var doneCount = active.filter(function (j) { return j.status === 'done'; }).length;
-        if ($('gqTotal')) $('gqTotal').textContent = totalSaved.toLocaleString() + ' questions added · ' + doneCount + '/' + ids.length + ' courses completed';
-        active.forEach(function (j) {
-          var i = jobs.findIndex(function (x) { return x.course.id === j.course_id; });
-          if (i >= 0) say(i, (j.status || 'pending').toUpperCase() + ' · ' + (j.saved || 0) + '/' + GQ_TOTAL + (j.error ? ' · ' + j.error : ''));
-        });
-        finished = active.length === ids.length && active.every(function (j) { return ['done','failed','cancelled'].indexOf(j.status) >= 0; });
-        if (!finished) await sleep(12000);
-      }
-      if (finished) {
-        var finalState = await api('job_status', {}, 30000);
-        var finalJobs = (finalState.jobs || []).filter(function (j) { return ids.indexOf(j.id) >= 0; });
-        var doneCount = finalJobs.filter(function (j) { return j.status === 'done'; }).length;
-        var failedCount = finalJobs.filter(function (j) { return j.status === 'failed'; }).length;
-        if ($('gqTotal')) $('gqTotal').textContent = 'Generation finished · ' + doneCount + '/' + ids.length + ' completed · ' + failedCount + ' failed';
-        toast('Generation finished: ' + doneCount + '/' + ids.length + ' courses completed.', failedCount > 0 || queueErrors.length > 0, 7000);
-      }
-      if (queueErrors.length) console.warn('Courses not queued:', queueErrors);
+      var complete = saved >= target;
+      paint(complete ? 'Completed: ' + saved + ' questions saved.' : (gqStop ? 'Stopped after ' + saved + ' accepted questions.' : 'Paused: ' + saved + ' accepted. The source may need more detail or the API may be unavailable.'));
+      toast((complete ? 'Generated ' : 'Generated partially: ') + saved + ' questions for ' + label + (rejected ? ' · ' + rejected + ' rejected' : '') + (duplicates ? ' · ' + duplicates + ' duplicates skipped' : ''), !complete, 8000);
     } catch (e) {
-      if ($('gqTotal')) $('gqTotal').textContent = 'Generation could not start: ' + e.message;
-      toast(e.message, true, 7000);
+      paint('Generation stopped: ' + (e.message || 'Unknown error'));
+      toast(e.message || 'Question generation failed.', true, 8000);
     } finally {
       genBusy = false;
-      var b = $('gqStop');
-      if (b) { b.className = 'btn primary'; b.textContent = 'Close'; b.onclick = function () { closeSheet(); if (done) done(); }; }
+      var close = $('gqStop');
+      if (close) { close.className = 'btn primary'; close.disabled = false; close.textContent = 'Done'; close.onclick = function () { closeSheet(); if (done) done(); }; }
     }
   }
 
