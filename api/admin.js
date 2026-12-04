@@ -1664,7 +1664,14 @@ const actions = {
     if (!course) throw new HttpError(404, 'Course not found.');
     // Mirror Practice exactly: native published topics linked by the global course id;
     // if none exist, use the same legacy get_course_topics RPC as practice.html.
-    const mappings = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(course.id) + '&select=id,course_id,course_code,course_title&limit=100')).data || [];
+    const catalogue = (await sb('/rest/v1/courses?select=id,code&limit=2000')).data || [];
+    const courseKey = String(course.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const groupedCourseIds = catalogue.filter(function (x) {
+      return String(x.id) === String(course.id) || (courseKey && String(x.code || '').toLowerCase().replace(/[^a-z0-9]/g, '') === courseKey);
+    }).map(function (x) { return String(x.id); }).filter(isId);
+    const mappings = groupedCourseIds.length
+      ? ((await sb('/rest/v1/department_courses?course_id=in.(' + groupedCourseIds.map(enc).join(',') + ')&select=id,course_id,course_code,course_title&limit=500')).data || [])
+      : [];
     const mappingIds = mappings.map(function (x) { return String(x.id); }).filter(isId);
     let topics = mappingIds.length
       ? ((await sb('/rest/v1/learning_topics?department_course_id=in.(' + mappingIds.map(enc).join(',') + ')&status=eq.published&select=id,title,description,department_course_id,sort_order&order=sort_order.asc&limit=1500')).data || [])
@@ -1724,7 +1731,14 @@ const actions = {
 
     // Use the same source and precedence as Practice: published native topics
     // for this course id, otherwise the legacy topic RPC by course code.
-    const mappings = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(course.id) + '&select=id,course_code&limit=100')).data || [];
+    const catalogue = (await sb('/rest/v1/courses?select=id,code&limit=2000')).data || [];
+    const courseKey = String(course.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const groupedCourseIds = catalogue.filter(function (x) {
+      return String(x.id) === String(course.id) || (courseKey && String(x.code || '').toLowerCase().replace(/[^a-z0-9]/g, '') === courseKey);
+    }).map(function (x) { return String(x.id); }).filter(isId);
+    const mappings = groupedCourseIds.length
+      ? ((await sb('/rest/v1/department_courses?course_id=in.(' + groupedCourseIds.map(enc).join(',') + ')&select=id,course_code&limit=500')).data || [])
+      : [];
     const mappingIds = mappings.map(function (x) { return String(x.id); }).filter(isId);
     let allTopics = mappingIds.length
       ? ((await sb('/rest/v1/learning_topics?department_course_id=in.(' + mappingIds.map(enc).join(',') + ')&status=eq.published&select=id,title,description,department_course_id,sort_order&order=sort_order.asc&limit=1500')).data || [])
