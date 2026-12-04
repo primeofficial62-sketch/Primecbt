@@ -1721,8 +1721,11 @@ const actions = {
       if (stems.length < 18) stems.push(String(q.question || '').slice(0, 100));
     });
     const avoid = stems.map(function (s) { return '- ' + s; }).join('\n');
-    const hardTarget = Math.round(want * 0.8);
-    const mediumTarget = want - hardTarget;
+    const suppliedHard = Number.isInteger(Number(b.hard_count)) ? Number(b.hard_count) : null;
+    const suppliedMedium = Number.isInteger(Number(b.medium_count)) ? Number(b.medium_count) : null;
+    const useSuppliedMix = suppliedHard !== null && suppliedMedium !== null && suppliedHard >= 0 && suppliedMedium >= 0 && suppliedHard + suppliedMedium === want;
+    const hardTarget = useSuppliedMix ? suppliedHard : Math.round(want * 0.8);
+    const mediumTarget = useSuppliedMix ? suppliedMedium : want - hardTarget;
     const prompt =
       'Course: ' + course.title + (course.code ? ' (' + course.code + ')' : '') + '\n' +
       'Selected syllabus topic: ' + topic.title + '\n\n' +
