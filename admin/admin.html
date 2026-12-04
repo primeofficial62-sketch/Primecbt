@@ -1587,6 +1587,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         { key: 'question', label: 'Question', type: 'textarea', rows: 4, required: true },
         { key: 'options', type: 'mcq' },
         { key: 'explanation', label: 'Explanation (shown after answering)', type: 'textarea' },
+        { key: 'hint', label: 'Hint (clue only; never reveal the answer)', type: 'textarea' },
         { key: 'difficulty', label: 'Difficulty', type: 'text', suggest: DIFFS }
       ],
       row: function (r) { return { title: clipMath(r.question, 140), tag: r.ai_generated ? 'AI-generated' : (r.difficulty || ''), tagClass: r.ai_generated ? 'green' : '', sub: courseName(r.course_id), sub2: r.source_quote ? 'Source: ' + clipMath(r.source_quote, 120) : '' }; },
