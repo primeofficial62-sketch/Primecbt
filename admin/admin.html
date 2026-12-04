@@ -754,7 +754,8 @@ async function sendReviewRequest() {
     getStudents().then(function () { if ($('palList')) draw(); }).catch(function () {});
     function build() {
       var q = $('palQ').value.toLowerCase().trim(), out = [];
-      SECTIONS.forEach(function (s) { if (!q || (s.label + ' ' + s.group).toLowerCase().indexOf(q) > -1) out.push({ t: s.label, s: s.group, ic: s.icon, go: s.id }); });
+      h += '<a class="nav" href="/admin/content-studio.html" style="text-decoration:none">' + icon('book') + '<span>Content Studio</span></a>';
+    SECTIONS.forEach(function (s) { if (!q || (s.label + ' ' + s.group).toLowerCase().indexOf(q) > -1) out.push({ t: s.label, s: s.group, ic: s.icon, go: s.id }); });
       if (q.length > 1) (studentCache || []).filter(function (s) { return ((s.name || '') + ' ' + (s.email || '')).toLowerCase().indexOf(q) > -1; }).slice(0, 6)
         .forEach(function (s) { out.push({ t: s.name || s.email, s: s.email, ic: 'users', stu: s.id }); });
       return out;
