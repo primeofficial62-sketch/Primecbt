@@ -208,7 +208,7 @@ const MODES = [
   { name:'Past Questions', desc:'Previous examinations', color:'purple', icon:'<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8"/>' }
 ];
 
-let courses = [], loaded = false, query = '', selectedLevelView = 0;
+let courses = [], catalogueCourses = [], loaded = false, query = '', selectedLevelView = 0, courseLoadPromise = null, courseCountById = new Map();
 let currentUser = null, savedCourseKeys = new Set(), savedDepartmentCourses = [], courseScope = 'all';
 let studentLevel = 0, courseScopeError = false;
 let premiumFeatureFlags = {}; // private preview and live feature visibility
@@ -320,8 +320,14 @@ async function loadCourses() {
     description: pick(c, ['description','desc','details','summary']),
     count: countByCourse.get(String(c.id)) || 0
   }));
-  const activeLevel = selectedLevel();
+  catalogueCourses = all;
+  courseCountById = countByCourse;
+  loaded = true;
+  applyLevelCourses(selectedLevel());
+}
+function applyLevelCourses(activeLevel) {
   selectedLevelView = activeLevel;
+  let all = catalogueCourses.slice();
   if (activeLevel) {
     const savedForLevel = savedDepartmentCourses.filter(dc => parseStudentLevel(dc.level || dc.level_key) === activeLevel);
     if (savedForLevel.length) {
@@ -349,7 +355,6 @@ async function loadCourses() {
   }
   courses = groupByCode(all);
   courses.sort((a, b) => String(a.code || a.title || '').localeCompare(String(b.code || b.title || ''), undefined, { numeric: true, sensitivity: 'base' }));
-  loaded = true;
   render();
 }
 function showHomeError(msg) {
@@ -466,8 +471,18 @@ window.addEventListener('hashchange', () => {
   resetSearch();
   // Changing levels must reload the level-scoped course list from Supabase.
   // Course-to-dashboard navigation within the same level only needs a render.
-  if (selectedLevel() !== selectedLevelView) loadCourses();
-  else render();
+  if (selectedLevel() !== selectedLevelView) {
+    if (loaded) applyLevelCourses(selectedLevel());
+    else {
+      const level = selectedLevel();
+      $('levels').hidden = !!level; $('courses').hidden = !level;
+      if (level) {
+        $('courseHeading').textContent = level + ' Level Courses';
+        $('courseHeadingNote').textContent = 'Loading course list…';
+        $('courses').innerHTML = '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+      }
+    }
+  } else render();
   window.scrollTo(0, 0);
 });
 window.addEventListener('popstate', render);
