@@ -254,14 +254,27 @@ async function loadStudentCourseScope() {
   } catch (_) { premiumFeatureFlags = {}; }
   const [profileResult, selectionResult] = await Promise.all([
     sb.from('profiles').select('level,study_level,institution,department').eq('id', currentUser.id).maybeSingle(),
-    sb.from('student_department_courses')
-      .select('course_id, department_courses!inner(id,course_title,course_code,course_code_key,level,level_key,semester,institution_key,department_key)')
-      .eq('user_id', currentUser.id)
+    // Read the selection table and catalogue separately. This avoids relying on a
+    // PostgREST foreign-key relationship that may not exist in the schema cache.
+    sb.from('student_department_courses').select('course_id').eq('user_id', currentUser.id)
   ]);
   if (selectionResult.error) throw selectionResult.error;
   const profile = profileResult && profileResult.data || {};
   const metadata = currentUser.user_metadata || {};
-  const selections = (selectionResult.data || []).filter(row => row.department_courses);
+  const selectedRows = selectionResult.data || [];
+  const departmentCourseIds = [...new Set(selectedRows.map(row => row.course_id).filter(Boolean))];
+  let departmentRows = [];
+  if (departmentCourseIds.length) {
+    const departmentResult = await sb.from('department_courses')
+      .select('id,course_title,course_code,course_code_key,level,level_key,semester,institution_key,department_key')
+      .in('id', departmentCourseIds);
+    if (departmentResult.error) throw departmentResult.error;
+    departmentRows = departmentResult.data || [];
+  }
+  const departmentById = new Map(departmentRows.map(row => [String(row.id), row]));
+  const selections = selectedRows
+    .map(row => ({ ...row, department_courses: departmentById.get(String(row.course_id)) || null }))
+    .filter(row => row.department_courses);
   studentLevel = parseStudentLevel(profile.level || profile.study_level || metadata.level || metadata.study_level);
   if (!studentLevel && selections.length) studentLevel = parseStudentLevel(selections[0].department_courses.level);
   savedCourseKeys = new Set();
