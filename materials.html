@@ -400,7 +400,7 @@
         <h1>Materials</h1>
         <p><span class="live-dot" id="liveDot"></span><span id="liveText">Connecting…</span></p>
       </div>
-      <a href="downloads.html" class="icon-btn" aria-label="Downloads">
+      <a href="downloads.html" class="icon-btn" aria-label="Downloads" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
         </svg>
@@ -410,10 +410,10 @@
     <div class="search-wrap">
       <label class="search-box">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-        <input type="search" id="searchInput" placeholder="Search course codes, topics or materials..." autocomplete="off" aria-label="Search materials">
+        <input type="search" id="searchInput" placeholder="Search course codes or course titles..." autocomplete="off" aria-label="Search materials">
       </label>
     </div>
-    <div class="discovery-wrap" aria-label="Material discovery filters">
+    <div class="discovery-wrap" aria-label="Material discovery filters" hidden>
       <label class="discovery-field"><span>Course</span><select id="courseFilter"><option value="">All courses</option></select></label>
       <label class="discovery-field"><span>Semester</span><select id="semesterFilter"><option value="">All semesters</option><option value="first">First semester</option><option value="second">Second semester</option></select></label>
       <label class="discovery-field"><span>Sort</span><select id="sortFilter"><option value="az">A–Z</option><option value="newest">Newest</option><option value="oldest">Oldest</option></select></label>
@@ -610,7 +610,7 @@ function levelOf(m) {
         return (
           '<button type="button" class="level-card" data-level="' + l + '">' +
             '<b>' + l + '</b><em>Level</em>' +
-            '<span>' + n + (n === 1 ? ' material' : ' materials') + '</span>' +
+            '<span>' + n + (n === 1 ? ' course' : ' courses') + '</span>' +
           '</button>'
         );
     }
