@@ -2552,7 +2552,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       '<div class="fld"><label for="gqCourse">Course *</label><select id="gqCourse"><option value="">Choose a course…</option><option value="__all__">All courses — bring each course up to target</option>' +
         list.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc((c.code ? c.code + ' — ' : '') + c.title) + '</option>'; }).join('') +
       '</select></div>' +
-      '<div class="fld"><label for="gqQuantity">Number of questions</label><select id="gqQuantity"><option value="50">50 questions</option><option value="100">100 questions</option><option value="200">200 questions</option><option value="500" selected>500 questions</option><option value="1000">1,000 questions</option></select></div>' +
+      '<div class="fld"><label for="gqQuantity">Target total questions per course</label><select id="gqQuantity"><option value="50">50 questions</option><option value="100">100 questions</option><option value="200" selected>200 questions</option></select><div class="hint">The generator will top each course up to this total. Brief lesson notes will not automatically stop generation; questions will use the complete course syllabus and established subject knowledge.</div></div>' +
       '<div class="fld"><label>Source topics *</label><div class="hint">Questions are generated from the existing course topics. Available lesson content is automatically used as supporting material.</div><div id="gqSource" class="stack"><div class="muted small">Choose a course to load its topics.</div></div></div>' +
       '<div class="fld"><div class="row-sub">Difficulty: <b>80% Hard · 20% Medium · 0% Easy</b></div><div class="row-sub">Questions are generated in small batches and saved directly to the existing question bank.</div></div>',
       '<button class="btn" id="gqCancel">Cancel</button><button class="btn primary" id="gqStart" disabled>Generate questions</button>');
@@ -2691,7 +2691,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       if ($('gqLog')) $('gqLog').innerHTML = '<div class="row"><div class="row-main"><div class="row-title">' + esc(label) + '</div><div class="row-sub">Batch ' + batchNo + ' · ' + rejected + ' rejected · ' + duplicates + ' duplicates · ' + errors + ' failed request(s)</div></div></div>';
     }
     try {
-      while (saved < additionalTarget && !gqStop && noProgress < 3 && errors < 4) {
+      while (saved < additionalTarget && !gqStop && noProgress < 8 && errors < 6) {
         var ask = Math.min(GQ_BATCH, additionalTarget - saved);
         var hardNeed = Math.max(0, hardGoal - hardSaved);
         var mediumNeed = Math.max(0, mediumGoal - mediumSaved);
@@ -2723,7 +2723,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           errors++; batchNo++;
           paint('Batch failed (' + errors + '/4): ' + (e.message || 'Unknown error'));
           if (e.status === 401) throw e;
-          if (errors < 4) await sleep(1800);
+          if (errors < 6) await sleep(2200);
         }
       }
       var complete = (existingCount + saved) >= target;
