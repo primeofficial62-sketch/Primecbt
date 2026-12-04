@@ -2576,8 +2576,32 @@ const actions = {
 
   async quiz_challenge_courses(req) {
     await requireAuth(req);
-    const rows = (await sb('/rest/v1/courses?select=id,title,code&order=title.asc&limit=2000')).data || [];
-    return { courses: rows };
+
+    // Read the complete live course catalogue in pages. The challenge selector must
+    // use the same canonical courses table as Practice and must never create copies.
+    const byId = new Map();
+    const pageSize = 500;
+    for (let offset = 0; offset < 10000; offset += pageSize) {
+      const page = (await sb(
+        '/rest/v1/courses?select=id,title,code&order=code.asc.nullslast,title.asc&limit=' + pageSize + '&offset=' + offset
+      )).data || [];
+      page.forEach(function (course) {
+        if (course && course.id && !byId.has(String(course.id))) {
+          byId.set(String(course.id), {
+            id: String(course.id),
+            code: String(course.code || '').trim(),
+            title: String(course.title || '').trim()
+          });
+        }
+      });
+      if (page.length < pageSize) break;
+    }
+
+    const courses = Array.from(byId.values()).sort(function (a, b) {
+      return (a.code || a.title).localeCompare(b.code || b.title, undefined, { numeric: true, sensitivity: 'base' }) ||
+        a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' });
+    });
+    return { courses: courses, total: courses.length };
   },
 
   async quiz_challenge_create(req, res, b) {
