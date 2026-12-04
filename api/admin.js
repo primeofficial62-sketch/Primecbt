@@ -1662,8 +1662,16 @@ const actions = {
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
     if (!course) throw new HttpError(404, 'Course not found.');
-    const mappings = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(course.id) + '&select=id,course_id,course_code,course_title&limit=100')).data || [];
-    if (!mappings.length) return { course: course, topics: [], lesson_count: 0, message: 'No syllabus topics are linked to this course yet.' };
+    let mappings = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(course.id) + '&select=id,course_id,course_code,course_title&limit=100')).data || [];
+    // Legacy department-course rows may have an empty course_id. Use only an exact,
+    // unique normalized course-code match; never guess across similar course names.
+    if (!mappings.length && course.code) {
+      const allMappings = (await sb('/rest/v1/department_courses?select=id,course_id,course_code,course_title&limit=2000')).data || [];
+      const key = String(course.code).toLowerCase().replace(/[^a-z0-9]/g, '');
+      const matches = allMappings.filter(function (x) { return String(x.course_code || '').toLowerCase().replace(/[^a-z0-9]/g, '') === key; });
+      if (matches.length === 1) mappings = matches;
+    }
+    if (!mappings.length) return { course: course, topics: [], lesson_count: 0, message: 'No safely matched department-course topics were found for this course code.' };
     const mappingIds = mappings.map(function (x) { return String(x.id); }).filter(isId);
     const topics = mappingIds.length
       ? ((await sb('/rest/v1/learning_topics?department_course_id=in.(' + mappingIds.map(enc).join(',') + ')&select=id,title,description,department_course_id,sort_order&order=sort_order.asc&limit=1500')).data || [])
@@ -1710,9 +1718,16 @@ const actions = {
     if (totalTarget > 0) want = Math.min(want, Math.max(0, totalTarget - currentCourseCount));
     if (want <= 0) return { saved: 0, already_at_target: true, existing_question_count: currentCourseCount, target: totalTarget, course_title: course.title };
 
-    const mappings = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(course.id) + '&select=id&limit=100')).data || [];
+    let mappings = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(course.id) + '&select=id,course_code&limit=100')).data || [];
+    if (!mappings.length && course.code) {
+      const allMappings = (await sb('/rest/v1/department_courses?select=id,course_code&limit=2000')).data || [];
+      const key = String(course.code).toLowerCase().replace(/[^a-z0-9]/g, '');
+      const matches = allMappings.filter(function (x) { return String(x.course_code || '').toLowerCase().replace(/[^a-z0-9]/g, '') === key; });
+      if (matches.length === 1) mappings = matches;
+      else if (matches.length > 1) throw new HttpError(409, 'More than one department course has this exact course code. Resolve the mapping in Admin Content Studio before generating.');
+    }
     const mappingIds = mappings.map(function (x) { return String(x.id); }).filter(isId);
-    if (!mappingIds.length) throw new HttpError(409, 'No existing syllabus topics are linked to this course. Add the course topics in Content Studio first.');
+    if (!mappingIds.length) throw new HttpError(409, 'No safely matched syllabus topics were found for this course. Check the exact course-code mapping in Admin Content Studio.');
     const allTopics = (await sb('/rest/v1/learning_topics?department_course_id=in.(' + mappingIds.map(enc).join(',') + ')&select=id,title,description,department_course_id,sort_order&order=sort_order.asc&limit=1500')).data || [];
     if (!allTopics.length) throw new HttpError(409, 'This course has no saved topics yet. Add its topics before generating questions.');
 
