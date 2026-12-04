@@ -255,22 +255,30 @@ async function loadStudentCourseScope() {
   }).catch(() => { premiumFeatureFlags = {}; });
   const [profileResult, selectionResult] = await Promise.all([
     sb.from('profiles').select('level,study_level,institution,department').eq('id', currentUser.id).maybeSingle(),
-    // Read the selection table and catalogue separately. This avoids relying on a
-    // PostgREST foreign-key relationship that may not exist in the schema cache.
+    // Saved-course discovery is helpful, but it must never prevent the standard
+    // course catalogue from loading when this optional lookup is unavailable.
     sb.from('student_department_courses').select('course_id').eq('user_id', currentUser.id)
   ]);
-  if (selectionResult.error) throw selectionResult.error;
   const profile = profileResult && profileResult.data || {};
   const metadata = currentUser.user_metadata || {};
-  const selectedRows = selectionResult.data || [];
+  let selectedRows = selectionResult.error ? [] : (selectionResult.data || []);
+  if (selectionResult.error) {
+    courseScopeError = true;
+    console.warn('Saved course selection lookup failed; falling back to level catalogue.', selectionResult.error);
+  }
   const departmentCourseIds = [...new Set(selectedRows.map(row => row.course_id).filter(Boolean))];
   let departmentRows = [];
   if (departmentCourseIds.length) {
     const departmentResult = await sb.from('department_courses')
       .select('id,course_title,course_code,course_code_key,level,level_key,semester,institution_key,department_key')
       .in('id', departmentCourseIds);
-    if (departmentResult.error) throw departmentResult.error;
-    departmentRows = departmentResult.data || [];
+    if (departmentResult.error) {
+      courseScopeError = true;
+      selectedRows = [];
+      console.warn('Saved department-course lookup failed; falling back to level catalogue.', departmentResult.error);
+    } else {
+      departmentRows = departmentResult.data || [];
+    }
   }
   const departmentById = new Map(departmentRows.map(row => [String(row.id), row]));
   const selections = selectedRows
