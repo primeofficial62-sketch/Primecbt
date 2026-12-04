@@ -497,7 +497,7 @@
 
       /* ================= Config ================= */
       const RECENT_KEY = 'primecbt_recent_materials';
-      const CACHE_KEY  = 'primecbt_materials_cache_v2';   // v2: now includes the course field
+      const CACHE_KEY  = 'primecbt_materials_cache_v3';   // v2: now includes the course field
       const COURSEMAP_KEY = 'primecbt_course_codes_v1';   // course title -> course code (so old materials still group by code)
       const PAGE_SIZE  = 30;               // cards rendered at a time
       const LEVELS_KEY = 'primecbt_levels_v1';
@@ -834,7 +834,7 @@ function levelOf(m) {
       }
 
       function emptyMessage() {
-        if (!materials.length) return 'No materials have been uploaded yet.';
+        if (!materials.length) return 'Study materials are being reorganized. Practice questions are available in Practice.';
         if (category !== 'all' && sameCat(category, 'Past questions')) return 'No past questions have been uploaded yet.';
         return 'No materials in this category.';
       }
@@ -1017,7 +1017,7 @@ function levelOf(m) {
           els.state.hidden = false;
           els.state.textContent = materials.length
             ? (query ? 'No materials match your search.' : emptyMessage())
-            : 'No materials have been uploaded yet.';
+            : 'Study materials are being reorganized. Practice questions are available in Practice.';
         } else {
           els.state.hidden = true;
         }
@@ -1047,7 +1047,13 @@ function levelOf(m) {
       }
 
       function applyData(list) {
-        const next = sortAZ(list.map(slim));
+        // Hide legacy files that still point to the old Supabase Storage bucket.
+        // Future study files can be served as static assets from this site/CDN.
+        const available = list.filter(row => {
+          const url = urlOf(row);
+          return !!url && !/supabase\\.co\\/storage\\/v1\\/object/i.test(url);
+        });
+        const next = sortAZ(available.map(slim));
         const sig = JSON.stringify(next);
         if (sig === signature) return false;   // nothing changed: skip re-render, no flicker
         signature = sig;
