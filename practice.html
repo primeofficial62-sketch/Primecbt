@@ -248,10 +248,11 @@ async function loadStudentCourseScope() {
   const { data: authData, error: authError } = await sb.auth.getSession();
   currentUser = authData && authData.session && authData.session.user;
   if (authError || !currentUser) throw new Error('Please sign in again to load your practice courses.');
-  try {
-    const { data: premium, error: premiumError } = await sb.rpc('premium_access_status');
-    premiumFeatureFlags = !premiumError && premium && premium.can_view_premium === true ? (premium.feature_flags || {}) : {};
-  } catch (_) { premiumFeatureFlags = {}; }
+  // Premium flags are independent of course discovery; never block the course list on them.
+  sb.rpc('premium_access_status').then(({ data: premium, error }) => {
+    premiumFeatureFlags = !error && premium && premium.can_view_premium === true ? (premium.feature_flags || {}) : {};
+    if (loaded && selectedId()) render();
+  }).catch(() => { premiumFeatureFlags = {}; });
   const [profileResult, selectionResult] = await Promise.all([
     sb.from('profiles').select('level,study_level,institution,department').eq('id', currentUser.id).maybeSingle(),
     // Read the selection table and catalogue separately. This avoids relying on a
@@ -289,27 +290,35 @@ async function loadStudentCourseScope() {
   courseScope = selections.length ? 'saved' : 'level';
 }
 async function loadCourses() {
-  try {
-    courseScopeError = false;
-    await loadStudentCourseScope();
-  } catch (error) {
-    courseScopeError = true;
-    loaded = true;
-    courses = [];
-    render();
-    showHomeError(error && error.message ? error.message : 'Could not load your saved courses.');
+  courseScopeError = false;
+  const activeLevelAtStart = selectedLevel();
+  // Fetch the global CBT catalogue and question totals alongside the student's
+  // saved-course scope. Previously these requests happened one after another.
+  const scopePromise = loadStudentCourseScope();
+  const cataloguePromise = sb.from('courses').select('id,title,code,description').order('code', { ascending: true }).abortSignal(AbortSignal.timeout(12000));
+  const countsPromise = sb.rpc('question_counts').abortSignal(AbortSignal.timeout(10000));
+  const [scopeResult, catalogueResult, countsResult] = await Promise.allSettled([scopePromise, cataloguePromise, countsPromise]);
+  if (scopeResult.status === 'rejected') {
+    courseScopeError = true; loaded = true; courses = []; render();
+    showHomeError(scopeResult.reason && scopeResult.reason.message ? scopeResult.reason.message : 'Could not load your saved courses.');
     return;
   }
-  const res = await sb.from('courses').select('id,title,code,description').order('code', { ascending: true }).abortSignal(AbortSignal.timeout(12000));
-  if (res.error) return showHomeError(res.error.message);
+  if (catalogueResult.status === 'rejected' || catalogueResult.value.error) {
+    loaded = true; courses = []; render();
+    showHomeError(catalogueResult.status === 'rejected' ? catalogueResult.reason.message : catalogueResult.value.error.message);
+    return;
+  }
   const countByCourse = new Map();
+  if (countsResult.status === 'fulfilled' && !countsResult.value.error && Array.isArray(countsResult.value.data)) {
+    countsResult.value.data.forEach(row => countByCourse.set(String(row.course_id), Number(row.n)));
+  }
   const pick = (r, ks) => { for (const k of ks) if (r[k] != null && r[k] !== '') return r[k]; return ''; };
-  let all = (res.data || []).map(c => ({
+  let all = (catalogueResult.value.data || []).map(c => ({
     ...c,
     title: pick(c, ['title','name','course_name','course_title','subject']) || 'Untitled course',
     code: pick(c, ['code','course_code']),
     description: pick(c, ['description','desc','details','summary']),
-    count: null
+    count: countByCourse.get(String(c.id)) || 0
   }));
   const activeLevel = selectedLevel();
   selectedLevelView = activeLevel;
@@ -339,26 +348,24 @@ async function loadCourses() {
     all = [];
   }
   courses = groupByCode(all);
-  const label = c => String(c.code || c.title || '');
-  courses.sort((a, b) => label(a).localeCompare(label(b), undefined, { numeric: true, sensitivity: 'base' }));
+  courses.sort((a, b) => String(a.code || a.title || '').localeCompare(String(b.code || b.title || ''), undefined, { numeric: true, sensitivity: 'base' }));
   loaded = true;
   render();
-  if (!activeLevel) { render(); return; }
-  sb.rpc('question_counts').abortSignal(AbortSignal.timeout(10000)).then(({ data, error }) => {
-    if (error || !Array.isArray(data)) return;
-    countByCourse.clear();
-    data.forEach(row => countByCourse.set(String(row.course_id), Number(row.n)));
-    courses = courses.map(course => {
-      const count = course.members.reduce((n, member) => n + (countByCourse.get(String(member.id)) || 0), 0);
-      return { ...course, count };
-    });
-    render();
-  }).catch(() => {});
 }
 function showHomeError(msg) {
   const s = $('homeState'); s.hidden = false;
   s.innerHTML = 'Could not load courses. ' + esc(msg || '') + '<br><button type="button" id="retry">Try again</button>';
-  $('retry').onclick = () => { s.hidden = true; loadCourses(); };
+  $('retry').onclick = () => { s.hidden = true; // Paint the level picker immediately; data is filled in as the parallel requests finish.
+(function renderPracticeFirstPaint(){
+  $('levels').innerHTML = [100,200,300,400,500].map(n => '<a class="card" href="#level=' + n + '"><div class="num">' + (n/100) + '</div><div class="bd"><b>' + n + ' Level</b><span>View courses and practice questions</span></div>' + ARROW + '</a>').join('');
+  if (selectedLevel()) {
+    $('levels').hidden = true; $('courses').hidden = false;
+    $('courses').innerHTML = '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+    $('courseHeading').textContent = selectedLevel() + ' Level Courses';
+    $('courseHeadingNote').textContent = 'Loading course list…';
+  }
+})();
+loadCourses(); };
 }
 
 async function loadTopics(course) {
