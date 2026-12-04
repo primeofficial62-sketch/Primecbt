@@ -375,11 +375,54 @@ loadCourses(); };
 
 async function loadTopics(course) {
   const code = String(course.code || '').trim();
-  if (!code) { topicCache[''] = { state: 'ready', rows: [] }; return; }
-  if (topicCache[code] && topicCache[code].state !== 'error') return;
-  topicCache[code] = { state: 'loading', rows: [] }; render();
-  const { data, error } = await sb.rpc('get_course_topics', { p_code: code });
-  topicCache[code] = error ? { state: 'error', rows: [] } : { state: 'ready', rows: data || [] };
+  const cacheKey = code || String((course.ids || []).join(','));
+  if (topicCache[cacheKey] && topicCache[cacheKey].state !== 'error') return;
+  topicCache[cacheKey] = { state: 'loading', rows: [] }; render();
+
+  // Native lessons are linked to department_courses, not to the old global
+  // course-code RPC. Resolve the exact department-course rows first so topics
+  // created in Admin Content Studio appear for the matching CBT course.
+  try {
+    const ids = (course.ids || []).filter(Boolean);
+    if (ids.length) {
+      const dcResult = await sb.from('department_courses')
+        .select('id,course_id,course_code,course_title')
+        .in('course_id', ids);
+      if (dcResult.error) throw dcResult.error;
+      const departmentRows = dcResult.data || [];
+      if (departmentRows.length) {
+        const topicResult = await sb.from('learning_topics')
+          .select('id,department_course_id,title,description,sort_order')
+          .in('department_course_id', departmentRows.map(x => x.id))
+          .eq('status', 'published')
+          .order('sort_order', { ascending: true });
+        if (topicResult.error) throw topicResult.error;
+        if ((topicResult.data || []).length) {
+          const dcById = new Map(departmentRows.map(x => [String(x.id), x]));
+          topicCache[cacheKey] = { state: 'ready', rows: topicResult.data.map(t => ({
+            topic: t.title, topic_key: t.id, question_count: 0, focused_count: 0,
+            lesson_topic_id: t.id, department_course_id: t.department_course_id,
+            department_course: dcById.get(String(t.department_course_id))
+          })), source: 'lessons' };
+          render();
+          return;
+        }
+      }
+    }
+  } catch (nativeError) {
+    console.warn('Native learning topics could not be loaded; trying legacy topic source.', nativeError);
+  }
+
+  // Keep older question-bank topic tags available for courses that have not
+  // yet received native lesson topics.
+  try {
+    if (!code) throw new Error('This course has no course code for legacy topics.');
+    const { data, error } = await sb.rpc('get_course_topics', { p_code: code });
+    if (error) throw error;
+    topicCache[cacheKey] = { state: 'ready', rows: data || [], source: 'questions' };
+  } catch (error) {
+    topicCache[cacheKey] = { state: 'error', rows: [], error: error.message || 'Could not load topics.' };
+  }
   render();
 }
 
@@ -434,7 +477,7 @@ function render() {
     return;
   }
 
-  const initialTopics = topicCache[String(course.code || '').trim()] || { state: 'loading', rows: [] };
+  const initialTopics = topicCache[String(course.code || '').trim() || String((course.ids || []).join(','))] || { state: 'loading', rows: [] };
   renderCourseDashboard(course, initialTopics);
   $('title').textContent = course.title;
   $('sub').textContent = course.count != null ? plural(course.count, 'question') + ' · choose how to practice' : 'Choose how to practice';
@@ -445,11 +488,11 @@ function render() {
   $('modes').innerHTML = visibleModes.map(m => '<a class="card" href="' + link(course, m.name) + '"><div class="ico ' + m.color + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' + m.icon +
     '</svg></div><div class="bd"><b>' + m.name + '</b><span>' + m.desc + '</span></div></a>').join('');
 
-  const tc = topicCache[String(course.code || '').trim()] || { state: 'loading', rows: [] };
+  const tc = topicCache[String(course.code || '').trim() || String((course.ids || []).join(','))] || { state: 'loading', rows: [] };
   const rows = tc.rows.filter(t => !q || t.topic.toLowerCase().includes(q));
   $('topicCount').textContent = tc.rows.length ? plural(tc.rows.length, 'topic') : '';
   $('topics').innerHTML = tc.state === 'loading' ? '<div class="sk"></div><div class="sk"></div><div class="sk"></div>' :
-    rows.map((t, i) => '<a class="card" href="' + link(course, 'Topic Practice', '&topicKey=' + enc(t.topic_key) + '&topicName=' + enc(t.topic)) + '">' +
+    rows.map((t, i) => '<a class="card" href="' + (tc.source === 'lessons' ? 'lessons.html?courseId=' + enc(t.department_course_id) + '&topicId=' + enc(t.lesson_topic_id) : link(course, 'Topic Practice', '&topicKey=' + enc(t.topic_key) + '&topicName=' + enc(t.topic))) + '">' +
       '<div class="num">' + (i + 1) + '</div><div class="bd"><b>' + esc(t.topic) + '</b><span>' + plural(t.question_count, 'question') +
       (t.focused_count > 0 ? ' · <i class="star">★</i> ' + t.focused_count + ' directly on this topic' : '') + '</span></div>' +
       '<div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div></a>').join('');
