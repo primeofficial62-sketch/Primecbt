@@ -1180,13 +1180,31 @@ const actions = {
     if(!result)throw new HttpError(status===429?429:502,message);
     const raw=((((result.candidates||[])[0]||{}).content||{}).parts||[]).map(p=>p.text||'').join('').trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
     let parsed;try{parsed=JSON.parse(raw);}catch(_){throw new HttpError(502,'AI returned invalid JSON; nothing was saved.');}
-    if(mode==='structure'){if(!parsed.content||String(parsed.content).trim().length<200)throw new HttpError(502,'AI did not return a complete lesson.');return {title:String(parsed.title||lesson.title),summary:String(parsed.summary||''),content:String(parsed.content)};}
+    if(mode==='structure'){
+      const title=String(parsed.title||lesson.title).trim(),summary=String(parsed.summary||'').trim(),content=String(parsed.content||'').trim();
+      if(content.length<200)throw new HttpError(502,'AI did not return a complete lesson; nothing was published.');
+      const now=new Date().toISOString();
+      await sb('/rest/v1/learning_topics?id=eq.'+enc(topic.id),{method:'PATCH',body:{status:'published',published_at:now,updated_at:now}});
+      await sb('/rest/v1/learning_lessons?id=eq.'+enc(id),{method:'PATCH',body:{title,summary,content,status:'published',published_at:now,updated_at:now}});
+      return {title,summary,content,status:'published',approved:true,published:true};
+    }
     if(mode==='assist'){if(!String(parsed.response||'').trim())throw new HttpError(502,'The assistant returned no useful response.');return {response:String(parsed.response).slice(0,12000)};}
     const rows=[];
-    for(const q of (Array.isArray(parsed.questions)?parsed.questions:[]).slice(0,8)){const opts=Array.isArray(q.options)?q.options.map(x=>String(x).trim()).slice(0,4):[],exp=String(q.explanation||'').trim(),hint=String(q.hint||'').trim(),n=exp.split(/[.!?]+/).map(x=>x.trim()).filter(Boolean).length,ci=Number(q.correct_index),answer=opts[ci]||'';if(!String(q.question||'').trim()||opts.length!==4||new Set(opts.map(x=>x.toLowerCase())).size!==4||!Number.isInteger(ci)||ci<0||ci>3||n<4||(hint&&answer&&hint.toLowerCase().includes(answer.toLowerCase())))continue;rows.push({lesson_id:id,department_course_id:dc.id,course_id:dc.course_id,question:String(q.question).trim(),options:opts,correct_index:ci,explanation:exp,hint:hint,difficulty:['easy','medium','hard'].includes(q.difficulty)?q.difficulty:'medium',status:'draft'});}
-    if(!rows.length)throw new HttpError(502,'Questions did not meet the four-sentence explanation and option-quality checks.');
-    const saved=await sb('/rest/v1/learning_question_drafts',{method:'POST',body:rows,headers:{Prefer:'return=representation'}});
-    return {created:(saved.data||[]).length,questions:saved.data||[]};
+    for(const q of (Array.isArray(parsed.questions)?parsed.questions:[]).slice(0,8)){const opts=Array.isArray(q.options)?q.options.map(x=>String(x).trim()).slice(0,4):[],exp=String(q.explanation||'').trim(),hint=String(q.hint||'').trim(),n=exp.split(/[.!?]+/).map(x=>x.trim()).filter(Boolean).length,ci=Number(q.correct_index),answer=opts[ci]||'',question=String(q.question||'').trim();if(!question||opts.length!==4||opts.some(x=>!x)||new Set(opts.map(x=>x.toLowerCase())).size!==4||!Number.isInteger(ci)||ci<0||ci>3||n<4||(hint&&answer&&hint.toLowerCase().includes(answer.toLowerCase())))continue;if(rows.some(x=>x.question.toLowerCase()===question.toLowerCase()))continue;rows.push({lesson_id:id,department_course_id:dc.id,course_id:dc.course_id,question,options:opts,correct_index:ci,explanation:exp,hint,difficulty:['easy','medium','hard'].includes(q.difficulty)?q.difficulty:'medium'});}
+    if(!rows.length)throw new HttpError(502,'No generated questions passed the quality checks. Nothing was published.');
+    const approved=[];
+    for(const row of rows){
+      const dupe=((await sb('/rest/v1/questions?select=id&course_id=eq.'+enc(dc.course_id)+'&question=eq.'+enc(row.question)+'&limit=1')).data||[])[0];
+      if(dupe)continue;
+      const saved=await sb('/rest/v1/questions',{method:'POST',body:{course_id:dc.course_id,question:row.question,options:row.options,correct_index:row.correct_index,explanation:row.explanation,hint:row.hint,difficulty:row.difficulty,ai_generated:true},headers:{Prefer:'return=representation'}});
+      const qid=saved.data&&saved.data[0]&&saved.data[0].id;
+      if(!qid)throw new HttpError(502,'A generated question could not be confirmed in the question bank.');
+      approved.push({...row,status:'approved',published_question_id:qid,reviewed_at:new Date().toISOString()});
+    }
+    if(!approved.length)throw new HttpError(409,'All generated questions already exist in this course; no duplicates were added.');
+    // Keep an approved audit record, but the live questions are already in the course bank.
+    await sb('/rest/v1/learning_question_drafts',{method:'POST',body:approved,headers:{Prefer:'return=minimal'}});
+    return {created:approved.length,approved:approved.length,questions:approved};
   },
   async publish_lesson(req,res,b) {
     await requireAuth(req);const id=String(b.lesson_id||'');if(!isId(id))throw new HttpError(400,'Invalid lesson id.');
