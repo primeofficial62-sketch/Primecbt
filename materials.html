@@ -669,7 +669,7 @@ function levelOf(m) {
         const lock = locked ? '<span class="course-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Locked</span>' : '';
         return '<button type="button" class="material-card course-card' + (locked ? ' is-locked' : '') + '" data-course="' + esc(g.key) + '"' + (locked ? ' disabled aria-disabled="true" title="Second Semester is not available yet"' : '') + '>' +
           thumb + '<div class="material-body"><div class="material-title">' + esc(g.label) + '</div>' +
-          '<div class="material-meta"><span>' + n + (n === 1 ? ' material' : ' materials') + '</span></div></div>' +
+          '<div class="material-meta"><span>' + n + (n === 1 ? ' course' : ' courses') + '</span></div></div>' +
           (locked ? lock : '<div class="material-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>') + '</button>';
       }
 
