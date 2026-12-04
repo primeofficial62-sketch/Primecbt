@@ -340,18 +340,27 @@ function applyLevelCourses(activeLevel) {
     const savedForLevel = savedDepartmentCourses.filter(dc => parseStudentLevel(dc.level || dc.level_key) === activeLevel);
     if (savedForLevel.length) {
       courseScope = 'saved';
+      // The department-course row already stores the canonical courses.id.
+      // Match by that foreign key first; code-only matching breaks when the
+      // department code has different spacing, punctuation, or legacy aliases.
+      const savedCourseIds = new Set(savedForLevel.map(dc => String(dc.course_id || '')).filter(Boolean));
       const levelKeys = new Set();
-      savedForLevel.forEach(dc => [dc.course_code_key, dc.course_code, dc.course_title].forEach(v => {
+      savedForLevel.forEach(dc => [dc.course_code_key, dc.course_code].forEach(v => {
         const key = normalCourseKey(v); if (key) levelKeys.add(key);
       }));
-      all = all.filter(c => levelKeys.has(normalCourseKey(c.code)));
+      all = all.filter(c => savedCourseIds.has(String(c.id)) || levelKeys.has(normalCourseKey(c.code)));
+      const matchedIds = new Set(all.map(c => String(c.id)));
       const matchedKeys = new Set(all.map(c => normalCourseKey(c.code)));
       savedForLevel.forEach(dc => {
+        const id = String(dc.course_id || '');
         const key = normalCourseKey(dc.course_code);
-        if (!key || matchedKeys.has(key)) return;
+        if ((id && matchedIds.has(id)) || (key && matchedKeys.has(key))) return;
+        // Keep a visible placeholder for genuinely unmapped department courses;
+        // do not silently discard a student's saved selection.
         all.push({ id: null, ids: [], title: dc.course_title || dc.course_code || 'Saved course', code: dc.course_code || '',
           description: [dc.level, dc.semester].filter(Boolean).join(' · '), count: 0, unavailable: true, members: [] });
-        matchedKeys.add(key);
+        if (id) matchedIds.add(id);
+        if (key) matchedKeys.add(key);
       });
     } else {
       courseScope = 'level';
