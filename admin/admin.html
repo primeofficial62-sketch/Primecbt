@@ -1579,53 +1579,6 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       row: function (r) { return { title: r.title, tag: r.code || '', sub: clip(r.description, 100) }; }
     },
     {
-      id: 'questions', label: 'Questions', group: 'Content', icon: 'help', kind: 'list', table: 'questions', noun: 'question', groupByCourse: true, empty: 'No questions yet.', tab: 'Questions',
-      filter: { key: 'course_id', label: 'All courses', lookup: 'courses', lookupLabel: 'title' },
-      prepare: function () { return lookup('courses', 'title'); },
-      fields: [
-        { key: 'course_id', label: 'Course', type: 'select', lookup: 'courses', lookupLabel: 'title', required: true },
-        { key: 'question', label: 'Question', type: 'textarea', rows: 4, required: true },
-        { key: 'options', type: 'mcq' },
-        { key: 'explanation', label: 'Explanation (shown after answering)', type: 'textarea' },
-        { key: 'hint', label: 'Hint (clue only; never reveal the answer)', type: 'textarea' },
-        { key: 'difficulty', label: 'Difficulty', type: 'text', suggest: DIFFS }
-      ],
-      row: function (r) { return { title: clipMath(r.question, 140), tag: r.ai_generated ? 'AI-generated' : (r.difficulty || ''), tagClass: r.ai_generated ? 'green' : '', sub: courseName(r.course_id), sub2: r.source_quote ? 'Source: ' + clipMath(r.source_quote, 120) : '' }; },
-      tools: [
-        { label: 'Generate questions', icon: 'refresh', run: function (done) { openGenerateQuestions(done); } },
-        { label: 'Bulk import', icon: 'upload', run: function (done) { openImport(done); } },
-        { label: 'Audit existing questions (3 at a time)', icon: 'check', run: async function (done) {
-          try {
-            var before = await api('quality_review_status', {}, 30000);
-            var pending = before.counts && before.counts.pending || 0;
-            if (!pending) { toast('No source-linked legacy questions are waiting for review.'); return; }
-            var ok = await confirmBox({
-              title: 'Audit 3 existing questions?',
-              text: pending.toLocaleString() + ' source-linked questions are queued. PRIME will compare each selected question with its uploaded course material and prepare a suggested keep/rewrite/reject draft. Live questions and past results will not be changed.',
-              yes: 'Audit 3 questions'
-            });
-            if (!ok) return;
-            var result = await api('quality_review_process', { limit: 3 }, 280000);
-            var after = await api('quality_review_status', {}, 30000);
-            var ready = after.counts && after.counts.draft_ready || 0;
-            var still = after.counts && after.counts.pending || 0;
-            var failed = after.counts && after.counts.failed || 0;
-            toast('Reviewed ' + (result.processed || 0) + ' · Drafts ready: ' + ready.toLocaleString() + ' · Still queued: ' + still.toLocaleString() + (failed ? ' · Failed: ' + failed.toLocaleString() : ''));
-            if (done) done();
-          } catch (e) { toast(e.message || 'Question review could not run.', true); }
-        } },
-        { label: 'Fix course mix-ups', icon: 'refresh', run: async function (done) {
-          var ok = await confirmBox({ title: 'Move questions to the right course?', text: 'Questions written from a file are moved to the course that file belongs to (for example when several courses share the code CHM 101).', yes: 'Fix now' });
-          if (!ok) return;
-          try {
-            var r = await api('refile_questions', {}, 60000);
-            toast(r.moved ? 'Moved ' + r.moved + ' questions' + (r.unclear ? '. ' + r.unclear + ' file(s) need their course chosen' : '') : (r.unclear ? r.unclear + ' file(s) need their course chosen (edit the material)' : 'Everything is already in the right course'));
-            if (done) done();
-          } catch (e) { toast(e.message, true); }
-        } }
-      ]
-    },
-    {
       id: 'achievements', label: 'Achievements', group: 'Content', icon: 'award', kind: 'list', table: 'achievements', noun: 'achievement', empty: 'No achievements yet.',
       fields: [
         { key: 'title', label: 'Title', type: 'text', required: true },
@@ -3299,6 +3252,9 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       if (s.group !== group) { group = s.group; h += '<div class="nav-group">' + esc(group) + '</div>'; }
       h += '<button class="nav" data-go="' + s.id + '" data-nav="' + s.id + '">' + icon(s.icon) + '<span>' + esc(s.label) + '</span></button>';
     });
+    h += '<div class="nav-group">Learning</div>';
+    h += '<a class="nav" href="/admin/content-studio.html" style="text-decoration:none">' + icon('book') + '<span>Admin Content Studio</span></a>';
+    h += '<a class="nav" href="/lessons.html" style="text-decoration:none">' + icon('book-open') + '<span>Student Lessons</span></a>';
     h += '<div class="side-foot"><button class="nav" id="navLock">' + icon('lock') + '<span>Lock panel</span></button></div>';
     $('drawer').innerHTML = h;
     $('navLock').onclick = lockNow;
