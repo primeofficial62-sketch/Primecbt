@@ -1662,23 +1662,24 @@ const actions = {
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
     if (!course) throw new HttpError(404, 'Course not found.');
-    let mappings = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(course.id) + '&select=id,course_id,course_code,course_title&limit=100')).data || [];
-    // Legacy department-course rows may have an empty course_id. Use only an exact,
-    // unique normalized course-code match; never guess across similar course names.
-    if (!mappings.length && course.code) {
-      const allMappings = (await sb('/rest/v1/department_courses?select=id,course_id,course_code,course_title&limit=2000')).data || [];
-      const key = String(course.code).toLowerCase().replace(/[^a-z0-9]/g, '');
-      const matches = allMappings.filter(function (x) { return String(x.course_code || '').toLowerCase().replace(/[^a-z0-9]/g, '') === key; });
-      if (matches.length === 1) mappings = matches;
-    }
-    if (!mappings.length) return { course: course, topics: [], lesson_count: 0, message: 'No safely matched department-course topics were found for this course code.' };
+    // Mirror Practice exactly: native published topics linked by the global course id;
+    // if none exist, use the same legacy get_course_topics RPC as practice.html.
+    const mappings = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(course.id) + '&select=id,course_id,course_code,course_title&limit=100')).data || [];
     const mappingIds = mappings.map(function (x) { return String(x.id); }).filter(isId);
-    const topics = mappingIds.length
-      ? ((await sb('/rest/v1/learning_topics?department_course_id=in.(' + mappingIds.map(enc).join(',') + ')&select=id,title,description,department_course_id,sort_order&order=sort_order.asc&limit=1500')).data || [])
+    let topics = mappingIds.length
+      ? ((await sb('/rest/v1/learning_topics?department_course_id=in.(' + mappingIds.map(enc).join(',') + ')&status=eq.published&select=id,title,description,department_course_id,sort_order&order=sort_order.asc&limit=1500')).data || [])
       : [];
-    const topicIds = topics.map(function (x) { return String(x.id); }).filter(isId);
+    let topicSource = 'lessons';
+    if (!topics.length && course.code) {
+      const legacy = await sb('/rest/v1/rpc/get_course_topics', { method: 'POST', body: { p_code: course.code } });
+      topics = (legacy.data || []).map(function (t) {
+        return { id: String(t.topic_key || t.topic || ''), title: String(t.topic || t.topic_key || 'Untitled topic'), description: '', department_course_id: null, sort_order: 0, question_count: Number(t.question_count || 0), focused_count: Number(t.focused_count || 0) };
+      }).filter(function (t) { return !!t.id; });
+      topicSource = 'questions';
+    }
+    const topicIds = topicSource === 'lessons' ? topics.map(function (x) { return String(x.id); }).filter(isId) : [];
     const lessons = topicIds.length
-      ? ((await sb('/rest/v1/learning_lessons?topic_id=in.(' + topicIds.map(enc).join(',') + ')&select=id,topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000')).data || [])
+      ? ((await sb('/rest/v1/learning_lessons?topic_id=in.(' + topicIds.map(enc).join(',') + ')&status=eq.published&select=id,topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000')).data || [])
       : [];
     const byTopic = {};
     lessons.forEach(function (l) {
@@ -1698,9 +1699,12 @@ const actions = {
           title: t.title,
           description: t.description || '',
           lesson_count: items.length,
-          has_material: items.some(function (l) { return String(l.content || l.summary || '').trim().length > 80; })
+          has_material: items.some(function (l) { return String(l.content || l.summary || '').trim().length > 80; }),
+          question_count: Number(t.question_count || 0),
+          focused_count: Number(t.focused_count || 0)
         };
-      })
+      }),
+      topic_source: topicSource
     };
   },
 
@@ -1718,25 +1722,31 @@ const actions = {
     if (totalTarget > 0) want = Math.min(want, Math.max(0, totalTarget - currentCourseCount));
     if (want <= 0) return { saved: 0, already_at_target: true, existing_question_count: currentCourseCount, target: totalTarget, course_title: course.title };
 
-    let mappings = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(course.id) + '&select=id,course_code&limit=100')).data || [];
-    if (!mappings.length && course.code) {
-      const allMappings = (await sb('/rest/v1/department_courses?select=id,course_code&limit=2000')).data || [];
-      const key = String(course.code).toLowerCase().replace(/[^a-z0-9]/g, '');
-      const matches = allMappings.filter(function (x) { return String(x.course_code || '').toLowerCase().replace(/[^a-z0-9]/g, '') === key; });
-      if (matches.length === 1) mappings = matches;
-      else if (matches.length > 1) throw new HttpError(409, 'More than one department course has this exact course code. Resolve the mapping in Admin Content Studio before generating.');
-    }
+    // Use the same source and precedence as Practice: published native topics
+    // for this course id, otherwise the legacy topic RPC by course code.
+    const mappings = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(course.id) + '&select=id,course_code&limit=100')).data || [];
     const mappingIds = mappings.map(function (x) { return String(x.id); }).filter(isId);
-    if (!mappingIds.length) throw new HttpError(409, 'No safely matched syllabus topics were found for this course. Check the exact course-code mapping in Admin Content Studio.');
-    const allTopics = (await sb('/rest/v1/learning_topics?department_course_id=in.(' + mappingIds.map(enc).join(',') + ')&select=id,title,description,department_course_id,sort_order&order=sort_order.asc&limit=1500')).data || [];
-    if (!allTopics.length) throw new HttpError(409, 'This course has no saved topics yet. Add its topics before generating questions.');
+    let allTopics = mappingIds.length
+      ? ((await sb('/rest/v1/learning_topics?department_course_id=in.(' + mappingIds.map(enc).join(',') + ')&status=eq.published&select=id,title,description,department_course_id,sort_order&order=sort_order.asc&limit=1500')).data || [])
+      : [];
+    let topicSource = 'lessons';
+    if (!allTopics.length && course.code) {
+      const legacy = await sb('/rest/v1/rpc/get_course_topics', { method: 'POST', body: { p_code: course.code } });
+      allTopics = (legacy.data || []).map(function (t) {
+        return { id: String(t.topic_key || t.topic || ''), title: String(t.topic || t.topic_key || 'Untitled topic'), description: '', department_course_id: null, sort_order: 0 };
+      }).filter(function (t) { return !!t.id; });
+      topicSource = 'questions';
+    }
+    if (!allTopics.length) throw new HttpError(409, 'Practice has no published topics for this course yet. Check the topics shown on the Practice page.');
 
-    const requestedIds = Array.isArray(b.topic_ids) ? b.topic_ids.map(String).filter(isId) : [];
+    const requestedIds = Array.isArray(b.topic_ids) ? b.topic_ids.map(String).filter(function (x) { return !!x.trim(); }) : [];
     const topics = requestedIds.length ? allTopics.filter(function (t) { return requestedIds.indexOf(String(t.id)) >= 0; }) : allTopics;
     if (!topics.length) throw new HttpError(400, 'Select at least one existing course topic.');
     const topic = topics[batchNo % topics.length];
-    const topicIds = [String(topic.id)];
-    const lessons = (await sb('/rest/v1/learning_lessons?topic_id=in.(' + topicIds.map(enc).join(',') + ')&select=title,summary,content,status,sort_order&order=sort_order.asc&limit=100')).data || [];
+    const topicIds = topicSource === 'lessons' && isId(String(topic.id)) ? [String(topic.id)] : [];
+    const lessons = topicIds.length
+      ? ((await sb('/rest/v1/learning_lessons?topic_id=in.(' + topicIds.map(enc).join(',') + ')&status=eq.published&select=title,summary,content,status,sort_order&order=sort_order.asc&limit=100')).data || [])
+      : [];
     const lessonParts = lessons.map(function (l) {
       return [l.title, l.summary, l.content].filter(Boolean).join('\n');
     }).filter(Boolean);
