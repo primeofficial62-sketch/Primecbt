@@ -754,7 +754,6 @@ async function sendReviewRequest() {
     getStudents().then(function () { if ($('palList')) draw(); }).catch(function () {});
     function build() {
       var q = $('palQ').value.toLowerCase().trim(), out = [];
-      h += '<a class="nav" href="/admin/content-studio.html" style="text-decoration:none">' + icon('book') + '<span>Content Studio</span></a>';
     SECTIONS.forEach(function (s) { if (!q || (s.label + ' ' + s.group).toLowerCase().indexOf(q) > -1) out.push({ t: s.label, s: s.group, ic: s.icon, go: s.id }); });
       if (q.length > 1) (studentCache || []).filter(function (s) { return ((s.name || '') + ' ' + (s.email || '')).toLowerCase().indexOf(q) > -1; }).slice(0, 6)
         .forEach(function (s) { out.push({ t: s.name || s.email, s: s.email, ic: 'users', stu: s.id }); });
@@ -1609,8 +1608,6 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   var SECTIONS = [
     { id: 'dashboard', label: 'Dashboard', group: 'Overview', kind: 'dashboard', icon: 'home', tab: 'Home' },
     { id: 'students', label: 'Students', group: 'People', kind: 'students', icon: 'users', tab: 'Students' },
-    { id: 'learningstudio', label: 'Admin Content Studio', group: 'Learning', kind: 'learningstudio', icon: 'book' },
-    { id: 'studentlessons', label: 'Student Lessons', group: 'Learning', kind: 'studentlessons', icon: 'book' },
     {
       id: 'support', label: 'Support tickets', group: 'People', icon: 'life', kind: 'list', table: 'support_tickets', noun: 'ticket', add: false, del: true,
       empty: 'No support tickets yet.',
