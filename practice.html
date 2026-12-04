@@ -378,6 +378,8 @@ function render() {
       const head = c.members.length > 1 ? c.code : [c.code, c.description].filter(Boolean).join(' — ');
       if (c.unavailable) return '<div class="card" aria-disabled="true" style="opacity:.68"><div class="ico">' + BOOK + '</div><div class="bd"><b>' + esc(c.title) +
         '</b><span>' + esc(head && head !== c.title ? head + ' · ' : '') + '0 questions · Not available for practice yet</span></div></div>';
+      if (c.unavailable) return '<div class="card" aria-disabled="true" style="opacity:.68"><div class="ico">' + BOOK + '</div><div class="bd"><b>' + esc(c.title) +
+        '</b><span>' + esc(head && head !== c.title ? head + ' · ' : '') + '0 questions · Not available for practice yet</span></div></div>';
       return '<a class="card" href="#course=' + enc(c.id) + '"><div class="ico">' + BOOK + '</div><div class="bd"><b>' + esc(c.title) +
         '</b><span>' + esc(head && head !== c.title ? head + ' · ' : '') + (c.count != null ? plural(c.count, 'question') : 'Questions') + '</span></div>' + ARROW + '</a>';
     }).join('');
