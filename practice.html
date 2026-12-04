@@ -253,11 +253,11 @@ function normalCourseKey(value) {
   return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 }
 function parseStudentLevel(value) {
-  const match = String(value || '').match(/(?:^|\\D)(100|200|300|400|500|600)(?:\\D|$)/);
+  const match = String(value || '').match(/(?:^|\D)(100|200|300|400|500|600)(?:\D|$)/);
   return match ? Number(match[1]) : 0;
 }
 function courseLevel(course) {
-  const match = String(course.code || course.title || '').match(/\\b([1-6])\\d{2}\\b/);
+  const match = String(course.code || course.title || '').match(/\b([1-6])\\d{2}\b/);
   return match ? Number(match[1]) * 100 : 0;
 }
 async function loadStudentCourseScope() {
