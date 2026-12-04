@@ -190,7 +190,7 @@ const OCR_MAX_BYTES = 10 * 1024 * 1024;  // max size of one OCR piece
 // What the panel may touch. columns = fields it may write. search = fields the search box looks in.
 const TABLES = {
   support_tickets: { cols: ['status'], search: ['subject', 'email', 'message'], order: 'created_at', del: true },
-  department_courses: { cols: [], search: ['course_code', 'course_title', 'department', 'institution'], order: 'course_code', asc: true, del: false },
+  department_courses: { cols: ['course_id'], search: ['course_code', 'course_title', 'department', 'institution'], order: 'course_code', asc: true, del: false },
   learning_topics: { cols: ['department_course_id', 'title', 'description', 'sort_order', 'status', 'published_at'], search: ['title', 'description'], order: 'sort_order', asc: true, del: true },
   learning_lessons: { cols: ['topic_id', 'title', 'content', 'summary', 'estimated_minutes', 'sort_order', 'status', 'version', 'published_at'], search: ['title', 'summary'], order: 'sort_order', asc: true, del: true },
   learning_question_drafts: { cols: ['status'], search: ['question'], order: 'created_at', del: false },
@@ -1202,7 +1202,7 @@ const actions = {
     const qid=q.data&&q.data[0]&&q.data[0].id;await sb('/rest/v1/learning_question_drafts?id=eq.'+enc(id),{method:'PATCH',body:{status:'approved',published_question_id:qid,reviewed_at:new Date().toISOString()}});return {ok:true,question_id:qid};
   },
   async lesson_library(req) {
-    await requireAuth(req);const courses=(await sb('/rest/v1/department_courses?select=id,course_id,institution,department,level,course_code,course_title&order=course_code.asc&limit=1500')).data||[];return {courses};
+    await requireAuth(req);const courses=(await sb('/rest/v1/department_courses?select=id,course_id,institution,department,level,course_code,course_title&order=course_code.asc&limit=1500')).data||[];const question_bank_courses=(await sb('/rest/v1/courses?select=id,code,title&order=code.asc&limit=2000')).data||[];return {courses,question_bank_courses};
   },
 
   async convert_pdf(req, res, b) {
