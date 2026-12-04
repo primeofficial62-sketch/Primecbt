@@ -2566,7 +2566,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         var ask = Math.min(GQ_BATCH, target - saved);
         var hardNeed = Math.max(0, hardGoal - hardSaved);
         var mediumNeed = Math.max(0, mediumGoal - mediumSaved);
-        var hardThis = Math.min(ask, hardNeed);
+        var hardThis = Math.min(hardNeed, Math.round(ask * hardNeed / Math.max(1, hardNeed + mediumNeed)));
         var mediumThis = ask - hardThis;
         if (mediumThis > mediumNeed) { mediumThis = mediumNeed; hardThis = ask - mediumThis; }
         paint('Generating batch ' + (batchNo + 1) + ' · ' + saved + ' of ' + target + ' accepted…');
