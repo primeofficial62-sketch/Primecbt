@@ -270,7 +270,7 @@ async function loadStudentCourseScope() {
   let departmentRows = [];
   if (departmentCourseIds.length) {
     const departmentResult = await sb.from('department_courses')
-      .select('id,course_title,course_code,course_code_key,level,level_key,semester,institution_key,department_key')
+      .select('id,course_id,course_title,course_code,course_code_key,level,level_key,semester,institution_key,department_key')
       .in('id', departmentCourseIds);
     if (departmentResult.error) {
       courseScopeError = true;
