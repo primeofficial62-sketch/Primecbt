@@ -497,7 +497,7 @@
 
       /* ================= Config ================= */
       const RECENT_KEY = 'primecbt_recent_materials';
-      const CACHE_KEY  = 'primecbt_materials_cache_v3';   // v2: now includes the course field
+      const CACHE_KEY  = 'primecbt_materials_cache_v4';   // v2: now includes the course field
       const COURSEMAP_KEY = 'primecbt_course_codes_v1';   // course title -> course code (so old materials still group by code)
       const PAGE_SIZE  = 30;               // cards rendered at a time
       const LEVELS_KEY = 'primecbt_levels_v1';
@@ -510,7 +510,7 @@
       const PINNED_CATEGORIES = ['PDF', 'Past questions'];
 
       /* ================= State ================= */
-      let materials = [];
+      let materials = [];\n      let departmentCourseCatalogue = [];
       let category = 'all';
       let query = '';
       let courseFilter = '';
@@ -890,136 +890,75 @@ function levelOf(m) {
       }
 
       function render() {
-        renderRecent();
-        // Do not paint the default level-selection screen while the signed-in user's
-        // saved level/course navigation is still being restored after a refresh.
-        if (navigationRestorePending) {
-          els.title.textContent = 'Your Materials';
-          els.back.hidden = true;
-          els.libraryControls.hidden = true;
-          els.moreWrap.hidden = true;
+        els.recentSection.hidden = true;
+        els.libraryControls.hidden = true;
+        els.moreWrap.hidden = true;
+        els.back.hidden = !openLevel;
+        els.allGrid.className = 'grid';
+        els.state.hidden = true;
+
+        const codeKey = value => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const levelNumber = course => {
+          const match = String(course.level_key || course.level || '').match(/(?:^|\\D)(100|200|300|400|500|600)(?:\\D|$)/);
+          return match ? Number(match[1]) : 0;
+        };
+        const courseIdentity = course => String(levelNumber(course)) + ':' + codeKey(course.course_code_key || course.course_code);
+        const matching = departmentCourseCatalogue.filter(course => {
+          if (openLevel && levelNumber(course) !== openLevel) return false;
+          if (query) {
+            const haystack = [course.course_code, course.course_title, course.level].join(' ').toLowerCase();
+            if (!haystack.includes(query)) return false;
+          }
+          return true;
+        }).sort((x,y) => String(x.course_code || '').localeCompare(String(y.course_code || ''), undefined, {numeric:true,sensitivity:'base'}));
+
+        if (openCourseKey) {
+          const selected = departmentCourseCatalogue.find(course => courseIdentity(course) === openCourseKey);
+          els.title.textContent = selected ? (selected.course_code || 'Course material') : 'Course material';
           els.count.textContent = '';
-          els.state.hidden = true;
-          els.allGrid.className = 'grid';
-          els.allGrid.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+          els.allGrid.innerHTML = '';
+          els.state.hidden = false;
+          els.state.textContent = selected
+            ? 'Material for ' + (selected.course_code || 'this course') + ' is not available yet. The course is listed and ready for its web-based reading material.'
+            : 'This course could not be found in the current department catalogue.';
           return;
         }
 
-        const base = applyDiscovery(materials.filter(m =>
-          (category === 'all' || sameCat(categoryOf(m), category)) && isLevelOn(levelOf(m))
-        ));
-
-        // Level boxes
         if (!openLevel && !query) {
-          const levels = LEVELS.filter(isLevelOn);
-          filtered = [];
+          const levels = [...new Set(departmentCourseCatalogue.map(levelNumber).filter(Boolean))].sort((x,y)=>x-y);
+          els.title.textContent = 'All Courses';
           els.back.hidden = true;
-          els.title.textContent = 'Levels';
           els.allGrid.className = 'level-grid';
-          els.allGrid.innerHTML = levels.map(l => levelCardHTML(l, base.filter(m => levelOf(m) === l).length)).join('');
-          els.count.textContent = '';
-          els.moreWrap.hidden = true;
+          els.allGrid.innerHTML = levels.map(level => levelCardHTML(level, departmentCourseCatalogue.filter(c => levelNumber(c) === level).length)).join('');
+          els.count.textContent = departmentCourseCatalogue.length + (departmentCourseCatalogue.length === 1 ? ' course' : ' courses');
           if (!levels.length) {
             els.state.hidden = false;
-            els.state.textContent = 'No levels are available right now.';
-          } else {
-            els.state.hidden = true;
+            els.state.textContent = 'No courses were found for your department yet.';
           }
           return;
         }
 
-        // A level opens into its course library; selecting a course opens its materials.
-        els.allGrid.className = 'grid';
-        els.back.hidden = !openLevel;
-        els.back.textContent = openCourseKey ? '← Courses' : '← Levels';
-        els.libraryControls.hidden = !(openLevel && !openCourseKey && !query);
-
-        if (openLevel && !openCourseKey && !query) {
-          if (!courseSelectionsLoaded) {
-            els.title.textContent = openLevel + ' Level Courses';
-            els.libraryControls.hidden = true;
-            els.allGrid.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
-            els.count.textContent = '';
-            els.moreWrap.hidden = true;
-            els.state.hidden = true;
-            return;
-          }
-          const levelMaterials = base.filter(m => levelOf(m) === openLevel);
-          const allGroups = groupByCourse(levelMaterials);
-          const selected = selectedCourseMap(openLevel);
-          // A saved course list applies only to the student's own academic level.
-          const useSavedCourses = studentAcademicLevel === openLevel && selected.size > 0;
-          if (courseSelectionError && studentAcademicLevel === openLevel) {
-            els.title.textContent = 'My Courses';
-            els.libraryIntro.textContent = 'Your saved courses could not be loaded. Please try again.';
-            els.state.hidden = false;
-            els.state.textContent = 'We could not retrieve your saved courses. Refresh the page to try again.';
-            els.allGrid.innerHTML = '';
-            els.count.textContent = '';
-            els.moreWrap.hidden = true;
-            return;
-          }
-          if (!useSavedCourses) {
-            els.title.textContent = openLevel + ' Level Courses';
-            els.libraryIntro.textContent = 'Browse all available courses and learning materials for this level.';
-            els.allGrid.innerHTML = allGroups.map(group => courseCardHTML(group, false)).join('');
-            els.count.textContent = allGroups.length ? allGroups.length + (allGroups.length === 1 ? ' course' : ' courses') : '';
-            els.moreWrap.hidden = true;
-            els.state.hidden = allGroups.length > 0;
-            if (!allGroups.length) els.state.textContent = 'No course materials are available for this level yet.';
-            renderCourseThumbnails();
-            return;
-          }
-
-          const myGroups = [...selected.values()].map(course => {
-            const code = normalCourseCode(course.course_code_key || course.course_code);
-            const existing = allGroups.find(group => {
-              const materialCode = normalCourseCode(group.items[0] && courseOf(group.items[0]));
-              return (code && code === materialCode) || normT(group.label) === normT(course.course_title);
-            });
-            return {
-              key: existing ? existing.key : (code || String(course.id)).toLowerCase(),
-              label: course.course_code || code || 'Saved course',
-              items: existing ? existing.items : [],
-              semester: course.semester
-            };
-          }).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
-          const secondSemesterGroups = myGroups.filter(group => semesterName(group.semester) === 'second');
-          const firstGroups = myGroups.filter(group => semesterName(group.semester) !== 'second');
-          els.title.textContent = 'My Courses';
-          els.libraryIntro.textContent = 'Showing only the courses you saved on PRIME-CBT.';
-          els.allGrid.innerHTML = semesterGroupHTML(firstGroups, 'First Semester', false, true) +
-            semesterGroupHTML(secondSemesterGroups, 'Second Semester', true, true);
-          els.count.textContent = myGroups.length + (myGroups.length === 1 ? ' saved course' : ' saved courses');
-          els.moreWrap.hidden = true;
-          els.state.hidden = myGroups.length > 0;
-          if (!myGroups.length) els.state.textContent = 'No courses have been saved for this level yet.';
-          renderCourseThumbnails();
-          return;
-        }
-
-        filtered = base.filter(m =>
-          (!openLevel || levelOf(m) === openLevel) &&
-          (!openCourseKey || courseKey(m) === openCourseKey) &&
-          (!query || (titleOf(m) + ' ' + courseOf(m)).toLowerCase().includes(query))
-        );
-        els.libraryControls.hidden = true;
-        els.title.textContent = openCourseKey
-          ? (groupByCourse(filtered)[0]?.label || openLevel + ' Level')
-          : openLevel ? openLevel + ' Level' : 'Search results';
-
-        const visible = filtered.slice(0, shown);
-        els.allGrid.innerHTML = visible.map(cardHTML).join('');
-        els.count.textContent = filtered.length ? filtered.length + (filtered.length === 1 ? ' item' : ' items') : '';
-        els.moreWrap.hidden = filtered.length <= shown;
-
-        if (!filtered.length) {
+        els.title.textContent = openLevel ? openLevel + ' Level Courses' : 'Course Search';
+        const grouped = new Map();
+        matching.forEach(course => {
+          const key = courseIdentity(course);
+          if (!grouped.has(key)) grouped.set(key, course);
+        });
+        const courses = [...grouped.values()];
+        els.allGrid.innerHTML = courses.map(course => {
+          const code = String(course.course_code || course.course_code_key || 'Course').trim();
+          const title = String(course.course_title || 'Course title unavailable').trim();
+          const key = courseIdentity(course);
+          return '<button type="button" class="material-card course-card" data-course="' + esc(key) + '">' +
+            '<div class="course-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">' + ICONS.guide + '</svg></div>' +
+            '<div class="material-body"><div class="material-title">' + esc(code) + '</div>' +
+            '<div class="material-meta"><span>' + esc(title) + '</span></div></div>' +
+            '<div class="material-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div></button>';
+        }).join('');
+        els.count.textContent = courses.length + (courses.length === 1 ? ' course' : ' courses');
+        if (!courses.length) {
           els.state.hidden = false;
-          els.state.textContent = materials.length
-            ? (query ? 'No materials match your search.' : emptyMessage())
-            : 'Study materials are being reorganized. Practice questions are available in Practice.';
-        } else {
-          els.state.hidden = true;
+          els.state.textContent = query ? 'No courses match your search.' : 'No courses are listed for this level yet.';
         }
       }
 
@@ -1132,35 +1071,52 @@ async function loadLevels() {
       async function loadStudentCourses() {
         try {
           await loadClient();
-          if (!client) { navigationRestorePending = false; courseSelectionsLoaded = true; render(); return; }
+          if (!client) throw new Error('Could not connect to the PRIME-CBT database.');
           const { data: authData, error: authError } = await client.auth.getUser();
           const user = authData && authData.user;
-          if (authError || !user) { navigationRestorePending = false; courseSelectionsLoaded = true; render(); return; }
+          if (authError || !user) {
+            courseSelectionsLoaded = true;
+            departmentCourseCatalogue = [];
+            setLive(false, 'Sign in required');
+            els.allGrid.innerHTML = '';
+            els.state.hidden = false;
+            els.state.textContent = 'Please sign in to view your department courses.';
+            return;
+          }
           restoreMaterialsNavigation(user.id);
-          navigationRestorePending = false;
-          const [profileResult, selectionResult] = await Promise.all([
-            client.from('profiles').select('level, study_level, institution, department').eq('id', user.id).maybeSingle(),
-            client.from('student_department_courses')
-              .select('course_id, department_courses!inner(id, course_title, course_code, course_code_key, level, level_key, semester, institution_key, department_key)')
-              .eq('user_id', user.id)
-          ]);
-          if (selectionResult.error) throw selectionResult.error;
-          const profile = profileResult && profileResult.data;
+          const { data: profile, error: profileError } = await client.from('profiles')
+            .select('institution, department, level, study_level')
+            .eq('id', user.id).maybeSingle();
+          if (profileError) throw profileError;
           const metadata = user.user_metadata || {};
-          selectedCourseRecords = (selectionResult.data || []).filter(record => !!record.department_courses);
-          refreshDiscoveryOptions();
-          studentAcademicLevel = parseAcademicLevel(profile && (profile.level || profile.study_level) || metadata.level || metadata.study_level)
-            || parseAcademicLevel(selectedCourseRecords[0] && selectedCourseRecords[0].department_courses && selectedCourseRecords[0].department_courses.level);
-          // The selection relation is already scoped to this authenticated user by RLS.
-          // Do not discard valid selections by comparing profile display text with generated keys.
+          const institution = String((profile && profile.institution) || metadata.institution || metadata.school || '').trim();
+          const department = String((profile && profile.department) || metadata.department || '').trim();
+          const institutionKey = normT(institution).replace(/[^a-z0-9]/g, '');
+          const departmentKey = normT(department).replace(/[^a-z0-9]/g, '');
+          if (!institutionKey || !departmentKey) {
+            throw new Error('Your institution or department is missing from your profile. Update your academic profile and try again.');
+          }
+          const { data, error } = await client.from('department_courses')
+            .select('id, institution, institution_key, department, department_key, level, level_key, course_title, course_code, course_code_key, semester')
+            .eq('institution_key', institutionKey)
+            .eq('department_key', departmentKey)
+            .order('course_code', { ascending: true })
+            .limit(1000);
+          if (error) throw error;
+          departmentCourseCatalogue = data || [];
+          studentAcademicLevel = parseAcademicLevel((profile && (profile.level || profile.study_level)) || metadata.level || metadata.study_level);
+          selectedCourseRecords = [];
           courseSelectionsLoaded = true;
           courseSelectionError = false;
+          navigationRestorePending = false;
+          setLive(true, 'Live · ' + departmentCourseCatalogue.length + ' courses');
           render();
-        } catch (_) {
+        } catch (error) {
           navigationRestorePending = false;
           courseSelectionError = true;
           courseSelectionsLoaded = true;
-          render();
+          setLive(false, 'Could not load courses');
+          showError(error && error.message ? error.message : 'Could not load your department courses. Please try again.');
         }
       }
 
