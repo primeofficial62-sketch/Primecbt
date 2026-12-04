@@ -7,8 +7,8 @@
 //   { action: "receipt",  reference: "..." } re-sends / returns the receipt of one of the student's own payments.
 // Both answer with the receipt data the splash screen needs. The receipt email is sent once per payment.
 
-const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://xuofkjjhupgmrphzgyun.supabase.co').replace(/\/$/, '');
-const PUB_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh';
+const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://ibuqvaqlkpcqqreybiec.supabase.co').replace(/\/$/, '');
+const PUB_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
 const SVC_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const SITE = process.env.SITE_URL || 'https://prime-cbt.vercel.app';
 const FROM = process.env.EMAIL_FROM || 'PRIME CBT <hello@yourdomain.com>';
