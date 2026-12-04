@@ -1660,8 +1660,10 @@ const actions = {
       if (!byTopic[k]) byTopic[k] = [];
       byTopic[k].push(l);
     });
+    const existingQuestionCount = await count('questions', '&course_id=eq.' + enc(course.id));
     return {
       course: course,
+      existing_question_count: existingQuestionCount,
       lesson_count: lessons.filter(function (l) { return String(l.content || l.summary || '').trim().length > 80; }).length,
       topics: topics.map(function (t) {
         const items = byTopic[String(t.id)] || [];
@@ -1681,10 +1683,14 @@ const actions = {
     await requireAuth(req);
     if (!(await hasKeys())) throw new HttpError(500, 'No Gemini API key found. Open the API Keys section in this panel and add one.');
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
-    const want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 15);
+    let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 15);
     const batchNo = Math.max(parseInt(b.batch_no, 10) || 0, 0);
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
     if (!course) throw new HttpError(404, 'Course not found.');
+    const totalTarget = Math.max(0, parseInt(b.total_target, 10) || 0);
+    const currentCourseCount = await count('questions', '&course_id=eq.' + enc(course.id));
+    if (totalTarget > 0) want = Math.min(want, Math.max(0, totalTarget - currentCourseCount));
+    if (want <= 0) return { saved: 0, already_at_target: true, existing_question_count: currentCourseCount, target: totalTarget, course_title: course.title };
 
     const mappings = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(course.id) + '&select=id&limit=100')).data || [];
     const mappingIds = mappings.map(function (x) { return String(x.id); }).filter(isId);
