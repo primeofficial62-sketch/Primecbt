@@ -300,38 +300,60 @@ async function loadStudentCourseScope() {
 async function loadCourses() {
   courseScopeError = false;
   const activeLevelAtStart = selectedLevel();
-  // Fetch the global CBT catalogue and question totals alongside the student's
-  // saved-course scope. Previously these requests happened one after another.
-  const scopePromise = loadStudentCourseScope();
-  const cataloguePromise = sb.from('courses').select('id,title,code,description').order('code', { ascending: true }).abortSignal(AbortSignal.timeout(12000));
-  const countsPromise = sb.rpc('question_counts').abortSignal(AbortSignal.timeout(10000));
-  const [scopeResult, catalogueResult, countsResult] = await Promise.allSettled([scopePromise, cataloguePromise, countsPromise]);
-  if (scopeResult.status === 'rejected') {
-    courseScopeError = true; loaded = true; courses = []; render();
-    showHomeError(scopeResult.reason && scopeResult.reason.message ? scopeResult.reason.message : 'Could not load your saved courses.');
-    return;
-  }
-  if (catalogueResult.status === 'rejected' || catalogueResult.value.error) {
+
+  // Paint the level/course catalogue as soon as the primary catalogue arrives.
+  // Student saved-course lookups and question totals are secondary requests and
+  // must never hold the first useful screen hostage.
+  const scopePromise = loadStudentCourseScope().catch(error => {
+    courseScopeError = true;
+    console.warn('Student course scope unavailable; showing level catalogue.', error);
+    return null;
+  });
+  const countsPromise = sb.rpc('question_counts')
+    .abortSignal(AbortSignal.timeout(7000))
+    .then(result => result && !result.error && Array.isArray(result.data) ? result.data : [])
+    .catch(() => []);
+  let catalogueResult;
+  try {
+    catalogueResult = await sb.from('courses')
+      .select('id,title,code,description')
+      .order('code', { ascending: true })
+      .abortSignal(AbortSignal.timeout(9000));
+  } catch (error) {
     loaded = true; courses = []; render();
-    showHomeError(catalogueResult.status === 'rejected' ? catalogueResult.reason.message : catalogueResult.value.error.message);
+    showHomeError(error && error.message ? error.message : 'Could not load the course catalogue.');
     return;
   }
-  const countByCourse = new Map();
-  if (countsResult.status === 'fulfilled' && !countsResult.value.error && Array.isArray(countsResult.value.data)) {
-    countsResult.value.data.forEach(row => countByCourse.set(String(row.course_id), Number(row.n)));
+  if (catalogueResult.error) {
+    loaded = true; courses = []; render();
+    showHomeError(catalogueResult.error.message || 'Could not load the course catalogue.');
+    return;
   }
+
   const pick = (r, ks) => { for (const k of ks) if (r[k] != null && r[k] !== '') return r[k]; return ''; };
-  let all = (catalogueResult.value.data || []).map(c => ({
+  catalogueCourses = (catalogueResult.data || []).map(c => ({
     ...c,
     title: pick(c, ['title','name','course_name','course_title','subject']) || 'Untitled course',
     code: pick(c, ['code','course_code']),
     description: pick(c, ['description','desc','details','summary']),
-    count: countByCourse.get(String(c.id)) || 0
+    count: 0
   }));
-  catalogueCourses = all;
-  courseCountById = countByCourse;
   loaded = true;
-  applyLevelCourses(selectedLevel());
+  applyLevelCourses(activeLevelAtStart);
+
+  // Hydrate question totals without delaying navigation or the course list.
+  countsPromise.then(rows => {
+    if (!rows.length) return;
+    const countByCourse = new Map(rows.map(row => [String(row.course_id), Number(row.n)]));
+    courseCountById = countByCourse;
+    catalogueCourses = catalogueCourses.map(c => ({ ...c, count: countByCourse.get(String(c.id)) || 0 }));
+    applyLevelCourses(selectedLevel());
+  });
+
+  // When saved selections arrive, refine the already-visible catalogue.
+  // A slow profile/selection request no longer delays opening any level.
+  await scopePromise;
+  if (loaded) applyLevelCourses(selectedLevel());
 }
 function applyLevelCourses(activeLevel) {
   selectedLevelView = activeLevel;
