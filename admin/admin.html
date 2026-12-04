@@ -1405,7 +1405,12 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       var dc=courses.find(function(c){return c.id===courseId;});
       var mapped=dc&&dc.course_id;
       if(mapped){var b=bankCourses.find(function(x){return x.id===mapped;});$('lsMapping').innerHTML='<span class="tag green">Question bank linked</span> '+esc(b?[b.code,b.title].filter(Boolean).join(' · '):'Questions can be generated for this course.');}
-      else{$('lsMapping').textContent='This department course is not safely mapped to a question-bank course. Question generation will remain unavailable until an exact mapping is saved.';}
+      else{
+        var norm=function(v){return String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');};
+        var exact=bankCourses.filter(function(x){return norm(x.code) && norm(x.code)===norm(dc&&dc.course_code);});
+        if(exact.length===1){$('lsMapping').innerHTML='<span class="tag green">Exact code match available</span> '+esc([exact[0].code,exact[0].title].filter(Boolean).join(' · '))+' <button class="btn small" id="lsUseExact">Save exact mapping</button>'; $('lsUseExact').onclick=async function(){try{await api('save',{table:'department_courses',id:courseId,data:{course_id:exact[0].id}});await loadLibrary();say('Exact course mapping saved.');}catch(e){say(e.message);}};}
+        else{$('lsMapping').innerHTML='No unique exact question-bank mapping found. Choose the correct course explicitly: <div class="bar" style="margin-top:8px"><select id="lsMapCourse" class="grow"><option value="">Choose exact question-bank course</option>'+bankCourses.map(function(x){return '<option value="'+esc(x.id)+'">'+esc([x.code,x.title].filter(Boolean).join(' · '))+'</option>';}).join('')+'</select><button class="btn" id="lsSaveMap">Save mapping</button></div>'; $('lsSaveMap').onclick=async function(){try{var id=$('lsMapCourse').value;if(!id)throw Error('Choose a question-bank course.');await api('save',{table:'department_courses',id:courseId,data:{course_id:id}});await loadLibrary();say('Course mapping saved.');}catch(e){say(e.message);}};}
+      }
       $('lsTopics').innerHTML=topics.map(function(t){return '<div class="row"><div class="row-main"><div class="row-title">'+esc(t.title)+'</div><div class="row-sub">'+esc(t.status||'draft')+' · '+esc(t.description||'')+'</div></div><div class="row-actions"><button class="btn small" data-ls-open="'+esc(t.id)+'">Lessons</button><button class="btn small" data-ls-publish-topic="'+esc(t.id)+'">'+(t.status==='published'?'Published':'Publish topic')+'</button></div></div>';}).join('')||emptyHtml('No topics have been created for this department course yet.');
       document.querySelectorAll('[data-ls-open]').forEach(function(b){b.onclick=function(){openTopic(b.getAttribute('data-ls-open')).catch(function(e){say(e.message);});};});
       document.querySelectorAll('[data-ls-publish-topic]').forEach(function(b){b.onclick=async function(){try{await api('save',{table:'learning_topics',id:b.getAttribute('data-ls-publish-topic'),data:{status:'published',published_at:new Date().toISOString()}});await loadTopics();say('Topic published and visible to students.');}catch(e){say(e.message);}};});
@@ -2568,7 +2573,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           startBtn.disabled = !$('gqAllTopics').checked && !Array.prototype.some.call(document.querySelectorAll('.gqTopic'), function (x) { return x.checked; });
         };
         Array.prototype.forEach.call(document.querySelectorAll('.gqTopic'), function (x) {
-          x.disabled = true;
+          x.disabled = $('gqAllTopics').checked;
           x.onchange = function () {
             var all = Array.prototype.every.call(document.querySelectorAll('.gqTopic'), function (y) { return y.checked; });
             $('gqAllTopics').checked = all;
