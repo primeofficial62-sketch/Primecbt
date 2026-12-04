@@ -1385,6 +1385,84 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   }
 
   
+
+  /* ================= integrated learning workspace ================= */
+  async function renderLearningStudio() {
+    freshView();
+    $('pageTitle').textContent = 'Admin Content Studio';
+    $('view').innerHTML = '<div class="bar"><div class="grow"><div class="row-title">Course topics and native lessons</div><div class="row-sub">Create and manage student learning content inside this admin panel. AI-created lessons and questions publish automatically.</div></div><button class="btn" id="lsRefresh">Refresh</button></div><div class="panel" style="margin-top:14px"><div class="fld"><label>Department course</label><select id="lsCourse"><option>Loading courses…</option></select></div><div id="lsMapping" class="row-sub"></div><div class="bar"><input id="lsTopicName" class="grow" placeholder="New topic / chapter title"><button class="btn primary" id="lsAddTopic">Add topic</button></div><div id="lsTopics" class="rows"><div class="loading">Loading…</div></div></div><div id="lsLessonsPanel" class="panel" hidden><div class="bar"><h3 class="grow" id="lsLessonHeading">Lessons</h3><button class="btn primary" id="lsNewLesson">New lesson</button></div><div id="lsLessons" class="rows"></div></div><div id="lsEditor" class="panel" hidden><div class="bar"><h3 class="grow">Lesson editor</h3><span class="tag green" id="lsStatus"></span></div><div class="fld"><label>Lesson title</label><input id="lsTitle"></div><div class="fld"><label>Summary</label><textarea id="lsSummary" rows="2"></textarea></div><div class="fld"><label>Lesson content · Markdown supported</label><textarea id="lsBody" rows="16"></textarea></div><div class="bar"><button class="btn" id="lsSave">Save lesson</button><button class="btn" id="lsStructure">Structure with AI</button><button class="btn" id="lsGenerate">Generate topic questions</button><button class="btn primary" id="lsPublish">Publish lesson</button></div><div class="fld"><label>Ask AI to review this lesson</label><div class="bar"><input id="lsPrompt" class="grow" placeholder="Ask about gaps, clarity or explanations"><button class="btn" id="lsAsk">Ask</button></div><div id="lsReply" class="row-sub"></div></div><div id="lsMessage" class="row-sub"></div><h3 style="margin-top:14px">Generated questions (automatically approved)</h3><div id="lsQuestions" class="rows"></div></div>';
+    var courses=[], topics=[], lessons=[], courseId='', topicId='', lesson=null, bankCourses=[];
+    var say=function(s){if($('lsMessage'))$('lsMessage').textContent=s;};
+    async function loadLibrary(){
+      var d=await api('lesson_library');courses=d.courses||[];bankCourses=d.question_bank_courses||[];
+      $('lsCourse').innerHTML=courses.map(function(c){return '<option value="'+esc(c.id)+'">'+esc([c.course_code,c.course_title,c.level,c.department].filter(Boolean).join(' · '))+'</option>';}).join('')||'<option value="">No department courses found</option>';
+      if(courses.length){courseId=courses.some(function(c){return c.id===courseId;})?courseId:courses[0].id;$('lsCourse').value=courseId;await loadTopics();}
+      else $('lsTopics').innerHTML=emptyHtml('No department courses found.');
+    }
+    async function loadTopics(){
+      topicId='';lesson=null;$('lsEditor').hidden=true;$('lsLessonsPanel').hidden=true;
+      var d=await api('list',{table:'learning_topics',filters:{department_course_id:courseId},limit:500});topics=d.rows||[];
+      var dc=courses.find(function(c){return c.id===courseId;});
+      var mapped=dc&&dc.course_id;
+      if(mapped){var b=bankCourses.find(function(x){return x.id===mapped;});$('lsMapping').innerHTML='<span class="tag green">Question bank linked</span> '+esc(b?[b.code,b.title].filter(Boolean).join(' · '):'Questions can be generated for this course.');}
+      else{$('lsMapping').textContent='This department course is not safely mapped to a question-bank course. Question generation will remain unavailable until an exact mapping is saved.';}
+      $('lsTopics').innerHTML=topics.map(function(t){return '<div class="row"><div class="row-main"><div class="row-title">'+esc(t.title)+'</div><div class="row-sub">'+esc(t.status||'draft')+' · '+esc(t.description||'')+'</div></div><div class="row-actions"><button class="btn small" data-ls-open="'+esc(t.id)+'">Lessons</button><button class="btn small" data-ls-publish-topic="'+esc(t.id)+'">'+(t.status==='published'?'Published':'Publish topic')+'</button></div></div>';}).join('')||emptyHtml('No topics have been created for this department course yet.');
+      document.querySelectorAll('[data-ls-open]').forEach(function(b){b.onclick=function(){openTopic(b.getAttribute('data-ls-open')).catch(function(e){say(e.message);});};});
+      document.querySelectorAll('[data-ls-publish-topic]').forEach(function(b){b.onclick=async function(){try{await api('save',{table:'learning_topics',id:b.getAttribute('data-ls-publish-topic'),data:{status:'published',published_at:new Date().toISOString()}});await loadTopics();say('Topic published and visible to students.');}catch(e){say(e.message);}};});
+    }
+    async function openTopic(id){
+      topicId=id;lesson=null;$('lsEditor').hidden=true;$('lsLessonsPanel').hidden=false;
+      var t=topics.find(function(x){return x.id===id;});$('lsLessonHeading').textContent='Lessons · '+(t&&t.title||'Topic');
+      var d=await api('list',{table:'learning_lessons',filters:{topic_id:id},limit:500});lessons=d.rows||[];
+      $('lsLessons').innerHTML=lessons.map(function(l){return '<div class="row"><div class="row-main"><div class="row-title">'+esc(l.title)+'</div><div class="row-sub">'+esc(l.status)+' · '+esc(l.estimated_minutes||5)+' min</div></div><button class="btn small" data-ls-edit="'+esc(l.id)+'">Edit</button></div>';}).join('')||emptyHtml('No lessons in this topic yet.');
+      document.querySelectorAll('[data-ls-edit]').forEach(function(b){b.onclick=function(){selectLesson(b.getAttribute('data-ls-edit'));};});
+    }
+    async function selectLesson(id){
+      lesson=lessons.find(function(x){return x.id===id;});if(!lesson)return;
+      $('lsEditor').hidden=false;$('lsTitle').value=lesson.title||'';$('lsSummary').value=lesson.summary||'';$('lsBody').value=lesson.content||'';$('lsStatus').textContent=lesson.status||'draft';await loadLessonQuestions();
+    }
+    async function loadLessonQuestions(){
+      var d=await api('list',{table:'learning_question_drafts',filters:{lesson_id:lesson.id},limit:100});
+      $('lsQuestions').innerHTML=(d.rows||[]).map(function(q){return '<div class="row"><div class="row-main"><div class="row-title">'+esc(q.question)+'</div><div class="row-sub">'+esc(q.status)+' · '+esc(q.difficulty)+'</div></div></div>';}).join('')||emptyHtml('No questions generated from this lesson yet.');
+    }
+    async function saveLesson(){
+      if(!lesson)throw Error('Choose a lesson first.');
+      var data={title:$('lsTitle').value.trim(),summary:$('lsSummary').value.trim(),content:$('lsBody').value,status:lesson.status||'draft',version:(lesson.version||1)+1};
+      if(!data.title)throw Error('Enter a lesson title.');
+      await api('save',{table:'learning_lessons',id:lesson.id,data:data});Object.assign(lesson,data);
+    }
+    $('lsRefresh').onclick=function(){loadLibrary().catch(function(e){say(e.message);});};
+    $('lsCourse').onchange=function(){courseId=this.value;loadTopics().catch(function(e){say(e.message);});};
+    $('lsAddTopic').onclick=async function(){try{var title=$('lsTopicName').value.trim();if(!title)throw Error('Enter a topic title.');await api('save',{table:'learning_topics',data:{department_course_id:courseId,title:title,description:'',sort_order:topics.length,status:'published',published_at:new Date().toISOString()}});$('lsTopicName').value='';await loadTopics();say('Topic created and published.');}catch(e){say(e.message);}};
+    $('lsNewLesson').onclick=async function(){try{var d=await api('save',{table:'learning_lessons',data:{topic_id:topicId,title:'New lesson',content:'',summary:'',estimated_minutes:5,sort_order:lessons.length,status:'draft',version:1}});await openTopic(topicId);await selectLesson(d.id);say('Lesson created.');}catch(e){say(e.message);}};
+    $('lsSave').onclick=async function(){try{await saveLesson();$('lsStatus').textContent=lesson.status;say('Lesson saved.');}catch(e){say(e.message);}};
+    $('lsStructure').onclick=async function(){try{await saveLesson();say('AI is structuring the lesson…');var d=await api('lesson_ai',{mode:'structure',lesson_id:lesson.id,content:$('lsBody').value},90000);$('lsTitle').value=d.title||$('lsTitle').value;$('lsSummary').value=d.summary||'';$('lsBody').value=d.content||'';Object.assign(lesson,{title:$('lsTitle').value,summary:$('lsSummary').value,content:$('lsBody').value,status:'published'});$('lsStatus').textContent='published';say('AI lesson automatically approved and published.');await loadTopics();}catch(e){say(e.message);}};
+    $('lsGenerate').onclick=async function(){try{await saveLesson();say('Generating topic-based questions…');var d=await api('lesson_ai',{mode:'questions',lesson_id:lesson.id,content:$('lsBody').value},90000);say((d.approved||d.created||0)+' questions automatically approved and added to the question bank.');await loadLessonQuestions();}catch(e){say(e.message);}};
+    $('lsAsk').onclick=async function(){try{await saveLesson();$('lsReply').textContent='AI is reviewing…';var d=await api('lesson_ai',{mode:'assist',lesson_id:lesson.id,content:$('lsBody').value,prompt:$('lsPrompt').value},90000);$('lsReply').textContent=d.response||'No response returned.';}catch(e){$('lsReply').textContent=e.message;}};
+    $('lsPublish').onclick=async function(){try{await saveLesson();await api('publish_lesson',{lesson_id:lesson.id});lesson.status='published';$('lsStatus').textContent='published';say('Lesson published.');}catch(e){say(e.message);}};
+    await loadLibrary();
+  }
+
+  async function renderStudentLessons(){
+    freshView();$('pageTitle').textContent='Student Lessons';
+    $('view').innerHTML='<div class="bar"><div class="grow"><div class="row-title">Published student learning library</div><div class="row-sub">This is the student-visible content, viewed inside the admin panel for inspection.</div></div><button class="btn" id="slRefresh">Refresh</button></div><div class="panel" style="margin-top:14px"><div id="slCourses" class="rows"><div class="loading">Loading published lessons…</div></div></div><div id="slPreview" class="panel" hidden></div>';
+    var departments=[],topics=[],lessons=[];
+    async function load(){
+      var dc=await fetchAllRows('department_courses');departments=dc.rows||[];
+      var ts=await fetchAllRows('learning_topics');topics=(ts.rows||[]).filter(function(t){return t.status==='published';});
+      var ls=await fetchAllRows('learning_lessons');lessons=(ls.rows||[]).filter(function(l){return l.status==='published';});
+      var h=departments.map(function(c){
+        var ct=topics.filter(function(t){return t.department_course_id===c.id;});
+        if(!ct.length)return '';
+        return '<div class="row"><div class="row-main"><div class="row-title">'+esc([c.course_code,c.course_title].filter(Boolean).join(' · '))+'</div><div class="row-sub">'+ct.length+' published topic(s) · '+ct.reduce(function(n,t){return n+lessons.filter(function(l){return l.topic_id===t.id;}).length;},0)+' published lesson(s)</div></div><button class="btn small" data-sl-course="'+esc(c.id)+'">View topics</button></div>';
+      }).join('');
+      $('slCourses').innerHTML=h||emptyHtml('No published topics are currently visible to students.');
+      document.querySelectorAll('[data-sl-course]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-sl-course'),c=departments.find(function(x){return x.id===id;});var rows=topics.filter(function(t){return t.department_course_id===id;});$('slPreview').hidden=false;$('slPreview').innerHTML='<h3>'+esc([c.course_code,c.course_title].filter(Boolean).join(' · '))+'</h3>'+rows.map(function(t){var ll=lessons.filter(function(l){return l.topic_id===t.id;});return '<div class="row"><div class="row-main"><div class="row-title">'+esc(t.title)+'</div><div class="row-sub">'+ll.length+' lesson(s)</div></div><button class="btn small" data-sl-topic="'+esc(t.id)+'">Preview lessons</button></div>';}).join('');document.querySelectorAll('[data-sl-topic]').forEach(function(x){x.onclick=function(){var tid=x.getAttribute('data-sl-topic'),t=rows.find(function(z){return z.id===tid;}),ll=lessons.filter(function(l){return l.topic_id===tid;});$('slPreview').innerHTML='<h3>'+esc(t.title)+'</h3>'+ll.map(function(l){return '<div class="row"><div class="row-main"><div class="row-title">'+esc(l.title)+'</div><div class="row-sub">'+esc(l.summary||'')+'</div></div><button class="btn small" data-sl-lesson="'+esc(l.id)+'">Read preview</button></div>';}).join('')||emptyHtml('No published lessons in this topic.');document.querySelectorAll('[data-sl-lesson]').forEach(function(y){y.onclick=function(){var l=ll.find(function(z){return z.id===y.getAttribute('data-sl-lesson');});openSheet(l.title,'<div class="row-sub" style="white-space:pre-wrap;line-height:1.7">'+esc(l.content||l.summary||'')+'</div>','<button class="btn primary" id="slClose">Close</button>');$('slClose').onclick=closeSheet;};});};});};});
+    }
+    $('slRefresh').onclick=function(){load().catch(function(e){$('slCourses').innerHTML=emptyHtml(e.message,true);});};
+    await load();
+  }
+
   /* ================= generic list view ================= */
   var PAGE = 30;
   async function renderList(sec, opts) {
@@ -1526,6 +1604,8 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   var SECTIONS = [
     { id: 'dashboard', label: 'Dashboard', group: 'Overview', kind: 'dashboard', icon: 'home', tab: 'Home' },
     { id: 'students', label: 'Students', group: 'People', kind: 'students', icon: 'users', tab: 'Students' },
+    { id: 'learningstudio', label: 'Admin Content Studio', group: 'Learning', kind: 'learningstudio', icon: 'book' },
+    { id: 'studentlessons', label: 'Student Lessons', group: 'Learning', kind: 'studentlessons', icon: 'book' },
     {
       id: 'support', label: 'Support tickets', group: 'People', icon: 'life', kind: 'list', table: 'support_tickets', noun: 'ticket', add: false, del: true,
       empty: 'No support tickets yet.',
@@ -2475,7 +2555,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         sourceCache = await api('generation_sources', { course_id: id }, 45000);
         var topics = sourceCache.topics || [];
         if (!topics.length) {
-          box.innerHTML = '<div class="empty">No topics are linked to this course yet. Add the course topics in Content Studio first.</div>';
+          box.innerHTML = '<div class="empty">No matching syllabus topics were found for this course. Try another course or check its exact course-code mapping in the Learning section.</div>';
           return;
         }
         box.innerHTML = '<div class="row" style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span class="row-sub">' + topics.length + ' saved topic(s) · ' + (sourceCache.lesson_count || 0) + ' lesson(s) with supporting content</span><b>' + Number(sourceCache.existing_question_count || 0).toLocaleString() + ' existing questions</b></div><div class="hint">The quantity you choose is the final course total. Existing questions count toward it; AI adds only the difference.</div>' +
@@ -3270,8 +3350,8 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       h += '<button class="nav" data-go="' + s.id + '" data-nav="' + s.id + '">' + icon(s.icon) + '<span>' + esc(s.label) + '</span></button>';
     });
     h += '<div class="nav-group">Learning</div>';
-    h += '<a class="nav" href="/admin/content-studio.html" style="text-decoration:none">' + icon('book') + '<span>Admin Content Studio</span></a>';
-    h += '<a class="nav" href="/lessons.html" style="text-decoration:none">' + icon('book') + '<span>Student Lessons</span></a>';
+    h += '<button class="nav" data-go="learningstudio" data-nav="learningstudio">' + icon('book') + '<span>Admin Content Studio</span></button>';
+    h += '<button class="nav" data-go="studentlessons" data-nav="studentlessons">' + icon('book') + '<span>Student Lessons</span></button>';
     h += '<div class="side-foot"><button class="nav" id="navLock">' + icon('lock') + '<span>Lock panel</span></button></div>';
     $('drawer').innerHTML = h;
     $('navLock').onclick = lockNow;
@@ -3300,6 +3380,8 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     window.scrollTo(0, 0);
     try {
       if (sec.kind === 'primecommand') renderPrimeCommand();
+      else if (sec.kind === 'learningstudio') await renderLearningStudio();
+      else if (sec.kind === 'studentlessons') await renderStudentLessons();
       else if (sec.kind === 'dashboard') await renderDashboard();
       else if (sec.kind === 'students') await renderStudents();
       else if (sec.kind === 'notifications') await renderNotifications();
