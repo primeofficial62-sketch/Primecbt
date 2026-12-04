@@ -518,6 +518,23 @@ async function geminiCall(model, body, timeoutMs) {
   return last || { res: { ok: false, status: 429 }, data: { error: { message: 'All API keys are at their limit for this model.' } } };
 }
 
+async function askXkiroQuestions(prompt) {
+  const key = serviceKey();
+  if (!key) throw new HttpError(503, 'The server Supabase service key is not configured for the xKiro question writer.');
+  const response = await fetch(supabaseUrl() + '/functions/v1/xkiro-question-proxy', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'authorization': 'Bearer ' + key, 'apikey': key },
+    body: JSON.stringify({ prompt: prompt }),
+    signal: AbortSignal.timeout(95000)
+  });
+  const raw = await response.text();
+  let data = {};
+  try { data = JSON.parse(raw); } catch (e) { /* handled below */ }
+  if (!response.ok) throw new HttpError(response.status, (data && data.error) || ('xKiro question writer failed (' + response.status + ').'));
+  if (!data || !Array.isArray(data.questions)) throw new HttpError(502, 'xKiro returned no question list.');
+  return JSON.stringify(data.questions);
+}
+
 async function askGemini(prompt, customBody) {
   const body = customBody || {
     systemInstruction: { parts: [{ text: 'You write multiple-choice exam questions for university students strictly from the course material you are given. Never use outside knowledge. Write all mathematics, formulas and chemical equations in LaTeX. Reply with a JSON array only, no other text.' }] },
@@ -1631,7 +1648,7 @@ const actions = {
   // so if a run is already in progress this answers "busy" (not an error) instead of starting a second one.
   async generate_questions(req, res, b) {
     await requireAuth(req);
-    if (!(await hasKeys())) throw new HttpError(500, 'No Gemini API key found. Open the API Keys section in this panel and add one.');
+    // xKiro is the primary provider; Gemini remains a fallback if xKiro is unavailable.
     if (!isId(String(b.course_id)) || !isId(String(b.material_id))) throw new HttpError(400, 'Missing course or material.');
     const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(b.material_id) + '&select=*')).data || [])[0];
     if (!mat) throw new HttpError(400, 'Material not found.');
@@ -1816,11 +1833,18 @@ const actions = {
         required: ['question', 'options', 'correct_index', 'explanation', 'difficulty']
       }
     };
-    const raw = await askGemini('', {
-      systemInstruction: { parts: [{ text: 'You are an experienced university lecturer and examination setter. Use established subject knowledge to create accurate, syllabus-aligned questions even when lesson notes are brief. Never fabricate course-specific facts. Return valid JSON only.' }] },
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.45, maxOutputTokens: 4300, responseMimeType: 'application/json', responseSchema: schema }
-    });
+    let raw;
+    try {
+      raw = await askXkiroQuestions(prompt);
+    } catch (xkiroError) {
+      console.log('xKiro course generator unavailable; checking Gemini fallback:', String(xkiroError && xkiroError.message || xkiroError).slice(0, 180));
+      if (!(await hasKeys())) throw xkiroError;
+      raw = await askGemini('', {
+        systemInstruction: { parts: [{ text: 'You are an experienced university lecturer and examination setter. Use established subject knowledge to create accurate, syllabus-aligned questions even when lesson notes are brief. Never fabricate course-specific facts. Return valid JSON only.' }] },
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.45, maxOutputTokens: 4300, responseMimeType: 'application/json', responseSchema: schema }
+      });
+    }
     const items = parseJsonArray(raw) || [];
     let rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0;
     const rows = [];
