@@ -401,12 +401,12 @@ async function sendReviewRequest() {
   const btn = document.getElementById('rvReqBtn');
   btn.disabled = true; btn.textContent = 'Sending...';
   try {
-    const r = await fetch('https://xuofkjjhupgmrphzgyun.supabase.co/rest/v1/rpc/admin_send_review_request', {
+    const r = await fetch('https://ibuqvaqlkpcqqreybiec.supabase.co/rest/v1/rpc/admin_send_review_request', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        apikey: 'sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh',
-        Authorization: 'Bearer sb_publishable_GThKt7BvR1D81U939_EQkw_yCnTQ3xh'
+        apikey: 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV',
+        Authorization: 'Bearer sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV'
       },
       body: JSON.stringify({ p_key: key, p_subject: subject, p_intro: intro })
     });
