@@ -95,14 +95,14 @@ svg{display:block}
 
 /* PRIME hero motion: motion happens on slide changes, never as a page-entry reveal. */
 .premium-hero-slide::before{content:"";position:absolute;inset:-35% -65%;z-index:1;pointer-events:none;background:linear-gradient(108deg,transparent 39%,rgba(128,255,220,.075) 48%,rgba(255,255,255,.045) 51%,transparent 60%);transform:translateX(-48%) rotate(-8deg);opacity:0}
-.hero-slide.is-active .premium-hero-slide{}
+
 .hero-slide.is-active .premium-hero-content{animation:primeHeroCopyIn .82s cubic-bezier(.18,.82,.2,1) both}
 .hero-slide.is-active .premium-hero-image{animation:primeHeroImageDrift 6s ease-out both}
 .hero-slide.is-active .premium-hero-pills span{animation:primeHeroPillIn .58s cubic-bezier(.18,.82,.2,1) both}
 .hero-slide.is-active .premium-hero-pills span:nth-child(2){animation-delay:.09s}
 .hero-slide.is-active .premium-hero-pills span:nth-child(3){animation-delay:.16s}
 .hero-slide.is-active .premium-hero-pills span:nth-child(4){animation-delay:.23s}
-.hero-slide.is-active .premium-hero-slide::before{opacity:1;animation:primeHeroLightSweep 1.35s .08s cubic-bezier(.2,.75,.2,1) both}
+.hero-slide.is-active.premium-hero-slide::before{opacity:1;animation:primeHeroLightSweep 1.35s .08s cubic-bezier(.2,.75,.2,1) both}
 @keyframes primeHeroCopyIn{from{opacity:0;transform:translate3d(0,16px,0);filter:blur(5px)}to{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}}
 @keyframes primeHeroImageDrift{from{transform:scale(1.09) translate3d(1.2%,0,0)}to{transform:scale(1.015) translate3d(-.4%,0,0)}}
 @keyframes primeHeroPillIn{from{opacity:0;transform:translateY(9px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
