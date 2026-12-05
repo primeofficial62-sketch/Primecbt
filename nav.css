@@ -107,3 +107,15 @@ html body nav.pn-bottom,html body nav.bottom-nav{background:rgba(9,20,30,.78)!im
 html body .pn-sheet,html body .sheet{background:rgba(10,24,32,.9)!important;border-color:rgba(166,235,211,.16)!important;-webkit-backdrop-filter:blur(24px) saturate(150%)!important;backdrop-filter:blur(24px) saturate(150%)!important}
 html body .pn-item,html body .nav-item{transition:color .24s ease,background .24s ease,transform .24s cubic-bezier(.22,.8,.24,1)!important}
 html body .pn-item:active,html body .nav-item:active{transform:scale(.92)}
+
+/* PRIME Motion System — navigation movement */
+.pn-bottom{isolation:isolate;overflow:hidden}
+.pn-bottom::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(105deg,transparent 20%,rgba(49,211,162,.075) 48%,transparent 72%);background-size:220% 100%;animation:pnGlassSweep 8s ease-in-out infinite}
+@keyframes pnGlassSweep{0%,18%{background-position:120% 0}72%,100%{background-position:-120% 0}}
+.pn-item.is-active svg{animation:pnActiveIcon .48s cubic-bezier(.2,.8,.2,1) both}
+.pn-item.is-active::before{animation:pnActiveLine .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pnActiveIcon{0%{transform:translateY(3px) scale(.88)}65%{transform:translateY(-2px) scale(1.08)}100%{transform:translateY(0) scale(1)}}
+@keyframes pnActiveLine{from{transform:scaleX(.25);opacity:.25}to{transform:scaleX(1);opacity:1}}
+.pn-sheet-wrap:not([hidden]) .pn-sheet{animation:pnSheetRise .42s cubic-bezier(.16,1,.3,1) both}
+@keyframes pnSheetRise{from{transform:translateY(32px);opacity:.5}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.pn-bottom::after,.pn-item.is-active svg,.pn-item.is-active::before{animation:none!important}.pn-sheet-wrap:not([hidden]) .pn-sheet{animation:none!important}}
