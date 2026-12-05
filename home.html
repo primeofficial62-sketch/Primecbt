@@ -73,7 +73,13 @@ svg{display:block}
 .profile-dropdown{position:absolute;top:calc(100% + 10px);right:0;width:min(280px,calc(100vw - 28px));z-index:250;padding:10px;border:1px solid var(--bd);border-radius:18px;background:rgba(16,24,43,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 18px 42px rgba(0,0,0,.48);transform-origin:top right;animation:profileDropIn .16s ease-out}
 .profile-dropdown[hidden]{display:none}
 @keyframes profileDropIn{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:none}}
-.profile-dropdown-head{display:flex;align-items:center;gap:10px;padding:9px 8px 13px;margin-bottom:5px;border-bottom:1px solid var(--bd2)}
+.profile-dropdown-head{display:flex;align-items:flex-start;gap:10px;padding:9px 8px 13px;margin-bottom:5px;border-bottom:1px solid var(--bd2)}
+.profile-dropdown-info{display:flex;flex:1;flex-direction:column;min-width:0;gap:7px}
+.student-id-row{display:flex;align-items:center;gap:7px;min-width:0}
+.student-id-label{font-size:.63rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
+.student-id-value{font-size:.9rem;font-weight:800;letter-spacing:.09em;color:var(--em);font-variant-numeric:tabular-nums}
+.student-id-copy{margin-left:auto;padding:4px 8px;border:1px solid var(--bd);border-radius:7px;background:var(--em-soft);color:var(--em);font:700 .68rem 'Inter',system-ui,sans-serif;cursor:pointer}
+.student-id-copy:disabled{opacity:.5;cursor:not-allowed}
 .profile-dropdown-identity{display:flex;flex-direction:column;min-width:0;gap:3px}
 .profile-dropdown-identity b{font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile-dropdown-identity small{font-size:.72rem;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -467,7 +473,14 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
           <div class="profile-dropdown" id="profileDropdown" hidden>
             <div class="profile-dropdown-head">
               <span class="avatar" id="dropdownAvatar">S</span>
-              <span class="profile-dropdown-identity"><b id="dropdownName">Student</b><small id="dropdownEmail"></small></span>
+              <div class="profile-dropdown-info">
+                <div class="student-id-row">
+                  <span class="student-id-label">Student ID</span>
+                  <b class="student-id-value" id="dropdownStudentId">------</b>
+                  <button type="button" class="student-id-copy" id="copyStudentId" aria-label="Copy student ID">Copy</button>
+                </div>
+                <span class="profile-dropdown-identity"><b id="dropdownName">Student</b><small id="dropdownEmail"></small></span>
+              </div>
             </div>
             <a href="profile.html">My Profile</a>
             <a href="my-study-plan.html">Study Plan</a>
@@ -791,6 +804,38 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setProfileDropdown(false); });
   $('dropdownSupport').addEventListener('click', () => { setProfileDropdown(false); openSupport(); });
   $('dropdownLogout').addEventListener('click', () => $('logoutBtn').click());
+  const copyStudentIdButton = $('copyStudentId');
+  if (copyStudentIdButton) copyStudentIdButton.addEventListener('click', async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const studentId = ($('dropdownStudentId') && $('dropdownStudentId').textContent || '').trim();
+    if (!/^\\d{6}$/.test(studentId)) return;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(studentId);
+      } else {
+        const field = document.createElement('textarea');
+        field.value = studentId;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand('copy');
+        field.remove();
+        if (!copied) throw new Error('Clipboard unavailable');
+      }
+      copyStudentIdButton.textContent = 'Copied';
+      copyStudentIdButton.setAttribute('aria-label', 'Student ID copied');
+      setTimeout(() => {
+        copyStudentIdButton.textContent = 'Copy';
+        copyStudentIdButton.setAttribute('aria-label', 'Copy student ID');
+      }, 1400);
+    } catch (error) {
+      copyStudentIdButton.textContent = 'Retry';
+      setTimeout(() => { copyStudentIdButton.textContent = 'Copy'; }, 1400);
+    }
+  });
 
   $('logoutBtn').addEventListener('click', async () => {
     try { localStorage.removeItem(SNAP); } catch (e) {}
@@ -1356,6 +1401,11 @@ document.addEventListener('DOMContentLoaded', () => {
     $('menuUsersub').textContent = user.email || '';
     $('dropdownName').textContent = fullName || 'Student';
     $('dropdownEmail').textContent = user.email || '';
+    const studentId = String((user.app_metadata && user.app_metadata.student_id) || p.student_id || '').trim();
+    const studentIdNode = $('dropdownStudentId');
+    const copyStudentIdButton = $('copyStudentId');
+    if (studentIdNode) studentIdNode.textContent = /^\\d{6}$/.test(studentId) ? studentId : 'Unavailable';
+    if (copyStudentIdButton) copyStudentIdButton.disabled = !/^\\d{6}$/.test(studentId);
     ['menuAvatar','dropdownAvatar'].forEach((id) => {
       const av = $(id); if (!av) return;
       if (photo) { av.textContent = ''; av.style.backgroundImage = 'url("' + String(photo).replace(/["\\]/g, '') + '")'; }
