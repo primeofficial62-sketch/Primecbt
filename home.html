@@ -554,12 +554,12 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
       </section>
 
   <!-- Continue learning -->
-      <a href="materials.html" class="card learn" id="learnCard" aria-label="Continue your last learning activity">
+      <a href="learn.html" class="card learn" id="learnCard" aria-label="Continue your last learning activity">
         <div class="learn-row">
           <div style="min-width:0">
             <div class="lab" id="learnLab">Continue Learning</div>
-            <h2 id="learnTitle">Explore your materials</h2>
-            <div class="sub" id="learnSub">Your most recently opened course material will appear here.</div>
+            <h2 id="learnTitle">Explore PRIME LEARN</h2>
+            <div class="sub" id="learnSub">Explore detailed course lessons and explanations.</div>
           </div>
           <svg class="corner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>
         </div>
@@ -643,7 +643,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
     <nav class="bottom-nav" aria-label="Main">
 <a href="home.html" class="nav-item active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-8 9 8v9a1 1 0 01-1-1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
 <a href="practice.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 14l2 2 4-4"/></svg><span>Practice</span></a>
-<a href="materials.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5a1 1 0 011-1h5a4 4 0 014 4v12a3 3 0 00-3-3H3a1 1 0 01-1-1zM22 5a1 1 0 00-1-1h-5a4 4 0 00-4 4v12a3 3 0 013-3h6a1 1 0 001-1z"/></svg><span>Materials</span></a>
+<a href="learn.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5a1 1 0 011-1h5a4 4 0 014 4v12a3 3 0 00-3-3H3a1 1 0 01-1-1zM22 5a1 1 0 00-1-1h-5a4 4 0 00-4 4v12a3 3 0 013-3h6a1 1 0 001-1z"/></svg><span>Materials</span></a>
 <a href="connect.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a4 4 0 01-4 4H8l-5 3V7a4 4 0 014-4h10a4 4 0 014 4z"/><path d="M8 10h8M8 14h5"/></svg><span>Connect</span></a>
 <a href="profile.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span>Profile</span></a>
 <button type="button" id="moreBtn" aria-hidden="true" tabindex="-1" style="display:none"></button>
@@ -666,7 +666,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
       <li><a href="practice.html" class="menu-link">Practice</a></li>
       <li><a href="connect.html" class="menu-link">Connect</a></li>
       <li><a href="profile.html" class="menu-link">Profile</a></li>
-      <li><a href="materials.html" class="menu-link">Materials</a></li>
+      <li><a href="learn.html" class="menu-link">Learn</a></li>
       <li><a href="my-study-plan.html" class="menu-link">Study Plan</a></li>
       <li><a href="ai-assistant.html" class="menu-link">AI Assistant</a></li>
       <li><a href="progress.html" class="menu-link">My Academic Overview</a></li>
@@ -1106,8 +1106,8 @@ document.addEventListener('DOMContentLoaded', () => {
       bar.style.width = value == null ? '0%' : Math.max(0, Math.min(100, value)) + '%';
     };
     lab.textContent = 'Continue Learning';
-    title.textContent = 'Explore your materials';
-    sub.textContent = 'Your most recently opened course material will appear here.';
+    title.textContent = 'Explore PRIME LEARN';
+    sub.textContent = 'Explore detailed course lessons and explanations.';
     card.href = 'materials.html';
     card.classList.remove('practice-mode');
     count.textContent = '';
