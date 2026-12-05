@@ -51,14 +51,19 @@ return out;
 if(selectedTopic!==topicAtStart||selectedCourse!==courseAtStart)return;
 const failed=settled.some(x=>x.status==='rejected');
 lessonText=parts.map((p,i)=>chunks[i]?'## '+p.title+'\n\n'+chunks[i]:'').filter(Boolean).join('\n\n');
-if(!lessonText)throw new Error(settled.find(x=>x.status==='rejected')?.reason?.message||'PRIME AI could not generate this lesson.');
+if(!lessonText){
+const message=settled.find(x=>x.status==='rejected')?.reason?.message||'PRIME AI could not generate this lesson.';
+$('learnReader').innerHTML='<div class="learn-status">'+esc(message)+' <button class="course-library-tab" id="learnRetryAll">Try again</button></div>';
+const retry=$('learnRetryAll');if(retry)retry.onclick=generateLesson;
+return;
+}
 if(!failed)localStorage.setItem(cacheAtStart,lessonText);
 renderLesson();
 if(failed){
 const notice=document.createElement('div');
 notice.className='learn-status';
 notice.textContent='Some lesson sections could not be generated. Your available sections are shown above.';
-const retry=document.createElement('button');retry.className='course-library-tab';retry.textContent='Retry missing lesson sections';retry.onclick=generateLesson;notice.appendChild(retry);$('learnReader').appendChild(notice);
+const retry=document.createElement('button');retry.className='course-library-tab';retry.textContent='Regenerate lesson';retry.onclick=generateLesson;notice.appendChild(retry);$('learnReader').appendChild(notice);
 }
 }
 function renderLesson(){$('learnReader').innerHTML=markdown(lessonText);$('learnReader').scrollTop=0;$('learnProgressLabel').textContent=lesson?.id?'Reading progress syncs to your account.':'Lesson cached on this device.';const local=Number(localStorage.getItem(progressKey())||0);if(local>0)requestAnimationFrame(()=>{$('learnReader').scrollTop=local/100*Math.max(0,$('learnReader').scrollHeight-$('learnReader').clientHeight);updateProgress();});updateProgress();}
