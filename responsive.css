@@ -210,3 +210,28 @@ html body nav.bottom-nav .nav-item.active::before{transform:scaleX(1);transform-
 html body :is(.welcome-card,.hero,.course-banner,.learn-ai-panel){box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 20px 48px rgba(0,0,0,.22)}
 @media(hover:none){html body :is(.card,.feature-card,.action-card,.material-card,.topic-card,.course-card,.level-card,.more-tile):hover{transform:none}}
 @media(prefers-reduced-motion:reduce){html body :is(.card,.feature-card,.action-card,.material-card,.topic-card,.course-card,.level-card,.more-tile,button,.btn,.icon-btn,.nav-item,.pn-item){transform:none!important;transition:none!important}}
+
+
+/* PRIME Motion System — visible, restrained motion across student pages.
+   The page layout itself remains immediate; only ambient light and interaction states move. */
+.prime-motion-orb{position:fixed;inset:-18vh -18vw;z-index:0;pointer-events:none;overflow:hidden;contain:strict}
+.prime-motion-orb::before,.prime-motion-orb::after{content:"";position:absolute;width:62vw;height:62vw;min-width:360px;min-height:360px;border-radius:50%;filter:blur(72px);opacity:.15;will-change:transform}
+.prime-motion-orb::before{left:-12%;top:5%;background:radial-gradient(circle,rgba(49,211,162,.8),transparent 68%);animation:primeOrbOne 19s ease-in-out infinite alternate}
+.prime-motion-orb::after{right:-8%;bottom:-12%;background:radial-gradient(circle,rgba(67,117,220,.7),transparent 68%);animation:primeOrbTwo 24s ease-in-out infinite alternate}
+@keyframes primeOrbOne{0%{transform:translate3d(0,0,0) scale(.88)}50%{transform:translate3d(13vw,8vh,0) scale(1.08)}100%{transform:translate3d(3vw,17vh,0) scale(.96)}}
+@keyframes primeOrbTwo{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-12vw,-8vh,0) scale(.86)}100%{transform:translate3d(-3vw,-16vh,0) scale(1.12)}}
+body.prime-motion-ready>*:not(.prime-motion-orb){position:relative}
+body.prime-motion-ready .prime-motion-orb{z-index:0}
+body.prime-motion-ready main,body.prime-motion-ready .shell,body.prime-motion-ready .app,body.prime-motion-ready header,body.prime-motion-ready nav{position:relative}
+:is(.card,.feature-card,.action-card,.material-card,.topic-card,.more-tile,.level-card,.course-card,.connect-card,.group-card,.resource-card,.hero,.welcome-card){transition:transform .42s cubic-bezier(.2,.8,.2,1),border-color .35s ease,box-shadow .42s ease,background-color .35s ease}
+@media(hover:hover) and (pointer:fine){
+ :is(.card,.feature-card,.action-card,.material-card,.topic-card,.more-tile,.level-card,.course-card,.connect-card,.group-card,.resource-card):hover{transform:translateY(-4px);border-color:rgba(49,211,162,.42);box-shadow:0 18px 38px rgba(0,0,0,.24),0 0 0 1px rgba(49,211,162,.045)}
+}
+:is(.card,.feature-card,.action-card,.material-card,.topic-card,.more-tile,.level-card,.course-card,.connect-card,.group-card,.resource-card):active{transform:scale(.985)}
+:is(button,a,[role="button"]).prime-motion-press{transition:transform .28s cubic-bezier(.2,.8,.2,1),filter .28s ease}
+.prime-motion-press:active{transform:scale(.965);filter:brightness(1.12)}
+/* Progress indicators have a slow, continuous sweep rather than a static glow. */
+.progress-ring,.progress-circle,.ring-progress{filter:drop-shadow(0 0 7px rgba(49,211,162,.18))}
+.progress-ring circle:last-child,.progress-circle circle:last-child,.ring-progress circle:last-child{transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
+/* Respect the device's accessibility preference. */
+@media(prefers-reduced-motion:reduce){.prime-motion-orb::before,.prime-motion-orb::after{animation:none!important} :is(.card,.feature-card,.action-card,.material-card,.topic-card,.more-tile,.level-card,.course-card,.connect-card,.group-card,.resource-card){transition:none!important}}
