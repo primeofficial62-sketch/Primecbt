@@ -7,7 +7,7 @@
 <style>
 :root{--bg:#070d1c;--panel:#10192b;--panel2:#17243a;--line:#29364c;--text:#f4f6fc;--muted:#9ba8be;--mint:#31d3a2}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}
-body{padding-bottom:105px;background-image:radial-gradient(700px 320px at 50% -100px,rgba(49,211,162,.13),transparent 70%)}
+body{padding-bottom:24px;background-image:radial-gradient(700px 320px at 50% -100px,rgba(49,211,162,.13),transparent 70%)}
 main{width:min(100%,900px);margin:auto;padding:22px 16px 42px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 20px}
 .back{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);text-decoration:none}
@@ -91,12 +91,5 @@ db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')location.rep
 load().catch(error=>{console.error('[My Courses]',error);$('courseList').replaceChildren(el('div','empty','Something went wrong while loading your courses. Please refresh.'));note(error.message||'Could not load courses.',true)});
 })();
 </script>
-<nav class="bottom-nav" aria-label="Main">
-<a href="home.html" class="nav-item"><span>Home</span></a>
-<a href="practice.html" class="nav-item"><span>Practice</span></a>
-<a href="materials.html" class="nav-item"><span>Learn</span></a>
-<a href="connect.html" class="nav-item"><span>Connect</span></a>
-<a href="profile.html" class="nav-item"><span>Profile</span></a>
-</nav>
 <script src="nav.js" defer></script>
 </body></html>
