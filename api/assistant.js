@@ -75,7 +75,7 @@ async function cloudflareAssistantResponse(env, messages, maxTokens) {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages, temperature: 0.5, max_tokens: maxTokens }),
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: AbortSignal.timeout(maxTokens > 1200 ? 90000 : 35000),
       },
     );
     if (!response.ok) {
@@ -503,7 +503,8 @@ return async function handler(request) {
       : 'You are PRIME-CBT, a helpful university study tutor. Answer accurately, explain concepts clearly, use examples when useful, and be honest when uncertain. Do not claim to know private student information unless supplied. Image understanding, personalised student analytics, course-material retrieval, and advanced study tools are available only in PRIME-CBT Pro.') + (learningMode ? '\\n\\n' + learningInstructions : ''),
   };
   const providerMessages = [systemMessage, ...finalMessages];
-  const maxTokens = learningMode ? (proAccess ? 6000 : 3500) : (proAccess ? 1200 : 700);
+  const isLessonSection = learningMode && body.learning_part === 'lesson_section';
+  const maxTokens = learningMode ? (isLessonSection ? (proAccess ? 2500 : 1800) : (proAccess ? 6000 : 3500)) : (proAccess ? 1200 : 700);
   const timeoutMs = learningMode ? 90000 : 35000;
 
   const openAiResponse = await openAiStream(env, providerMessages, maxTokens);
@@ -532,7 +533,7 @@ return async function handler(request) {
             max_tokens: maxTokens,
             messages: providerMessages,
           }),
-          signal: AbortSignal.timeout(35000),
+          signal: AbortSignal.timeout(maxTokens > 1200 ? 90000 : 35000),
         });
         if (upstream.ok) {
           selectedKey = key;
