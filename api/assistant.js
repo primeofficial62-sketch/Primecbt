@@ -1,4 +1,4 @@
-import { hasPrimeProAccess } from "../src/lib/pro-access.mjs";
+import { getPrimePremiumAccess, hasPrimeProAccess } from "../src/lib/pro-access.mjs";
 // Cloudflare Worker module: /api/assistant (AI Study Assistant backend)
 // Save as:  api/assistant.js
 //
@@ -444,6 +444,26 @@ return async function handler(request) {
   }
 
   const learningMode = body.learning_mode === true;
+  let learnAiAccess = false;
+  let learnPremiumStatus = null;
+  if (learningMode) {
+    try {
+      learnPremiumStatus = await getPrimePremiumAccess({ url: SUPABASE_URL, publicKey: SUPABASE_KEY, token });
+      learnAiAccess = learnPremiumStatus?.has_premium_access === true &&
+        learnPremiumStatus?.feature_flags?.learn_ai_tutor === true;
+      if (learnPremiumStatus?.launch_mode === 'live' && body.learning_part === 'lesson_section') {
+        const fullLessonAccess = learnPremiumStatus?.has_premium_access === true &&
+          learnPremiumStatus?.feature_flags?.learn_full_lessons === true;
+        if (!fullLessonAccess) {
+          return json({ code: 'PREMIUM_REQUIRED', feature: 'learn_full_lessons', error: 'The complete lesson is a PRIME Premium feature. Upgrade to unlock the full explanation.' }, 403);
+        }
+      }
+    } catch (error) {
+      console.error('PRIME Learn Premium access check failed:', error?.message || String(error));
+      return json({ error: "We couldn't verify your PRIME Learn access. Please try again." }, 503);
+    }
+  }
+  const effectiveProAccess = learningMode ? learnAiAccess : proAccess;
   const messages = (Array.isArray(body.messages) ? body.messages : [])
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .slice(-8)
@@ -454,7 +474,7 @@ return async function handler(request) {
   }
 
   let image = null;
-  if (body.image && !proAccess) {
+  if (body.image && !effectiveProAccess) {
     return json({ code: 'PRO_REQUIRED', error: 'Image understanding is a PRIME-CBT Pro feature. Upgrade to Pro to use it.' }, 403);
   }
   if (body.image) {
@@ -466,7 +486,7 @@ return async function handler(request) {
 
   // 3. Daily limit
   // Premium students have continuous AI access; retain the legacy quota only for non-Premium access.
-  const quotaPromise = proAccess ? Promise.resolve({ allowed: true }) : useQuota(token);
+  const quotaPromise = effectiveProAccess ? Promise.resolve({ allowed: true }) : useQuota(token);
 
   const today = typeof body.today === 'string' && DATE_RE.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
   const last = messages[messages.length - 1];
@@ -475,7 +495,7 @@ return async function handler(request) {
   // token can arrive faster; retain the normal access and quota checks above.
   const contextPromise = learningMode
     ? Promise.resolve(['Use only the course and topic context supplied in the lesson prompt.', '', ''])
-    : proAccess ? Promise.all([
+    : effectiveProAccess ? Promise.all([
       studentData(user, token, today),
       resultsBlock(user, token),
       last.content.length > 12 ? excerpts(last.content, token) : Promise.resolve(''),
@@ -504,7 +524,8 @@ return async function handler(request) {
   };
   const providerMessages = [systemMessage, ...finalMessages];
   const isLessonSection = learningMode && body.learning_part === 'lesson_section';
-  const maxTokens = learningMode ? (isLessonSection ? (proAccess ? 2500 : 1800) : (proAccess ? 6000 : 3500)) : (proAccess ? 1200 : 700);
+  const isLessonPreview = learningMode && body.learning_part === 'lesson_preview';
+  const maxTokens = isLessonPreview ? 900 : learningMode ? (isLessonSection ? (effectiveProAccess ? 2500 : 1800) : (effectiveProAccess ? 6000 : 3500)) : (effectiveProAccess ? 1200 : 700);
   const timeoutMs = learningMode ? 90000 : 35000;
 
   const openAiResponse = await openAiStream(env, providerMessages, maxTokens);
