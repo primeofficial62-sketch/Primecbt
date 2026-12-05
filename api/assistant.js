@@ -37,7 +37,7 @@ const streamHeaders = (provider) => ({
 
 // OpenAI is the preferred assistant provider. A failed/limited request is not retried
 // across multiple OpenAI keys; the request moves to the next provider instead.
-async function openAiStream(env, messages, maxTokens) {
+async function openAiStream(env, messages, maxTokens, timeoutMs = 35000) {
   const key = env.OPENAI_API_KEY;
   if (!key) return null;
   try {
@@ -51,7 +51,7 @@ async function openAiStream(env, messages, maxTokens) {
         max_tokens: maxTokens,
         messages,
       }),
-      signal: AbortSignal.timeout(35000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (response.ok) return response;
     console.error('OpenAI assistant fallback:', response.status, (await response.text()).slice(0, 240));
@@ -63,7 +63,7 @@ async function openAiStream(env, messages, maxTokens) {
 
 // Cloudflare Workers AI is a non-Gemini fallback. It is optional and activates only
 // when both server-side credentials are configured. Images continue to OpenAI/Gemini.
-async function cloudflareAssistantResponse(env, messages, maxTokens) {
+async function cloudflareAssistantResponse(env, messages, maxTokens, timeoutMs = 35000) {
   const token = env.CLOUDFLARE_API_TOKEN;
   const account = env.CLOUDFLARE_ACCOUNT_ID;
   if (!token || !account) return null;
@@ -75,7 +75,7 @@ async function cloudflareAssistantResponse(env, messages, maxTokens) {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages, temperature: 0.5, max_tokens: maxTokens }),
-        signal: AbortSignal.timeout(35000),
+        signal: AbortSignal.timeout(timeoutMs),
       },
     );
     if (!response.ok) {
@@ -443,6 +443,7 @@ return async function handler(request) {
     return json({ error: 'Invalid request.' }, 400);
   }
 
+  const learningMode = body.learning_mode === true;
   const messages = (Array.isArray(body.messages) ? body.messages : [])
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .slice(-8)
@@ -489,20 +490,22 @@ return async function handler(request) {
     : messages;
 
   // 4. Prefer OpenAI, then Cloudflare Workers AI, and use Gemini only as the final fallback.
+  const learningInstructions = 'When teaching a course topic, give a genuinely thorough university-level explanation. Define terms, build concepts step by step, include relevant worked examples, equations, tables, applications, misconceptions, exam guidance and a recap. Do not force brevity or stop at a superficial summary. Be accurate and identify uncertainty rather than inventing facts.';
   const systemMessage = {
     role: 'system',
-    content: proAccess
+    content: (proAccess
       ? SYSTEM_PROMPT(data, results, notes)
-      : 'You are PRIME-CBT, a helpful university study tutor. Answer the student clearly and accurately. Explain concepts and calculations in simple steps, use examples when useful, and be honest when uncertain. Keep replies concise and mobile-friendly. Do not claim to know the student’s courses, scores, study history, or uploaded materials unless provided in this conversation. Image understanding, personalised student analytics, course-material retrieval, and advanced study tools are available only in PRIME-CBT Pro.',
+      : 'You are PRIME-CBT, a helpful university study tutor. Answer accurately, explain concepts clearly, use examples when useful, and be honest when uncertain. Do not claim to know private student information unless supplied. Image understanding, personalised student analytics, course-material retrieval, and advanced study tools are available only in PRIME-CBT Pro.') + (learningMode ? '\\n\\n' + learningInstructions : ''),
   };
   const providerMessages = [systemMessage, ...finalMessages];
-  const maxTokens = proAccess ? 1200 : 700;
+  const maxTokens = learningMode ? (proAccess ? 6000 : 3500) : (proAccess ? 1200 : 700);
+  const timeoutMs = learningMode ? 90000 : 35000;
 
-  const openAiResponse = await openAiStream(env, providerMessages, maxTokens);
+  const openAiResponse = await openAiStream(env, providerMessages, maxTokens, timeoutMs);
   if (openAiResponse) return new Response(openAiResponse.body, { headers: streamHeaders('openai') });
 
   if (!image) {
-    const cloudflareResponse = await cloudflareAssistantResponse(env, providerMessages, maxTokens);
+    const cloudflareResponse = await cloudflareAssistantResponse(env, providerMessages, maxTokens, timeoutMs);
     if (cloudflareResponse) return cloudflareResponse;
   }
 
@@ -521,7 +524,7 @@ return async function handler(request) {
             model,
             stream: true,
             temperature: 0.5,
-            max_tokens: proAccess ? 1200 : 700,
+            max_tokens: maxTokens,
             messages: providerMessages,
           }),
           signal: AbortSignal.timeout(35000),
