@@ -1322,6 +1322,7 @@
       const out = new URLSearchParams({
         course: id,
         courseId: id,
+        courseIds: (courseIdsParam.length ? courseIdsParam : [id]).join(','),
         topic: String(courseTitleOf(state.course) || topicParam),
         count: String(state.count),
         difficulty: usesDifficulty() ? state.difficulty : 'mixed',
