@@ -519,7 +519,7 @@ return async function handler(request) {
   const isLessonSection = learningMode && body.learning_part === 'lesson_section';
   const isLessonPreview = learningMode && body.learning_part === 'lesson_preview';
   const isLearnAsk = learningMode && !isLessonSection && !isLessonPreview;
-  const maxTokens = isLessonPreview ? 900 : isLearnAsk ? (effectiveProAccess ? 6000 : 1000) : learningMode ? (isLessonSection ? (effectiveProAccess ? 2500 : 1800) : (effectiveProAccess ? 6000 : 3500)) : (effectiveProAccess ? 1200 : 700);
+  const maxTokens = isLessonPreview ? 900 : isLearnAsk ? (effectiveProAccess ? 2400 : 1000) : learningMode ? (isLessonSection ? (effectiveProAccess ? 2500 : 1800) : (effectiveProAccess ? 3000 : 1800)) : (effectiveProAccess ? 1200 : 700);
   const timeoutMs = learningMode ? 90000 : 35000;
 
   const openAiResponse = await openAiStream(env, providerMessages, maxTokens);
