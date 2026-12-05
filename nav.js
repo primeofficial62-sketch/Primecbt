@@ -12,7 +12,7 @@
   'use strict';
   const b = document.body;
   if (!b) return;
-  if (!document.querySelector('.prime-motion-orb')) { const orb=document.createElement('div'); orb.className='prime-motion-orb'; orb.setAttribute('aria-hidden','true'); b.prepend(orb); b.classList.add('prime-motion-ready'); }
+  if (!document.querySelector('.prime-motion-orb')) { const orb=document.createElement('div'); orb.className='prime-motion-orb'; orb.setAttribute('aria-hidden','true'); const motionHost=b.querySelector('.app')||b; motionHost.prepend(orb); b.classList.add('prime-motion-ready'); }
   if (b.dataset.nav === 'off' || document.getElementById('pnDrawer')) return;
 
   const SUPABASE_URL = 'https://ibuqvaqlkpcqqreybiec.supabase.co';
