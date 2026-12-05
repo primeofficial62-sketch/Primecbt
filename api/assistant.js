@@ -447,7 +447,7 @@ return async function handler(request) {
   const messages = (Array.isArray(body.messages) ? body.messages : [])
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .slice(-8)
-    .map((m) => ({ role: m.role, content: m.content.slice(0, 6000) }));
+    .map((m) => ({ role: m.role, content: m.content.slice(0, learningMode ? 24000 : 6000) }));
 
   if (!messages.length || messages[messages.length - 1].role !== 'user') {
     return json({ error: 'Send a message first.' }, 400);
