@@ -3298,7 +3298,7 @@ resendResetLink.addEventListener('click', async (e) => {
       if (window.PrimeAnalytics) PrimeAnalytics.track('cta_clicked', { cta_id: 'google_auth', cta_location: '/auth.html' });
       const { error } = await supabaseClient.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: window.location.origin + '/auth.html' }
+        options: { redirectTo: 'https://prime-cbt.name.ng/auth.html' }
       });
       if (error) {
         showToast(friendlyError(error.message), 'error');
