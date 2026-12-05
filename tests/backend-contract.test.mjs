@@ -15,7 +15,7 @@ const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8
 
 test('Premium assistant requests bypass daily quota while non-Premium requests retain the legacy check', () => {
   assert.match(assistant, /const effectiveProAccess = learningMode \? learnAiAccess : proAccess;/);
-  assert.match(assistant, /const quotaPromise = effectiveProAccess \\? Promise\\.resolve\\(\\{ allowed: true \\}\\) : useQuota\\(token, learningMode \\? 5 : DAILY_LIMIT\\)/);
+  assert.match(assistant, /const quotaPromise = effectiveProAccess \? Promise\.resolve\(\{ allowed: true \}\) : useQuota\(token, learningMode \? 5 : DAILY_LIMIT\)/);
   assert.match(assistant, /body\.learning_part === 'lesson_section'[\s\S]*?learn_full_lessons/);
   assert.match(assistant, /if \(!r\.ok\) return \{ allowed: false, unavailable: true \}/);
   assert.match(assistant, /if \(quota && quota\.unavailable\)[\s\S]*?\}, 503\)/);
