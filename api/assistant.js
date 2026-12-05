@@ -470,11 +470,16 @@ return async function handler(request) {
 
   const today = typeof body.today === 'string' && DATE_RE.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
   const last = messages[messages.length - 1];
-  const contextPromise = proAccess ? Promise.all([
-    studentData(user, token, today),
-    resultsBlock(user, token),
-    last.content.length > 12 ? excerpts(last.content, token) : Promise.resolve(''),
-  ]) : Promise.resolve(['Student context is available in PRIME-CBT Pro.', 'Test-result analysis is available in PRIME-CBT Pro.', 'Course-material retrieval is available in PRIME-CBT Pro.']);
+  // Learn chapters already carry their own course/topic context from the client.
+  // Skip unrelated profile, test-result and source-material lookups so the first AI
+  // token can arrive faster; retain the normal access and quota checks above.
+  const contextPromise = learningMode
+    ? Promise.resolve(['Use only the course and topic context supplied in the lesson prompt.', '', ''])
+    : proAccess ? Promise.all([
+      studentData(user, token, today),
+      resultsBlock(user, token),
+      last.content.length > 12 ? excerpts(last.content, token) : Promise.resolve(''),
+    ]) : Promise.resolve(['Student context is available in PRIME-CBT Pro.', 'Test-result analysis is available in PRIME-CBT Pro.', 'Course-material retrieval is available in PRIME-CBT Pro.']);
   const [quota, context] = await Promise.all([quotaPromise, contextPromise]);
   if (quota && quota.unavailable) {
     return json({ error: 'The assistant usage limit could not be checked. Please try again shortly.' }, 503);
