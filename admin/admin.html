@@ -1793,22 +1793,32 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       delWarn: 'Its replies and likes will be removed too.'
     },
     {
-      id: 'connect-content', label: 'CONNECT Content', group: 'CONNECT', icon: 'layers', kind: 'list',
-      table: 'connect_demo_content', noun: 'content item', editBtn: true, empty: 'No CONNECT content yet.',
+      id: 'campus-feed', label: 'Campus Feed Posts', group: 'CONNECT', icon: 'message-square', kind: 'list',
+      table: 'connect_campus_posts', noun: 'campus post', editBtn: true, empty: 'No official campus posts yet.',
       fields: [
-        { key: 'area', label: 'CONNECT section', type: 'select', required: true, opts: [
-          ['dashboard_slide','Dashboard slide'], ['campus_conversation','Campus conversation'], ['live_learning','Live learning'],
-          ['community','Community to explore'], ['event','Campus event'], ['learning_resource','Learning resource'], ['notice','Campus notice']
-        ]},
-        { key: 'title', label: 'Title', type: 'text', required: true },
-        { key: 'body', label: 'Description / content', type: 'textarea', rows: 4 },
-        { key: 'meta', label: 'Small label / context', type: 'text' },
-        { key: 'image_url', label: 'Image URL (optional)', type: 'text' },
-        { key: 'sort_order', label: 'Display order', type: 'number', def: 0 },
-        { key: 'is_active', label: 'Visible on CONNECT', type: 'bool', def: true },
-        { key: 'is_demo', label: 'Mark as demonstration content', type: 'bool', def: true }
+        { key: 'title', label: 'Post title', type: 'text', required: true },
+        { key: 'body', label: 'Post content', type: 'textarea', rows: 5 },
+        { key: 'category', label: 'Category', type: 'text', def: 'Campus notice' },
+        { key: 'image_url', label: 'Thumbnail image URL', type: 'text' },
+        { key: 'is_published', label: 'Publish to Campus Feed', type: 'bool', def: false }
       ],
-      row: function (r) { return { title: r.title, tag: r.is_active ? 'Visible' : 'Hidden', tagClass: r.is_active ? 'green' : 'amber', sub: r.area + ' · ' + (r.meta || '') + ' · Order ' + r.sort_order }; }
+      row: function (r) { return { title: r.title, tag: r.is_published ? 'Published' : 'Draft', tagClass: r.is_published ? 'green' : 'amber', sub: r.category + ' · ' + clip(r.body, 100) }; }
+    },
+    {
+      id: 'campus-events', label: 'Campus Events', group: 'CONNECT', icon: 'calendar', kind: 'list',
+      table: 'connect_campus_events', noun: 'campus event', editBtn: true, empty: 'No campus events scheduled.',
+      fields: [
+        { key: 'title', label: 'Event title', type: 'text', required: true },
+        { key: 'description', label: 'Description', type: 'textarea', rows: 4 },
+        { key: 'event_type', label: 'Event type', type: 'text', def: 'Academic event' },
+        { key: 'starts_at', label: 'Starts at (ISO date/time)', type: 'text', required: true, ph: '2026-12-10T10:00:00+01:00' },
+        { key: 'ends_at', label: 'Ends at (optional)', type: 'text' },
+        { key: 'venue', label: 'Venue / online location', type: 'text' },
+        { key: 'image_url', label: 'Thumbnail image URL', type: 'text' },
+        { key: 'registration_url', label: 'Registration link', type: 'text' },
+        { key: 'is_published', label: 'Publish event', type: 'bool', def: false }
+      ],
+      row: function (r) { return { title: r.title, tag: r.is_published ? 'Published' : 'Draft', tagClass: r.is_published ? 'green' : 'amber', sub: r.event_type + ' · ' + r.venue + ' · ' + fmtDate(r.starts_at) }; }
     },
     {
       id: 'results', label: 'Test results', group: 'Communication', icon: 'chart', kind: 'list', table: 'test_results', noun: 'result', add: false, del: false, edit: false, tab: 'Results',
