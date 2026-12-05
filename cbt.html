@@ -246,11 +246,21 @@ async function fetchQuestions(saved) {
   const cids = courseIds.length ? courseIds : [S.course.id];
   // Select only the requested number on the server. The RPC prioritises unseen
   // questions and fills any remaining slots with the least-recently-seen items.
-  const { data, error } = await db.rpc('get_fast_practice_questions', {
+  const fastResult = await db.rpc('get_fast_practice_questions', {
     p_course_ids: cids, p_difficulty: difficulty, p_limit: Math.min(200, wantCount)
   });
-  if (error) throw error;
-  const rows = (data || []).filter(valid);
+  let rows = (fastResult.data || []).filter(valid);
+  // Keep the optimized unseen/seen selector from blocking a course that already
+  // has questions. Fall back to the direct secure RPC on error or an empty result.
+  if (fastResult.error || !rows.length) {
+    console.warn('[cbt] fast question lookup unavailable; using direct course lookup', fastResult.error || 'empty result');
+    const fallbackResult = await db.rpc('get_practice_questions', {
+      p_ids: null, p_course_ids: cids, p_difficulty: difficulty,
+      p_limit: Math.min(200, wantCount)
+    });
+    if (fallbackResult.error) throw fallbackResult.error;
+    rows = (fallbackResult.data || []).map(q => ({ ...q, seen_at: null })).filter(valid);
+  }
 
   const fresh = rows.filter(r => !r.seen_at);
   const seen = rows.filter(r => !!r.seen_at);
