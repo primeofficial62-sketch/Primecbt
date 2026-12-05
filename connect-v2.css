@@ -22,3 +22,48 @@
 .demo-label{display:block;margin:10px 0;padding:8px 10px;border:1px dashed #8b6a2d;border-radius:10px;background:#2b2415;color:#f3d58b;font-size:.65rem;font-weight:850;letter-spacing:.08em}.progress-demo{height:8px;border-radius:99px;background:#24344a;overflow:hidden}.progress-demo span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#10b981,#7be7c0)}
 @media(max-width:760px){.topbar{gap:10px}.topbar>div:first-of-type{flex:1}.top-actions{margin-left:auto}.search-wrap{width:min(42vw,180px)}.search-wrap input{padding-left:34px}.connect-side{z-index:30}.drawer-scrim{z-index:29}}
 \n.transcript-line{padding:13px;margin:8px 0;background:#101d30;border:1px solid #2a3b54;border-radius:13px}.transcript-line small{color:#72e5bd;font-size:.65rem;font-weight:850;letter-spacing:.08em}.transcript-line p{color:#d5deea;line-height:1.7;font-size:.86rem}.transcript-highlight{background:#69521c;border-radius:4px;padding:2px 4px}.transcript-line[hidden]{display:none}\n
+/* Compact CONNECT dashboard, profile and automatic editorial slider */
+.dashboard-slides{min-height:126px;max-height:150px;overflow:hidden;position:relative;border:1px solid #1d765b;border-radius:18px;background:linear-gradient(110deg,#0d3a30,#10263a 58%,#101b30);padding:19px 22px;margin:0 0 15px}
+.dashboard-slide{max-width:700px}.dashboard-slide h2{font-size:clamp(1.15rem,2.3vw,1.65rem);letter-spacing:-.04em;margin:6px 0}.dashboard-slide p{font-size:.79rem;color:#c0d5d2;line-height:1.5;margin:0;max-width:600px}
+.slide-enter{animation:connectSlideIn .65s cubic-bezier(.2,.7,.2,1)}@keyframes connectSlideIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
+.managed-card{min-width:0;border:1px solid #263a52;background:linear-gradient(145deg,#111f32,#0d1728);border-radius:15px;padding:13px;margin-bottom:9px}.managed-card h3{font-size:.86rem;margin:5px 0}.managed-card p{font-size:.77rem;line-height:1.55;color:#c1ccdc;margin:0 0 8px;overflow-wrap:anywhere}.managed-card small{font-size:.65rem;color:#83a0b7}.managed-card .demo-label{margin:0 0 8px;padding:4px 7px;display:inline-block}
+.topbar h1{font-size:clamp(1.15rem,2.1vw,1.65rem);letter-spacing:-.04em}.topbar{margin-bottom:15px}.connect-main{padding-top:20px}
+@media(max-width:760px){
+ .connect-main{padding:12px 11px 28px}
+ .topbar{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:12px}
+ .topbar>div:first-of-type{min-width:0}
+ .topbar h1{font-size:1.06rem;line-height:1.2;white-space:nowrap}
+ .topbar p{font-size:.68rem;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ .top-actions{grid-column:2;display:flex;width:100%;gap:7px;justify-content:space-between;min-width:0}
+ .search-wrap{width:min(48%,190px);flex:0 1 190px}
+ .search-wrap input{font-size:.73rem;padding:9px 8px 9px 31px;border-radius:10px}
+ .search-wrap:before{left:10px;top:5px;font-size:1.2rem}
+ .profile-chip{flex:1;min-width:0;max-width:54%;padding:4px 7px 4px 4px;gap:6px;overflow:hidden}
+ .profile-chip .profile-meta{display:block;min-width:0;overflow:hidden}
+ .profile-chip .profile-meta b{display:block;font-size:.69rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .profile-chip small{font-size:.57rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+ .profile-chip .avatar{width:29px;height:29px;flex:none}
+ .welcome{padding:15px;border-radius:15px}
+ .dashboard-slides{min-height:112px;max-height:124px;padding:14px 15px;margin-bottom:11px;border-radius:15px}
+ .dashboard-slide h2{font-size:1.05rem;margin:5px 0}
+ .dashboard-slide p{font-size:.69rem;line-height:1.4}
+ .dashboard-slide .eyebrow{font-size:.55rem}
+ .metrics{margin:10px 0 15px;gap:7px}
+ .metric{padding:10px;border-radius:13px}
+ .metric strong{font-size:1.12rem;margin:6px 0 2px}
+ .metric span{font-size:.65rem}
+ .section-head{margin:16px 0 9px}
+ .section-head h2{font-size:.91rem}
+ .section-head p{font-size:.66rem}
+ .post{padding:12px;margin-bottom:8px}
+ .managed-card{padding:11px}
+ .grid-2{gap:8px}
+ .hamburger{width:38px;height:38px;border-radius:10px}
+}
+@media(max-width:390px){
+ .topbar h1{font-size:.98rem}
+ .search-wrap{width:45%;flex-basis:45%}
+ .profile-chip{max-width:55%}
+ .profile-chip small{font-size:.52rem}
+ .dashboard-slides{min-height:106px;max-height:116px}
+}
