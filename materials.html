@@ -987,7 +987,7 @@ function levelOf(m) {
         // Future study files can be served as static assets from this site/CDN.
         const available = list.filter(row => {
           const url = urlOf(row);
-          return !!url && !/supabase\\.co\\/storage\\/v1\\/object/i.test(url);
+          return !!url && !/supabase\.co\/storage\/v1\/object/i.test(url);
         });
         const next = sortAZ(available.map(slim));
         const sig = JSON.stringify(next);
