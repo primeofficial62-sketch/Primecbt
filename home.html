@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#070D1D">
 <meta name="robots" content="noindex, nofollow">
+<script>document.documentElement.classList.add('session-checking');</script>
 <meta name="google-site-verification" content="JhUWa8OWMPojyUfMPBcqxzCSVcRMIDOvpIbyF8BVPa0" />
 <title>PRIME-CBT — Home</title>
 <link rel="icon" type="image/png" href="/prime-cbt-mark.svg?v=20261130">
@@ -24,6 +25,7 @@
 <script src="course-collection-prompt.js" defer></script>
 
 <style>
+html.session-checking #appRoot{visibility:hidden}
 :root{
   --bg:#070D1D;--card:#10182B;--surf:#1A2540;--dim:#0D1424;
   --em:#31D3A2;--em2:#27B58A;--em-soft:rgba(49,211,162,.14);
@@ -1444,6 +1446,7 @@ document.addEventListener('DOMContentLoaded', () => {
       try { hasStoredSession = !!localStorage.getItem('sb-ibuqvaqlkpcqqreybiec-auth-token'); } catch (e) {}
       if (getSnap() || hasStoredSession || lastSessionError) {
         console.warn('[home] Showing the dashboard shell while session restoration retries.', lastSessionError);
+        document.documentElement.classList.remove('session-checking');
         $('appRoot').classList.add('ready');
         setTimeout(loadUser, 5000);
         return;
@@ -1452,6 +1455,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     if (needsProfileSetup(session.user)) { window.location.replace('profile-setup.html'); return; }
+    document.documentElement.classList.remove('session-checking');
     const user = session.user;
     // Paint the last known profile and academic summary immediately for this account.
     // Network refreshes below update the cache without blocking the first render.
@@ -1474,7 +1478,13 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => initPresence(user), 1500);
     $('appRoot').classList.add('ready');
   }
-  loadUser().catch((e) => { console.error(e); $('appRoot').classList.add('ready'); });
+  loadUser().catch((e) => {
+    console.error(e);
+    // Preserve the existing offline fallback, but never expose the dashboard
+    // before the first authentication check has completed.
+    document.documentElement.classList.remove('session-checking');
+    $('appRoot').classList.add('ready');
+  });
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshIdentity(); });
   window.addEventListener('pageshow', (e) => { if (e.persisted) refreshIdentity(); });
