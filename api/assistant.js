@@ -21,6 +21,7 @@ const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DAILY_LIMIT = Number(env.AI_DAILY_LIMIT) || 40;
 const MAX_IMAGE_CHARS = 2500000;
+const assistantTimeout = (maxTokens) => maxTokens > 1200 ? AbortSignal.timeout(90000) : AbortSignal.timeout(35000);
 let geminiKeyCache = null;
 let geminiKeyCacheUntil = 0;
 const GEMINI_KEY_CACHE_MS = 30000;
@@ -51,7 +52,7 @@ async function openAiStream(env, messages, maxTokens) {
         max_tokens: maxTokens,
         messages,
       }),
-      signal: AbortSignal.timeout(maxTokens > 1200 ? 90000 : 35000),
+      signal: assistantTimeout(maxTokens),
     });
     if (response.ok) return response;
     console.error('OpenAI assistant fallback:', response.status, (await response.text()).slice(0, 240));
