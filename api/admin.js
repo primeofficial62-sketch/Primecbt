@@ -63,7 +63,7 @@ const COOKIE = 'admin_session';
 const WEEK = 7 * 24 * 3600;
 const UPLOAD_EXT = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'heic'];
 const PRO_MODE_LIST = ['off', 'coming_soon', 'test', 'live'];
-const PREMIUM_FEATURE_KEYS = ["unlimited_practice","full_mock_exams","advanced_practice_modes","detailed_answer_explanations","advanced_performance_insights","ai_tutor","ai_summaries","ai_flashcards","ai_quiz_me","ai_mind_maps","audio_explainer","ai_video_recommendations","ai_image_understanding","offline_study_downloads","reading_progress_tracker","gpa_cgpa_planner","smart_revision_planner"];
+const PREMIUM_FEATURE_KEYS = ["unlimited_practice","full_mock_exams","advanced_practice_modes","detailed_answer_explanations","advanced_performance_insights","ai_tutor","ai_summaries","ai_flashcards","ai_quiz_me","ai_mind_maps","audio_explainer","ai_video_recommendations","ai_image_understanding","offline_study_downloads","reading_progress_tracker","gpa_cgpa_planner","smart_revision_planner","learn_full_lessons","learn_study_resources","learn_ai_tutor","learn_ai_summaries","learn_mastery_tests","learn_ai_flashcards","learn_audio_learning","learn_exam_insights","learn_personalised_learning"];
 const PREMIUM_LAUNCH_MODES = ['off', 'private', 'live'];
 
 // Background work is registered with the Cloudflare execution context by the Worker adapter.
