@@ -415,25 +415,23 @@ return async function handler(request) {
   if (!token) return json({ error: 'Please sign in to use the assistant.' }, 401);
 
   let user;
+  let premiumStatus = null;
+  let whoResponse;
   try {
-    const who = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!who.ok) return json({ error: 'Your session has expired. Please sign in again.' }, 401);
-    user = await who.json();
-  } catch {
-    return json({ error: "Couldn't verify your session. Please try again." }, 502);
+    [whoResponse, premiumStatus] = await Promise.all([
+      fetch(\`${SUPABASE_URL}/auth/v1/user\`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: \`Bearer \${token}\` },
+        signal: AbortSignal.timeout(8000),
+      }),
+      getPrimePremiumAccess({ url: SUPABASE_URL, publicKey: SUPABASE_KEY, token }),
+    ]);
+    if (!whoResponse.ok) return json({ error: 'Your session has expired. Please sign in again.' }, 401);
+    user = await whoResponse.json();
+  } catch (error) {
+    console.error('Assistant authentication/access check failed:', error?.message || String(error));
+    return json({ error: "Couldn't verify your session or PRIME-CBT access. Please try again." }, 503);
   }
 
-  // PRIME-CBT AI is a Pro benefit. Enforced on the server, not just in the UI.
-  let premiumStatus = null;
-  try {
-    premiumStatus = await getPrimePremiumAccess({ url: SUPABASE_URL, publicKey: SUPABASE_KEY, token });
-  } catch (error) {
-    console.error("PRIME-CBT Pro access check failed:", error?.message || String(error));
-    return json({ error: "We couldn't verify your PRIME-CBT Pro access. Please try again." }, 503);
-  }
   const proAccess = premiumStatus?.has_premium_access === true &&
     premiumStatus?.feature_flags?.ai_tutor === true;
   if (request.method === 'GET') return json({ access: proAccess, plan: proAccess ? 'pro' : 'free' });
@@ -486,14 +484,17 @@ return async function handler(request) {
   // Learn chapters already carry their own course/topic context from the client.
   // Skip unrelated profile, test-result and source-material lookups so the first AI
   // token can arrive faster; retain the normal access and quota checks above.
-  const contextPromise = learningMode
-    ? Promise.resolve(['Use only the course and topic context supplied in the lesson prompt.', '', ''])
-    : effectiveProAccess ? Promise.all([
-      studentData(user, token, today),
-      resultsBlock(user, token),
-      last.content.length > 12 ? excerpts(last.content, token) : Promise.resolve(''),
-    ]) : Promise.resolve(['Student context is available in PRIME-CBT Pro.', 'Test-result analysis is available in PRIME-CBT Pro.', 'Course-material retrieval is available in PRIME-CBT Pro.']);
-  const [quota, context] = await Promise.all([quotaPromise, contextPromise]);
+  const asksForPersonalContext = /\b(my|me|mine|i)\b.{0,55}\b(progress|result|score|streak|plan|schedule|weak|performance|accuracy|course|study|exam|session)\b|\b(what should i study|what am i weak at|how am i doing|my next step)\b/i.test(last.content);
+  const asksForCourseSources = /\b(uploaded|lecture|course material|course notes|pdf|source passage|according to my notes|from the material)\b/i.test(last.content);
+  const contextPromise = learningMode || !effectiveProAccess
+    ? Promise.resolve([learningMode ? 'Use only the course and topic context supplied in the lesson prompt.' : 'Student-specific context is available in PRIME-CBT Pro.', '', ''])
+    : (asksForPersonalContext || asksForCourseSources)
+      ? Promise.all([
+          asksForPersonalContext ? studentData(user, token, today) : Promise.resolve('Student context not requested for this answer.'),
+          asksForPersonalContext ? resultsBlock(user, token) : Promise.resolve('Test results not requested for this answer.'),
+          asksForCourseSources && last.content.length > 12 ? excerpts(last.content, token) : Promise.resolve(''),
+        ])
+      : Promise.resolve(['Student context not needed for this question.', 'Test results not needed for this question.', '']);  const [quota, context] = await Promise.all([quotaPromise, contextPromise]);
   if (quota && quota.unavailable) {
     return json({ error: 'The assistant usage limit could not be checked. Please try again shortly.' }, 503);
   }
