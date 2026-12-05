@@ -518,7 +518,7 @@ return async function handler(request) {
   const learningInstructions = 'When teaching a course topic, give a genuinely thorough university-level explanation. Define terms, build concepts step by step, include relevant worked examples, equations, tables, applications, misconceptions, exam guidance and a recap. Do not force brevity or stop at a superficial summary. Be accurate and identify uncertainty rather than inventing facts.';
   const systemMessage = {
     role: 'system',
-    content: (proAccess
+    content: (effectiveProAccess
       ? SYSTEM_PROMPT(data, results, notes)
       : 'You are PRIME-CBT, a helpful university study tutor. Answer accurately, explain concepts clearly, use examples when useful, and be honest when uncertain. Do not claim to know private student information unless supplied. Image understanding, personalised student analytics, course-material retrieval, and advanced study tools are available only in PRIME-CBT Pro.') + (learningMode ? '\\n\\n' + learningInstructions : ''),
   };
