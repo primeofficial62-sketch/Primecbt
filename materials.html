@@ -985,14 +985,7 @@ function levelOf(m) {
         render();
       });
 
-      els.moreBtn.addEventListener('click', showMore);
-
-      // Auto-load the next chunk when the button scrolls into view
-      if ('IntersectionObserver' in window) {
-        new IntersectionObserver(entries => {
-          if (entries[0].isIntersecting && !els.moreWrap.hidden) showMore();
-        }, { rootMargin: '400px' }).observe(els.moreWrap);
-      }
+      // Pagination is not used by the static level/course directory.
 
       // Lesson links are ordinary website links; no reading-progress database call.
 
