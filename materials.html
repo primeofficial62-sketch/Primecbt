@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
   <!-- Warm up the page people open next -->
   
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">\n  <link rel="stylesheet" href="responsive.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">\n  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">\n  <link rel="stylesheet" href="responsive.css">
 
   <style>
     :root {
@@ -437,6 +437,15 @@
     .learn-premium-lock li::marker{color:var(--emerald)}
     .learn-premium-cta{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:13px;background:var(--emerald);color:#06101A;text-decoration:none;font-size:13px;font-weight:800}
     .learn-premium-footnote{display:block;margin-top:10px;font-size:11px}
+
+.learn-reader table{width:100%;border-collapse:separate;border-spacing:0;margin:16px 0 20px;display:block;max-width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:12px;font-size:13px}
+.learn-reader th,.learn-reader td{padding:11px 12px;text-align:left;vertical-align:top;border-right:1px solid var(--border);border-bottom:1px solid var(--border);min-width:110px;line-height:1.55}
+.learn-reader th{background:rgba(49,211,162,.12);color:var(--text);font-weight:700}
+.learn-reader tr:last-child td{border-bottom:0}.learn-reader td:last-child,.learn-reader th:last-child{border-right:0}
+.learn-reader .katex-display{overflow-x:auto;overflow-y:hidden;padding:10px 2px;margin:14px 0;color:var(--text)}
+.learn-reader .katex{font-size:1.05em}.learn-generated-figure{margin:18px 0;padding:10px;border:1px solid var(--border);border-radius:14px;background:rgba(255,255,255,.025)}
+.learn-generated-image{display:block;width:100%;height:auto;max-height:520px;object-fit:contain;border-radius:9px}.prime-image-slot{display:block;margin:14px 0;padding:18px;border:1px dashed var(--border);border-radius:12px;color:var(--muted);font-size:13px;text-align:center}.prime-image-slot.is-unavailable{opacity:.75}
+
 </style>
 </head>
 <body>
@@ -523,7 +532,7 @@
 
   <script>window.SUPABASE_URL="https://ibuqvaqlkpcqqreybiec.supabase.co";window.SUPABASE_ANON_KEY="sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="learn.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>\n  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js" defer></script>\n  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" defer></script>\n  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js" defer></script>\n  <script src="learn.js" defer></script>
   <script>
     (function () {
       var sheet = document.getElementById('moreSheet');
