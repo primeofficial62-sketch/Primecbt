@@ -361,20 +361,13 @@ function applyLevelCourses(activeLevel) {
   if (activeLevel) {
     // Always show the complete course catalogue for the selected level.
     // A student's saved-course list must not hide courses from other students.
-    // Courses without a parseable level remain discoverable rather than disappearing.
-    all = all.filter(c => {
-      const level = courseLevel(c);
-      return level === activeLevel || level === 0;
-    });
+    // Strict academic-level isolation: only courses whose code identifies
+    // this exact level are shown. Unknown-level and cross-level courses stay out.
+    all = all.filter(c => courseLevel(c) === activeLevel);
   } else {
     courseScope = 'levels';
     all = [];
   }
-  // ANS 263 is intentionally searchable from every level and every student's account.
-  const ans263 = catalogueCourses.filter(c => normalCourseKey(c.code || c.title) === 'ans263');
-  ans263.forEach(c => {
-    if (!all.some(existing => String(existing.id) === String(c.id))) all.push(c);
-  });
   courseScope = activeLevel ? 'level' : 'levels';
   courses = groupByCode(all);
   courses.sort((a, b) => String(a.code || a.title || '').localeCompare(String(b.code || b.title || ''), undefined, { numeric: true, sensitivity: 'base' }));
