@@ -492,6 +492,32 @@
       const LEVELS_KEY = 'primecbt_levels_v1';
       const LEVELS = [100, 200, 300, 400, 500];
 
+      // Static Materials catalogue. Counts are derived from these website entries,
+      // never typed separately and never fetched from Supabase.
+      const MATERIAL_LIBRARY = {
+        100: [],
+        200: [{
+          code: 'CHM 211',
+          key: 'CHM211',
+          title: 'Organic Chemistry',
+          materials: [{
+            title: 'Part B',
+            href: '/materials/chm-211-part-b.html',
+            type: 'Web reading material',
+            sourceSlides: 64
+          }]
+        }],
+        300: [],
+        400: [],
+        500: []
+      };
+
+      const coursesForLevel = level => MATERIAL_LIBRARY[level] || [];
+      const materialCountForLevel = level =>
+        coursesForLevel(level).reduce((total, course) => total + course.materials.length, 0);
+      const plural = (count, singular, pluralForm = singular + 's') =>
+        count + ' ' + (count === 1 ? singular : pluralForm);
+
       /* These tabs always show, even when empty. They match the Type chosen in the admin panel. */
       const PINNED_CATEGORIES = ['PDF', 'Past questions'];
 
@@ -590,10 +616,12 @@ function levelOf(m) {
       const isLevelOn = l => l > 0 && (enabledLevels === null || enabledLevels.includes(l));
 
       function levelCardHTML(l) {
+        const courseCount = coursesForLevel(l).length;
+        const materialCount = materialCountForLevel(l);
         return (
           '<button type="button" class="level-card" data-level="' + l + '">' +
             '<b>' + l + '</b><em>Level</em>' +
-            '<span>0 materials</span>' +
+            '<span>' + plural(courseCount, 'course') + ' · ' + plural(materialCount, 'material') + '</span>' +
           '</button>'
         );
       }
@@ -870,7 +898,7 @@ function levelOf(m) {
           els.back.hidden = true;
           els.allGrid.className = 'level-grid';
           els.allGrid.innerHTML = levels.map(level => levelCardHTML(level)).join('');
-          els.count.textContent = levels.length + (levels.length === 1 ? ' level' : ' levels');
+          els.count.textContent = plural(levels.length, 'level');
           if (!levels.length) {
             els.state.hidden = false;
             els.state.textContent = 'No matching level found.';
@@ -878,31 +906,53 @@ function levelOf(m) {
           return;
         }
 
-        if (openLevel === 200 && !openCourseKey) {
-          const matches = !query || 'chm 211'.includes(query) || 'organic chemistry'.includes(query);
-          els.title.textContent = '200 Level Courses';
-          els.count.textContent = matches ? '1 course' : '0 courses';
-          els.allGrid.innerHTML = matches
-            ? '<button type="button" class="material-card course-card" data-course="CHM211"><span class="course-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">' + ICONS.guide + '</svg></span><span class="material-body"><span class="material-title">CHM 211</span><span class="material-meta"><span>Organic Chemistry</span><span>1 web lesson</span></span></span><span class="material-arrow">›</span></button>'
-            : '';
-          if (!matches) {
+        const courses = coursesForLevel(openLevel);
+        if (!openCourseKey) {
+          const visibleCourses = courses.filter(course =>
+            !query || (course.code + ' ' + course.title).toLowerCase().includes(query)
+          );
+          els.title.textContent = openLevel + ' Level Courses';
+          els.count.textContent = plural(visibleCourses.length, 'course');
+          els.allGrid.innerHTML = visibleCourses.map(course =>
+            '<button type="button" class="material-card course-card" data-course="' + esc(course.key) + '">' +
+              '<span class="course-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">' + ICONS.guide + '</svg></span>' +
+              '<span class="material-body"><span class="material-title">' + esc(course.code) + '</span>' +
+              '<span class="material-meta"><span>' + esc(course.title) + '</span><span>' + plural(course.materials.length, 'material') + '</span></span></span>' +
+              '<span class="material-arrow">›</span></button>'
+          ).join('');
+          if (!visibleCourses.length) {
             els.state.hidden = false;
-            els.state.textContent = 'No matching course found.';
+            els.state.textContent = query ? 'No matching course found.' : 'No courses available for this level yet.';
           }
           return;
         }
 
-        if (openLevel === 200 && openCourseKey === 'CHM211') {
-          els.title.textContent = 'CHM 211';
-          els.count.textContent = '1 material';
-          els.allGrid.innerHTML = '<a class="material-card" href="/materials/chm-211-part-b.html"><span class="file-icon note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">' + ICONS.note + '</svg></span><span class="material-body"><span class="material-title">Part B</span><span class="material-meta"><span>Web reading material</span><span>64 source slides</span></span></span><span class="material-arrow">›</span></a>';
+        const selectedCourse = courses.find(course => course.key === openCourseKey);
+        if (!selectedCourse) {
+          els.title.textContent = openLevel + ' Level';
+          els.count.textContent = plural(0, 'material');
+          els.state.hidden = false;
+          els.state.textContent = 'This course is not available in the Materials library.';
           return;
         }
 
-        els.title.textContent = openLevel + ' Level';
-        els.count.textContent = '0 materials';
-        els.state.hidden = false;
-        els.state.textContent = 'No course materials available for this level yet.';
+        const materialsForCourse = selectedCourse.materials.filter(material =>
+          !query || material.title.toLowerCase().includes(query)
+        );
+        els.title.textContent = selectedCourse.code;
+        els.count.textContent = plural(materialsForCourse.length, 'material');
+        els.allGrid.innerHTML = materialsForCourse.map(material =>
+          '<a class="material-card" href="' + esc(material.href) + '">' +
+            '<span class="file-icon note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">' + ICONS.note + '</svg></span>' +
+            '<span class="material-body"><span class="material-title">' + esc(material.title) + '</span>' +
+            '<span class="material-meta"><span>' + esc(material.type) + '</span>' +
+            (material.sourceSlides ? '<span>' + material.sourceSlides + ' source slides</span>' : '') +
+            '</span></span><span class="material-arrow">›</span></a>'
+        ).join('');
+        if (!materialsForCourse.length) {
+          els.state.hidden = false;
+          els.state.textContent = query ? 'No matching material found.' : 'No materials have been added to this course yet.';
+        }
       }
 
       /* ================= Static website content ================= */
