@@ -1170,6 +1170,31 @@ async function primeCommandAiReply(history, message) {
   const parts = response.res.ok ? ((response.data.candidates || [])[0] || {}).content : null;
   return parts && parts.parts ? parts.parts.map(function (p) { return p.text || ''; }).join('').trim() : '';
 }
+async function collectStorageUsage() {
+  const measured = (await sb('/rest/v1/rpc/admin_storage_usage_snapshot', { method: 'POST', body: {} })).data || {};
+  if (!measured.database_bytes && measured.database_bytes !== 0) throw new HttpError(502, 'Supabase did not return database storage usage.');
+  const latest = ((await sb('/rest/v1/admin_storage_usage_history?select=recorded_at,database_bytes,storage_bytes,storage_object_count&order=recorded_at.desc&limit=1')).data || [])[0];
+  const lastAt = latest ? Date.parse(latest.recorded_at) : 0;
+  if (!latest || !Number.isFinite(lastAt) || Date.now() - lastAt >= 20 * 60 * 60 * 1000) {
+    await sb('/rest/v1/admin_storage_usage_history?on_conflict=recorded_at', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+      body: {
+        recorded_at: measured.measured_at || new Date().toISOString(),
+        database_bytes: Number(measured.database_bytes || 0),
+        storage_bytes: Number(measured.storage_bytes || 0),
+        storage_object_count: Number(measured.storage_object_count || 0)
+      }
+    });
+  }
+  const since = new Date(Date.now() - 90 * 86400000).toISOString();
+  const history = (await sb('/rest/v1/admin_storage_usage_history?select=recorded_at,database_bytes,storage_bytes,storage_object_count&recorded_at=gte.' + enc(since) + '&order=recorded_at.asc&limit=120')).data || [];
+  const setting = ((await sb('/rest/v1/admin_settings?select=value&key=eq.storage_quota_config&limit=1')).data || [])[0];
+  const defaults = { plan_label: 'Free-tier reference (editable)', database_quota_bytes: 524288000, storage_quota_bytes: 1073741824 };
+  const quota = Object.assign({}, defaults, setting && setting.value && typeof setting.value === 'object' ? setting.value : {});
+  return { current: measured, history: history, quota: quota, sampled_at: measured.measured_at || new Date().toISOString() };
+}
+
 const actions = {
 
   async lesson_ai(req,res,b) {
@@ -1346,6 +1371,38 @@ const actions = {
     ]);
     return { online: r[0], students: r[1], tests: r[2], questions: r[3], courses: r[4], materials: r[5], posts: r[6], tickets: r[7], reviews: r[8],
       course_students: r[9], course_selections: r[10] };
+  },
+
+  async storage_usage(req) {
+    await requireAuth(req);
+    return await collectStorageUsage();
+  },
+
+  async storage_usage_snapshot(req) {
+    if (!req.internalCron) await requireAuth(req);
+    const result = await collectStorageUsage();
+    return { ok: true, sampled_at: result.sampled_at };
+  },
+
+  async storage_quota_update(req, res, b) {
+    await requireAuth(req);
+    const db = Number(b.database_quota_mb);
+    const storage = Number(b.storage_quota_mb);
+    const label = String(b.plan_label || 'Custom plan').trim().slice(0, 80);
+    if (!Number.isFinite(db) || db < 1 || db > 1048576 || !Number.isFinite(storage) || storage < 1 || storage > 1048576) {
+      throw new HttpError(400, 'Enter valid database and file-storage limits in MB.');
+    }
+    const value = {
+      plan_label: label || 'Custom plan',
+      database_quota_bytes: Math.round(db * 1048576),
+      storage_quota_bytes: Math.round(storage * 1048576)
+    };
+    await sb('/rest/v1/admin_settings?on_conflict=key', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: { key: 'storage_quota_config', value: value }
+    });
+    return { ok: true, quota: value };
   },
 
   async students(req) {
