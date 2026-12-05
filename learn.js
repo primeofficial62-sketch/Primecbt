@@ -170,7 +170,7 @@ function renderLesson(){$('learnReader').innerHTML=markdown(lessonText);renderMa
 function progressKey(){return 'primecbt_learn_progress:'+cacheKey(selectedCourse?.code,selectedTopic?.title);}
 function completionKey(){return 'primecbt_learn_complete:'+cacheKey(selectedCourse?.code,selectedTopic?.title);}
 function setControlActive(id,active){const el=$(id);if(!el)return;el.classList.toggle('is-active',!!active);el.setAttribute('aria-pressed',active?'true':'false');}
-function syncLearnControlStates(){setControlActive('learnBookmark',bookmarked);setControlActive('learnDone',lessonCompleted);}
+function syncLearnControlStates(){setControlActive('learnBookmark',bookmarked);setControlActive('learnDone',lessonCompleted);const done=$('learnDone');if(done)done.textContent=lessonCompleted?'✓ Completed':'Mark complete';}
 function syncSpeechControls(mode){setControlActive('learnListen',mode==='playing');setControlActive('learnPause',mode==='paused');setControlActive('learnStop',mode==='stopped');}
 function stopLessonSpeech(showStatus=true){speechRun++;speechActive=false;speechChunks=[];speechIndex=0;if(window.speechSynthesis)window.speechSynthesis.cancel();syncSpeechControls('stopped');if(showStatus&&$('learnProgressLabel'))$('learnProgressLabel').textContent='Audio stopped. Playback is reset to the beginning.';}
 function updateProgress(){const el=$('learnReader');if(!el||!lessonText)return;const pct=Math.round(100*el.scrollTop/Math.max(1,el.scrollHeight-el.clientHeight));$('learnProgressPercent').textContent=pct+'%';localStorage.setItem(progressKey(),String(pct));}
