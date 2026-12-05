@@ -359,53 +359,23 @@ function applyLevelCourses(activeLevel) {
   selectedLevelView = activeLevel;
   let all = catalogueCourses.slice();
   if (activeLevel) {
-    // 200 Level is intentionally catalogue-wide: students must be able to
-    // practise every available 200L course even if only one course is saved
-    // in their profile. Other levels retain the saved-course-first behaviour.
-    if (activeLevel === 200) {
-      courseScope = 'level';
-      all = all.filter(c => courseLevel(c) === 200);
-    } else {
-      const savedForLevel = savedDepartmentCourses.filter(dc => parseStudentLevel(dc.level || dc.level_key) === activeLevel);
-      if (savedForLevel.length) {
-      courseScope = 'saved';
-      // The department-course row already stores the canonical courses.id.
-      // Match by that foreign key first; code-only matching breaks when the
-      // department code has different spacing, punctuation, or legacy aliases.
-      const savedCourseIds = new Set(savedForLevel.map(dc => String(dc.course_id || '')).filter(Boolean));
-      const levelKeys = new Set();
-      savedForLevel.forEach(dc => [dc.course_code_key, dc.course_code].forEach(v => {
-        const key = normalCourseKey(v); if (key) levelKeys.add(key);
-      }));
-      all = all.filter(c => savedCourseIds.has(String(c.id)) || levelKeys.has(normalCourseKey(c.code)));
-      const matchedIds = new Set(all.map(c => String(c.id)));
-      const matchedKeys = new Set(all.map(c => normalCourseKey(c.code)));
-      savedForLevel.forEach(dc => {
-        const id = String(dc.course_id || '');
-        const key = normalCourseKey(dc.course_code);
-        if ((id && matchedIds.has(id)) || (key && matchedKeys.has(key))) return;
-        // Keep a visible placeholder for genuinely unmapped department courses;
-        // do not silently discard a student's saved selection.
-        all.push({ id: null, ids: [], title: dc.course_title || dc.course_code || 'Saved course', code: dc.course_code || '',
-          description: [dc.level, dc.semester].filter(Boolean).join(' · '), count: 0, unavailable: true, members: [] });
-        if (id) matchedIds.add(id);
-        if (key) matchedKeys.add(key);
-      });
-      } else {
-        courseScope = 'level';
-        all = all.filter(c => courseLevel(c) === activeLevel);
-      }
-    }
+    // Always show the complete course catalogue for the selected level.
+    // A student's saved-course list must not hide courses from other students.
+    // Courses without a parseable level remain discoverable rather than disappearing.
+    all = all.filter(c => {
+      const level = courseLevel(c);
+      return level === activeLevel || level === 0;
+    });
   } else {
     courseScope = 'levels';
     all = [];
   }
-  // ANS 263 is a shared course bank and must remain discoverable for every
-  // signed-in student, even when their saved-course list or academic level differs.
+  // ANS 263 is intentionally searchable from every level and every student's account.
   const ans263 = catalogueCourses.filter(c => normalCourseKey(c.code || c.title) === 'ans263');
   ans263.forEach(c => {
     if (!all.some(existing => String(existing.id) === String(c.id))) all.push(c);
   });
+  courseScope = activeLevel ? 'level' : 'levels';
   courses = groupByCode(all);
   courses.sort((a, b) => String(a.code || a.title || '').localeCompare(String(b.code || b.title || ''), undefined, { numeric: true, sensitivity: 'base' }));
   render();
