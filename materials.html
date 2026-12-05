@@ -603,14 +603,14 @@ function levelOf(m) {
       }
       const isLevelOn = l => l > 0 && (enabledLevels === null || enabledLevels.includes(l));
 
-      function levelCardHTML(l, n) {
+      function levelCardHTML(l) {
         return (
           '<button type="button" class="level-card" data-level="' + l + '">' +
             '<b>' + l + '</b><em>Level</em>' +
-            '<span>' + n + (n === 1 ? ' course' : ' courses') + '</span>' +
+            '<span>0 materials</span>' +
           '</button>'
         );
-    }
+      }
       function typeOf(m) {
         if (m.file_type) return String(m.file_type).toUpperCase();
         const ext = urlOf(m).split('?')[0].split('#')[0].split('.').pop();
@@ -893,111 +893,29 @@ function levelOf(m) {
         els.back.hidden = !openLevel;
         els.allGrid.className = 'grid';
         els.state.hidden = true;
+        els.allGrid.innerHTML = '';
 
-        const codeKey = value => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-        const levelNumber = course => {
-          const match = String(course.level_key || course.level || '').match(/(?:^|\D)(100|200|300|400|500|600)(?:\D|$)/);
-          return match ? Number(match[1]) : 0;
-        };
-        const courseIdentity = course => String(levelNumber(course)) + ':' + codeKey(course.course_code_key || course.course_code);
-        const matching = departmentCourseCatalogue.filter(course => {
-          if (openLevel && levelNumber(course) !== openLevel) return false;
-          if (query) {
-            const haystack = [course.course_code, course.course_title, course.level].join(' ').toLowerCase();
-            if (!haystack.includes(query)) return false;
-          }
-          return true;
-        }).sort((x,y) => String(x.course_code || '').localeCompare(String(y.course_code || ''), undefined, {numeric:true,sensitivity:'base'}));
-
-        if (openCourseKey) {
-          const selected = departmentCourseCatalogue.find(course => courseIdentity(course) === openCourseKey);
-          els.title.textContent = selected ? (selected.course_code || 'Course material') : 'Course material';
-          els.count.textContent = '';
-          els.allGrid.innerHTML = '';
-          els.state.hidden = false;
-          els.state.textContent = selected
-            ? 'Material for ' + (selected.course_code || 'this course') + ' is not available yet. The course is listed and ready for its web-based reading material.'
-            : 'This course could not be found in the current department catalogue.';
-          return;
-        }
-
-        if (!openLevel && !query) {
-          const levels = [...new Set(departmentCourseCatalogue.map(levelNumber).filter(Boolean))].sort((x,y)=>x-y);
-          els.title.textContent = 'All Courses';
+        // Materials is currently a level directory only. Keep the five academic
+        // levels visible independently of course catalogue/material records.
+        if (!openLevel) {
+          const levels = LEVELS.filter(level => !query || (String(level) + ' level').includes(query));
+          els.title.textContent = 'Levels';
           els.back.hidden = true;
           els.allGrid.className = 'level-grid';
-          els.allGrid.innerHTML = levels.map(level => levelCardHTML(level, departmentCourseCatalogue.filter(c => levelNumber(c) === level).length)).join('');
-          els.count.textContent = departmentCourseCatalogue.length + (departmentCourseCatalogue.length === 1 ? ' course' : ' courses');
+          els.allGrid.innerHTML = levels.map(level => levelCardHTML(level)).join('');
+          els.count.textContent = levels.length + (levels.length === 1 ? ' level' : ' levels');
           if (!levels.length) {
             els.state.hidden = false;
-            els.state.textContent = 'No courses were found for your department yet.';
+            els.state.textContent = 'No matching level found.';
           }
           return;
         }
 
-        els.title.textContent = openLevel ? openLevel + ' Level Courses' : 'Course Search';
-        const grouped = new Map();
-        matching.forEach(course => {
-          const key = courseIdentity(course);
-          if (!grouped.has(key)) grouped.set(key, course);
-        });
-        const courses = [...grouped.values()];
-        els.allGrid.innerHTML = courses.map(course => {
-          const code = String(course.course_code || course.course_code_key || 'Course').trim();
-          const title = String(course.course_title || 'Course title unavailable').trim();
-          const key = courseIdentity(course);
-          return '<button type="button" class="material-card course-card" data-course="' + esc(key) + '">' +
-            '<div class="course-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">' + ICONS.guide + '</svg></div>' +
-            '<div class="material-body"><div class="material-title">' + esc(code) + '</div>' +
-            '<div class="material-meta"><span>' + esc(title) + '</span></div></div>' +
-            '<div class="material-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div></button>';
-        }).join('');
-        els.count.textContent = courses.length + (courses.length === 1 ? ' course' : ' courses');
-        if (!courses.length) {
-          els.state.hidden = false;
-          els.state.textContent = query ? 'No courses match your search.' : 'No courses are listed for this level yet.';
-        }
-      }
-
-      function showMore() {
-        if (!filtered.length) return;
-        const from = shown;
-        shown += PAGE_SIZE;
-        // Append only the new cards instead of re-rendering everything
-        els.allGrid.insertAdjacentHTML('beforeend', filtered.slice(from, shown).map(cardHTML).join(''));
-        els.moreWrap.hidden = filtered.length <= shown;
-      }
-
-      function setLive(on, text) {
-        els.dot.classList.toggle('on', on);
-        els.live.textContent = text;
-      }
-
-      function showError(msg) {
+        els.title.textContent = openLevel + ' Level';
+        els.count.textContent = '0 materials';
         els.allGrid.innerHTML = '';
-        els.count.textContent = '';
-        els.moreWrap.hidden = true;
         els.state.hidden = false;
-        els.state.innerHTML = esc(msg) + '<br><button type="button" id="retryBtn">Try again</button>';
-        $('retryBtn').addEventListener('click', () => loadStudentCourses());
-      }
-
-      function applyData(list) {
-        // Hide legacy files that still point to the old Supabase Storage bucket.
-        // Future study files can be served as static assets from this site/CDN.
-        const available = list.filter(row => {
-          const url = urlOf(row);
-          return !!url && !/supabase\.co\/storage\/v1\/object/i.test(url);
-        });
-        const next = sortAZ(available.map(slim));
-        const sig = JSON.stringify(next);
-        if (sig === signature) return false;   // nothing changed: skip re-render, no flicker
-        signature = sig;
-        materials = next;
-        renderCategories();
-        refreshDiscoveryOptions();
-        render();
-        return true;
+        els.state.textContent = 'No course materials available for this level yet.';
       }
 
       /* ================= Supabase (loaded in the background) ================= */
@@ -1335,8 +1253,8 @@ async function loadLevels() {
       });
 
       // Refresh when the app comes back to the foreground or the network returns (throttled)
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) loadStudentCourses(); });
-      window.addEventListener('online', () => loadStudentCourses());
+      document.addEventListener('visibilitychange', () => {});
+      window.addEventListener('online', () => setLive(true, 'Ready'));
       window.addEventListener('offline', () => setLive(false, 'Offline'));
 
       /* ================= Start ================= */
@@ -1347,9 +1265,9 @@ async function loadLevels() {
         if (lastUserId) restoreMaterialsNavigation(lastUserId);
       } catch (_) {}
       navigationRestorePending = false;
-      // Render the shell immediately; the department course catalogue loads from the active project.
+      // Render the five fixed levels. No course catalogue or materials are loaded here.
+      setLive(true, 'Ready');
       render();
-      loadStudentCourses();
     })();
   </script>
 
