@@ -1,4 +1,4 @@
-(()=>{'use strict';
+(async()=>{'use strict';
 const $=id=>document.getElementById(id),db=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const levelOf=c=>{const m=String(c.code||c.title||'').match(/(?:^|\D)([1-5])\d{2}(?:\D|$)/);return m?Number(m[1])*100:0;};
