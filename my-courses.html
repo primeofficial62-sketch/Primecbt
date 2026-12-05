@@ -34,7 +34,7 @@ select{width:100%;padding:12px;border-radius:11px;background:#0b1324;border:1px 
 <main>
 <header><a class="back" href="home.html" aria-label="Back home">←</a><div class="heading"><div class="eyebrow">Your learning space</div><h1>My Courses</h1><p class="sub">Manage the courses saved to your PRIME-CBT account.</p></div></header>
 <section class="hero"><strong>Your courses, organised in one place</strong><p>Add courses, update your saved selections, or remove courses you no longer need. Your existing course catalogue and learning records remain connected.</p></section>
-<div class="actions"><a class="btn" href="practice.html">＋ Add courses</a><a class="btn secondary" href="practice.html">Browse course catalogue ↗</a></div>
+<div class="actions"><a class="btn" href="home.html?manageCourses=1">＋ Add courses</a><a class="btn secondary" href="practice.html">Browse course catalogue ↗</a></div>
 <div id="notice" class="notice" role="status" hidden></div>
 <div id="courseList" class="list"><div class="empty">Loading your saved courses…</div></div>
 </main>
@@ -52,10 +52,7 @@ async function load(){
  const {data:auth,error:authError}=await db.auth.getSession();
  user=auth?.session?.user;
  if(authError||!user){location.replace('auth.html?mode=login&next='+encodeURIComponent('my-courses.html'));return}
- const [selectionResult,profileResult]=await Promise.all([
-  db.from('student_department_courses').select('course_id,created_at').eq('user_id',user.id),
-  db.from('profiles').select('level,study_level,institution,department').eq('id',user.id).maybeSingle()
- ]);
+ const selectionResult=await db.from('student_department_courses').select('course_id,created_at').eq('user_id',user.id);
  if(selectionResult.error){root.replaceChildren(el('div','empty','Your saved courses could not be loaded. Please refresh and try again.'));note(selectionResult.error.message,true);return}
  const ids=[...new Set((selectionResult.data||[]).map(x=>x.course_id).filter(Boolean))];
  if(!ids.length){renderEmpty();return}
@@ -68,7 +65,7 @@ async function load(){
 function renderEmpty(){
  const root=$('courseList');root.replaceChildren();
  const box=el('section','empty');const icon=el('div','empty-icon','▤');const title=el('strong','',"You haven't added any courses yet");const copy=el('span','', 'Add your courses to organise your learning and access your academic materials more easily.');
- const add=el('a','btn','＋ Add your first course');add.href='practice.html';add.style.marginTop='16px';box.append(icon,title,copy,add);root.append(box);
+ const add=el('a','btn','＋ Add your first course');add.href='home.html?manageCourses=1';add.style.marginTop='16px';box.append(icon,title,copy,add);root.append(box);
 }
 function render(){
  const root=$('courseList');root.replaceChildren();
@@ -79,28 +76,8 @@ function render(){
   const meta=el('div','meta');meta.append(el('span','chip',levelLabel(course.level)),el('span','chip',course.semester||'Semester not specified'));card.append(meta);
   const actions=el('div','course-actions'),edit=el('button','btn secondary','Edit'),remove=el('button','btn secondary','Remove');
   edit.type=remove.type='button';actions.append(edit,remove);card.append(actions);
-  const panel=el('div','edit-panel');panel.hidden=true;const label=el('label','','Replace with another course in the same level and department');const select=el('select');select.setAttribute('aria-label','Choose replacement course');const save=el('button','btn','Save changes');save.type='button';panel.append(label,select,save);card.append(panel);
-  edit.addEventListener('click',async()=>{
-   panel.hidden=!panel.hidden;if(panel.hidden)return;
-   if(select.options.length>0)return;
-   select.add(new Option('Choose a replacement course',''));
-   const q=db.from('department_courses').select('id,course_title,course_code,level,semester,institution_key,department_key,level_key').eq('institution_key',course.institution_key).eq('department_key',course.department_key).eq('level_key',course.level_key).order('course_code');
-   const {data,error}=await q;
-   if(error){note('Available courses could not be loaded for editing.',true);return}
-   (data||[]).filter(c=>String(c.id)!==String(course.id)).forEach(c=>select.add(new Option((c.course_code||'Course')+' — '+(c.course_title||'Untitled'),String(c.id))));
-   if(select.options.length===1){select.add(new Option('No replacement courses available',''));select.options[1].disabled=true}
-  });
-  save.addEventListener('click',async()=>{
-   const next=select.value;if(!next){note('Choose a replacement course first.',true);return}
-   save.disabled=true;
-   const {error:insertError}=await db.from('student_department_courses').insert({user_id:user.id,course_id:next});
-   if(insertError){save.disabled=false;note(insertError.message,true);return}
-   const {error:deleteError}=await db.from('student_department_courses').delete().eq('user_id',user.id).eq('course_id',course.id);
-   save.disabled=false;
-   if(deleteError){note('The replacement was added, but the previous course could not be removed. Refresh and review your list.',true);await load();return}
-   note('Course updated successfully.');await load();
-  });
-  remove.addEventListener('click',async()=>{
+   edit.addEventListener('click',()=>{location.href='home.html?manageCourses=1'});
+   remove.addEventListener('click',async()=>{
    if(!confirm('Remove '+(course.course_code||course.course_title)+' from My Courses?'))return;
    remove.disabled=true;
    const {error}=await db.from('student_department_courses').delete().eq('user_id',user.id).eq('course_id',course.id);
