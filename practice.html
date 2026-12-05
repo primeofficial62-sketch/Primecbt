@@ -209,7 +209,7 @@ const MODES = [
 ];
 
 let courses = [], catalogueCourses = [], loaded = false, query = '', selectedLevelView = 0, courseLoadPromise = null, courseCountById = new Map();
-let currentUser = null, savedCourseKeys = new Set(), savedDepartmentCourses = [], courseScope = 'all';
+let currentUser = null, savedCourseKeys = new Set(), savedCourseIds = new Set(), savedDepartmentCourses = [], courseScope = 'all';
 let studentLevel = 0, courseScopeError = false;
 let premiumFeatureFlags = {}; // private preview and live feature visibility
 const topicCache = {};   // course code -> {state:'loading'|'ready'|'error', rows:[]}
@@ -254,7 +254,7 @@ async function loadStudentCourseScope() {
     if (loaded && selectedId()) render();
   }).catch(() => { premiumFeatureFlags = {}; });
   const [profileResult, selectionResult] = await Promise.all([
-    sb.from('profiles').select('level,study_level,institution,department').eq('id', currentUser.id).maybeSingle(),
+    sb.from('profiles').select('level,study_level,institution,department,first_semester_courses_completed_at,second_semester_courses_completed_at').eq('id', currentUser.id).maybeSingle(),
     // Saved-course discovery is helpful, but it must never prevent the standard
     // course catalogue from loading when this optional lookup is unavailable.
     sb.from('student_department_courses').select('course_id').eq('user_id', currentUser.id)
@@ -287,15 +287,24 @@ async function loadStudentCourseScope() {
   studentLevel = parseStudentLevel(profile.level || profile.study_level || metadata.level || metadata.study_level);
   if (!studentLevel && selections.length) studentLevel = parseStudentLevel(selections[0].department_courses.level);
   savedCourseKeys = new Set();
+  savedCourseIds = new Set();
   savedDepartmentCourses = selections.map(row => row.department_courses);
   selections.forEach(row => {
     const c = row.department_courses;
+    if (c.course_id) savedCourseIds.add(String(c.course_id));
     [c.course_code_key, c.course_code, c.course_title].forEach(value => {
       const key = normalCourseKey(value);
       if (key) savedCourseKeys.add(key);
     });
   });
   courseScope = selections.length ? 'saved' : 'level';
+  window.__primeCourseSelectionState = {
+    hasSavedCourses: selections.length > 0,
+    firstSemesterComplete: !!profile.first_semester_courses_completed_at,
+    secondSemesterComplete: !!profile.second_semester_courses_completed_at,
+    selectionLookupFailed: !!selectionResult.error,
+    departmentLookupFailed: !!(departmentCourseIds.length && !departmentRows.length && courseScopeError)
+  };
 }
 async function loadCourses() {
   courseScopeError = false;
@@ -359,16 +368,25 @@ function applyLevelCourses(activeLevel) {
   selectedLevelView = activeLevel;
   let all = catalogueCourses.slice();
   if (activeLevel) {
-    // Always show the complete course catalogue for the selected level.
-    // A student's saved-course list must not hide courses from other students.
-    // Strict academic-level isolation: only courses whose code identifies
-    // this exact level are shown. Unknown-level and cross-level courses stay out.
+    // Begin with the exact academic level, then apply the student's own saved
+    // course scope. Never replace a saved list with the global catalogue.
     all = all.filter(c => courseLevel(c) === activeLevel);
+    if (savedCourseIds.size || savedCourseKeys.size) {
+      all = all.filter(c => {
+        const idMatch = savedCourseIds.has(String(c.id));
+        const keys = [c.code, c.title].map(normalCourseKey).filter(Boolean);
+        return idMatch || keys.some(key => savedCourseKeys.has(key));
+      });
+      courseScope = 'saved';
+    } else {
+      // New students and students who have not saved any courses still get
+      // the full level catalogue, never an empty practice page.
+      courseScope = 'level';
+    }
   } else {
     courseScope = 'levels';
     all = [];
   }
-  courseScope = activeLevel ? 'level' : 'levels';
   courses = groupByCode(all);
   courses.sort((a, b) => String(a.code || a.title || '').localeCompare(String(b.code || b.title || ''), undefined, { numeric: true, sensitivity: 'base' }));
   render();
