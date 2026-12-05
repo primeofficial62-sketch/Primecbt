@@ -19,9 +19,11 @@
   // Never leave the authentication screen hidden if a remote script or
   // Supabase session check is slow or unavailable.
   document.documentElement.classList.add('checking');
+  // Keep the auth UI hidden while Supabase restores/exchanges the OAuth session.
+  // A longer emergency fallback prevents a permanently blank screen if auth scripts fail.
   window.setTimeout(function () {
     document.documentElement.classList.remove('checking');
-  }, 1200);
+  }, 15000);
 </script>
   <style>
     :root {
@@ -3261,7 +3263,9 @@ resendResetLink.addEventListener('click', async (e) => {
   // While Supabase is still exchanging the Google code for a session, keep the
   // page hidden so the user never sees the Sign Up form flash up again.
   if (!nextFromUrl && !isOAuthReturn) { try { sessionStorage.removeItem(NEXT_KEY); } catch (e) {} }
-  setTimeout(showPage, isOAuthReturn ? 8000 : 4000);
+  // The page is revealed by the session check or auth-state listener.
+  // This is only a last-resort fallback for a stalled network/auth request.
+  setTimeout(showPage, 15000);
 
   if (isOAuthReturn) {
     const oauthError =
