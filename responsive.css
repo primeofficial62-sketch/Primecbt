@@ -194,3 +194,19 @@ html body :is(.skeleton,.sk,.shimmer){background:linear-gradient(100deg,rgba(255
 @media(hover:none){html body :is(.card,.feature-card,.action-card,.material-card,.topic-card,.more-tile):hover{transform:none}}
 @media(prefers-reduced-motion:reduce){html body *,html body *::before,html body *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 @media(prefers-reduced-transparency:reduce){html body :is(.card,.welcome,.hero,.course-banner,.course-stat,.panel,.stat-card,.feature-card,.action-card,.material-card,.topic-card,.sheet,.modal,.dialog,.more-tile){-webkit-backdrop-filter:none;backdrop-filter:none;background-color:#101c27}}
+
+
+/* PRIME MOTION SYSTEM — shared spatial feedback across the university app.
+   No page-entry reveal is used: content stays visible together on first paint. */
+:root{--prime-motion-ease:cubic-bezier(.2,.82,.2,1);--prime-motion-spring:cubic-bezier(.18,.92,.22,1)}
+@media(hover:hover) and (pointer:fine){
+ html body :is(.card,.feature-card,.action-card,.material-card,.topic-card,.course-card,.level-card,.more-tile){transform:translateZ(0);transform-origin:center;transition:transform .46s var(--prime-motion-spring),background-color .32s ease,border-color .32s ease,box-shadow .38s ease}
+ html body :is(.card,.feature-card,.action-card,.material-card,.topic-card,.course-card,.level-card,.more-tile):hover{transform:perspective(1000px) translateY(-4px) rotateX(.55deg);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 22px 46px rgba(0,0,0,.27),0 0 25px rgba(16,185,129,.055)}
+}
+html body :is(button,.btn,.icon-btn,.nav-item,.pn-item){transition:transform .32s var(--prime-motion-spring),background-color .25s ease,border-color .25s ease,color .25s ease,box-shadow .3s ease}
+html body :is(button,.btn,.icon-btn,.nav-item,.pn-item):active{transform:scale(.955);transition-duration:.11s}
+html body nav :is(.nav-item.active,.pn-item.is-active){text-shadow:0 0 18px rgba(16,185,129,.16)}
+html body nav.bottom-nav .nav-item.active::before{transform:scaleX(1);transform-origin:center;transition:transform .42s var(--prime-motion-spring),opacity .3s ease}
+html body :is(.welcome-card,.hero,.course-banner,.learn-ai-panel){box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 20px 48px rgba(0,0,0,.22)}
+@media(hover:none){html body :is(.card,.feature-card,.action-card,.material-card,.topic-card,.course-card,.level-card,.more-tile):hover{transform:none}}
+@media(prefers-reduced-motion:reduce){html body :is(.card,.feature-card,.action-card,.material-card,.topic-card,.course-card,.level-card,.more-tile,button,.btn,.icon-btn,.nav-item,.pn-item){transform:none!important;transition:none!important}}
