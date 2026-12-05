@@ -1500,7 +1500,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (getSnap() || hasStoredSession || lastSessionError) {
         console.warn('[home] Showing the dashboard shell while session restoration retries.', lastSessionError);
         // Keep the entire page hidden while session restoration retries; never reveal a partial dashboard.
-        setTimeout(loadUser, 2500);
+        setTimeout(loadUser, 5000);
         return;
       }
       window.location.replace('auth.html?mode=login');
