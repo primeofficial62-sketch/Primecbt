@@ -199,6 +199,7 @@ const TABLES = {
   materials: { cols: ['title', 'course', 'topic', 'category', 'material_type', 'file_url', 'page_count', 'size_bytes'], search: ['title', 'course', 'topic'], order: 'created_at', del: true },
   achievements: { cols: ['title', 'slug', 'description', 'icon', 'metric', 'threshold', 'sort_order'], search: ['title', 'slug'], order: 'sort_order', asc: true, del: true },
   discussion_posts: { cols: ['title', 'body', 'is_pinned'], search: ['title', 'body'], order: 'created_at', del: true },
+  connect_live_classes: { cols: ['title','description','course','instructor','instructor_id','cover_image_url','transcript_text','starts_at','ends_at','meeting_url','replay_url','status'], search: ['title','course','instructor'], order: 'starts_at', del: true },
   connect_campus_posts: { cols: ['title','body','image_url','category','is_published'], search: ['title','body','category'], order: 'created_at', del: true },
   connect_campus_events: { cols: ['title','description','event_type','starts_at','ends_at','venue','image_url','registration_url','is_published'], search: ['title','description','venue'], order: 'starts_at', del: true },
   discussion_replies: { cols: [], search: ['body'], order: 'created_at', asc: true, del: true },
