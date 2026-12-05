@@ -74,3 +74,89 @@
 @media(max-width:700px){.topbar{gap:7px}.topbar h1{font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.topbar p{display:none}.top-actions{gap:6px}.icon-circle{width:34px;height:34px;flex-basis:34px}.profile-icon .avatar{width:29px;height:29px}.dashboard-slides{min-height:190px}.class-cover{height:120px}}
 
 .chat-bubble{max-width:82%;width:fit-content;padding:9px 12px;border-radius:14px;margin:8px 0;background:#15243a;border:1px solid var(--c-line)}.chat-bubble.sent{margin-left:auto;background:#0b3c30;border-color:#17664f;border-bottom-right-radius:4px}.chat-bubble.received{margin-right:auto;border-bottom-left-radius:4px}.chat-bubble p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.chat-bubble small{display:block;text-align:right;color:var(--c-muted);font-size:.65rem;margin-top:4px}
+
+
+/* Responsive CONNECT layout + full photographic dashboard carousel */
+:root{--c-surface:#0d1729}
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+.connect-app,.connect-main,.view,.grid-2,.grid-3,.card-grid,.surface,.post,.class-card{min-width:0;max-width:100%}
+.dashboard-slides{height:220px;min-height:220px;max-height:none;padding:0;position:relative;isolation:isolate;overflow:hidden;background:#101b2e!important}
+.dashboard-slide{position:absolute;inset:0;display:flex;align-items:flex-end;max-width:none;padding:clamp(18px,3vw,30px);background-size:cover;background-position:center 42%;background-repeat:no-repeat;opacity:0;visibility:hidden;transform:scale(1.025);transition:opacity .75s ease,transform 5.8s ease,visibility .75s}
+.dashboard-slide.is-active{opacity:1;visibility:visible;transform:scale(1)}
+.dashboard-slide-content{position:relative;z-index:1;width:min(100%,720px);padding:0}
+.dashboard-slide .eyebrow{display:inline-block;margin-bottom:5px;text-shadow:0 1px 8px #000}
+.dashboard-slide h2{color:#fff;font-size:clamp(1.25rem,2.7vw,2rem);line-height:1.12;letter-spacing:-.04em;margin:5px 0 8px;text-shadow:0 2px 15px #0009}
+.dashboard-slide p{max-width:610px;color:#f0f4f8;font-size:clamp(.76rem,1.4vw,.92rem);line-height:1.5;text-shadow:0 1px 10px #000}
+.dashboard-slide[aria-hidden=true]{pointer-events:none}
+.icon-circle{background:#0d1729;color:#f4f7fc}
+.profile-icon{width:42px;height:42px;flex:0 0 42px;border:1px solid #2a3b54;border-radius:50%;display:grid;place-items:center;overflow:hidden}
+.profile-icon .avatar{width:36px;height:36px;min-width:36px;flex:0 0 36px;border-radius:50%;overflow:hidden}
+.profile-icon .avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.search-popover{max-width:calc(100vw - 28px);box-shadow:0 16px 45px #0008}
+.search-popover input{box-sizing:border-box;background:#0b1526;border:1px solid #2a3b54;border-radius:9px;color:#f4f7fc;padding:10px}
+.field,button,.btn{max-width:100%}
+img,video,iframe{max-width:100%}
+@media(max-width:760px){
+ .connect-app{display:block;width:100%;overflow-x:clip}
+ .connect-main{width:100%;max-width:100%;padding:12px 12px 30px;margin:0;overflow-x:clip}
+ .topbar{display:grid!important;grid-template-columns:38px minmax(0,1fr) auto;grid-template-rows:auto;align-items:center;gap:8px;width:100%;margin:0 0 14px}
+ .topbar>div:first-of-type{grid-column:2;grid-row:1;min-width:0;flex:initial}
+ .topbar h1{font-size:clamp(.92rem,3.8vw,1.12rem);line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+ .topbar p{display:block;font-size:.65rem;line-height:1.35;margin-top:3px;white-space:normal;overflow-wrap:anywhere}
+ .top-actions{grid-column:3;grid-row:1;display:flex;align-items:center;gap:6px;width:auto;min-width:0;margin:0}
+ .icon-circle{width:36px;height:36px;flex:0 0 36px;font-size:19px}
+ .profile-icon{width:40px;height:40px;flex-basis:40px;padding:2px}
+ .profile-icon .avatar{width:34px;height:34px;min-width:34px;flex-basis:34px}
+ .search-popover{right:0;top:45px;width:min(270px,calc(100vw - 24px))}
+ .hamburger{width:36px;height:36px}
+ .dashboard-slides{height:190px;min-height:190px;margin-bottom:12px;border-radius:15px}
+ .dashboard-slide{padding:16px}
+ .dashboard-slide h2{font-size:1.25rem;max-width:100%}
+ .dashboard-slide p{font-size:.74rem;max-width:100%}
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .grid-2,.transcript-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+ .grid-3{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .card-grid{grid-template-columns:minmax(0,1fr)}
+ .section-head{align-items:flex-start;flex-wrap:wrap}
+ .section-head>button{flex:0 0 auto}
+ .toolbar{align-items:stretch}
+ .toolbar>.field{flex:1 1 100%;width:100%;min-width:0}
+ .toolbar>.btn{flex:0 0 auto}
+ .surface{padding:12px}
+ .post{padding:12px;overflow-wrap:anywhere}
+ .post-top{min-width:0;flex-wrap:wrap}
+ .post-top .post-author{min-width:0;flex:1 1 120px}
+ .post p,.managed-card p,.class-card p{overflow-wrap:anywhere}
+ .class-foot{align-items:stretch}
+ .class-foot .btn{flex:1}
+ .modal{padding:0;align-items:flex-end}
+ .modal-box{width:100%;max-width:100%;max-height:90dvh;border-radius:20px 20px 0 0;padding:17px 14px calc(18px + env(safe-area-inset-bottom))}
+ .form-stack input,.form-stack textarea,.form-stack select{width:100%;min-width:0}
+ #sendMessageForm,#groupRoomForm{display:flex;flex-wrap:nowrap;gap:7px}
+ #sendMessageForm .field,#groupRoomForm .field{min-width:0;flex:1}
+ #sendMessageForm .btn,#groupRoomForm .btn{flex:0 0 auto}
+ #threadMessages,#groupRoomMessages{overflow-wrap:anywhere;min-width:0}
+}
+@media(max-width:430px){
+ .connect-main{padding-left:10px;padding-right:10px}
+ .topbar{grid-template-columns:34px minmax(0,1fr) auto;gap:6px}
+ .topbar h1{font-size:.9rem}
+ .topbar p{font-size:.61rem}
+ .icon-circle{width:33px;height:33px;flex-basis:33px}
+ .profile-icon{width:37px;height:37px;flex-basis:37px}
+ .profile-icon .avatar{width:31px;height:31px;min-width:31px;flex-basis:31px}
+ .dashboard-slides{height:174px;min-height:174px}
+ .dashboard-slide{padding:14px}
+ .dashboard-slide h2{font-size:1.12rem}
+ .dashboard-slide p{font-size:.69rem}
+ .grid-3{grid-template-columns:minmax(0,1fr)}
+ .metric{padding:10px}
+ .metric span{font-size:.64rem}
+ .section-head h2{font-size:.88rem}
+ .section-head p{font-size:.64rem}
+ .post-actions{gap:6px}
+ .post-actions button{padding:8px 9px}
+}
+@media(prefers-reduced-motion:reduce){
+ .dashboard-slide{transition:none;transform:none}
+}
