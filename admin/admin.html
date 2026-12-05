@@ -3030,6 +3030,8 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     var mode = premium.launch_mode || 'off';
     var flags = premium.feature_flags || {};
     var salesMode = info.mode || 'off';
+    // Build this section's markup locally; strict mode rejects an undeclared `h`.
+    var h = '';
 
     h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Subscription Sales Access</div>' +
       '<div class="count">Current sales mode: <b>' + esc(salesMode.toUpperCase()) + '</b>. This controls who can see and buy Pro or Elite. It is separate from Premium feature visibility.</div>';
