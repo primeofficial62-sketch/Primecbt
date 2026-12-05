@@ -101,3 +101,9 @@ html.pn-lock{overflow:hidden}
   html body nav.pn-bottom .pn-item{font-size:.7rem}
   html body nav.pn-bottom .pn-item svg{width:25px;height:25px}
 }
+
+/* PRIME CBT — shared navigation glass finish */
+html body nav.pn-bottom,html body nav.bottom-nav{background:rgba(9,20,30,.78)!important;border-color:rgba(166,235,211,.16)!important;box-shadow:0 16px 38px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.09)!important;-webkit-backdrop-filter:blur(24px) saturate(155%)!important;backdrop-filter:blur(24px) saturate(155%)!important;transition:background .3s ease,border-color .3s ease,box-shadow .3s ease!important}
+html body .pn-sheet,html body .sheet{background:rgba(10,24,32,.9)!important;border-color:rgba(166,235,211,.16)!important;-webkit-backdrop-filter:blur(24px) saturate(150%)!important;backdrop-filter:blur(24px) saturate(150%)!important}
+html body .pn-item,html body .nav-item{transition:color .24s ease,background .24s ease,transform .24s cubic-bezier(.22,.8,.24,1)!important}
+html body .pn-item:active,html body .nav-item:active{transform:scale(.92)}
