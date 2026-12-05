@@ -9,6 +9,7 @@ function learnPremiumActive(){return premiumState.launch_mode==='live'||(premium
 function canUseLearnFeature(key){if(!learnPremiumActive())return true;return premiumState.has_premium_access===true&&premiumState.feature_flags?.[key]===true;}
 function showLearnPremiumLock(){const el=$('learnPremiumLock');if(!el)return;el.hidden=false;}
 function clearLearnPremiumLock(){const el=$('learnPremiumLock');if(el)el.hidden=true;}
+function setLessonGenerating(active,message){const el=$('learnGenerationStatus');if(!el)return;el.hidden=!active;if(message){const label=el.querySelector('.learn-generation-label');if(label)label.textContent=message;}}
 
 function show(id){['learnLevels','learnCourses','learnTopics','learnReaderSection'].forEach(x=>$(x).hidden=x!==id);$('learnState').hidden=true;persistLearnRoute(id);}
 function persistLearnRoute(page){const u=new URL(location.href);u.searchParams.set('learnPage',page==='learnReaderSection'?'reader':page==='learnTopics'?'topics':page==='learnCourses'?'courses':'levels');if(currentLevel)u.searchParams.set('level',String(currentLevel));else u.searchParams.delete('level');if(selectedCourse?.id)u.searchParams.set('courseId',String(selectedCourse.id));else u.searchParams.delete('courseId');if(page==='learnReaderSection'&&selectedTopic?.id)u.searchParams.set('topicId',String(selectedTopic.id));else u.searchParams.delete('topicId');history.replaceState({learnPage:page},'',u.pathname+u.search+u.hash);}
@@ -29,6 +30,7 @@ return [
 }
 async function ai(messages,onChunk,learningPart){const r=await fetch('/api/assistant',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({messages,learning_mode:true,learning_part:learningPart||null})});if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||'PRIME AI is unavailable.');}const reader=r.body.getReader(),decoder=new TextDecoder();let buf='',out='';while(true){const part=await reader.read();if(part.done)break;buf+=decoder.decode(part.value,{stream:true});const lines=buf.split('\n');buf=lines.pop()||'';for(const line of lines){if(!line.startsWith('data:'))continue;const raw=line.slice(5).trim();if(!raw||raw==='[DONE]')continue;try{const d=JSON.parse(raw),delta=d.choices?.[0]?.delta?.content||'';if(delta){out+=delta;if(onChunk)onChunk(out);}}catch(_){}}}return out;}
 async function openTopic(id){
+setLessonGenerating(false);
 selectedTopic=topics.find(t=>String(t.id)===String(id));if(!selectedTopic)return;
 lesson=null;lessonText='';lessonPreviewMode=false;chatHistory=[];answerText='';clearLearnPremiumLock();
 $('learnChat').innerHTML='<p class="course-library-intro">Your tutor is ready. Ask anything about this lesson.</p>';
@@ -62,7 +64,7 @@ if(lessonText)return;
 }
 if(!canUseLearnFeature('learn_full_lessons')){
 try{await generateLessonPreview();showLearnPremiumLock();}
-catch(e){$('learnReader').innerHTML='<div class="learn-status">'+esc(e.message||'Could not load the free lesson preview.')+'</div>';showLearnPremiumLock();}
+catch(e){setLessonGenerating(false);$('learnReader').innerHTML='<div class="learn-status">'+esc(e.message||'Could not load the free lesson preview.')+'</div>';showLearnPremiumLock();}
 updateProgress();return;
 }
 const cached=localStorage.getItem(cacheKey(selectedCourse.code,selectedTopic.title));
@@ -71,16 +73,18 @@ await generateLesson();updateProgress();
 }
 async function generateLessonPreview(){
 const prompt='You are PRIME-CBT, a university learning tutor. Create a useful FREE INTRODUCTORY PREVIEW for the following topic, not the complete lesson. Explain the topic purpose, provide a clear introduction, define the most essential terms, explain one foundational concept and give one short illustrative example. Keep it self-contained and valuable, but do not include the full syllabus coverage, advanced mechanisms, multiple worked examples, full revision notes or examination mastery section. End naturally and make clear that this is an introduction. Course: '+selectedCourse.code+' — '+selectedCourse.title+'. Level: '+currentLevel+'. Topic: '+selectedTopic.title+'. Description: '+(selectedTopic.description||'Not supplied')+'.';
-$('learnReader').innerHTML='<div class="learn-status">Preparing your free topic introduction…</div>';
+setLessonGenerating(true,'Preparing your free topic introduction');
 const out=await ai([{role:'user',content:prompt}],null,'lesson_preview');
 if(!out.trim())throw new Error('The lesson preview was empty. Please try again.');
+setLessonGenerating(false);
 lessonText=out;lessonPreviewMode=true;renderLesson();$('learnProgressLabel').textContent='Free introductory preview · unlock Premium for the complete lesson.';
 }
 async function generateLesson(){
 lessonPreviewMode=false;lessonText='';
 const topicAtStart=selectedTopic, courseAtStart=selectedCourse, cacheAtStart=cacheKey(selectedCourse.code,selectedTopic.title);
 const parts=makeLessonParts(), chunks=parts.map(()=>''), results=[];
-$('learnReader').innerHTML='<div class="learn-status" id="learnGenerating">PRIME AI is generating all three detailed lesson sections simultaneously…</div>';
+setLessonGenerating(true,'PRIME AI is building your detailed lesson');
+$('learnReader').innerHTML='';
 let paintPending=false;
 const paint=()=>{
 if(selectedTopic!==topicAtStart)return;
@@ -91,7 +95,6 @@ paintPending=false;
 if(selectedTopic!==topicAtStart)return;
 const rendered=parts.map((p,i)=>chunks[i]?'## '+p.title+'\n\n'+chunks[i]:'').filter(Boolean).join('\n\n');
 if(rendered)$('learnReader').innerHTML=markdown(rendered);
-else $('learnReader').innerHTML='<div class="learn-status">Connecting to PRIME AI…</div>';
 });
 };
 const settled=await Promise.allSettled(parts.map(async(part,index)=>{
@@ -103,6 +106,7 @@ paint();
 return out;
 }));
 if(selectedTopic!==topicAtStart||selectedCourse!==courseAtStart)return;
+setLessonGenerating(false);
 const failed=settled.some(x=>x.status==='rejected');
 lessonText=parts.map((p,i)=>chunks[i]?'## '+p.title+'\n\n'+chunks[i]:'').filter(Boolean).join('\n\n');
 if(!lessonText){
