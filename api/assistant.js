@@ -21,7 +21,7 @@ const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DAILY_LIMIT = Number(env.AI_DAILY_LIMIT) || 40;
 const MAX_IMAGE_CHARS = 2500000;
-const assistantTimeout = (maxTokens) => maxTokens > 1200 ? AbortSignal.timeout(90000) : AbortSignal.timeout(35000);
+const assistantTimeout = (maxTokens) => maxTokens > 1200 ? AbortSignal.timeout(90000) : AbortSignal.timeout(18000);
 let geminiKeyCache = null;
 let geminiKeyCacheUntil = 0;
 const localQuotaFallback = new Map();
@@ -77,7 +77,7 @@ async function cloudflareAssistantResponse(env, messages, maxTokens) {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages, temperature: 0.5, max_tokens: maxTokens }),
-        signal: AbortSignal.timeout(maxTokens > 1200 ? 90000 : 35000),
+        signal: AbortSignal.timeout(maxTokens > 1200 ? 90000 : 18000),
       },
     );
     if (!response.ok) {
@@ -568,7 +568,7 @@ return async function handler(request) {
             max_tokens: maxTokens,
             messages: providerMessages,
           }),
-          signal: AbortSignal.timeout(maxTokens > 1200 ? 90000 : 35000),
+          signal: AbortSignal.timeout(maxTokens > 1200 ? 90000 : 25000),
         });
         if (upstream.ok) {
           selectedKey = key;
