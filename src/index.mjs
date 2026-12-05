@@ -30,6 +30,20 @@ export default {
     }
 
     if (controller.cron === "0 7 * * *") {
+      // Record one private Supabase storage snapshot every day for long-term growth forecasting.
+      try {
+        const usageResponse = await handleAdmin(new Request("https://internal/api/admin", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "storage_usage_snapshot" })
+        }), env, ctx);
+        if (!usageResponse.ok) {
+          console.error("Supabase storage snapshot failed:", usageResponse.status, (await usageResponse.text()).slice(0, 300));
+        }
+      } catch (error) {
+        console.error("Supabase storage snapshot failed:", error?.message || String(error));
+      }
+
       if (!secret) {
         console.error("Cloudflare daily nudge skipped: CRON_SECRET is not configured.");
         return;
