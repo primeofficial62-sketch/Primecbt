@@ -914,7 +914,7 @@ function levelOf(m) {
           els.title.textContent = '200 Level Courses';
           els.count.textContent = matches ? '1 course' : '0 courses';
           els.allGrid.innerHTML = matches
-            ? '<button type="button" class="material-card course-card" data-course="CHM211"><span class="course-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="' + ICONS.guide + '"/></svg></span><span class="material-body"><span class="material-title">CHM 211</span><span class="material-meta"><span>Organic Chemistry</span><span>1 web lesson</span></span></span><span class="material-arrow">›</span></button>'
+            ? '<button type="button" class="material-card course-card" data-course="CHM211"><span class="course-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">' + ICONS.guide + '</svg></span><span class="material-body"><span class="material-title">CHM 211</span><span class="material-meta"><span>Organic Chemistry</span><span>1 web lesson</span></span></span><span class="material-arrow">›</span></button>'
             : '';
           if (!matches) {
             els.state.hidden = false;
@@ -926,7 +926,7 @@ function levelOf(m) {
         if (openLevel === 200 && openCourseKey === 'CHM211') {
           els.title.textContent = 'CHM 211';
           els.count.textContent = '1 material';
-          els.allGrid.innerHTML = '<a class="material-card" href="/materials/chm-211-part-b.html"><span class="file-icon note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="' + ICONS.note + '"/></svg></span><span class="material-body"><span class="material-title">Part B</span><span class="material-meta"><span>Web reading material</span><span>64 source slides</span></span></span><span class="material-arrow">›</span></a>';
+          els.allGrid.innerHTML = '<a class="material-card" href="/materials/chm-211-part-b.html"><span class="file-icon note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">' + ICONS.note + '</svg></span><span class="material-body"><span class="material-title">Part B</span><span class="material-meta"><span>Web reading material</span><span>64 source slides</span></span></span><span class="material-arrow">›</span></a>';
           return;
         }
 
