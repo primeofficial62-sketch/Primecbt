@@ -37,7 +37,7 @@ const streamHeaders = (provider) => ({
 
 // OpenAI is the preferred assistant provider. A failed/limited request is not retried
 // across multiple OpenAI keys; the request moves to the next provider instead.
-async function openAiStream(env, messages, maxTokens, timeoutMs = 35000) {
+async function openAiStream(env, messages, maxTokens) {
   const key = env.OPENAI_API_KEY;
   if (!key) return null;
   try {
@@ -51,7 +51,7 @@ async function openAiStream(env, messages, maxTokens, timeoutMs = 35000) {
         max_tokens: maxTokens,
         messages,
       }),
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: AbortSignal.timeout(maxTokens > 1200 ? 90000 : 35000),
     });
     if (response.ok) return response;
     console.error('OpenAI assistant fallback:', response.status, (await response.text()).slice(0, 240));
@@ -63,7 +63,7 @@ async function openAiStream(env, messages, maxTokens, timeoutMs = 35000) {
 
 // Cloudflare Workers AI is a non-Gemini fallback. It is optional and activates only
 // when both server-side credentials are configured. Images continue to OpenAI/Gemini.
-async function cloudflareAssistantResponse(env, messages, maxTokens, timeoutMs = 35000) {
+async function cloudflareAssistantResponse(env, messages, maxTokens) {
   const token = env.CLOUDFLARE_API_TOKEN;
   const account = env.CLOUDFLARE_ACCOUNT_ID;
   if (!token || !account) return null;
@@ -501,11 +501,11 @@ return async function handler(request) {
   const maxTokens = learningMode ? (proAccess ? 6000 : 3500) : (proAccess ? 1200 : 700);
   const timeoutMs = learningMode ? 90000 : 35000;
 
-  const openAiResponse = await openAiStream(env, providerMessages, maxTokens, timeoutMs);
+  const openAiResponse = await openAiStream(env, providerMessages, maxTokens);
   if (openAiResponse) return new Response(openAiResponse.body, { headers: streamHeaders('openai') });
 
   if (!image) {
-    const cloudflareResponse = await cloudflareAssistantResponse(env, providerMessages, maxTokens, timeoutMs);
+    const cloudflareResponse = await cloudflareAssistantResponse(env, providerMessages, maxTokens);
     if (cloudflareResponse) return cloudflareResponse;
   }
 
