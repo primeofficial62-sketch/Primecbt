@@ -40,6 +40,13 @@ input,textarea,select{width:100%;background:#0b1324;color:var(--text);border:1px
 .bottom-nav .nav-item.active::before{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;border-radius:0 0 4px 4px;background:#31D3A2;box-shadow:0 0 12px rgba(49,211,162,.5)}
 .bottom-nav .nav-item.active svg{filter:drop-shadow(0 0 6px rgba(49,211,162,.5))}
 @media(min-width:1024px){.bottom-nav{display:none!important}}
+
+/* CONNECT motion — smooth, tactile interactions without delayed page reveals */
+.tab,.hero,.session-card,.group-card,.connect-card,.resource-card{transition:transform .38s cubic-bezier(.2,.8,.2,1),border-color .3s ease,box-shadow .38s ease,background .3s ease}
+.tab.active{box-shadow:0 5px 18px rgba(49,211,162,.10);transform:translateY(-1px)}
+.tab:active,.session-card:active,.group-card:active,.connect-card:active,.resource-card:active{transform:scale(.975)}
+@media(hover:hover) and (pointer:fine){.session-card:hover,.group-card:hover,.connect-card:hover,.resource-card:hover{transform:translateY(-4px);border-color:rgba(49,211,162,.42);box-shadow:0 16px 34px rgba(0,0,0,.22)}}
+
 </style></head>
 <body data-nav-parent="connect.html" data-bottom-nav="off">
 <main class="shell">
