@@ -442,6 +442,15 @@
         levelKey: levelKey(level)
       };
       if (!academic.institutionKey || !academic.departmentKey || !academic.levelKey) return;
+      const params = new URLSearchParams(window.location.search);
+      const manageRequested = params.get('manageCourses') === '1';
+      if (manageRequested) {
+        // The dedicated My Courses page opens this existing, semester-aware selector
+        // so students can add or revise saved courses without creating another data model.
+        try { window.history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (_) {}
+        startDialog(db, session.user, academic);
+        return;
+      }
       if (!profile.first_semester_courses_completed_at || !profile.second_semester_courses_completed_at) startDialog(db, session.user, academic);
       // Course editing shortcut intentionally omitted from the home page for now.
     } catch (error) {
