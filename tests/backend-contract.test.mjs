@@ -11,16 +11,38 @@ const auth = await readFile(new URL('../auth.html', import.meta.url), 'utf8');
 const academics = await readFile(new URL('../academics.js', import.meta.url), 'utf8');
 const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
 const home = await readFile(new URL('../home.html', import.meta.url), 'utf8');
+const myCourses = await readFile(new URL('../my-courses.html', import.meta.url), 'utf8');
+const connect = await readFile(new URL('../connect.html', import.meta.url), 'utf8');
 const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 
 test('Premium assistant requests bypass daily quota while non-Premium requests retain the legacy check', () => {
   assert.match(assistant, /const effectiveProAccess = learningMode \? learnAiAccess : proAccess;/);
-  assert.match(assistant, /const quotaPromise = effectiveProAccess \? Promise\.resolve\(\{ allowed: true \}\) : useQuota\(token, learningMode \? 5 : DAILY_LIMIT\)/);
+  assert.match(assistant, /const quotaPromise = effectiveProAccess \? Promise\.resolve\(\{ allowed: true \}\) : useQuota\(token, learningMode \? 5 : DAILY_LIMIT, user\.id\)/);
   assert.match(assistant, /body\.learning_part === 'lesson_section'[\s\S]*?learn_full_lessons/);
-  assert.match(assistant, /if \(!r\.ok\) return \{ allowed: false, unavailable: true \}/);
-  assert.match(assistant, /if \(quota && quota\.unavailable\)[\s\S]*?\}, 503\)/);
+  assert.match(assistant, /const localQuotaFallback = new Map\(\)/);
+  assert.match(assistant, /return \{ allowed: true, fallback: true \}/);
+  assert.doesNotMatch(assistant, /if \(quota && quota\.unavailable\)[\s\S]*?\}, 503\)/);
   assert.match(assistant, /\.slice\(-8\)/);
   assert.match(assistant, /content\.slice\(0, 6000\)/);
+});
+
+
+test('homepage reveals its full structure before asynchronous dashboard data finishes', () => {
+  assert.match(home, /document\.documentElement\.classList\.remove\('session-checking'\);[\s\S]*?\$\('appRoot'\)\.classList\.add\('ready'\);[\s\S]*?Promise\.allSettled\(firstPaintTasks\)/);
+  assert.doesNotMatch(home, /await Promise\.allSettled\(firstPaintTasks\)/);
+  assert.match(home, /href="my-courses\.html"/);
+});
+
+test('My Courses reuses saved department-course selections and supports removal', () => {
+  assert.match(myCourses, /from\('student_department_courses'\)/);
+  assert.match(myCourses, /from\('department_courses'\)/);
+  assert.match(myCourses, /\.delete\(\)\.eq\('user_id',user\.id\)/);
+  assert.match(myCourses, /home\.html\?manageCourses=1/);
+});
+
+test('CONNECT does not expose its own notification center', () => {
+  assert.doesNotMatch(connect, /notifications|activityShortcut|panel-activity|notificationDot/);
+  assert.match(connect, /id="panel-classes"/);
 });
 
 test('assistant limits oversized requests before expensive work', () => {
@@ -82,7 +104,8 @@ test('admin maintenance UI no longer calls public maintenance RPCs directly', as
 
 test('assistant database and Gemini calls have bounded durations', () => {
   assert.match(assistant, /AbortSignal\.timeout\(8000\)/);
-  assert.match(assistant, /AbortSignal\.timeout\(35000\)/);
+  assert.match(assistant, /AbortSignal\.timeout\(18000\)/);
+  assert.match(assistant, /AbortSignal\.timeout\(maxTokens > 1200 \? 90000 : 25000\)/);
 });
 
 test('maintenance RPC migration revokes public and authenticated access', async () => {
