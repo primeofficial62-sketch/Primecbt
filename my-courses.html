@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070D1C"><title>PRIME-CBT — My Courses</title>
+<link rel="stylesheet" href="responsive.css"><link rel="stylesheet" href="nav.css">
+<style>
+:root{--bg:#070d1c;--panel:#10192b;--panel2:#17243a;--line:#29364c;--text:#f4f6fc;--muted:#9ba8be;--mint:#31d3a2}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}
+body{padding-bottom:105px;background-image:radial-gradient(700px 320px at 50% -100px,rgba(49,211,162,.13),transparent 70%)}
+main{width:min(100%,900px);margin:auto;padding:22px 16px 42px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 20px}
+.back{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);text-decoration:none}
+.heading{flex:1;min-width:0}.eyebrow{color:var(--mint);font-size:.7rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+h1{font-size:clamp(1.6rem,6vw,2.1rem);letter-spacing:-.04em;margin:5px 0}.sub{color:var(--muted);font-size:.88rem;line-height:1.5;margin:0}
+.hero{padding:18px;border:1px solid rgba(49,211,162,.25);border-radius:20px;background:linear-gradient(125deg,rgba(49,211,162,.13),rgba(16,25,43,.95) 65%);margin-bottom:18px}
+.hero strong{display:block;font-size:1rem}.hero p{margin:7px 0 0;color:var(--muted);font-size:.83rem;line-height:1.55}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0}.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:12px;padding:12px 15px;background:var(--mint);color:#04140f;font-weight:800;text-decoration:none;font-size:.85rem;cursor:pointer}.btn.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+.list{display:grid;gap:11px}.course{padding:15px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#121d31,#0d1728);min-width:0}
+.course-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.code{font-size:1rem;font-weight:800;letter-spacing:.02em}.title{font-size:.83rem;color:#d2dbea;line-height:1.45;margin-top:5px;overflow-wrap:anywhere}
+.meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}.chip{font-size:.68rem;color:var(--mint);border:1px solid rgba(49,211,162,.22);background:rgba(49,211,162,.07);padding:5px 8px;border-radius:999px}
+.course-actions{display:flex;gap:8px;margin-top:14px}.course-actions button{flex:1}
+.edit-panel{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.edit-panel[hidden]{display:none!important}
+select{width:100%;padding:12px;border-radius:11px;background:#0b1324;border:1px solid var(--line);color:var(--text);font:inherit;font-size:16px;margin:8px 0}
+.empty{padding:34px 18px;text-align:center;border:1px dashed var(--line);border-radius:18px;color:var(--muted);line-height:1.6}
+.empty-icon{width:54px;height:54px;margin:0 auto 12px;border-radius:17px;display:grid;place-items:center;background:rgba(49,211,162,.1);color:var(--mint);font-size:25px}
+.empty strong{display:block;color:var(--text);font-size:1rem;margin-bottom:5px}
+.notice{padding:12px 14px;border-radius:12px;background:rgba(49,211,162,.08);border:1px solid rgba(49,211,162,.2);color:var(--muted);font-size:.82rem;margin:12px 0}.notice.error{border-color:#f87171;color:#fecaca;background:#7f1d1d22}
+[hidden]{display:none!important}
+@media(min-width:700px){main{padding:30px 24px 50px}.list{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:22px}}
+</style>
+</head>
+<body data-nav-parent="my-courses.html" data-bottom-nav="off">
+<main>
+<header><a class="back" href="home.html" aria-label="Back home">←</a><div class="heading"><div class="eyebrow">Your learning space</div><h1>My Courses</h1><p class="sub">Manage the courses saved to your PRIME-CBT account.</p></div></header>
+<section class="hero"><strong>Your courses, organised in one place</strong><p>Add courses, update your saved selections, or remove courses you no longer need. Your existing course catalogue and learning records remain connected.</p></section>
+<div class="actions"><a class="btn" href="practice.html">＋ Add courses</a><a class="btn secondary" href="practice.html">Browse course catalogue ↗</a></div>
+<div id="notice" class="notice" role="status" hidden></div>
+<div id="courseList" class="list"><div class="empty">Loading your saved courses…</div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(()=>{'use strict';
+const URL='https://ibuqvaqlkpcqqreybiec.supabase.co',KEY='sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
+const db=window.supabase.createClient(URL,KEY),$=id=>document.getElementById(id);
+let user=null,saved=[];
+const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
+function note(message,error=false){const n=$('notice');n.hidden=!message;n.textContent=message||'';n.classList.toggle('error',error)}
+function levelLabel(v){const s=String(v||'');const m=s.match(/(?:^|\D)(100|200|300|400|500|600)(?:\D|$)/);return m?m[1]+' Level':s||'Level not specified'}
+async function load(){
+ const root=$('courseList');root.replaceChildren(el('div','empty','Loading your saved courses…'));
+ const {data:auth,error:authError}=await db.auth.getSession();
+ user=auth?.session?.user;
+ if(authError||!user){location.replace('auth.html?mode=login&next='+encodeURIComponent('my-courses.html'));return}
+ const [selectionResult,profileResult]=await Promise.all([
+  db.from('student_department_courses').select('course_id,created_at').eq('user_id',user.id),
+  db.from('profiles').select('level,study_level,institution,department').eq('id',user.id).maybeSingle()
+ ]);
+ if(selectionResult.error){root.replaceChildren(el('div','empty','Your saved courses could not be loaded. Please refresh and try again.'));note(selectionResult.error.message,true);return}
+ const ids=[...new Set((selectionResult.data||[]).map(x=>x.course_id).filter(Boolean))];
+ if(!ids.length){renderEmpty();return}
+ const {data:catalog,error}=await db.from('department_courses').select('id,course_id,course_title,course_code,course_code_key,level,level_key,semester,institution_key,department_key').in('id',ids);
+ if(error){root.replaceChildren(el('div','empty','Course details could not be loaded. Please refresh and try again.'));note(error.message,true);return}
+ const byId=new Map((catalog||[]).map(c=>[String(c.id),c]));
+ saved=(selectionResult.data||[]).map(s=>({selection:s,course:byId.get(String(s.course_id))})).filter(x=>x.course);
+ render();
+}
+function renderEmpty(){
+ const root=$('courseList');root.replaceChildren();
+ const box=el('section','empty');const icon=el('div','empty-icon','▤');const title=el('strong','',"You haven't added any courses yet");const copy=el('span','', 'Add your courses to organise your learning and access your academic materials more easily.');
+ const add=el('a','btn','＋ Add your first course');add.href='practice.html';add.style.marginTop='16px';box.append(icon,title,copy,add);root.append(box);
+}
+function render(){
+ const root=$('courseList');root.replaceChildren();
+ if(!saved.length){renderEmpty();return}
+ saved.forEach(({course})=>{
+  const card=el('article','course'),top=el('div','course-top'),info=el('div'),code=el('div','code',course.course_code||course.course_code_key||'Course'),title=el('div','title',course.course_title||'Course title unavailable');
+  info.append(code,title);top.append(info);card.append(top);
+  const meta=el('div','meta');meta.append(el('span','chip',levelLabel(course.level)),el('span','chip',course.semester||'Semester not specified'));card.append(meta);
+  const actions=el('div','course-actions'),edit=el('button','btn secondary','Edit'),remove=el('button','btn secondary','Remove');
+  edit.type=remove.type='button';actions.append(edit,remove);card.append(actions);
+  const panel=el('div','edit-panel');panel.hidden=true;const label=el('label','','Replace with another course in the same level and department');const select=el('select');select.setAttribute('aria-label','Choose replacement course');const save=el('button','btn','Save changes');save.type='button';panel.append(label,select,save);card.append(panel);
+  edit.addEventListener('click',async()=>{
+   panel.hidden=!panel.hidden;if(panel.hidden)return;
+   if(select.options.length>0)return;
+   select.add(new Option('Choose a replacement course',''));
+   const q=db.from('department_courses').select('id,course_title,course_code,level,semester,institution_key,department_key,level_key').eq('institution_key',course.institution_key).eq('department_key',course.department_key).eq('level_key',course.level_key).order('course_code');
+   const {data,error}=await q;
+   if(error){note('Available courses could not be loaded for editing.',true);return}
+   (data||[]).filter(c=>String(c.id)!==String(course.id)).forEach(c=>select.add(new Option((c.course_code||'Course')+' — '+(c.course_title||'Untitled'),String(c.id))));
+   if(select.options.length===1){select.add(new Option('No replacement courses available',''));select.options[1].disabled=true}
+  });
+  save.addEventListener('click',async()=>{
+   const next=select.value;if(!next){note('Choose a replacement course first.',true);return}
+   save.disabled=true;
+   const {error:insertError}=await db.from('student_department_courses').insert({user_id:user.id,course_id:next});
+   if(insertError){save.disabled=false;note(insertError.message,true);return}
+   const {error:deleteError}=await db.from('student_department_courses').delete().eq('user_id',user.id).eq('course_id',course.id);
+   save.disabled=false;
+   if(deleteError){note('The replacement was added, but the previous course could not be removed. Refresh and review your list.',true);await load();return}
+   note('Course updated successfully.');await load();
+  });
+  remove.addEventListener('click',async()=>{
+   if(!confirm('Remove '+(course.course_code||course.course_title)+' from My Courses?'))return;
+   remove.disabled=true;
+   const {error}=await db.from('student_department_courses').delete().eq('user_id',user.id).eq('course_id',course.id);
+   if(error){remove.disabled=false;note(error.message,true);return}
+   note('Course removed from My Courses.');await load();
+  });
+  root.append(card);
+ });
+}
+db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')location.replace('auth.html?mode=login')});
+load().catch(error=>{console.error('[My Courses]',error);$('courseList').replaceChildren(el('div','empty','Something went wrong while loading your courses. Please refresh.'));note(error.message||'Could not load courses.',true)});
+})();
+</script>
+<nav class="bottom-nav" aria-label="Main">
+<a href="home.html" class="nav-item"><span>Home</span></a>
+<a href="practice.html" class="nav-item"><span>Practice</span></a>
+<a href="materials.html" class="nav-item"><span>Learn</span></a>
+<a href="connect.html" class="nav-item"><span>Connect</span></a>
+<a href="profile.html" class="nav-item"><span>Profile</span></a>
+</nav>
+<script src="nav.js" defer></script>
+</body></html>
