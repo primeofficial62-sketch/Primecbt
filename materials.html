@@ -1109,7 +1109,8 @@ async function loadLevels() {
           await loadClient();
           if (!client) {
             setLive(false, 'Not connected');
-            if (!hadCache) showError('Could not connect to the database. Check your internet connection and try again.');
+            // Materials navigation is a fixed 100–500 level directory. A database outage must not erase it.
+            if (!hadCache) { els.state.hidden = true; render(); }
             return;
           }
 
@@ -1117,7 +1118,8 @@ async function loadLevels() {
 
           if (error) {
             setLive(navigator.onLine, navigator.onLine ? 'Live' : 'Offline');
-            if (!hadCache) showError('Could not load materials. ' + (error.message || ''));
+            // Keep the fixed level/course navigation visible when the materials query fails.
+            if (!hadCache) { els.state.hidden = true; render(); }
             return;
           }
 
@@ -1132,7 +1134,8 @@ async function loadLevels() {
           loadLevels().then(changed => { if (changed) render(); });
         } catch (err) {
           setLive(false, 'Offline');
-          if (!hadCache) showError('Could not load materials. ' + (err && err.message ? err.message : 'Network error.'));
+          // Keep the fixed level/course navigation visible when the materials service is offline.
+          if (!hadCache) { els.state.hidden = true; render(); }
         } finally {
           loading = false;
         }
