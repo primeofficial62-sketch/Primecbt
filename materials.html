@@ -1010,17 +1010,45 @@ function levelOf(m) {
             if (existing && typeof existing.from === 'function') return resolve(existing);
             if (window.supabase && typeof window.supabase.from === 'function') return resolve(window.supabase);
             if (window.supabase && window.supabase.createClient && window.SUPABASE_URL && window.SUPABASE_ANON_KEY) {
-              return resolve(window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY));
+              try { return resolve(window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY)); }
+              catch (_) { return resolve(null); }
             }
             resolve(null);
           };
           if (window.supabase && (window.supabase.createClient || window.supabase.from)) return make();
-          const s = document.createElement('script');
-          s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-          s.async = true;
-          s.onload = make;
-          s.onerror = () => resolve(null);
-          document.head.appendChild(s);
+
+          // A stalled CDN request must never leave Materials stuck on "Connecting…".
+          const sources = [
+            'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+            'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
+          ];
+          let index = 0, settled = false, activeScript = null, timer = null;
+          const finish = value => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(value || null);
+          };
+          const attempt = () => {
+            if (settled) return;
+            if (index >= sources.length) return finish(null);
+            if (activeScript) activeScript.remove();
+            activeScript = document.createElement('script');
+            activeScript.async = true;
+            activeScript.src = sources[index++];
+            activeScript.onload = () => {
+              const before = window.supabase;
+              make();
+              if (client) finish(client);
+              else if (before && window.supabase) finish(null);
+              else attempt();
+            };
+            activeScript.onerror = attempt;
+            document.head.appendChild(activeScript);
+            clearTimeout(timer);
+            timer = setTimeout(attempt, 7000);
+          };
+          attempt();
         }).then(c => (client = c));
         return clientPromise;
       }
