@@ -509,11 +509,12 @@ return async function handler(request) {
 
   // 4. Prefer OpenAI, then Cloudflare Workers AI, and use Gemini only as the final fallback.
   const learningInstructions = 'When teaching a course topic, give a genuinely thorough university-level explanation. Define terms, build concepts step by step, include relevant worked examples, equations, tables, applications, misconceptions, exam guidance and a recap. Do not force brevity or stop at a superficial summary. Be accurate and identify uncertainty rather than inventing facts.';
+  const learnSystem = 'You are PRIME-CBT, a fast, accurate university tutor. Answer the student’s exact question directly. Use the supplied course/topic/lesson context only; do not invent course-specific facts. Explain difficult ideas step by step, show calculations with units, and format all mathematics in LaTeX ($...$ inline and $$...$$ display). Use proper Markdown tables when comparisons or structured data are clearer in a table. Be thorough when asked, but do not add irrelevant preambles or repeat the question.';
   const systemMessage = {
     role: 'system',
-    content: (effectiveProAccess
+    content: learningMode ? learnSystem : (effectiveProAccess
       ? SYSTEM_PROMPT(data, results, notes)
-      : 'You are PRIME-CBT, a helpful university study tutor. Answer accurately, explain concepts clearly, use examples when useful, and be honest when uncertain. Do not claim to know private student information unless supplied. Image understanding, personalised student analytics, course-material retrieval, and advanced study tools are available only in PRIME-CBT Pro.') + (learningMode ? '\\n\\n' + learningInstructions : ''),
+      : 'You are PRIME-CBT, a helpful university study tutor. Answer accurately, explain concepts clearly, use examples when useful, and be honest when uncertain. Do not claim to know private student information unless supplied. Image understanding, personalised student analytics, course-material retrieval, and advanced study tools are available only in PRIME-CBT Pro.'),
   };
   const providerMessages = [systemMessage, ...finalMessages];
   const isLessonSection = learningMode && body.learning_part === 'lesson_section';
