@@ -205,12 +205,12 @@ async function getRows(path, token) {
 }
 
 // Daily limit. If setup-ai.sql has not been run, this lets everyone through.
-async function useQuota(token) {
+async function useQuota(token, limit = DAILY_LIMIT) {
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/ai_use_quota`, {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_limit: DAILY_LIMIT }),
+      body: JSON.stringify({ p_limit: Math.max(1, Number(limit) || DAILY_LIMIT) }),
       signal: AbortSignal.timeout(10000),
     });
     if (!r.ok) return { allowed: false, unavailable: true };
@@ -479,7 +479,7 @@ return async function handler(request) {
 
   // 3. Daily limit
   // Premium students have continuous AI access; retain the legacy quota only for non-Premium access.
-  const quotaPromise = effectiveProAccess ? Promise.resolve({ allowed: true }) : useQuota(token);
+  const quotaPromise = effectiveProAccess ? Promise.resolve({ allowed: true }) : useQuota(token, learningMode ? 5 : DAILY_LIMIT);
 
   const today = typeof body.today === 'string' && DATE_RE.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
   const last = messages[messages.length - 1];
@@ -518,7 +518,8 @@ return async function handler(request) {
   const providerMessages = [systemMessage, ...finalMessages];
   const isLessonSection = learningMode && body.learning_part === 'lesson_section';
   const isLessonPreview = learningMode && body.learning_part === 'lesson_preview';
-  const maxTokens = isLessonPreview ? 900 : learningMode ? (isLessonSection ? (effectiveProAccess ? 2500 : 1800) : (effectiveProAccess ? 6000 : 3500)) : (effectiveProAccess ? 1200 : 700);
+  const isLearnAsk = learningMode && !isLessonSection && !isLessonPreview;
+  const maxTokens = isLessonPreview ? 900 : isLearnAsk ? (effectiveProAccess ? 6000 : 1000) : learningMode ? (isLessonSection ? (effectiveProAccess ? 2500 : 1800) : (effectiveProAccess ? 6000 : 3500)) : (effectiveProAccess ? 1200 : 700);
   const timeoutMs = learningMode ? 90000 : 35000;
 
   const openAiResponse = await openAiStream(env, providerMessages, maxTokens);
