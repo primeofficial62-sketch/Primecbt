@@ -24,6 +24,7 @@ const MAX_IMAGE_CHARS = 2500000;
 const assistantTimeout = (maxTokens) => maxTokens > 1200 ? AbortSignal.timeout(90000) : AbortSignal.timeout(35000);
 let geminiKeyCache = null;
 let geminiKeyCacheUntil = 0;
+const localQuotaFallback = new Map();
 const GEMINI_KEY_CACHE_MS = 30000;
 
 const json = (body, status = 200) =>
@@ -204,23 +205,36 @@ async function getRows(path, token) {
   return r.json();
 }
 
-// Daily limit. If setup-ai.sql has not been run, this lets everyone through.
-async function useQuota(token, limit = DAILY_LIMIT) {
+// Daily limit. Prefer the durable Supabase RPC; if it is temporarily unavailable,
+// apply a per-isolate fallback so a database outage does not disable the assistant.
+async function useQuota(token, limit = DAILY_LIMIT, userId = 'unknown') {
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/ai_use_quota`, {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_limit: Math.max(1, Number(limit) || DAILY_LIMIT) }),
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(6000),
     });
-    if (!r.ok) return { allowed: false, unavailable: true };
-    const result = await r.json();
-    if (typeof result === 'boolean') return { allowed: result };
-    if (result && typeof result.allowed === 'boolean') return result;
-    return { allowed: false, unavailable: true };
-  } catch {
-    return { allowed: false, unavailable: true };
+    if (r.ok) {
+      const result = await r.json();
+      if (typeof result === 'boolean') return { allowed: result };
+      if (result && typeof result.allowed === 'boolean') return result;
+    }
+  } catch (error) {
+    console.warn('Assistant quota RPC unavailable; using temporary local fallback:', error?.message || String(error));
   }
+  const day = new Date().toISOString().slice(0, 10);
+  const key = day + ':' + String(userId || 'unknown');
+  const current = localQuotaFallback.get(key) || 0;
+  const safeLimit = Math.max(1, Number(limit) || DAILY_LIMIT);
+  if (current >= safeLimit) return { allowed: false };
+  localQuotaFallback.set(key, current + 1);
+  if (localQuotaFallback.size > 5000) {
+    for (const [entry] of localQuotaFallback) {
+      if (!entry.startsWith(day + ':')) localQuotaFallback.delete(entry);
+    }
+  }
+  return { allowed: true, fallback: true };
 }
 
 async function studentData(user, token, today) {
@@ -423,7 +437,11 @@ return async function handler(request) {
         headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
         signal: AbortSignal.timeout(8000),
       }),
-      getPrimePremiumAccess({ url: SUPABASE_URL, publicKey: SUPABASE_KEY, token }),
+      getPrimePremiumAccess({ url: SUPABASE_URL, publicKey: SUPABASE_KEY, token })
+        .catch((accessError) => {
+          console.warn('Assistant optional Pro access lookup failed:', accessError?.message || String(accessError));
+          return null;
+        }),
     ]);
     if (!whoResponse.ok) return json({ error: 'Your session has expired. Please sign in again.' }, 401);
     user = await whoResponse.json();
@@ -477,7 +495,7 @@ return async function handler(request) {
 
   // 3. Daily limit
   // Premium students have continuous AI access; retain the legacy quota only for non-Premium access.
-  const quotaPromise = effectiveProAccess ? Promise.resolve({ allowed: true }) : useQuota(token, learningMode ? 5 : DAILY_LIMIT);
+  const quotaPromise = effectiveProAccess ? Promise.resolve({ allowed: true }) : useQuota(token, learningMode ? 5 : DAILY_LIMIT, user.id);
 
   const today = typeof body.today === 'string' && DATE_RE.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
   const last = messages[messages.length - 1];
@@ -515,7 +533,7 @@ return async function handler(request) {
     role: 'system',
     content: learningMode ? learnSystem : (effectiveProAccess
       ? SYSTEM_PROMPT(data, results, notes)
-      : 'You are PRIME-CBT, a helpful university study tutor. Answer accurately, explain concepts clearly, use examples when useful, and be honest when uncertain. Do not claim to know private student information unless supplied. Image understanding, personalised student analytics, course-material retrieval, and advanced study tools are available only in PRIME-CBT Pro.'),
+      : 'You are PRIME-CBT AI, a capable university academic assistant for students. Your primary job is to help the student understand, practise and revise accurately. Teach at university level while making difficult ideas accessible. Answer the exact question directly; explain concepts step by step; define technical terms; use relevant examples and analogies; show calculations with formulas, substitutions, units and checked answers; use LaTeX for mathematics; format comparisons as Markdown tables; explain why an answer is correct and address common misconceptions. For quizzes, ask one question at a time and wait for the student answer before revealing the solution. For revision, create structured notes, key definitions, formulas and exam traps. For practice, generate original questions and clearly label them as generated practice rather than verified past questions. Maintain the conversation context and understand follow-up references. Be honest about uncertainty, never invent course facts, sources or student records, and do not claim to access private course materials or personal analytics unless that information is supplied. Image understanding, personalised student analytics and advanced study tools remain Pro features.'),
   };
   const providerMessages = [systemMessage, ...finalMessages];
   const isLessonSection = learningMode && body.learning_part === 'lesson_section';
