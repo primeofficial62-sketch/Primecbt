@@ -32,9 +32,9 @@
     burger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
   };
 
-  const BOTTOM = [['home.html', 'Home', I.home], ['practice.html', 'Practice', I.practice], ['lessons.html', 'Lessons', I.materials], ['connect.html', 'Connect', I.community], ['profile.html', 'Profile', I.profile]];
+  const BOTTOM = [['home.html', 'Home', I.home], ['practice.html', 'Practice', I.practice], ['materials.html', 'Learn', I.materials], ['connect.html', 'Connect', I.community], ['profile.html', 'Profile', I.profile]];
   const MORE = [['progress.html', 'Academic Overview', I.progress], ['ai-assistant.html', 'AI Assistant', I.ai]];
-  const SIDE = [['home.html', 'Home'], ['practice.html', 'Practice'], ['lessons.html', 'Lessons'], ['connect.html', 'Connect'], ['profile.html', 'Profile'], ['progress.html', 'Academic Overview'], ['my-study-plan.html', 'Study Plan'], ['ai-assistant.html', 'AI Assistant']];
+  const SIDE = [['home.html', 'Home'], ['practice.html', 'Practice'], ['materials.html', 'Learn'], ['connect.html', 'Connect'], ['profile.html', 'Profile'], ['progress.html', 'Academic Overview'], ['my-study-plan.html', 'Study Plan'], ['ai-assistant.html', 'AI Assistant']];
 
   const here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   const cur = (b.dataset.navParent || here).toLowerCase();
