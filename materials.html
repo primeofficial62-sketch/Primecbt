@@ -1005,17 +1005,18 @@ function levelOf(m) {
       function loadClient() {
         if (clientPromise) return clientPromise;
         clientPromise = new Promise(resolve => {
-          const make = () => {
+          const getClient = () => {
             const existing = window.supabaseClient || window.sb || window.db;
-            if (existing && typeof existing.from === 'function') return resolve(existing);
-            if (window.supabase && typeof window.supabase.from === 'function') return resolve(window.supabase);
+            if (existing && typeof existing.from === 'function') return existing;
+            if (window.supabase && typeof window.supabase.from === 'function') return window.supabase;
             if (window.supabase && window.supabase.createClient && window.SUPABASE_URL && window.SUPABASE_ANON_KEY) {
-              try { return resolve(window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY)); }
-              catch (_) { return resolve(null); }
+              try { return window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY); }
+              catch (_) { return null; }
             }
-            resolve(null);
+            return null;
           };
-          if (window.supabase && (window.supabase.createClient || window.supabase.from)) return make();
+          const ready = getClient();
+          if (ready) return resolve(ready);
 
           // A stalled CDN request must never leave Materials stuck on "Connecting…".
           const sources = [
@@ -1031,16 +1032,14 @@ function levelOf(m) {
           };
           const attempt = () => {
             if (settled) return;
-            if (index >= sources.length) return finish(null);
             if (activeScript) activeScript.remove();
+            if (index >= sources.length) return finish(null);
             activeScript = document.createElement('script');
             activeScript.async = true;
             activeScript.src = sources[index++];
             activeScript.onload = () => {
-              const before = window.supabase;
-              make();
-              if (client) finish(client);
-              else if (before && window.supabase) finish(null);
+              const loadedClient = getClient();
+              if (loadedClient) finish(loadedClient);
               else attempt();
             };
             activeScript.onerror = attempt;
