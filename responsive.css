@@ -177,3 +177,20 @@ html body .content {
   html body #topAvatar { display: none !important; }
   html body .content { min-width: 0; }
 }
+
+/* PRIME CBT — site-wide soft glass visual pass; CSS-only, no structure or behaviour changes. */
+:root{--pc-glass:rgba(16,31,39,.62);--pc-glass-strong:rgba(13,27,35,.88);--pc-glass-border:rgba(166,235,211,.14);--pc-glass-shadow:0 16px 42px rgba(0,0,0,.22);--pc-ease:cubic-bezier(.22,.8,.24,1)}
+html body{background-image:radial-gradient(ellipse at 8% 4%,rgba(16,185,129,.075),transparent 34%),radial-gradient(ellipse at 92% 32%,rgba(45,212,191,.045),transparent 32%);background-attachment:fixed}
+html body :is(.card,.welcome,.hero,.course-banner,.course-stat,.panel,.stat-card,.feature-card,.action-card,.material-card,.topic-card,.sheet,.modal,.dialog,.more-tile){background-color:var(--pc-glass);border-color:var(--pc-glass-border);box-shadow:inset 0 1px 0 rgba(255,255,255,.055),var(--pc-glass-shadow);-webkit-backdrop-filter:blur(18px) saturate(135%);backdrop-filter:blur(18px) saturate(135%);transition:background-color .28s var(--pc-ease),border-color .28s var(--pc-ease),box-shadow .28s var(--pc-ease),transform .28s var(--pc-ease)}
+html body :is(.card,.feature-card,.action-card,.material-card,.topic-card,.more-tile):hover{background-color:rgba(22,48,48,.76);border-color:rgba(52,211,153,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.075),0 18px 42px rgba(0,0,0,.27),0 0 24px rgba(16,185,129,.045);transform:translateY(-2px)}
+html body :is(.card,.feature-card,.action-card,.material-card,.topic-card,.more-tile):active{transform:scale(.985);transition-duration:.12s}
+html body :is(button,.btn,[role="button"],input,select,textarea){transition:background-color .22s var(--pc-ease),border-color .22s var(--pc-ease),box-shadow .22s var(--pc-ease),color .22s var(--pc-ease),transform .22s var(--pc-ease)}
+html body :is(button,.btn,[role="button"]):focus-visible{outline:2px solid rgba(52,211,153,.78);outline-offset:3px;box-shadow:0 0 0 5px rgba(16,185,129,.10)}
+html body :is(input,select,textarea){border-color:rgba(166,235,211,.16)}
+html body :is(input,select,textarea):focus{border-color:rgba(52,211,153,.58);box-shadow:0 0 0 3px rgba(16,185,129,.10)}
+html body :is(.modal,.dialog,.sheet,.dropdown,.popover){background:var(--pc-glass-strong);border-color:var(--pc-glass-border);box-shadow:0 24px 70px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.06);-webkit-backdrop-filter:blur(24px) saturate(145%);backdrop-filter:blur(24px) saturate(145%)}
+html body :is(.skeleton,.sk,.shimmer){background:linear-gradient(100deg,rgba(255,255,255,.035) 20%,rgba(52,211,153,.10) 38%,rgba(255,255,255,.035) 56%);background-size:220% 100%;animation:pcSoftShimmer 2.2s ease-in-out infinite}
+@keyframes pcSoftShimmer{to{background-position-x:-220%}}
+@media(hover:none){html body :is(.card,.feature-card,.action-card,.material-card,.topic-card,.more-tile):hover{transform:none}}
+@media(prefers-reduced-motion:reduce){html body *,html body *::before,html body *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(prefers-reduced-transparency:reduce){html body :is(.card,.welcome,.hero,.course-banner,.course-stat,.panel,.stat-card,.feature-card,.action-card,.material-card,.topic-card,.sheet,.modal,.dialog,.more-tile){-webkit-backdrop-filter:none;backdrop-filter:none;background-color:#101c27}}
