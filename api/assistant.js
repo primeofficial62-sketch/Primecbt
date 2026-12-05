@@ -419,8 +419,8 @@ return async function handler(request) {
   let whoResponse;
   try {
     [whoResponse, premiumStatus] = await Promise.all([
-      fetch(\`${SUPABASE_URL}/auth/v1/user\`, {
-        headers: { apikey: SUPABASE_KEY, Authorization: \`Bearer \${token}\` },
+      fetch(`${SUPABASE_URL}/auth/v1/user`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
         signal: AbortSignal.timeout(8000),
       }),
       getPrimePremiumAccess({ url: SUPABASE_URL, publicKey: SUPABASE_KEY, token }),
