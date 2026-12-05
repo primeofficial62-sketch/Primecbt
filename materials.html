@@ -416,6 +416,15 @@
 .learn-ask-form{display:flex;gap:9px;align-items:flex-end}.learn-ask-form textarea{flex:1;min-width:0;resize:vertical;min-height:48px;padding:12px;border-radius:12px;border:1px solid var(--border);background:#0b1424;color:var(--text);font:inherit}
 .learn-ask-form button{margin:0;white-space:nowrap}.learn-topic-card{align-items:flex-start}.learn-topic-card .material-meta{line-height:1.5}
 .learn-status{padding:13px 15px;border:1px dashed var(--border);border-radius:13px;color:var(--muted);font-size:13px}
+.learn-generation-status{display:flex;align-items:center;gap:12px;margin:12px 0;padding:14px 16px;border:1px solid rgba(49,211,162,.28);border-radius:14px;background:linear-gradient(110deg,rgba(49,211,162,.09),rgba(49,211,162,.025));color:var(--text);font-size:13px}
+.learn-generation-orbit{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.learn-generation-orbit span{width:7px;height:7px;border-radius:50%;background:var(--emerald);opacity:.35;animation:learnGenerationDot 1.05s infinite ease-in-out}
+.learn-generation-orbit span:nth-child(2){animation-delay:.16s}
+.learn-generation-orbit span:nth-child(3){animation-delay:.32s}
+.learn-generation-label{font-weight:650;letter-spacing:.01em}
+.learn-generation-caption{display:block;margin-top:3px;color:var(--muted);font-size:11px}
+@keyframes learnGenerationDot{0%,60%,100%{transform:translateY(0);opacity:.3}30%{transform:translateY(-5px);opacity:1}}
+
 @media(max-width:520px){.learn-ask-form{flex-direction:column;align-items:stretch}.learn-ask-form button{width:100%}.learn-reader-tools .course-library-tab{flex:1}.learn-reader{font-size:14px}}
 
     .learn-premium-lock{margin:16px 0 20px;padding:1px;border:1px solid rgba(49,211,162,.38);border-radius:20px;background:linear-gradient(135deg,rgba(49,211,162,.17),rgba(96,165,250,.07));}
@@ -467,7 +476,7 @@
 <section class="section" id="learnTopics" hidden><div class="section-header"><div class="head-left"><button class="clear-btn" id="learnBackCourses" type="button">← Courses</button><h2 id="learnTopicHeading">Topics</h2></div><span class="count" id="learnTopicCount"></span></div><p class="course-library-intro" id="learnTopicIntro"></p><div class="grid" id="learnTopicGrid"></div></section>
 <section class="section" id="learnReaderSection" hidden><div class="section-header"><div class="head-left"><button class="clear-btn" id="learnBackTopics" type="button">← Topics</button><h2 id="learnReaderHeading">Lesson</h2></div><span class="count" id="learnReaderMeta"></span></div>
 <div class="learn-reader-tools"><button class="course-library-tab" id="learnListen">▶ Listen to lesson</button><button class="course-library-tab" id="learnPause">Ⅱ Pause</button><button class="course-library-tab" id="learnStop">■ Stop</button><button class="course-library-tab" id="learnBookmark">☆ Bookmark</button><button class="course-library-tab" id="learnDone">Mark complete</button></div>
-<p class="course-library-intro" id="learnSummary"></p><article class="learn-reader" id="learnReader"><div class="state">Choose a topic to begin learning.</div></article>
+<p class="course-library-intro" id="learnSummary"></p><div class="learn-generation-status" id="learnGenerationStatus" role="status" aria-live="polite" hidden><span class="learn-generation-orbit" aria-hidden="true"><span></span><span></span><span></span></span><span><span class="learn-generation-label">PRIME AI is building your detailed lesson</span><small class="learn-generation-caption">Preparing your lesson sections. This can take a little while.</small></span></div><article class="learn-reader" id="learnReader"><div class="state">Choose a topic to begin learning.</div></article>
 <section class="learn-premium-lock" id="learnPremiumLock" hidden aria-labelledby="learnPremiumTitle">
   <div class="learn-premium-lock-inner">
     <span class="learn-premium-kicker">PRIME PREMIUM</span>
