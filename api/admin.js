@@ -1417,6 +1417,7 @@ const actions = {
       const u = users[p.id] || {}, meta = u.user_metadata || {};
       return {
         id: p.id,
+        student_id: p.student_id || (u.app_metadata && u.app_metadata.student_id) || '',
         name: p.full_name || p.name || meta.full_name || meta.name || '',
         email: p.email || u.email || '',
         phone: p.phone || u.phone || '',
