@@ -25,7 +25,10 @@
 <script src="course-collection-prompt.js" defer></script>
 
 <style>
-html.session-checking #appRoot{visibility:hidden}
+html.session-checking #appRoot{visibility:hidden!important}
+html.session-checking #appRoot *{animation:none!important;transition:none!important}
+#appRoot:not(.ready){visibility:hidden!important}
+#appRoot.ready{visibility:visible!important}
 :root{
   --bg:#070D1D;--card:#10182B;--surf:#1A2540;--dim:#0D1424;
   --em:#31D3A2;--em2:#27B58A;--em-soft:rgba(49,211,162,.14);
@@ -1404,8 +1407,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const studentId = String((user.app_metadata && user.app_metadata.student_id) || p.student_id || '').trim();
     const studentIdNode = $('dropdownStudentId');
     const copyStudentIdButton = $('copyStudentId');
-    if (studentIdNode) studentIdNode.textContent = /^\\d{6}$/.test(studentId) ? studentId : 'Unavailable';
-    if (copyStudentIdButton) copyStudentIdButton.disabled = !/^\\d{6}$/.test(studentId);
+    if (studentIdNode) studentIdNode.textContent = /^\d{6}$/.test(studentId) ? studentId : 'Unavailable';
+    if (copyStudentIdButton) copyStudentIdButton.disabled = !/^\d{6}$/.test(studentId);
     ['menuAvatar','dropdownAvatar'].forEach((id) => {
       const av = $(id); if (!av) return;
       if (photo) { av.textContent = ''; av.style.backgroundImage = 'url("' + String(photo).replace(/["\\]/g, '') + '")'; }
@@ -1496,16 +1499,14 @@ document.addEventListener('DOMContentLoaded', () => {
       try { hasStoredSession = !!localStorage.getItem('sb-ibuqvaqlkpcqqreybiec-auth-token'); } catch (e) {}
       if (getSnap() || hasStoredSession || lastSessionError) {
         console.warn('[home] Showing the dashboard shell while session restoration retries.', lastSessionError);
-        document.documentElement.classList.remove('session-checking');
-        $('appRoot').classList.add('ready');
-        setTimeout(loadUser, 5000);
+        // Keep the entire page hidden while session restoration retries; never reveal a partial dashboard.
+        setTimeout(loadUser, 2500);
         return;
       }
       window.location.replace('auth.html?mode=login');
       return;
     }
     if (needsProfileSetup(session.user)) { window.location.replace('profile-setup.html'); return; }
-    document.documentElement.classList.remove('session-checking');
     const user = session.user;
     // Paint the last known profile and academic summary immediately for this account.
     // Network refreshes below update the cache without blocking the first render.
@@ -1523,10 +1524,22 @@ document.addEventListener('DOMContentLoaded', () => {
     // Start profile hydration in the background so a slow profile query cannot
     // delay the dashboard features from initializing after refresh.
     const profilePromise = fetchProfile(user);
-    refreshIdentity(user, profilePromise);
-    initExam(user); initAcademicSnapshot(user, profilePromise); initLearning(user); initWeak(user); startNotifications(user);
-    setTimeout(() => initPresence(user), 1500);
+    // Prepare all first-screen data while the app is still hidden. Reveal the
+    // complete dashboard only after the initial account-scoped reads settle.
+    initExam(user);
+    initWeak(user);
+    const firstPaintTasks = [
+      profilePromise,
+      initAcademicSnapshot(user, profilePromise),
+      initLearning(user),
+      startNotifications(user)
+    ];
+    await Promise.allSettled(firstPaintTasks);
+    const freshProfile = await profilePromise;
+    paintIdentity(user, freshProfile || {});
+    document.documentElement.classList.remove('session-checking');
     $('appRoot').classList.add('ready');
+    setTimeout(() => initPresence(user), 1500);
   }
   loadUser().catch((e) => {
     console.error(e);
