@@ -3060,7 +3060,12 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       esc((premium.preview_emails || []).join('\n')) + '</textarea><div class="count">Authorised: ' + esc((premium.preview_emails || []).join(', ') || 'none') + '</div></div>' +
       '<div class="h3">Premium feature controls</div><div class="count">Enable a feature only after it is implemented and tested.</div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">';
+    var learnFeatureHeaderShown = false;
     PREMIUM_FEATURES.forEach(function (feature) {
+      if (feature[0].indexOf('learn_') === 0 && !learnFeatureHeaderShown) {
+        h += '</div><div class="h3" style="margin-top:10px">PRIME Learn premium controls</div><div class="count">These switches control Learn access independently. Leave upcoming tools OFF until their student-facing modules are ready.</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">';
+        learnFeatureHeaderShown = true;
+      }
       h += '<label class="fld check" style="align-items:center;gap:9px"><input type="checkbox" class="premiumFeatureFlag" data-feature="' + feature[0] + '"' +
         (flags[feature[0]] === true ? ' checked' : '') + '><span>' + feature[1] + '</span></label>';
     });
