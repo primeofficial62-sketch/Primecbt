@@ -8,7 +8,6 @@
 <link rel="icon" type="image/png" href="/prime-cbt-mark.svg?v=20261130">
 <link rel="apple-touch-icon" href="/prime-cbt-mark.svg?v=20261130">
   <!-- Open connections early -->
-  <link rel="preconnect" href="https://ibuqvaqlkpcqqreybiec.supabase.co" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -481,12 +480,6 @@
     </div>
   </div>
 
-  <!-- No blocking <script src> here: the Supabase library is loaded in the background (see below) -->
-  <script>
-    window.SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
-    window.SUPABASE_ANON_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-  </script>
-
   <script>
     (function () {
       'use strict';
@@ -498,9 +491,6 @@
       const PAGE_SIZE  = 30;               // cards rendered at a time
       const LEVELS_KEY = 'primecbt_levels_v1';
       const LEVELS = [100, 200, 300, 400, 500];
-      const MIN_REFRESH_MS = 30000;        // don't refetch more often than this on tab focus
-      const NARROW_COLUMNS = 'id,title,file_url,category,course,topic,material_type,file_type,pages,size_bytes,created_at';
-      const KEEP_FIELDS = ['id','title','name','file_url','url','pdf_url','file','category','course','course_code','topic','material_type','file_type','pages','page_count','size_bytes','created_at'];
 
       /* These tabs always show, even when empty. They match the Type chosen in the admin panel. */
       const PINNED_CATEGORIES = ['PDF', 'Past questions'];
@@ -541,10 +531,6 @@
       let filtered = [];
       let signature = '';
       let selectMode = 'narrow';           // falls back to '*' if columns differ
-      let client = null;
-      let loading = false;
-      let lastLoad = 0;
-      let realtimeStarted = false;
       let titleToCode = {};                // normalised course title -> course code
       let cloudRecent = [];
 
@@ -740,23 +726,6 @@ function levelOf(m) {
         ).join('');
       }
 
-      async function loadCloudRecent() {
-        if (!client) return;
-        try {
-          const { data: authData } = await client.auth.getSession();
-          const user = authData && authData.session && authData.session.user;
-          if (!user) { cloudRecent = []; renderRecent(); return; }
-          const { data, error } = await client.from('material_reading_progress')
-            .select('material_id,material_title,course,current_page,total_pages,progress_percent,last_opened_at')
-            .eq('user_id', user.id).order('last_opened_at', { ascending: false }).limit(6);
-          if (error) throw error;
-          cloudRecent = data || [];
-          renderRecent();
-        } catch (error) {
-          console.warn('[materials] cloud reading history unavailable', error);
-        }
-      }
-
       function refreshDiscoveryOptions() {
         const groups = groupByCourse(materials.filter(m => isLevelOn(levelOf(m))));
         const current = courseFilter;
@@ -936,231 +905,12 @@ function levelOf(m) {
         els.state.textContent = 'No course materials available for this level yet.';
       }
 
-      /* ================= Supabase (loaded in the background) ================= */
-      let clientPromise = null;
-      function loadClient() {
-        if (clientPromise) return clientPromise;
-        clientPromise = new Promise(resolve => {
-          const getClient = () => {
-            const existing = window.supabaseClient || window.sb || window.db;
-            if (existing && typeof existing.from === 'function') return existing;
-            if (window.supabase && typeof window.supabase.from === 'function') return window.supabase;
-            if (window.supabase && window.supabase.createClient && window.SUPABASE_URL && window.SUPABASE_ANON_KEY) {
-              try { return window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY); }
-              catch (_) { return null; }
-            }
-            return null;
-          };
-          const ready = getClient();
-          if (ready) return resolve(ready);
-
-          // A stalled CDN request must never leave Materials stuck on "Connecting…".
-          const sources = [
-            'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
-            'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
-          ];
-          let index = 0, settled = false, activeScript = null, timer = null;
-          const finish = value => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timer);
-            resolve(value || null);
-          };
-          const attempt = () => {
-            if (settled) return;
-            if (activeScript) activeScript.remove();
-            if (index >= sources.length) return finish(null);
-            activeScript = document.createElement('script');
-            activeScript.async = true;
-            activeScript.src = sources[index++];
-            activeScript.onload = () => {
-              const loadedClient = getClient();
-              if (loadedClient) finish(loadedClient);
-              else attempt();
-            };
-            activeScript.onerror = attempt;
-            document.head.appendChild(activeScript);
-            clearTimeout(timer);
-            timer = setTimeout(attempt, 7000);
-          };
-          attempt();
-        }).then(c => (client = c));
-        return clientPromise;
-      }
-
-      async function fetchRows() {
-        if (selectMode === 'narrow') {
-          const res = await client.from('materials').select(NARROW_COLUMNS).order('title', { ascending: true });
-          if (!res.error) return res;
-          selectMode = 'all';   // a column is named differently: use select('*') from now on
-        }
-        return client.from('materials').select('*');
-      }
-
-      /* Learns which course title belongs to which code, so a material saved under a title still goes into its code folder */
-      async function loadCourseMap() {
-        try {
-          const { data, error } = await client.from('courses').select('title,code');
-          if (error || !data) return false;
-          const map = {};
-          data.forEach(c => { if (c.title && c.code) map[normT(c.title)] = String(c.code).trim(); });
-          const changed = JSON.stringify(map) !== JSON.stringify(titleToCode);
-          titleToCode = map;
-          try { localStorage.setItem(COURSEMAP_KEY, JSON.stringify(map)); } catch {}
-          return changed;
-        } catch { return false; }
-      }
-async function loadLevels() {
-        try {
-          const { data, error } = await client.from('material_levels').select('level,enabled');
-          if (error || !data) return false;
-          const next = data.filter(r => r.enabled).map(r => Number(r.level)).sort((a, b) => a - b);
-          // An empty table means level availability has not been configured yet.
-          // Keep the standard levels visible; a populated all-disabled table stays empty.
-          const resolved = data.length ? next : null;
-          const changed = JSON.stringify(resolved) !== JSON.stringify(enabledLevels);
-          enabledLevels = resolved;
-          if (openLevel && next.length && !next.includes(openLevel)) openLevel = 0;
-          try {
-            if (resolved === null) localStorage.removeItem(LEVELS_KEY);
-            else localStorage.setItem(LEVELS_KEY, JSON.stringify(resolved));
-          } catch {}
-          return changed;
-        } catch { return false; }
-      }
-      async function loadStudentCourses() {
-        setLive(false, 'Loading courses…');
-        try {
-          await loadClient();
-          if (!client) throw new Error('Could not connect to the PRIME-CBT database.');
-          const { data: authData, error: authError } = await client.auth.getUser();
-          const user = authData && authData.user;
-          if (authError || !user) {
-            courseSelectionsLoaded = true;
-            departmentCourseCatalogue = [];
-            setLive(false, 'Sign in required');
-            els.allGrid.innerHTML = '';
-            els.state.hidden = false;
-            els.state.textContent = 'Please sign in to view your department courses.';
-            return;
-          }
-          restoreMaterialsNavigation(user.id);
-          const { data: profile, error: profileError } = await client.from('profiles')
-            .select('institution, department, level, study_level')
-            .eq('id', user.id).maybeSingle();
-          if (profileError) throw profileError;
-          const metadata = user.user_metadata || {};
-          const institution = String((profile && profile.institution) || metadata.institution || metadata.school || '').trim();
-          const department = String((profile && profile.department) || metadata.department || '').trim();
-          const institutionKey = normT(institution).replace(/[^a-z0-9]/g, '');
-          const departmentKey = normT(department).replace(/[^a-z0-9]/g, '');
-          if (!institutionKey || !departmentKey) {
-            throw new Error('Your institution or department is missing from your profile. Update your academic profile and try again.');
-          }
-
-          // Accept the institution/department aliases already used by the existing
-          // catalogue. FUNAAB entries were historically saved under both "funaab"
-          // and the full university name; WEM was also saved as an abbreviation.
-          const institutionKeys = [institutionKey];
-          if (institutionKey.includes('funaab') || institutionKey.includes('federaluniversityofagricultureabeokuta')) {
-            institutionKeys.push('funaab', 'federaluniversityofagricultureabeokuta');
-          }
-          const departmentKeys = [departmentKey];
-          if (['wem', 'wildlifeecotourismmanagement', 'wildlifeandecotourismmanagement'].includes(departmentKey) ||
-              departmentKey.includes('wildlife') || departmentKey === 'wem') {
-            departmentKeys.push('wem', 'wildlifeecotourismmanagement', 'wildlifeandecotourismmanagement');
-          }
-          const uniqueInstitutionKeys = [...new Set(institutionKeys)];
-          const uniqueDepartmentKeys = [...new Set(departmentKeys)];
-          setLive(false, 'Loading courses…');
-          const { data, error } = await Promise.race([
-            client.from('department_courses')
-              .select('id, institution, institution_key, department, department_key, level, level_key, course_title, course_code, course_code_key, semester')
-              .in('institution_key', uniqueInstitutionKeys)
-              .in('department_key', uniqueDepartmentKeys)
-              .order('course_code', { ascending: true })
-              .limit(1000),
-            new Promise((_, reject) => setTimeout(() => reject(new Error('Course catalogue request timed out. Check your connection and tap Try again.')), 15000))
-          ]);
-          if (error) throw error;
-          departmentCourseCatalogue = data || [];
-          studentAcademicLevel = parseAcademicLevel((profile && (profile.level || profile.study_level)) || metadata.level || metadata.study_level);
-          selectedCourseRecords = [];
-          courseSelectionsLoaded = true;
-          courseSelectionError = false;
-          navigationRestorePending = false;
-          setLive(true, 'Live · ' + departmentCourseCatalogue.length + ' courses');
-          render();
-        } catch (error) {
-          navigationRestorePending = false;
-          courseSelectionError = true;
-          courseSelectionsLoaded = true;
-          setLive(false, 'Could not load courses');
-          showError(error && error.message ? error.message : 'Could not load your department courses. Please try again.');
-        }
-      }
-
-      async function loadMaterials(force) {
-        if (loading) return;
-        if (!force && Date.now() - lastLoad < MIN_REFRESH_MS) return;
-        loading = true;
-        const hadCache = materials.length > 0;
-        try {
-          await loadClient();
-          if (!client) {
-            setLive(false, 'Not connected');
-            // Materials navigation is a fixed 100–500 level directory. A database outage must not erase it.
-            if (!hadCache) { els.state.hidden = true; render(); }
-            return;
-          }
-
-          const { data, error } = await fetchRows();
-
-          if (error) {
-            setLive(navigator.onLine, navigator.onLine ? 'Live' : 'Offline');
-            // Keep the fixed level/course navigation visible when the materials query fails.
-            if (!hadCache) { els.state.hidden = true; render(); }
-            return;
-          }
-
-          lastLoad = Date.now();
-          const rows = data || [];
-          applyData(rows);
-          writeCache(materials);
-          await loadCloudRecent();
-          setLive(true, 'Live');
-          startRealtimeWhenIdle();
-          loadCourseMap().then(changed => { if (changed) { renderCategories(); refreshDiscoveryOptions(); render(); } });
-          loadLevels().then(changed => { if (changed) render(); });
-        } catch (err) {
-          setLive(false, 'Offline');
-          // Keep the fixed level/course navigation visible when the materials service is offline.
-          if (!hadCache) { els.state.hidden = true; render(); }
-        } finally {
-          loading = false;
-        }
-      }
-
-      /* Realtime is a nice-to-have: start it AFTER the list is on screen, and debounce updates */
-      let rtTimer = null;
-      function onRealtimeChange() {
-        clearTimeout(rtTimer);
-        rtTimer = setTimeout(() => loadMaterials(true), 800);
-      }
-      function startRealtimeWhenIdle() {
-        if (realtimeStarted || !client || !client.channel) return;
-        realtimeStarted = true;
-        const start = () => {
-          client
-            .channel('materials-live')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, onRealtimeChange)
-            .subscribe(status => {
-              if (status === 'SUBSCRIBED') setLive(true, 'Live');
-              else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') setLive(false, 'Reconnecting…');
-            });
-        };
-        if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 3000 });
-        else setTimeout(start, 1000);
+      /* ================= Static website content ================= */
+      // Materials is a website-managed content library. It intentionally makes
+      // no database, authentication, storage, or remote catalogue requests.
+      function setLive(ready, label) {
+        if (els.dot) els.dot.classList.toggle('offline', !ready);
+        if (els.live) els.live.textContent = label || (ready ? 'Ready' : 'Unavailable');
       }
 
       /* ================= Events ================= */
@@ -1244,29 +994,8 @@ async function loadLevels() {
         }, { rootMargin: '400px' }).observe(els.moreWrap);
       }
 
-      document.addEventListener('click', e => {
-        const card = e.target.closest('.material-card:not(.course-card)');
-        if (!card) return;
-        const material = materials.find(item => String(item.id) === String(card.dataset.id));
-        pushRecent(card.dataset.id);
-        if (!material || !client) return;
-        e.preventDefault();
-        const destination = card.href;
-        client.auth.getSession().then(({ data }) => {
-          const user = data && data.session && data.session.user;
-          if (user) {
-            const record = {
-              id: String(material.id),
-              title: titleOf(material),
-              course: courseOf(material),
-              topic: material.topic || '',
-              file_url: urlOf(material),
-              opened_at: new Date().toISOString()
-            };
-            try { localStorage.setItem('primecbt_last_material_' + user.id, JSON.stringify(record)); } catch {}
-          }
-        }).catch(() => {}).finally(() => { window.location.href = destination; });
-      });
+      // Lesson links are ordinary website links; no reading-progress database call.
+
 
       $('clearRecent').addEventListener('click', () => {
         try { localStorage.removeItem(RECENT_KEY); } catch {}
@@ -1279,14 +1008,8 @@ async function loadLevels() {
       window.addEventListener('offline', () => setLive(false, 'Offline'));
 
       /* ================= Start ================= */
-      // 1) Restore the last signed-in user's navigation from local storage and paint immediately.
-      // This avoids waiting for Supabase auth/network before showing the Materials screen.
-      try {
-        const lastUserId = localStorage.getItem('primecbt_materials_last_user_v2');
-        if (lastUserId) restoreMaterialsNavigation(lastUserId);
-      } catch (_) {}
+      // Start directly from the static website content; no user/session lookup.
       navigationRestorePending = false;
-      // Render the five fixed levels. No course catalogue or materials are loaded here.
       setLive(true, 'Ready');
       render();
     })();
