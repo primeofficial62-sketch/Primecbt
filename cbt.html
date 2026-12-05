@@ -227,41 +227,70 @@ async function fetchByIds(ids) {
 }
 
 async function fetchQuestions(saved) {
-  if (saved) return fetchByIds(saved.ids);
+  // Resume saved questions when they still exist. If the saved IDs are stale,
+  // continue into a fresh course lookup instead of leaving the student with zero.
+  if (saved) {
+    const restored = await fetchByIds(saved.ids || []);
+    if (restored.length) return restored;
+    console.warn('[cbt] saved session had no retrievable questions; starting a fresh lookup');
+  }
 
   // A retake is available only from a completed session owned by this signed-in student.
   if (retakeId) {
     const { data, error } = await db.rpc('get_retake_questions', { p_session_id: retakeId });
     if (error) throw error;
     const items = (data && Array.isArray(data.items)) ? data.items : [];
-    return items.map(it => ({
+    const restored = items.map(it => ({
       id: it.question_id, question: it.question, options: it.options,
       correct_index: it.correct_index, explanation: it.explanation,
       difficulty: it.difficulty, image_url: it.image_url, svg: it.svg
     })).filter(valid);
+    if (restored.length) return restored;
   }
 
-  if (idsParam.length) { const list = await fetchByIds(idsParam.slice(0, wantCount)); return randomize ? shuffle(list) : list; }
+  if (idsParam.length) {
+    const list = await fetchByIds(idsParam.slice(0, wantCount));
+    if (list.length) return randomize ? shuffle(list) : list;
+    console.warn('[cbt] requested question IDs returned no rows; falling back to course bank');
+  }
 
   const cids = courseIds.length ? courseIds : [S.course.id];
-  // Select only the requested number on the server. The RPC prioritises unseen
-  // questions and fills any remaining slots with the least-recently-seen items.
-  const fastResult = await db.rpc('get_fast_practice_questions', {
-    p_course_ids: cids, p_difficulty: difficulty, p_limit: Math.min(200, wantCount)
+  const limit = Math.min(200, wantCount);
+  const callFast = async diff => db.rpc('get_fast_practice_questions', {
+    p_course_ids: cids, p_difficulty: diff, p_limit: limit
   });
+  const callDirect = async diff => db.rpc('get_practice_questions', {
+    p_ids: null, p_course_ids: cids, p_difficulty: diff, p_limit: limit
+  });
+
+  let fastResult = await callFast(difficulty);
   let rows = (fastResult.data || []).filter(valid);
-  // Keep the optimized unseen/seen selector from blocking a course that already
-  // has questions. Fall back to the direct secure RPC on error or an empty result.
-  if (fastResult.error || !rows.length) {
-    console.warn('[cbt] fast question lookup unavailable; using direct course lookup', fastResult.error || 'empty result');
-    const fallbackResult = await db.rpc('get_practice_questions', {
-      p_ids: null, p_course_ids: cids, p_difficulty: difficulty,
-      p_limit: Math.min(200, wantCount)
-    });
-    if (fallbackResult.error) throw fallbackResult.error;
-    rows = (fallbackResult.data || []).map(q => ({ ...q, seen_at: null })).filter(valid);
+  if (fastResult.error) console.warn('[cbt] optimized question lookup failed:', fastResult.error);
+
+  // Use the direct secure RPC when the optimized function errors or returns too few rows.
+  if (fastResult.error || rows.length < Math.min(wantCount, limit)) {
+    const directResult = await callDirect(difficulty);
+    if (directResult.error) console.warn('[cbt] direct question lookup failed:', directResult.error);
+    else {
+      const byId = new Map(rows.map(q => [String(q.id), q]));
+      (directResult.data || []).filter(valid).forEach(q => {
+        if (!byId.has(String(q.id))) byId.set(String(q.id), { ...q, seen_at: null });
+      });
+      rows = [...byId.values()];
+    }
   }
 
+  // A remembered difficulty can be unavailable for a course. Never show an empty
+  // session when the course has valid questions in another difficulty.
+  if (!rows.length && difficulty !== 'mixed') {
+    const mixedFast = await callFast('mixed');
+    rows = (mixedFast.data || []).filter(valid);
+    if (mixedFast.error || !rows.length) {
+      const mixedDirect = await callDirect('mixed');
+      if (mixedDirect.error) throw mixedDirect.error;
+      rows = (mixedDirect.data || []).filter(valid).map(q => ({ ...q, seen_at: null }));
+    }
+  }
   const fresh = rows.filter(r => !r.seen_at);
   const seen = rows.filter(r => !!r.seen_at);
   let picked = (randomize ? shuffle(fresh) : fresh).slice(0, wantCount);
