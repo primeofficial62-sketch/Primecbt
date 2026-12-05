@@ -3047,7 +3047,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     h += '<button class="btn primary" id="proSalesSave">Save subscription sales mode</button><div class="count" id="proSalesSt"></div></div>';
 
     h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Premium Launch Control</div>' +
-      '<div class="count">Public launch: <b>' + esc(mode.toUpperCase()) + '</b>. Private preview is separate from paid subscriptions.</div>';
+      '<div class="count">Public launch: <b>' + esc(mode.toUpperCase()) + '</b>. This switch activates Premium visibility and Learn paywalls. Private preview is separate from paid subscriptions. To accept purchases from every student, also set Subscription Sales Access to LIVE; that opens real Paystack checkout.</div>';
     [
       ['off', 'OFF — hidden from everyone', 'The normal school-testing experience remains unchanged.'],
       ['private', 'PRIVATE PREVIEW — test accounts only', 'Only authorised preview accounts can see enabled Premium features.'],
