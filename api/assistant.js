@@ -513,9 +513,6 @@ return async function handler(request) {
           asksForCourseSources && last.content.length > 12 ? excerpts(last.content, token) : Promise.resolve(''),
         ])
       : Promise.resolve(['Student context not needed for this question.', 'Test results not needed for this question.', '']);  const [quota, context] = await Promise.all([quotaPromise, contextPromise]);
-  if (quota && quota.unavailable) {
-    return json({ error: 'The assistant usage limit could not be checked. Please try again shortly.' }, 503);
-  }
   if (quota && quota.allowed === false) {
     return json({ error: `You have used your ${DAILY_LIMIT} assistant messages for today. Come back tomorrow.` }, 429);
   }
