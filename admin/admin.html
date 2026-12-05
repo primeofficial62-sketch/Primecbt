@@ -3566,6 +3566,8 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     setTimeout(function () { try { $('pinIn').focus(); } catch (e) {} }, 60);
   }
 
+  // Keep the storage monitor near the top of the admin menu so it is easy to find.
+  SECTIONS.splice(1, 0, { id: 'supabaseusage', label: 'Supabase Usage', group: 'System', icon: 'activity', kind: 'storageusage' });
   SECTIONS.splice(SECTIONS.length - 1, 0, { id: 'maintenance', label: 'Maintenance', group: 'Security', kind: 'maintenance', icon: 'shield' });
   SECTIONS.splice(SECTIONS.length - 1, 0, { id: 'pro', label: 'PRIME Premium Management', group: 'Security', kind: 'pro', icon: 'star' });
     // Exam preparation switch + Universities manager, placed right after "Levels" in the menu
@@ -3845,10 +3847,6 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     }
   });
 
-
-  SECTIONS.splice(SECTIONS.length - 1, 0, {
-    id: 'supabaseusage', label: 'Supabase Usage', group: 'System', icon: 'activity', kind: 'storageusage'
-  });
 
   init();
 })();
