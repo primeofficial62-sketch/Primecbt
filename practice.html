@@ -400,6 +400,12 @@ function applyLevelCourses(activeLevel) {
     courseScope = 'levels';
     all = [];
   }
+  // ANS 263 is a shared course bank and must remain discoverable for every
+  // signed-in student, even when their saved-course list or academic level differs.
+  const ans263 = catalogueCourses.filter(c => normalCourseKey(c.code || c.title) === 'ans263');
+  ans263.forEach(c => {
+    if (!all.some(existing => String(existing.id) === String(c.id))) all.push(c);
+  });
   courses = groupByCode(all);
   courses.sort((a, b) => String(a.code || a.title || '').localeCompare(String(b.code || b.title || ''), undefined, { numeric: true, sensitivity: 'base' }));
   render();
