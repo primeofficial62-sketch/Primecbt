@@ -72,7 +72,7 @@ async function ai(messages,onChunk,learningPart){const r=await fetch('/api/assis
 async function openTopic(id){
 setLessonGenerating(false);
 selectedTopic=topics.find(t=>String(t.id)===String(id));if(!selectedTopic)return;
-lesson=null;lessonText='';lessonPreviewMode=false;chatHistory=[];answerText='';bookmarked=false;lessonCompleted=false;stopLessonSpeech(false);syncLearnControlStates();clearLearnPremiumLock();
+lesson=null;lessonText='';lessonPreviewMode=false;chatHistory=[];answerText='';bookmarked=false;lessonCompleted=false;stopLessonSpeech(false);syncSpeechControls('');syncLearnControlStates();clearLearnPremiumLock();
 $('learnChat').innerHTML='<p class="course-library-intro">Your tutor is ready. Ask anything about this lesson.</p>';
 $('learnReaderHeading').textContent=selectedTopic.title;
 $('learnReaderMeta').textContent=selectedCourse.code+' · '+currentLevel+' Level';
@@ -103,6 +103,7 @@ if(lessonText)return;
 }
 }catch(e){console.warn('Published lesson lookup:',e.message);}
 }
+await loadBookmark();
 if(!canUseLearnFeature('learn_full_lessons')){
 try{await generateLessonPreview();showLearnPremiumLock();}
 catch(e){setLessonGenerating(false);$('learnReader').innerHTML='<div class="learn-status">'+esc(e.message||'Could not load the free lesson preview.')+'</div>';showLearnPremiumLock();}
