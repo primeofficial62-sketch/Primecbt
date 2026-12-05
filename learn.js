@@ -19,9 +19,9 @@ function markdown(s){
  const withSlots=source.replace(/\[\[PRIME_IMAGE:\s*([\s\S]*?)\]\]/g,(_,prompt)=>{const i=imagePrompts.push(String(prompt).trim())-1;return '<span class="prime-image-slot" data-image-index="'+i+'">Preparing educational illustration…</span>';});
  window.__primeLessonImagePrompts=imagePrompts;
  let html='';
- if(window.marked?.parse){
+ if(window.marked?.parse&&window.DOMPurify){
   html=window.marked.parse(withSlots,{gfm:true,breaks:false});
-  if(window.DOMPurify)html=window.DOMPurify.sanitize(html,{USE_PROFILES:{html:true}});
+  html=window.DOMPurify.sanitize(html,{USE_PROFILES:{html:true}});
  }else{
   let x=esc(withSlots).replace(/\r\n/g,'\n');
   x=x.replace(/^### (.+)$/gm,'<h3>$1</h3>').replace(/^## (.+)$/gm,'<h2>$1</h2>').replace(/^# (.+)$/gm,'<h1>$1</h1>');
