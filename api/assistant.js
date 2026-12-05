@@ -1,4 +1,4 @@
-import { getPrimePremiumAccess, hasPrimeProAccess } from "../src/lib/pro-access.mjs";
+import { getPrimePremiumAccess } from "../src/lib/pro-access.mjs";
 // Cloudflare Worker module: /api/assistant (AI Study Assistant backend)
 // Save as:  api/assistant.js
 //
@@ -427,13 +427,15 @@ return async function handler(request) {
   }
 
   // PRIME-CBT AI is a Pro benefit. Enforced on the server, not just in the UI.
-  let proAccess = false;
+  let premiumStatus = null;
   try {
-    proAccess = await hasPrimeProAccess({ url: SUPABASE_URL, publicKey: SUPABASE_KEY, token, user, feature: 'ai_tutor' });
+    premiumStatus = await getPrimePremiumAccess({ url: SUPABASE_URL, publicKey: SUPABASE_KEY, token });
   } catch (error) {
     console.error("PRIME-CBT Pro access check failed:", error?.message || String(error));
     return json({ error: "We couldn't verify your PRIME-CBT Pro access. Please try again." }, 503);
   }
+  const proAccess = premiumStatus?.has_premium_access === true &&
+    premiumStatus?.feature_flags?.ai_tutor === true;
   if (request.method === 'GET') return json({ access: proAccess, plan: proAccess ? 'pro' : 'free' });
 
   // 2. Validate the request
@@ -445,23 +447,13 @@ return async function handler(request) {
   }
 
   const learningMode = body.learning_mode === true;
-  let learnAiAccess = false;
-  let learnPremiumStatus = null;
-  if (learningMode) {
-    try {
-      learnPremiumStatus = await getPrimePremiumAccess({ url: SUPABASE_URL, publicKey: SUPABASE_KEY, token });
-      learnAiAccess = learnPremiumStatus?.has_premium_access === true &&
-        learnPremiumStatus?.feature_flags?.learn_ai_tutor === true;
-      if (learnPremiumStatus?.launch_mode === 'live' && body.learning_part === 'lesson_section') {
-        const fullLessonAccess = learnPremiumStatus?.has_premium_access === true &&
-          learnPremiumStatus?.feature_flags?.learn_full_lessons === true;
-        if (!fullLessonAccess) {
-          return json({ code: 'PREMIUM_REQUIRED', feature: 'learn_full_lessons', error: 'The complete lesson is a PRIME Premium feature. Upgrade to unlock the full explanation.' }, 403);
-        }
-      }
-    } catch (error) {
-      console.error('PRIME Learn Premium access check failed:', error?.message || String(error));
-      return json({ error: "We couldn't verify your PRIME Learn access. Please try again." }, 503);
+  const learnAiAccess = premiumStatus?.has_premium_access === true &&
+    premiumStatus?.feature_flags?.learn_ai_tutor === true;
+  if (learningMode && premiumStatus?.launch_mode === 'live' && body.learning_part === 'lesson_section') {
+    const fullLessonAccess = premiumStatus?.has_premium_access === true &&
+      premiumStatus?.feature_flags?.learn_full_lessons === true;
+    if (!fullLessonAccess) {
+      return json({ code: 'PREMIUM_REQUIRED', feature: 'learn_full_lessons', error: 'The complete lesson is a PRIME Premium feature. Upgrade to unlock the full explanation.' }, 403);
     }
   }
   const effectiveProAccess = learningMode ? learnAiAccess : proAccess;
