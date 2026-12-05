@@ -256,7 +256,7 @@
     var raf = 0;
     var timeoutId = null;
     controller = new AbortController();
-    timeoutId = setTimeout(function () { if (controller) { controller.abort('timeout'); } }, 45000);
+    timeoutId = setTimeout(function () { if (controller) { controller.abort('timeout'); } }, 65000);
 
     function paint() {
       raf = 0;
@@ -718,14 +718,20 @@
       if (!s.data.session) { window.location.replace('/auth.html?mode=login'); return; }
       userId = s.data.session.user.id;
       // Check Pro entitlement with the Worker before restoring chat or enabling AI tools.
-      var accessResponse = await fetch('/api/assistant', {
-        method: 'GET',
-        headers: { 'Authorization': 'Bearer ' + s.data.session.access_token },
-        cache: 'no-store'
-      });
-      var accessData = await accessResponse.json().catch(function () { return {}; });
-      if (!accessResponse.ok) throw new Error(accessData.error || 'Could not verify your Pro access.');
-      hasPro = !!accessData.access;
+      // Access-status lookup controls optional Pro tools, not basic chat availability.
+      // If that lookup is temporarily unavailable, keep the signed-in student chat usable.
+      try {
+        var accessResponse = await fetch('/api/assistant', {
+          method: 'GET',
+          headers: { 'Authorization': 'Bearer ' + s.data.session.access_token },
+          cache: 'no-store'
+        });
+        var accessData = await accessResponse.json().catch(function () { return {}; });
+        hasPro = !!(accessResponse.ok && accessData.access);
+      } catch (accessError) {
+        hasPro = false;
+        console.warn('[Prime AI] Pro status check unavailable; continuing with standard assistant.', accessError);
+      }
       if (!hasPro) showProNotice();
       sb.auth.onAuthStateChange(function (event) {
         if (event === 'SIGNED_OUT') window.location.replace('/auth.html?mode=login');
