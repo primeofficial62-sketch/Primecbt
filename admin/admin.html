@@ -7,6 +7,12 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#101436">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PRIME Admin">
+  <link rel="manifest" href="/admin/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/admin/icons/prime-admin.svg">
   <title>PRIME-CBT Admin</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <!-- Math: KaTeX (equations) + mhchem (chemistry like \ce{H2SO4}) -->
@@ -3969,5 +3975,15 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   init();
 })();
 </script>
+  <script id="prime-admin-pwa-sw">
+    // Installable admin shell. Do not cache authenticated pages, API responses or student data.
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function (error) {
+          console.warn("PRIME Admin service worker registration failed:", error);
+        });
+      });
+    }
+  </script>
 </body>
 </html>
