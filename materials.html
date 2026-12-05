@@ -475,6 +475,18 @@
 @media(max-width:520px){.learn-reader-tools{gap:7px;padding:8px}.learn-reader-tools .course-library-tab{min-height:44px;padding:9px 10px;font-size:12px}.learn-reader{border-radius:16px}}
 @media(prefers-reduced-motion:reduce){.learn-reader-tools .course-library-tab,.learn-reader-tools .course-library-tab::after,.learn-reader,.learn-reader img,.learn-generated-figure,.learn-ai-answer-card,.material-card,.level-card{transition:none!important;transform:none!important}}
 
+
+/* PRIME Learn motion — active study controls and lesson transitions */
+.learn-control,.learn-action,.learn-tab,.course-library-tab{transition:transform .32s cubic-bezier(.2,.8,.2,1),background .3s ease,border-color .3s ease,color .3s ease,box-shadow .3s ease}
+.learn-control:active,.learn-action:active,.learn-tab:active{transform:scale(.94)}
+.learn-control.is-active,.learn-control.active,.learn-action.is-active{border-color:rgba(49,211,162,.65)!important;background:rgba(49,211,162,.16)!important;color:#55e6b9!important;box-shadow:0 0 0 3px rgba(49,211,162,.07),0 0 18px rgba(49,211,162,.12)}
+.learn-ai-live-dot{animation:learnLivePulse 1.35s ease-in-out infinite}
+@keyframes learnLivePulse{0%,100%{opacity:.45;transform:scale(.82)}50%{opacity:1;transform:scale(1.18)}}
+.learn-ai-answer-card{animation:learnAnswerEnter .48s cubic-bezier(.2,.8,.2,1) both}
+@keyframes learnAnswerEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.material-card,.level-card,.course-card{will-change:transform}
+@media(prefers-reduced-motion:reduce){.learn-ai-live-dot{animation:none!important}.learn-ai-answer-card{animation:none!important}}
+
 </style>
 </head>
 <body>
