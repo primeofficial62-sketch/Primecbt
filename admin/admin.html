@@ -2007,7 +2007,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   async function renderStudents() {
     $('view').innerHTML =
       '<div class="summary" id="sSum"></div>' +
-      '<div class="bar"><label class="search">' + icon('search') + '<input type="search" id="sq" placeholder="Search name, email, school" aria-label="Search students"></label>' +
+      '<div class="bar"><label class="search">' + icon('search') + '<input type="search" id="sq" placeholder="Search name, email, student ID, school" aria-label="Search students"></label>' +
       '<select id="sDept" aria-label="Department"><option value="">All departments</option></select>' +
       '<select id="sLevel" aria-label="Level"><option value="">All levels</option></select>' +
       '<select id="sStatus" aria-label="Activity"><option value="">Any activity</option><option value="online">Online now</option><option value="week">Active this week</option><option value="inactive">Inactive 30+ days</option></select>' +
@@ -2024,7 +2024,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     function filtered() {
       var q = sv.q.toLowerCase().trim(), now = Date.now();
       var out = list.filter(function (s) {
-        if (q && ((s.name || '') + ' ' + (s.email || '') + ' ' + (s.department || '') + ' ' + (s.institution || '')).toLowerCase().indexOf(q) < 0) return false;
+        if (q && ((s.name || '') + ' ' + (s.email || '') + ' ' + (s.student_id || '') + ' ' + (s.department || '') + ' ' + (s.institution || '')).toLowerCase().indexOf(q) < 0) return false;
         if (sv.dept && s.department !== sv.dept) return false;
         if (sv.level && s.level !== sv.level) return false;
         var seen = s.last_seen ? new Date(s.last_seen).getTime() : 0;
@@ -2051,7 +2051,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       $('sRows').innerHTML = shownStudents.length ? shownStudents.slice(0, sv.limit).map(function (s, i) {
         var on = isOnline(s), n = s.name || s.email || 'Student';
         return '<div class="row tap' + (fresh && fresh[s.id] ? ' fresh' : '') + '" data-i="' + i + '">' + avatar(n, on) + '<div class="row-main"><div class="row-title">' + esc(n) + (on ? '<span class="tag green">online</span>' : '') + '</div>' +
-          '<div class="row-sub">' + esc(s.email) + '</div><div class="row-sub">' + esc([s.department, s.level].filter(Boolean).join(', ')) + (s.xp ? '  ' + s.xp + ' XP' : '') + (s.streak ? '  ' + s.streak + ' day streak' : '') + '  Last seen ' + esc(ago(s.last_seen)) + '</div></div></div>';
+          '<div class="row-sub">' + esc(s.email) + '</div><div class="row-sub">Student ID: <b>' + esc(s.student_id || 'Not assigned') + '</b></div><div class="row-sub">' + esc([s.department, s.level].filter(Boolean).join(', ')) + (s.xp ? '  ' + s.xp + ' XP' : '') + (s.streak ? '  ' + s.streak + ' day streak' : '') + '  Last seen ' + esc(ago(s.last_seen)) + '</div></div></div>';
       }).join('') + (shownStudents.length > sv.limit ? '<div class="more" style="grid-column:1/-1"><button class="btn" id="sMore">Show more</button></div>' : '') : emptyHtml(list.length ? 'No students match these filters.' : 'No students have signed up yet.');
     }
     async function pull() {
@@ -2071,7 +2071,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     [['sDept', 'dept'], ['sLevel', 'level'], ['sStatus', 'status'], ['sSort', 'sort']].forEach(function (p) { $(p[0]).addEventListener('change', function (e) { sv[p[1]] = e.target.value; sv.limit = 50; paint(); }); });
     $('sExport').onclick = function () {
       if (!shownStudents.length) { toast('No students to export.', true); return; }
-      download('students.csv', toCsv([['Name', function (s) { return s.name; }], ['Email', function (s) { return s.email; }], ['Phone', function (s) { return s.phone; }], ['School', function (s) { return s.institution; }], ['Department', function (s) { return s.department; }], ['Level', function (s) { return s.level; }], ['Plan', function (s) { return s.plan; }], ['XP', function (s) { return s.xp; }], ['Streak', function (s) { return s.streak; }], ['Joined', function (s) { return s.joined; }], ['Last seen', function (s) { return s.last_seen; }]], shownStudents));
+      download('students.csv', toCsv([['Name', function (s) { return s.name; }], ['Student ID', function (s) { return s.student_id; }], ['Email', function (s) { return s.email; }], ['Phone', function (s) { return s.phone; }], ['School', function (s) { return s.institution; }], ['Department', function (s) { return s.department; }], ['Level', function (s) { return s.level; }], ['Plan', function (s) { return s.plan; }], ['XP', function (s) { return s.xp; }], ['Streak', function (s) { return s.streak; }], ['Joined', function (s) { return s.joined; }], ['Last seen', function (s) { return s.last_seen; }]], shownStudents));
       toast('Exported ' + shownStudents.length + ' students');
     };
     $('view').addEventListener('click', function (e) {
@@ -2085,7 +2085,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
 
   function showStudent(s) {
     if (!s) return;
-    var kv = [['Name', s.name], ['Email', s.email], ['Phone', s.phone], ['School', s.institution], ['Department', s.department], ['Level', s.level], ['Plan', s.plan], ['XP', s.xp], ['Streak', s.streak ? s.streak + ' days' : '0'], ['Exam date', s.exam_date], ['Sign-in', s.provider], ['Joined', fmtDate(s.joined)], ['Last seen', fmtDate(s.last_seen) + (isOnline(s) ? ' (online now)' : '')]]
+    var kv = [['Name', s.name], ['Student ID', s.student_id], ['Email', s.email], ['Phone', s.phone], ['School', s.institution], ['Department', s.department], ['Level', s.level], ['Plan', s.plan], ['XP', s.xp], ['Streak', s.streak ? s.streak + ' days' : '0'], ['Exam date', s.exam_date], ['Sign-in', s.provider], ['Joined', fmtDate(s.joined)], ['Last seen', fmtDate(s.last_seen) + (isOnline(s) ? ' (online now)' : '')]]
       .filter(function (p) { return p[1] !== '' && p[1] != null; });
     openSheet(s.name || s.email || 'Student',
       '<dl class="kv">' + kv.map(function (p) { return '<dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd>'; }).join('') + '</dl>' +
