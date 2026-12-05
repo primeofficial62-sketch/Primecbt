@@ -85,8 +85,8 @@ svg{display:block}
 /* Student hero carousel: original identity panel remains the first slide. */
 .welcome-card{padding:0;min-height:214px}
 .hero-track{position:relative;min-height:214px;overflow:hidden}
-.hero-slide{position:absolute;inset:0;padding:20px;opacity:0;visibility:hidden;transform:translateX(22px);transition:opacity .42s ease,transform .48s ease,visibility .42s;pointer-events:none;z-index:0}
-.hero-slide.is-active{position:relative;opacity:1;visibility:visible;transform:translateX(0);pointer-events:auto;z-index:1}
+.hero-slide{position:absolute;inset:0;padding:20px;opacity:0;visibility:hidden;transform:none;transition:none!important;pointer-events:none;z-index:0}
+.hero-slide.is-active{position:relative;opacity:1;visibility:visible;transform:none;transition:none!important;pointer-events:auto;z-index:1}
 .hero-student{padding:20px}
 .premium-hero-slide{display:flex;align-items:center;min-height:214px;background:radial-gradient(ellipse at 88% 20%,rgba(49,211,162,.22),transparent 40%),linear-gradient(120deg,#0D1B2D,#102D36 56%,#0A1728)}
 .premium-hero-practice{background:radial-gradient(ellipse at 90% 10%,rgba(81,132,222,.24),transparent 42%),linear-gradient(120deg,#111A32,#152747 55%,#0A1728)}
@@ -1305,9 +1305,9 @@ document.addEventListener('DOMContentLoaded', () => {
     slides.forEach((el,i)=>{el.classList.toggle('is-active',i===heroSlideIndex);el.setAttribute('aria-hidden',i===heroSlideIndex?'false':'true');});
   }
   function startHeroCarousel(){
-    if(heroSlideTimer)clearInterval(heroSlideTimer);
+    // Keep the dashboard welcome panel stable: no automatic slide changes or fades.
+    if(heroSlideTimer){clearInterval(heroSlideTimer);heroSlideTimer=null;}
     setHeroSlide(0);
-    heroSlideTimer=setInterval(()=>{if(!document.hidden)setHeroSlide(heroSlideIndex+1);},6500);
   }
   async function refreshPremiumHero(){
     const hero=$('studentHero');if(!hero)return;
