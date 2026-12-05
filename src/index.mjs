@@ -1,4 +1,4 @@
-import createAssistantHandler from "../api/assistant.js";
+import createAssistantHandler from "../api/assistant.js";\nimport createLessonImageHandler from "../api/lesson-image.js";
 import { handleDailyNudge } from "./handlers/daily-nudge.mjs";
 import { handleEmail } from "./handlers/email.mjs";
 import { handleExplain } from "./handlers/explain.mjs";
