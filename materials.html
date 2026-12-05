@@ -417,6 +417,17 @@
 .learn-ask-form button{margin:0;white-space:nowrap}.learn-topic-card{align-items:flex-start}.learn-topic-card .material-meta{line-height:1.5}
 .learn-status{padding:13px 15px;border:1px dashed var(--border);border-radius:13px;color:var(--muted);font-size:13px}
 @media(max-width:520px){.learn-ask-form{flex-direction:column;align-items:stretch}.learn-ask-form button{width:100%}.learn-reader-tools .course-library-tab{flex:1}.learn-reader{font-size:14px}}
+
+    .learn-premium-lock{margin:16px 0 20px;padding:1px;border:1px solid rgba(49,211,162,.38);border-radius:20px;background:linear-gradient(135deg,rgba(49,211,162,.17),rgba(96,165,250,.07));}
+    .learn-premium-lock[hidden]{display:none!important}
+    .learn-premium-lock-inner{padding:20px;background:linear-gradient(155deg,rgba(16,24,43,.98),rgba(9,18,33,.98));border-radius:19px}
+    .learn-premium-kicker{display:inline-flex;padding:6px 10px;border:1px solid rgba(49,211,162,.35);border-radius:999px;color:var(--emerald);font-size:10px;font-weight:800;letter-spacing:.12em}
+    .learn-premium-lock h3{margin:12px 0 7px;font-family:var(--serif);font-size:1.25rem;color:var(--text)}
+    .learn-premium-lock p,.learn-premium-footnote{font-size:13px;line-height:1.65;color:var(--muted)}
+    .learn-premium-lock ul{display:grid;gap:8px;margin:14px 0 18px;padding-left:19px;color:var(--muted-light);font-size:13px;line-height:1.5}
+    .learn-premium-lock li::marker{color:var(--emerald)}
+    .learn-premium-cta{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:13px;background:var(--emerald);color:#06101A;text-decoration:none;font-size:13px;font-weight:800}
+    .learn-premium-footnote{display:block;margin-top:10px;font-size:11px}
 </style>
 </head>
 <body>
@@ -457,6 +468,22 @@
 <section class="section" id="learnReaderSection" hidden><div class="section-header"><div class="head-left"><button class="clear-btn" id="learnBackTopics" type="button">← Topics</button><h2 id="learnReaderHeading">Lesson</h2></div><span class="count" id="learnReaderMeta"></span></div>
 <div class="learn-reader-tools"><button class="course-library-tab" id="learnListen">▶ Listen to lesson</button><button class="course-library-tab" id="learnPause">Ⅱ Pause</button><button class="course-library-tab" id="learnStop">■ Stop</button><button class="course-library-tab" id="learnBookmark">☆ Bookmark</button><button class="course-library-tab" id="learnDone">Mark complete</button></div>
 <p class="course-library-intro" id="learnSummary"></p><article class="learn-reader" id="learnReader"><div class="state">Choose a topic to begin learning.</div></article>
+<section class="learn-premium-lock" id="learnPremiumLock" hidden aria-labelledby="learnPremiumTitle">
+  <div class="learn-premium-lock-inner">
+    <span class="learn-premium-kicker">PRIME PREMIUM</span>
+    <h3 id="learnPremiumTitle">Unlock the complete lesson</h3>
+    <p>You've reached the end of your free introduction. Upgrade to continue with the full university-level lesson and advanced learning tools.</p>
+    <ul>
+      <li>Complete, in-depth explanations and worked examples</li>
+      <li>Full study notes, diagrams and revision resources</li>
+      <li>Advanced Ask PRIME AI tutoring and summaries</li>
+      <li>Topic mastery tests, flashcards and exam insights</li>
+      <li>Full audio lessons and personalised revision</li>
+    </ul>
+    <a class="learn-premium-cta" href="profile.html">Explore PRIME Premium</a>
+    <span class="learn-premium-footnote">Your courses and topic catalogue remain free to explore.</span>
+  </div>
+</section>
 <div class="learn-progress-line"><span id="learnProgressLabel">Your reading progress is saved as you study.</span><span id="learnProgressPercent">0%</span></div>
 <section class="learn-ai-panel"><div class="section-header"><div><h2>Ask PRIME AI</h2><p class="course-library-intro">Ask follow-up questions, request simpler explanations, examples or step-by-step guidance. PRIME AI uses your selected lesson as context.</p></div></div>
 <div class="learn-chat" id="learnChat"><p class="course-library-intro">Your tutor is ready.</p></div><form class="learn-ask-form" id="learnAskForm"><textarea id="learnQuestion" rows="2" placeholder="Ask PRIME AI to explain a concept, solve an example, or clarify something…" required></textarea><button class="more-btn" id="learnAskButton" type="submit">Ask PRIME AI</button></form><div class="learn-ai-actions"><button class="course-library-tab" id="learnSpeakAnswer">▶ Listen to answer</button><button class="course-library-tab" id="learnClearChat">Clear conversation</button></div></section></section>
