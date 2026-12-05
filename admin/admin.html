@@ -1793,6 +1793,25 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       delWarn: 'Its replies and likes will be removed too.'
     },
     {
+      id: 'connect-classes', label: 'Live Classes', group: 'CONNECT', icon: 'video', kind: 'list',
+      table: 'connect_live_classes', noun: 'class session', editBtn: true, empty: 'No live or upcoming classes scheduled.',
+      fields: [
+        { key: 'title', label: 'Class title', type: 'text', required: true },
+        { key: 'description', label: 'Description', type: 'textarea', rows: 4 },
+        { key: 'course', label: 'Course / subject', type: 'text' },
+        { key: 'instructor', label: 'Host name', type: 'text' },
+        { key: 'instructor_id', label: 'Host profile user ID', type: 'text', hint: 'Use the host’s authenticated profile ID to show their real profile photo.' },
+        { key: 'cover_image_url', label: 'Class thumbnail URL', type: 'text' },
+        { key: 'starts_at', label: 'Starts at (ISO date/time)', type: 'text', required: true },
+        { key: 'ends_at', label: 'Ends at (optional)', type: 'text' },
+        { key: 'meeting_url', label: 'Live meeting URL', type: 'text' },
+        { key: 'replay_url', label: 'Recording URL', type: 'text' },
+        { key: 'transcript_text', label: 'Published transcript', type: 'textarea', rows: 8 },
+        { key: 'status', label: 'Status (live / scheduled / ended / cancelled)', type: 'text', required: true }
+      ],
+      row: function (r) { return { title: r.title, tag: r.status, tagClass: r.status === 'live' ? 'green' : 'amber', sub: r.course + ' · ' + r.instructor + ' · ' + fmtDate(r.starts_at) }; }
+    },
+    {
       id: 'campus-feed', label: 'Campus Feed Posts', group: 'CONNECT', icon: 'message-square', kind: 'list',
       table: 'connect_campus_posts', noun: 'campus post', editBtn: true, empty: 'No official campus posts yet.',
       fields: [
