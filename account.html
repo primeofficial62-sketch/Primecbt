@@ -30,7 +30,7 @@
       padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right);
     }
     :focus-visible { outline:2px solid var(--emerald); outline-offset:2px; }
-    .stage { width:100%; max-width:560px; min-height:100dvh; display:flex; flex-direction:column; }
+    .stage { width:100%; max-width:760px; min-height:100dvh; display:flex; flex-direction:column; }
     @media (min-width:640px){ .stage { border-left:1px solid rgba(42,56,80,.6); border-right:1px solid rgba(42,56,80,.6); } }
 
     /* header */
@@ -71,6 +71,7 @@
     .avatar-edit:disabled { opacity:.5; cursor:not-allowed; }
     .name { font-family:'Lora',serif; font-size:24px; font-weight:700; max-width:100%; overflow-wrap:anywhere; }
     .sub { font-size:14px; color:var(--muted); margin-top:2px; max-width:100%; overflow-wrap:anywhere; }
+    .role-chip { display:inline-flex; margin-top:10px; padding:5px 12px; border:1px solid var(--line); border-radius:999px; background:rgba(49,211,162,.1); color:var(--emerald); font-size:12px; font-weight:700; text-transform:capitalize; }
     .plan { margin-top:12px; display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:999px; background:rgba(49,211,162,.12); border:1px solid var(--line); color:var(--emerald); font-size:12px; font-weight:600; }
     .plan::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--emerald); }
     .sk { color:transparent !important; background:linear-gradient(90deg,#17233A 25%,#223250 50%,#17233A 75%); background-size:200% 100%; animation:shimmer 1.4s linear infinite; border-radius:8px; min-width:140px; }
@@ -180,6 +181,7 @@
       </div>
       <h2 id="displayName" class="name sk">&nbsp;</h2>
       <p id="displaySub" class="sub sk" style="margin-top:6px">&nbsp;</p>
+      <span id="roleBadge" class="role-chip">Student</span>
       <div id="planBadge" class="plan" hidden><span id="planText"></span></div>
     </section>
 
@@ -525,6 +527,9 @@
       const { data: { user }, error } = await db.auth.getUser();
       if (error || !user) return redirectToLogin();
       state.user = user;
+      db.rpc('role_system_access_status').then(({ data, error }) => {
+        if (!error && data && data.primary_role) el.role.textContent = String(data.primary_role).replace(/_/g, ' ');
+      }).catch((err) => console.warn('[account] role status unavailable:', err));
       el.edit.disabled = false; el.avatarBtn.disabled = false;
       renderProfile();
       await refresh();
