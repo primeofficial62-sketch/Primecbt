@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="responsive.css?v=20261206r3">
-  <link rel="stylesheet" href="nav.css?v=20261206r3">
+  <link rel="stylesheet" href="responsive.css?v=20261206r4">
+  <link rel="stylesheet" href="nav.css?v=20261206r4">
 <style>
   :root {
     /* PRIME-CBT palette (same as the home page) */
@@ -432,11 +432,8 @@
   .profile-name,.profile-meta,.menu-left span{min-width:0;overflow-wrap:break-word;word-break:normal}
   .menu-card{width:100%;min-width:0}
   .menu-item{min-width:0}
-  @media (min-width:760px){
-    .content{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
-    .content > .full{grid-column:1/-1}
-  }
-  @media (min-width:640px){.academic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (min-width:1024px){.content{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}.content > .full{grid-column:1/-1}}
+  @media (min-width:1024px){.academic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media (max-width:420px){
     .content{padding-left:16px;padding-right:16px;padding-bottom:calc(7rem + env(safe-area-inset-bottom));gap:12px}
     .profile-header{column-gap:12px;padding:14px;grid-template-columns:auto minmax(0,1fr)}
@@ -488,6 +485,20 @@
   }
 
 
+
+/* FINAL MOBILE WIDTH GUARD: profile must never inherit a desktop split layout below 1024px. */
+@media (max-width:1023.98px){
+  html,body{width:100%!important;max-width:100%!important;margin:0!important;overflow-x:hidden!important}
+  body{display:block!important;padding:0!important}
+  body>.app,.app{display:flex!important;flex-direction:column!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important}
+  .content{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:100%!important;min-width:0!important;padding-left:16px!important;padding-right:16px!important}
+  .content>* ,.content>.full,.full{grid-column:1/-1!important;width:100%!important;max-width:100%!important;min-width:0!important}
+  .academic-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+@media (min-width:1024px){
+  .content{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .academic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=20261206r3">
 </head>
@@ -823,7 +834,7 @@
       init();
     });
   </script>
-  <script src="nav.js?v=20261206r3" defer></script>
-<script src="prime-motion.js?v=20261206r3" defer></script>
+  <script src="nav.js?v=20261206r4" defer></script>
+<script src="prime-motion.js?v=20261206r4" defer></script>
 </body>
 </html>
