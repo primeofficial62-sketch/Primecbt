@@ -40,7 +40,7 @@ test('homepage waits for all first-paint tasks before revealing the dashboard', 
 
 test('authentication and staff profile inline scripts parse without duplicate declarations', async () => {
   const staffRegister = await readFile(new URL('../staff-register.html', import.meta.url), 'utf8');
-  const pages = [auth, staffRegister];
+  const pages = [auth, staffRegister, adminHtml];
   for (const page of pages) {
     const scripts = [...page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
     for (const match of scripts) {
