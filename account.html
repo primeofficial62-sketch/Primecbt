@@ -183,17 +183,13 @@
       <div id="planBadge" class="plan" hidden><span id="planText"></span></div>
     </section>
 
-    <section class="stats" aria-label="Your stats">
-      <div class="card stat"><p>Total XP</p><p id="statXp" style="color:var(--emerald)">—</p></div>
-      <div class="card stat"><p>Streak</p><p id="statStreak" style="color:var(--amber)">—</p></div>
-      <div class="card stat"><p>Accuracy</p><p id="statAcc">—</p></div>
-    </section>
-
     <section class="card">
       <h3 class="eyebrow">Personal &amp; Academic Details</h3>
       <form id="accountForm" class="stack" novalidate>
         <div class="field"><label for="fullName">Full name</label><input type="text" id="fullName" autocomplete="name" maxlength="120" disabled></div>
         <div class="field"><label for="email">Email address</label><input type="email" id="email" autocomplete="email" disabled readonly></div>
+        <div class="field"><label for="institution">Institution</label><input type="text" id="institution" maxlength="160" disabled></div>
+        <div class="field"><label for="college">Faculty / College</label><input type="text" id="college" maxlength="160" disabled></div>
         <div class="field-grid">
           <div class="field"><label for="department">Department</label><input type="text" id="department" maxlength="120" disabled></div>
           <div class="field"><label for="level">Level</label><input type="text" id="level" maxlength="40" disabled></div>
@@ -204,11 +200,6 @@
           <button type="button" id="cancelEditBtn" class="ghost">Cancel</button>
         </div>
       </form>
-    </section>
-
-    <section class="section" aria-live="polite">
-      <h3 class="eyebrow">Recent Practice Milestones</h3>
-      <div id="recentList" class="section"><p class="empty">Loading your sessions…</p></div>
     </section>
 
     <section class="section">
@@ -273,7 +264,7 @@
     SUPABASE_URL: 'https://ibuqvaqlkpcqqreybiec.supabase.co',
     SUPABASE_ANON_KEY: 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV',
     loginPage: 'auth.html',   // your sign-up / log-in page
-    tables: { profiles: 'profiles', results: 'practice_results' },
+    tables: { profiles: 'profiles' }
     avatarBucket: 'avatars',
     maxAvatarBytes: 2 * 1024 * 1024,
     recentLimit: 5,
@@ -287,10 +278,9 @@
     err: $('errorBanner'), errText: $('errorText'), retry: $('retryBtn'),
     avatarInitials: $('avatarInitials'), avatarImg: $('avatarImg'), avatarBtn: $('avatarBtn'), avatarFile: $('avatarFile'),
     name: $('displayName'), sub: $('displaySub'), plan: $('planBadge'), planText: $('planText'),
-    xp: $('statXp'), streak: $('statStreak'), acc: $('statAcc'),
+    role: $('roleBadge'), institution: $('institution'), college: $('college'),
     form: $('accountForm'), fullName: $('fullName'), email: $('email'), dept: $('department'), level: $('level'),
     formMsg: $('formMsg'), actions: $('formActions'), save: $('saveBtn'), cancel: $('cancelEditBtn'),
-    recent: $('recentList'),
     pwToggle: $('pwToggle'), pwForm: $('pwForm'), pwChevron: $('pwChevron'), pwUser: $('pwUsername'),
     newPw: $('newPw'), confirmPw: $('confirmPw'), pwMsg: $('pwMsg'), pwSave: $('pwSave'),
     logout: $('logoutBtn'), logoutDialog: $('logoutDialog'), logoutCancel: $('logoutCancel'), logoutConfirm: $('logoutConfirm'),
@@ -311,7 +301,7 @@
 
   const db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
   const T = CONFIG.tables;
-  const state = { user: null, profile: null, results: [], editing: false, recent: [], loggingOut: false };
+  const state = { user: null, profile: null, editing: false, loggingOut: false };
 
   /* ---------- helpers ---------- */
   let toastTimer;
@@ -355,7 +345,7 @@
     const p = state.profile || {}, u = state.user;
     el.name.classList.remove('sk'); el.sub.classList.remove('sk'); el.sub.style.marginTop = '2px';
     el.name.textContent = currentName() || 'Add your name';
-    el.sub.textContent = [p.department, p.level].filter(Boolean).join(' · ') || 'Add your department and level';
+    el.sub.textContent = [p.institution, p.college, p.department, p.level || p.study_level].filter(Boolean).join(' · ') || 'Complete your academic details';
 
     if (p.avatar_url) { el.avatarImg.src = p.avatar_url; el.avatarImg.hidden = false; el.avatarInitials.hidden = true; }
     else showInitials();
@@ -369,63 +359,11 @@
   function fillForm() {
     const p = state.profile || {};
     el.fullName.value = p.full_name || (state.user.user_metadata && (state.user.user_metadata.full_name || state.user.user_metadata.name)) || '';
+    el.institution.value = p.institution || '';
+    el.college.value = p.college || '';
     el.dept.value = p.department || '';
     el.level.value = p.level || '';
   }
-
-  function localDay(d) { return new Date(d).toLocaleDateString('en-CA'); }
-
-  function renderStats() {
-    let xp = 0, correct = 0, total = 0;
-    const days = new Set();
-    for (const r of state.results) {
-      xp += r.xp_earned || 0; correct += r.correct_answers || 0; total += r.total_questions || 0;
-      days.add(localDay(r.created_at));
-    }
-    el.xp.textContent = xp.toLocaleString();
-    el.acc.textContent = total > 0 ? Math.round((correct / total) * 100) + '%' : '—';
-    let streak = 0;
-    const cursor = new Date();
-    if (!days.has(localDay(cursor))) cursor.setDate(cursor.getDate() - 1);
-    while (days.has(localDay(cursor))) { streak++; cursor.setDate(cursor.getDate() - 1); }
-    el.streak.textContent = streak + (streak === 1 ? ' Day' : ' Days');
-  }
-
-  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
-  function timeAgo(iso) {
-    const diff = (new Date(iso).getTime() - Date.now()) / 1000, abs = Math.abs(diff);
-    if (abs < 60) return 'Just now';
-    if (abs < 3600) return rtf.format(Math.round(diff / 60), 'minute');
-    if (abs < 86400) return rtf.format(Math.round(diff / 3600), 'hour');
-    if (abs < 7 * 86400) return rtf.format(Math.round(diff / 86400), 'day');
-    return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-  }
-
-  function renderRecent() {
-    if (!state.recent.length) {
-      el.recent.replaceChildren(mk('p', 'empty', 'No practice sessions yet. Finish one and it will show up here.'));
-      return;
-    }
-    el.recent.replaceChildren(...state.recent.map((r) => {
-      const pct = r.total_questions > 0 ? Math.round((r.correct_answers / r.total_questions) * 100) : null;
-      const row = mk('div', 'card rrow');
-      const left = mk('div', 'rleft');
-      left.append(mk('div', 'rbadge ' + (pct !== null && pct >= 50 ? 'good' : 'warn'), pct === null ? '—' : pct + '%'));
-      const text = mk('div'); text.style.minWidth = '0';
-      const meta = mk('p', 'rmeta');
-      meta.dataset.time = r.created_at;
-      meta.dataset.prefix = r.mode === 'timed' ? 'Timed test' : 'Practice session';
-      meta.textContent = `${meta.dataset.prefix} · ${timeAgo(r.created_at)}`;
-      text.append(mk('p', 'rtitle', (r.courses && r.courses.title) || 'Practice session'), meta);
-      left.append(text);
-      row.append(left);
-      if (r.xp_earned) row.append(mk('span', 'rxp', `+${r.xp_earned.toLocaleString()} XP`));
-      return row;
-    }));
-  }
-  setInterval(() => {
-    el.recent.querySelectorAll('[data-time]').forEach((m) => { m.textContent = `${m.dataset.prefix} · ${timeAgo(m.dataset.time)}`; });
-  }, 30000);
 
   /* ---------- data ---------- */
   async function loadProfile() {
@@ -433,27 +371,12 @@
     if (error) throw error;
     state.profile = data; renderProfile();
   }
-  async function loadStats() {
-    const { data, error } = await db.from(T.results)
-      .select('xp_earned,total_questions,correct_answers,created_at')
-      .eq('user_id', state.user.id).order('created_at', { ascending: false }).limit(CONFIG.statsRowLimit);
-    if (error) throw error;
-    state.results = data || []; renderStats();
-  }
-  async function loadRecent() {
-    const { data, error } = await db.from(T.results)
-      .select('id,mode,total_questions,correct_answers,xp_earned,created_at,courses(title)')
-      .eq('user_id', state.user.id).order('created_at', { ascending: false }).limit(CONFIG.recentLimit);
-    if (error) throw error;
-    state.recent = data || []; renderRecent();
-  }
   async function refresh() {
-    const settled = await Promise.allSettled([loadProfile(), loadStats(), loadRecent()]);
+    const settled = await Promise.allSettled([loadProfile()]);
     const failed = settled.filter((s) => s.status === 'rejected');
     if (failed.length) {
       console.error('[account] load errors:', failed.map((f) => f.reason));
       showError('Some of your data couldn’t be loaded. Check your connection and try again.');
-      if (!state.recent.length && el.recent.textContent.startsWith('Loading')) el.recent.replaceChildren(mk('p', 'empty', 'Couldn’t load your sessions.'));
     } else clearError();
   }
   el.retry.addEventListener('click', refresh);
@@ -466,7 +389,6 @@
     const uid = state.user.id;
     channel = db.channel('account-' + uid)
       .on('postgres_changes', { event: '*', schema: 'public', table: T.profiles, filter: `id=eq.${uid}` }, scheduleRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: T.results, filter: `user_id=eq.${uid}` }, scheduleRefresh)
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') setLive(navigator.onLine ? 'live' : 'offline');
         else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) setLive('offline');
@@ -480,7 +402,7 @@
   /* ---------- edit profile ---------- */
   function setEditing(on) {
     state.editing = on;
-    [el.fullName, el.dept, el.level].forEach((i) => { i.disabled = !on; });
+    [el.fullName, el.institution, el.college, el.dept, el.level].forEach((i) => { i.disabled = !on; });
     el.actions.hidden = !on; el.formMsg.hidden = true;
     el.edit.textContent = on ? 'Cancel' : 'Edit Profile';
     if (on) el.fullName.focus(); else fillForm();
@@ -496,6 +418,7 @@
     el.save.disabled = true; el.save.textContent = 'Saving…';
     const { data, error } = await db.from(T.profiles).upsert({
       id: state.user.id, full_name,
+      institution: el.institution.value.trim() || null, college: el.college.value.trim() || null,
       department: el.dept.value.trim() || null, level: el.level.value.trim() || null,
       updated_at: new Date().toISOString()
     }).select().single();
