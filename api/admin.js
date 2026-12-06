@@ -1744,40 +1744,20 @@ const actions = {
     const application = ((await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id) + '&select=*&limit=1')).data || [])[0];
     if (!application) throw new HttpError(404, 'Staff application not found.');
     if (application.status === 'approved') throw new HttpError(409, 'This application has already been approved.');
-    const now = new Date().toISOString();
     if (decision === 'approve') {
-      const role = application.requested_role;
-      const requestedIds = Array.from(new Set(Array.isArray(application.requested_course_ids) ? application.requested_course_ids : []));
-      const assignedIds = Array.from(new Set(Array.isArray(b.assigned_course_ids) ? b.assigned_course_ids.map(String) : requestedIds));
-      if (!['lecturer','hoc','ahoc'].includes(role)) throw new HttpError(409, 'The application has an invalid role.');
-      if (!assignedIds.length) throw new HttpError(409, 'Assign at least one course from the PRIME CBT course catalogue before approving.');
-      if (role === 'hoc' || role === 'ahoc') {
-        if (assignedIds.length !== 1) throw new HttpError(409, 'HOC and AHOC must each be assigned exactly one course.');
-        if (!application.college_id || !application.department || !application.applicant_student_id) throw new HttpError(409, 'The HOC/AHOC application is missing its verified academic details.');
-      }
-      if (assignedIds.length > 30) throw new HttpError(409, 'A staff member cannot be assigned more than 30 courses.');
-      const found = (await sb('/rest/v1/department_courses?select=id&id=in.(' + assignedIds.map(enc).join(',') + ')')).data || [];
-      if (found.length !== assignedIds.length) throw new HttpError(409, 'One or more assigned courses no longer exist. Review the application again.');
-      await sb('/rest/v1/user_primary_roles?on_conflict=user_id', {
-        method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
-        body: { user_id: application.user_id, primary_role: role, approved_by: null, approved_at: now, updated_at: now }
-      });
-      await sb('/rest/v1/staff_course_assignments?user_id=eq.' + enc(application.user_id), { method: 'DELETE' });
-      if (assignedIds.length) await sb('/rest/v1/staff_course_assignments', {
-        method: 'POST', headers: { Prefer: 'return=minimal' },
-        body: assignedIds.map(function (courseId) { return { user_id: application.user_id, department_course_id: courseId, role: role }; })
-      });
+      const payload = {
+        p_application_id: id,
+        p_assigned_course_ids: Array.isArray(b.assigned_course_ids) ? b.assigned_course_ids : null,
+        p_review_note: String(b.review_note || '').slice(0,1000) || null
+      };
+      const result = await sb('/rest/v1/rpc/approve_staff_role_application', { method: 'POST', body: payload });
+      return Object.assign({ ok: true }, result.data || {});
     }
     await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id), {
       method: 'PATCH', headers: { Prefer: 'return=representation' },
-      body: { status: decision === 'approve' ? 'approved' : 'rejected', review_note: String(b.review_note || '').slice(0,1000) || null, reviewed_at: now, updated_at: now }
+      body: { status: 'rejected', review_note: String(b.review_note || '').slice(0,1000) || null, reviewed_at: new Date().toISOString(), updated_at: new Date().toISOString() }
     });
-    let staff_id = null;
-    if (decision === 'approve' && application.requested_role === 'lecturer') {
-      const assigned = await sb('/rest/v1/rpc/assign_prime_staff_id', { method: 'POST', body: { p_user_id: application.user_id } });
-      staff_id = assigned.data || null;
-    }
-    return { ok: true, status: decision === 'approve' ? 'approved' : 'rejected', primary_role: decision === 'approve' ? application.requested_role : null, staff_id: staff_id };
+    return { ok: true, status: 'rejected', primary_role: null, staff_id: null };
   },
 
   // Tells everyone on the waitlist that Pro is live. Each person gets one notification (the database function marks them as told).
