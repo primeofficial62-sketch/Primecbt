@@ -46,8 +46,7 @@
   const bottom = !wantBottom ? '' : `
     <nav class="pn-bottom" aria-label="Main">
       ${BOTTOM.map(([h, t, ic]) => `<a href="${h}" class="pn-item${act(h)}"${cp(h)}>${ic}<span>${t}</span></a>`).join('')}
-    </nav>
-;
+    </nav>`;
 
   const drawer = `
     <div class="pn-backdrop pn-backdrop--drawer" id="pnBackdrop" hidden></div>
