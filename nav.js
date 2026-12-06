@@ -123,7 +123,7 @@
   }
   const bar = $('pnProgress');
   b.addEventListener('click', (e) => {
-    const a = e.target.closest('a.pn-item, a.pn-link, a.pn-tile');
+    const a = e.target.closest('a.pn-item, a.pn-link');
     if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;
     const href = (a.getAttribute('href') || '').toLowerCase();
     if (!href || href === here) return;
