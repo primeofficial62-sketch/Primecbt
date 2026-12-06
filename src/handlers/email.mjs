@@ -191,6 +191,76 @@ async function sendBatch(cfg, messages) {
   }
 }
 
+async function sendStaffApplicationNotice(cfg, applicationId, expectedUserId) {
+  const rows = await sbFetch(cfg,
+    "/rest/v1/staff_role_applications?select=id,user_id,requested_role,applicant_name,applicant_email,applicant_student_id,department,requested_course_ids,requested_course_names,status,created_at,notification_sent_at&id=eq." +
+    encodeURIComponent(applicationId) + "&limit=1"
+  );
+  const application = rows && rows[0];
+  if (!application || application.status !== "pending" || (expectedUserId && application.user_id !== expectedUserId)) {
+    throw new Error("Pending staff application not found.");
+  }
+  if (application.notification_sent_at) return { already_sent: true };
+  if (!cfg.staffNotifyEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cfg.staffNotifyEmail)) {
+    throw new Error("STAFF_APPLICATION_NOTIFY_EMAIL is not configured.");
+  }
+  if (!cfg.brevoKey || !brevoSender(cfg.from)) throw new Error("Brevo transactional email is not configured.");
+
+  const escHtml = (value) => esc(value == null || value === "" ? "Not provided" : value);
+  const profileRows = await sbFetch(cfg,
+    "/rest/v1/profiles?select=phone,whatsapp,student_id,department,college&id=eq." + encodeURIComponent(application.user_id) + "&limit=1"
+  );
+  const profile = profileRows && profileRows[0] || {};
+  const courseIds = Array.isArray(application.requested_course_ids) ? application.requested_course_ids : [];
+  const courseNames = Array.isArray(application.requested_course_names) ? application.requested_course_names : [];
+  let courseDetails = courseNames.map(escHtml);
+  if (courseIds.length) {
+    const courseRows = await sbFetch(cfg,
+      "/rest/v1/department_courses?select=course_code,course_title,level,semester&id=in.(" +
+      courseIds.map(encodeURIComponent).join(",") + ")"
+    );
+    courseDetails = courseDetails.concat((courseRows || []).map((course) =>
+      [course.course_code, course.course_title, course.level, course.semester].filter(Boolean).map(escHtml).join(" · ")
+    ));
+  }
+  const details = [
+    ["Applicant", application.applicant_name || "Not provided"],
+    ["Email", application.applicant_email || "Not provided"],
+    ["Role", String(application.requested_role || "").toUpperCase()],
+    ["Phone", profile.phone || profile.whatsapp || "Not provided"],
+    ["Student ID", application.applicant_student_id || profile.student_id || "Not applicable"],
+    ["College", application.college_id ? (profile.college || "Selected by applicant") : "To be assigned by administrator"],
+    ["Department", application.department || profile.department || "To be assigned by administrator"],
+    ["Courses", courseDetails.length ? courseDetails.join("<br>") : "No courses supplied"],
+    ["Application reference", application.id],
+    ["Submitted", new Date(application.created_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })]
+  ];
+  const table = details.map(([label, value]) =>
+    '<tr><td style="padding:9px;border-bottom:1px solid #26364c;color:#9fb0c7;vertical-align:top">' + escHtml(label) +
+    '</td><td style="padding:9px;border-bottom:1px solid #26364c;color:#f1f5f9">' + (label === "Courses" ? value : escHtml(value)) + '</td></tr>'
+  ).join("");
+  const htmlContent = '<!doctype html><html><body style="margin:0;background:#070d1c;font-family:Arial,sans-serif;color:#f1f5f9"><div style="max-width:620px;margin:24px auto;padding:24px;background:#10192b;border:1px solid #2a3850;border-radius:16px"><div style="color:#31d3a2;font-weight:700;letter-spacing:2px">PRIME CBT · STAFF VERIFICATION</div><h2 style="margin:18px 0 8px">New application awaiting review</h2><p style="color:#9ba8be;line-height:1.5">A new staff application has been submitted. Review the details below and make the approval decision in the secure admin panel.</p><table style="width:100%;border-collapse:collapse;margin:18px 0">' + table + '</table><a href="' + cfg.site + '/admin/admin.html" style="display:inline-block;padding:12px 18px;background:#31d3a2;color:#07111d;text-decoration:none;border-radius:9px;font-weight:700">Open Admin Panel</a></div></body></html>';
+  await sendBatch(cfg, [{ to: [cfg.staffNotifyEmail], subject: "PRIME CBT: " + String(application.requested_role || "staff").toUpperCase() + " application awaiting verification", html: htmlContent }]);
+  await sbFetch(cfg, "/rest/v1/staff_role_applications?id=eq." + encodeURIComponent(applicationId), {
+    method: "PATCH", body: { notification_sent_at: new Date().toISOString(), notification_error: null, updated_at: new Date().toISOString() }
+  });
+  return { notified: true };
+}
+
+async function recordStaffApplicationNotificationFailure(cfg, applicationId, message, attemptOverride) {
+  const rows = await sbFetch(cfg,
+    "/rest/v1/staff_role_applications?select=notification_error&id=eq." + encodeURIComponent(applicationId) + "&limit=1"
+  );
+  const previous = rows && rows[0] ? String(rows[0].notification_error || "") : "";
+  const match = previous.match(/^ATTEMPT (\\d+):/);
+  const attempt = Number.isFinite(attemptOverride) ? attemptOverride : (match ? Number(match[1]) + 1 : 1);
+  await sbFetch(cfg, "/rest/v1/staff_role_applications?id=eq." + encodeURIComponent(applicationId), {
+    method: "PATCH",
+    body: { notification_error: ("ATTEMPT " + attempt + ": " + String(message || "Email delivery failed.")).slice(0, 1000), updated_at: new Date().toISOString() }
+  });
+  return attempt;
+}
+
 async function listAllUsers(cfg) {
   const users = [];
   for (let page = 1; ; page++) {
@@ -276,71 +346,46 @@ export async function handleEmail(request, env) {
       });
       const authData = await authResponse.json().catch(() => ({}));
       if (!authResponse.ok || !authData.id) return json({ error: "unauthorized" }, 401);
-
       const body = await request.json().catch(() => ({}));
       const applicationId = String(body.application_id || "");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(applicationId)) {
         return json({ error: "A valid application reference is required." }, 400);
       }
-      const rows = await sbFetch(cfg,
-        "/rest/v1/staff_role_applications?select=id,user_id,requested_role,applicant_name,applicant_email,applicant_student_id,department,requested_course_ids,requested_course_names,status,created_at,notification_sent_at&id=eq." +
-        encodeURIComponent(applicationId) + "&user_id=eq." + encodeURIComponent(authData.id) + "&limit=1"
-      );
-      const application = rows && rows[0];
-      if (!application || application.status !== "pending") return json({ error: "Pending application not found." }, 404);
-      if (application.notification_sent_at) return json({ ok: true, already_sent: true });
-      if (!cfg.staffNotifyEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cfg.staffNotifyEmail)) {
-        await sbFetch(cfg, "/rest/v1/staff_role_applications?id=eq." + encodeURIComponent(applicationId), {
-          method: "PATCH", body: { notification_error: "STAFF_APPLICATION_NOTIFY_EMAIL is not configured." }
-        });
-        return json({ error: "Application saved, but the verification email recipient has not been configured yet." }, 503);
+      try {
+        const result = await sendStaffApplicationNotice(cfg, applicationId, authData.id);
+        return json({ ok: true, ...result });
+      } catch (error) {
+        await recordStaffApplicationNotificationFailure(cfg, applicationId, error?.message || String(error));
+        return json({ error: "Application saved, but email delivery is pending. PRIME CBT will retry automatically. " + (error?.message || ""), retry_scheduled: true }, 503);
       }
-      if (!cfg.brevoKey || !brevoSender(cfg.from)) {
-        await sbFetch(cfg, "/rest/v1/staff_role_applications?id=eq." + encodeURIComponent(applicationId), {
-          method: "PATCH", body: { notification_error: "Brevo transactional email is not configured." }
-        });
-        return json({ error: "Application saved, but email delivery is not configured." }, 503);
+    }
+
+    if (action === "staff-application-retry" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      if (!token || token !== cfg.cronSecret) return json({ error: "unauthorized" }, 401);
+      if (!cfg.staffNotifyEmail || !cfg.brevoKey || !brevoSender(cfg.from)) {
+        return json({ ok: true, skipped: true, reason: "Staff verification email configuration is incomplete." });
       }
-      const escHtml = (value) => esc(value == null || value === "" ? "Not provided" : value);
-      const profileRows = await sbFetch(cfg,
-        "/rest/v1/profiles?select=phone,whatsapp,student_id,department,college&id=eq." + encodeURIComponent(authData.id) + "&limit=1"
-      );
-      const profile = profileRows && profileRows[0] || {};
-      const courseIds = Array.isArray(application.requested_course_ids) ? application.requested_course_ids : [];
-      const courseNames = Array.isArray(application.requested_course_names) ? application.requested_course_names : [];
-      let courseDetails = courseNames.map(escHtml);
-      if (courseIds.length) {
-        const courseRows = await sbFetch(cfg,
-          "/rest/v1/department_courses?select=course_code,course_title,level,semester&id=in.(" +
-          courseIds.map(encodeURIComponent).join(",") + ")"
-        );
-        courseDetails = courseDetails.concat((courseRows || []).map((course) =>
-          [course.course_code, course.course_title, course.level, course.semester].filter(Boolean).map(escHtml).join(" · ")
-        ));
+      const cutoff = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+      const pending = await sbFetch(cfg,
+        "/rest/v1/staff_role_applications?select=id,user_id,notification_error&status=eq.pending&notification_sent_at=is.null&created_at=lt." +
+        encodeURIComponent(cutoff) + "&updated_at=lt." + encodeURIComponent(cutoff) + "&order=created_at.asc&limit=10"
+      ) || [];
+      let sent = 0, failed = 0, exhausted = 0;
+      for (const application of pending) {
+        const previous = String(application.notification_error || "");
+        const match = previous.match(/^ATTEMPT (\\d+):/);
+        const attempts = match ? Number(match[1]) : 0;
+        if (attempts >= 8) { exhausted++; continue; }
+        try {
+          await sendStaffApplicationNotice(cfg, application.id, application.user_id);
+          sent++;
+        } catch (error) {
+          await recordStaffApplicationNotificationFailure(cfg, application.id, error?.message || String(error), attempts + 1);
+          failed++;
+        }
       }
-      const site = cfg.site;
-      const subject = "PRIME CBT: " + String(application.requested_role || "staff").toUpperCase() + " application awaiting verification";
-      const details = [
-        ["Applicant", application.applicant_name || authData.user_metadata?.full_name || "Not provided"],
-        ["Email", application.applicant_email || authData.email || "Not provided"],
-        ["Role", String(application.requested_role || "").toUpperCase()],
-        ["Phone", profile.phone || profile.whatsapp || "Not provided"],
-        ["Student ID", application.applicant_student_id || profile.student_id || "Not applicable"],
-        ["College", profile.college || "To be assigned by administrator"],
-        ["Department", application.department || profile.department || "To be assigned by administrator"],
-        ["Courses", courseDetails.length ? courseDetails.join("<br>") : "No courses supplied"],
-        ["Submitted", new Date(application.created_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })]
-      ];
-      const table = details.map(([label, value]) =>
-        '<tr><td style="padding:9px;border-bottom:1px solid #26364c;color:#9fb0c7;vertical-align:top">' + escHtml(label) +
-        '</td><td style="padding:9px;border-bottom:1px solid #26364c;color:#f1f5f9">' + (label === "Courses" ? value : escHtml(value)) + '</td></tr>'
-      ).join("");
-      const htmlContent = '<!doctype html><html><body style="margin:0;background:#070d1c;font-family:Arial,sans-serif;color:#f1f5f9"><div style="max-width:620px;margin:24px auto;padding:24px;background:#10192b;border:1px solid #2a3850;border-radius:16px"><div style="color:#31d3a2;font-weight:700;letter-spacing:2px">PRIME CBT · STAFF VERIFICATION</div><h2 style="margin:18px 0 8px">New application awaiting review</h2><p style="color:#9ba8be;line-height:1.5">A new staff application has been submitted. Review the details below and make the approval decision in the secure admin panel.</p><table style="width:100%;border-collapse:collapse;margin:18px 0">' + table + '</table><a href="' + site + '/admin/admin.html" style="display:inline-block;padding:12px 18px;background:#31d3a2;color:#07111d;text-decoration:none;border-radius:9px;font-weight:700">Open Admin Panel</a></div></body></html>';
-      await sendBatch(cfg, [{ to: [cfg.staffNotifyEmail], subject, html: htmlContent }]);
-      await sbFetch(cfg, "/rest/v1/staff_role_applications?id=eq." + encodeURIComponent(applicationId), {
-        method: "PATCH", body: { notification_sent_at: new Date().toISOString(), notification_error: null }
-      });
-      return json({ ok: true, notified: true });
+      return json({ ok: true, checked: pending.length, sent, failed, exhausted });
     }
 
     if (action === "unsubscribe" && request.method === "GET") {
