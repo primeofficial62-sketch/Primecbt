@@ -29,13 +29,27 @@ test('Premium assistant requests bypass daily quota while non-Premium requests r
 });
 
 
-test('homepage waits for all first-paint tasks before revealing the dashboard', () => {
-  const settled = home.indexOf('await Promise.allSettled(firstPaintTasks)');
-  const hiddenRemoved = home.indexOf("document.documentElement.classList.remove('session-checking')", settled);
-  const readyAdded = home.indexOf("$('appRoot').classList.add('ready')", hiddenRemoved);
-  assert.ok(settled >= 0 && hiddenRemoved > settled && readyAdded > hiddenRemoved,
-    'the dashboard must reveal only after the first-paint tasks settle');
+test('homepage reveals every section together after authentication while data hydrates in the background', () => {
+  const reveal = home.indexOf("document.documentElement.classList.remove('session-checking')");
+  const ready = home.indexOf("$('appRoot').classList.add('ready')", reveal);
+  const settled = home.indexOf('await Promise.allSettled(firstPaintTasks)', ready);
+  assert.ok(reveal >= 0 && ready > reveal && settled > ready,
+    'the complete authenticated home layout must appear before background loaders settle');
   assert.match(home, /href="my-courses\.html"/);
+});
+
+test('staff portal access is kept only in the profile dropdown', () => {
+  assert.match(home, /id="staffPortalLink"/);
+  assert.doesNotMatch(home, /id="staffPortalSidebarLink"/);
+  assert.doesNotMatch(home, /Staff Portal \/ Apply[\s\S]{0,120}site-menu/);
+});
+
+test('all homepage reviews and support complaints continue through WhatsApp, not email or review inserts', () => {
+  assert.match(home, /wa\.me\/2349059538257/);
+  assert.match(home, /Request type: ' \+ categoryLabel/);
+  assert.doesNotMatch(home, /from\('reviews'\)\.insert/);
+  assert.doesNotMatch(home, /\/api\/email\?action=ping/);
+  assert.doesNotMatch(home, /Email: ' \+ email/);
 });
 
 test('authentication and staff profile inline scripts parse without duplicate declarations', async () => {
