@@ -3770,16 +3770,22 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       var pending = applications.filter(function (a) { return a.status === 'pending'; });
       var rows = applications.map(function (a) {
         var p = a.profile || {};
-        var courses = Array.isArray(a.requested_course_ids) ? a.requested_course_ids : [];
-        var doc = a.verification_document_url ? '<div class="row-sub">Verification reference: ' + esc(a.verification_document_url) + '</div>' : '';
+        var courses = Array.isArray(a.requested_courses) ? a.requested_courses : [];
+        var manualCourses = Array.isArray(a.requested_course_names) ? a.requested_course_names : [];
+        var courseText = courses.map(function (x) { return [x.course_code, x.course_title, x.level, x.semester].filter(Boolean).join(' · '); }).concat(manualCourses.map(function (x) { return x + ' · Applicant-entered'; })).join('<br>');
         var actions = a.status === 'pending'
           ? '<button class="btn small primary" data-staff-approve="' + esc(a.id) + '">Approve</button> <button class="btn small danger" data-staff-reject="' + esc(a.id) + '">Reject</button>'
           : '<span class="tag ' + (a.status === 'approved' ? 'green' : 'amber') + '">' + esc(a.status) + '</span>';
-        return '<div class="row"><div class="row-main"><div class="row-title">' + esc(p.full_name || a.user_id) + ' · ' + esc(String(a.requested_role || '').toUpperCase()) + '</div>' +
-          '<div class="row-sub">' + esc(a.applicant_email || 'Email not provided') + '</div>' +
-          '<div class="row-sub">' + esc(a.department || p.department || 'Department not supplied') + ' · ' + esc(p.institution || 'Institution pending verification') + '</div>' +
-          '<div class="row-sub">Staff ID: ' + esc(a.staff_id || 'Not supplied') + ' · ' + courses.length + ' course assignment(s) · Submitted ' + esc(ago(a.created_at)) + '</div>' +
-          (a.reason ? '<div class="row-sub">' + esc(a.reason) + '</div>' : '') + doc + '</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' + actions + '</div></div>';
+        return '<div class="row"><div class="row-main"><div class="row-title">' + esc(a.applicant_name || p.full_name || a.user_id) + ' · ' + esc(String(a.requested_role || '').toUpperCase()) + '</div>' +
+          '<div class="row-sub">Account: ' + esc(a.applicant_email || 'Email not provided') + '</div>' +
+          '<div class="row-sub">PRIME CBT Student ID: <b>' + esc(a.applicant_student_id || p.student_id || 'Not supplied') + '</b></div>' +
+          '<div class="row-sub">College: ' + esc(a.college && a.college.name || 'Not supplied') + '</div>' +
+          '<div class="row-sub">Department: ' + esc(a.department || p.department || 'Not supplied') + '</div>' +
+          '<div class="row-sub">Courses offered:<br>' + (courseText || 'No courses supplied') + '</div>' +
+          '<div class="row-sub">Phone: ' + esc(p.phone || 'Not supplied') + ' · WhatsApp: ' + esc(p.whatsapp || 'Not supplied') + '</div>' +
+          '<div class="row-sub">Submitted ' + esc(ago(a.created_at)) + '</div>' +
+          (a.review_note ? '<div class="row-sub">Admin note: ' + esc(a.review_note) + '</div>' : '') +
+          '</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' + actions + '</div></div>';
       }).join('') || '<div class="empty">No staff applications have been submitted yet.</div>';
       view.innerHTML = '<div class="stack">' +
         '<div class="card stack"><div class="card-head"><div><span class="tag green">LATEST UPDATE · PRIVATE PREVIEW</span><h2 style="margin-top:8px">PRIME Staff Portal & CONNECT rollout</h2></div><span class="tag ' + (roleMode === 'live' ? 'green' : 'amber') + '">Staff ' + roleMode.toUpperCase() + '</span> <span class="tag ' + (connectMode === 'live' ? 'green' : 'amber') + '">CONNECT ' + connectMode.toUpperCase() + '</span></div>' +
