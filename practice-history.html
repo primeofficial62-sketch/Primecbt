@@ -38,6 +38,7 @@ h1{font-size:21px;letter-spacing:-.4px}.subtitle{font-size:12px;color:var(--mute
 @media(min-width:820px){.bottom-nav{display:none}.wrap{padding-bottom:40px}.top{padding-left:32px;padding-right:32px}}
 @media(max-width:390px){.filters{grid-template-columns:1fr 112px}.summary{gap:6px}.stat{padding:11px 7px}.stat strong{font-size:17px}}
 </style>
+<link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
 <body>
 <header class="top"><div class="top-inner head"><a class="back" href="practice.html" aria-label="Back to practice">‹</a><div><h1>Practice History</h1><p class="subtitle">Every completed session, all in one place</p></div></div></header>
@@ -105,5 +106,6 @@ $('searchHistory').addEventListener('input',render);
 $('modeFilter').addEventListener('change',render);
 init();
 </script>
+<script src="prime-motion.js?v=1" defer></script>
 </body>
 </html>
