@@ -1749,7 +1749,6 @@ const actions = {
       const role = application.requested_role;
       const requestedIds = Array.from(new Set(Array.isArray(application.requested_course_ids) ? application.requested_course_ids : []));
       const assignedIds = Array.from(new Set(Array.isArray(b.assigned_course_ids) ? b.assigned_course_ids.map(String) : requestedIds));
-      const manualCourses = Array.isArray(application.requested_course_names) ? application.requested_course_names.filter(Boolean) : [];
       if (!['lecturer','hoc','ahoc'].includes(role)) throw new HttpError(409, 'The application has an invalid role.');
       if (!assignedIds.length) throw new HttpError(409, 'Assign at least one course from the PRIME CBT course catalogue before approving.');
       if (role === 'hoc' || role === 'ahoc') {
@@ -1764,7 +1763,7 @@ const actions = {
         body: { user_id: application.user_id, primary_role: role, approved_by: null, approved_at: now, updated_at: now }
       });
       await sb('/rest/v1/staff_course_assignments?user_id=eq.' + enc(application.user_id), { method: 'DELETE' });
-      if (courseIds.length) await sb('/rest/v1/staff_course_assignments', {
+      if (assignedIds.length) await sb('/rest/v1/staff_course_assignments', {
         method: 'POST', headers: { Prefer: 'return=minimal' },
         body: assignedIds.map(function (courseId) { return { user_id: application.user_id, department_course_id: courseId, role: role }; })
       });
