@@ -1,6 +1,6 @@
 (function () {
   if (document.getElementById('siteMenu') || document.querySelector('.site-menu,.sm-side')) return;
-  var BP = 820;
+  var BP = 1024;
 
   var css = document.createElement('style');
   css.textContent =
