@@ -631,18 +631,19 @@
 
       setAvatar(name, pickAvatar(p, meta));
       $('profileName').textContent = name;
-      $('profileMeta').textContent =
-        [p.institution, p.college, p.department, p.level || p.study_level ? `${p.level || p.study_level} Level` : null]
-          .filter(Boolean).join(' · ') || authUser.email || '';
+      const profileMetaParts = [p.institution, p.college, p.department, p.level || p.study_level ? `${p.level || p.study_level} Level` : null]
+        .filter(Boolean);
       $('roleChip').textContent = 'Student';
       try {
         const { data: roleData, error: roleError } = await sb.rpc('role_system_access_status');
         if (!roleError && roleData && roleData.primary_role) {
           $('roleChip').textContent = String(roleData.primary_role).replace(/_/g, ' ');
+          if (roleData.primary_role === 'lecturer' && p.staff_id) profileMetaParts.unshift('Staff ID: ' + p.staff_id);
         }
       } catch (roleErr) {
         console.warn('[profile] role status unavailable:', roleErr);
       }
+      $('profileMeta').textContent = profileMetaParts.join(' · ') || authUser.email || '';
       $('profileHeader').classList.remove('is-loading');
       clearStatus();
     }
