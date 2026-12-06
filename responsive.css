@@ -125,12 +125,13 @@ html body .content {
     gap: 4px !important;
     border-radius: 30px !important;
     display: grid !important;
-    grid-template-columns: repeat(5, 1fr) !important;
-    grid-auto-flow: row !important;
     align-items: center !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
+
+  html body nav.bottom-nav { grid-template-columns: repeat(5, minmax(0,1fr)) !important; }
+  html body nav.pn-bottom { grid-template-columns: repeat(6, minmax(0,1fr)) !important; grid-auto-flow: row !important; }
 
   html body nav.pn-bottom .pn-item,
   html body nav.bottom-nav .nav-item {
