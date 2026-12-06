@@ -3294,7 +3294,8 @@ resendResetLink.addEventListener('click', async (e) => {
       }
       const application = await supabaseClient.from('staff_role_applications').select('status').eq('user_id', session.user.id).maybeSingle();
       if (application.data?.status === 'pending') {
-        window.location.replace('staff-pending.html');
+        await supabaseClient.auth.signOut();
+        window.location.replace('staff-pending.html?status=pending&role=' + encodeURIComponent(requestedStaffRole));
         return;
       }
       window.location.replace('staff-register.html?role=' + encodeURIComponent(requestedStaffRole));
