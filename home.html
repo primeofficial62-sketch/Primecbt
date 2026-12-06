@@ -703,7 +703,6 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
       <li><a href="practice.html" class="menu-link">Practice</a></li>
       <li><a href="my-courses.html" class="menu-link">My Courses</a></li>
       <li><a href="connect.html" class="menu-link">Connect</a></li>
-      <li><a href="staff-register.html" class="menu-link" id="staffPortalSidebarLink" hidden>Staff Portal / Apply</a></li>
       <li><a href="profile.html" class="menu-link">Profile</a></li>
       <li><a href="materials.html" class="menu-link">Learn</a></li>
       <li><a href="my-study-plan.html" class="menu-link">Study Plan</a></li>
@@ -907,25 +906,31 @@ document.addEventListener('DOMContentLoaded', () => {
     c.classList.add('active');
     category = c.dataset.cat;
   }));
-  $('supportSend').addEventListener('click', async () => {
+  $('supportSend').addEventListener('click', () => {
     const msg = $('supportMsg').value.trim();
     if (category === 'review' && !rating) { supportErr('Tap a star rating first.'); return; }
     if (msg.length < 5) { supportErr('Please write at least a few words.'); return; }
-    const btn = $('supportSend');
-    btn.disabled = true; supportErr('');
-    const { data: u } = await supabaseClient.auth.getUser();
-    if (!u || !u.user) { btn.disabled = false; supportErr('Please log in again and retry.'); return; }
-    const meta = u.user.user_metadata || {};
-    const { error } = await supabaseClient.from('reviews').insert({
-      user_id: u.user.id,
-      user_name: meta.full_name || meta.name || (u.user.email || '').split('@')[0],
-      user_email: u.user.email,
-      rating: rating || null, category, message: msg
-    });
-    btn.disabled = false;
-    if (error) { supportErr('Could not send. Check your connection and try again.'); return; }
-    $('supportMsg').value = ''; setStars(0); closeSupport();
-    showToast('Thanks! Your feedback was sent 🙏');
+    supportErr('');
+    const name = ($('dropdownName') && $('dropdownName').textContent || 'PRIME CBT user').trim();
+    const studentId = ($('dropdownStudentId') && $('dropdownStudentId').textContent || '').trim();
+    const categoryLabel = ({ review: 'Review', bug: 'Bug report', suggestion: 'Suggestion' })[category] || 'Support';
+    const lines = [
+      'Hello PRIME-CBT Support 👋',
+      '',
+      'Name: ' + name,
+      studentId && studentId !== '------' ? 'Student ID: ' + studentId : '',
+      'Request type: ' + categoryLabel,
+      category === 'review' ? 'Rating: ' + rating + '/5' : '',
+      '',
+      category === 'review' ? 'Review:' : 'Message:',
+      msg
+    ].filter(Boolean);
+    const waUrl = 'https://wa.me/2349059538257?text=' + encodeURIComponent(lines.join('\n'));
+    window.open(waUrl, '_blank', 'noopener');
+    $('supportMsg').value = '';
+    setStars(0);
+    closeSupport();
+    showToast('Continue your message in WhatsApp.');
   });
 
   // ----- Notifications: popup + bell dot (+ desktop updates list) -----
@@ -1568,9 +1573,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (needsProfileSetup(session.user)) { window.location.replace('profile-setup.html'); return; }
     const canOpenStaffPortal = !!(roleAccess && roleAccess.can_access === true);
     const staffPortalLink = $('staffPortalLink');
-    const staffPortalSidebarLink = $('staffPortalSidebarLink');
     if (staffPortalLink) staffPortalLink.hidden = !canOpenStaffPortal;
-    if (staffPortalSidebarLink) staffPortalSidebarLink.hidden = !canOpenStaffPortal;
     // Paint the last known profile and academic summary immediately for this account.
     // Network refreshes below update the cache without blocking the first render.
     const cachedDashboard = readDashboardCache(user.id);
@@ -1580,10 +1583,6 @@ document.addEventListener('DOMContentLoaded', () => {
       $('snapshotQuestions').textContent = cachedDashboard.academic.questions;
       $('snapshotCompleted').textContent = cachedDashboard.academic.completed;
     }
-    fetch('/api/email?action=ping', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + session.access_token }
-    }).catch(() => {});
     // Coordinated first render: keep the complete app hidden until every
     // first-screen section has finished its initial account-scoped setup.
     // This prevents the dashboard shell from appearing with empty cards that
@@ -1598,9 +1597,11 @@ document.addEventListener('DOMContentLoaded', () => {
       startNotifications(user)
     ];
 
-    // All first-screen requests run concurrently. Each loader handles its own
-    // unavailable-data case; wait for the group, then reveal the whole dashboard
-    // in one paint. Do not reveal early and hydrate individual cards afterward.
+    // Reveal the complete home layout as soon as the authenticated shell is ready.
+    // Section data continues loading concurrently and hydrates in place; no section
+    // waits for another section before becoming visible.
+    document.documentElement.classList.remove('session-checking');
+    $('appRoot').classList.add('ready');
     const firstPaintResults = await Promise.allSettled(firstPaintTasks);
     const profileResult = firstPaintResults[0];
     if (profileResult.status === 'fulfilled') {
@@ -1610,9 +1611,6 @@ document.addEventListener('DOMContentLoaded', () => {
       paintIdentity(user, {});
     }
 
-    // Single reveal point for the complete, initialized dashboard.
-    document.documentElement.classList.remove('session-checking');
-    $('appRoot').classList.add('ready');
     setTimeout(() => initPresence(user), 1500);
   }
   loadUser().catch((e) => {
@@ -1672,13 +1670,13 @@ document.addEventListener('DOMContentLoaded', function () {
 <script>
 // WhatsApp support: the typed complaint is auto-filled as the message in your WhatsApp DM.
 (function () {
-  var NUM = '2349059538257', name = '', email = '';
+  var NUM = '2349059538257', name = '', studentId = '';
   var $ = function (id) { return document.getElementById(id); };
   supabaseClient.auth.getSession().then(function (r) {
     var s = r.data && r.data.session; if (!s) return;
     var m = s.user.user_metadata || {};
-    email = s.user.email || '';
-    name = m.full_name || m.name || email.split('@')[0] || '';
+    name = m.full_name || m.name || 'PRIME CBT user';
+    studentId = ($('dropdownStudentId') && $('dropdownStudentId').textContent || '').trim();
   });
   function openWa() {
     $('waErr').hidden = true;
@@ -1694,8 +1692,10 @@ document.addEventListener('DOMContentLoaded', function () {
   $('waSend').addEventListener('click', function () {
     var msg = $('waMsg').value.trim();
     if (msg.length < 5) { $('waErr').textContent = 'Please describe your issue first.'; $('waErr').hidden = false; return; }
-    var text = 'Hello PRIME-CBT Support 👋\n\nName: ' + name + '\nEmail: ' + email + '\n\nComplaint:\n' + msg;
-    window.open('https://wa.me/' + NUM + '?text=' + encodeURIComponent(text), '_blank');
+    var text = 'Hello PRIME-CBT Support 👋\n\nName: ' + (name || 'PRIME CBT user') +
+      (studentId && studentId !== '------' ? '\nStudent ID: ' + studentId : '') +
+      '\n\nSupport complaint:\n' + msg;
+    window.open('https://wa.me/' + NUM + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
     $('waMsg').value = ''; closeWa();
   });
 })();
