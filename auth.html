@@ -15,16 +15,6 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <link rel="stylesheet" href="responsive.css">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"></noscript>
-  <script>
-  // Never leave the authentication screen hidden if a remote script or
-  // Supabase session check is slow or unavailable.
-  document.documentElement.classList.add('checking');
-  // Keep the auth UI hidden while Supabase restores/exchanges the OAuth session.
-  // A longer emergency fallback prevents a permanently blank screen if auth scripts fail.
-  window.setTimeout(function () {
-    document.documentElement.classList.remove('checking');
-  }, 15000);
-</script>
   <style>
     :root {
       --bg: #070D1C;
@@ -46,7 +36,6 @@
     }
 
     html { -webkit-text-size-adjust: 100%; }
-    html.checking .stage { visibility: hidden; }
     [hidden] { display: none !important; }
 
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -3308,7 +3297,8 @@ resendResetLink.addEventListener('click', async (e) => {
     goNext(true);
   }
 
-  const showPage = () => document.documentElement.classList.remove('checking');
+  // Auth UI is visible immediately; session restoration runs in the background.
+  const showPage = () => {};
 
   // Detect a return from Google (PKCE "?code=" or implicit "#access_token=" or an error)
   const returnParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
