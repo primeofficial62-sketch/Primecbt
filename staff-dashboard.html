@@ -8,6 +8,7 @@
 :root{color-scheme:dark;--bg:#070d1c;--panel:#10192b;--panel2:#142239;--line:#263852;--text:#edf4ff;--muted:#9aabc4;--green:#31d3a2}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,sans-serif;min-height:100vh;padding:24px 16px 60px}main{width:min(100%,1080px);margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:26px}.brand{color:var(--green);font-weight:900;letter-spacing:.1em}.actions{display:flex;gap:8px;flex-wrap:wrap}button,a.btn{border:1px solid var(--line);border-radius:11px;padding:10px 14px;background:var(--panel2);color:var(--text);font-weight:700;text-decoration:none;cursor:pointer}.hero{padding:clamp(22px,4vw,36px);border:1px solid var(--line);border-radius:24px;background:linear-gradient(120deg,rgba(49,211,162,.13),transparent 58%),var(--panel);margin-bottom:20px}.eyebrow{font-size:11px;font-weight:900;letter-spacing:.15em;color:var(--green)}h1{font-size:clamp(28px,5vw,42px);line-height:1.12;margin:8px 0}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}.card h2{margin:0 0 8px;font-size:18px}.course{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.course:last-child{border-bottom:0}.course b{display:block}.tag{font-size:11px;color:var(--green);border:1px solid rgba(49,211,162,.25);background:rgba(49,211,162,.08);padding:4px 8px;border-radius:999px;white-space:nowrap}.empty{padding:15px;border-radius:12px;background:var(--panel2);color:var(--muted)}.notice{padding:13px 15px;border:1px solid var(--line);border-radius:12px;margin:14px 0;color:var(--muted)}
 </style>
+<link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
 <body><main>
 <header class="top"><span class="brand">PRIME CBT · STAFF</span><div class="actions"><button id="logout">Log out</button></div></header>
@@ -57,4 +58,5 @@ $('logout').addEventListener('click',async()=>{await db.auth.signOut();location.
 init().catch(e=>{$('courseList').textContent=e.message||'Could not load your workspace.'});
 })();
 </script>
+<script src="prime-motion.js?v=1" defer></script>
 </body></html>
