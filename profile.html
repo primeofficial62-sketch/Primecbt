@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="responsive.css">
-  <link rel="stylesheet" href="nav.css">
+  <link rel="stylesheet" href="responsive.css?v=20261206r2">
+  <link rel="stylesheet" href="nav.css?v=20261206r2">
 <style>
   :root {
     /* PRIME-CBT palette (same as the home page) */
@@ -175,25 +175,34 @@
     .academic-grid { grid-template-columns:minmax(0,1fr); }
   }
 
-  /* Keep the profile page as one stable, full-width column. The shared
-     responsive stylesheet contains broad grid rules; profile must not collapse
-     into a half-width layout while the user navigates between sections. */
+  /* Stable responsive profile canvas: one column on phones, two balanced
+     columns on wider screens, with full-width sections spanning both columns. */
   .app {
+    display: flex;
+    flex-direction: column;
     width: 100%;
-    max-width: 70rem;
+    max-width: 72rem;
     min-width: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
     margin-inline: auto;
   }
   .content {
+    display: grid;
     width: 100%;
     min-width: 0;
-    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
   }
   .content > * {
-    width: 100%;
     min-width: 0;
+    max-width: 100%;
   }
+  .content > .full,
   .full { grid-column: 1 / -1; }
+  @media (min-width: 900px) {
+    .content { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
 
   /* ---------- Status banner (shows real errors instead of failing silently) ---------- */
   .status {
@@ -473,7 +482,7 @@
 
 
 </style>
-<link rel="stylesheet" href="prime-motion.css?v=1">
+<link rel="stylesheet" href="prime-motion.css?v=20261206r2">
 </head>
 <body>
   <div class="app">
@@ -807,7 +816,7 @@
       init();
     });
   </script>
-  <script src="nav.js" defer></script>
-<script src="prime-motion.js?v=1" defer></script>
+  <script src="nav.js?v=20261206r2" defer></script>
+<script src="prime-motion.js?v=20261206r2" defer></script>
 </body>
 </html>
