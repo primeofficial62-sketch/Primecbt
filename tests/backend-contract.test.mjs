@@ -351,7 +351,8 @@ test('home dashboard session restoration has a hard timeout and does not stay bl
 
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /v2-past-cbt-20261203-dashboard-fast/);
+  assert.match(serviceWorker, /v3-20261206-home-first-paint/);
+  assert.match(serviceWorker, /const NAV_TIMEOUT_MS = 12000/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
