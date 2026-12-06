@@ -3763,6 +3763,8 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       if (current !== 'staffroles') return;
       var rollout = results[0] || {};
       var applications = results[1].applications || [];
+      var staffColleges = results[1].colleges || [];
+      var staffDepartments = results[1].departments || [];
       var roleMode = rollout.role_system_mode === 'live' ? 'live' : 'test';
       var connectMode = rollout.connect_mode === 'live' ? 'live' : 'test';
       var testEmails = Array.isArray(rollout.role_system_test_emails) ? rollout.role_system_test_emails : ['imodumicheal519@gmail.com'];
@@ -3776,19 +3778,40 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         var actions = a.status === 'pending'
           ? '<button class="btn small primary" data-staff-approve="' + esc(a.id) + '">Approve</button> <button class="btn small danger" data-staff-reject="' + esc(a.id) + '">Reject</button>'
           : '<span class="tag ' + (a.status === 'approved' ? 'green' : 'amber') + '">' + esc(a.status) + '</span>';
+        var courseChecks = courses.map(function (course) {
+          var label = [course.course_code, course.course_title, course.level, course.semester].filter(Boolean).join(' · ');
+          return '<label style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;font-size:12px"><input type="checkbox" data-assigned-course value="' + esc(course.id) + '" checked style="margin-top:2px"> <span>' + esc(label || course.id) + '</span></label>';
+        }).join('');
+        var collegeOptions = '<option value="">Assign college</option>' + staffColleges.map(function (c) {
+          return '<option value="' + esc(c.id) + '"' + (a.college_id === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>';
+        }).join('');
+        var departmentOptions = '<option value="">Assign department</option>' + staffDepartments.map(function (d) {
+          return '<option value="' + esc(d.name) + '" data-college="' + esc(d.college_id) + '"' + (a.college_id === d.college_id && a.department === d.name ? ' selected' : '') + '>' + esc(d.name) + '</option>';
+        }).join('');
+        var reviewControls = a.status === 'pending'
+          ? '<div class="staff-review-controls" data-review-id="' + esc(a.id) + '" style="margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)">' +
+            (a.requested_role === 'lecturer'
+              ? '<div class="row-sub" style="font-weight:700;margin-bottom:8px">Administrator assignment</div><div class="fld"><label>College</label><select data-staff-college>' + collegeOptions + '</select></div><div class="fld"><label>Department</label><select data-staff-department><option value="">Select college first</option>' + staffDepartments.map(function (d) { return '<option value="' + esc(d.name) + '" data-college="' + esc(d.college_id) + '"' + (a.college_id === d.college_id && a.department === d.name ? ' selected' : '') + '>' + esc(d.name) + '</option>'; }).join('') + '</select></div>'
+              : '<div class="row-sub">Verified leadership placement: ' + esc((a.college && a.college.name) || 'Existing student college') + ' · ' + esc(a.department || p.department || 'Existing student department') + '</div>') +
+            '<div class="row-sub" style="font-weight:700;margin:10px 0 4px">Confirm actual course assignments</div>' +
+            (courseChecks || '<span class="row-sub">No catalogue courses were submitted. Add/assign courses before approval.</span>') +
+            '<div class="fld" style="margin-top:8px"><label>Administrator review note (optional)</label><input type="text" data-review-note maxlength="1000" placeholder="Add a decision note"></div></div>'
+          : '';
         return '<div class="row"><div class="row-main"><div class="row-title">' + esc(a.applicant_name || p.full_name || a.user_id) + ' · ' + esc(String(a.requested_role || '').toUpperCase()) + '</div>' +
           '<div class="row-sub">Account: ' + esc(a.applicant_email || 'Email not provided') + '</div>' +
           (a.requested_role === 'lecturer'
             ? '<div class="row-sub">Staff ID: <b>' + esc(a.staff_id || p.staff_id || 'Generated after approval') + '</b></div>'
             : '<div class="row-sub">PRIME CBT Student ID: <b>' + esc(a.applicant_student_id || p.student_id || 'Not supplied') + '</b></div>') +
-          '<div class="row-sub">College: ' + esc(a.college && a.college.name || 'Not supplied') + '</div>' +
+          '<div class="row-sub">College: ' + esc(a.college && a.college.name || p.college || 'Not supplied') + '</div>' +
           '<div class="row-sub">Department: ' + esc(a.department || p.department || 'Not supplied') + '</div>' +
-          '<div class="row-sub">Courses offered:<br>' + (courseText || 'No courses supplied') + '</div>' +
+          '<div class="row-sub">Courses proposed:<br>' + (courseText || 'No courses supplied') + '</div>' +
           '<div class="row-sub">Phone: ' + esc(p.phone || 'Not supplied') + ' · WhatsApp: ' + esc(p.whatsapp || 'Not supplied') + '</div>' +
           '<div class="row-sub">Submitted ' + esc(ago(a.created_at)) + '</div>' +
           '<div class="row-sub">Verification email: ' + esc(a.notification_sent_at ? 'Sent' : (a.notification_error || 'Pending delivery')) + '</div>' +
           (a.staff_id ? '<div class="row-sub">Generated Staff ID: <b>' + esc(a.staff_id) + '</b></div>' : '') +
           (a.review_note ? '<div class="row-sub">Admin note: ' + esc(a.review_note) + '</div>' : '') +
+          (a.reviewed_at ? '<div class="row-sub">Decision recorded ' + esc(ago(a.reviewed_at)) + '</div>' : '') +
+          reviewControls +
           '</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' + actions + '</div></div>';
       }).join('') || '<div class="empty">No staff applications have been submitted yet.</div>';
       view.innerHTML = '<div class="stack">' +
@@ -3813,16 +3836,52 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         finally { button.disabled = false; }
       };
       $('refreshStaffApps').onclick = function () { renderStaffRoles(); };
+      view.querySelectorAll('[data-staff-college]').forEach(function (collegeSelect) {
+        collegeSelect.addEventListener('change', function () {
+          var controls = this.closest('[data-review-id]');
+          var departmentSelect = controls && controls.querySelector('[data-staff-department]');
+          if (!departmentSelect) return;
+          var collegeId = this.value;
+          departmentSelect.value = '';
+          Array.from(departmentSelect.options).forEach(function (option) {
+            if (!option.value) { option.hidden = false; return; }
+            option.hidden = option.getAttribute('data-college') !== collegeId;
+          });
+          departmentSelect.disabled = !collegeId;
+        });
+        var controls = collegeSelect.closest('[data-review-id]');
+        var departmentSelect = controls && controls.querySelector('[data-staff-department]');
+        if (departmentSelect) {
+          Array.from(departmentSelect.options).forEach(function (option) {
+            if (option.value) option.hidden = option.getAttribute('data-college') !== collegeSelect.value;
+          });
+          departmentSelect.disabled = !collegeSelect.value;
+        }
+      });
       view.querySelectorAll('[data-staff-approve],[data-staff-reject]').forEach(function (button) {
         button.onclick = async function () {
           var approveId = this.getAttribute('data-staff-approve');
           var rejectId = this.getAttribute('data-staff-reject');
           var id = approveId || rejectId;
           var decision = approveId ? 'approve' : 'reject';
-          if (!confirm((decision === 'approve' ? 'Approve this staff member and activate the requested role and course assignments?' : 'Reject this staff application?'))) return;
+          var controls = view.querySelector('[data-review-id="' + id + '"]');
+          var assignedIds = controls ? Array.from(controls.querySelectorAll('[data-assigned-course]:checked')).map(function (input) { return input.value; }) : [];
+          var collegeSelect = controls && controls.querySelector('[data-staff-college]');
+          var departmentSelect = controls && controls.querySelector('[data-staff-department]');
+          var payload = {
+            application_id: id,
+            decision: decision,
+            assigned_course_ids: assignedIds,
+            college_id: collegeSelect ? collegeSelect.value : null,
+            department: departmentSelect ? departmentSelect.value : null,
+            review_note: controls && controls.querySelector('[data-review-note]') ? controls.querySelector('[data-review-note]').value.trim() : ''
+          };
+          if (decision === 'approve' && !assignedIds.length) { toast('Select at least one course assignment before approval.', true); return; }
+          if (decision === 'approve' && collegeSelect && (!payload.college_id || !payload.department)) { toast('Assign the lecturer a college and department before approval.', true); return; }
+          if (!confirm((decision === 'approve' ? 'Approve this staff member with the confirmed college, department and course assignments?' : 'Reject this staff application?'))) return;
           this.disabled = true;
           try {
-            var reviewed = await api('staff_application_review', { application_id: id, decision: decision });
+            var reviewed = await api('staff_application_review', payload);
             toast(decision === 'approve'
               ? (reviewed.staff_id ? 'Lecturer approved. Generated Staff ID: ' + reviewed.staff_id : 'Staff role approved and activated.')
               : 'Staff application rejected.');
