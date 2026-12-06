@@ -49,7 +49,6 @@
   const bottom = !wantBottom ? '' : `
     <nav class="pn-bottom" aria-label="Main">
       ${BOTTOM.map(([h, t, ic]) => `<a href="${h}" class="pn-item${act(h)}"${cp(h)}>${ic}<span>${t}</span></a>`).join('')}
-      <button type="button" class="pn-item${moreActive ? ' is-active' : ''}" id="pnMoreBtn" aria-haspopup="dialog">${I.more}<span>More</span></button>
     </nav>
     <div class="pn-sheet-wrap" id="pnSheet" hidden>
       <div class="pn-sheet" role="dialog" aria-modal="true" aria-label="More">
