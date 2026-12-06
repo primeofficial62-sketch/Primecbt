@@ -203,56 +203,7 @@
         </div>
       </form>
     </section>
-
-    <section class="section">
-      <h3 class="eyebrow">Security &amp; Session</h3>
-
-      <div class="card flush">
-        <button id="pwToggle" type="button" class="row-btn" aria-expanded="false" aria-controls="pwForm">
-          <span class="row-main">
-            <span class="row-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-            <span><span class="row-t">Change password</span><span class="row-s">Update your account password</span></span>
-          </span>
-          <svg id="pwChevron" class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-        </button>
-        <form id="pwForm" class="pw-form" hidden novalidate>
-          <input type="email" autocomplete="username" hidden tabindex="-1" aria-hidden="true" id="pwUsername">
-          <div class="field">
-            <label for="newPw">New password</label>
-            <div class="pw-wrap"><input type="password" id="newPw" autocomplete="new-password" minlength="8" placeholder="At least 8 characters">
-              <button type="button" class="pw-toggle" data-target="newPw" aria-label="Show password"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button></div>
-          </div>
-          <div class="field">
-            <label for="confirmPw">Confirm new password</label>
-            <div class="pw-wrap"><input type="password" id="confirmPw" autocomplete="new-password" minlength="8" placeholder="Repeat the password">
-              <button type="button" class="pw-toggle" data-target="confirmPw" aria-label="Show password"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button></div>
-          </div>
-          <p id="pwMsg" class="msg" role="alert" hidden></p>
-          <button type="submit" id="pwSave" class="cta" style="flex:none">Update password</button>
-        </form>
-      </div>
-
-      <div class="card flush">
-        <button id="logoutBtn" type="button" class="row-btn">
-          <span class="row-main">
-            <span class="row-ico red"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span>
-            <span><span class="row-t" style="color:var(--red)">Log out</span><span class="row-s">Sign out from this device</span></span>
-          </span>
-        </button>
-      </div>
-
-      <p class="legal"><a href="legal.html#privacy">Privacy Policy</a>·<a href="legal.html#terms">Terms of Service</a></p>
-    </section>
   </main>
-
-  <dialog id="logoutDialog" aria-labelledby="logoutTitle">
-    <h2 id="logoutTitle">Log out?</h2>
-    <p>You’ll need to log in again to keep practising on this device.</p>
-    <div class="dlg-actions">
-      <button type="button" id="logoutCancel" class="ghost" style="flex:1">Stay</button>
-      <button type="button" id="logoutConfirm" class="cta danger">Log out</button>
-    </div>
-  </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </div>
@@ -281,9 +232,6 @@
     role: $('roleBadge'), institution: $('institution'), college: $('college'),
     form: $('accountForm'), fullName: $('fullName'), email: $('email'), dept: $('department'), level: $('level'),
     formMsg: $('formMsg'), actions: $('formActions'), save: $('saveBtn'), cancel: $('cancelEditBtn'),
-    pwToggle: $('pwToggle'), pwForm: $('pwForm'), pwChevron: $('pwChevron'), pwUser: $('pwUsername'),
-    newPw: $('newPw'), confirmPw: $('confirmPw'), pwMsg: $('pwMsg'), pwSave: $('pwSave'),
-    logout: $('logoutBtn'), logoutDialog: $('logoutDialog'), logoutCancel: $('logoutCancel'), logoutConfirm: $('logoutConfirm'),
     toast: $('toast')
   };
 
@@ -409,7 +357,7 @@
   }
   el.edit.addEventListener('click', () => setEditing(!state.editing));
   el.cancel.addEventListener('click', () => setEditing(false));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.editing && !el.logoutDialog.open) setEditing(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.editing) setEditing(false); });
 
   el.form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -454,65 +402,6 @@
       toast('Couldn’t upload your photo. Try again.');
     } finally { el.avatarBtn.disabled = false; }
   });
-
-  /* ---------- password ---------- */
-  el.pwToggle.addEventListener('click', () => {
-    const open = el.pwForm.hidden;
-    el.pwForm.hidden = !open;
-    el.pwToggle.setAttribute('aria-expanded', String(open));
-    el.pwChevron.style.transform = open ? 'rotate(90deg)' : '';
-    if (open) el.newPw.focus();
-  });
-  document.querySelectorAll('.pw-toggle').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const input = $(btn.dataset.target);
-      const show = input.type === 'password';
-      input.type = show ? 'text' : 'password';
-      btn.classList.toggle('showing', show);
-      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-    });
-  });
-  function pwMessage(text, ok) {
-    el.pwMsg.textContent = text;
-    el.pwMsg.className = 'msg ' + (ok ? 'ok' : 'err');
-    el.pwMsg.hidden = !text;
-  }
-  el.pwForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const a = el.newPw.value, b = el.confirmPw.value;
-    if (a.length < 8) return pwMessage('Use at least 8 characters.', false);
-    if (a !== b) return pwMessage('Passwords don’t match.', false);
-    el.pwSave.disabled = true; el.pwSave.textContent = 'Updating…';
-    const { error } = await db.auth.updateUser({ password: a });
-    el.pwSave.disabled = false; el.pwSave.textContent = 'Update password';
-    if (error) {
-      console.error('[account] password failed:', error);
-      const m = String(error.message || '').toLowerCase();
-      return pwMessage(m.includes('same') ? 'Choose a password different from your current one.' : (error.message || 'Couldn’t update your password.'), false);
-    }
-    el.newPw.value = ''; el.confirmPw.value = ''; pwMessage('', true);
-    el.pwForm.hidden = true; el.pwToggle.setAttribute('aria-expanded', 'false'); el.pwChevron.style.transform = '';
-    toast('Password updated');
-  });
-
-  /* ---------- logout (asks first) ---------- */
-  el.logout.addEventListener('click', () => {
-    if (typeof el.logoutDialog.showModal === 'function') el.logoutDialog.showModal();
-    else if (confirm('Log out?')) el.logoutConfirm.click();
-  });
-  el.logoutCancel.addEventListener('click', () => el.logoutDialog.close());
-  el.logoutConfirm.addEventListener('click', async () => {
-    el.logoutConfirm.disabled = true;
-    state.loggingOut = true;
-    const { error } = await db.auth.signOut();
-    if (error) {
-      state.loggingOut = false; el.logoutConfirm.disabled = false;
-      el.logoutDialog.close(); toast('Couldn’t sign out. Try again.');
-      return;
-    }
-    location.replace(`${CONFIG.loginPage}?mode=login`);
-  });
-
   // signed out elsewhere (another tab, expired session) -> back to log in, then return here
   db.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT' && !state.loggingOut) redirectToLogin(); });
 
@@ -540,5 +429,6 @@
   })();
 })();
 </script>
+<script src="sidebar.js"></script>
 </body>
 </html>
