@@ -12,6 +12,7 @@ const academics = await readFile(new URL('../academics.js', import.meta.url), 'u
 const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
 const home = await readFile(new URL('../home.html', import.meta.url), 'utf8');
 const myCourses = await readFile(new URL('../my-courses.html', import.meta.url), 'utf8');
+const staffRegisterSource = await readFile(new URL('../staff-register.html', import.meta.url), 'utf8');
 const connect = await readFile(new URL('../connect.html', import.meta.url), 'utf8');
 const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 
@@ -53,11 +54,43 @@ test('lecturer profile setup adds course assignments without requiring college o
   assert.match(staffRegister, /p_requested_course_ids:ids/);
 });
 
+test('HOC and AHOC applications reuse an existing student login instead of creating duplicate accounts', () => {
+  assert.match(auth, /role === 'hoc' \|\| role === 'ahoc'[\s\S]*?setMode\('login'\)/);
+  assert.match(auth, /Use your existing PRIME CBT student account to apply/);
+  assert.equal((auth.match(/const requestedRoleInput =/g) || []).length, 1);
+});
+
+test('lecturer signup collects a phone number without changing student registration', () => {
+  assert.match(auth, /id="staffPhoneField" hidden/);
+  assert.match(auth, /staffPhoneInput\.required = isLecturer/);
+  assert.match(auth, /if \(requestedRole === 'lecturer'\) meta\.phone = staffPhone/);
+  assert.match(staffRegisterSource, /profile\.phone\|\|meta\.phone/);
+});
+
+
 test('staff approval uses the atomic database approval RPC and generates lecturer Staff IDs', () => {
   assert.match(admin, /rpc\/approve_staff_role_application/);
   assert.match(admin, /p_assigned_course_ids/);
   assert.match(adminHtml, /reviewed\.staff_id/);
 });
+
+test('admin staff review can confirm lecturer college, department and course assignments', () => {
+  assert.match(adminHtml, /data-staff-college/);
+  assert.match(adminHtml, /data-staff-department/);
+  assert.match(adminHtml, /data-assigned-course/);
+  assert.match(admin, /p_college_id: b\.college_id/);
+  assert.match(admin, /p_department: String\(b\.department/);
+});
+
+test('staff decisions are atomic and recorded in the central admin audit trail', async () => {
+  const migration = await readFile(new URL('../supabase/migrations/20261206160000_staff_admin_assignment_audit.sql', import.meta.url), 'utf8');
+  assert.match(migration, /staff_role_approved/);
+  assert.match(migration, /staff_role_rejected/);
+  assert.match(migration, /PIN-authenticated Admin Panel/);
+  assert.match(migration, /assign_prime_staff_id/);
+  assert.match(admin, /rpc\/reject_staff_role_application/);
+});
+
 
 test('staff application notification requires the applicant token and configured recipient', async () => {
   const email = await readFile(new URL('../src/handlers/email.mjs', import.meta.url), 'utf8');
@@ -66,6 +99,16 @@ test('staff application notification requires the applicant token and configured
   assert.match(email, /STAFF_APPLICATION_NOTIFY_EMAIL/);
   assert.match(email, /notification_sent_at/);
 });
+
+test('staff application email failures are logged and retried by the minute scheduler', async () => {
+  const email = await readFile(new URL('../src/handlers/email.mjs', import.meta.url), 'utf8');
+  const worker = await readFile(new URL('../src/index.mjs', import.meta.url), 'utf8');
+  assert.match(email, /staff-application-retry/);
+  assert.match(email, /ATTEMPT \(\\d\+\)/);
+  assert.match(email, /attempts >= 8/);
+  assert.match(worker, /handleEmail\(new Request\("https:\/\/internal\/api\/email\?action=staff-application-retry"/);
+});
+
 
 test('My Courses reuses saved department-course selections and supports removal', () => {
   assert.match(myCourses, /from\('student_department_courses'\)/);
