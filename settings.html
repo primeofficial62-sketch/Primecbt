@@ -387,6 +387,7 @@
     @media (min-width: 1800px) { html { font-size: 20px; } }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
+  <link rel="stylesheet" href="nav.css">
 </head>
 <body>
   <div class="app">
@@ -742,8 +743,6 @@
       $('securityCard').innerHTML = sec;
       $('securitySection').hidden = !sec;
 
-      if (LINKS.help) $('supportCard').insertAdjacentHTML('beforeend', row(LINKS.help, 'Help Center', 'fa-circle-question'));
-      if (LINKS.rate) $('supportCard').insertAdjacentHTML('beforeend', row(LINKS.rate, 'Rate the App', 'fa-star'));
 
       $('appVersion').textContent = APP_VERSION ? 'PRIME-CBT ' + APP_VERSION : '';
     }
@@ -1089,5 +1088,6 @@
       init();
     });
   </script>
+<script src="nav.js" defer></script>
 </body>
 </html>
