@@ -42,7 +42,7 @@ test('signup asks for role before university details and branches staff applican
   assert.ok(roleStep >= 0 && roleStep < universityStep);
   assert.match(auth, /id="roleContinue"/);
   assert.match(auth, /requestedStaffRole[\s\S]*?staff-register\.html/);
-  assert.match(auth, /application_status === 'pending'[\s\S]*?staff-pending\.html/);
+  assert.match(auth, /application\.data\?\.status === 'pending'[\s\S]*?staff-pending\.html/);
 });
 
 test('lecturer profile setup adds course assignments without requiring college or department at signup', async () => {
