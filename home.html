@@ -1601,10 +1601,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // These tasks run concurrently; reveal the page only after every section has
     // either rendered its first state or handled its own loading error.
     const firstPaintResults = await Promise.allSettled(firstPaintTasks);
-    // One coordinated reveal: the greeting, snapshot, learning, weak areas,
-    // announcements, and remaining dashboard sections become visible together.
-    document.documentElement.classList.remove('session-checking');
-    $('appRoot').classList.add('ready');
+    // Finish every first-screen DOM update before making the app visible.
+    // In particular, never reveal the cached greeting and then paint the live
+    // identity on a later frame: the whole dashboard must have one first paint.
     const profileResult = firstPaintResults[0];
     if (profileResult.status === 'fulfilled') {
       paintIdentity(user, profileResult.value || {});
@@ -1612,6 +1611,11 @@ document.addEventListener('DOMContentLoaded', () => {
       console.warn('[home] Initial profile could not be loaded:', profileResult.reason);
       paintIdentity(user, {});
     }
+
+    // Add readiness while the session gate is still active, then remove the
+    // gate last. The browser can only paint the complete, prepared dashboard.
+    $('appRoot').classList.add('ready');
+    document.documentElement.classList.remove('session-checking');
 
     setTimeout(() => initPresence(user), 1500);
   }
