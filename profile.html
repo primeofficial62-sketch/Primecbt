@@ -249,6 +249,7 @@
     overflow-wrap: anywhere;
   }
 
+  .role-chip { display:inline-flex; margin-top:.55rem; padding:.28rem .7rem; border:1px solid rgba(49,211,162,.28); border-radius:999px; background:rgba(49,211,162,.12); color:var(--emerald); font-size:.72rem; font-weight:700; text-transform:capitalize; }
   .profile-meta {
     font-size: 0.9rem;
     color: var(--muted-2);
@@ -478,33 +479,17 @@
       <section class="profile-header full animate-fade-up delay-1 is-loading" id="profileHeader">
         <div class="avatar-wrap">
           <div class="avatar" id="avatar">–</div>
-          <div class="level-badge" id="levelBadge">–</div>
         </div>
         <div class="profile-info">
           <h2 class="profile-name" id="profileName">Loading…</h2>
           <p class="profile-meta" id="profileMeta">&nbsp;</p>
+          <span class="role-chip" id="roleChip">Student</span>
         </div>
 
-        <div class="profile-stats">
-          <div class="stat">
-            <div class="stat-num emerald" id="statStreak">–</div>
-            <div class="stat-label">Day Streak</div>
-          </div>
-          <div class="stat-divider"></div>
-          <div class="stat">
-            <div class="stat-num" id="statXp">–</div>
-            <div class="stat-label">XP</div>
-          </div>
-          <div class="stat-divider"></div>
-          <div class="stat">
-            <div class="stat-num" id="statAcc">–</div>
-            <div class="stat-label">Accuracy</div>
-          </div>
-        </div>
       </section>
 
-      <a href="progress.html" class="menu-item animate-fade-up" style="margin:0 0 14px;background:linear-gradient(120deg,rgba(49,211,162,.12),rgba(16,25,43,.96));border:1px solid rgba(49,211,162,.3);border-radius:16px;padding:16px;text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:space-between;gap:12px">
-        <div class="menu-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h17M8 15l4-4 3 2 5-7"/></svg><span><strong>My Academic Overview</strong><small style="display:block;color:var(--muted-2);font-size:.78rem;margin-top:3px">Performance, practice statistics and learning progress</small></span></div><span aria-hidden="true">›</span>
+      <a href="account.html" class="menu-item animate-fade-up" style="margin:0 0 14px;background:linear-gradient(120deg,rgba(49,211,162,.12),rgba(16,25,43,.96));border:1px solid rgba(49,211,162,.3);border-radius:16px;padding:16px;text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div class="menu-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h17M8 15l4-4 3 2 5-7"/></svg><span><strong>Personal &amp; Academic Details</strong><small style="display:block;color:var(--muted-2);font-size:.78rem;margin-top:3px">Manage your profile, institution and account information</small></span></div><span aria-hidden="true">›</span>
       </a>
 
       <div class="full" id="proBanner" hidden></div>
