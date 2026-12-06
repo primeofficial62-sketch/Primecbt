@@ -289,6 +289,13 @@
     el.avatarImg.hidden = true; el.avatarInitials.hidden = false;
     el.avatarInitials.textContent = initials(currentName()) || '?';
   }
+  function resolveAvatarUrl(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    if (/^(https?:|data:|blob:)/i.test(raw)) return raw;
+    const result = db.storage.from(CONFIG.avatarBucket).getPublicUrl(raw);
+    return result && result.data ? result.data.publicUrl : '';
+  }
   el.avatarImg.addEventListener('error', showInitials); // broken photo link -> initials
 
   function renderProfile() {
@@ -297,13 +304,13 @@
     el.name.textContent = currentName() || 'Add your name';
     el.sub.textContent = [p.institution, p.college, p.department, p.level || p.study_level].filter(Boolean).join(' · ') || 'Complete your academic details';
 
-    if (p.avatar_url) { el.avatarImg.src = p.avatar_url; el.avatarImg.hidden = false; el.avatarInitials.hidden = true; }
+    const avatarUrl = resolveAvatarUrl(p.avatar_url || p.avatar);
+    if (avatarUrl) { el.avatarImg.src = avatarUrl; el.avatarImg.hidden = false; el.avatarInitials.hidden = true; }
     else showInitials();
 
     if (p.plan) { el.planText.textContent = p.plan; el.plan.hidden = false; } else { el.plan.hidden = true; }
 
     el.email.value = u.email || '';
-    el.pwUser.value = u.email || '';
     if (!state.editing) fillForm();
   }
   function fillForm() {
