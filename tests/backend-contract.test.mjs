@@ -53,9 +53,10 @@ test('all homepage reviews and support complaints continue through WhatsApp, not
   assert.doesNotMatch(home, /Email: ' \+ email/);
 });
 
-test('PRIME CONNECT initializes after access is granted and clears its access-check overlay', () => {
+test('PRIME CONNECT opens without a blocking access-check screen while retaining access enforcement', () => {
+  assert.doesNotMatch(connect, /connect-private-preview-guard|connect-checking body|Checking PRIME CONNECT access/);
   assert.match(connectApp, /rpc\('connect_access_status'\)/);
-  assert.match(connectApp, /if\(\$\('broadcastAudience'\)\)\$\('broadcastAudience'\)\.hidden=false;document\.documentElement\.classList\.remove\('connect-checking'\)/);
+  assert.match(connectApp, /if\(access\.error\|\|!access\.data\|\|access\.data\.can_access!==true\)\{location\.replace\('home\.html\?feature=connect-unavailable'\)/);
   assert.doesNotMatch(connectApp, /falsedocument/);
 });
 
