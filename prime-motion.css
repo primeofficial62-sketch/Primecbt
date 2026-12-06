@@ -105,3 +105,5 @@ html.pm-motion{scroll-behavior:smooth}
 .pm-motion :where(.nav-link,.bottom-nav a,.sidebar a,.tab-btn,[role="tab"]):active{transform:scale(.975)}
 .pm-motion :where(.progress-fill,.progress-bar > span,[role="progressbar"] > span){transition:width 520ms var(--pm-ease),transform 520ms var(--pm-ease)}
 .pm-motion :where(.badge,.status-pill,.chip){transition:background-color var(--pm-medium) var(--pm-ease),border-color var(--pm-medium) var(--pm-ease),color var(--pm-medium) var(--pm-ease)}
+
+.pm-motion :where(button,[role="button"],[type="submit"]){position:relative;overflow:hidden}
