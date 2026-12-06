@@ -1569,7 +1569,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
       });
 
-    if (needsProfileSetup(session.user)) { window.location.replace('profile-setup.html'); return; }
     // Paint the last known profile and academic summary immediately for this account.
     // Network refreshes below update the cache without blocking the first render.
     const cachedDashboard = readDashboardCache(user.id);
@@ -1616,6 +1615,11 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (roleAccess && roleAccess.primary_role && roleAccess.primary_role !== 'student' && roleAccess.primary_role !== 'super_admin') {
         window.location.replace(roleAccess.can_access === true ? 'staff-dashboard.html' : 'staff-pending.html');
+        return;
+      }
+      if (needsProfileSetup(session.user)) {
+        window.location.replace('profile-setup.html');
+        return;
       }
     });
 
