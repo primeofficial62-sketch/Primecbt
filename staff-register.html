@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#070d1c">
+<title>Staff Portal Application | PRIME CBT</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#070d1c;--panel:#10192b;--panel2:#142239;--line:#263852;--text:#edf4ff;--muted:#9aabc4;--green:#31d3a2;--amber:#f5b544}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,rgba(49,211,162,.09),transparent 42%),var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,sans-serif;min-height:100vh;padding:28px 16px 60px}
+main{width:min(100%,760px);margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}.brand{font-weight:900;letter-spacing:.08em;color:var(--green)}a{color:var(--green);text-decoration:none}.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:clamp(20px,4vw,34px);box-shadow:0 24px 65px rgba(0,0,0,.25)}h1{font-size:clamp(27px,5vw,38px);line-height:1.15;margin:0 0 10px;letter-spacing:-.04em}h2{font-size:18px;margin:24px 0 10px}.muted{color:var(--muted)}.intro{margin:0 0 24px;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media(max-width:560px){.grid{grid-template-columns:1fr}}label{display:block;font-weight:700;font-size:13px;margin-bottom:7px}.field{margin-bottom:16px}input,select,textarea{width:100%;background:#0b1424;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:inherit;min-height:48px}textarea{min-height:88px;resize:vertical}.hint{font-size:12px;color:var(--muted);margin-top:5px}.btn{border:0;border-radius:12px;padding:13px 18px;background:var(--green);color:#04150f;font-weight:900;cursor:pointer}.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.btn:disabled{opacity:.55;cursor:wait}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.status{padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--muted);margin:16px 0}.course-list{display:grid;gap:8px;margin-top:12px}.course-option{display:flex;gap:10px;align-items:flex-start;background:#0b1424;border:1px solid var(--line);padding:12px;border-radius:12px}.course-option input{width:18px;min-height:18px;margin:2px 0 0;accent-color:var(--green)}.course-option span{display:block}.course-option small{color:var(--muted)}.pill{display:inline-block;border:1px solid rgba(49,211,162,.3);background:rgba(49,211,162,.1);color:var(--green);border-radius:999px;padding:5px 10px;font-size:11px;font-weight:800;letter-spacing:.08em}.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><span class="brand">PRIME CBT</span><a href="home.html">← Back to dashboard</a></div>
+<section class="panel">
+<span class="pill">PRIVATE STAFF PREVIEW</span>
+<h1>Apply for the PRIME Staff Portal</h1>
+<p class="intro">Choose your academic role and the course or courses you are responsible for. Your access remains pending until the central PRIME CBT administrator verifies and approves your application.</p>
+<div id="status" class="status">Checking account access…</div>
+<form id="applicationForm" class="hidden">
+<div class="grid">
+<div class="field"><label for="role">Staff role</label><select id="role" required><option value="">Select role</option><option value="lecturer">Lecturer</option><option value="hoc">HOC — Head of Class</option><option value="ahoc">AHOC — Assistant Head of Class</option></select><div class="hint">HOC and AHOC assignments are attached to one course. Lecturers may request multiple assigned courses.</div></div>
+<div class="field"><label for="school">Institution</label><select id="school" required><option value="">Loading institutions…</option></select></div>
+</div>
+<div class="grid">
+<div class="field"><label for="department">Department</label><input id="department" required maxlength="120" placeholder="Your department"></div>
+<div class="field"><label for="staffId">Staff ID / verification reference</label><input id="staffId" maxlength="100" placeholder="Enter your official staff ID"></div>
+</div>
+<div class="field"><label for="verificationUrl">Verification document link (optional)</label><input id="verificationUrl" type="url" maxlength="1000" placeholder="Link to an official staff ID or appointment document"><div class="hint">Only the PRIME CBT administrator will review this reference.</div></div>
+<div class="field"><label for="reason">Additional information</label><textarea id="reason" maxlength="1000" placeholder="Briefly explain your role and the courses you support."></textarea></div>
+<div class="actions"><button class="btn secondary" type="button" id="loadCourses">Load courses for this department</button></div>
+<h2>Course assignment request</h2>
+<p class="muted">Select the exact course(s) you are responsible for. The system will not grant access to unassigned courses.</p>
+<div id="courseList" class="course-list"><div class="status">Choose your institution and enter your department, then load courses.</div></div>
+<div class="actions"><button class="btn" id="submitApplication" type="submit">Submit for administrator approval</button></div>
+</form>
+</section>
+</main>
+<script>
+(function(){
+const URL='https://ibuqvaqlkpcqqreybiec.supabase.co';
+const KEY='sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
+const db=window.supabase.createClient(URL,KEY);
+const $=id=>document.getElementById(id);
+let user=null,schools=[],courses=[];
+function status(message,error){$('status').textContent=message;$('status').style.color=error?'#ff9b9b':'#9aabc4'}
+function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function loadSchools(){
+ const r=await db.from('schools').select('id,name').eq('is_active',true).order('name');
+ if(r.error)throw r.error;schools=r.data||[];
+ $('school').innerHTML='<option value="">Select your institution</option>'+schools.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
+}
+async function loadCourses(){
+ const school=schools.find(s=>s.id===$('school').value);
+ const dept=$('department').value.trim();
+ if(!school||!dept){$('courseList').innerHTML='<div class="status">Select an institution and enter your department first.</div>';return}
+ $('courseList').innerHTML='<div class="status">Loading matching courses…</div>';
+ const r=await db.from('department_courses').select('id,course_code,course_title,level,semester').ilike('institution',school.name).ilike('department',dept).order('course_code').limit(200);
+ if(r.error)throw r.error;courses=r.data||[];
+ if(!courses.length){$('courseList').innerHTML='<div class="status">No registered courses matched this institution and department. Check the spelling or contact PRIME CBT administration.</div>';return}
+ $('courseList').innerHTML=courses.map(c=>'<label class="course-option"><input type="checkbox" value="'+esc(c.id)+'"><span><b>'+esc(c.course_code||'Course')+' — '+esc(c.course_title||'Untitled course')+'</b><small>'+esc([c.level,c.semester].filter(Boolean).join(' · '))+'</small></span></label>').join('');
+ $('courseList').querySelectorAll('input').forEach(input=>input.addEventListener('change',()=>{
+  if(['hoc','ahoc'].includes($('role').value)&&input.checked){$('courseList').querySelectorAll('input').forEach(other=>{if(other!==input)other.checked=false})}
+  const chosen=$('courseList').querySelectorAll('input:checked').length;
+  if(chosen>20){input.checked=false;status('You can request up to 20 lecturer course assignments.',true)}
+ }));
+}
+async function init(){
+ const sessionResult=await db.auth.getSession(),session=sessionResult.data?.session;
+ if(!session){location.replace('auth.html?mode=login&next='+encodeURIComponent('staff-register.html'));return}
+ user=session.user;
+ const access=await db.rpc('role_system_access_status');
+ if(access.error||!access.data?.can_access){location.replace('home.html');return}
+ if(access.data.primary_role&&access.data.primary_role!=='student'){location.replace('staff-dashboard.html');return}
+ if(access.data.application_status==='pending')status('Your previous application is pending central administrator review. You may update and resubmit it below.');
+ else if(access.data.application_status==='rejected')status('Your previous application was not approved. You may correct your details and submit again.');
+ else status('Private preview access confirmed. Complete the form to request a staff role.');
+ await loadSchools();
+ const profile=await db.from('profiles').select('institution,department,school_id').eq('id',user.id).maybeSingle();
+ if(profile.data){if(profile.data.school_id)$('school').value=profile.data.school_id;if(profile.data.department)$('department').value=profile.data.department}
+ $('applicationForm').classList.remove('hidden');
+}
+$('loadCourses').addEventListener('click',()=>loadCourses().catch(e=>status(e.message||'Could not load courses.',true)));
+$('role').addEventListener('change',()=>{if(['hoc','ahoc'].includes($('role').value))status('HOC and AHOC are assigned to one course at a time.');});
+$('applicationForm').addEventListener('submit',async e=>{
+ e.preventDefault();const button=$('submitApplication');
+ const selected=Array.from($('courseList').querySelectorAll('input:checked')).map(x=>x.value);
+ const role=$('role').value;
+ if(!role){status('Choose a staff role.',true);return}
+ if(!selected.length){status('Load and select at least one course.',true);return}
+ if(['hoc','ahoc'].includes(role)&&selected.length!==1){status('HOC and AHOC must be assigned to exactly one course.',true);return}
+ if(role==='lecturer'&&selected.length>20){status('Select no more than 20 courses.',true);return}
+ const school=schools.find(s=>s.id===$('school').value);
+ if(!school){status('Select your institution.',true);return}
+ button.disabled=true;button.textContent='Submitting…';
+ try{
+  const result=await db.rpc('submit_staff_role_application',{
+   p_requested_role:role,p_school_id:school.id,p_department:$('department').value.trim(),
+   p_staff_id:$('staffId').value.trim(),p_verification_document_url:$('verificationUrl').value.trim(),
+   p_reason:$('reason').value.trim(),p_requested_course_ids:selected
+  });
+  if(result.error)throw result.error;
+  status('Application submitted. Your staff role will remain inactive until the central PRIME CBT administrator completes verification and approval.');
+  button.textContent='Application submitted';
+ }catch(error){status(error.message||'Could not submit your application.',true);button.disabled=false;button.textContent='Submit for administrator approval'}
+});
+init().catch(e=>status(e.message||'Could not open staff registration.',true));
+})();
+</script>
+</body>
+</html>

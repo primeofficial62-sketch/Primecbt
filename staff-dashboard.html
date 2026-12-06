@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#070d1c">
+<title>Staff Workspace | PRIME CBT</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#070d1c;--panel:#10192b;--panel2:#142239;--line:#263852;--text:#edf4ff;--muted:#9aabc4;--green:#31d3a2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,sans-serif;min-height:100vh;padding:24px 16px 60px}main{width:min(100%,1080px);margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:26px}.brand{color:var(--green);font-weight:900;letter-spacing:.1em}.actions{display:flex;gap:8px;flex-wrap:wrap}button,a.btn{border:1px solid var(--line);border-radius:11px;padding:10px 14px;background:var(--panel2);color:var(--text);font-weight:700;text-decoration:none;cursor:pointer}.hero{padding:clamp(22px,4vw,36px);border:1px solid var(--line);border-radius:24px;background:linear-gradient(120deg,rgba(49,211,162,.13),transparent 58%),var(--panel);margin-bottom:20px}.eyebrow{font-size:11px;font-weight:900;letter-spacing:.15em;color:var(--green)}h1{font-size:clamp(28px,5vw,42px);line-height:1.12;margin:8px 0}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}.card h2{margin:0 0 8px;font-size:18px}.course{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.course:last-child{border-bottom:0}.course b{display:block}.tag{font-size:11px;color:var(--green);border:1px solid rgba(49,211,162,.25);background:rgba(49,211,162,.08);padding:4px 8px;border-radius:999px;white-space:nowrap}.empty{padding:15px;border-radius:12px;background:var(--panel2);color:var(--muted)}.notice{padding:13px 15px;border:1px solid var(--line);border-radius:12px;margin:14px 0;color:var(--muted)}
+</style>
+</head>
+<body><main>
+<header class="top"><span class="brand">PRIME CBT · STAFF</span><div class="actions"><button id="logout">Log out</button></div></header>
+<section class="hero"><span class="eyebrow" id="roleEyebrow">STAFF WORKSPACE</span><h1 id="welcome">Welcome to your workspace</h1><p class="muted" id="roleDescription">Your approved responsibilities and course assignments appear here.</p><div class="notice">One account has one primary role. This workspace does not include a role switcher. Your existing student profile and academic history remain preserved.</div></section>
+<section class="grid">
+<article class="card"><h2>My assigned courses</h2><p class="muted">You can access only the courses assigned to your approved staff role.</p><div id="courseList"><div class="empty">Loading your course assignments…</div></div></article>
+<article class="card"><h2 id="workTitle">Your responsibilities</h2><div id="workItems" class="empty">Loading role permissions…</div></article>
+<article class="card"><h2>Staff verification</h2><p class="muted">Your account role is centrally approved. Any change to your primary role or course assignments must be made by the PRIME CBT administrator.</p><span class="tag" id="approvalTag">APPROVED STAFF</span></article>
+</section>
+</main>
+<script>
+(function(){
+const URL='https://ibuqvaqlkpcqqreybiec.supabase.co',KEY='sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
+const db=window.supabase.createClient(URL,KEY),$=id=>document.getElementById(id);
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const descriptions={
+ lecturer:'Manage the courses assigned to you, prepare learning resources and support students in your subject areas.',
+ hoc:'Coordinate the assigned course, support class communication and help keep course activities organised.',
+ ahoc:'Assist the HOC with the assigned course and support approved class coordination activities.'
+};
+const responsibilities={
+ lecturer:['Assigned course materials and lesson preparation','Course announcements and academic support','Live-class and tutorial preparation (approved lecturers only)','Course progress and student learning review'],
+ hoc:['Assigned course coordination','Class schedules and academic announcements','Course attendance coordination','Student communication and escalation to the lecturer'],
+ ahoc:['Assist with course coordination','Support attendance and class updates','Help communicate approved announcements','Escalate course issues to the HOC']
+};
+async function init(){
+ const session=await db.auth.getSession(),user=session.data?.session?.user;
+ if(!user){location.replace('auth.html?mode=login');return}
+ const access=await db.rpc('role_system_access_status');
+ if(access.error||!access.data?.can_access){location.replace('home.html');return}
+ const role=access.data.primary_role||'student';
+ if(role==='student'||role==='super_admin'){location.replace('staff-register.html');return}
+ $('roleEyebrow').textContent=role.toUpperCase()+' WORKSPACE';
+ $('welcome').textContent='Welcome to your '+(role==='hoc'?'Head of Class':role==='ahoc'?'Assistant Head of Class':'Lecturer')+' workspace';
+ $('roleDescription').textContent=descriptions[role]||'Your approved responsibilities and course assignments appear here.';
+ $('workTitle').textContent=role==='lecturer'?'Teaching responsibilities':role==='hoc'?'Class coordination':'Assistant responsibilities';
+ $('workItems').innerHTML='<ul style="padding-left:20px;margin:0">'+(responsibilities[role]||[]).map(x=>'<li style="margin:7px 0">'+esc(x)+'</li>').join('')+'</ul>';
+ const r=await db.from('staff_course_assignments').select('role,department_course_id,department_courses(institution,department,level,course_title,course_code,semester)').eq('user_id',user.id).order('created_at');
+ if(r.error)throw r.error;
+ const list=r.data||[];
+ $('courseList').innerHTML=list.length?list.map(x=>{const c=x.department_courses||{};return '<div class="course"><div><b>'+esc(c.course_code||'Course')+' — '+esc(c.course_title||'')+'</b><small class="muted">'+esc([c.department,c.level,c.semester].filter(Boolean).join(' · '))+'</small></div><span class="tag">'+esc(x.role.toUpperCase())+'</span></div>'}).join(''):'<div class="empty">No active course assignments were found. Contact the PRIME CBT administrator.</div>';
+}
+$('logout').addEventListener('click',async()=>{await db.auth.signOut();location.replace('auth.html?mode=login')});
+init().catch(e=>{$('courseList').textContent=e.message||'Could not load your workspace.'});
+})();
+</script>
+</body></html>
