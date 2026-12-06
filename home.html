@@ -1602,11 +1602,13 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => initPresence(user), 1500);
   }
   loadUser().catch((e) => {
-    console.error(e);
-    // Preserve the existing offline fallback, but never expose the dashboard
-    // before the first authentication check has completed.
+    console.error('[home] Initial dashboard render failed:', e);
+    // Never expose a half-hydrated dashboard after an unexpected boot error.
+    // Replace it with one consistent recovery screen instead.
+    const root = $('appRoot');
+    root.innerHTML = '<main role="alert" style="min-height:100%;display:grid;place-items:center;padding:28px;background:#070D1D;color:#F1F5FF;text-align:center"><section style="max-width:360px"><h1 style="font-size:22px;margin-bottom:10px">We could not load your dashboard</h1><p style="color:#97A6CF;line-height:1.6;margin-bottom:20px">Your account is safe. Please check your connection and try loading PRIME CBT again.</p><button type="button" onclick="location.reload()" style="background:#31D3A2;color:#04150F;border:0;border-radius:12px;padding:13px 22px;font-weight:700">Try again</button></section></main>';
     document.documentElement.classList.remove('session-checking');
-    $('appRoot').classList.add('ready');
+    root.classList.add('ready');
   });
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshIdentity(); });
