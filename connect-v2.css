@@ -255,3 +255,14 @@ img,video,iframe{max-width:100%}
  .chat-person-chip .avatar{width:46px;height:46px;flex-basis:46px}
  .chat-conversation-list{flex:1}
 }
+
+/* Department broadcasts and approved HOC network */
+.broadcast-card,.hoc-network-person{padding:16px;margin:12px 0;border:1px solid rgba(255,255,255,.09);border-radius:16px;background:rgba(17,27,46,.72)}
+.broadcast-card h3{margin:13px 0 7px;font-size:1.02rem;color:#f1f5ff}
+.broadcast-card p{color:#c4cde0;line-height:1.65;white-space:normal;overflow-wrap:anywhere}
+.staff-person-tag{display:block;color:#69e3bd;font-size:.58rem;font-weight:800;letter-spacing:.08em;margin-top:2px}
+.staff-contact{display:flex;flex-wrap:wrap;gap:8px 16px;color:#aab7d1;font-size:.78rem;margin:12px 0}
+.staff-actions{display:flex;gap:8px;flex-wrap:wrap}
+.hoc-network-person .post-top{align-items:center}
+#hocBroadcastComposer[hidden],#hocNetworkNav[hidden]{display:none!important}
+#broadcastAudienceWrap[hidden]{display:none!important}
