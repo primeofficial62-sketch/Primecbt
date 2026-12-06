@@ -69,7 +69,7 @@ async function loadCourses(){
  const department=$('department').value;
  if(!department)return;
  $('courseList').innerHTML='<div class="status">Loading all available department courses…</div>';
- const r=await db.from('department_courses').select('id,course_code,course_title,level,semester,institution_key').eq('department_key',key(department)).in('institution_key',['funaab','federaluniversityofagricultureabeokuta','federaluniversityofagricultureabeokutafunaab']).order('course_code').limit(500);
+ const r=await db.from('department_courses').select('id,course_code,course_title,level,semester,institution_key').in('department_key',key(department)==='forestryandwildlifemanagement'?['forestryandwildlifemanagement','wem']:[key(department)]).in('institution_key',['funaab','federaluniversityofagricultureabeokuta','federaluniversityofagricultureabeokutafunaab']).order('course_code').limit(500);
  if(r.error)throw r.error;
  const seen=new Set();courses=(r.data||[]).filter(c=>{const k=[c.course_code,c.course_title,c.level,c.semester].join('|').toLowerCase();if(seen.has(k))return false;seen.add(k);return true});
  if(!courses.length){
