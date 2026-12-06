@@ -32,7 +32,8 @@ function config(env) {
     site: (env.SITE_URL || "https://prime-cbt.name.ng").replace(/\/$/, ""),
     from: "PRIME CBT <primeofficial62@gmail.com>",
     cronSecret: env.CRON_SECRET || "",
-    brevoKey: env.BREVO_API_KEY || ""
+    brevoKey: env.BREVO_API_KEY || "",
+    staffNotifyEmail: env.STAFF_APPLICATION_NOTIFY_EMAIL || ""
   };
 }
 
@@ -265,6 +266,75 @@ export async function handleEmail(request, env) {
         body: { user_id: user.id, welcomed: true, last_seen: lastSeen }
       });
       return json({ ok: true, welcomed: false });
+    }
+
+    if (action === "staff-application" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      if (!token) return json({ error: "unauthorized" }, 401);
+      const authResponse = await fetch(cfg.url + "/auth/v1/user", {
+        headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + token }
+      });
+      const authData = await authResponse.json().catch(() => ({}));
+      if (!authResponse.ok || !authData.id) return json({ error: "unauthorized" }, 401);
+
+      const body = await request.json().catch(() => ({}));
+      const applicationId = String(body.application_id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(applicationId)) {
+        return json({ error: "A valid application reference is required." }, 400);
+      }
+      const rows = await sbFetch(cfg,
+        "/rest/v1/staff_role_applications?select=id,user_id,requested_role,applicant_name,applicant_email,applicant_student_id,department,requested_course_ids,requested_course_names,status,created_at,notification_sent_at&id=eq." +
+        encodeURIComponent(applicationId) + "&user_id=eq." + encodeURIComponent(authData.id) + "&limit=1"
+      );
+      const application = rows && rows[0];
+      if (!application || application.status !== "pending") return json({ error: "Pending application not found." }, 404);
+      if (application.notification_sent_at) return json({ ok: true, already_sent: true });
+      if (!cfg.staffNotifyEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cfg.staffNotifyEmail)) {
+        await sbFetch(cfg, "/rest/v1/staff_role_applications?id=eq." + encodeURIComponent(applicationId), {
+          method: "PATCH", body: { notification_error: "STAFF_APPLICATION_NOTIFY_EMAIL is not configured." }
+        });
+        return json({ error: "Application saved, but the verification email recipient has not been configured yet." }, 503);
+      }
+      if (!cfg.brevoKey || !brevoSender(cfg.from)) {
+        await sbFetch(cfg, "/rest/v1/staff_role_applications?id=eq." + encodeURIComponent(applicationId), {
+          method: "PATCH", body: { notification_error: "Brevo transactional email is not configured." }
+        });
+        return json({ error: "Application saved, but email delivery is not configured." }, 503);
+      }
+      const escHtml = (value) => esc(value == null || value === "" ? "Not provided" : value);
+      const courseIds = Array.isArray(application.requested_course_ids) ? application.requested_course_ids : [];
+      const courseNames = Array.isArray(application.requested_course_names) ? application.requested_course_names : [];
+      let courseDetails = courseNames.map(escHtml);
+      if (courseIds.length) {
+        const courseRows = await sbFetch(cfg,
+          "/rest/v1/department_courses?select=course_code,course_title,level,semester&id=in.(" +
+          courseIds.map(encodeURIComponent).join(",") + ")"
+        );
+        courseDetails = courseDetails.concat((courseRows || []).map((course) =>
+          [course.course_code, course.course_title, course.level, course.semester].filter(Boolean).map(escHtml).join(" · ")
+        ));
+      }
+      const site = cfg.site;
+      const subject = "PRIME CBT: " + String(application.requested_role || "staff").toUpperCase() + " application awaiting verification";
+      const details = [
+        ["Applicant", application.applicant_name || authData.user_metadata?.full_name || "Not provided"],
+        ["Email", application.applicant_email || authData.email || "Not provided"],
+        ["Role", String(application.requested_role || "").toUpperCase()],
+        ["Student ID", application.applicant_student_id || "Not applicable"],
+        ["Department", application.department || "To be assigned by administrator"],
+        ["Courses", courseDetails.length ? courseDetails.join("<br>") : "No courses supplied"],
+        ["Submitted", new Date(application.created_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })]
+      ];
+      const table = details.map(([label, value]) =>
+        '<tr><td style="padding:9px;border-bottom:1px solid #26364c;color:#9fb0c7;vertical-align:top">' + escHtml(label) +
+        '</td><td style="padding:9px;border-bottom:1px solid #26364c;color:#f1f5f9">' + (label === "Courses" ? value : escHtml(value)) + '</td></tr>'
+      ).join("");
+      const htmlContent = '<!doctype html><html><body style="margin:0;background:#070d1c;font-family:Arial,sans-serif;color:#f1f5f9"><div style="max-width:620px;margin:24px auto;padding:24px;background:#10192b;border:1px solid #2a3850;border-radius:16px"><div style="color:#31d3a2;font-weight:700;letter-spacing:2px">PRIME CBT · STAFF VERIFICATION</div><h2 style="margin:18px 0 8px">New application awaiting review</h2><p style="color:#9ba8be;line-height:1.5">A new staff application has been submitted. Review the details below and make the approval decision in the secure admin panel.</p><table style="width:100%;border-collapse:collapse;margin:18px 0">' + table + '</table><a href="' + site + '/admin/admin.html" style="display:inline-block;padding:12px 18px;background:#31d3a2;color:#07111d;text-decoration:none;border-radius:9px;font-weight:700">Open Admin Panel</a></div></body></html>';
+      await sendBatch(cfg, [{ to: [cfg.staffNotifyEmail], subject, html: htmlContent }]);
+      await sbFetch(cfg, "/rest/v1/staff_role_applications?id=eq." + encodeURIComponent(applicationId), {
+        method: "PATCH", body: { notification_sent_at: new Date().toISOString(), notification_error: null }
+      });
+      return json({ ok: true, notified: true });
     }
 
     if (action === "unsubscribe" && request.method === "GET") {
