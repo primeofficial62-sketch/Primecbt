@@ -139,12 +139,15 @@ a{color:inherit}
 @keyframes toastIn{to{opacity:1;transform:translateY(0)}}
 .trust{display:flex;justify-content:center;align-items:center;gap:13px;flex-wrap:wrap;padding:12px 0 0;color:#71819A;font-size:11px}
 .trust-item{display:inline-flex;align-items:center;gap:7px}.trust-item svg{width:17px;height:17px;color:var(--mint)}.trust-sep{width:1px;height:18px;background:rgba(157,181,211,.22)}
-.dd{position:relative}.field select.dd-native{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none}
+.dd{position:relative;width:100%;min-width:0;z-index:1}.dd.open{z-index:60}.field select.dd-native{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none}
 .dd-btn{display:flex;align-items:center;justify-content:space-between;text-align:left;cursor:pointer;background-color:#0A1426}
-.dd-btn:after{content:"";width:8px;height:8px;border-right:1.5px solid #9BA8BE;border-bottom:1.5px solid #9BA8BE;transform:rotate(45deg);margin-top:-4px}
+.dd-btn:after{content:"";width:8px;height:8px;border-right:1.5px solid #9BA8BE;border-bottom:1.5px solid #9BA8BE;transform:rotate(45deg);margin-top:-4px;transition:transform .18s ease}
+.dd.open .dd-btn:after{transform:rotate(225deg);margin-top:4px}
 .dd-btn.is-placeholder{color:#71819A}
-.dd-list{position:fixed;z-index:1000;max-height:min(300px,calc(100dvh - 24px));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:7px;border:1px solid rgba(157,181,211,.24);border-radius:13px;background:#10192B;color:#F5F8FC;box-shadow:0 18px 38px rgba(0,0,0,.42);list-style:none;scrollbar-width:thin;scrollbar-color:#40516A #10192B}
- .dd-list::-webkit-scrollbar{width:7px}.dd-list::-webkit-scrollbar-track{background:#10192B;border-radius:8px}.dd-list::-webkit-scrollbar-thumb{background:#40516A;border-radius:8px}
+.dd-list{position:absolute;z-index:70;top:calc(100% + 7px);right:0;left:0;width:100%;max-height:min(280px,42vh);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:7px;border:1px solid rgba(157,181,211,.24);border-radius:13px;background:#10192B;color:#F5F8FC;box-shadow:0 18px 38px rgba(0,0,0,.42);list-style:none;scrollbar-width:thin;scrollbar-color:#40516A #10192B;transform-origin:top center;animation:ddReveal .18s ease-out both}
+@keyframes ddReveal{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.dd-list[hidden]{display:none!important}
+.dd-list::-webkit-scrollbar{width:7px}.dd-list::-webkit-scrollbar-track{background:#10192B;border-radius:8px}.dd-list::-webkit-scrollbar-thumb{background:#40516A;border-radius:8px}
 .dd-opt{display:flex;flex-direction:column;align-items:flex-start;width:100%;padding:10px 11px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;font-size:13px;cursor:pointer}
 .dd-opt:hover,.dd-opt[aria-selected="true"]{background:rgba(49,211,162,.10);color:#B8F5E2}
 .dd-meta{margin-top:2px;color:var(--soft);font-size:11px}
@@ -1485,28 +1488,15 @@ switcher.dataset.mode = mode;
       openDropdowns.add(api);
       api.openedAt = Date.now();
 
-      // The page itself never scrolls, so the list is pinned to the viewport:
-      // it opens below the field, and flips above only when there is no room.
-      const r = btn.getBoundingClientRect();
-      const vh = window.innerHeight;
-      const below = vh - r.bottom - 14, above = r.top - 14;
-      const flip = below < 200 && above > below;
-      list.style.position = 'fixed';
-      list.style.left = r.left + 'px';
-      list.style.width = r.width + 'px';
-      list.style.right = 'auto';
-      list.style.maxHeight = Math.max(80, Math.min(300, flip ? above : below)) + 'px';
-      if (flip) { list.style.top = 'auto'; list.style.bottom = (vh - r.top + 6) + 'px'; }
-      else { list.style.bottom = 'auto'; list.style.top = (r.bottom + 6) + 'px'; }
-      // if an ancestor shifts what "fixed" means, nudge the list back under the field
-      const lr = list.getBoundingClientRect();
-      const wantTop = flip ? (r.top - 6 - lr.height) : (r.bottom + 6);
-      const dy = lr.top - wantTop, dx = lr.left - r.left;
-      if (Math.abs(dy) > 1 || Math.abs(dx) > 1) {
-        list.style.bottom = 'auto';
-        list.style.top = (wantTop - dy) + 'px';
-        list.style.left = (r.left - dx) + 'px';
-      }
+      // The list stays anchored directly beneath its own trigger on every screen.
+      // Its max-height and internal scrolling keep long option lists contained.
+      list.style.position = 'absolute';
+      list.style.top = 'calc(100% + 7px)';
+      list.style.bottom = 'auto';
+      list.style.left = '0';
+      list.style.right = '0';
+      list.style.width = '100%';
+      list.style.maxHeight = 'min(280px, 42vh)';
 
       const els = items();
       const sel = els.findIndex(el => el.getAttribute('aria-selected') === 'true');
