@@ -516,7 +516,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
     </header>
 
     <main class="content">
-      <div class="span-all" id="staffPortalDashboardShortcut" hidden><a href="staff-register.html" style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 18px;border:1px solid rgba(49,211,162,.28);border-radius:16px;background:linear-gradient(110deg,rgba(49,211,162,.12),rgba(16,25,43,.92));color:var(--tx);text-decoration:none"><span><b style="display:block">PRIME Staff Portal</b><small style="color:var(--muted)">Apply for Lecturer, HOC or AHOC access, or continue to your approved workspace.</small></span><b style="color:#31d3a2;white-space:nowrap">Open Portal →</b></a></div>
+      
       <section class="welcome-card span-all" id="studentHero" aria-label="Student welcome">
         <div class="hero-track" id="heroTrack">
           <article class="hero-slide hero-student is-active" data-hero-slide="student" aria-label="Student profile">
@@ -1569,10 +1569,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const canOpenStaffPortal = !!(roleAccess && roleAccess.can_access === true);
     const staffPortalLink = $('staffPortalLink');
     const staffPortalSidebarLink = $('staffPortalSidebarLink');
-    const staffPortalDashboardShortcut = $('staffPortalDashboardShortcut');
     if (staffPortalLink) staffPortalLink.hidden = !canOpenStaffPortal;
     if (staffPortalSidebarLink) staffPortalSidebarLink.hidden = !canOpenStaffPortal;
-    if (staffPortalDashboardShortcut) staffPortalDashboardShortcut.hidden = !canOpenStaffPortal;
     // Paint the last known profile and academic summary immediately for this account.
     // Network refreshes below update the cache without blocking the first render.
     const cachedDashboard = readDashboardCache(user.id);
