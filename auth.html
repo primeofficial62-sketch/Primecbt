@@ -3284,6 +3284,7 @@ resendResetLink.addEventListener('click', async (e) => {
     }
 
     if (requestedStaffRole) {
+      try { localStorage.removeItem('prime_signup_role'); } catch (_) {}
       const roleRow = await supabaseClient.from('user_primary_roles').select('primary_role').eq('user_id', session.user.id).maybeSingle();
       if (roleRow.data?.primary_role && roleRow.data.primary_role !== 'student') {
         window.location.replace('staff-dashboard.html');
