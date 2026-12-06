@@ -656,7 +656,7 @@
         } catch (e) { /* keep the session copy */ }
 
         const { data: pData, error: profileError } = await sb.from(T.profiles)
-          .select('id,full_name,name,display_name,avatar_url,avatar,photo_url,image_url,profile_image,institution,college,department,level,study_level,semester,student_id,staff_id,updated_at')
+          .select('*')
           .eq('id', uid).maybeSingle();
         if (profileError) {
           console.error('[profile] profile query failed:', profileError);
