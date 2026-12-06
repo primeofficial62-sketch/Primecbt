@@ -1554,7 +1554,8 @@ document.addEventListener('DOMContentLoaded', () => {
       } catch (_) {}
     }
     if (roleAccess && roleAccess.application_status === 'pending') {
-      window.location.replace('staff-pending.html');
+      await supabaseClient.auth.signOut();
+      window.location.replace('staff-pending.html?status=pending&role=' + encodeURIComponent(requestedStaffRole || 'staff'));
       return;
     }
     if (requestedStaffRole && (!roleAccess || !roleAccess.primary_role || roleAccess.primary_role === 'student')) {
