@@ -1670,6 +1670,90 @@ const actions = {
     return { ok: true, launch_mode: b.launch_mode, preview_emails: Array.from(new Set(cleanEmails)), feature_flags: flags };
   },
 
+  // Private preview rollout for the new staff-role system and PRIME CONNECT.
+  async build_rollout_get(req) {
+    await requireAuth(req);
+    const keys = 'role_system_visibility_mode,role_system_test_emails,connect_visibility_mode,connect_preview_emails';
+    const rows = (await sb('/rest/v1/admin_settings?select=key,value,updated_at&key=in.(' + keys + ')')).data || [];
+    const values = {};
+    rows.forEach(function (r) { values[r.key] = r.value; });
+    return {
+      role_system_mode: values.role_system_visibility_mode || 'test',
+      role_system_test_emails: Array.isArray(values.role_system_test_emails) ? values.role_system_test_emails : ['imodumicheal519@gmail.com'],
+      connect_mode: values.connect_visibility_mode || 'test',
+      connect_preview_emails: Array.isArray(values.connect_preview_emails) ? values.connect_preview_emails : ['imodumicheal519@gmail.com'],
+      updated_at: rows.reduce(function (latest, r) { return !latest || (r.updated_at && r.updated_at > latest) ? r.updated_at : latest; }, null)
+    };
+  },
+
+  async build_rollout_set(req, res, b) {
+    await requireAuth(req);
+    const roleMode = String(b.role_system_mode || '').toLowerCase();
+    const connectMode = String(b.connect_mode || '').toLowerCase();
+    if (!['test','live'].includes(roleMode) || !['test','live'].includes(connectMode)) {
+      throw new HttpError(400, 'Choose Test or Live for both rollout controls.');
+    }
+    const now = new Date().toISOString();
+    for (const row of [
+      { key: 'role_system_visibility_mode', value: roleMode },
+      { key: 'connect_visibility_mode', value: connectMode }
+    ]) {
+      await sb('/rest/v1/admin_settings?on_conflict=key', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates' },
+        body: { key: row.key, value: row.value, updated_at: now }
+      });
+    }
+    return { ok: true, role_system_mode: roleMode, connect_mode: connectMode, updated_at: now };
+  },
+
+  async staff_applications_list(req) {
+    await requireAuth(req);
+    const applications = (await sb('/rest/v1/staff_role_applications?select=*&order=created_at.desc&limit=100')).data || [];
+    const ids = Array.from(new Set(applications.map(function (x) { return x.user_id; }).filter(Boolean)));
+    const profiles = ids.length
+      ? ((await sb('/rest/v1/profiles?select=id,full_name,institution,department,school_id&id=in.(' + ids.map(enc).join(',') + ')')).data || [])
+      : [];
+    const byId = {};
+    profiles.forEach(function (p) { byId[String(p.id)] = p; });
+    return { applications: applications.map(function (a) { return Object.assign({}, a, { profile: byId[String(a.user_id)] || {} }); }) };
+  },
+
+  async staff_application_review(req, res, b) {
+    await requireAuth(req);
+    const id = String(b.application_id || '');
+    const decision = String(b.decision || '').toLowerCase();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+      throw new HttpError(400, 'Application ID is invalid.');
+    }
+    if (!['approve','reject'].includes(decision)) throw new HttpError(400, 'Choose Approve or Reject.');
+    const application = ((await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id) + '&select=*&limit=1')).data || [])[0];
+    if (!application) throw new HttpError(404, 'Staff application not found.');
+    if (application.status === 'approved') throw new HttpError(409, 'This application has already been approved.');
+    const now = new Date().toISOString();
+    if (decision === 'approve') {
+      const role = application.requested_role;
+      const courseIds = Array.from(new Set(Array.isArray(application.requested_course_ids) ? application.requested_course_ids : []));
+      if (!['lecturer','hoc','ahoc'].includes(role) || !courseIds.length) throw new HttpError(409, 'The application has no valid role or course assignments.');
+      const found = (await sb('/rest/v1/department_courses?select=id&id=in.(' + courseIds.map(enc).join(',') + ')')).data || [];
+      if (found.length !== courseIds.length) throw new HttpError(409, 'One or more requested courses no longer exist. Review the application again.');
+      await sb('/rest/v1/user_primary_roles?on_conflict=user_id', {
+        method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
+        body: { user_id: application.user_id, primary_role: role, approved_by: null, approved_at: now, updated_at: now }
+      });
+      await sb('/rest/v1/staff_course_assignments?user_id=eq.' + enc(application.user_id), { method: 'DELETE' });
+      await sb('/rest/v1/staff_course_assignments', {
+        method: 'POST', headers: { Prefer: 'return=minimal' },
+        body: courseIds.map(function (courseId) { return { user_id: application.user_id, department_course_id: courseId, role: role }; })
+      });
+    }
+    await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id), {
+      method: 'PATCH', headers: { Prefer: 'return=representation' },
+      body: { status: decision === 'approve' ? 'approved' : 'rejected', review_note: String(b.review_note || '').slice(0,1000) || null, reviewed_at: now, updated_at: now }
+    });
+    return { ok: true, status: decision === 'approve' ? 'approved' : 'rejected', primary_role: decision === 'approve' ? application.requested_role : null };
+  },
+
   // Tells everyone on the waitlist that Pro is live. Each person gets one notification (the database function marks them as told).
   async pro_notify_waitlist(req) {
     await requireAuth(req);
