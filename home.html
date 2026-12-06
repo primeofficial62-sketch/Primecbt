@@ -17,8 +17,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="stylesheet" href="responsive.css?v=20261206r4">
-<link rel="stylesheet" href="nav.css?v=20261206r4">
+<link rel="stylesheet" href="responsive.css?v=20261206r7">
+<link rel="stylesheet" href="nav.css?v=20261206r7">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap"></noscript>
 <script src="maintenance-gate.js"></script>
 <script src="profile-reminder.js" defer></script>
@@ -71,6 +71,9 @@ svg{display:block}
 .profile-trigger:active,.profile-trigger[aria-expanded="true"]{background:var(--em-soft);border-color:var(--bd)}
 .profile-trigger-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--surf) center/cover no-repeat;color:var(--em);font-weight:700}
 .profile-trigger-avatar svg{width:20px;height:20px}
+.profile-trigger-plan{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:0;padding:5px 8px;border:1px solid rgba(49,211,162,.30);border-radius:999px;background:rgba(49,211,162,.12);color:#8DE8CA;font:800 .60rem/1 'Inter',system-ui,sans-serif;letter-spacing:.045em;white-space:nowrap;overflow:visible}
+.profile-trigger-plan.is-premium{background:rgba(99,157,255,.12);border-color:rgba(99,157,255,.32);color:#A9C9FF}
+.profile-trigger-plan.is-pro{background:rgba(245,181,68,.12);border-color:rgba(245,181,68,.32);color:#F5C875}
 .profile-chevron{width:15px;height:15px;color:var(--mut);transition:transform .2s}
 .profile-trigger[aria-expanded="true"] .profile-chevron{transform:rotate(180deg)}
 .profile-dropdown{position:absolute;top:calc(100% + 10px);right:0;width:min(300px,calc(100vw - 24px));max-width:calc(100vw - 24px);min-width:0;overflow:visible;z-index:250;padding:10px;border:1px solid var(--bd);border-radius:18px;background:rgba(16,24,43,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 18px 42px rgba(0,0,0,.48);transform-origin:top right;animation:profileDropIn .16s ease-out}
@@ -471,7 +474,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
 </style>
 
 <!-- Connect stays visible to everyone; access is enforced by connect_access_status on connect.html. -->
-<link rel="stylesheet" href="prime-motion.css?v=20261206r4">
+<link rel="stylesheet" href="prime-motion.css?v=20261206r7">
 </head>
 <body>
 <div class="app" id="appRoot">
@@ -497,6 +500,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
         <div class="profile-menu-wrap">
           <button type="button" class="profile-trigger" id="topAvatar" aria-label="Open profile menu" aria-haspopup="true" aria-expanded="false">
             <span class="profile-trigger-avatar" id="topAvatarPhoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg></span>
+            <span class="profile-trigger-plan" id="topPlanTag">BASIC</span>
             <svg class="profile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div class="profile-dropdown" id="profileDropdown" hidden>
@@ -1662,15 +1666,29 @@ document.addEventListener('DOMContentLoaded', function () {
   var el = document.getElementById('proCard');
   function show() { PrimePro.mount(el); }
   function syncDropdownPlan(statusOverride) {
-    var badge = document.getElementById('dropdownPlanTag');
-    if (!badge) return;
+    var dropdownBadge = document.getElementById('dropdownPlanTag');
+    var triggerBadge = document.getElementById('topPlanTag');
     var status = statusOverride || (window.PrimePro && PrimePro.status ? PrimePro.status() : null);
     var active = !!(status && status.is_pro);
-    var label = active ? ('Prime ' + String(status.plan_name || 'Pro')) : 'Basic plan';
-    badge.textContent = label;
-    badge.classList.toggle('is-pro', active);
-    badge.setAttribute('aria-label', 'Current plan: ' + label);
-    badge.hidden = false;
+    var planName = String(status && status.plan_name || '').toLowerCase();
+    var tier = !active ? 'basic' : (planName.indexOf('premium') !== -1 ? 'premium' : 'pro');
+    var shortLabel = tier === 'basic' ? 'BASIC' : tier.toUpperCase();
+    var dropdownLabel = tier === 'basic' ? 'Basic plan' : (tier === 'premium' ? 'Premium plan' : 'Pro plan');
+
+    if (triggerBadge) {
+      triggerBadge.textContent = shortLabel;
+      triggerBadge.classList.toggle('is-premium', tier === 'premium');
+      triggerBadge.classList.toggle('is-pro', tier === 'pro');
+      triggerBadge.setAttribute('aria-label', 'Current plan: ' + dropdownLabel);
+      triggerBadge.hidden = false;
+    }
+    if (dropdownBadge) {
+      dropdownBadge.textContent = dropdownLabel;
+      dropdownBadge.classList.toggle('is-pro', tier === 'pro');
+      dropdownBadge.classList.toggle('is-premium', tier === 'premium');
+      dropdownBadge.setAttribute('aria-label', 'Current plan: ' + dropdownLabel);
+      dropdownBadge.hidden = false;
+    }
   }
   // Paint the default immediately; upgrade the label only after the server confirms Pro status.
   syncDropdownPlan(null);
