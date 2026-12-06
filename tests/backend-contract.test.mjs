@@ -30,14 +30,15 @@ test('Premium assistant requests bypass daily quota while non-Premium requests r
 });
 
 
-test('homepage prepares identity and all first-screen sections before its single reveal', () => {
-  const settled = home.indexOf('await Promise.allSettled(firstPaintTasks)');
-  const identity = home.indexOf('paintIdentity(user, profileResult.value || {})', settled);
-  const ready = home.indexOf("$('appRoot').classList.add('ready')", identity);
+test('homepage reveals immediately without startup timers while dashboard data hydrates in background', () => {
+  const ready = home.indexOf("$('appRoot').classList.add('ready')");
   const reveal = home.indexOf("document.documentElement.classList.remove('session-checking')", ready);
-  assert.ok(settled >= 0 && identity > settled && ready > identity && reveal > ready,
-    'profile identity must be painted before the app is revealed, with the session gate removed last');
-  assert.match(home, /initExam\(user\);[\s\S]*?initWeak\(user\);[\s\S]*?firstPaintTasks/);
+  const background = home.indexOf('Promise.allSettled([', reveal);
+  assert.ok(ready >= 0 && reveal > ready && background > reveal,
+    'the full dashboard must be revealed before asynchronous data hydration completes');
+  assert.doesNotMatch(home, /Session restore timed out|setTimeout\(loadUser,\s*5000\)|await Promise\.allSettled\(firstPaintTasks\)/);
+  assert.match(home, /initExam\(user\);[\s\S]*?initWeak\(user\);[\s\S]*?classList\.add\('ready'\)/);
+  assert.match(home, /initPresence\(user\);/);
   assert.match(home, /href="my-courses\.html"/);
 });
 
