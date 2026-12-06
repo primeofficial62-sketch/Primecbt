@@ -507,6 +507,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
             <a href="profile.html">My Profile</a>
             <a href="my-study-plan.html">Study Plan</a>
             <a href="ai-assistant.html">AI Tutor</a>
+            <a href="staff-register.html" id="staffPortalLink" hidden>Staff Portal / Apply</a>
             <button type="button" id="dropdownSupport">Support &amp; Review</button>
             <button type="button" id="dropdownLogout" class="dropdown-logout">Log out</button>
           </div>
@@ -1534,6 +1535,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (needsProfileSetup(session.user)) { window.location.replace('profile-setup.html'); return; }
     const user = session.user;
+    // The private staff-role build is checked before the student dashboard is revealed.
+    // Existing student accounts continue through the unchanged student experience.
+    let roleAccess = null;
+    try {
+      const roleResult = await supabaseClient.rpc('role_system_access_status');
+      if (!roleResult.error && roleResult.data) roleAccess = roleResult.data;
+    } catch (roleError) { console.warn('[home] Staff portal access check unavailable:', roleError); }
+    window.__primeRoleSystemAccess = roleAccess;
+    if (roleAccess && roleAccess.can_access === true && roleAccess.primary_role && roleAccess.primary_role !== 'student' && roleAccess.primary_role !== 'super_admin') {
+      window.location.replace('staff-dashboard.html');
+      return;
+    }
+    const staffPortalLink = $('staffPortalLink');
+    if (staffPortalLink) staffPortalLink.hidden = !(roleAccess && roleAccess.can_access === true);
     // Paint the last known profile and academic summary immediately for this account.
     // Network refreshes below update the cache without blocking the first render.
     const cachedDashboard = readDashboardCache(user.id);
@@ -1675,6 +1690,44 @@ document.addEventListener('DOMContentLoaded', function () {
   btn.addEventListener('click',function(){setOpen(!app.classList.contains('menu-open'));});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')setOpen(false);});
   menu.addEventListener('click',function(e){if(e.target.closest('a'))setOpen(false);});
+})();
+</script>
+<script>
+(function () {
+  function showConnectComingSoon() {
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('feature') !== 'connect-unavailable') return;
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    var overlay = document.createElement('div');
+    overlay.setAttribute('role', 'presentation');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:22px;background:rgba(3,8,18,.78);backdrop-filter:blur(10px);';
+    var card = document.createElement('section');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'connectSoonTitle');
+    card.style.cssText = 'width:min(100%,390px);padding:26px;border:1px solid rgba(49,211,162,.28);border-radius:22px;background:#10192b;color:#eef5ff;box-shadow:0 24px 70px rgba(0,0,0,.45);text-align:center;';
+    var mark = document.createElement('div');
+    mark.textContent = 'PRIME CONNECT';
+    mark.style.cssText = 'color:#31d3a2;font-size:12px;font-weight:800;letter-spacing:.16em;margin-bottom:13px;';
+    var title = document.createElement('h2');
+    title.id = 'connectSoonTitle';
+    title.textContent = 'Coming Soon';
+    title.style.cssText = 'font-size:27px;margin:0 0 9px;';
+    var copy = document.createElement('p');
+    copy.textContent = 'PRIME CONNECT is being prepared for launch. You will be able to join campus conversations, communities and live learning soon.';
+    copy.style.cssText = 'color:#a5b4cc;font-size:14px;line-height:1.65;margin:0 0 22px;';
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'Continue to PRIME CBT';
+    close.style.cssText = 'width:100%;padding:13px 18px;border:0;border-radius:12px;background:#31d3a2;color:#04150f;font-weight:800;';
+    close.addEventListener('click', function () { overlay.remove(); });
+    overlay.addEventListener('click', function (event) { if (event.target === overlay) overlay.remove(); });
+    card.append(mark,title,copy,close);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showConnectComingSoon);
+  else showConnectComingSoon();
 })();
 </script>
 </body>
