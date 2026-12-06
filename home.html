@@ -17,8 +17,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="stylesheet" href="responsive.css?v=20261206r3">
-<link rel="stylesheet" href="nav.css?v=20261206r3">
+<link rel="stylesheet" href="responsive.css?v=20261206r4">
+<link rel="stylesheet" href="nav.css?v=20261206r4">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap"></noscript>
 <script src="maintenance-gate.js"></script>
 <script src="profile-reminder.js" defer></script>
@@ -66,14 +66,14 @@ svg{display:block}
 .badge-dot{position:absolute;top:10px;right:11px;width:9px;height:9px;border-radius:50%;background:var(--em);border:2px solid var(--bg);box-shadow:0 0 8px var(--em)}
 
 /* PRIME-CBT welcome header refinement — uses the existing brand tokens unchanged */
-.profile-menu-wrap{position:relative;display:flex;align-items:center}
+.profile-menu-wrap{position:relative;display:flex;align-items:center;min-width:0;overflow:visible}
 .profile-trigger{display:flex;align-items:center;gap:7px;padding:3px 5px 3px 3px;border:1px solid var(--bd2);border-radius:999px;background:rgba(255,255,255,.035);color:var(--tx);cursor:pointer;transition:background .2s,border-color .2s}
 .profile-trigger:active,.profile-trigger[aria-expanded="true"]{background:var(--em-soft);border-color:var(--bd)}
 .profile-trigger-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--surf) center/cover no-repeat;color:var(--em);font-weight:700}
 .profile-trigger-avatar svg{width:20px;height:20px}
 .profile-chevron{width:15px;height:15px;color:var(--mut);transition:transform .2s}
 .profile-trigger[aria-expanded="true"] .profile-chevron{transform:rotate(180deg)}
-.profile-dropdown{position:absolute;top:calc(100% + 10px);right:0;width:min(280px,calc(100vw - 28px));z-index:250;padding:10px;border:1px solid var(--bd);border-radius:18px;background:rgba(16,24,43,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 18px 42px rgba(0,0,0,.48);transform-origin:top right;animation:profileDropIn .16s ease-out}
+.profile-dropdown{position:absolute;top:calc(100% + 10px);right:0;width:min(300px,calc(100vw - 24px));max-width:calc(100vw - 24px);min-width:0;overflow:visible;z-index:250;padding:10px;border:1px solid var(--bd);border-radius:18px;background:rgba(16,24,43,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 18px 42px rgba(0,0,0,.48);transform-origin:top right;animation:profileDropIn .16s ease-out}
 .profile-dropdown[hidden]{display:none}
 @keyframes profileDropIn{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:none}}
 .profile-dropdown-head{display:flex;align-items:flex-start;gap:10px;padding:9px 8px 13px;margin-bottom:5px;border-bottom:1px solid var(--bd2)}
@@ -86,10 +86,10 @@ svg{display:block}
 .profile-dropdown-identity{display:flex;flex-direction:column;min-width:0;gap:3px}
 .profile-dropdown-identity b{font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile-dropdown-identity small{font-size:.72rem;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.profile-dropdown-plan-row{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;width:100%}
+.profile-dropdown-plan-row{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;width:100%;overflow:visible}
 .profile-dropdown-identity{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;width:100%;gap:3px}
 .profile-dropdown-identity b,.profile-dropdown-identity small{display:block;width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.profile-plan-tag{display:inline-flex!important;align-items:center;justify-content:center;align-self:flex-start;flex:0 0 auto;width:max-content;min-width:max-content;max-width:none;box-sizing:border-box;padding:4px 8px;border:1px solid rgba(49,211,162,.28);border-radius:999px;background:rgba(49,211,162,.10);color:#8DE8CA;font:700 .62rem/1 'Inter',system-ui,sans-serif;white-space:nowrap;letter-spacing:.01em}
+.profile-plan-tag{display:inline-flex!important;align-items:center;justify-content:center;align-self:flex-start;flex:0 0 auto;width:max-content;min-width:max-content;max-width:none;overflow:visible;box-sizing:border-box;padding:4px 8px;border:1px solid rgba(49,211,162,.28);border-radius:999px;background:rgba(49,211,162,.10);color:#8DE8CA;font:700 .62rem/1 'Inter',system-ui,sans-serif;white-space:nowrap;letter-spacing:.01em}
 .profile-plan-tag.is-pro{background:rgba(245,181,68,.10);border-color:rgba(245,181,68,.3);color:#F5C875}
 
 .profile-dropdown>a,.profile-dropdown>button{display:flex;width:100%;align-items:center;padding:11px 10px;border:0;border-radius:11px;background:transparent;color:var(--tx);font:500 .84rem 'Inter',system-ui,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
@@ -471,7 +471,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
 </style>
 
 <!-- Connect stays visible to everyone; access is enforced by connect_access_status on connect.html. -->
-<link rel="stylesheet" href="prime-motion.css?v=20261206r3">
+<link rel="stylesheet" href="prime-motion.css?v=20261206r4">
 </head>
 <body>
 <div class="app" id="appRoot">
