@@ -138,15 +138,41 @@
   /* ---------- Content (fluid grid, no fixed breakpoints needed) ---------- */
   .content {
     flex: 1;
+    width: 100%;
+    min-width: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     align-items: start;
     gap: clamp(1rem, 3vw, 1.5rem);
     padding: var(--pad);
-    padding-bottom: calc(var(--nav-h) + 3rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
     padding-left: max(var(--pad), env(safe-area-inset-left));
     padding-right: max(var(--pad), env(safe-area-inset-right));
+  }
+
+  .academic-card {
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--glass);
+  }
+  .academic-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+  .academic-head h3 { font-size:.9rem; font-weight:700; letter-spacing:.02em; }
+  .academic-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .academic-field { min-width:0; padding:11px 12px; border:1px solid rgba(255,255,255,.07); border-radius:12px; background:rgba(5,10,22,.32); }
+  .academic-field small { display:block; color:var(--muted-3); font-size:.68rem; font-weight:600; margin-bottom:4px; }
+  .academic-field strong { display:block; color:var(--text); font-size:.82rem; font-weight:600; overflow-wrap:anywhere; }
+  .academic-empty { color:var(--muted-2); font-size:.82rem; line-height:1.5; }
+  .account-link { margin:0!important; width:100%; min-width:0; }
+  @media(min-width:900px){
+    .app { max-width:72rem; }
+    .content { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .profile-header.full,.academic-card.full,.account-link.full,#proBanner.full,.status.full { grid-column:1/-1; }
+  }
+  @media(max-width:380px){
+    .academic-grid { grid-template-columns:minmax(0,1fr); }
   }
 
   .content > * { min-width: 0; }
@@ -367,28 +393,6 @@
   .menu-item.danger { color: var(--red); }
   .menu-item.danger .menu-left svg { background: rgba(248,113,113,.12); border-color: rgba(248,113,113,.3); color: var(--red); }
 
-  /* ---------- Floating bottom navigation (same as the home page) ---------- */
-  .bottom-nav {
-    position: fixed; left: 50%; transform: translateX(-50%);
-    width: calc(100% - 28px); max-width: 692px;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); z-index: 40;
-    height: var(--nav-h); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
-    padding: 6px; border-radius: 26px;
-    background: linear-gradient(180deg, rgba(18,28,50,.78), rgba(10,16,32,.86));
-    border: 1px solid var(--border);
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 14px 34px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.07);
-  }
-  .nav-item {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-    height: 100%; min-width: 0; background: none; border: none; color: var(--muted-3);
-    font-size: 11px; font-weight: 500; border-radius: 20px; position: relative; cursor: pointer;
-  }
-  .nav-item svg { width: 24px; height: 24px; }
-  .nav-item.active { color: var(--emerald); font-weight: 600; background: radial-gradient(70% 90% at 50% 0%, rgba(49,211,162,.16), rgba(49,211,162,.03)); }
-  .nav-item.active::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 2px; border-radius: 0 0 4px 4px; background: var(--emerald); box-shadow: 0 0 12px rgba(49,211,162,.5); }
-  .nav-item.active svg { filter: drop-shadow(0 0 6px rgba(49,211,162,.5)); }
-
   .sheet-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(3,7,16,.82); display: none; align-items: flex-end; justify-content: center; }
   .sheet-backdrop.open { display: flex; }
   .sheet { width: 100%; max-width: 720px; background: var(--surface); border: 1px solid var(--border); border-radius: 24px 24px 0 0; padding: 20px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); }
@@ -435,13 +439,7 @@
     * { transition: none !important; }
   }
 
-/* ===== Laptop fix ===== */
-@media (min-width:820px){
-  .bottom-nav{display:none!important}
-  .app{max-width:none}
-  .content{padding-bottom:2.5rem}
-}
-  
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
@@ -482,7 +480,13 @@
 
       </section>
 
-      <a href="account.html" class="menu-item animate-fade-up" style="margin:0 0 14px;background:linear-gradient(120deg,rgba(49,211,162,.12),rgba(16,25,43,.96));border:1px solid rgba(49,211,162,.3);border-radius:16px;padding:16px;text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <section class="academic-card full animate-fade-up" id="academicCard" aria-labelledby="academicHeading">
+        <div class="academic-head"><h3 id="academicHeading">Academic Information</h3></div>
+        <div class="academic-grid" id="academicDetails"></div>
+        <p class="academic-empty" id="academicEmpty" hidden>Your academic details have not been added yet. Use Personal &amp; Academic Details below to complete them.</p>
+      </section>
+
+      <a href="account.html" class="menu-item full animate-fade-up account-link" style="margin:0 0 14px;background:linear-gradient(120deg,rgba(49,211,162,.12),rgba(16,25,43,.96));border:1px solid rgba(49,211,162,.3);border-radius:16px;padding:16px;text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:space-between;gap:12px">
         <div class="menu-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h17M8 15l4-4 3 2 5-7"/></svg><span><strong>Personal &amp; Academic Details</strong><small style="display:block;color:var(--muted-2);font-size:.78rem;margin-top:3px">Manage your profile, institution and account information</small></span></div><span aria-hidden="true">›</span>
       </a>
 
@@ -537,9 +541,7 @@
       </section>
     </main>
 
-    <!-- Floating bottom navigation -->
-  </div>
-    </div>
+    <!-- Shared navigation is injected once by nav.js. -->
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -566,6 +568,9 @@
     let authUser = null;
     let channel = null;
     let refreshTimer = null;
+    let primaryRole = 'student';
+    let refreshInFlight = false;
+    let refreshQueued = false;
 
     function showStatus(message) {
       $('statusText').innerHTML = '<strong>Problem:</strong> ' +
@@ -600,53 +605,95 @@
       img.src = url;
     }
 
+    function renderAcademicInfo(p) {
+      const node = $('academicDetails');
+      const empty = $('academicEmpty');
+      const appMeta = (authUser && authUser.app_metadata) || {};
+      const staffRole = primaryRole && primaryRole !== 'student';
+      const identifier = staffRole
+        ? (p.staff_id || appMeta.staff_id || '')
+        : (p.student_id || appMeta.student_id || '');
+      const fields = [
+        ['Institution', p.institution],
+        ['Faculty / College', p.college],
+        ['Department', p.department],
+        ['Level', p.level || p.study_level],
+        ['Semester', p.semester],
+        [staffRole ? 'Staff ID' : 'Student ID', identifier]
+      ].filter((item) => item[1] != null && String(item[1]).trim() !== '');
+      node.replaceChildren();
+      fields.forEach(([label, value]) => {
+        const item = document.createElement('div');
+        item.className = 'academic-field';
+        const caption = document.createElement('small');
+        caption.textContent = label;
+        const content = document.createElement('strong');
+        content.textContent = String(value);
+        item.append(caption, content);
+        node.appendChild(item);
+      });
+      empty.hidden = fields.length > 0;
+    }
+
     function renderFromAuthOnly() {
       const meta = (authUser && authUser.user_metadata) || {};
       const name = meta.full_name || meta.name || ((authUser && authUser.email) || '').split('@')[0] || 'Student';
       setAvatar(name, pickAvatar({}, meta));
       $('profileName').textContent = name;
       $('profileMeta').textContent = (authUser && authUser.email) || '';
+      renderAcademicInfo({});
     }
 
     async function loadAll() {
       if (!sb || !uid) return;
-
-      // Always use the freshest account data (name/photo saved from the account page)
+      if (refreshInFlight) { refreshQueued = true; return; }
+      refreshInFlight = true;
       try {
-        const { data: u } = await sb.auth.getUser();
-        if (u && u.user) authUser = u.user;
-      } catch (e) { /* keep the session copy */ }
+        // Keep the authenticated session copy if a background refresh is temporarily offline.
+        try {
+          const { data: u, error: userError } = await sb.auth.getUser();
+          if (!userError && u && u.user) authUser = u.user;
+        } catch (e) { /* keep the session copy */ }
 
-      const { data: pData, error: profileError } = await sb.from(T.profiles).select('*').eq('id', uid).maybeSingle();
-      if (profileError) {
-        console.error('[profile] profile query failed:', profileError);
-        showStatus('Your profile details could not be loaded. Please retry.');
-        $('profileHeader').classList.remove('is-loading');
-        return;
-      }
-      const p = pData || {};
-      const meta = authUser.user_metadata || {};
-      const name =
-        p.full_name || p.name || p.display_name || meta.full_name || meta.name ||
-        (authUser.email || '').split('@')[0] || 'Student';
-
-      setAvatar(name, pickAvatar(p, meta));
-      $('profileName').textContent = name;
-      const profileMetaParts = [p.institution, p.college, p.department, p.level || p.study_level ? `${p.level || p.study_level} Level` : null]
-        .filter(Boolean);
-      $('roleChip').textContent = 'Student';
-      try {
-        const { data: roleData, error: roleError } = await sb.rpc('role_system_access_status');
-        if (!roleError && roleData && roleData.primary_role) {
-          $('roleChip').textContent = String(roleData.primary_role).replace(/_/g, ' ');
-          if (roleData.primary_role === 'lecturer' && p.staff_id) profileMetaParts.unshift('Staff ID: ' + p.staff_id);
+        const { data: pData, error: profileError } = await sb.from(T.profiles)
+          .select('id,full_name,name,display_name,avatar_url,avatar,photo_url,image_url,profile_image,institution,college,department,level,study_level,semester,student_id,staff_id,updated_at')
+          .eq('id', uid).maybeSingle();
+        if (profileError) {
+          console.error('[profile] profile query failed:', profileError);
+          showStatus('Your profile details could not be loaded. Please retry.');
+          return;
         }
-      } catch (roleErr) {
-        console.warn('[profile] role status unavailable:', roleErr);
+        const p = pData || {};
+        const meta = (authUser && authUser.user_metadata) || {};
+        const name = p.full_name || p.name || p.display_name || meta.full_name || meta.name ||
+          ((authUser && authUser.email) || '').split('@')[0] || 'Student';
+
+        // Role lookup is optional: a temporary RPC failure must not break the profile.
+        try {
+          const { data: roleData, error: roleError } = await sb.rpc('role_system_access_status');
+          if (!roleError && roleData && roleData.primary_role) {
+            primaryRole = String(roleData.primary_role).toLowerCase();
+          }
+        } catch (roleErr) {
+          console.warn('[profile] role status unavailable:', roleErr);
+        }
+        $('roleChip').textContent = primaryRole.replace(/_/g, ' ');
+        setAvatar(name, pickAvatar(p, meta));
+        $('profileName').textContent = name;
+        $('profileMeta').textContent = (authUser && authUser.email) || '';
+        renderAcademicInfo(p);
+        $('profileHeader').classList.remove('is-loading');
+        clearStatus();
+      } catch (err) {
+        console.error('[profile] load failed:', err);
+        showStatus('Your profile could not be refreshed. Please try again.');
+      } finally {
+        refreshInFlight = false;
+        if (refreshQueued) {
+          refreshQueued = false;
+          scheduleRefresh();
+        }
       }
-      $('profileMeta').textContent = profileMetaParts.join(' · ') || authUser.email || '';
-      $('profileHeader').classList.remove('is-loading');
-      clearStatus();
     }
 
     // Debounce so bursts of realtime events cause a single refresh
@@ -717,7 +764,7 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       $('statusRetry').addEventListener('click', () => {
-        if (sb && uid) { loadAll(); } else { window.location.reload(); }
+        if (sb && uid) { scheduleRefresh(); } else { window.location.reload(); }
       });
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) loadAll();
