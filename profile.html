@@ -622,16 +622,11 @@
     const SUPABASE_URL = 'https://ibuqvaqlkpcqqreybiec.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
 
-    const T = {
-      profiles: 'profiles',            // id (= auth user id), full_name, department, study_level, xp, streak, level (optional)
-      results: 'test_results'          // user_id, score, total_questions
-    };
+    const T = { profiles: 'profiles' };
 
     // If the photo is saved as a file path in Supabase Storage, this is the bucket it lives in.
     const AVATAR_BUCKET = 'avatars';
 
-    // Used only when the profile has no `level` value. Match your home page formula.
-    const levelFromXp = (xp) => Math.floor(xp / 500) + 1;
     /* ================================================================ */
 
     const $ = (id) => document.getElementById(id);
@@ -695,26 +690,14 @@
         if (u && u.user) authUser = u.user;
       } catch (e) { /* keep the session copy */ }
 
-      const results = await Promise.allSettled([
-        sb.from(T.profiles).select('*').eq('id', uid).maybeSingle(),
-        sb.from(T.results).select('score,total_questions').eq('user_id', uid)
-      ]);
-
-      const labels = [T.profiles, T.results];
-      const errors = [];
-      const data = results.map((r, i) => {
-        if (r.status === 'rejected') {
-          errors.push(`${labels[i]}: ${(r.reason && r.reason.message) || r.reason}`);
-          return null;
-        }
-        if (r.value.error) {
-          errors.push(`${labels[i]}: ${r.value.error.message}`);
-          return null;
-        }
-        return r.value;
-      });
-
-      const p = (data[0] && data[0].data) || {};
+      const { data: pData, error: profileError } = await sb.from(T.profiles).select('*').eq('id', uid).maybeSingle();
+      if (profileError) {
+        console.error('[profile] profile query failed:', profileError);
+        showStatus('Your profile details could not be loaded. Please retry.');
+        $('profileHeader').classList.remove('is-loading');
+        return;
+      }
+      const p = pData || {};
       const meta = authUser.user_metadata || {};
       const name =
         p.full_name || p.name || p.display_name || meta.full_name || meta.name ||
@@ -723,28 +706,19 @@
       setAvatar(name, pickAvatar(p, meta));
       $('profileName').textContent = name;
       $('profileMeta').textContent =
-        [p.department, p.study_level ? `${p.study_level} Level` : null]
+        [p.institution, p.college, p.department, p.level || p.study_level ? `${p.level || p.study_level} Level` : null]
           .filter(Boolean).join(' · ') || authUser.email || '';
-
-      const xp = Number(p.xp || 0);
-      $('levelBadge').textContent = p.level != null ? p.level : levelFromXp(xp);
-      $('statStreak').textContent = fmt(p.streak);
-      $('statXp').textContent = fmt(xp);
-
-      // Accuracy from real results; "–" until the user has taken a test
-      const rows = (data[1] && data[1].data) || [];
-      const correct = rows.reduce((s, r) => s + Number(r.score || 0), 0);
-      const total = rows.reduce((s, r) => s + Number(r.total_questions || 0), 0);
-      $('statAcc').textContent = total > 0 ? Math.round((correct / total) * 100) + '%' : '–';
-
-      $('profileHeader').classList.remove('is-loading');
-
-      if (errors.length) {
-        console.error('[profile] load errors:', errors);
-        showStatus(errors.join(' | '));
-      } else {
-        clearStatus();
+      $('roleChip').textContent = 'Student';
+      try {
+        const { data: roleData, error: roleError } = await sb.rpc('role_system_access_status');
+        if (!roleError && roleData && roleData.primary_role) {
+          $('roleChip').textContent = String(roleData.primary_role).replace(/_/g, ' ');
+        }
+      } catch (roleErr) {
+        console.warn('[profile] role status unavailable:', roleErr);
       }
+      $('profileHeader').classList.remove('is-loading');
+      clearStatus();
     }
 
     // Debounce so bursts of realtime events cause a single refresh
@@ -758,8 +732,6 @@
         channel = sb.channel('profile-' + uid)
           .on('postgres_changes',
             { event: '*', schema: 'public', table: T.profiles, filter: `id=eq.${uid}` }, scheduleRefresh)
-          .on('postgres_changes',
-            { event: '*', schema: 'public', table: T.results, filter: `user_id=eq.${uid}` }, scheduleRefresh)
           .subscribe((status, err) => {
             if (status === 'CHANNEL_ERROR') console.error('[profile] realtime error:', err);
           });
@@ -833,16 +805,18 @@
   <script>
     (function () {
       var sheet = document.getElementById('moreSheet');
-      document.getElementById('moreBtnNav').addEventListener('click', function () { sheet.classList.add('open'); });
-      document.getElementById('moreClose').addEventListener('click', function () { sheet.classList.remove('open'); });
-      sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.classList.remove('open'); });
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') sheet.classList.remove('open'); });
+      var openBtn = document.getElementById('moreBtnNav');
+      var closeBtn = document.getElementById('moreClose');
+      if (openBtn) openBtn.addEventListener('click', function () { sheet.classList.add('open'); });
+      if (closeBtn) closeBtn.addEventListener('click', function () { sheet.classList.remove('open'); });
+      if (sheet) sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.classList.remove('open'); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet) sheet.classList.remove('open'); });
       document.getElementById('logoutBtn').addEventListener('click', function () {
         if (typeof sb === 'undefined' || !sb) { window.location.href = 'auth.html?mode=login'; return; }
         sb.auth.signOut().then(function () { window.location.replace('auth.html?mode=login'); });
       });
     })();
-    <script src="sidebar.js"></script>
   </script>
+  <script src="sidebar.js"></script>
 </body>
 </html>
