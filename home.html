@@ -1536,20 +1536,30 @@ document.addEventListener('DOMContentLoaded', () => {
       window.location.replace('auth.html?mode=login');
       return;
     }
-    if (needsProfileSetup(session.user)) { window.location.replace('profile-setup.html'); return; }
     const user = session.user;
-    // The private staff-role build is checked before the student dashboard is revealed.
-    // Existing student accounts continue through the unchanged student experience.
+    // Resolve staff application state before any student dashboard UI can render.
+    // Pending staff applicants are never admitted to the student dashboard.
     let roleAccess = null;
     try {
       const roleResult = await supabaseClient.rpc('role_system_access_status');
       if (!roleResult.error && roleResult.data) roleAccess = roleResult.data;
     } catch (roleError) { console.warn('[home] Staff portal access check unavailable:', roleError); }
     window.__primeRoleSystemAccess = roleAccess;
-    if (roleAccess && roleAccess.can_access === true && roleAccess.primary_role && roleAccess.primary_role !== 'student' && roleAccess.primary_role !== 'super_admin') {
-      window.location.replace('staff-dashboard.html');
+    const requestedStaffRole = ['lecturer','hoc','ahoc'].includes(user.user_metadata?.requested_staff_role)
+      ? user.user_metadata.requested_staff_role : '';
+    if (roleAccess && roleAccess.application_status === 'pending') {
+      window.location.replace('staff-pending.html');
       return;
     }
+    if (requestedStaffRole && (!roleAccess || !roleAccess.primary_role || roleAccess.primary_role === 'student')) {
+      window.location.replace('staff-register.html?role=' + encodeURIComponent(requestedStaffRole));
+      return;
+    }
+    if (roleAccess && roleAccess.primary_role && roleAccess.primary_role !== 'student' && roleAccess.primary_role !== 'super_admin') {
+      window.location.replace(roleAccess.can_access === true ? 'staff-dashboard.html' : 'staff-pending.html');
+      return;
+    }
+    if (needsProfileSetup(session.user)) { window.location.replace('profile-setup.html'); return; }
     const canOpenStaffPortal = !!(roleAccess && roleAccess.can_access === true);
     const staffPortalLink = $('staffPortalLink');
     const staffPortalSidebarLink = $('staffPortalSidebarLink');
