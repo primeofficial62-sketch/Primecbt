@@ -7,13 +7,14 @@
   function init(){
     var root=document.documentElement;
     root.classList.add('pm-motion');
-    document.querySelectorAll('.auth-card,.story-art,.story-point,.info-card,.trust').forEach(function(el){
-      el.classList.add('pm-surface');
+    document.querySelectorAll('.auth-card,.story-art,.story-point,.info-card,.trust,.card,.stat-card,.metric-card,.course-card,.question-card,.announcement-card,.activity-card,.rank-card,.profile-card,.dashboard-card,.section-card,.exam-card,.topic-card,.material-card,.message-card,.chat-panel,.settings-card,.feature-card').forEach(function(el){
+      el.classList.add('pm-surface','pm-lift');
     });
     document.querySelectorAll('.cta,.btn-oauth,.switch-btn,.icon-btn,[type="submit"]').forEach(function(el){
       el.classList.add('pm-focus-ring');
     });
     document.querySelectorAll('.auth-card,.story-art').forEach(function(el){el.classList.add('pm-ambient')});
+    document.querySelectorAll('button,a,[role="button"],[role="tab"]').forEach(function(el){el.classList.add('pm-focus-ring')});
     if(reduce)return;
     document.addEventListener('click',function(event){
       var target=event.target.closest('.cta,.btn-oauth,.switch-btn,.icon-btn,[type="submit"]');
