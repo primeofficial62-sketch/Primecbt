@@ -3589,6 +3589,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     ];
     var h = '<div class="drawer-brand"><img class="mark" src="/prime-cbt-mark.svg" alt="PRIME CBT"><div><b>PRIME CBT</b><small>Administration Centre</small></div><button class="drawer-close" id="drawerClose" aria-label="Close navigation">' + icon('x') + '</button></div>';
     h += '<div class="drawer-caption">WORKSPACE NAVIGATION</div>';
+    h += '<button class="nav staff-rollout-shortcut" type="button" data-go="staffroles" data-nav="staffroles">' + icon('shield') + '<span>Staff Portal & Rollout</span></button>';
     groups.forEach(function (g) {
       var items = SECTIONS.filter(function (s) { return adminDepartmentFor(s.id) === g.id; });
       if (!items.length) return;
