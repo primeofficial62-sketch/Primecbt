@@ -24,10 +24,10 @@ main{width:min(100%,760px);margin:auto}.top{display:flex;justify-content:space-b
 <form id="applicationForm" class="hidden">
 <div class="grid">
  <div class="field"><label for="applicantName">Full name</label><input id="applicantName" autocomplete="name" maxlength="160" required placeholder="Your full name"></div>
- <div class="field"><label for="role">Position</label><select id="role" required><option value="">Select position</option><option value="hoc">HOC — Head of Class</option><option value="ahoc">AHOC — Assistant Head of Class</option></select></div>
+ <div class="field"><label for="role">Position</label><select id="role" required><option value="">Select position</option><option value="lecturer">Lecturer</option><option value="hoc">HOC — Head of Class</option><option value="ahoc">AHOC — Assistant Head of Class</option></select></div>
 </div>
 <div class="grid">
- <div class="field"><label for="studentId">PRIME CBT student ID</label><input id="studentId" readonly required placeholder="Loading your issued student ID…"><div class="hint">This is read from your existing PRIME CBT profile and verified when you submit.</div></div>
+ <div class="field"><label for="studentId">PRIME CBT student ID</label><input id="studentId" readonly placeholder="Automatically loaded from your PRIME CBT profile"><div class="hint">This is read from your existing PRIME CBT profile and verified when you submit.</div></div>
  <div class="field"><label for="college">College</label><select id="college" required><option value="">Loading colleges…</option></select></div>
 </div>
 <div class="field"><label for="department">Department</label><select id="department" required disabled><option value="">Select your college first</option></select></div>
@@ -88,10 +88,10 @@ async function init(){
  if(access.data.primary_role&&access.data.primary_role!=='student'){location.replace('staff-dashboard.html');return}
  if(access.data.application_status==='pending')status('Your application is pending central PRIME CBT administrator review. You can update and resubmit it below.');
  else if(access.data.application_status==='rejected')status('Your previous application was not approved. Review your details and submit again.');
- else status('Complete the six requested details to apply for HOC or AHOC approval.');
+ else status('Complete your role, college, department and course details to apply for staff approval.');
  const p=await db.from('profiles').select('full_name,student_id,college,department,school_id').eq('id',user.id).maybeSingle();
  if(p.error)throw p.error;
- if(!p.data?.student_id)throw new Error('Your PRIME CBT student ID is not available on your profile. Contact administration before applying.');
+ if(p.data?.student_id)$('studentId').value=p.data.student_id;
  $('applicantName').value=p.data.full_name||'';
  $('studentId').value=p.data.student_id;
  await loadStructure();
@@ -110,12 +110,13 @@ $('applicationForm').addEventListener('submit',async e=>{
  const ids=Array.from($('courseList').querySelectorAll('input:checked')).map(x=>x.value);
  const manual= $('manualCourses').value.split(/\n|,/).map(x=>x.trim()).filter(Boolean);
  if(!role||!college||!department){status('Complete your position, college and department.',true);return}
+ if(['hoc','ahoc'].includes(role)&&!$('studentId').value.trim()){status('Your issued PRIME CBT student ID is not linked to this profile. Contact administration.',true);return}
  if(!ids.length&&!manual.length){status('Select the courses you offer, or add your department courses if none are listed.',true);return}
  btn.disabled=true;btn.textContent='Submitting application…';
  try{
   const result=await db.rpc('submit_staff_role_application',{
    p_requested_role:role,p_college_id:college.id,p_department:department,
-   p_applicant_name:$('applicantName').value.trim(),p_student_id:$('studentId').value.trim(),
+   p_applicant_name:$('applicantName').value.trim(),p_student_id:$('studentId').value.trim()||null,
    p_requested_course_ids:ids,p_requested_course_names:manual
   });
   if(result.error)throw result.error;
