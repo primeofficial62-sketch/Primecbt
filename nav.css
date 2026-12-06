@@ -141,3 +141,7 @@ html body .pn-item:active,html body .nav-item:active{transform:scale(.92)}
 @media(min-width:1024px){
   html body nav.bottom-nav,html body nav.pn-bottom{display:none!important}
 }
+
+/* Keep keyboard focus visible on the remaining navigation controls. */
+.pn-item,.pn-link,.pn-burger{touch-action:manipulation}
+.pn-item:focus-visible,.pn-link:focus-visible,.pn-burger:focus-visible{outline:2px solid var(--pn-em);outline-offset:2px}
