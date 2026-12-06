@@ -144,3 +144,13 @@ html body .pn-item:active,html body .nav-item:active{transform:scale(.92)}
 /* Keep keyboard focus visible on the remaining navigation controls. */
 .pn-item,.pn-link,.pn-burger{touch-action:manipulation}
 .pn-item:focus-visible,.pn-link:focus-visible,.pn-burger:focus-visible{outline:2px solid var(--pn-em);outline-offset:2px}
+
+
+/* Profile and every other shared-nav page: keep the same visible five-tab bar. */
+@media(max-width:1023.98px){
+ html body.pn-has-bottom nav.pn-bottom{display:grid!important;visibility:visible!important;opacity:1!important;position:fixed!important;z-index:9999!important;pointer-events:auto!important;left:0!important;right:0!important;margin:0 auto!important;width:calc(100% - 24px)!important;max-width:760px!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)!important}
+ html body.pn-has-bottom nav.pn-bottom .pn-item{display:flex!important;visibility:visible!important;opacity:1!important;min-width:0!important}
+ html body.pn-has-bottom nav.pn-bottom .pn-item svg{fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;width:28px!important;height:28px!important;flex:0 0 28px!important}
+ html body.pn-has-bottom nav.pn-bottom .pn-item svg *{fill:none!important}
+}
+@media(max-width:360px){html body.pn-has-bottom nav.pn-bottom .pn-item svg{width:25px!important;height:25px!important;flex-basis:25px!important}}
