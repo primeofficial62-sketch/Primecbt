@@ -1107,7 +1107,23 @@ html body #panel-login.active {
       .content { justify-content: flex-start !important; }
     }
 
-  </style>
+  
+    /* Plain, seamless authentication surface: remove the layered colour panels
+       and decorative background overlays while preserving the form controls. */
+    html, body { background: #070D1D !important; }
+    body::before, body::after { content: none !important; display: none !important; }
+    .stage {
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+    }
+    .auth-card {
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+    }
+</style>
   <script>
 (function () {
   try {
