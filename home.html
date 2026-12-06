@@ -86,6 +86,11 @@ svg{display:block}
 .profile-dropdown-identity{display:flex;flex-direction:column;min-width:0;gap:3px}
 .profile-dropdown-identity b{font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile-dropdown-identity small{font-size:.72rem;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-dropdown-plan-row{display:flex;align-items:center;gap:8px;min-width:0;width:100%}
+.profile-dropdown-identity{flex:1;min-width:0}
+.profile-plan-tag{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;max-width:104px;padding:4px 7px;border:1px solid rgba(49,211,162,.28);border-radius:999px;background:rgba(49,211,162,.10);color:#8DE8CA;font:700 .62rem/1 'Inter',system-ui,sans-serif;white-space:nowrap;letter-spacing:.01em}
+.profile-plan-tag.is-pro{background:rgba(245,181,68,.10);border-color:rgba(245,181,68,.3);color:#F5C875}
+
 .profile-dropdown>a,.profile-dropdown>button{display:flex;width:100%;align-items:center;padding:11px 10px;border:0;border-radius:11px;background:transparent;color:var(--tx);font:500 .84rem 'Inter',system-ui,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
 .profile-dropdown>a:active,.profile-dropdown>button:active{background:var(--em-soft)}
 .profile-dropdown .dropdown-logout{color:#F08A8A}
@@ -502,7 +507,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
                   <b class="student-id-value" id="dropdownStudentId">------</b>
                   <button type="button" class="student-id-copy" id="copyStudentId" aria-label="Copy student ID">Copy</button>
                 </div>
-                <span class="profile-dropdown-identity"><b id="dropdownName">Student</b><small id="dropdownEmail"></small></span>
+                <div class="profile-dropdown-plan-row"><span class="profile-dropdown-identity"><b id="dropdownName">Student</b><small id="dropdownEmail"></small></span><span class="profile-plan-tag" id="dropdownPlanTag">Basic plan</span></div>
               </div>
             </div>
             <a href="profile.html">My Profile</a>
@@ -1642,10 +1647,18 @@ document.addEventListener('DOMContentLoaded', function () {
 (function () {
   var el = document.getElementById('proCard');
   function show() { PrimePro.mount(el); }
+  function syncDropdownPlan() {
+    var badge = document.getElementById('dropdownPlanTag');
+    if (!badge) return;
+    var status = window.PrimePro && PrimePro.status ? PrimePro.status() : null;
+    var active = !!(status && status.is_pro);
+    badge.textContent = active ? ('Prime ' + (status.plan_name || 'Pro')) : 'Basic plan';
+    badge.classList.toggle('is-pro', active);
+  }
   supabaseClient.auth.getSession().then(function (r) {
-    if (r && r.data && r.data.session) PrimePro.init(supabaseClient).then(show);
+    if (r && r.data && r.data.session) PrimePro.init(supabaseClient).then(function () { show(); syncDropdownPlan(); });
   });
-  document.addEventListener('prime:pro-changed', show);
+  document.addEventListener('prime:pro-changed', function () { show(); syncDropdownPlan(); });
 })();
 </script>
 <script src="/push.js" defer></script>
