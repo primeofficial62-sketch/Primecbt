@@ -86,9 +86,10 @@ svg{display:block}
 .profile-dropdown-identity{display:flex;flex-direction:column;min-width:0;gap:3px}
 .profile-dropdown-identity b{font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile-dropdown-identity small{font-size:.72rem;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.profile-dropdown-plan-row{display:flex;align-items:center;gap:8px;min-width:0;width:100%}
-.profile-dropdown-identity{flex:1;min-width:0}
-.profile-plan-tag{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;max-width:104px;padding:4px 7px;border:1px solid rgba(49,211,162,.28);border-radius:999px;background:rgba(49,211,162,.10);color:#8DE8CA;font:700 .62rem/1 'Inter',system-ui,sans-serif;white-space:nowrap;letter-spacing:.01em}
+.profile-dropdown-plan-row{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;width:100%}
+.profile-dropdown-identity{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;width:100%;gap:3px}
+.profile-dropdown-identity b,.profile-dropdown-identity small{display:block;width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-plan-tag{display:inline-flex!important;align-items:center;justify-content:center;align-self:flex-start;flex:0 0 auto;width:max-content;min-width:max-content;max-width:none;box-sizing:border-box;padding:4px 8px;border:1px solid rgba(49,211,162,.28);border-radius:999px;background:rgba(49,211,162,.10);color:#8DE8CA;font:700 .62rem/1 'Inter',system-ui,sans-serif;white-space:nowrap;letter-spacing:.01em}
 .profile-plan-tag.is-pro{background:rgba(245,181,68,.10);border-color:rgba(245,181,68,.3);color:#F5C875}
 
 .profile-dropdown>a,.profile-dropdown>button{display:flex;width:100%;align-items:center;padding:11px 10px;border:0;border-radius:11px;background:transparent;color:var(--tx);font:500 .84rem 'Inter',system-ui,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
@@ -1647,18 +1648,33 @@ document.addEventListener('DOMContentLoaded', function () {
 (function () {
   var el = document.getElementById('proCard');
   function show() { PrimePro.mount(el); }
-  function syncDropdownPlan() {
+  function syncDropdownPlan(statusOverride) {
     var badge = document.getElementById('dropdownPlanTag');
     if (!badge) return;
-    var status = window.PrimePro && PrimePro.status ? PrimePro.status() : null;
+    var status = statusOverride || (window.PrimePro && PrimePro.status ? PrimePro.status() : null);
     var active = !!(status && status.is_pro);
-    badge.textContent = active ? ('Prime ' + (status.plan_name || 'Pro')) : 'Basic plan';
+    var label = active ? ('Prime ' + String(status.plan_name || 'Pro')) : 'Basic plan';
+    badge.textContent = label;
     badge.classList.toggle('is-pro', active);
+    badge.setAttribute('aria-label', 'Current plan: ' + label);
+    badge.hidden = false;
   }
+  // Paint the default immediately; upgrade the label only after the server confirms Pro status.
+  syncDropdownPlan(null);
   supabaseClient.auth.getSession().then(function (r) {
-    if (r && r.data && r.data.session) PrimePro.init(supabaseClient).then(function () { show(); syncDropdownPlan(); });
+    if (!r || !r.data || !r.data.session || !window.PrimePro) return;
+    return PrimePro.init(supabaseClient, { intro: false }).then(function (status) {
+      show();
+      syncDropdownPlan(status);
+    });
+  }).catch(function (error) {
+    console.warn('[home] subscription badge status unavailable:', error);
+    syncDropdownPlan(null);
   });
-  document.addEventListener('prime:pro-changed', function () { show(); syncDropdownPlan(); });
+  document.addEventListener('prime:pro-changed', function (event) {
+    show();
+    syncDropdownPlan(event && event.detail);
+  });
 })();
 </script>
 <script src="/push.js" defer></script>
