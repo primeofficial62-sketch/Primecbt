@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-  <title>PRIME-CBT — Sign In / Sign Up</title>
+  <title>PRIME CBT — Sign Up / Sign In</title>
   <link rel="icon" type="image/svg+xml" href="/prime-cbt-mark.svg?v=20261130">
 <link rel="apple-touch-icon" href="/prime-cbt-mark.svg?v=20261130">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -1016,8 +1016,8 @@ const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
   }
 
   // ========== RETURNING USER FLAG ==========
-  // Remembers (on this device) that someone has already signed up or logged in,
-  // so the next visit opens on the Log In tab instead of Sign Up.
+  // Retains a local returning-user marker for compatibility. Sign Up remains
+  // the default unless the URL explicitly requests mode=login.
   const RETURNING_KEY = 'prime_returning_user';
   function markReturningUser() {
     try { localStorage.setItem(RETURNING_KEY, '1'); } catch (e) {}
