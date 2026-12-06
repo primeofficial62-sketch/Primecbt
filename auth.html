@@ -1206,23 +1206,24 @@ html body #panel-login.active {
 
       <div class="steps" id="steps" role="group" aria-label="Registration progress" hidden></div>
 
-      <!-- Screen 1: University entry -->
+      <!-- Screen 1: Choose role before any university details -->
       <div class="reg-step active" data-step="path" data-index="0">
-        <div class="path-list" id="pathList">
-                    <button type="button" class="path-card" data-path="inst" aria-pressed="false">
-            <span class="path-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V10M9.5 21V10M14.5 21V10M19 21V10"/><path d="M2 10l10-6 10 6z"/></svg></span>
-            <span class="path-txt">
-              <span class="path-title">PRIME CAMPUS</span>
-              <span class="path-desc">For university and other tertiary institution students. Access courses, lecture materials, academic resources and internal CBT assessments.</span>
-            </span>
-            <span class="path-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
-          </button>
+        <h2 class="headline sm">Choose your<br><span class="accent">account type.</span></h2>
+        <p class="subtext">Select the role that describes how you will use PRIME CBT.</p>
+        <div class="form" style="margin-top:22px">
+          <div class="field">
+            <label class="field-label" for="requestedRole">Account role</label>
+            <select id="requestedRole" name="requested_role" required>
+              <option value="student" selected>Student</option>
+              <option value="lecturer">Lecturer</option>
+              <option value="hoc">HOC — Head of Class</option>
+              <option value="ahoc">AHOC — Assistant Head of Class</option>
+            </select>
+            <span class="field-hint">Each role has its own profile setup. Staff access is activated only after administrator approval.</span>
+          </div>
+          <button type="button" class="cta" id="roleContinue"><span class="cta-text">Continue →</span></button>
         </div>
-        <div class="path-perks" aria-hidden="true">
-          <span class="perk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h12v18H6a2 2 0 01-2-2z"/><path d="M8 7h6M8 11h6"/></svg>Past questions</span>
-          <span class="perk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>CBT practice</span>
-          <span class="perk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Instant results</span>
-        </div>
+        <div id="pathList" hidden></div>
       </div>
 
       <div class="reg-step" data-step="inst" data-index="1">
@@ -1328,13 +1329,6 @@ html body #panel-login.active {
         <p class="subtext" id="accountPathHint">Create your login details.</p>
 
         <form class="form" id="regForm1" style="margin-top:22px" novalidate>
-          <div class="field">
-            <label class="field-label" for="requestedRole">Choose your role</label>
-            <select id="requestedRole" name="requested_role" required>
-              <option value="student" selected>Student</option><option value="lecturer">Lecturer</option><option value="hoc">HOC — Head of Class</option><option value="ahoc">AHOC — Assistant Head of Class</option>
-            </select>
-            <span class="field-hint">Staff roles are requests only. Staff access is activated after PRIME CBT administrator approval.</span>
-          </div>
           <div class="field">
             <label class="field-label" for="regName">Full name</label>
             <input type="text" id="regName" name="fullname" placeholder="e.g. Aliu Micheal Imodu" required autocomplete="name">
@@ -2121,6 +2115,7 @@ switcher.dataset.mode = mode;
     const f3 = document.getElementById('regForm3');
     saveProgress({ fields: {
       fullname: f1.fullname.value, email: f1.email.value,
+      requestedRole: document.getElementById('requestedRole').value,
       instType: f2.inst_type.value, school: f2.school.value, schoolOther: f2.school_other.value,
       college: f2.college.value, department: f2.department.value,
       collegeOther: f2.college_other.value, departmentOther: f2.department_other.value,
@@ -2621,9 +2616,10 @@ switcher.dataset.mode = mode;
 
   // ----- state -----
   let pathway = 'inst';
-  let stepName = 'inst';
-  const FLOWS = { inst: ['inst', 'acad', 'account'] };
-  const flow = () => FLOWS.inst;
+  let stepName = 'path';
+  const requestedRoleInput = document.getElementById('requestedRole');
+  const FLOWS = { student: ['inst', 'acad', 'account'], staff: ['account'] };
+  const flow = () => requestedRoleInput.value === 'student' ? FLOWS.student : FLOWS.staff;
 
   // University registration has one available route: PRIME CAMPUS.
   function markPath() {
@@ -2662,17 +2658,20 @@ switcher.dataset.mode = mode;
     saveProgress({ step: name, pathway });
   }
 
-    pathList.addEventListener('click', (e) => {
-    const button = e.target.closest('.path-card');
-    if (!button || button.hidden) return;
+  document.getElementById('roleContinue').addEventListener('click', () => {
+    const role = requestedRoleInput.value || 'student';
+    saveProgress({ requestedRole: role, pathway: 'inst', step: role === 'student' ? 'inst' : 'account' });
     pathway = 'inst';
     const pathHint = document.getElementById('accountPathHint');
-    if (pathHint) pathHint.textContent = 'PRIME CAMPUS account — for university courses, academic resources and internal assessments.';
-    markPath();
-    go('inst');
+    if (pathHint) pathHint.textContent = role === 'student'
+      ? 'PRIME CAMPUS student account — complete your university and academic details.'
+      : 'Create your account first. You will complete your role-specific profile before your application is reviewed.';
+    go(role === 'student' ? 'inst' : 'account');
   });
 
   stepBack.addEventListener('click', () => {
+    if (stepName === 'account' && requestedRoleInput.value !== 'student') { go('path'); return; }
+    if (stepName === 'inst') { go('path'); return; }
     const fl = flow();
     const i = fl.indexOf(stepName);
     go(i > 0 ? fl[i - 1] : fl[0]);
@@ -2755,7 +2754,7 @@ const requestedRole = document.getElementById('requestedRole')?.value || 'studen
         requested_staff_role: ['lecturer','hoc','ahoc'].includes(requestedRole) ? requestedRole : null
       };
 
-      if (pathway === 'inst') {
+      if (requestedRole === 'student' && pathway === 'inst') {
         const funaab = isFunaab();
         const schoolValue = form2.school.value;
         const instType = form2.inst_type.value === 'all' ? (typeOf(schoolValue) || 'other') : form2.inst_type.value;
@@ -3193,6 +3192,7 @@ resendResetLink.addEventListener('click', async (e) => {
     const f3 = document.getElementById('regForm3');
     if (v.fullname)   f1.fullname.value = v.fullname;
     if (v.email)      f1.email.value = v.email;
+    if (v.requestedRole && ['student','lecturer','hoc','ahoc'].includes(v.requestedRole)) requestedRoleInput.value = v.requestedRole;
     if (v.instType && [...f2.inst_type.options].some(o => o.value === v.instType)) f2.inst_type.value = v.instType;
     fillSchools(v.school);
     if (v.schoolOther) f2.school_other.value = v.schoolOther;
@@ -3207,7 +3207,8 @@ resendResetLink.addEventListener('click', async (e) => {
 
     // Put them back on the screen they were on (University registration progress)
     if (p.pathway === 'inst') pathway = p.pathway;
-    if (flow().includes(p.step)) stepName = p.step;
+    if (p.step === 'path' || flow().includes(p.step)) stepName = p.step;
+    else stepName = requestedRoleInput.value === 'student' ? 'path' : 'account';
     markPath();
 
     updateSteps();
