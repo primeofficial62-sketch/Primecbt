@@ -302,6 +302,10 @@ export async function handleEmail(request, env) {
         return json({ error: "Application saved, but email delivery is not configured." }, 503);
       }
       const escHtml = (value) => esc(value == null || value === "" ? "Not provided" : value);
+      const profileRows = await sbFetch(cfg,
+        "/rest/v1/profiles?select=phone,whatsapp,student_id,department,college&id=eq." + encodeURIComponent(authData.id) + "&limit=1"
+      );
+      const profile = profileRows && profileRows[0] || {};
       const courseIds = Array.isArray(application.requested_course_ids) ? application.requested_course_ids : [];
       const courseNames = Array.isArray(application.requested_course_names) ? application.requested_course_names : [];
       let courseDetails = courseNames.map(escHtml);
@@ -320,8 +324,10 @@ export async function handleEmail(request, env) {
         ["Applicant", application.applicant_name || authData.user_metadata?.full_name || "Not provided"],
         ["Email", application.applicant_email || authData.email || "Not provided"],
         ["Role", String(application.requested_role || "").toUpperCase()],
-        ["Student ID", application.applicant_student_id || "Not applicable"],
-        ["Department", application.department || "To be assigned by administrator"],
+        ["Phone", profile.phone || profile.whatsapp || "Not provided"],
+        ["Student ID", application.applicant_student_id || profile.student_id || "Not applicable"],
+        ["College", profile.college || "To be assigned by administrator"],
+        ["Department", application.department || profile.department || "To be assigned by administrator"],
         ["Courses", courseDetails.length ? courseDetails.join("<br>") : "No courses supplied"],
         ["Submitted", new Date(application.created_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })]
       ];
