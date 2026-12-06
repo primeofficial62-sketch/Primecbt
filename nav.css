@@ -32,7 +32,6 @@ html.pn-lock{overflow:hidden}
   .pn-drawer,.pn-backdrop--drawer{display:none!important}
 }
 
-/* ---------- More sheet (mobile) ---------- */
 .pn-close{min-height:44px;padding:0 4px;background:none;border:0;color:var(--pn-em);font:600 .8rem 'Inter',system-ui,sans-serif;cursor:pointer}
 
 /* ---------- Hamburger + drawer (desktop) ---------- */
