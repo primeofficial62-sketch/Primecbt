@@ -54,7 +54,7 @@ test('all homepage reviews and support complaints continue through WhatsApp, not
 });
 
 test('PRIME CONNECT initializes after access is granted and clears its access-check overlay', () => {
-  assert.match(connectApp, /connect_access_status\(\)/);
+  assert.match(connectApp, /rpc\('connect_access_status'\)/);
   assert.match(connectApp, /if\(\$\('broadcastAudience'\)\)\$\('broadcastAudience'\)\.hidden=false;document\.documentElement\.classList\.remove\('connect-checking'\)/);
   assert.doesNotMatch(connectApp, /falsedocument/);
 });
