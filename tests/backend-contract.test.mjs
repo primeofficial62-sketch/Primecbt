@@ -30,12 +30,12 @@ test('Premium assistant requests bypass daily quota while non-Premium requests r
 });
 
 
-test('homepage reveals every section together after authentication while data hydrates in the background', () => {
-  const reveal = home.indexOf("document.documentElement.classList.remove('session-checking')");
+test('homepage reveals all dashboard sections together after first-screen initialization settles', () => {
+  const settled = home.indexOf('await Promise.allSettled(firstPaintTasks)');
+  const reveal = home.indexOf("document.documentElement.classList.remove('session-checking')", settled);
   const ready = home.indexOf("$('appRoot').classList.add('ready')", reveal);
-  const settled = home.indexOf('await Promise.allSettled(firstPaintTasks)', ready);
-  assert.ok(reveal >= 0 && ready > reveal && settled > ready,
-    'the complete authenticated home layout must appear before background loaders settle');
+  assert.ok(settled >= 0 && reveal > settled && ready > reveal,
+    'the complete home page must remain hidden until all first-screen sections have initialized');
   assert.match(home, /href="my-courses\.html"/);
 });
 
