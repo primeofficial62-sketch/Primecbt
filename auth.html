@@ -77,7 +77,9 @@ a{color:inherit}
 .card-head h2{font-family:'Plus Jakarta Sans',sans-serif;font-size:21px;line-height:1.25;letter-spacing:-.035em;font-weight:800}
 .card-head p{margin-top:7px;color:var(--muted);font-size:13px;line-height:1.55}
 .panel,.reg-step{display:none}
-.panel.active,.reg-step.active{display:block;animation:fadeUp .25s ease both}
+.panel.active{display:block;animation:fadeUp .25s ease both}
+.reg-step.active{position:relative;z-index:5;display:block;animation:fadeUp .25s ease both}
+.reg-actions{position:relative;z-index:1}
 @keyframes fadeUp{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 .steps{display:flex;align-items:center;justify-content:center;margin:0 0 22px}
 .step-dot{width:27px;height:27px;border:1.5px solid #3A4A60;border-radius:50%;display:grid;place-items:center;background:#0B1426;color:#A7B5C8;font-size:11px;font-weight:700}
