@@ -1545,8 +1545,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!roleResult.error && roleResult.data) roleAccess = roleResult.data;
     } catch (roleError) { console.warn('[home] Staff portal access check unavailable:', roleError); }
     window.__primeRoleSystemAccess = roleAccess;
-    const requestedStaffRole = ['lecturer','hoc','ahoc'].includes(user.user_metadata?.requested_staff_role)
+    let requestedStaffRole = ['lecturer','hoc','ahoc'].includes(user.user_metadata?.requested_staff_role)
       ? user.user_metadata.requested_staff_role : '';
+    if (!requestedStaffRole) {
+      try {
+        const savedRole = localStorage.getItem('prime_signup_role');
+        if (['lecturer','hoc','ahoc'].includes(savedRole)) requestedStaffRole = savedRole;
+      } catch (_) {}
+    }
     if (roleAccess && roleAccess.application_status === 'pending') {
       window.location.replace('staff-pending.html');
       return;
