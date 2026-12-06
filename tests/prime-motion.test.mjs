@@ -36,3 +36,12 @@ test('motion engine never gates first paint and respects reduced motion', () => 
   assert.match(css, /prefers-reduced-motion:reduce/);
   assert.match(css, /--pm-ease:cubic-bezier/);
 });
+
+
+test('shared motion stylesheet includes viewport overflow and mobile sizing guards', () => {
+  const css = fs.readFileSync(path.join(root, 'prime-motion.css'), 'utf8');
+  assert.match(css, /box-sizing:border-box/);
+  assert.match(css, /overflow-x:clip/);
+  assert.match(css, /@media\s*\(max-width:\s*767px\)/);
+  assert.match(css, /max-width:100%/);
+});
