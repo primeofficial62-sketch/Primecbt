@@ -1329,6 +1329,11 @@ html body #panel-login.active {
             <input type="email" id="regEmail" name="email" placeholder="you@example.com" required autocomplete="email">
             <span class="field-error" role="alert">Enter a valid email address</span>
           </div>
+          <div class="field" id="staffPhoneField" hidden>
+            <label class="field-label" for="regStaffPhone">Phone number</label>
+            <input type="tel" id="regStaffPhone" name="staff_phone" placeholder="Enter your phone number" autocomplete="tel">
+            <span class="field-error" role="alert">Enter a valid phone number</span>
+          </div>
 
           <div class="field">
             <label class="field-label" for="regPw">Password</label>
@@ -2103,7 +2108,7 @@ switcher.dataset.mode = mode;
     const f2 = document.getElementById('regForm2');
     const f3 = document.getElementById('regForm3');
     saveProgress({ fields: {
-      fullname: f1.fullname.value, email: f1.email.value,
+      fullname: f1.fullname.value, email: f1.email.value, staffPhone: f1.staff_phone.value,
       requestedRole: document.getElementById('requestedRole').value,
       instType: f2.inst_type.value, school: f2.school.value, schoolOther: f2.school_other.value,
       college: f2.college.value, department: f2.department.value,
@@ -2609,11 +2614,20 @@ switcher.dataset.mode = mode;
   const requestedRoleInput = document.getElementById('requestedRole');
   const FLOWS = { student: ['inst', 'acad', 'account'], staff: ['account'] };
   const flow = () => requestedRoleInput.value === 'student' ? FLOWS.student : FLOWS.staff;
-  const requestedRoleInput = document.getElementById('requestedRole');
+  const staffPhoneField = document.getElementById('staffPhoneField');
+  const staffPhoneInput = document.getElementById('regStaffPhone');
+  function syncStaffPhoneField() {
+    const isLecturer = requestedRoleInput.value === 'lecturer';
+    staffPhoneField.hidden = !isLecturer;
+    staffPhoneInput.required = isLecturer;
+    if (!isLecturer) staffPhoneInput.value = '';
+  }
   requestedRoleInput.addEventListener('change', () => {
     try { localStorage.setItem('prime_signup_role', requestedRoleInput.value); } catch (_) {}
     saveProgress({ requestedRole: requestedRoleInput.value });
+    syncStaffPhoneField();
   });
+  syncStaffPhoneField();
 
   // University registration has one available route: PRIME CAMPUS.
   function markPath() {
@@ -2654,12 +2668,21 @@ switcher.dataset.mode = mode;
 
   document.getElementById('roleContinue').addEventListener('click', () => {
     const role = requestedRoleInput.value || 'student';
+    try { localStorage.setItem('prime_signup_role', role); } catch (_) {}
     saveProgress({ requestedRole: role, pathway: 'inst', step: role === 'student' ? 'inst' : 'account' });
+    if (role === 'hoc' || role === 'ahoc') {
+      setMode('login');
+      showToast('Use your existing PRIME CBT student account to apply. Sign in to continue to your ' + (role === 'hoc' ? 'HOC' : 'AHOC') + ' application.', 'success', 5500);
+      const loginEmail = document.getElementById('loginEmail');
+      if (loginEmail) loginEmail.focus();
+      return;
+    }
     pathway = 'inst';
+    syncStaffPhoneField();
     const pathHint = document.getElementById('accountPathHint');
     if (pathHint) pathHint.textContent = role === 'student'
       ? 'PRIME CAMPUS student account — complete your university and academic details.'
-      : 'Create your account first. You will complete your role-specific profile before your application is reviewed.';
+      : 'Create your lecturer account first. You will add your courses after account verification.';
     go(role === 'student' ? 'inst' : 'account');
   });
 
@@ -2722,13 +2745,17 @@ if (stepName === 'inst') {
       const password = form1.password.value;
       const confirm = form1.confirm.value;
       const emailOk = /^\S+@\S+\.\S+$/.test(email);
+      const requestedRole = document.getElementById('requestedRole')?.value || 'student';
+      const staffPhone = form1.staff_phone.value.trim();
+      const staffPhoneOk = requestedRole !== 'lecturer' || /^[+0-9()\s-]{7,20}$/.test(staffPhone);
 
       setFieldError(form1.fullname, fullname.length < 2);
       setFieldError(form1.email, !emailOk);
+      setFieldError(form1.staff_phone, !staffPhoneOk);
       setFieldError(form1.password, password.length < 6);
       setFieldError(form1.confirm, confirm !== password || !confirm);
 
-      if (fullname.length < 2 || !emailOk || password.length < 6 || !confirm || confirm !== password) {
+      if (fullname.length < 2 || !emailOk || !staffPhoneOk || password.length < 6 || !confirm || confirm !== password) {
         showToast(confirm && confirm !== password ? 'Passwords do not match' : 'Please fill all fields correctly', 'error');
         const firstBad = form1.querySelector('.field.error input');
         if (firstBad) firstBad.focus();
@@ -2739,14 +2766,14 @@ if (stepName === 'inst') {
         document.getElementById('termsError').style.display = 'block';
         return;
       }
-const requestedRole = document.getElementById('requestedRole')?.value || 'student';
-      const meta = {
+const meta = {
         full_name: fullname,
         pathway: 'institutional_learning',
         prime_experience: 'university_learning',
         requested_account_role: requestedRole,
         requested_staff_role: ['lecturer','hoc','ahoc'].includes(requestedRole) ? requestedRole : null
       };
+      if (requestedRole === 'lecturer') meta.phone = staffPhone;
 
       if (requestedRole === 'student' && pathway === 'inst') {
         const funaab = isFunaab();
@@ -3186,7 +3213,9 @@ resendResetLink.addEventListener('click', async (e) => {
     const f3 = document.getElementById('regForm3');
     if (v.fullname)   f1.fullname.value = v.fullname;
     if (v.email)      f1.email.value = v.email;
+    if (v.staffPhone) f1.staff_phone.value = v.staffPhone;
     if (v.requestedRole && ['student','lecturer','hoc','ahoc'].includes(v.requestedRole)) requestedRoleInput.value = v.requestedRole;
+    syncStaffPhoneField();
     if (v.instType && [...f2.inst_type.options].some(o => o.value === v.instType)) f2.inst_type.value = v.instType;
     fillSchools(v.school);
     if (v.schoolOther) f2.school_other.value = v.schoolOther;

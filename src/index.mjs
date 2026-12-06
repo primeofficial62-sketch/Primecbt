@@ -27,6 +27,19 @@ export default {
       } catch (error) {
         console.error("Quiz challenge expiry sweep failed:", error?.message || String(error));
       }
+      if (secret) {
+        try {
+          const retryResponse = await handleEmail(new Request("https://internal/api/email?action=staff-application-retry", {
+            method: "POST",
+            headers: { authorization: "Bearer " + secret }
+          }), env);
+          if (!retryResponse.ok) {
+            console.error("Staff application email retry failed:", retryResponse.status, (await retryResponse.text()).slice(0, 300));
+          }
+        } catch (error) {
+          console.error("Staff application email retry failed:", error?.message || String(error));
+        }
+      }
       return;
     }
 
