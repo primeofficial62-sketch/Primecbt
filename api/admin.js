@@ -1711,21 +1711,35 @@ const actions = {
     await requireAuth(req);
     const applications = (await sb('/rest/v1/staff_role_applications?select=*&order=created_at.desc&limit=100')).data || [];
     const ids = Array.from(new Set(applications.map(function (x) { return x.user_id; }).filter(Boolean)));
+    const collegeIds = Array.from(new Set(applications.map(function (x) { return x.college_id; }).filter(Boolean)));
+    const courseIds = Array.from(new Set(applications.flatMap(function (x) { return Array.isArray(x.requested_course_ids) ? x.requested_course_ids : []; })));
     const profiles = ids.length
-      ? ((await sb('/rest/v1/profiles?select=id,full_name,institution,department,school_id&id=in.(' + ids.map(enc).join(',') + ')')).data || [])
+      ? ((await sb('/rest/v1/profiles?select=id,full_name,institution,department,school_id,student_id,college,phone,whatsapp&id=in.(' + ids.map(enc).join(',') + ')')).data || [])
       : [];
-    const byId = {};
+    const colleges = collegeIds.length
+      ? ((await sb('/rest/v1/colleges?select=id,name,code&id=in.(' + collegeIds.map(enc).join(',') + ')')).data || [])
+      : [];
+    const courses = courseIds.length
+      ? ((await sb('/rest/v1/department_courses?select=id,course_code,course_title,level,semester&id=in.(' + courseIds.map(enc).join(',') + ')')).data || [])
+      : [];
+    const byId = {}, collegeById = {}, courseById = {};
     profiles.forEach(function (p) { byId[String(p.id)] = p; });
-    return { applications: applications.map(function (a) { return Object.assign({}, a, { profile: byId[String(a.user_id)] || {} }); }) };
+    colleges.forEach(function (x) { collegeById[String(x.id)] = x; });
+    courses.forEach(function (x) { courseById[String(x.id)] = x; });
+    return { applications: applications.map(function (a) {
+      return Object.assign({}, a, {
+        profile: byId[String(a.user_id)] || {},
+        college: collegeById[String(a.college_id)] || null,
+        requested_courses: (Array.isArray(a.requested_course_ids) ? a.requested_course_ids : []).map(function (id) { return courseById[String(id)] || { id:id }; })
+      });
+    }) };
   },
 
   async staff_application_review(req, res, b) {
     await requireAuth(req);
     const id = String(b.application_id || '');
     const decision = String(b.decision || '').toLowerCase();
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
-      throw new HttpError(400, 'Application ID is invalid.');
-    }
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) throw new HttpError(400, 'Application ID is invalid.');
     if (!['approve','reject'].includes(decision)) throw new HttpError(400, 'Choose Approve or Reject.');
     const application = ((await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id) + '&select=*&limit=1')).data || [])[0];
     if (!application) throw new HttpError(404, 'Staff application not found.');
@@ -1734,15 +1748,19 @@ const actions = {
     if (decision === 'approve') {
       const role = application.requested_role;
       const courseIds = Array.from(new Set(Array.isArray(application.requested_course_ids) ? application.requested_course_ids : []));
-      if (!['lecturer','hoc','ahoc'].includes(role) || !courseIds.length) throw new HttpError(409, 'The application has no valid role or course assignments.');
-      const found = (await sb('/rest/v1/department_courses?select=id&id=in.(' + courseIds.map(enc).join(',') + ')')).data || [];
-      if (found.length !== courseIds.length) throw new HttpError(409, 'One or more requested courses no longer exist. Review the application again.');
+      const manualCourses = Array.isArray(application.requested_course_names) ? application.requested_course_names.filter(Boolean) : [];
+      if (!['lecturer','hoc','ahoc'].includes(role)) throw new HttpError(409, 'The application has an invalid role.');
+      if (!courseIds.length && !(['hoc','ahoc'].includes(role) && manualCourses.length)) throw new HttpError(409, 'Add or assign at least one valid course before approving this application.');
+      if (courseIds.length) {
+        const found = (await sb('/rest/v1/department_courses?select=id&id=in.(' + courseIds.map(enc).join(',') + ')')).data || [];
+        if (found.length !== courseIds.length) throw new HttpError(409, 'One or more requested courses no longer exist. Review the application again.');
+      }
       await sb('/rest/v1/user_primary_roles?on_conflict=user_id', {
         method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
         body: { user_id: application.user_id, primary_role: role, approved_by: null, approved_at: now, updated_at: now }
       });
       await sb('/rest/v1/staff_course_assignments?user_id=eq.' + enc(application.user_id), { method: 'DELETE' });
-      await sb('/rest/v1/staff_course_assignments', {
+      if (courseIds.length) await sb('/rest/v1/staff_course_assignments', {
         method: 'POST', headers: { Prefer: 'return=minimal' },
         body: courseIds.map(function (courseId) { return { user_id: application.user_id, department_course_id: courseId, role: role }; })
       });
