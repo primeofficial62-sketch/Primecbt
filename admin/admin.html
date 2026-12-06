@@ -3778,7 +3778,9 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           : '<span class="tag ' + (a.status === 'approved' ? 'green' : 'amber') + '">' + esc(a.status) + '</span>';
         return '<div class="row"><div class="row-main"><div class="row-title">' + esc(a.applicant_name || p.full_name || a.user_id) + ' · ' + esc(String(a.requested_role || '').toUpperCase()) + '</div>' +
           '<div class="row-sub">Account: ' + esc(a.applicant_email || 'Email not provided') + '</div>' +
-          '<div class="row-sub">PRIME CBT Student ID: <b>' + esc(a.applicant_student_id || p.student_id || 'Not supplied') + '</b></div>' +
+          (a.requested_role === 'lecturer'
+            ? '<div class="row-sub">Staff ID: <b>' + esc(a.staff_id || p.staff_id || 'Generated after approval') + '</b></div>'
+            : '<div class="row-sub">PRIME CBT Student ID: <b>' + esc(a.applicant_student_id || p.student_id || 'Not supplied') + '</b></div>') +
           '<div class="row-sub">College: ' + esc(a.college && a.college.name || 'Not supplied') + '</div>' +
           '<div class="row-sub">Department: ' + esc(a.department || p.department || 'Not supplied') + '</div>' +
           '<div class="row-sub">Courses offered:<br>' + (courseText || 'No courses supplied') + '</div>' +
@@ -3818,8 +3820,10 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           if (!confirm((decision === 'approve' ? 'Approve this staff member and activate the requested role and course assignments?' : 'Reject this staff application?'))) return;
           this.disabled = true;
           try {
-            await api('staff_application_review', { application_id: id, decision: decision });
-            toast(decision === 'approve' ? 'Staff role approved and activated.' : 'Staff application rejected.');
+            var reviewed = await api('staff_application_review', { application_id: id, decision: decision });
+            toast(decision === 'approve'
+              ? (reviewed.staff_id ? 'Lecturer approved. Generated Staff ID: ' + reviewed.staff_id : 'Staff role approved and activated.')
+              : 'Staff application rejected.');
             renderStaffRoles();
           } catch (e) { toast(e.message || 'Could not review this application.', true); this.disabled = false; }
         };
