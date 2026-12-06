@@ -16,6 +16,7 @@ const myCourses = await readFile(new URL('../my-courses.html', import.meta.url),
 const staffRegisterSource = await readFile(new URL('../staff-register.html', import.meta.url), 'utf8');
 const connect = await readFile(new URL('../connect.html', import.meta.url), 'utf8');
 const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
+const connectApp = await readFile(new URL('../connect-v2.js', import.meta.url), 'utf8');
 
 test('Premium assistant requests bypass daily quota while non-Premium requests retain the legacy check', () => {
   assert.match(assistant, /const effectiveProAccess = learningMode \? learnAiAccess : proAccess;/);
@@ -50,6 +51,12 @@ test('all homepage reviews and support complaints continue through WhatsApp, not
   assert.doesNotMatch(home, /from\('reviews'\)\.insert/);
   assert.doesNotMatch(home, /\/api\/email\?action=ping/);
   assert.doesNotMatch(home, /Email: ' \+ email/);
+});
+
+test('PRIME CONNECT initializes after access is granted and clears its access-check overlay', () => {
+  assert.match(connectApp, /rpc\('connect_access_status'\)/);
+  assert.match(connectApp, /if\(\$\('broadcastAudience'\)\)\$\('broadcastAudience'\)\.hidden=false;document\.documentElement\.classList\.remove\('connect-checking'\)/);
+  assert.doesNotMatch(connectApp, /falsedocument/);
 });
 
 test('authentication and staff profile inline scripts parse without duplicate declarations', async () => {
