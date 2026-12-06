@@ -3568,6 +3568,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       { id:'students', label:'Student & Community Management', icon:'users', ids:['students','support','reviews','posts'] },
       { id:'communication', label:'Communication & Engagement', icon:'bell', ids:['notifications'] },
       { id:'analytics', label:'Analytics & Reports', icon:'chart', ids:['results'] },
+      { id:'staff', label:'Staff & Platform Rollout', icon:'shield-check', ids:['staffroles'] },
       { id:'system', label:'System Administration', icon:'shield', ids:['security','supabaseusage','maintenance','apikeys'] }
     ];
     for (var i=0;i<groups.length;i++) if (groups[i].ids.indexOf(id)!==-1) return groups[i].id;
@@ -3583,6 +3584,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       { id:'students', label:'Student & Community Management', icon:'users' },
       { id:'communication', label:'Communication & Engagement', icon:'bell' },
       { id:'analytics', label:'Analytics & Reports', icon:'chart' },
+      { id:'staff', label:'Staff & Platform Rollout', icon:'shield-check' },
       { id:'system', label:'System Administration', icon:'shield' }
     ];
     var h = '<div class="drawer-brand"><img class="mark" src="/prime-cbt-mark.svg" alt="PRIME CBT"><div><b>PRIME CBT</b><small>Administration Centre</small></div><button class="drawer-close" id="drawerClose" aria-label="Close navigation">' + icon('x') + '</button></div>';
@@ -3655,6 +3657,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       else if (sec.kind === 'examprep') await renderExamPrep();
       else if (sec.kind === 'universities') await renderUniversities();
       else if (sec.kind === 'quizchallenges') await renderQuizChallenges();
+      else if (sec.kind === 'staffroles') await renderStaffRoles();
       else await renderList(sec);
     } catch (e) {
       if (current === id) $('view').innerHTML = emptyHtml(e.message || 'Something went wrong.', true);
@@ -3747,7 +3750,76 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     { id: 'universities', label: 'Universities', group: 'Sign-up lists', kind: 'universities', icon: 'school' });
   
   // Dedicated official challenge workspace; isolated from the existing admin sections.
-  SECTIONS.splice(SECTIONS.length - 1, 0, { id:'quizchallenges', label:'Quiz Challenges', group:'Academic tools', kind:'quizchallenges', icon:'trophy' });
+  SECTIONS.splice(SECTIONS.length - 1, 0,
+    { id:'quizchallenges', label:'Quiz Challenges', group:'Academic tools', kind:'quizchallenges', icon:'trophy' },
+    { id:'staffroles', label:'Staff Roles & Rollout', group:'Staff & Platform Rollout', kind:'staffroles', icon:'shield-check' });
+
+  async function renderStaffRoles() {
+    var view = $('view');
+    view.innerHTML = '<div class="count">Loading staff applications and rollout settings…</div>';
+    try {
+      var results = await Promise.all([api('build_rollout_get'), api('staff_applications_list')]);
+      if (current !== 'staffroles') return;
+      var rollout = results[0] || {};
+      var applications = results[1].applications || [];
+      var roleMode = rollout.role_system_mode === 'live' ? 'live' : 'test';
+      var connectMode = rollout.connect_mode === 'live' ? 'live' : 'test';
+      var testEmails = Array.isArray(rollout.role_system_test_emails) ? rollout.role_system_test_emails : ['imodumicheal519@gmail.com'];
+      var connectEmails = Array.isArray(rollout.connect_preview_emails) ? rollout.connect_preview_emails : ['imodumicheal519@gmail.com'];
+      var pending = applications.filter(function (a) { return a.status === 'pending'; });
+      var rows = applications.map(function (a) {
+        var p = a.profile || {};
+        var courses = Array.isArray(a.requested_course_ids) ? a.requested_course_ids : [];
+        var doc = a.verification_document_url ? '<div class="row-sub">Verification reference: ' + esc(a.verification_document_url) + '</div>' : '';
+        var actions = a.status === 'pending'
+          ? '<button class="btn small primary" data-staff-approve="' + esc(a.id) + '">Approve</button> <button class="btn small danger" data-staff-reject="' + esc(a.id) + '">Reject</button>'
+          : '<span class="tag ' + (a.status === 'approved' ? 'green' : 'amber') + '">' + esc(a.status) + '</span>';
+        return '<div class="row"><div class="row-main"><div class="row-title">' + esc(p.full_name || a.user_id) + ' · ' + esc(String(a.requested_role || '').toUpperCase()) + '</div>' +
+          '<div class="row-sub">' + esc(a.department || p.department || 'Department not supplied') + ' · ' + esc(p.institution || 'Institution pending verification') + '</div>' +
+          '<div class="row-sub">Staff ID: ' + esc(a.staff_id || 'Not supplied') + ' · ' + courses.length + ' course assignment(s) · Submitted ' + esc(ago(a.created_at)) + '</div>' +
+          (a.reason ? '<div class="row-sub">' + esc(a.reason) + '</div>' : '') + doc + '</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' + actions + '</div></div>';
+      }).join('') || '<div class="empty">No staff applications have been submitted yet.</div>';
+      view.innerHTML = '<div class="stack">' +
+        '<div class="card stack"><div class="card-head"><div><span class="tag green">LATEST UPDATE · PRIVATE PREVIEW</span><h2 style="margin-top:8px">PRIME Staff Portal & CONNECT rollout</h2></div><span class="tag amber">Test mode</span></div>' +
+        '<p class="hint">The new lecturer, HOC and AHOC experience is being tested separately from the existing student dashboard. Student records and CBT history remain in place. Only approved test accounts can open the new build until you switch it to Live.</p>' +
+        '<div class="count">Release update · 6 December 2026 · Course-level HOC/AHOC assignments, lecturer course restrictions, central approval and single primary role.</div></div>' +
+        '<div class="card stack"><div class="h3">Staff-role system visibility</div><p class="hint">Test keeps the new staff registration and dashboards private. Live makes the staff-role system available to all signed-in users.</p>' +
+        '<div class="fld"><label for="roleSystemMode">Staff portal rollout</label><select id="roleSystemMode"><option value="test"' + (roleMode === 'test' ? ' selected' : '') + '>TEST — designated test account only</option><option value="live"' + (roleMode === 'live' ? ' selected' : '') + '>LIVE — all users</option></select></div>' +
+        '<div class="fld"><label>Authorized staff-portal test account</label><div class="field" style="padding:12px">' + testEmails.map(esc).join(', ') + '</div></div></div>' +
+        '<div class="card stack"><div class="h3">PRIME CONNECT visibility</div><p class="hint">The Connect button remains visible to everyone. In Test mode, only the authorized test account can open Connect; other users receive a Coming Soon message.</p>' +
+        '<div class="fld"><label for="connectMode">Connect rollout</label><select id="connectMode"><option value="test"' + (connectMode === 'test' ? ' selected' : '') + '>TEST — designated test account only</option><option value="live"' + (connectMode === 'live' ? ' selected' : '') + '>LIVE — all users</option></select></div>' +
+        '<div class="fld"><label>Authorized Connect test account</label><div class="field" style="padding:12px">' + connectEmails.map(esc).join(', ') + '</div></div>' +
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="saveBuildRollout">Save rollout settings</button><span class="hint" id="buildRolloutFeedback"></span></div></div>' +
+        '<div class="card stack"><div class="card-head"><div><h2>Staff applications</h2><p class="hint">' + pending.length + ' pending approval(s) · Only the central PRIME CBT administrator can approve staff.</p></div><button class="btn small" id="refreshStaffApps">Refresh</button></div>' + rows + '</div></div>';
+      $('saveBuildRollout').onclick = async function () {
+        var button = this, feedback = $('buildRolloutFeedback');
+        button.disabled = true; feedback.textContent = 'Saving…';
+        try {
+          var saved = await api('build_rollout_set', { role_system_mode: $('roleSystemMode').value, connect_mode: $('connectMode').value });
+          feedback.textContent = 'Saved. Staff portal: ' + saved.role_system_mode.toUpperCase() + ' · CONNECT: ' + saved.connect_mode.toUpperCase() + '.';
+        } catch (e) { feedback.textContent = e.message || 'Could not save rollout settings.'; }
+        finally { button.disabled = false; }
+      };
+      $('refreshStaffApps').onclick = function () { renderStaffRoles(); };
+      view.querySelectorAll('[data-staff-approve],[data-staff-reject]').forEach(function (button) {
+        button.onclick = async function () {
+          var approveId = this.getAttribute('data-staff-approve');
+          var rejectId = this.getAttribute('data-staff-reject');
+          var id = approveId || rejectId;
+          var decision = approveId ? 'approve' : 'reject';
+          if (!confirm((decision === 'approve' ? 'Approve this staff member and activate the requested role and course assignments?' : 'Reject this staff application?'))) return;
+          this.disabled = true;
+          try {
+            await api('staff_application_review', { application_id: id, decision: decision });
+            toast(decision === 'approve' ? 'Staff role approved and activated.' : 'Staff application rejected.');
+            renderStaffRoles();
+          } catch (e) { toast(e.message || 'Could not review this application.', true); this.disabled = false; }
+        };
+      });
+    } catch (e) {
+      if (current === 'staffroles') view.innerHTML = emptyHtml(e.message || 'Could not load staff rollout controls.', true);
+    }
+  }
 
   async function renderQuizChallenges() {
     var view = $('view');
