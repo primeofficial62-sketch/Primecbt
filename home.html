@@ -17,8 +17,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="stylesheet" href="responsive.css">
-<link rel="stylesheet" href="nav.css">
+<link rel="stylesheet" href="responsive.css?v=20261206r2">
+<link rel="stylesheet" href="nav.css?v=20261206r2">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap"></noscript>
 <script src="maintenance-gate.js"></script>
 <script src="profile-reminder.js" defer></script>
@@ -471,7 +471,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
 </style>
 
 <!-- Connect stays visible to everyone; access is enforced by connect_access_status on connect.html. -->
-<link rel="stylesheet" href="prime-motion.css?v=1">
+<link rel="stylesheet" href="prime-motion.css?v=20261206r2">
 </head>
 <body>
 <div class="app" id="appRoot">
@@ -1548,14 +1548,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     const user = session.user;
-    // Resolve staff application state before any student dashboard UI can render.
-    // Pending staff applicants are never admitted to the student dashboard.
-    let roleAccess = null;
-    try {
-      const roleResult = await supabaseClient.rpc('role_system_access_status');
-      if (!roleResult.error && roleResult.data) roleAccess = roleResult.data;
-    } catch (roleError) { console.warn('[home] Staff portal access check unavailable:', roleError); }
-    window.__primeRoleSystemAccess = roleAccess;
+    // Start the staff-access check in parallel. It must not block the student
+    // dashboard's first paint: the access result is used to redirect staff users
+    // as soon as it arrives, while students see the complete page immediately.
     let requestedStaffRole = ['lecturer','hoc','ahoc'].includes(user.user_metadata?.requested_staff_role)
       ? user.user_metadata.requested_staff_role : '';
     if (!requestedStaffRole) {
@@ -1564,23 +1559,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (['lecturer','hoc','ahoc'].includes(savedRole)) requestedStaffRole = savedRole;
       } catch (_) {}
     }
-    if (roleAccess && roleAccess.application_status === 'pending') {
-      await supabaseClient.auth.signOut();
-      window.location.replace('staff-pending.html?status=pending&role=' + encodeURIComponent(requestedStaffRole || 'staff'));
-      return;
-    }
-    if (requestedStaffRole && (!roleAccess || !roleAccess.primary_role || roleAccess.primary_role === 'student')) {
-      window.location.replace('staff-register.html?role=' + encodeURIComponent(requestedStaffRole));
-      return;
-    }
-    if (roleAccess && roleAccess.primary_role && roleAccess.primary_role !== 'student' && roleAccess.primary_role !== 'super_admin') {
-      window.location.replace(roleAccess.can_access === true ? 'staff-dashboard.html' : 'staff-pending.html');
-      return;
-    }
+    const roleAccessPromise = supabaseClient.rpc('role_system_access_status')
+      .then(({ data, error }) => {
+        if (error) throw error;
+        return data || null;
+      })
+      .catch((roleError) => {
+        console.warn('[home] Staff portal access check unavailable:', roleError);
+        return null;
+      });
+
     if (needsProfileSetup(session.user)) { window.location.replace('profile-setup.html'); return; }
-    const canOpenStaffPortal = !!(roleAccess && roleAccess.can_access === true);
-    const staffPortalLink = $('staffPortalLink');
-    if (staffPortalLink) staffPortalLink.hidden = !canOpenStaffPortal;
     // Paint the last known profile and academic summary immediately for this account.
     // Network refreshes below update the cache without blocking the first render.
     const cachedDashboard = readDashboardCache(user.id);
@@ -1608,6 +1597,27 @@ document.addEventListener('DOMContentLoaded', () => {
     paintIdentity(user, (cachedDashboard && cachedDashboard.profile) || {});
     document.documentElement.classList.remove('session-checking');
     $('appRoot').classList.add('ready');
+
+    // Apply role routing after the dashboard has painted, without making every
+    // student's first screen wait for a remote staff-access RPC.
+    roleAccessPromise.then(async (roleAccess) => {
+      window.__primeRoleSystemAccess = roleAccess;
+      const staffPortalLink = $('staffPortalLink');
+      if (staffPortalLink) staffPortalLink.hidden = !(roleAccess && roleAccess.can_access === true);
+
+      if (roleAccess && roleAccess.application_status === 'pending') {
+        try { await supabaseClient.auth.signOut(); } catch (e) { console.warn('[home] Pending staff sign-out failed:', e); }
+        window.location.replace('staff-pending.html?status=pending&role=' + encodeURIComponent(requestedStaffRole || 'staff'));
+        return;
+      }
+      if (requestedStaffRole && (!roleAccess || !roleAccess.primary_role || roleAccess.primary_role === 'student')) {
+        window.location.replace('staff-register.html?role=' + encodeURIComponent(requestedStaffRole));
+        return;
+      }
+      if (roleAccess && roleAccess.primary_role && roleAccess.primary_role !== 'student' && roleAccess.primary_role !== 'super_admin') {
+        window.location.replace(roleAccess.can_access === true ? 'staff-dashboard.html' : 'staff-pending.html');
+      }
+    });
 
     Promise.allSettled(backgroundTasks).then((results) => {
       const profileResult = results[0];
@@ -1785,6 +1795,6 @@ document.addEventListener('DOMContentLoaded', function () {
   else showConnectComingSoon();
 })();
 </script>
-<script src="prime-motion.js?v=1" defer></script>
+<script src="prime-motion.js?v=20261206r2" defer></script>
 </body>
 </html>
