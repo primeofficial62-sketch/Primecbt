@@ -83,6 +83,8 @@ async function init(){
  const sr=await db.auth.getSession(),session=sr.data?.session;
  if(!session){location.replace('auth.html?mode=login&next='+encodeURIComponent('staff-register.html'));return}
  user=session.user;
+ const requested=new URLSearchParams(location.search).get('role')||sessionStorage.getItem('prime_requested_staff_role')||user.user_metadata?.requested_staff_role||'';
+ if(['lecturer','hoc','ahoc'].includes(requested))$('role').value=requested;
  const access=await db.rpc('role_system_access_status');
  if(access.error||!access.data?.can_access){location.replace('home.html');return}
  if(access.data.primary_role&&access.data.primary_role!=='student'){location.replace('staff-dashboard.html');return}
