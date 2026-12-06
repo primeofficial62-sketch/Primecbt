@@ -1514,16 +1514,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function loadUser() {
     let session = null, lastSessionError = null;
-    // Retry session restoration before treating a missing session as a real
-    // sign-out. A brief offline/refresh-token network failure must not clear
-    // the student's cached dashboard identity or send them to the login page.
-    // Never let Supabase session restoration hold the entire dashboard blank.
-    // A bounded wait allows the cached identity/hero to paint while auth retries quietly.
+    // Restore the persisted Supabase session directly; do not add artificial
+    // timeout or retry sleeps to the home-page startup path.
     try {
-      const sessionResult = await Promise.race([
-        supabaseClient.auth.getSession(),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Session restore timed out')), 3500))
-      ]);
+      const sessionResult = await supabaseClient.auth.getSession();
       session = sessionResult && sessionResult.data && sessionResult.data.session;
       lastSessionError = sessionResult && sessionResult.error || null;
     } catch (e) { lastSessionError = e; }
@@ -1532,9 +1526,8 @@ document.addEventListener('DOMContentLoaded', () => {
       let hasStoredSession = false;
       try { hasStoredSession = !!localStorage.getItem('sb-ibuqvaqlkpcqqreybiec-auth-token'); } catch (e) {}
       if (getSnap() || hasStoredSession || lastSessionError) {
-        console.warn('[home] Showing the dashboard shell while session restoration retries.', lastSessionError);
-        // Keep the entire page hidden while session restoration retries; never reveal a partial dashboard.
-        setTimeout(loadUser, 5000);
+        console.warn('[home] Stored session could not be restored; returning to sign-in.', lastSessionError);
+        window.location.replace('auth.html?mode=login');
         return;
       }
       window.location.replace('auth.html?mode=login');
@@ -1583,37 +1576,35 @@ document.addEventListener('DOMContentLoaded', () => {
       $('snapshotQuestions').textContent = cachedDashboard.academic.questions;
       $('snapshotCompleted').textContent = cachedDashboard.academic.completed;
     }
-    // Coordinated first render: keep the complete app hidden until every
-    // first-screen section has finished its initial account-scoped setup.
-    // This prevents the dashboard shell from appearing with empty cards that
-    // populate one by one after a refresh.
+    // Use the cached profile and academic snapshot immediately. Show the full
+    // dashboard structure without waiting for network-backed sections.
+    const cachedProfile = cachedDashboard && cachedDashboard.profile || {};
+    if (!cachedDashboard || !cachedDashboard.profile) paintIdentity(user, cachedProfile);
+
     const profilePromise = fetchProfile(user);
     initExam(user);
     initWeak(user);
-    const firstPaintTasks = [
-      profilePromise,
+
+    // First paint is immediate. Data-backed sections refresh concurrently and
+    // update their own content when responses arrive; no artificial delay.
+    $('appRoot').classList.add('ready');
+    document.documentElement.classList.remove('session-checking');
+
+    Promise.allSettled([
+      profilePromise.then((profile) => {
+        paintIdentity(user, profile || {});
+        return profile;
+      }),
       initAcademicSnapshot(user, profilePromise),
       initLearning(user),
       startNotifications(user)
-    ];
+    ]).then((results) => {
+      results.forEach((result) => {
+        if (result.status === 'rejected') console.warn('[home] Background dashboard section failed:', result.reason);
+      });
+    });
 
-    // Keep the entire home page hidden while all first-screen sections initialise.
-    // These tasks run concurrently; reveal the page only after every section has
-    // either rendered its first state or handled its own loading error.
-    const firstPaintResults = await Promise.allSettled(firstPaintTasks);
-    // One coordinated reveal: the greeting, snapshot, learning, weak areas,
-    // announcements, and remaining dashboard sections become visible together.
-    document.documentElement.classList.remove('session-checking');
-    $('appRoot').classList.add('ready');
-    const profileResult = firstPaintResults[0];
-    if (profileResult.status === 'fulfilled') {
-      paintIdentity(user, profileResult.value || {});
-    } else {
-      console.warn('[home] Initial profile could not be loaded:', profileResult.reason);
-      paintIdentity(user, {});
-    }
-
-    setTimeout(() => initPresence(user), 1500);
+    initPresence(user);
   }
   loadUser().catch((e) => {
     console.error('[home] Initial dashboard render failed:', e);

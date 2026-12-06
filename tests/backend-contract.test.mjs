@@ -30,13 +30,21 @@ test('Premium assistant requests bypass daily quota while non-Premium requests r
 });
 
 
-test('homepage reveals all dashboard sections together after first-screen initialization settles', () => {
-  const settled = home.indexOf('await Promise.allSettled(firstPaintTasks)');
-  const reveal = home.indexOf("document.documentElement.classList.remove('session-checking')", settled);
-  const ready = home.indexOf("$('appRoot').classList.add('ready')", reveal);
-  assert.ok(settled >= 0 && reveal > settled && ready > reveal,
-    'the complete home page must remain hidden until all first-screen sections have initialized');
+test('homepage reveals immediately without startup timers while dashboard data hydrates in background', () => {
+  const ready = home.indexOf("$('appRoot').classList.add('ready')");
+  const reveal = home.indexOf("document.documentElement.classList.remove('session-checking')", ready);
+  const background = home.indexOf('Promise.allSettled([', reveal);
+  assert.ok(ready >= 0 && reveal > ready && background > reveal,
+    'the full dashboard must be revealed before asynchronous data hydration completes');
+  assert.doesNotMatch(home, /Session restore timed out|setTimeout\(loadUser,\s*5000\)|await Promise\.allSettled\(firstPaintTasks\)/);
+  assert.match(home, /initExam\(user\);[\s\S]*?initWeak\(user\);[\s\S]*?classList\.add\('ready'\)/);
+  assert.match(home, /initPresence\(user\);/);
   assert.match(home, /href="my-courses\.html"/);
+});
+
+test('service worker refreshes production pages without prematurely falling back to stale cached HTML', () => {
+  assert.match(serviceWorker, /const VERSION = 'v3-20261206-home-first-paint'/);
+  assert.match(serviceWorker, /const NAV_TIMEOUT_MS = 12000/);
 });
 
 test('staff portal access is kept only in the profile dropdown', () => {
@@ -344,7 +352,8 @@ test('home dashboard session restoration has a hard timeout and does not stay bl
 
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /v2-past-cbt-20261203-dashboard-fast/);
+  assert.match(serviceWorker, /v3-20261206-home-first-paint/);
+  assert.match(serviceWorker, /const NAV_TIMEOUT_MS = 12000/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 

@@ -1,12 +1,12 @@
 // ---- Version: bump this on every deploy so old caches get cleared ----
-const VERSION = 'v2-past-cbt-20261203-dashboard-fast';
+const VERSION = 'v3-20261206-home-first-paint';
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGES_CACHE = `pages-${VERSION}`;
 const IMAGE_CACHE = `images-${VERSION}`;
 
 const MAX_IMAGES = 80;
 const MAX_PAGES = 20;
-const NAV_TIMEOUT_MS = 4000;
+const NAV_TIMEOUT_MS = 12000;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
