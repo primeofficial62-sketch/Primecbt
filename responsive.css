@@ -167,8 +167,8 @@ html body .content {
 }
 
 
-/* Desktop navigation and full-canvas page corrections (Nov 2026) */
-@media (min-width: 820px) {
+/* Desktop navigation starts at the same 1024px breakpoint as the shared drawer. */
+@media (min-width: 1024px) {
   html body nav.bottom-nav,
   html body nav.pn-bottom { display: none !important; }
 }
