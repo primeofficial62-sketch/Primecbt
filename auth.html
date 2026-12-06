@@ -1313,6 +1313,13 @@ html body #panel-login.active {
 
         <form class="form" id="regForm1" style="margin-top:22px" novalidate>
           <div class="field">
+            <label class="field-label" for="requestedRole">Choose your role</label>
+            <select id="requestedRole" name="requested_role" required>
+              <option value="student" selected>Student</option><option value="lecturer">Lecturer</option><option value="hoc">HOC — Head of Class</option><option value="ahoc">AHOC — Assistant Head of Class</option>
+            </select>
+            <span class="field-hint">Staff roles are requests only. Staff access is activated after PRIME CBT administrator approval.</span>
+          </div>
+          <div class="field">
             <label class="field-label" for="regName">Full name</label>
             <input type="text" id="regName" name="fullname" placeholder="e.g. Aliu Micheal Imodu" required autocomplete="name">
             <span class="field-error" role="alert">Please enter your full name</span>
@@ -2723,10 +2730,13 @@ if (stepName === 'inst') {
         document.getElementById('termsError').style.display = 'block';
         return;
       }
-const meta = {
+const requestedRole = document.getElementById('requestedRole')?.value || 'student';
+      const meta = {
         full_name: fullname,
         pathway: 'institutional_learning',
-        prime_experience: 'university_learning'
+        prime_experience: 'university_learning',
+        requested_account_role: requestedRole,
+        requested_staff_role: ['lecturer','hoc','ahoc'].includes(requestedRole) ? requestedRole : null
       };
 
       if (pathway === 'inst') {
