@@ -1590,35 +1590,34 @@ document.addEventListener('DOMContentLoaded', () => {
       $('snapshotQuestions').textContent = cachedDashboard.academic.questions;
       $('snapshotCompleted').textContent = cachedDashboard.academic.completed;
     }
-    // Coordinated first render: keep the complete app hidden until every
-    // first-screen section has finished its initial account-scoped setup.
-    // This prevents the dashboard shell from appearing with empty cards that
-    // populate one by one after a refresh.
+    // Prepare every dashboard section synchronously with a complete, usable
+    // default state, then reveal the whole dashboard in one paint. Network-backed
+    // enrichment must never hold the page or make its cards appear in stages.
     const profilePromise = fetchProfile(user);
     initExam(user);
     initWeak(user);
-    const firstPaintTasks = [
+    const backgroundTasks = [
       profilePromise,
       initAcademicSnapshot(user, profilePromise),
       initLearning(user),
       startNotifications(user)
     ];
 
-    // Keep the entire home page hidden while all first-screen sections initialise.
-    // These tasks run concurrently; reveal the page only after every section has
-    // either rendered its first state or handled its own loading error.
-    const firstPaintResults = await Promise.allSettled(firstPaintTasks);
-    // One coordinated reveal: the greeting, snapshot, learning, weak areas,
-    // announcements, and remaining dashboard sections become visible together.
+    // Reveal the complete dashboard immediately. Cached identity/academics above
+    // are already painted; account data fills their placeholders in the background.
+    paintIdentity(user, (cachedDashboard && cachedDashboard.profile) || {});
     document.documentElement.classList.remove('session-checking');
     $('appRoot').classList.add('ready');
-    const profileResult = firstPaintResults[0];
-    if (profileResult.status === 'fulfilled') {
-      paintIdentity(user, profileResult.value || {});
-    } else {
-      console.warn('[home] Initial profile could not be loaded:', profileResult.reason);
-      paintIdentity(user, {});
-    }
+
+    Promise.allSettled(backgroundTasks).then((results) => {
+      const profileResult = results[0];
+      if (profileResult.status === 'fulfilled') {
+        paintIdentity(user, profileResult.value || {});
+      } else {
+        console.warn('[home] Background profile refresh failed:', profileResult.reason);
+        paintIdentity(user, (cachedDashboard && cachedDashboard.profile) || {});
+      }
+    });
 
     setTimeout(() => initPresence(user), 1500);
   }
