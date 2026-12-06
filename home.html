@@ -397,7 +397,7 @@ button.nav-item{background:none;border:none;font-family:inherit}
 
 /* Desktop */
 @media (min-width:1024px){#topAvatar{display:none!important}}
-@media (min-width:900px){
+@media (min-width: 1024px){
   .app{max-width:none;flex-direction:row;border-inline:0}
 .topbar{padding-inline:max(32px,calc((100% - 1200px)/2))}
   .bottom-nav{display:none!important}
@@ -441,7 +441,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
 }
 
   /* ===== Laptop / desktop fix (900px and up) ===== */
-@media (min-width:900px){
+@media (min-width: 1024px){
   .bottom-nav{display:none!important}
   .site-menu{display:flex!important}
   .app{max-width:none!important;width:100%!important;display:grid!important;grid-template-columns:260px minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;border-inline:0!important}
@@ -460,7 +460,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
 /* Collapsible desktop sidebar: closed by default, opened only on request. */
 .desktop-menu-toggle{display:none;width:42px;height:42px;flex:none;align-items:center;justify-content:center;border:1px solid var(--bd);border-radius:12px;background:rgba(255,255,255,.035);color:var(--tx);cursor:pointer}
 .desktop-menu-toggle svg{width:20px;height:20px}
-@media(min-width:900px){
+@media (min-width: 1024px){
   .desktop-menu-toggle{display:flex}
   .app{grid-template-columns:0 minmax(0,1fr)!important}
   .site-menu{width:260px!important;min-width:0;overflow:hidden;transform:translateX(-105%);visibility:hidden;transition:transform .22s ease,visibility .22s ease}
