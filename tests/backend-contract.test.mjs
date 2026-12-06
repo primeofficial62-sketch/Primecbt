@@ -38,7 +38,7 @@ test('homepage waits for all first-paint tasks before revealing the dashboard', 
 
 test('signup asks for role before university details and branches staff applicants to profile setup', () => {
   const roleStep = auth.indexOf('id="requestedRole"');
-  const universityStep = auth.indexOf('data-step="inst"');
+  const universityStep = auth.indexOf('<div class="reg-step" data-step="inst"');
   assert.ok(roleStep >= 0 && roleStep < universityStep);
   assert.match(auth, /id="roleContinue"/);
   assert.match(auth, /requestedStaffRole[\s\S]*?staff-register\.html/);
@@ -56,7 +56,7 @@ test('lecturer profile setup adds course assignments without requiring college o
 test('staff approval uses the atomic database approval RPC and generates lecturer Staff IDs', () => {
   assert.match(admin, /rpc\/approve_staff_role_application/);
   assert.match(admin, /p_assigned_course_ids/);
-  assert.match(admin, /reviewed\.staff_id/);
+  assert.match(adminHtml, /reviewed\.staff_id/);
 });
 
 test('staff application notification requires the applicant token and configured recipient', async () => {
