@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 
 const assistant = await readFile(new URL('../api/assistant.js', import.meta.url), 'utf8');
@@ -35,6 +36,18 @@ test('homepage waits for all first-paint tasks before revealing the dashboard', 
   assert.ok(settled >= 0 && hiddenRemoved > settled && readyAdded > hiddenRemoved,
     'the dashboard must reveal only after the first-paint tasks settle');
   assert.match(home, /href="my-courses\.html"/);
+});
+
+test('authentication and staff profile inline scripts parse without duplicate declarations', async () => {
+  const staffRegister = await readFile(new URL('../staff-register.html', import.meta.url), 'utf8');
+  const pages = [auth, staffRegister];
+  for (const page of pages) {
+    const scripts = [...page.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+    for (const match of scripts) {
+      if (/\\bsrc\\s*=/.test(match[1])) continue;
+      new vm.Script(match[2]);
+    }
+  }
 });
 
 test('signup asks for role before university details and branches staff applicants to profile setup', () => {
