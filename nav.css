@@ -101,7 +101,6 @@ html body .pn-item:active,html body .nav-item:active{transform:scale(.92)}
 .pn-item.is-active::before{animation:pnActiveLine .5s cubic-bezier(.2,.8,.2,1) both}
 @keyframes pnActiveIcon{0%{transform:translateY(3px) scale(.88)}65%{transform:translateY(-2px) scale(1.08)}100%{transform:translateY(0) scale(1)}}
 @keyframes pnActiveLine{from{transform:scaleX(.25);opacity:.25}to{transform:scaleX(1);opacity:1}}
-@keyframes pnSheetRise{from{transform:translateY(32px);opacity:.5}to{transform:translateY(0);opacity:1}}
 
 
 /* Unified mobile navigation: legacy pages and shared-nav pages use one geometry. */
