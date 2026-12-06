@@ -1722,17 +1722,23 @@ const actions = {
     const courses = courseIds.length
       ? ((await sb('/rest/v1/department_courses?select=id,course_code,course_title,level,semester&id=in.(' + courseIds.map(enc).join(',') + ')')).data || [])
       : [];
+    const allColleges = (await sb('/rest/v1/colleges?select=id,name,school_id&is_active=eq.true&order=name.asc')).data || [];
+    const allDepartments = (await sb('/rest/v1/departments?select=id,name,college_id,school_id&is_active=eq.true&order=name.asc')).data || [];
     const byId = {}, collegeById = {}, courseById = {};
     profiles.forEach(function (p) { byId[String(p.id)] = p; });
     colleges.forEach(function (x) { collegeById[String(x.id)] = x; });
     courses.forEach(function (x) { courseById[String(x.id)] = x; });
-    return { applications: applications.map(function (a) {
-      return Object.assign({}, a, {
-        profile: byId[String(a.user_id)] || {},
-        college: collegeById[String(a.college_id)] || null,
-        requested_courses: (Array.isArray(a.requested_course_ids) ? a.requested_course_ids : []).map(function (id) { return courseById[String(id)] || { id:id }; })
-      });
-    }) };
+    return {
+      applications: applications.map(function (a) {
+        return Object.assign({}, a, {
+          profile: byId[String(a.user_id)] || {},
+          college: collegeById[String(a.college_id)] || null,
+          requested_courses: (Array.isArray(a.requested_course_ids) ? a.requested_course_ids : []).map(function (id) { return courseById[String(id)] || { id:id }; })
+        });
+      }),
+      colleges: allColleges,
+      departments: allDepartments
+    };
   },
 
   async staff_application_review(req, res, b) {
@@ -1748,16 +1754,18 @@ const actions = {
       const payload = {
         p_application_id: id,
         p_assigned_course_ids: Array.isArray(b.assigned_course_ids) ? b.assigned_course_ids : null,
-        p_review_note: String(b.review_note || '').slice(0,1000) || null
+        p_review_note: String(b.review_note || '').slice(0,1000) || null,
+        p_college_id: b.college_id || null,
+        p_department: String(b.department || '').slice(0,160) || null
       };
       const result = await sb('/rest/v1/rpc/approve_staff_role_application', { method: 'POST', body: payload });
       return Object.assign({ ok: true }, result.data || {});
     }
-    await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id), {
-      method: 'PATCH', headers: { Prefer: 'return=representation' },
-      body: { status: 'rejected', review_note: String(b.review_note || '').slice(0,1000) || null, reviewed_at: new Date().toISOString(), updated_at: new Date().toISOString() }
+    const rejected = await sb('/rest/v1/rpc/reject_staff_role_application', {
+      method: 'POST',
+      body: { p_application_id: id, p_review_note: String(b.review_note || '').slice(0,1000) || null }
     });
-    return { ok: true, status: 'rejected', primary_role: null, staff_id: null };
+    return Object.assign({ ok: true }, rejected.data || {});
   },
 
   // Tells everyone on the waitlist that Pro is live. Each person gets one notification (the database function marks them as told).
