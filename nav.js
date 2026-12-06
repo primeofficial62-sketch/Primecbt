@@ -135,24 +135,32 @@
   });
   window.addEventListener('pageshow', (e) => { if (e.persisted) { paintActive(); bar.classList.remove('run'); } });
 
-  // Download the other pages in the background so they open straight away
-  const conn = navigator.connection;
-  if (!(conn && conn.saveData)) {
-    const picks = desktop.matches ? SIDE.map((x) => x[0]) : BOTTOM.map((x) => x[0]);
-    const urls = picks.filter((h, i) => h !== here && picks.indexOf(h) === i);
-    const warm = () => {
-      if (window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')) {
-        const sr = document.createElement('script');
-        sr.type = 'speculationrules';
-        sr.textContent = JSON.stringify({ prefetch: [{ source: 'list', urls, eagerness: 'immediate' }] });
-        document.head.appendChild(sr);
-      } else {
-        urls.forEach((u) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'document'; l.href = u; document.head.appendChild(l); });
-      }
-    };
-    const start = () => (window.requestIdleCallback ? requestIdleCallback(warm, { timeout: 3000 }) : setTimeout(warm, 1500));
-    if (document.readyState === 'complete') start(); else window.addEventListener('load', start, { once: true });
+  // Prefetch only the destination a student is about to open. Avoid
+  // downloading every tab on page load, which competes with dashboard data
+  // and is wasteful on mobile connections.
+  const conn = navigator.connection || {};
+  const canPrefetch = !conn.saveData && !/^(slow-2g|2g|3g)$/.test(conn.effectiveType || '');
+  const prefetched = new Set();
+  function prefetchDestination(anchor) {
+    if (!canPrefetch || !anchor) return;
+    const href = anchor.getAttribute('href') || '';
+    if (!href || href === here || /^(#|javascript:|https?:\/\/)/i.test(href) || prefetched.has(href)) return;
+    prefetched.add(href);
+    const link = document.createElement('link');
+    link.rel = 'prefetch';
+    link.as = 'document';
+    link.href = href;
+    link.setAttribute('fetchpriority', 'low');
+    document.head.appendChild(link);
   }
+  b.addEventListener('pointerover', (e) => {
+    const a = e.target.closest('a.pn-item, a.pn-link');
+    if (a) prefetchDestination(a);
+  }, { passive: true });
+  b.addEventListener('focusin', (e) => {
+    const a = e.target.closest('a.pn-item, a.pn-link');
+    if (a) prefetchDestination(a);
+  });
 
   /* ---------- support + logout ---------- */
   function support() {

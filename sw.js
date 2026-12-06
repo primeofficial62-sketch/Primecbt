@@ -1,5 +1,5 @@
 // ---- Version: bump this on every deploy so old caches get cleared ----
-const VERSION = 'v2-past-cbt-20261203-dashboard-fast';
+const VERSION = 'v3-prime-global-speed-20261206';
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGES_CACHE = `pages-${VERSION}`;
 const IMAGE_CACHE = `images-${VERSION}`;
@@ -51,22 +51,31 @@ async function staleWhileRevalidate(req, cacheName, maxItems) {
   return cached || (await network) || Response.error();
 }
 
-// Try network first, but fall back to cache if it's slow or offline
-async function networkFirstNav(e) {
+// Return a previously visited page immediately, then refresh it in the
+// background. On a first visit, use navigation preload when available.
+async function fastNavigation(e) {
   const cache = await caches.open(PAGES_CACHE);
-  try {
-    const preload = e.preloadResponse ? await e.preloadResponse : null;
-    const res = preload || await Promise.race([
-      fetch(e.request),
-      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), NAV_TIMEOUT_MS)),
-    ]);
-    if (res && res.ok) {
-      cache.put(e.request, res.clone()).then(() => trimCache(PAGES_CACHE, MAX_PAGES));
+  const cached = await cache.match(e.request);
+  const refresh = (async () => {
+    try {
+      const preload = e.preloadResponse ? await e.preloadResponse : null;
+      const res = preload || await fetch(e.request);
+      if (res && res.ok) {
+        await cache.put(e.request, res.clone());
+        await trimCache(PAGES_CACHE, MAX_PAGES);
+      }
+      return res;
+    } catch (_) {
+      return null;
     }
-    return res;
-  } catch (_) {
-    return (await cache.match(e.request)) || (await cache.match('/')) || Response.error();
+  })();
+
+  if (cached) {
+    e.waitUntil(refresh);
+    return cached;
   }
+
+  return (await refresh) || (await cache.match('/')) || Response.error();
 }
 
 self.addEventListener('fetch', (e) => {
@@ -92,7 +101,7 @@ self.addEventListener('fetch', (e) => {
 
   // Pages
   if (req.mode === 'navigate') {
-    e.respondWith(networkFirstNav(e));
+    e.respondWith(fastNavigation(e));
     return;
   }
 
