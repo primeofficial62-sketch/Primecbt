@@ -59,7 +59,8 @@ async function loadCourses(){
  const dept=$('department').value.trim();
  if(!school||!dept){$('courseList').innerHTML='<div class="status">Select an institution and enter your department first.</div>';return}
  $('courseList').innerHTML='<div class="status">Loading matching courses…</div>';
- const r=await db.from('department_courses').select('id,course_code,course_title,level,semester').ilike('institution',school.name).ilike('department',dept).order('course_code').limit(200);
+ const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const r=await db.from('department_courses').select('id,course_code,course_title,level,semester').eq('institution_key',normalize(school.name)).eq('department_key',normalize(dept)).order('course_code').limit(200);
  if(r.error)throw r.error;courses=r.data||[];
  if(!courses.length){$('courseList').innerHTML='<div class="status">No registered courses matched this institution and department. Check the spelling or contact PRIME CBT administration.</div>';return}
  $('courseList').innerHTML=courses.map(c=>'<label class="course-option"><input type="checkbox" value="'+esc(c.id)+'"><span><b>'+esc(c.course_code||'Course')+' — '+esc(c.course_title||'Untitled course')+'</b><small>'+esc([c.level,c.semester].filter(Boolean).join(' · '))+'</small></span></label>').join('');
