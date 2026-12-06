@@ -2620,6 +2620,11 @@ switcher.dataset.mode = mode;
   const requestedRoleInput = document.getElementById('requestedRole');
   const FLOWS = { student: ['inst', 'acad', 'account'], staff: ['account'] };
   const flow = () => requestedRoleInput.value === 'student' ? FLOWS.student : FLOWS.staff;
+  const requestedRoleInput = document.getElementById('requestedRole');
+  requestedRoleInput.addEventListener('change', () => {
+    try { localStorage.setItem('prime_signup_role', requestedRoleInput.value); } catch (_) {}
+    saveProgress({ requestedRole: requestedRoleInput.value });
+  });
 
   // University registration has one available route: PRIME CAMPUS.
   function markPath() {
@@ -2828,7 +2833,7 @@ const requestedRole = document.getElementById('requestedRole')?.value || 'studen
       if (data.session) {
         clearProgress();
         showToast('Account created successfully!', 'success');
-        setTimeout(goNext, 1200);
+        setTimeout(() => routeAfterAuth(data.session), 900);
       } else {
         // Email confirmation is required — show the "check your email" panel
         pendingVerifyEmail = email;
@@ -2944,7 +2949,7 @@ const requestedRole = document.getElementById('requestedRole')?.value || 'studen
     if (window.PrimeAnalytics) PrimeAnalytics.track('login', { method: 'email' });
     markReturningUser();
     showToast('Logged in successfully!', 'success');
-    setTimeout(goNext, 1000);
+    setTimeout(() => routeAfterAuth(data.session), 700);
   });
   
   // ========== EMAIL VERIFICATION CODE ==========
@@ -3007,7 +3012,7 @@ const requestedRole = document.getElementById('requestedRole')?.value || 'studen
     }
 
     setLoading(btn, true);
-    const { error } = await authRequest(() => supabaseClient.auth.verifyOtp({
+    const { data: verifiedData, error } = await authRequest(() => supabaseClient.auth.verifyOtp({
       email: pendingVerifyEmail,
       token: code,
       type: 'signup'
@@ -3028,7 +3033,7 @@ const requestedRole = document.getElementById('requestedRole')?.value || 'studen
     markReturningUser();
     clearProgress();
     showToast('Account verified!', 'success');
-    setTimeout(goNext, 1000);
+    setTimeout(() => routeAfterAuth(verifiedData.session), 700);
   });
 
   // ========== RESEND CODE ==========
@@ -3258,7 +3263,15 @@ resendResetLink.addEventListener('click', async (e) => {
     routed = true;
     markReturningUser();
 
-    const legacyMeta = session.user?.user_metadata || {};
+    let legacyMeta = session.user?.user_metadata || {};
+    let requestedStaffRole = ['lecturer','hoc','ahoc'].includes(legacyMeta.requested_staff_role) ? legacyMeta.requested_staff_role : '';
+    if (!requestedStaffRole) {
+      try { requestedStaffRole = ['lecturer','hoc','ahoc'].includes(localStorage.getItem('prime_signup_role')) ? localStorage.getItem('prime_signup_role') : ''; } catch (_) {}
+      if (requestedStaffRole) {
+        const update = await supabaseClient.auth.updateUser({ data: { requested_account_role: requestedStaffRole, requested_staff_role: requestedStaffRole } });
+        if (!update.error) legacyMeta = Object.assign({}, legacyMeta, { requested_account_role: requestedStaffRole, requested_staff_role: requestedStaffRole });
+      }
+    }
     if (legacyMeta.prime_experience === 'external_exams' || legacyMeta.pathway === 'exam_preparation') {
       // Never revoke a student's session automatically. This legacy account is
       // blocked from Campus routing, but remains signed in until the student
@@ -3270,6 +3283,20 @@ resendResetLink.addEventListener('click', async (e) => {
       return;
     }
 
+    if (requestedStaffRole) {
+      const roleRow = await supabaseClient.from('user_primary_roles').select('primary_role').eq('user_id', session.user.id).maybeSingle();
+      if (roleRow.data?.primary_role && roleRow.data.primary_role !== 'student') {
+        window.location.replace('staff-dashboard.html');
+        return;
+      }
+      const application = await supabaseClient.from('staff_role_applications').select('status').eq('user_id', session.user.id).maybeSingle();
+      if (application.data?.status === 'pending') {
+        window.location.replace('staff-pending.html');
+        return;
+      }
+      window.location.replace('staff-register.html?role=' + encodeURIComponent(requestedStaffRole));
+      return;
+    }
     if (needsProfileSetup(session.user)) {
       window.location.replace('profile-setup.html');
       return;
