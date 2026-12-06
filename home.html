@@ -464,7 +464,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
 
 </style>
 
-<style id="connect-temporary-disable">a[href="connect.html"],a[href^="connect.html#"]{display:none!important;pointer-events:none!important}</style>
+<!-- Connect stays visible to everyone; access is enforced by connect_access_status on connect.html. -->
 </head>
 <body>
 <div class="app" id="appRoot">
@@ -702,6 +702,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
       <li><a href="practice.html" class="menu-link">Practice</a></li>
       <li><a href="my-courses.html" class="menu-link">My Courses</a></li>
       <li><a href="connect.html" class="menu-link">Connect</a></li>
+      <li><a href="staff-register.html" class="menu-link" id="staffPortalSidebarLink" hidden>Staff Portal / Apply</a></li>
       <li><a href="profile.html" class="menu-link">Profile</a></li>
       <li><a href="materials.html" class="menu-link">Learn</a></li>
       <li><a href="my-study-plan.html" class="menu-link">Study Plan</a></li>
@@ -1547,8 +1548,11 @@ document.addEventListener('DOMContentLoaded', () => {
       window.location.replace('staff-dashboard.html');
       return;
     }
+    const canOpenStaffPortal = !!(roleAccess && roleAccess.can_access === true);
     const staffPortalLink = $('staffPortalLink');
-    if (staffPortalLink) staffPortalLink.hidden = !(roleAccess && roleAccess.can_access === true);
+    const staffPortalSidebarLink = $('staffPortalSidebarLink');
+    if (staffPortalLink) staffPortalLink.hidden = !canOpenStaffPortal;
+    if (staffPortalSidebarLink) staffPortalSidebarLink.hidden = !canOpenStaffPortal;
     // Paint the last known profile and academic summary immediately for this account.
     // Network refreshes below update the cache without blocking the first render.
     const cachedDashboard = readDashboardCache(user.id);
