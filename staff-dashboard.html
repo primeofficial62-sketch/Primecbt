@@ -48,7 +48,10 @@ async function init(){
  const r=await db.from('staff_course_assignments').select('role,department_course_id,department_courses(institution,department,level,course_title,course_code,semester)').eq('user_id',user.id).order('created_at');
  if(r.error)throw r.error;
  const list=r.data||[];
- $('courseList').innerHTML=list.length?list.map(x=>{const c=x.department_courses||{};return '<div class="course"><div><b>'+esc(c.course_code||'Course')+' — '+esc(c.course_title||'')+'</b><small class="muted">'+esc([c.department,c.level,c.semester].filter(Boolean).join(' · '))+'</small></div><span class="tag">'+esc(x.role.toUpperCase())+'</span></div>'}).join(''):'<div class="empty">No active course assignments were found. Contact the PRIME CBT administrator.</div>';
+ if(!list.length){$('courseList').innerHTML='<div class="empty">No active course assignments were found. Contact the PRIME CBT administrator.</div>';return;}
+ const groups=[['First Semester',[]],['Second Semester',[]],['Unassigned Semester',[]]];
+ list.forEach(x=>{const sem=String(x.department_courses?.semester||'').toLowerCase();const group=sem.includes('first')?groups[0]:sem.includes('second')?groups[1]:groups[2];group[1].push(x)});
+ $('courseList').innerHTML=groups.filter(g=>g[1].length).map(g=>'<section style="margin-top:14px"><h3 style="font-size:14px;color:var(--green);margin:0 0 5px">'+g[0]+' <span class="muted">· '+g[1].length+'</span></h3>'+g[1].map(x=>{const c=x.department_courses||{};return '<div class="course"><div><b>'+esc(c.course_code||'Course')+' — '+esc(c.course_title||'')+'</b><small class="muted">'+esc([c.department,c.level].filter(Boolean).join(' · '))+'</small></div><span class="tag">'+esc(x.role.toUpperCase())+'</span></div>'}).join('')+'</section>').join('');
 }
 $('logout').addEventListener('click',async()=>{await db.auth.signOut();location.replace('auth.html?mode=login')});
 init().catch(e=>{$('courseList').textContent=e.message||'Could not load your workspace.'});
