@@ -132,7 +132,8 @@
   .topbar-text h1 { font-family: var(--serif); font-size: 1.45rem; font-weight: 600; line-height: 1.15; }
   .topbar-text p {
     font-size: 0.8rem; color: var(--muted-2); margin-top: 0.1rem;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    white-space: normal; overflow: visible; text-overflow: clip;
+    overflow-wrap: break-word; min-width: 0;
   }
 
   /* ---------- Content (fluid grid, no fixed breakpoints needed) ---------- */
@@ -160,19 +161,16 @@
   }
   .academic-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
   .academic-head h3 { font-size:.9rem; font-weight:700; letter-spacing:.02em; }
-  .academic-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .academic-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; min-width:0; }
   .academic-field { min-width:0; padding:11px 12px; border:1px solid rgba(255,255,255,.07); border-radius:12px; background:rgba(5,10,22,.32); }
   .academic-field small { display:block; color:var(--muted-3); font-size:.68rem; font-weight:600; margin-bottom:4px; }
-  .academic-field strong { display:block; color:var(--text); font-size:.82rem; font-weight:600; overflow-wrap:anywhere; }
+  .academic-field strong { display:block; color:var(--text); font-size:.82rem; font-weight:600; overflow-wrap:break-word; word-break:normal; min-width:0; }
   .academic-empty { color:var(--muted-2); font-size:.82rem; line-height:1.5; }
   .account-link { margin:0!important; width:100%; min-width:0; }
+  @media(min-width:640px){ .academic-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   @media(min-width:900px){
-    .app { max-width:70rem; }
-    .content { grid-template-columns:minmax(0,1fr) !important; }
+    .app { max-width:72rem; }
     .profile-header.full,.academic-card.full,.account-link.full,#proBanner.full,.status.full { grid-column:1/-1; }
-  }
-  @media(max-width:380px){
-    .academic-grid { grid-template-columns:minmax(0,1fr); }
   }
 
   /* Stable responsive profile canvas: one column on phones, two balanced
@@ -186,6 +184,10 @@
     min-height: 100vh;
     min-height: 100dvh;
     margin-inline: auto;
+  }
+  @media (max-width: 1023.98px) {
+    body { width:100%; margin:0; padding-left:0 !important; }
+    .app { width:100%; max-width:100%; margin:0; }
   }
   .content {
     display: grid;
@@ -292,6 +294,8 @@
   .profile-info { grid-area: info; min-width: 0; }
 
   .profile-name {
+    min-width:0;
+    word-break:normal;
     font-family: var(--serif);
     font-size: 1.45rem;
     font-weight: 600;
@@ -306,7 +310,9 @@
     color: var(--muted-2);
     margin-top: 0.2rem;
     max-width: 100%;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+    word-break: normal;
+    min-width:0;
     min-height: 1.2em;
   }
 
@@ -420,22 +426,23 @@
 
   /* ---------- Responsive profile layout ---------- */
   .app{width:100%;max-width:100%;min-width:0}
-  .content{width:100%;min-width:0;grid-template-columns:minmax(0,1fr);gap:14px}
+  .content{width:100%;max-width:100%;min-width:0;grid-template-columns:minmax(0,1fr);gap:14px;padding-bottom:calc(7rem + env(safe-area-inset-bottom))}
   .content > *{min-width:0;max-width:100%}
   .profile-header{grid-template-columns:auto minmax(0,1fr)}
-  .profile-name,.profile-meta,.menu-left span{min-width:0;overflow-wrap:anywhere}
+  .profile-name,.profile-meta,.menu-left span{min-width:0;overflow-wrap:break-word;word-break:normal}
   .menu-card{width:100%;min-width:0}
   .menu-item{min-width:0}
   @media (min-width:760px){
     .content{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
     .content > .full{grid-column:1/-1}
   }
+  @media (min-width:640px){.academic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media (max-width:420px){
-    .content{padding-left:12px;padding-right:12px;gap:12px}
-    .profile-header{column-gap:12px;padding:14px}
+    .content{padding-left:16px;padding-right:16px;padding-bottom:calc(7rem + env(safe-area-inset-bottom));gap:12px}
+    .profile-header{column-gap:12px;padding:14px;grid-template-columns:auto minmax(0,1fr)}
     .avatar{width:4rem;height:4rem;font-size:1.3rem}
     .profile-name{font-size:1.2rem}
-    .profile-meta{font-size:.78rem}
+    .profile-meta{font-size:.78rem;overflow-wrap:break-word;word-break:normal}
     .menu-item{padding:12px;gap:8px}
     .menu-left{gap:10px;font-size:.92rem}
     .menu-left svg{width:2.1rem;height:2.1rem;padding:.48rem}
