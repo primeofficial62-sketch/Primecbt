@@ -94,3 +94,14 @@ html.pm-motion{scroll-behavior:smooth}
   .pm-motion .auth-card{box-shadow:0 16px 44px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.035)}
   .pm-motion .pm-ambient:before,.pm-motion .pm-ambient:after{filter:blur(26px);opacity:.32}
 }
+
+/* Shared page-level surfaces and navigation feedback */
+.pm-motion :where(.card,.stat-card,.metric-card,.course-card,.question-card,.modal,.sheet,.announcement-card,.activity-card,.rank-card,.profile-card,.dashboard-card,.section-card,.exam-card,.topic-card,.material-card,.message-card,.chat-panel,.settings-card,.feature-card){
+  transition:transform var(--pm-medium) var(--pm-ease),border-color var(--pm-medium) var(--pm-ease),box-shadow var(--pm-medium) var(--pm-ease),background-color var(--pm-medium) var(--pm-ease);
+}
+.pm-motion :where(.nav-link,.bottom-nav a,.sidebar a,.tab-btn,[role="tab"],.menu-item,.dropdown-item){
+  transition:color var(--pm-medium) var(--pm-ease),background-color var(--pm-medium) var(--pm-ease),border-color var(--pm-medium) var(--pm-ease),transform var(--pm-fast) var(--pm-ease);
+}
+.pm-motion :where(.nav-link,.bottom-nav a,.sidebar a,.tab-btn,[role="tab"]):active{transform:scale(.975)}
+.pm-motion :where(.progress-fill,.progress-bar > span,[role="progressbar"] > span){transition:width 520ms var(--pm-ease),transform 520ms var(--pm-ease)}
+.pm-motion :where(.badge,.status-pill,.chip){transition:background-color var(--pm-medium) var(--pm-ease),border-color var(--pm-medium) var(--pm-ease),color var(--pm-medium) var(--pm-ease)}
