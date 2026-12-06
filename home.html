@@ -1597,12 +1597,14 @@ document.addEventListener('DOMContentLoaded', () => {
       startNotifications(user)
     ];
 
-    // Reveal the complete home layout as soon as the authenticated shell is ready.
-    // Section data continues loading concurrently and hydrates in place; no section
-    // waits for another section before becoming visible.
+    // Keep the entire home page hidden while all first-screen sections initialise.
+    // These tasks run concurrently; reveal the page only after every section has
+    // either rendered its first state or handled its own loading error.
+    const firstPaintResults = await Promise.allSettled(firstPaintTasks);
+    // One coordinated reveal: the greeting, snapshot, learning, weak areas,
+    // announcements, and remaining dashboard sections become visible together.
     document.documentElement.classList.remove('session-checking');
     $('appRoot').classList.add('ready');
-    const firstPaintResults = await Promise.allSettled(firstPaintTasks);
     const profileResult = firstPaintResults[0];
     if (profileResult.status === 'fulfilled') {
       paintIdentity(user, profileResult.value || {});
