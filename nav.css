@@ -133,8 +133,10 @@ html body .pn-item:active,html body .nav-item:active{transform:scale(.92)}
     bottom:calc(env(safe-area-inset-bottom,0px) + 12px)!important;
     padding:8px!important;gap:4px!important;
     border-radius:30px!important;
-    display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
-    grid-auto-flow:row!important;align-items:center!important;
+    display:grid!important;align-items:center!important;
+  }
+  html body nav.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+  html body nav.pn-bottom{grid-template-columns:repeat(6,minmax(0,1fr))!important;grid-auto-flow:row!important;
     transform:none!important;
   }
   html body nav.bottom-nav .nav-item,
