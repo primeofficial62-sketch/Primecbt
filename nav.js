@@ -129,7 +129,8 @@
     else { const m = $('pnMoreBtn'); if (m) m.focus(); }
   }
   if (sheet) {
-    $('pnMoreBtn').addEventListener('click', () => setSheet(true));
+    const moreButton = $('pnMoreBtn');
+    if (moreButton) moreButton.addEventListener('click', () => setSheet(true));
     $('pnMoreClose').addEventListener('click', () => setSheet(false));
     sheet.addEventListener('click', (e) => { if (e.target === sheet) setSheet(false); });
   }
