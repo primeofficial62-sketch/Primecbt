@@ -1570,11 +1570,11 @@ document.addEventListener('DOMContentLoaded', () => {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + session.access_token }
     }).catch(() => {});
-    // Start profile hydration in the background so a slow profile query cannot
-    // delay the dashboard features from initializing after refresh.
+    // Coordinated first render: keep the complete app hidden until every
+    // first-screen section has finished its initial account-scoped setup.
+    // This prevents the dashboard shell from appearing with empty cards that
+    // populate one by one after a refresh.
     const profilePromise = fetchProfile(user);
-    // Prepare all first-screen data while the app is still hidden. Reveal the
-    // complete dashboard only after the initial account-scoped reads settle.
     initExam(user);
     initWeak(user);
     const firstPaintTasks = [
@@ -1584,21 +1584,21 @@ document.addEventListener('DOMContentLoaded', () => {
       startNotifications(user)
     ];
 
-    // Reveal the complete static homepage as one page as soon as authentication
-    // is confirmed. Never wait for individual dashboard widgets or data requests
-    // before showing the rest of the homepage.
+    // All first-screen requests run concurrently. Each loader handles its own
+    // unavailable-data case; wait for the group, then reveal the whole dashboard
+    // in one paint. Do not reveal early and hydrate individual cards afterward.
+    const firstPaintResults = await Promise.allSettled(firstPaintTasks);
+    const profileResult = firstPaintResults[0];
+    if (profileResult.status === 'fulfilled') {
+      paintIdentity(user, profileResult.value || {});
+    } else {
+      console.warn('[home] Initial profile could not be loaded:', profileResult.reason);
+      paintIdentity(user, {});
+    }
+
+    // Single reveal point for the complete, initialized dashboard.
     document.documentElement.classList.remove('session-checking');
     $('appRoot').classList.add('ready');
-
-    // Hydrate all independent sections concurrently after first paint.
-    Promise.allSettled(firstPaintTasks).then(async () => {
-      try {
-        const freshProfile = await profilePromise;
-        paintIdentity(user, freshProfile || {});
-      } catch (error) {
-        console.warn('[home] Profile refresh did not complete:', error);
-      }
-    });
     setTimeout(() => initPresence(user), 1500);
   }
   loadUser().catch((e) => {
