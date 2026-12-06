@@ -42,9 +42,9 @@ test('authentication and staff profile inline scripts parse without duplicate de
   const staffRegister = await readFile(new URL('../staff-register.html', import.meta.url), 'utf8');
   const pages = [auth, staffRegister];
   for (const page of pages) {
-    const scripts = [...page.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+    const scripts = [...page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
     for (const match of scripts) {
-      if (/\\bsrc\\s*=/.test(match[1])) continue;
+      if (/\bsrc\s*=/.test(match[1])) continue;
       new vm.Script(match[2]);
     }
   }
