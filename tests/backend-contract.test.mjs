@@ -27,10 +27,44 @@ test('Premium assistant requests bypass daily quota while non-Premium requests r
 });
 
 
-test('homepage reveals its full structure before asynchronous dashboard data finishes', () => {
-  assert.match(home, /document\.documentElement\.classList\.remove\('session-checking'\);[\s\S]*?\$\('appRoot'\)\.classList\.add\('ready'\);[\s\S]*?Promise\.allSettled\(firstPaintTasks\)/);
-  assert.doesNotMatch(home, /await Promise\.allSettled\(firstPaintTasks\)/);
+test('homepage waits for all first-paint tasks before revealing the dashboard', () => {
+  const settled = home.indexOf('await Promise.allSettled(firstPaintTasks)');
+  const hiddenRemoved = home.indexOf("document.documentElement.classList.remove('session-checking')", settled);
+  const readyAdded = home.indexOf("$('appRoot').classList.add('ready')", hiddenRemoved);
+  assert.ok(settled >= 0 && hiddenRemoved > settled && readyAdded > hiddenRemoved,
+    'the dashboard must reveal only after the first-paint tasks settle');
   assert.match(home, /href="my-courses\.html"/);
+});
+
+test('signup asks for role before university details and branches staff applicants to profile setup', () => {
+  const roleStep = auth.indexOf('id="requestedRole"');
+  const universityStep = auth.indexOf('data-step="inst"');
+  assert.ok(roleStep >= 0 && roleStep < universityStep);
+  assert.match(auth, /id="roleContinue"/);
+  assert.match(auth, /requestedStaffRole[\s\S]*?staff-register\.html/);
+  assert.match(auth, /application_status === 'pending'[\s\S]*?staff-pending\.html/);
+});
+
+test('lecturer profile setup adds course assignments without requiring college or department at signup', async () => {
+  const staffRegister = await readFile(new URL('../staff-register.html', import.meta.url), 'utf8');
+  assert.match(staffRegister, /id="lecturerCourses"/);
+  assert.match(staffRegister, /p_college_id:role==='lecturer'\?null/);
+  assert.match(staffRegister, /p_department:role==='lecturer'\?null/);
+  assert.match(staffRegister, /p_requested_course_ids:ids/);
+});
+
+test('staff approval uses the atomic database approval RPC and generates lecturer Staff IDs', () => {
+  assert.match(admin, /rpc\/approve_staff_role_application/);
+  assert.match(admin, /p_assigned_course_ids/);
+  assert.match(admin, /reviewed\.staff_id/);
+});
+
+test('staff application notification requires the applicant token and configured recipient', async () => {
+  const email = await readFile(new URL('../src/handlers/email.mjs', import.meta.url), 'utf8');
+  assert.match(email, /action === "staff-application"/);
+  assert.match(email, /auth\/v1\/user/);
+  assert.match(email, /STAFF_APPLICATION_NOTIFY_EMAIL/);
+  assert.match(email, /notification_sent_at/);
 });
 
 test('My Courses reuses saved department-course selections and supports removal', () => {
