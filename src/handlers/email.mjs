@@ -252,7 +252,7 @@ async function recordStaffApplicationNotificationFailure(cfg, applicationId, mes
     "/rest/v1/staff_role_applications?select=notification_error&id=eq." + encodeURIComponent(applicationId) + "&limit=1"
   );
   const previous = rows && rows[0] ? String(rows[0].notification_error || "") : "";
-  const match = previous.match(/^ATTEMPT (\\d+):/);
+  const match = previous.match(/^ATTEMPT (\d+):/);
   const attempt = Number.isFinite(attemptOverride) ? attemptOverride : (match ? Number(match[1]) + 1 : 1);
   await sbFetch(cfg, "/rest/v1/staff_role_applications?id=eq." + encodeURIComponent(applicationId), {
     method: "PATCH",
@@ -339,7 +339,7 @@ export async function handleEmail(request, env) {
     }
 
     if (action === "staff-application" && request.method === "POST") {
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       if (!token) return json({ error: "unauthorized" }, 401);
       const authResponse = await fetch(cfg.url + "/auth/v1/user", {
         headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + token }
@@ -361,7 +361,7 @@ export async function handleEmail(request, env) {
     }
 
     if (action === "staff-application-retry" && request.method === "POST") {
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       if (!token || token !== cfg.cronSecret) return json({ error: "unauthorized" }, 401);
       if (!cfg.staffNotifyEmail || !cfg.brevoKey || !brevoSender(cfg.from)) {
         return json({ ok: true, skipped: true, reason: "Staff verification email configuration is incomplete." });
@@ -374,7 +374,7 @@ export async function handleEmail(request, env) {
       let sent = 0, failed = 0, exhausted = 0;
       for (const application of pending) {
         const previous = String(application.notification_error || "");
-        const match = previous.match(/^ATTEMPT (\\d+):/);
+        const match = previous.match(/^ATTEMPT (\d+):/);
         const attempts = match ? Number(match[1]) : 0;
         if (attempts >= 8) { exhausted++; continue; }
         try {
