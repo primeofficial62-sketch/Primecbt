@@ -30,13 +30,20 @@ test('Premium assistant requests bypass daily quota while non-Premium requests r
 });
 
 
-test('homepage reveals all dashboard sections together after first-screen initialization settles', () => {
+test('homepage prepares identity and all first-screen sections before its single reveal', () => {
   const settled = home.indexOf('await Promise.allSettled(firstPaintTasks)');
-  const reveal = home.indexOf("document.documentElement.classList.remove('session-checking')", settled);
-  const ready = home.indexOf("$('appRoot').classList.add('ready')", reveal);
-  assert.ok(settled >= 0 && reveal > settled && ready > reveal,
-    'the complete home page must remain hidden until all first-screen sections have initialized');
+  const identity = home.indexOf('paintIdentity(user, profileResult.value || {})', settled);
+  const ready = home.indexOf("$('appRoot').classList.add('ready')", identity);
+  const reveal = home.indexOf("document.documentElement.classList.remove('session-checking')", ready);
+  assert.ok(settled >= 0 && identity > settled && ready > identity && reveal > ready,
+    'profile identity must be painted before the app is revealed, with the session gate removed last');
+  assert.match(home, /initExam\(user\);[\s\S]*?initWeak\(user\);[\s\S]*?firstPaintTasks/);
   assert.match(home, /href="my-courses\.html"/);
+});
+
+test('service worker refreshes production pages without prematurely falling back to stale cached HTML', () => {
+  assert.match(serviceWorker, /const VERSION = 'v3-20261206-home-first-paint'/);
+  assert.match(serviceWorker, /const NAV_TIMEOUT_MS = 12000/);
 });
 
 test('staff portal access is kept only in the profile dropdown', () => {
