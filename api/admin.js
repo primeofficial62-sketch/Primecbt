@@ -1714,7 +1714,7 @@ const actions = {
     const collegeIds = Array.from(new Set(applications.map(function (x) { return x.college_id; }).filter(Boolean)));
     const courseIds = Array.from(new Set(applications.flatMap(function (x) { return Array.isArray(x.requested_course_ids) ? x.requested_course_ids : []; })));
     const profiles = ids.length
-      ? ((await sb('/rest/v1/profiles?select=id,full_name,institution,department,school_id,student_id,college,phone,whatsapp&id=in.(' + ids.map(enc).join(',') + ')')).data || [])
+      ? ((await sb('/rest/v1/profiles?select=id,full_name,institution,department,school_id,student_id,staff_id,college,phone,whatsapp&id=in.(' + ids.map(enc).join(',') + ')')).data || [])
       : [];
     const colleges = collegeIds.length
       ? ((await sb('/rest/v1/colleges?select=id,name,code&id=in.(' + collegeIds.map(enc).join(',') + ')')).data || [])
@@ -1747,14 +1747,18 @@ const actions = {
     const now = new Date().toISOString();
     if (decision === 'approve') {
       const role = application.requested_role;
-      const courseIds = Array.from(new Set(Array.isArray(application.requested_course_ids) ? application.requested_course_ids : []));
+      const requestedIds = Array.from(new Set(Array.isArray(application.requested_course_ids) ? application.requested_course_ids : []));
+      const assignedIds = Array.from(new Set(Array.isArray(b.assigned_course_ids) ? b.assigned_course_ids.map(String) : requestedIds));
       const manualCourses = Array.isArray(application.requested_course_names) ? application.requested_course_names.filter(Boolean) : [];
       if (!['lecturer','hoc','ahoc'].includes(role)) throw new HttpError(409, 'The application has an invalid role.');
-      if (!courseIds.length && !(['hoc','ahoc'].includes(role) && manualCourses.length)) throw new HttpError(409, 'Add or assign at least one valid course before approving this application.');
-      if (courseIds.length) {
-        const found = (await sb('/rest/v1/department_courses?select=id&id=in.(' + courseIds.map(enc).join(',') + ')')).data || [];
-        if (found.length !== courseIds.length) throw new HttpError(409, 'One or more requested courses no longer exist. Review the application again.');
+      if (!assignedIds.length) throw new HttpError(409, 'Assign at least one course from the PRIME CBT course catalogue before approving.');
+      if (role === 'hoc' || role === 'ahoc') {
+        if (assignedIds.length !== 1) throw new HttpError(409, 'HOC and AHOC must each be assigned exactly one course.');
+        if (!application.college_id || !application.department || !application.applicant_student_id) throw new HttpError(409, 'The HOC/AHOC application is missing its verified academic details.');
       }
+      if (assignedIds.length > 30) throw new HttpError(409, 'A staff member cannot be assigned more than 30 courses.');
+      const found = (await sb('/rest/v1/department_courses?select=id&id=in.(' + assignedIds.map(enc).join(',') + ')')).data || [];
+      if (found.length !== assignedIds.length) throw new HttpError(409, 'One or more assigned courses no longer exist. Review the application again.');
       await sb('/rest/v1/user_primary_roles?on_conflict=user_id', {
         method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
         body: { user_id: application.user_id, primary_role: role, approved_by: null, approved_at: now, updated_at: now }
@@ -1762,14 +1766,19 @@ const actions = {
       await sb('/rest/v1/staff_course_assignments?user_id=eq.' + enc(application.user_id), { method: 'DELETE' });
       if (courseIds.length) await sb('/rest/v1/staff_course_assignments', {
         method: 'POST', headers: { Prefer: 'return=minimal' },
-        body: courseIds.map(function (courseId) { return { user_id: application.user_id, department_course_id: courseId, role: role }; })
+        body: assignedIds.map(function (courseId) { return { user_id: application.user_id, department_course_id: courseId, role: role }; })
       });
     }
     await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id), {
       method: 'PATCH', headers: { Prefer: 'return=representation' },
       body: { status: decision === 'approve' ? 'approved' : 'rejected', review_note: String(b.review_note || '').slice(0,1000) || null, reviewed_at: now, updated_at: now }
     });
-    return { ok: true, status: decision === 'approve' ? 'approved' : 'rejected', primary_role: decision === 'approve' ? application.requested_role : null };
+    let staff_id = null;
+    if (decision === 'approve' && application.requested_role === 'lecturer') {
+      const assigned = await sb('/rest/v1/rpc/assign_prime_staff_id', { method: 'POST', body: { p_user_id: application.user_id } });
+      staff_id = assigned.data || null;
+    }
+    return { ok: true, status: decision === 'approve' ? 'approved' : 'rejected', primary_role: decision === 'approve' ? application.requested_role : null, staff_id: staff_id };
   },
 
   // Tells everyone on the waitlist that Pro is live. Each person gets one notification (the database function marks them as told).
