@@ -398,6 +398,36 @@
 
     @media (min-width: 1800px) { html { font-size: 20px; } }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  
+    /* Full-width responsive Settings canvas and content groups. */
+    html, body { width:100%; max-width:100%; min-width:0; }
+    body { display:block; }
+    body > .app { width:100%; max-width:none; min-width:0; margin:0 auto; }
+    .header, .main, #view-main, .summary, .settings-grid { width:100%; min-width:0; }
+    .main { max-width:none; align-self:stretch; }
+    .settings-grid { display:grid; grid-template-columns:minmax(0,1fr); align-items:stretch; }
+    .settings-grid > div, .settings-grid .settings-card { width:100%; min-width:0; }
+    .settings-item { min-width:0; }
+    .settings-item .item-text { min-width:0; }
+    .value-label { max-width:42%; min-width:0; white-space:normal; text-align:right; overflow-wrap:anywhere; }
+    .view-body { width:100%; max-width:48rem; min-width:0; margin:0 auto; }
+    .view-body form, .view-body .selectable-list { width:100%; min-width:0; }
+    .form-input { display:block; width:100%; max-width:100%; min-width:0; }
+    .btn-primary, .btn-secondary, .btn-danger { max-width:100%; }
+    @media(min-width:760px){
+      .settings-grid { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:1.25rem; row-gap:1.25rem; }
+      .settings-grid > div { min-width:0; }
+      .view-body { max-width: min(100%, 52rem); }
+    }
+    @media(max-width:420px){
+      .main { padding-left:max(12px,env(safe-area-inset-left)); padding-right:max(12px,env(safe-area-inset-right)); }
+      .summary { gap:.7rem; padding:.85rem; }
+      .settings-item { gap:.65rem; padding:.75rem .8rem; }
+      .item-title { font-size:.92rem; }
+      .item-desc { font-size:.76rem; }
+      .value-label { font-size:.78rem; max-width:38%; }
+    }
+
   </style>
   <link rel="stylesheet" href="nav.css">
 <link rel="stylesheet" href="prime-motion.css?v=1">
