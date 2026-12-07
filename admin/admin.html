@@ -2737,7 +2737,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     };
   }
   /* ================= TOPIC-BASED AI QUESTION GENERATION ================= */
-  var GQ_BATCH = 12, gqStop = false;
+  var GQ_BATCH = 15, gqStop = false;
 
   async function openGenerateQuestions(done) {
     if (genBusy) { toast('Question generation is already running.', true); return; }
@@ -2896,7 +2896,8 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     var hardGoal = Math.round(additionalTarget * 0.8), mediumGoal = additionalTarget - hardGoal;
     function paint(message) {
       var pct = Math.min(100, Math.round((existingCount + saved) / target * 100));
-      if ($('gqTotal')) $('gqTotal').textContent = message || ((existingCount + saved).toLocaleString() + ' / ' + target.toLocaleString() + ' total questions · ' + saved.toLocaleString() + ' added · ' + hardSaved + ' hard · ' + mediumSaved + ' medium');
+      var confirmed = (existingCount + saved).toLocaleString() + ' / ' + target.toLocaleString() + ' total · ' + saved.toLocaleString() + ' confirmed added';
+      if ($('gqTotal')) $('gqTotal').textContent = (message ? message + ' · ' : '') + confirmed + ' · ' + hardSaved + ' hard · ' + mediumSaved + ' medium';
       if ($('gqBar')) $('gqBar').style.width = pct + '%';
       if ($('gqLog')) $('gqLog').innerHTML = '<div class="row"><div class="row-main"><div class="row-title">' + esc(label) + '</div><div class="row-sub">Batch ' + batchNo + ' · ' + rejected + ' rejected · ' + duplicates + ' duplicates · ' + errors + ' failed request(s)</div></div></div>';
     }
@@ -2908,7 +2909,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         var hardThis = Math.min(hardNeed, Math.round(ask * hardNeed / Math.max(1, hardNeed + mediumNeed)));
         var mediumThis = ask - hardThis;
         if (mediumThis > mediumNeed) { mediumThis = mediumNeed; hardThis = ask - mediumThis; }
-        paint('Generating batch ' + (batchNo + 1) + ' · ' + (existingCount + saved) + ' of ' + target + ' total…');
+        paint('Waiting for AI · batch ' + (batchNo + 1) + ' requested ' + ask + ' questions');
         try {
           var result = await api('generate_course_questions', {
             course_id: course.id,
@@ -2928,7 +2929,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           errors = 0;
           noProgress = added ? 0 : noProgress + 1;
           batchNo++;
-          paint('Course total: ' + (existingCount + saved).toLocaleString() + ' of ' + target.toLocaleString() + ' · Added ' + saved.toLocaleString() + ' · Last topic: ' + (result.topic_title || 'Course topic'));
+          paint('Last batch: +' + added.toLocaleString() + ' saved · Course total now ' + (existingCount + saved).toLocaleString() + ' / ' + target.toLocaleString());
         } catch (e) {
           errors++; batchNo++;
           paint('Batch failed (' + errors + '/3): ' + (e.message || 'Unknown error'));
