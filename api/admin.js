@@ -2118,7 +2118,7 @@ const actions = {
   async generate_course_questions(req, res, b) {
     await requireAuth(req);
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
-    let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 15);
+    let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 50);
     const batchNo = Math.max(parseInt(b.batch_no, 10) || 0, 0);
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
     if (!course) throw new HttpError(404, 'Course not found.');
