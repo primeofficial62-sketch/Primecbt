@@ -1543,29 +1543,44 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     function outlineCode(value){return String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
     function outlineTitle(value){return String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
     $('lsImportOutline').onclick=async function(){
-      var button=this;button.disabled=true;var added=0,skipped=0,matched=0;
-      say('Matching course codes and checking existing topics…');
+      var button=this;button.disabled=true;
+      var added=0,updated=0,unchanged=0,matched=0,missing=[],courseResults=[];
+      var now=new Date().toISOString();
+      say('Importing all six course outlines. The selected course does not limit this import…');
       try {
-        for(var code in suppliedOutlines){
-          var matches=courses.filter(function(c){return outlineCode(c.course_code)===code;});
-          if(!matches.length){continue;}
-          matched++;
-          for(var ci=0;ci<matches.length;ci++){
-            var course=matches[ci];
-            var existingResult=await api('list',{table:'learning_topics',filters:{department_course_id:course.id},limit:500});
-            var existing=existingResult.rows||[];
-            var known={};existing.forEach(function(t){known[outlineTitle(t.title)]=true;});
+        // Always process the complete supplied outline catalogue, independent of the course selector.
+        for(var code of Object.keys(suppliedOutlines)){
+          var targets=courses.filter(function(c){return outlineCode(c.course_code)===code;});
+          if(!targets.length){missing.push(code);continue;}
+          for(var ci=0;ci<targets.length;ci++){
+            var target=targets[ci];matched++;
+            var result=await api('list',{table:'learning_topics',filters:{department_course_id:target.id},limit:500});
+            var existing=result.rows||[],used={};
             for(var ti=0;ti<suppliedOutlines[code].length;ti++){
-              var title=suppliedOutlines[code][ti];
-              if(known[outlineTitle(title)]){skipped++;continue;}
-              await api('save',{table:'learning_topics',data:{department_course_id:course.id,title:title,description:'',sort_order:existing.length,status:'published',published_at:new Date().toISOString()}});
-              existing.length++;known[outlineTitle(title)]=true;added++;
+              var title=suppliedOutlines[code][ti],key=outlineTitle(title);
+              var found=existing.find(function(t){return outlineTitle(t.title)===key&&!used[t.id];});
+              if(found){
+                used[found.id]=true;
+                var needsUpdate=found.title!==title||Number(found.sort_order)!==ti||found.status!=='published';
+                if(needsUpdate){
+                  await api('save',{table:'learning_topics',id:found.id,data:{title:title,sort_order:ti,status:'published',published_at:found.published_at||now}});
+                  updated++;
+                } else unchanged++;
+              } else {
+                await api('save',{table:'learning_topics',data:{department_course_id:target.id,title:title,description:'',sort_order:ti,status:'published',published_at:now}});
+                added++;
+              }
             }
+            courseResults.push(code+' ('+[target.department,target.level].filter(Boolean).join(' / ')+')');
           }
         }
-        await loadTopics();
-        say(matched+' course code(s) matched · '+added+' topic(s) added and published · '+skipped+' existing topic(s) skipped. '+(matched===0?'No matching department course codes were found; check the Courses catalogue first.':'Students can see published topics in the matching course outline.'));
-      } catch(e){say('Import stopped: '+(e.message||'Could not save the course outline.'));}
+        // Refresh the selected view only after every course has been processed.
+        await loadLibrary();
+        var summary='All-course import complete: '+matched+' course catalogue entries processed; '+added+' topics created; '+updated+' existing topics aligned/published; '+unchanged+' already correct.';
+        if(missing.length)summary+=' Missing course codes (not found in Courses): '+missing.join(', ')+'.';
+        summary+=' Topics are ordered to match the supplied outlines and attached to their matching course records.';
+        say(summary);
+      } catch(e){say('Import stopped before completion: '+(e.message||'Could not save the course outline. Please click Import again; existing topics will be safely matched.'));}
       finally{button.disabled=false;}
     };
     $('lsRefresh').onclick=function(){loadLibrary().catch(function(e){say(e.message);});};
