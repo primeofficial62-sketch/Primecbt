@@ -2737,7 +2737,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     };
   }
   /* ================= TOPIC-BASED AI QUESTION GENERATION ================= */
-  var GQ_BATCH = 15, gqStop = false;
+  var GQ_BATCH = 50, gqStop = false;
 
   async function openGenerateQuestions(done) {
     if (genBusy) { toast('Question generation is already running.', true); return; }
