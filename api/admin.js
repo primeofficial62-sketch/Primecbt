@@ -1286,25 +1286,60 @@ const actions = {
       courses.push(...page);
       if(page.length<1000) break;
     }
-    const report={course_records:0,created:0,updated:0,unchanged:0,missing:[],details:[]};
+    const report={course_records:0,created:0,updated:0,unchanged:0,duplicates_removed:0,missing:[],details:[]};
     const now=new Date().toISOString();
     for(const code of required) {
       const outline=supplied[code].map(x=>String(x||'').trim()).filter(Boolean);
-      if(!outline.length) { report.missing.push(code); continue; }
       const targets=courses.filter(c=>normCode(c.course_code)===code);
-      if(!targets.length) { report.missing.push(code); continue; }
+      if(!outline.length||!targets.length) { report.missing.push(code); continue; }
       for(const target of targets) {
         report.course_records++;
-        const existing=(await sb('/rest/v1/learning_topics?select=id,title,sort_order,status,published_at&department_course_id=eq.'+enc(target.id)+'&limit=1000')).data||[];
-        const used=new Set(),inserts=[],updates=[];
+        const existing=[];
+        for(let offset=0;offset<5000;offset+=1000) {
+          const page=(await sb('/rest/v1/learning_topics?select=id,title,sort_order,status,published_at&department_course_id=eq.'+enc(target.id)+'&order=sort_order.asc&limit=1000&offset='+offset)).data||[];
+          existing.push(...page);
+          if(page.length<1000) break;
+        }
+        // Collapse duplicates by normalized title. Keep the copy with the most lessons,
+        // move its sibling lessons to it, then remove the redundant topic safely.
+        const groups=new Map();
+        for(const topic of existing) {
+          const key=normTitle(topic.title);
+          if(!key) continue;
+          if(!groups.has(key)) groups.set(key,[]);
+          groups.get(key).push(topic);
+        }
+        const keepers=new Map();
+        for(const [key,group] of groups) {
+          let ranked=[];
+          for(const topic of group) {
+            const lessons=(await sb('/rest/v1/learning_lessons?select=id&topic_id=eq.'+enc(topic.id)+'&limit=1000')).data||[];
+            ranked.push({topic,lessons});
+          }
+          ranked.sort((a,b)=>b.lessons.length-a.lessons.length||
+            (a.topic.status==='published'?0:1)-(b.topic.status==='published'?0:1)||
+            Number(a.topic.sort_order||0)-Number(b.topic.sort_order||0));
+          const keeper=ranked[0];
+          keepers.set(key,keeper.topic);
+          for(const extra of ranked.slice(1)) {
+            if(extra.lessons.length) {
+              for(let i=0;i<extra.lessons.length;i+=100) {
+                await Promise.all(extra.lessons.slice(i,i+100).map(lesson=>
+                  sb('/rest/v1/learning_lessons?id=eq.'+enc(lesson.id),{method:'PATCH',body:{topic_id:keeper.topic.id}})
+                ));
+              }
+            }
+            await sb('/rest/v1/learning_topics?id=eq.'+enc(extra.topic.id),{method:'DELETE'});
+            report.duplicates_removed++;
+          }
+        }
+        const inserts=[],updates=[];
         for(let i=0;i<outline.length;i++) {
-          const title=outline[i],key=normTitle(title);
-          const found=existing.find(t=>normTitle(t.title)===key&&!used.has(String(t.id)));
+          const title=outline[i],key=normTitle(title),found=keepers.get(key);
           if(found) {
-            used.add(String(found.id));
-            if(found.title!==title||Number(found.sort_order)!==i||found.status!=='published') {
-              updates.push({id:found.id,body:{title,sort_order:i,status:'published',published_at:found.published_at||now}});
-            } else report.unchanged++;
+            const needsUpdate=found.title!==title||Number(found.sort_order)!==i||found.status!=='published';
+            if(needsUpdate) updates.push({id:found.id,body:{title,sort_order:i,status:'published',published_at:found.published_at||now}});
+            else report.unchanged++;
           } else inserts.push({department_course_id:target.id,title,description:'',sort_order:i,status:'published',published_at:now});
         }
         if(inserts.length) {
@@ -1319,9 +1354,9 @@ const actions = {
       }
     }
     report.ok=true;
+    report.already_complete=report.created===0&&report.updated===0&&report.duplicates_removed===0&&report.missing.length===0;
     return report;
   },
-
   async convert_pdf(req, res, b) {
     await requireAuth(req);
     const fileUrl = validateConversionUrl(b.file_url);
