@@ -3742,6 +3742,11 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     setTimeout(function () { try { $('pinIn').focus(); } catch (e) {} }, 60);
   }
 
+  // Course Topics: restore the existing native lesson workspace in the admin navigation.
+  // It writes to learning_topics, the same published-topic source read by student Practice.
+  SECTIONS.splice(SECTIONS.map(function (s) { return s.id; }).indexOf('levels') + 1, 0,
+    { id: 'learningstudio', label: 'Course Topics', group: 'Academic tools', kind: 'learningstudio', icon: 'book-open' });
+
   // Keep the storage monitor near the top of the admin menu so it is easy to find.
   SECTIONS.splice(1, 0, { id: 'supabaseusage', label: 'Supabase Usage', group: 'System', icon: 'activity', kind: 'storageusage' });
   SECTIONS.splice(SECTIONS.length - 1, 0, { id: 'maintenance', label: 'Maintenance', group: 'Security', kind: 'maintenance', icon: 'shield' });
