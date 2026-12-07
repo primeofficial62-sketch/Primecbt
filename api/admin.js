@@ -1297,13 +1297,14 @@ const actions = {
       courses.push(...page);
       if(page.length<1000) break;
     }
-    const report={course_records:0,created:0,updated:0,unchanged:0,duplicates_removed:0,missing:[],details:[]};
+    const report={course_records:0,created:0,updated:0,unchanged:0,duplicates_removed:0,missing:[],details:[],failed_course:null};
     const now=new Date().toISOString();
     for(const code of required) {
       const outline=supplied[code].map(x=>String(x||'').trim()).filter(Boolean);
       const targets=courses.filter(c=>normCode(c.course_code)===code);
       if(!outline.length||!targets.length) { report.missing.push(code); continue; }
       for(const target of targets) {
+        report.failed_course=code;
         report.course_records++;
         const existing=[];
         for(let offset=0;offset<5000;offset+=1000) {
@@ -1322,9 +1323,17 @@ const actions = {
         }
         const keepers=new Map();
         for(const [key,group] of groups) {
+          // Most topics are unique. Avoid a database round-trip for every single topic;
+          // only inspect lesson counts when there are actual duplicate topic rows.
+          if(group.length===1) { keepers.set(key,group[0]); continue; }
           let ranked=[];
           for(const topic of group) {
-            const lessons=(await sb('/rest/v1/learning_lessons?select=id&topic_id=eq.'+enc(topic.id)+'&limit=1000')).data||[];
+            const lessons=[];
+            for(let offset=0;offset<5000;offset+=1000) {
+              const page=(await sb('/rest/v1/learning_lessons?select=id&topic_id=eq.'+enc(topic.id)+'&limit=1000&offset='+offset)).data||[];
+              lessons.push(...page);
+              if(page.length<1000) break;
+            }
             ranked.push({topic,lessons});
           }
           ranked.sort((a,b)=>b.lessons.length-a.lessons.length||
@@ -1334,11 +1343,9 @@ const actions = {
           keepers.set(key,keeper.topic);
           for(const extra of ranked.slice(1)) {
             if(extra.lessons.length) {
-              for(let i=0;i<extra.lessons.length;i+=100) {
-                await Promise.all(extra.lessons.slice(i,i+100).map(lesson=>
-                  sb('/rest/v1/learning_lessons?id=eq.'+enc(lesson.id),{method:'PATCH',body:{topic_id:keeper.topic.id}})
-                ));
-              }
+              await sb('/rest/v1/learning_lessons?topic_id=eq.'+enc(extra.topic.id),{
+                method:'PATCH',headers:{Prefer:'return=minimal'},body:{topic_id:keeper.topic.id}
+              });
             }
             await sb('/rest/v1/learning_topics?id=eq.'+enc(extra.topic.id),{method:'DELETE'});
             report.duplicates_removed++;
@@ -1364,6 +1371,7 @@ const actions = {
         report.details.push({code,department:target.department||'',level:target.level||'',created:inserts.length,updated:updates.length});
       }
     }
+    report.failed_course=null;
     report.ok=true;
     report.already_complete=report.created===0&&report.updated===0&&report.duplicates_removed===0&&report.missing.length===0;
     return report;
