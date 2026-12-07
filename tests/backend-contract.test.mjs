@@ -246,14 +246,20 @@ test('database migration pins function search paths and removes duplicate indexe
 });
 
 
-test('automatic question-generation jobs are paused and cancelled without deleting saved questions', async () => {
+test('course question-generation jobs resume through the durable worker', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async run_jobs(req)');
   const end = admin.indexOf('\n  },', start);
   const block = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.ok(block.includes('actions.cancel_jobs'));
-  assert.ok(!block.includes('processJobs('));
+  assert.ok(block.includes('processJobs('));
+  assert.ok(!block.includes('actions.cancel_jobs'));
+  const queueStart = admin.indexOf('async queue_generation(req, res, b)');
+  const queueEnd = admin.indexOf('\n  },', queueStart);
+  const queue = admin.slice(queueStart, queueEnd);
+  assert.match(queue, /question_jobs/);
+  assert.match(queue, /background\(processJobs/);
+  assert.doesNotMatch(queue, /generation is paused/);
 });
 
 test('study tools and PDF explanations do not enforce legacy daily AI caps for Premium users', async () => {
@@ -266,17 +272,14 @@ test('study tools and PDF explanations do not enforce legacy daily AI caps for P
   assert.match(explain, /const MAX_ATTEMPTS = 2/);
 });
 
-test('background queue entry points cannot create or start new AI generation jobs', async () => {
+test('PDF question-generation queue remains paused while course question generation is enabled', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  for (const action of ['queue_generation', 'queue_pdf_generation']) {
-    const start = admin.indexOf('async ' + action + '(req');
-    const end = admin.indexOf('\n  },', start);
-    const block = admin.slice(start, end);
-    assert.ok(start >= 0 && end > start);
-    assert.match(block, /Background .*generation is paused/);
-    assert.match(block, /actions\.cancel_jobs/);
-    assert.doesNotMatch(block, /processJobs\(|question_jobs.*POST/);
-  }
+  const start = admin.indexOf('async queue_pdf_generation(req');
+  const end = admin.indexOf('\n  },', start);
+  const block = admin.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(block, /Background PDF question generation is paused/);
+  assert.match(block, /actions\.cancel_jobs/);
 });
 
 
