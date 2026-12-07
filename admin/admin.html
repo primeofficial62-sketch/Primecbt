@@ -1552,7 +1552,6 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       say('Global import started. Existing topics are being checked before anything is added.');
       try {
         var result=await api('import_course_outlines',{outlines:suppliedOutlines},300000);
-        await loadLibrary();
         var summary;
         if(result.already_complete) {
           summary='All courses already imported successfully. No new topics were added.';
@@ -1562,11 +1561,12 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         if(result.missing&&result.missing.length)summary+=' Course codes not found: '+result.missing.join(', ')+'.';
         summary+=' Every available course is selectable, and its topics are shown when selected.';
         say(summary);$('lsImportState').textContent=summary;
+        try { await loadLibrary(); } catch(refreshError) { $('lsImportState').textContent=summary+' Course import succeeded; refresh the course list manually.'; }
       } catch(e) {
         var message=e.message||'The global import could not complete.';
         say('Import failed: '+message);$('lsImportState').textContent='Import failed: '+message;
       } finally {
-        button.disabled=false;button.textContent='Import all 6 course outlines';
+        button.disabled=false;button.textContent='Import 7 course outlines';
         controls.forEach(function(el){if(el)el.disabled=false;});
       }
     };
