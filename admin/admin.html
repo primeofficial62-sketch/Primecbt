@@ -1486,7 +1486,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   async function renderLearningStudio() {
     freshView();
     $('pageTitle').textContent = 'Admin Content Studio';
-    $('view').innerHTML = '<div class="bar"><div class="grow"><div class="row-title">Course topics and native lessons</div><div class="row-sub">Create and manage student learning content inside this admin panel. AI-created lessons and questions publish automatically.</div></div><button class="btn" id="lsRefresh">Refresh</button><button class="btn primary" id="lsImportOutline">Import supplied course outlines</button></div><div class="panel" style="margin-top:14px"><div class="fld"><label>Department course</label><select id="lsCourse"><option>Loading courses…</option></select></div><div id="lsMapping" class="row-sub"></div><div class="bar"><input id="lsTopicName" class="grow" placeholder="New topic / chapter title"><button class="btn primary" id="lsAddTopic">Add topic</button></div><div id="lsTopics" class="rows"><div class="loading">Loading…</div></div></div><div id="lsLessonsPanel" class="panel" hidden><div class="bar"><h3 class="grow" id="lsLessonHeading">Lessons</h3><button class="btn primary" id="lsNewLesson">New lesson</button></div><div id="lsLessons" class="rows"></div></div><div id="lsEditor" class="panel" hidden><div class="bar"><h3 class="grow">Lesson editor</h3><span class="tag green" id="lsStatus"></span></div><div class="fld"><label>Lesson title</label><input id="lsTitle"></div><div class="fld"><label>Summary</label><textarea id="lsSummary" rows="2"></textarea></div><div class="fld"><label>Lesson content · Markdown supported</label><textarea id="lsBody" rows="16"></textarea></div><div class="bar"><button class="btn" id="lsSave">Save lesson</button><button class="btn" id="lsStructure">Structure with AI</button><button class="btn" id="lsGenerate">Generate topic questions</button><button class="btn primary" id="lsPublish">Publish lesson</button></div><div class="fld"><label>Ask AI to review this lesson</label><div class="bar"><input id="lsPrompt" class="grow" placeholder="Ask about gaps, clarity or explanations"><button class="btn" id="lsAsk">Ask</button></div><div id="lsReply" class="row-sub"></div></div><div id="lsMessage" class="row-sub"></div><h3 style="margin-top:14px">Generated questions (automatically approved)</h3><div id="lsQuestions" class="rows"></div></div>';
+    $('view').innerHTML = '<div class="bar"><div class="grow"><div class="row-title">Course topics and native lessons</div><div class="row-sub">Create and manage student learning content inside this admin panel. AI-created lessons and questions publish automatically.</div></div><button class="btn" id="lsRefresh">Refresh</button></div><div class="panel" style="margin-top:14px;border:1px solid rgba(49,211,162,.35)"><div class="row-title">Global course outline import</div><div class="row-sub">Imports all six supplied outlines into their matching courses automatically. Department and course selection are not used for this operation.</div><div class="bar" style="margin-top:10px"><button class="btn primary" id="lsImportOutline">Import all 6 course outlines</button><span id="lsImportState" class="row-sub">Ready to import 64 topics.</span></div></div><div class="panel" style="margin-top:14px"><div class="fld"><label>Department course · for manual topic and lesson editing only</label><select id="lsCourse"><option>Loading courses…</option></select></div><div id="lsMapping" class="row-sub"></div><div class="bar"><input id="lsTopicName" class="grow" placeholder="New topic / chapter title"><button class="btn primary" id="lsAddTopic">Add topic</button></div><div id="lsTopics" class="rows"><div class="loading">Loading…</div></div></div><div id="lsLessonsPanel" class="panel" hidden><div class="bar"><h3 class="grow" id="lsLessonHeading">Lessons</h3><button class="btn primary" id="lsNewLesson">New lesson</button></div><div id="lsLessons" class="rows"></div></div><div id="lsEditor" class="panel" hidden><div class="bar"><h3 class="grow">Lesson editor</h3><span class="tag green" id="lsStatus"></span></div><div class="fld"><label>Lesson title</label><input id="lsTitle"></div><div class="fld"><label>Summary</label><textarea id="lsSummary" rows="2"></textarea></div><div class="fld"><label>Lesson content · Markdown supported</label><textarea id="lsBody" rows="16"></textarea></div><div class="bar"><button class="btn" id="lsSave">Save lesson</button><button class="btn" id="lsStructure">Structure with AI</button><button class="btn" id="lsGenerate">Generate topic questions</button><button class="btn primary" id="lsPublish">Publish lesson</button></div><div class="fld"><label>Ask AI to review this lesson</label><div class="bar"><input id="lsPrompt" class="grow" placeholder="Ask about gaps, clarity or explanations"><button class="btn" id="lsAsk">Ask</button></div><div id="lsReply" class="row-sub"></div></div><div id="lsMessage" class="row-sub"></div><h3 style="margin-top:14px">Generated questions (automatically approved)</h3><div id="lsQuestions" class="rows"></div></div>';
     var courses=[], topics=[], lessons=[], courseId='', topicId='', lesson=null, bankCourses=[];
     var say=function(s){if($('lsMessage'))$('lsMessage').textContent=s;};
     async function loadLibrary(){
@@ -1543,45 +1543,25 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     function outlineCode(value){return String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
     function outlineTitle(value){return String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
     $('lsImportOutline').onclick=async function(){
-      var button=this;button.disabled=true;
-      var added=0,updated=0,unchanged=0,matched=0,missing=[],courseResults=[];
-      var now=new Date().toISOString();
-      say('Importing all six course outlines. The selected course does not limit this import…');
+      var button=this, controls=[$('lsCourse'),$('lsTopicName'),$('lsAddTopic'),$('lsRefresh')];
+      button.disabled=true;button.textContent='Importing all courses…';
+      controls.forEach(function(el){if(el)el.disabled=true;});
+      $('lsImportState').textContent='Importing all six outlines directly against the complete course catalogue. Please keep this page open…';
+      say('Global import started. Course selection is ignored.');
       try {
-        // Always process the complete supplied outline catalogue, independent of the course selector.
-        for(var code of Object.keys(suppliedOutlines)){
-          var targets=courses.filter(function(c){return outlineCode(c.course_code)===code;});
-          if(!targets.length){missing.push(code);continue;}
-          for(var ci=0;ci<targets.length;ci++){
-            var target=targets[ci];matched++;
-            var result=await api('list',{table:'learning_topics',filters:{department_course_id:target.id},limit:500});
-            var existing=result.rows||[],used={};
-            for(var ti=0;ti<suppliedOutlines[code].length;ti++){
-              var title=suppliedOutlines[code][ti],key=outlineTitle(title);
-              var found=existing.find(function(t){return outlineTitle(t.title)===key&&!used[t.id];});
-              if(found){
-                used[found.id]=true;
-                var needsUpdate=found.title!==title||Number(found.sort_order)!==ti||found.status!=='published';
-                if(needsUpdate){
-                  await api('save',{table:'learning_topics',id:found.id,data:{title:title,sort_order:ti,status:'published',published_at:found.published_at||now}});
-                  updated++;
-                } else unchanged++;
-              } else {
-                await api('save',{table:'learning_topics',data:{department_course_id:target.id,title:title,description:'',sort_order:ti,status:'published',published_at:now}});
-                added++;
-              }
-            }
-            courseResults.push(code+' ('+[target.department,target.level].filter(Boolean).join(' / ')+')');
-          }
-        }
-        // Refresh the selected view only after every course has been processed.
+        var result=await api('import_course_outlines',{outlines:suppliedOutlines},120000);
         await loadLibrary();
-        var summary='All-course import complete: '+matched+' course catalogue entries processed; '+added+' topics created; '+updated+' existing topics aligned/published; '+unchanged+' already correct.';
-        if(missing.length)summary+=' Missing course codes (not found in Courses): '+missing.join(', ')+'.';
-        summary+=' Topics are ordered to match the supplied outlines and attached to their matching course records.';
-        say(summary);
-      } catch(e){say('Import stopped before completion: '+(e.message||'Could not save the course outline. Please click Import again; existing topics will be safely matched.'));}
-      finally{button.disabled=false;}
+        var summary='Import complete: '+result.course_records+' matching course records; '+result.created+' topics created; '+result.updated+' existing topics aligned and published; '+result.unchanged+' already correct.';
+        if(result.missing&&result.missing.length)summary+=' Course codes not found: '+result.missing.join(', ')+'.';
+        summary+=' All imported topics are attached to their matching courses and ordered to the supplied outline.';
+        say(summary);$('lsImportState').textContent=summary;
+      } catch(e) {
+        var message=e.message||'The global import could not complete.';
+        say('Import failed: '+message);$('lsImportState').textContent='Import failed: '+message;
+      } finally {
+        button.disabled=false;button.textContent='Import all 6 course outlines';
+        controls.forEach(function(el){if(el)el.disabled=false;});
+      }
     };
     $('lsRefresh').onclick=function(){loadLibrary().catch(function(e){say(e.message);});};
     $('lsCourse').onchange=function(){courseId=this.value;loadTopics().catch(function(e){say(e.message);});};
