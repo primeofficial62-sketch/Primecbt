@@ -1268,7 +1268,18 @@ const actions = {
     const qid=q.data&&q.data[0]&&q.data[0].id;await sb('/rest/v1/learning_question_drafts?id=eq.'+enc(id),{method:'PATCH',body:{status:'approved',published_question_id:qid,reviewed_at:new Date().toISOString()}});return {ok:true,question_id:qid};
   },
   async lesson_library(req) {
-    await requireAuth(req);const courses=(await sb('/rest/v1/department_courses?select=id,course_id,institution,department,level,course_code,course_title&order=course_code.asc&limit=1500')).data||[];const question_bank_courses=(await sb('/rest/v1/courses?select=id,code,title&order=code.asc&limit=2000')).data||[];return {courses,question_bank_courses};
+    await requireAuth(req);
+    const courses=[];
+    for(let offset=0;offset<10000;offset+=1000) {
+      const page=(await sb('/rest/v1/department_courses?select=id,course_id,institution,department,level,course_code,course_title&order=course_code.asc&limit=1000&offset='+offset)).data||[];
+      courses.push(...page);if(page.length<1000)break;
+    }
+    const question_bank_courses=[];
+    for(let offset=0;offset<10000;offset+=1000) {
+      const page=(await sb('/rest/v1/courses?select=id,code,title&order=code.asc&limit=1000&offset='+offset)).data||[];
+      question_bank_courses.push(...page);if(page.length<1000)break;
+    }
+    return {courses,question_bank_courses};
   },
 
   async import_course_outlines(req,res,b) {
