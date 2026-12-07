@@ -375,12 +375,22 @@
     /* PRIME ADMIN — unified command-centre navigation */
     .shell { display:block; min-height:100dvh; }
     .side {
-      position:fixed; inset:0 auto 0 0; width:min(360px,88vw); height:100dvh;
-      transform:translateX(-105%); transition:transform .24s ease; overflow-y:auto;
+      position:fixed; inset:0 auto 0 0; width:min(360px,88vw); height:100vh; height:100dvh;
+      transform:translateX(-105%); transition:transform .24s ease;
+      display:flex; flex-direction:column; overflow:hidden; overscroll-behavior:contain;
       background:linear-gradient(180deg,#0B1424 0%,#080F1C 100%); color:#E7EEF8;
       border-right:1px solid rgba(148,163,184,.16); padding:18px 14px calc(18px + env(safe-area-inset-bottom));
       z-index:70; box-shadow:0 24px 80px rgba(0,0,0,.36);
     }
+    .drawer-scroll {
+      flex:1 1 auto; min-height:0; width:100%; overflow-x:hidden; overflow-y:auto;
+      -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain;
+      touch-action:pan-y; scrollbar-width:thin; scrollbar-color:rgba(148,163,184,.35) transparent;
+      padding-bottom:10px;
+    }
+    .drawer-scroll::-webkit-scrollbar { width:5px; }
+    .drawer-scroll::-webkit-scrollbar-thumb { background:rgba(148,163,184,.35); border-radius:8px; }
+    .drawer-brand,.side-foot { flex:0 0 auto; }
     body.menu-open .side { transform:translateX(0); }
     .drawer-brand { display:flex; align-items:center; gap:12px; padding:4px 6px 20px; border-bottom:1px solid rgba(148,163,184,.15); }
     .drawer-brand .mark { width:42px; height:42px; margin:0; border-radius:12px; object-fit:contain; background:transparent; }
@@ -3589,7 +3599,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       { id:'system', label:'System Administration', icon:'shield' }
     ];
     var h = '<div class="drawer-brand"><img class="mark" src="/prime-cbt-mark.svg" alt="PRIME CBT"><div><b>PRIME CBT</b><small>Administration Centre</small></div><button class="drawer-close" id="drawerClose" aria-label="Close navigation">' + icon('x') + '</button></div>';
-    h += '<div class="drawer-caption">WORKSPACE NAVIGATION</div>';
+    h += '<div class="drawer-scroll" id="drawerScroll"><div class="drawer-caption">WORKSPACE NAVIGATION</div>';
     h += '<button class="nav staff-rollout-shortcut" type="button" data-go="staffroles" data-nav="staffroles">' + icon('shield') + '<span>Staff Portal & Rollout</span></button>';
     groups.forEach(function (g) {
       var items = SECTIONS.filter(function (s) { return adminDepartmentFor(s.id) === g.id; });
@@ -3604,7 +3614,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       });
       h += '</div></section>';
     });
-    h += '<div class="side-foot"><button class="nav lock-nav" id="navLock">' + icon('lock') + '<span>Lock administration panel</span></button></div>';
+    h += '</div><div class="side-foot"><button class="nav lock-nav" id="navLock">' + icon('lock') + '<span>Lock administration panel</span></button></div>';
     $('drawer').innerHTML = h;
     $('navLock').onclick = lockNow;
     $('drawerClose').onclick = function () { document.body.classList.remove('menu-open'); };
