@@ -1486,7 +1486,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   async function renderLearningStudio() {
     freshView();
     $('pageTitle').textContent = 'Admin Content Studio';
-    $('view').innerHTML = '<div class="bar"><div class="grow"><div class="row-title">Course topics and native lessons</div><div class="row-sub">Create and manage student learning content inside this admin panel. AI-created lessons and questions publish automatically.</div></div><button class="btn" id="lsRefresh">Refresh</button></div><div class="panel" style="margin-top:14px"><div class="fld"><label>Department course</label><select id="lsCourse"><option>Loading courses…</option></select></div><div id="lsMapping" class="row-sub"></div><div class="bar"><input id="lsTopicName" class="grow" placeholder="New topic / chapter title"><button class="btn primary" id="lsAddTopic">Add topic</button></div><div id="lsTopics" class="rows"><div class="loading">Loading…</div></div></div><div id="lsLessonsPanel" class="panel" hidden><div class="bar"><h3 class="grow" id="lsLessonHeading">Lessons</h3><button class="btn primary" id="lsNewLesson">New lesson</button></div><div id="lsLessons" class="rows"></div></div><div id="lsEditor" class="panel" hidden><div class="bar"><h3 class="grow">Lesson editor</h3><span class="tag green" id="lsStatus"></span></div><div class="fld"><label>Lesson title</label><input id="lsTitle"></div><div class="fld"><label>Summary</label><textarea id="lsSummary" rows="2"></textarea></div><div class="fld"><label>Lesson content · Markdown supported</label><textarea id="lsBody" rows="16"></textarea></div><div class="bar"><button class="btn" id="lsSave">Save lesson</button><button class="btn" id="lsStructure">Structure with AI</button><button class="btn" id="lsGenerate">Generate topic questions</button><button class="btn primary" id="lsPublish">Publish lesson</button></div><div class="fld"><label>Ask AI to review this lesson</label><div class="bar"><input id="lsPrompt" class="grow" placeholder="Ask about gaps, clarity or explanations"><button class="btn" id="lsAsk">Ask</button></div><div id="lsReply" class="row-sub"></div></div><div id="lsMessage" class="row-sub"></div><h3 style="margin-top:14px">Generated questions (automatically approved)</h3><div id="lsQuestions" class="rows"></div></div>';
+    $('view').innerHTML = '<div class="bar"><div class="grow"><div class="row-title">Course topics and native lessons</div><div class="row-sub">Create and manage student learning content inside this admin panel. AI-created lessons and questions publish automatically.</div></div><button class="btn" id="lsRefresh">Refresh</button><button class="btn primary" id="lsImportOutline">Import supplied course outlines</button></div><div class="panel" style="margin-top:14px"><div class="fld"><label>Department course</label><select id="lsCourse"><option>Loading courses…</option></select></div><div id="lsMapping" class="row-sub"></div><div class="bar"><input id="lsTopicName" class="grow" placeholder="New topic / chapter title"><button class="btn primary" id="lsAddTopic">Add topic</button></div><div id="lsTopics" class="rows"><div class="loading">Loading…</div></div></div><div id="lsLessonsPanel" class="panel" hidden><div class="bar"><h3 class="grow" id="lsLessonHeading">Lessons</h3><button class="btn primary" id="lsNewLesson">New lesson</button></div><div id="lsLessons" class="rows"></div></div><div id="lsEditor" class="panel" hidden><div class="bar"><h3 class="grow">Lesson editor</h3><span class="tag green" id="lsStatus"></span></div><div class="fld"><label>Lesson title</label><input id="lsTitle"></div><div class="fld"><label>Summary</label><textarea id="lsSummary" rows="2"></textarea></div><div class="fld"><label>Lesson content · Markdown supported</label><textarea id="lsBody" rows="16"></textarea></div><div class="bar"><button class="btn" id="lsSave">Save lesson</button><button class="btn" id="lsStructure">Structure with AI</button><button class="btn" id="lsGenerate">Generate topic questions</button><button class="btn primary" id="lsPublish">Publish lesson</button></div><div class="fld"><label>Ask AI to review this lesson</label><div class="bar"><input id="lsPrompt" class="grow" placeholder="Ask about gaps, clarity or explanations"><button class="btn" id="lsAsk">Ask</button></div><div id="lsReply" class="row-sub"></div></div><div id="lsMessage" class="row-sub"></div><h3 style="margin-top:14px">Generated questions (automatically approved)</h3><div id="lsQuestions" class="rows"></div></div>';
     var courses=[], topics=[], lessons=[], courseId='', topicId='', lesson=null, bankCourses=[];
     var say=function(s){if($('lsMessage'))$('lsMessage').textContent=s;};
     async function loadLibrary(){
@@ -1532,6 +1532,42 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       if(!data.title)throw Error('Enter a lesson title.');
       await api('save',{table:'learning_lessons',id:lesson.id,data:data});Object.assign(lesson,data);
     }
+    var suppliedOutlines = {
+      'CHM101': ['Atoms, Molecules, Elements and Compounds','Chemical Reactions','Modern Electronic Theory of Atoms','Electronic Configuration, Periodicity and Building up of the Periodic Table','Hybridization and Shapes of Simple Molecules','Valence Forces and Structure of Solids','Chemical Equations and Stoichiometry','Chemical Bonding and Intermolecular Forces','Kinetic Theory of Matter and Properties of Gases','Elementary Thermochemistry and Thermodynamics','Rate of Reactions','Chemical Equilibrium','Acids, Bases and Salts','Redox Reactions','Introduction to Electrochemistry','Radioactivity'],
+      'COS101': ['Definition and History of Computers','Basic Computing Concepts','Basic Components of a Computer','Boolean Algebra, Fundamentals of Truth Tables and Precedence','Diverse and Growing Computers and Digital Applications','The Internet: Its Application and Impact on the World Today','Job Specializations for Computing Science Professionals','Computer Software','Operating Systems'],
+      'BIO101': ['Living Things: Characteristics and Reproduction','Cell Structure, Organisation and Functions of Cellular Organelles','Chromosomes and Genes','Elements of Ecology'],
+      'MTS101': ['Set Theory and Venn Diagrams','Number System','Quadratic Equations','Sequences and Series','Mathematical Induction','Binomial Theorem','Complex Numbers','Circular Measure','Trigonometric Functions of Angles'],
+      'PHY101': ['Space and Time: Units and Dimensions','Vectors and Scalars; Differentiation of Vectors (Displacement, Velocity and Acceleration)','Kinematics','Newton’s Laws of Motion (Inertial Frames, Impulse, Force, Momentum and Conservation)','Relative Motion, Equations of Motion and Applications of Newtonian Mechanics','Conservation Principles in Physics','Systems of Particles and Centre of Mass','Circular Motion, Moment of Inertia, Gyroscopes, Precession and Rotational Motion','Coordinate Systems, Polar Coordinates and Conservation of Angular Momentum','Gravitational Force'],
+      'GST111': ['Sound Patterns in the English Language','English Word Classes','Sentence Structure in English','Grammar and Usage','Logical and Critical Thinking','Ethical Considerations','Writing Activities','Comprehension Strategies','Information and Communication Technology','Language Skills for Effective Communication','Public Speaking and Listening','Word Formation and Vocabulary Development','Lexis and Morphology','Report Writing and Technical Writing Conventions','Argumentation and Refutation Skills','Stress and Rhythm in English (Prosody)']
+    };
+    function outlineCode(value){return String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+    function outlineTitle(value){return String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+    $('lsImportOutline').onclick=async function(){
+      var button=this;button.disabled=true;var added=0,skipped=0,matched=0;
+      say('Matching course codes and checking existing topics…');
+      try {
+        for(var code in suppliedOutlines){
+          var matches=courses.filter(function(c){return outlineCode(c.course_code)===code;});
+          if(!matches.length){continue;}
+          matched++;
+          for(var ci=0;ci<matches.length;ci++){
+            var course=matches[ci];
+            var existingResult=await api('list',{table:'learning_topics',filters:{department_course_id:course.id},limit:500});
+            var existing=existingResult.rows||[];
+            var known={};existing.forEach(function(t){known[outlineTitle(t.title)]=true;});
+            for(var ti=0;ti<suppliedOutlines[code].length;ti++){
+              var title=suppliedOutlines[code][ti];
+              if(known[outlineTitle(title)]){skipped++;continue;}
+              await api('save',{table:'learning_topics',data:{department_course_id:course.id,title:title,description:'',sort_order:existing.length,status:'published',published_at:new Date().toISOString()}});
+              existing.length++;known[outlineTitle(title)]=true;added++;
+            }
+          }
+        }
+        await loadTopics();
+        say(matched+' course code(s) matched · '+added+' topic(s) added and published · '+skipped+' existing topic(s) skipped. '+(matched===0?'No matching department course codes were found; check the Courses catalogue first.':'Students can see published topics in the matching course outline.'));
+      } catch(e){say('Import stopped: '+(e.message||'Could not save the course outline.'));}
+      finally{button.disabled=false;}
+    };
     $('lsRefresh').onclick=function(){loadLibrary().catch(function(e){say(e.message);});};
     $('lsCourse').onchange=function(){courseId=this.value;loadTopics().catch(function(e){say(e.message);});};
     $('lsAddTopic').onclick=async function(){try{var title=$('lsTopicName').value.trim();if(!title)throw Error('Enter a topic title.');await api('save',{table:'learning_topics',data:{department_course_id:courseId,title:title,description:'',sort_order:topics.length,status:'published',published_at:new Date().toISOString()}});$('lsTopicName').value='';await loadTopics();say('Topic created and published.');}catch(e){say(e.message);}};
