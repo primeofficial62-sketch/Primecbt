@@ -2061,6 +2061,7 @@ const actions = {
     if (!course) throw new HttpError(404, 'Course not found.');
     // Mirror Practice exactly: native published topics linked by the global course id;
     // if none exist, use the same legacy get_course_topics RPC as practice.html.
+    // Fast path: resolve only this course code; avoid a full catalogue scan on each batch.
     // Query only this course code instead of downloading the entire course catalogue
     // on every batch. This removes a large, repeated database read from generation.
     const groupedRows = course.code
