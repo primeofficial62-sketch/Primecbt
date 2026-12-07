@@ -1271,6 +1271,52 @@ const actions = {
     await requireAuth(req);const courses=(await sb('/rest/v1/department_courses?select=id,course_id,institution,department,level,course_code,course_title&order=course_code.asc&limit=1500')).data||[];const question_bank_courses=(await sb('/rest/v1/courses?select=id,code,title&order=code.asc&limit=2000')).data||[];return {courses,question_bank_courses};
   },
 
+  async import_course_outlines(req,res,b) {
+    await requireAuth(req);
+    const supplied=b.outlines;
+    const required=['CHM101','COS101','BIO101','MTS101','PHY101','GST111'];
+    if(!supplied||typeof supplied!=='object'||required.some(code=>!Array.isArray(supplied[code])||!supplied[code].length)) {
+      throw new HttpError(400,'The complete six-course outline catalogue is required.');
+    }
+    const normCode=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    const normTitle=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+    const courses=(await sb('/rest/v1/department_courses?select=id,department,level,course_code&order=course_code.asc&limit=5000')).data||[];
+    const report={course_records:0,created:0,updated:0,unchanged:0,missing:[],details:[]};
+    const now=new Date().toISOString();
+    for(const code of required) {
+      const outline=supplied[code].map(x=>String(x||'').trim()).filter(Boolean);
+      if(!outline.length) { report.missing.push(code); continue; }
+      const targets=courses.filter(c=>normCode(c.course_code)===code);
+      if(!targets.length) { report.missing.push(code); continue; }
+      for(const target of targets) {
+        report.course_records++;
+        const existing=(await sb('/rest/v1/learning_topics?select=id,title,sort_order,status,published_at&department_course_id=eq.'+enc(target.id)+'&limit=1000')).data||[];
+        const used=new Set(),inserts=[],updates=[];
+        for(let i=0;i<outline.length;i++) {
+          const title=outline[i],key=normTitle(title);
+          const found=existing.find(t=>normTitle(t.title)===key&&!used.has(String(t.id)));
+          if(found) {
+            used.add(String(found.id));
+            if(found.title!==title||Number(found.sort_order)!==i||found.status!=='published') {
+              updates.push({id:found.id,body:{title,sort_order:i,status:'published',published_at:found.published_at||now}});
+            } else report.unchanged++;
+          } else inserts.push({department_course_id:target.id,title,description:'',sort_order:i,status:'published',published_at:now});
+        }
+        if(inserts.length) {
+          await sb('/rest/v1/learning_topics',{method:'POST',body:inserts});
+          report.created+=inserts.length;
+        }
+        for(let i=0;i<updates.length;i+=8) {
+          await Promise.all(updates.slice(i,i+8).map(x=>sb('/rest/v1/learning_topics?id=eq.'+enc(x.id),{method:'PATCH',body:x.body})));
+        }
+        report.updated+=updates.length;
+        report.details.push({code,department:target.department||'',level:target.level||'',created:inserts.length,updated:updates.length});
+      }
+    }
+    report.ok=true;
+    return report;
+  },
+
   async convert_pdf(req, res, b) {
     await requireAuth(req);
     const fileUrl = validateConversionUrl(b.file_url);
