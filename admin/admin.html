@@ -2902,7 +2902,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       if ($('gqLog')) $('gqLog').innerHTML = '<div class="row"><div class="row-main"><div class="row-title">' + esc(label) + '</div><div class="row-sub">Batch ' + batchNo + ' · ' + rejected + ' rejected · ' + duplicates + ' duplicates · ' + errors + ' failed request(s)</div></div></div>';
     }
     try {
-      while (saved < additionalTarget && !gqStop && noProgress < 4 && errors < 3) {
+      while (saved < additionalTarget && !gqStop && noProgress < 8 && errors < 5) {
         var ask = Math.min(GQ_BATCH, additionalTarget - saved);
         var hardNeed = Math.max(0, hardGoal - hardSaved);
         var mediumNeed = Math.max(0, mediumGoal - mediumSaved);
@@ -2919,7 +2919,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
             topic_ids: topicIds,
             hard_count: hardThis,
             medium_count: mediumThis
-          }, 90000);
+          }, 150000);
           var added = Number(result.saved) || 0;
           saved += added;
           hardSaved += Number(result.hard_saved) || 0;
