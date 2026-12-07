@@ -2265,11 +2265,29 @@ const actions = {
     };
   },
 
-  // Background question generation is paused while Gemini usage is being protected.
-  async queue_generation(req) {
+  // Queue course-wide question generation. The durable worker writes in bounded batches
+  // and resumes on the next scheduled run if a Worker time budget is reached.
+  async queue_generation(req, res, b) {
     await requireAuth(req);
-    await actions.cancel_jobs({ ...req, cronOk: true });
-    throw new HttpError(503, 'Background question generation is paused to protect Gemini usage. Existing questions and materials are safe.');
+    const target = Math.min(Math.max(parseInt(b.target, 10) || 100, 1), 500);
+    let courses;
+    if (String(b.course_id) === 'all') {
+      courses = (await sb('/rest/v1/courses?select=id,title&limit=1000')).data || [];
+    } else {
+      if (!isId(String(b.course_id || ''))) throw new HttpError(400, 'Choose a valid course.');
+      courses = (await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title')).data || [];
+    }
+    if (!courses.length) throw new HttpError(404, 'Course not found.');
+    const active = ((await sb('/rest/v1/question_jobs?select=course_id&status=in.(pending,running)')).data || []).map(function (j) { return String(j.course_id); });
+    const fresh = courses.filter(function (c) { return active.indexOf(String(c.id)) < 0; });
+    for (let i = 0; i < fresh.length; i += 100) {
+      const rows = fresh.slice(i, i + 100).map(function (c) {
+        return { course_id: c.id, course_title: c.title, target: target, saved: 0, status: 'pending', job_kind: 'course' };
+      });
+      await sb('/rest/v1/question_jobs', { method: 'POST', body: rows });
+    }
+    if (fresh.length) background(processJobs({ cronOk: true }));
+    return { queued: fresh.length, skipped: courses.length - fresh.length, target: target };
   },
 
   // Durable PDF question generation is paused as well.
@@ -2295,12 +2313,11 @@ const actions = {
     return { ok: true };
   },
 
-  // Background Gemini question generation is paused to protect the API key pool.
-  // Pending/running jobs are cancelled without deleting saved questions or materials.
+  // Scheduled durable question worker. A job saves its progress and releases its lease
+  // before the next scheduled invocation, so long course targets continue safely.
   async run_jobs(req) {
     if (!req.cronOk) await requireAuth(req);
-    await actions.cancel_jobs({ ...req, cronOk: true });
-    return { paused: true, cancelled: true };
+    return await processJobs({ cronOk: true });
   },
 
   // Legacy question quality review: creates AI-suggested drafts only. Live questions are never changed here.
