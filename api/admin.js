@@ -2061,11 +2061,12 @@ const actions = {
     if (!course) throw new HttpError(404, 'Course not found.');
     // Mirror Practice exactly: native published topics linked by the global course id;
     // if none exist, use the same legacy get_course_topics RPC as practice.html.
-    const catalogue = (await sb('/rest/v1/courses?select=id,code&limit=2000')).data || [];
-    const courseKey = String(course.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const groupedCourseIds = catalogue.filter(function (x) {
-      return String(x.id) === String(course.id) || (courseKey && String(x.code || '').toLowerCase().replace(/[^a-z0-9]/g, '') === courseKey);
-    }).map(function (x) { return String(x.id); }).filter(isId);
+    // Query only this course code instead of downloading the entire course catalogue
+    // on every batch. This removes a large, repeated database read from generation.
+    const groupedRows = course.code
+      ? ((await sb('/rest/v1/courses?code=eq.' + enc(course.code) + '&select=id,code&limit=50')).data || [])
+      : [];
+    const groupedCourseIds = groupedRows.map(function (x) { return String(x.id); }).concat([String(course.id)]).filter(isId).filter(function (id, i, all) { return all.indexOf(id) === i; });
     const mappings = groupedCourseIds.length
       ? ((await sb('/rest/v1/department_courses?course_id=in.(' + groupedCourseIds.map(enc).join(',') + ')&select=id,course_id,course_code,course_title&limit=500')).data || [])
       : [];
@@ -2174,7 +2175,9 @@ const actions = {
       lessonParts.length ? 'Published lesson materials:\n' + lessonParts.join('\n\n') : 'No detailed lesson text is published yet. Use the course title and complete topic list as the syllabus outline.'
     ].filter(Boolean).join('\n\n').slice(0, 24000);
 
-    const existingRows = (await sb('/rest/v1/questions?course_id=eq.' + enc(course.id) + '&select=question&order=created_at.desc&limit=5000')).data || [];
+    // The full course count is queried separately above. Keep a recent dedupe window
+    // rather than downloading thousands of full question stems on every batch.
+    const existingRows = (await sb('/rest/v1/questions?course_id=eq.' + enc(course.id) + '&select=question&order=created_at.desc&limit=1000')).data || [];
     const existing = {};
     const stems = [];
     existingRows.forEach(function (q) {
