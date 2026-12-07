@@ -1285,9 +1285,9 @@ const actions = {
   async import_course_outlines(req,res,b) {
     await requireAuth(req);
     const supplied=b.outlines;
-    const required=['CHM101','COS101','BIO101','MTS101','PHY101','GST111'];
+    const required=['MTS105','GNS101','CHM101','CHM103','PHS105','ANP101','PCP101'];
     if(!supplied||typeof supplied!=='object'||required.some(code=>!Array.isArray(supplied[code])||!supplied[code].length)) {
-      throw new HttpError(400,'The complete six-course outline catalogue is required.');
+      throw new HttpError(400,'The complete seven-course Agric non-major outline catalogue is required.');
     }
     const normCode=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
     const normTitle=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
