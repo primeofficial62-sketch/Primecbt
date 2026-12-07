@@ -2737,7 +2737,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     };
   }
   /* ================= TOPIC-BASED AI QUESTION GENERATION ================= */
-  var GQ_BATCH = 10, gqStop = false;
+  var GQ_BATCH = 12, gqStop = false;
 
   async function openGenerateQuestions(done) {
     if (genBusy) { toast('Question generation is already running.', true); return; }
@@ -2901,7 +2901,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       if ($('gqLog')) $('gqLog').innerHTML = '<div class="row"><div class="row-main"><div class="row-title">' + esc(label) + '</div><div class="row-sub">Batch ' + batchNo + ' · ' + rejected + ' rejected · ' + duplicates + ' duplicates · ' + errors + ' failed request(s)</div></div></div>';
     }
     try {
-      while (saved < additionalTarget && !gqStop && noProgress < 24 && errors < 12) {
+      while (saved < additionalTarget && !gqStop && noProgress < 4 && errors < 3) {
         var ask = Math.min(GQ_BATCH, additionalTarget - saved);
         var hardNeed = Math.max(0, hardGoal - hardSaved);
         var mediumNeed = Math.max(0, mediumGoal - mediumSaved);
@@ -2931,9 +2931,12 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
           paint('Course total: ' + (existingCount + saved).toLocaleString() + ' of ' + target.toLocaleString() + ' · Added ' + saved.toLocaleString() + ' · Last topic: ' + (result.topic_title || 'Course topic'));
         } catch (e) {
           errors++; batchNo++;
-          paint('Batch failed (' + errors + '/12): ' + (e.message || 'Unknown error'));
-          if (e.status === 401) throw e;
-          if (errors < 12) await sleep(3000);
+          paint('Batch failed (' + errors + '/3): ' + (e.message || 'Unknown error'));
+          // Do not keep users waiting through a dozen identical failures. Retry only
+          // transient provider/rate-limit errors; surface configuration and request errors immediately.
+          if (e.status === 400 || e.status === 401 || e.status === 403 || e.status === 404 || e.status === 409) throw e;
+          if (errors >= 3) throw e;
+          await sleep(e.status === 429 ? 2500 : 1500);
         }
       }
       var complete = (existingCount + saved) >= target;
