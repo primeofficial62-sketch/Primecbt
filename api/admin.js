@@ -1280,7 +1280,12 @@ const actions = {
     }
     const normCode=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
     const normTitle=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-    const courses=(await sb('/rest/v1/department_courses?select=id,department,level,course_code&order=course_code.asc&limit=5000')).data||[];
+    const courses=[];
+    for(let offset=0;offset<10000;offset+=1000) {
+      const page=(await sb('/rest/v1/department_courses?select=id,department,level,course_code&order=course_code.asc&limit=1000&offset='+offset)).data||[];
+      courses.push(...page);
+      if(page.length<1000) break;
+    }
     const report={course_records:0,created:0,updated:0,unchanged:0,missing:[],details:[]};
     const now=new Date().toISOString();
     for(const code of required) {
