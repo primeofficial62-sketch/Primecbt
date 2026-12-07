@@ -1198,6 +1198,62 @@ async function collectStorageUsage() {
   return { current: measured, history: history, quota: quota, sampled_at: measured.measured_at || new Date().toISOString() };
 }
 
+
+async function findLearningTopicDuplicateGroups() {
+  const topics=[];
+  for(let offset=0;offset<50000;offset+=1000) {
+    const page=(await sb('/rest/v1/learning_topics?select=id,department_course_id,title,sort_order,status,published_at&order=department_course_id.asc&limit=1000&offset='+offset)).data||[];
+    topics.push(...page);
+    if(page.length<1000) break;
+    if(offset===49000) throw new HttpError(413,'The topic catalogue exceeds the 50,000-row duplicate scan safety limit.');
+  }
+  const courses=[];
+  for(let offset=0;offset<20000;offset+=1000) {
+    const page=(await sb('/rest/v1/department_courses?select=id,course_code,course_title,department,level&order=course_code.asc&limit=1000&offset='+offset)).data||[];
+    courses.push(...page);
+    if(page.length<1000) break;
+  }
+  const courseById=new Map(courses.map(x=>[x.id,x]));
+  const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const groups=new Map();
+  for(const topic of topics) {
+    const titleKey=norm(topic.title);
+    if(!titleKey||!topic.department_course_id) continue;
+    const key=topic.department_course_id+'|'+titleKey;
+    if(!groups.has(key)) groups.set(key,[]);
+    groups.get(key).push(topic);
+  }
+  const duplicates=[];
+  for(const group of groups.values()) {
+    if(group.length<2) continue;
+    const ranked=[];
+    for(const topic of group) {
+      let lessonCount=0;
+      for(let offset=0;offset<5000;offset+=1000) {
+        const page=(await sb('/rest/v1/learning_lessons?select=id&topic_id=eq.'+enc(topic.id)+'&limit=1000&offset='+offset)).data||[];
+        lessonCount+=page.length;
+        if(page.length<1000) break;
+      }
+      ranked.push({topic,lesson_count:lessonCount});
+    }
+    ranked.sort((a,b)=>b.lesson_count-a.lesson_count||
+      (a.topic.status==='published'?0:1)-(b.topic.status==='published'?0:1)||
+      Number(a.topic.sort_order||0)-Number(b.topic.sort_order||0));
+    const course=courseById.get(group[0].department_course_id)||{};
+    duplicates.push({
+      course_code:course.course_code||'Unknown course',
+      course_title:course.course_title||'',
+      department:course.department||'',
+      level:course.level||'',
+      title:ranked[0].topic.title,
+      keeper_id:ranked[0].topic.id,
+      duplicate_count:ranked.length-1,
+      topics:ranked.map(x=>({id:x.topic.id,title:x.topic.title,lessons:x.lesson_count,status:x.topic.status,keep:x.topic.id===ranked[0].topic.id}))
+    });
+  }
+  return duplicates;
+}
+
 const actions = {
 
   async lesson_ai(req,res,b) {
@@ -1282,6 +1338,31 @@ const actions = {
     return {courses,question_bank_courses};
   },
 
+  async scan_learning_topic_duplicates(req,res,b) {
+    await requireAuth(req);
+    const duplicates=await findLearningTopicDuplicateGroups();
+    return {ok:true,groups:duplicates.length,duplicate_topics:duplicates.reduce((n,g)=>n+g.duplicate_count,0),duplicates};
+  },
+
+  async remove_learning_topic_duplicates(req,res,b) {
+    await requireAuth(req);
+    const duplicates=await findLearningTopicDuplicateGroups();
+    let removed=0,lessons_moved=0;
+    for(const group of duplicates) {
+      for(const extra of group.topics.filter(x=>!x.keep)) {
+        if(extra.lessons) {
+          await sb('/rest/v1/learning_lessons?topic_id=eq.'+enc(extra.id),{
+            method:'PATCH',headers:{Prefer:'return=minimal'},body:{topic_id:group.keeper_id}
+          });
+          lessons_moved+=extra.lessons;
+        }
+        await sb('/rest/v1/learning_topics?id=eq.'+enc(extra.id),{method:'DELETE'});
+        removed++;
+      }
+    }
+    return {ok:true,groups:duplicates.length,duplicates_removed:removed,lessons_moved};
+  },
+
   async import_course_outlines(req,res,b) {
     await requireAuth(req);
     const supplied=b.outlines;
@@ -1293,11 +1374,46 @@ const actions = {
     const normTitle=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
     const courses=[];
     for(let offset=0;offset<10000;offset+=1000) {
-      const page=(await sb('/rest/v1/department_courses?select=id,department,level,course_code&order=course_code.asc&limit=1000&offset='+offset)).data||[];
+      const page=(await sb('/rest/v1/department_courses?select=id,department,level,course_code,course_title,institution,institution_key,created_by,course_id&order=course_code.asc&limit=1000&offset='+offset)).data||[];
       courses.push(...page);
       if(page.length<1000) break;
     }
+    // A course may already exist in the main question-bank catalogue but have no
+    // department-course row yet. Create the Agric non-major 100L row instead of
+    // incorrectly reporting that course code as missing.
+    const bankCourses=[];
+    for(let offset=0;offset<10000;offset+=1000) {
+      const page=(await sb('/rest/v1/courses?select=id,code,title&order=code.asc&limit=1000&offset='+offset)).data||[];
+      bankCourses.push(...page);
+      if(page.length<1000) break;
+    }
     const report={course_records:0,created:0,updated:0,unchanged:0,duplicates_removed:0,missing:[],details:[],failed_course:null};
+    const template=courses[0];
+    for(const code of required) {
+      if(courses.some(x=>normCode(x.course_code)===code)) continue;
+      const bank=bankCourses.find(x=>normCode(x.code)===code);
+      if(!bank||!template) continue;
+      const displayCode=String(bank.code||code).trim();
+      const department='Agric Students (Non-Major)';
+      const payload={
+        institution:template.institution,
+        institution_key:template.institution_key,
+        department:department,
+        department_key:normCode(department).toLowerCase(),
+        level:'100L',
+        level_key:'100l',
+        semester:'First Semester',
+        course_title:bank.title||displayCode,
+        course_code:displayCode,
+        course_code_key:code,
+        created_by:template.created_by,
+        course_id:bank.id
+      };
+      const inserted=(await sb('/rest/v1/department_courses?select=id,department,level,course_code,course_title,institution,institution_key,created_by,course_id',{
+        method:'POST',headers:{Prefer:'return=representation'},body:payload
+      })).data||[];
+      if(inserted[0]) courses.push(inserted[0]);
+    }
     const now=new Date().toISOString();
     for(const code of required) {
       const outline=supplied[code].map(x=>String(x||'').trim()).filter(Boolean);
