@@ -86,7 +86,6 @@ async function init(){
  if(groupMode){
   $('roomTitle').textContent=activeGroup.name;
   $('roomAvatar').textContent='▦';
-  $('communityLabel').textContent='Study Community';
   $('mobileBack').href='connect.html?view=communities#groups';
   $('desktopStudyLink').href='connect.html?view=communities#groups';
  }
