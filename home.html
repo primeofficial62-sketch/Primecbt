@@ -1523,6 +1523,30 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  let sessionRecoveryOverlay = null;
+  function showSessionRecovery() {
+    if (sessionRecoveryOverlay) return;
+    const overlay = document.createElement('div');
+    overlay.id = 'primeSessionRecovery';
+    overlay.setAttribute('role', 'alertdialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'primeSessionRecoveryTitle');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:24px;background:#070D1D;color:#F1F5FF;text-align:center;font-family:Inter,system-ui,sans-serif';
+    overlay.innerHTML = '<section style="width:min(100%,390px)"><div style="width:48px;height:48px;margin:0 auto 18px;border:2px solid rgba(49,211,162,.25);border-top-color:#31D3A2;border-radius:50%;animation:primeSessionSpin .8s linear infinite"></div><h1 id="primeSessionRecoveryTitle" style="font-size:22px;margin:0 0 10px">Reconnecting to PRIME CBT</h1><p style="color:#97A6CF;line-height:1.65;margin:0 0 22px">Your dashboard is taking longer than expected to reconnect. Your account and academic records are safe. Please retry or sign in again.</p><button type="button" id="primeSessionRetry" style="width:100%;background:#31D3A2;color:#04150F;border:0;border-radius:12px;padding:14px 18px;font-weight:800;margin-bottom:10px">Retry connection</button><button type="button" id="primeSessionLogin" style="width:100%;background:transparent;color:#DCE6F7;border:1px solid #273852;border-radius:12px;padding:13px 18px;font-weight:700">Go to sign in</button></section><style>@keyframes primeSessionSpin{to{transform:rotate(360deg)}}</style>';
+    document.body.appendChild(overlay);
+    sessionRecoveryOverlay = overlay;
+    overlay.querySelector('#primeSessionRetry').addEventListener('click', function () {
+      this.disabled = true;
+      this.textContent = 'Reconnecting…';
+      overlay.remove();
+      sessionRecoveryOverlay = null;
+      loadUser();
+    });
+    overlay.querySelector('#primeSessionLogin').addEventListener('click', function () {
+      window.location.replace('auth.html?mode=login');
+    });
+  }
+
   async function loadUser() {
     let session = null, lastSessionError = null;
     // Retry session restoration before treating a missing session as a real
@@ -1543,13 +1567,17 @@ document.addEventListener('DOMContentLoaded', () => {
       let hasStoredSession = false;
       try { hasStoredSession = !!localStorage.getItem('sb-ibuqvaqlkpcqqreybiec-auth-token'); } catch (e) {}
       if (getSnap() || hasStoredSession || lastSessionError) {
-        console.warn('[home] Showing the dashboard shell while session restoration retries.', lastSessionError);
-        // Keep the entire page hidden while session restoration retries; never reveal a partial dashboard.
-        setTimeout(loadUser, 5000);
+        console.warn('[home] Session restoration did not complete; showing the recovery screen.', lastSessionError);
+        // Do not leave students behind an invisible appRoot with an endless retry loop.
+        showSessionRecovery();
         return;
       }
       window.location.replace('auth.html?mode=login');
       return;
+    }
+    if (sessionRecoveryOverlay) {
+      sessionRecoveryOverlay.remove();
+      sessionRecoveryOverlay = null;
     }
     const user = session.user;
     // Start the staff-access check in parallel. It must not block the student
