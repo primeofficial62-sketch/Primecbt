@@ -278,6 +278,14 @@
     .mini:hover .t { color: var(--accent); }
     .summary { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); }
     .summary div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+    .subject-performance { display:grid; gap:12px; }
+    .subject-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 12px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
+    .subject-row:first-child { border-top:0; padding-top:0; }
+    .subject-name { font-weight:650; min-width:0; overflow-wrap:anywhere; }
+    .subject-meta { color:var(--muted); font-size:.78rem; margin-top:3px; }
+    .subject-score { font-weight:750; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .subject-track { grid-column:1/-1; height:7px; border-radius:99px; background:var(--surface-2); overflow:hidden; }
+    .subject-track i { display:block; height:100%; border-radius:inherit; background:var(--accent); }
     .summary b { font-family: var(--display); font-size: 1.3rem; display: block; line-height: 1.2; }
     .summary span { color: var(--muted); font-size: .78rem; }
 
@@ -2050,6 +2058,48 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   function avatar(name, on) { return '<span class="av' + (on ? ' on' : '') + '">' + esc(initials(name)) + '</span>'; }
   function studentNameFrom(list, id) { var s = (list || []).filter(function (x) { return x.id === id; })[0]; return s ? (s.name || s.email || 'Student') : 'Student'; }
 
+  function subjectPerformanceRows(results) {
+    var rows = results && results.rows ? results.rows : [], map = {};
+    rows.forEach(function (r) {
+      var code = String(r.course_code || '').trim(), title = String(r.course_title || '').trim();
+      var key = (code || title || 'Unspecified course').toLowerCase();
+      if (!map[key]) map[key] = { code: code || title || 'Unspecified course', attempts: 0, students: {}, score: 0, total: 0 };
+      var item = map[key], score = Number(r.score), total = Number(r.total_questions);
+      item.attempts++;
+      if (r.user_id) item.students[r.user_id] = 1;
+      if (Number.isFinite(score) && Number.isFinite(total) && total > 0 && score >= 0) {
+        item.score += Math.min(score, total);
+        item.total += total;
+      }
+    });
+    return Object.keys(map).map(function (key) {
+      var x = map[key];
+      return { code: x.code, attempts: x.attempts, students: Object.keys(x.students).length,
+        average: x.total ? x.score / x.total * 100 : null };
+    }).filter(function (x) { return x.average !== null; });
+  }
+
+  function subjectPerformancePanel(results) {
+    if (!results) return '<section class="card"><div class="card-head"><h2>Subject performance</h2></div><div class="empty">Subject results could not be loaded.</div></section>';
+    var all = subjectPerformanceRows(results);
+    if (!all.length) return '<section class="card"><div class="card-head"><h2>Subject performance</h2></div><div class="empty">No scored subject attempts yet.</div></section>';
+    var qualified = all.filter(function (x) { return x.attempts >= 3; });
+    var shown = (qualified.length ? qualified : all).sort(function (a,b) {
+      return a.average - b.average || b.attempts - a.attempts;
+    }).slice(0, 8);
+    var body = '<div class="subject-performance">' + shown.map(function (x) {
+      var pct = Math.max(0, Math.min(100, x.average));
+      return '<div class="subject-row"><div><div class="subject-name">' + esc(x.code) + '</div><div class="subject-meta">' +
+        num(x.attempts) + ' attempts · ' + num(x.students) + ' students</div></div><div class="subject-score">' +
+        pct.toFixed(1) + '%</div><div class="subject-track" role="img" aria-label="' + esc(x.code) + ' average ' + pct.toFixed(1) + ' percent"><i style="width:' + pct.toFixed(1) + '%"></i></div></div>';
+    }).join('') + '</div>';
+    var note = results.rows.length < results.total
+      ? 'Based on the latest ' + num(results.rows.length) + ' of ' + num(results.total) + ' recorded attempts.'
+      : 'Based on all ' + num(results.total) + ' recorded attempts.';
+    return '<section class="card"><div class="card-head"><h2>Subject performance</h2><button class="link" data-go="results">View results</button></div>' +
+      body + '<p class="muted small" style="margin-top:12px">' + note + ' Averages are weighted by questions answered.</p></section>';
+  }
+
   function paintDash() {
     var D = dash.data; if (!D || current !== 'dashboard') return;
     var s = D.stats || {}, studs = D.students, wk = Date.now() - 7 * 864e5;
@@ -2104,6 +2154,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       : none('No discussion posts yet.');
 
     $('view').innerHTML = '<div class="dash-top">' + hero + chartCard + '</div>' + stats +
+      subjectPerformancePanel(D.results) +
       '<div class="panels">' + panel('Open support tickets', 'support', ticketsBody) + panel('Latest test results', 'results', resBody) + panel('Newest students', 'students', stuBody) + panel('Recent discussions', 'posts', postBody) + '</div>';
     paintChart();
   }
