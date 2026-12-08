@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#070D1C">
 <meta name="description" content="PRIME CBT Campus Community — chat with students across campus.">
 <title>Campus Community | PRIME CONNECT</title>
-<link rel="stylesheet" href="campus-community.css?v=1">
+<link rel="stylesheet" href="campus-community.css?v=20261208-fix2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="campus-community.js?v=1" defer></script>
+<script src="campus-community.js?v=20261208-fix2" defer></script>
 </head>
 <body>
 <div class="community-shell">
@@ -16,17 +16,17 @@
     <a class="brand" href="connect.html" aria-label="Back to PRIME Connect"><span class="brand-mark">P</span><span><b>PRIME CONNECT</b><small>CAMPUS NETWORK</small></span></a>
     <div class="rail-heading">YOUR SPACES</div>
     <button class="space-link active" type="button"><span class="space-icon">◎</span><span><b>Campus Community</b><small>Everyone on campus</small></span><i></i></button>
-    <a class="space-link" href="connect.html?view=communities"><span class="space-icon">▦</span><span><b>Study Communities</b><small>Course and interest groups</small></span><span class="space-arrow">↗</span></a>
+    <a id="desktopStudyLink" class="space-link" href="connect.html?view=communities#groups"><span class="space-icon">▦</span><span><b>Study Communities</b><small>Course and interest groups</small></span><span class="space-arrow">↗</span></a>
     <div class="rail-footer"><a href="connect.html">← Back to Connect</a><span id="railIdentity">Signed in to PRIME CBT</span></div>
   </aside>
   <main class="chat-main">
     <header class="chat-topbar">
-      <a class="mobile-back" href="connect.html" aria-label="Back to Connect">←</a>
-      <div class="room-avatar">◎</div>
-      <div class="room-heading"><h1>Campus Community</h1><p><span class="online-dot"></span> Shared space for all PRIME CBT students</p></div>
+      <a id="mobileBack" class="mobile-back" href="connect.html" aria-label="Back to Connect">←</a>
+      <div class="room-avatar" id="roomAvatar">◎</div>
+      <div class="room-heading"><h1 id="roomTitle">Campus Community</h1><p><span class="online-dot"></span> <span id="roomSubtitle">Shared space for all PRIME CBT students</span></p></div>
       <button id="refreshMessages" class="icon-button" type="button" aria-label="Refresh messages" title="Refresh">↻</button>
     </header>
-    <div class="room-notice"><span>✦</span><p>Welcome to the campus conversation. Ask questions, share updates, help classmates and keep discussions respectful.</p></div>
+    <div class="room-notice"><span>✦</span><p id="roomNoticeText">Welcome to the campus conversation. Ask questions, share updates, help classmates and keep discussions respectful.</p></div>
     <section class="messages-area" id="messagesArea" aria-live="polite" aria-label="Campus Community messages">
       <div class="state" id="messagesState">Loading campus conversation…</div>
       <div id="messageList"></div>
