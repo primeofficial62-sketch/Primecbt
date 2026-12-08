@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070D1C">
+<meta name="description" content="PRIME CBT Campus Community — chat with students across campus.">
+<title>Campus Community | PRIME CONNECT</title>
+<link rel="stylesheet" href="campus-community.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="campus-community.js?v=1" defer></script>
+</head>
+<body>
+<div class="community-shell">
+  <aside class="community-rail">
+    <a class="brand" href="connect.html" aria-label="Back to PRIME Connect"><span class="brand-mark">P</span><span><b>PRIME CONNECT</b><small>CAMPUS NETWORK</small></span></a>
+    <div class="rail-heading">YOUR SPACES</div>
+    <button class="space-link active" type="button"><span class="space-icon">◎</span><span><b>Campus Community</b><small>Everyone on campus</small></span><i></i></button>
+    <a class="space-link" href="connect.html?view=communities"><span class="space-icon">▦</span><span><b>Study Communities</b><small>Course and interest groups</small></span><span class="space-arrow">↗</span></a>
+    <div class="rail-footer"><a href="connect.html">← Back to Connect</a><span id="railIdentity">Signed in to PRIME CBT</span></div>
+  </aside>
+  <main class="chat-main">
+    <header class="chat-topbar">
+      <a class="mobile-back" href="connect.html" aria-label="Back to Connect">←</a>
+      <div class="room-avatar">◎</div>
+      <div class="room-heading"><h1>Campus Community</h1><p><span class="online-dot"></span> Shared space for all PRIME CBT students</p></div>
+      <button id="refreshMessages" class="icon-button" type="button" aria-label="Refresh messages" title="Refresh">↻</button>
+    </header>
+    <div class="room-notice"><span>✦</span><p>Welcome to the campus conversation. Ask questions, share updates, help classmates and keep discussions respectful.</p></div>
+    <section class="messages-area" id="messagesArea" aria-live="polite" aria-label="Campus Community messages">
+      <div class="state" id="messagesState">Loading campus conversation…</div>
+      <div id="messageList"></div>
+    </section>
+    <form class="composer" id="messageForm">
+      <label class="composer-box" for="messageText"><textarea id="messageText" rows="1" maxlength="5000" placeholder="Message Campus Community…" autocomplete="off" required></textarea></label>
+      <span class="composer-hint">Be kind. Keep it useful.</span>
+      <button class="send-button" id="sendButton" type="submit" aria-label="Send message">➤</button>
+    </form>
+  </main>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
