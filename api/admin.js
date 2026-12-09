@@ -2043,31 +2043,12 @@ const actions = {
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
     if (!course) throw new HttpError(404, 'Course not found.');
-    // Mirror Practice exactly: native published topics linked by the global course id;
-    // if none exist, use the same legacy get_course_topics RPC as practice.html.
-    // Fast path: resolve only this course code; avoid a full catalogue scan on each batch.
-    // Query only this course code instead of downloading the entire course catalogue
-    // on every batch. This removes a large, repeated database read from generation.
-    const groupedRows = course.code
-      ? ((await sb('/rest/v1/courses?code=eq.' + enc(course.code) + '&select=id,code&limit=50')).data || [])
-      : [];
-    const groupedCourseIds = groupedRows.map(function (x) { return String(x.id); }).concat([String(course.id)]).filter(isId).filter(function (id, i, all) { return all.indexOf(id) === i; });
-    const mappings = groupedCourseIds.length
-      ? ((await sb('/rest/v1/department_courses?course_id=in.(' + groupedCourseIds.map(enc).join(',') + ')&select=id,course_id,course_code,course_title&limit=500')).data || [])
-      : [];
-    const mappingIds = mappings.map(function (x) { return String(x.id); }).filter(isId);
-    let topics = mappingIds.length
-      ? ((await sb('/rest/v1/learning_topics?department_course_id=in.(' + mappingIds.map(enc).join(',') + ')&status=eq.published&select=id,title,description,department_course_id,sort_order&order=sort_order.asc&limit=1500')).data || [])
-      : [];
-    let topicSource = 'lessons';
-    if (!topics.length && course.code) {
-      const legacy = await sb('/rest/v1/rpc/get_course_topics', { method: 'POST', body: { p_code: course.code } });
-      topics = (legacy.data || []).map(function (t) {
-        return { id: String(t.topic_key || t.topic || ''), title: String(t.topic || t.topic_key || 'Untitled topic'), description: '', department_course_id: null, sort_order: 0, question_count: Number(t.question_count || 0), focused_count: Number(t.focused_count || 0) };
-      }).filter(function (t) { return !!t.id; });
-      topicSource = 'questions';
-    }
-    const topicIds = topicSource === 'lessons' ? topics.map(function (x) { return String(x.id); }).filter(isId) : [];
+    // Course topics are sourced only from the main course syllabus table.
+    // This path deliberately does not read or depend on department_courses.
+    const topics = ((await sb('/rest/v1/course_syllabus_topics?course_id=eq.' + enc(course.id) + '&status=eq.published&select=id,title,description,sort_order&order=sort_order.asc&limit=1500')).data || [])
+      .map(function (t) { return { id: String(t.id), title: String(t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0) }; });
+    const topicSource = 'syllabus';
+    const topicIds = [];
     const lessons = topicIds.length
       ? ((await sb('/rest/v1/learning_lessons?topic_id=in.(' + topicIds.map(enc).join(',') + ')&status=eq.published&select=id,topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000')).data || [])
       : [];
@@ -2111,28 +2092,11 @@ const actions = {
     if (totalTarget > 0) want = Math.min(want, Math.max(0, totalTarget - currentCourseCount));
     if (want <= 0) return { saved: 0, already_at_target: true, existing_question_count: currentCourseCount, target: totalTarget, course_title: course.title };
 
-    // Use the same source and precedence as Practice: published native topics
-    // for this course id, otherwise the legacy topic RPC by course code.
-    const groupedRows = course.code
-      ? ((await sb('/rest/v1/courses?code=eq.' + enc(course.code) + '&select=id,code&limit=50')).data || [])
-      : [];
-    const groupedCourseIds = groupedRows.map(function (x) { return String(x.id); })
-      .concat([String(course.id)]).filter(isId).filter(function (id, i, all) { return all.indexOf(id) === i; });
-    const mappings = groupedCourseIds.length
-      ? ((await sb('/rest/v1/department_courses?course_id=in.(' + groupedCourseIds.map(enc).join(',') + ')&select=id,course_code&limit=500')).data || [])
-      : [];
-    const mappingIds = mappings.map(function (x) { return String(x.id); }).filter(isId);
-    let allTopics = mappingIds.length
-      ? ((await sb('/rest/v1/learning_topics?department_course_id=in.(' + mappingIds.map(enc).join(',') + ')&status=eq.published&select=id,title,description,department_course_id,sort_order&order=sort_order.asc&limit=1500')).data || [])
-      : [];
-    let topicSource = 'lessons';
-    if (!allTopics.length && course.code) {
-      const legacy = await sb('/rest/v1/rpc/get_course_topics', { method: 'POST', body: { p_code: course.code } });
-      allTopics = (legacy.data || []).map(function (t) {
-        return { id: String(t.topic_key || t.topic || ''), title: String(t.topic || t.topic_key || 'Untitled topic'), description: '', department_course_id: null, sort_order: 0 };
-      }).filter(function (t) { return !!t.id; });
-      topicSource = 'questions';
-    }
+    // Generate directly from this course's published syllabus topics.
+    // No department-course mappings or departmental topic tables are consulted.
+    const allTopics = ((await sb('/rest/v1/course_syllabus_topics?course_id=eq.' + enc(course.id) + '&status=eq.published&select=id,title,description,sort_order&order=sort_order.asc&limit=1500')).data || [])
+      .map(function (t) { return { id: String(t.id), title: String(t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0) }; });
+    const topicSource = 'syllabus';
     if (!allTopics.length) throw new HttpError(409, 'Practice has no published topics for this course yet. Check the topics shown on the Practice page.');
 
     const requestedIds = Array.isArray(b.topic_ids) ? b.topic_ids.map(String).filter(function (x) { return !!x.trim(); }) : [];
