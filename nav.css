@@ -154,3 +154,23 @@ html body .pn-item:active,html body .nav-item:active{transform:scale(.92)}
  html body.pn-has-bottom nav.pn-bottom .pn-item svg *{fill:none!important}
 }
 @media(max-width:360px){html body.pn-has-bottom nav.pn-bottom .pn-item svg{width:25px!important;height:25px!important;flex-basis:25px!important}}
+
+
+/* Touch-device navigation performance: keep the floating bar crisp without
+   continuously sweeping gradients, blur filters or icon entrance animations. */
+@media (hover: none) and (pointer: coarse), (max-width: 767px) {
+  html body nav.pn-bottom,
+  html body nav.bottom-nav {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    contain: layout paint;
+  }
+  html body nav.pn-bottom::after {
+    animation: none !important;
+    background: none !important;
+  }
+  html body nav.pn-bottom .pn-item.is-active svg,
+  html body nav.pn-bottom .pn-item.is-active::before {
+    animation: none !important;
+  }
+}
