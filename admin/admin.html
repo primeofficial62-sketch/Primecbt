@@ -3291,12 +3291,12 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     });
     h += '<button class="btn primary" id="proSalesSave">Save subscription sales mode</button><div class="count" id="proSalesSt"></div></div>';
 
-    h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Premium Launch Control</div>' +
-      '<div class="count">Public launch: <b>' + esc(mode.toUpperCase()) + '</b>. This switch activates Premium visibility and Learn paywalls. Private preview is separate from paid subscriptions. To accept purchases from every student, also set Subscription Sales Access to LIVE; that opens real Paystack checkout.</div>';
+    h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Premium Live Control</div>' +
+      '<div class="count">Master monetisation switch: OFF gives every authenticated student free, unrestricted access to all features and removes practice and AI usage limits. LIVE immediately enforces the saved plan entitlements, feature switches and usage limits. Subscription Sales Access separately controls whether students can purchase plans.</div>';
     [
-      ['off', 'OFF — hidden from everyone', 'The normal school-testing experience remains unchanged.'],
-      ['private', 'PRIVATE PREVIEW — test accounts only', 'Only authorised preview accounts can see enabled Premium features.'],
-      ['live', 'LIVE — visible to all students', 'Premium tools and upgrade options become visible. Paid access is still required to use them.']
+      ['off', 'OFF — free access for everyone', 'All students can use every feature without premium paywalls, daily limits or plan restrictions.'],
+      ['private', 'PRIVATE PREVIEW — test accounts only', 'Restore private preview access for approved accounts and verified paid subscribers.'],
+      ['live', 'LIVE — enforce premium limits', 'Immediately apply the saved Basic, Premium and Pro entitlements, feature controls and usage limits.']
     ].forEach(function (m) {
       h += '<label class="fld check" style="align-items:flex-start;gap:10px"><input type="radio" name="premiumLaunchMode" value="' + m[0] + '"' + (mode === m[0] ? ' checked' : '') + '>' +
         '<span><b>' + m[1] + '</b><br><span class="count">' + m[2] + '</span></span></label>';
@@ -3314,7 +3314,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       h += '<label class="fld check" style="align-items:center;gap:9px"><input type="checkbox" class="premiumFeatureFlag" data-feature="' + feature[0] + '"' +
         (flags[feature[0]] === true ? ' checked' : '') + '><span>' + feature[1] + '</span></label>';
     });
-    h += '</div><button class="btn primary" id="premiumSave">Save Premium controls</button><div class="count" id="premiumSt"></div></div>';
+    h += '</div><button class="btn primary" id="premiumSave">Save Premium Live setting</button><div class="count" id="premiumSt"></div></div>';
 
     h += '<div class="card stack" style="max-width:640px;margin-top:14px"><div class="h3">Waitlist</div>' +
       '<div class="count">' + num(info.waitlist) + ' on the waitlist, ' + num(info.waitlist_pending) + ' not told yet. ' + num(info.paid) + ' paid upgrades so far.</div>' +
@@ -3362,7 +3362,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     $('premiumSave').onclick = async function () {
       var sel = document.querySelector('input[name=premiumLaunchMode]:checked');
       if (!sel) return;
-      if (sel.value === 'live' && !confirm('Launch PRIME Premium publicly? Every student will see the Premium experience.')) return;
+      if (sel.value === 'live' && !confirm('Turn Premium Live ON? Saved plan entitlements, feature restrictions and usage limits will immediately apply to students. Continue?')) return;
       var emails = $('premiumPreviewEmails').value.split('\n').map(function (email) { return email.trim().toLowerCase(); }).filter(Boolean);
       var featureFlags = {};
       document.querySelectorAll('.premiumFeatureFlag').forEach(function (input) {
@@ -3370,7 +3370,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       });
       try {
         await api('premium_set', { launch_mode: sel.value, preview_emails: emails, feature_flags: featureFlags });
-        toast('Premium controls saved. Public launch: ' + sel.value.toUpperCase());
+        toast('Premium Live setting saved: ' + sel.value.toUpperCase());
         renderPro();
       } catch (e) { toast(e.message, true); }
     };
