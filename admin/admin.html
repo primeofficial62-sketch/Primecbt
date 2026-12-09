@@ -345,10 +345,10 @@
     .toast.show { opacity: 1; transform: translateX(-50%); }
     .toast.err { background: var(--danger); }
     .genchip { position: fixed; left: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 99; display: flex; align-items: center; gap: 9px; max-width: min(88vw, 380px); padding: 9px 14px; border-radius: 999px; background: var(--surface); color: var(--text); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); font-size: .84rem; font-weight: 600; }
-    .genchip .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-2); border-top-color: var(--accent); animation: gspin .8s linear infinite; flex: none; }
+    .genchip .write-caret { width: 2px; height: 15px; border-radius: 2px; background: var(--accent); flex: none; animation: writeBlink .72s steps(2, start) infinite; }
     .genchip span.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    @keyframes gspin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .genchip .spin { animation: none; } }
+    @keyframes writeBlink { to { visibility: hidden; } }
+    @media (prefers-reduced-motion: reduce) { .genchip .write-caret { animation: none; } }
     .katex { font-size: 1.05em; }
     .row-title .katex, .row-sub .katex { font-size: 1em; }
     .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; margin: .5em 0; }
@@ -496,7 +496,7 @@
   <div id="sheetRoot"></div>
   <div id="dialogRoot"></div>
   <div id="palRoot"></div>
-  <div class="genchip" id="genChip" hidden><i class="spin"></i><span class="t" id="genChipT"></span></div>
+  <div class="genchip" id="genChip" hidden><i class="write-caret" aria-hidden="true"></i><span class="t" id="genChipT" aria-live="polite"></span></div>
   <div class="toast" id="toast" role="status"></div>
 
 <button id="rvReqBtn" onclick="sendReviewRequest()">📣 Ask all users for a review</button>
@@ -1770,6 +1770,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
 
   /* ================= section definitions ================= */
   var DIFFS = ['easy', 'medium', 'hard'];
+  var materialTopicSources = {};
   var SECTIONS = [
     { id: 'dashboard', label: 'Dashboard', group: 'Overview', kind: 'dashboard', icon: 'home', tab: 'Home' },
     { id: 'students', label: 'Students', group: 'People', kind: 'students', icon: 'users', tab: 'Students' },
@@ -1839,6 +1840,20 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
         { key: 'upload', label: 'Upload course PDF', type: 'upload', required: true }
       ],
       row: function (r) { return { title: r.title || 'Course material', tag: r.course || '', tagClass: 'green', sub: [r.material_type || 'PDF', r.page_count ? r.page_count + ' pages' : '', r.size_bytes ? Math.round(Number(r.size_bytes) / 1024 / 1024 * 10) / 10 + ' MB' : ''].filter(Boolean).join(' · ') }; }
+    },
+    {
+      id: 'topics', label: 'Topics', group: 'Content', icon: 'list', kind: 'list', table: 'material_topics', noun: 'topic', add: false, edit: false, del: false, empty: 'No topics have been extracted from course materials yet.',
+      prepare: async function () {
+        var materials = (await allMaterials()).rows || [];
+        materialTopicSources = {};
+        materials.forEach(function (m) { materialTopicSources[String(m.id)] = m.title || m.course || 'Course material'; });
+      },
+      fields: [
+        { key: 'topic', label: 'Topic', type: 'static' },
+        { key: 'course', label: 'Course', type: 'static' },
+        { key: 'material_id', label: 'Source material ID', type: 'static' }
+      ],
+      row: function (r) { return { title: r.topic || 'Untitled topic', tag: r.course || '', tagClass: 'green', sub: 'From: ' + (materialTopicSources[String(r.material_id)] || 'Course material') }; }
     },
     {
       id: 'questions', label: 'Questions', group: 'Content', icon: 'help', kind: 'list', table: 'questions', noun: 'question', groupByCourse: true, empty: 'No questions yet.', tab: 'Questions',
@@ -2562,7 +2577,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
   /* ================= questions from PDFs ================= */
   var AUTO_GENERATE = true;      // true = questions are made silently right after a file is uploaded. Set false to stop that.
   var MATH_COURSES = ['MTS', 'MAT', 'PHY', 'STA'];   // course codes that start with these get math written in LaTeX
-    var QUESTIONS_PER_PDF = 40;   // questions requested from each PDF (5 to 40)
+    var QUESTIONS_PER_PDF = 100;  // request the full 100-question target for each PDF
   var genBusy = false;
 
   function normName(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
@@ -3121,7 +3136,23 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
   /* ---------- silent background generation ---------- */
   var bgQueue = [], bgRunning = false, bgSum = null;
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-  function chip(text) { var c = $('genChip'); if (!c) return; c.hidden = !text; if (text) $('genChipT').textContent = text; }
+  var chipTimer = null, chipRun = 0;
+  function chip(text) {
+    var c = $('genChip'), label = $('genChipT'); if (!c || !label) return;
+    chipRun++; var run = chipRun;
+    if (chipTimer) clearTimeout(chipTimer);
+    c.hidden = !text;
+    if (!text) { label.textContent = ''; return; }
+    text = String(text); label.textContent = '';
+    var pos = 0;
+    function writeNext() {
+      if (run !== chipRun || !label.isConnected) return;
+      pos = Math.min(text.length, pos + 2);
+      label.textContent = text.slice(0, pos);
+      if (pos < text.length) chipTimer = setTimeout(writeNext, 12);
+    }
+    writeNext();
+  }
   // The server writes questions by itself the moment a file is saved. This follows that run and reports the number added.
   async function watchServerRun(m, say) {
     var started = Date.now(), base = Number(m.qgen_count) || 0, idle = 0;
@@ -3166,7 +3197,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
     chip('');
     var s = bgSum; bgSum = null; bgRunning = false;
     if (s.added) {
-      toast('\u2705 ' + s.added + (s.added === 1 ? ' question' : ' questions') + ' added' + (s.files === 1 && s.course ? ' to ' + s.course : ' from ' + s.files + ' files') + (s.failed ? ' (' + s.failed + ' failed)' : ''), false, 7000);
+      toast(s.added === 100 && !s.failed ? '100 questions added' : s.added + (s.added === 1 ? ' question' : ' questions') + ' added', false, 7000);
       if (current === 'questions') go('questions');
     } else if (s.failed) {
       toast('\u26A0\uFE0F Could not make questions: ' + s.lastErr + ' Use "Make questions" on the material to retry.', true, 8000);
@@ -3208,7 +3239,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
       btn.onclick = function () { closeSheet(); if (current === 'questions') go('questions'); };
     }
     if (busyN && !total && !failed) toast('Questions are already being written in the background.');
-    else toast(total + (total === 1 ? ' question' : ' questions') + ' added' + (failed ? ', ' + failed + ' PDF(s) failed' : ''), !!failed && !total);
+    else toast(total === 100 && !failed ? '100 questions added' : total + (total === 1 ? ' question' : ' questions') + ' added' + (failed ? ', ' + failed + ' PDF(s) failed' : ''), !!failed && !total);
   }
 /* ================= material levels ================= */
   async function renderMaterialLevels() {
@@ -3717,7 +3748,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
   function adminDepartmentFor(id) {
     var groups = [
       { id:'overview', label:'Overview', icon:'home', ids:['dashboard'] },
-      { id:'academic', label:'Academic Management', icon:'book', ids:['courses','materials','questions','achievements','levels','schools','colleges','departments','examprep','universities','quizchallenges'] },
+      { id:'academic', label:'Academic Management', icon:'book', ids:['courses','materials','topics','questions','achievements','levels','schools','colleges','departments','examprep','universities','quizchallenges'] },
       { id:'ai', label:'PRIME AI Management', icon:'activity', ids:['primecommand'] },
       { id:'premium', label:'PRIME Premium & Monetization', icon:'star', ids:['pro'] },
       { id:'students', label:'Student & Community Management', icon:'users', ids:['students','support','reviews','posts'] },
