@@ -1224,22 +1224,7 @@ var isPdf = ext === 'pdf' || f.type === 'application/pdf';
 if (!isPdf) { st.textContent = 'Only PDF course materials can be uploaded here.'; inp.value = ''; return; }
 if (!isPdf && f.size > PDF_LIMIT) { st.textContent = 'That file is over 50 MB.'; inp.value = ''; return; }
 if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 MB. Split it into smaller PDFs and retry.'; inp.value = ''; return; }
-            st.textContent = 'Checking for duplicates…';
-      var fileHash = '';
-      try {
-        fileHash = await hashFile(f);
-        var same = $('f_file_hash') && $('f_file_hash').value === fileHash;
-        if (!same) {
-          var dupRows = (await api('list', { table: 'materials', filters: { file_hash: fileHash }, limit: 1 })).rows;
-          if (dupRows && dupRows.length) {
-            st.textContent = 'Rejected: this file is already uploaded as "' + (dupRows[0].title || 'another material') + '". Nothing was uploaded.';
-            toast('Duplicate file rejected', true);
-            inp.value = '';
-            return;
-          }
-        }
-      } catch (e) { console.error('Duplicate check failed', e); }
-      
+            var fileHash = '';
       upBusy = true;
 
       // 1. Fill everything we can from the file itself, before any upload
@@ -1248,13 +1233,6 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
       if ($('f_material_type') && !$('f_material_type').value.trim()) {
         $('f_material_type').value = isPdf ? 'PDF' : /^(ppt|pptx)$/.test(ext) ? 'Slides' : /^(png|jpe?g|gif|webp|heic)$/.test(ext) ? 'Image' : 'Notes';
       }
-      if (isPdf) {
-        st.textContent = 'Reading PDF…';
-        try { await autofillFromPdf(f); }
-        catch (e) { console.error('PDF autofill failed', e); if ($('upStatus')) $('upStatus').textContent = 'Could not read the PDF (' + e.message + '). Uploading anyway…'; }
-        if (!$('upStatus')) { upBusy = false; return; }
-      }
-
 
       // 2. Then upload and fill the link
       st.textContent = 'Uploading ' + f.name + '…';
