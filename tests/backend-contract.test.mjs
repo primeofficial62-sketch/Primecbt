@@ -272,14 +272,27 @@ test('study tools and PDF explanations do not enforce legacy daily AI caps for P
   assert.match(explain, /const MAX_ATTEMPTS = 2/);
 });
 
-test('PDF question-generation queue remains paused while course question generation is enabled', async () => {
+test('PDF question-generation queue creates a per-material 100-question job', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async queue_pdf_generation(req');
   const end = admin.indexOf('\n  },', start);
   const block = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(block, /Background PDF question generation is paused/);
-  assert.match(block, /actions\.cancel_jobs/);
+  assert.match(block, /target: 100/);
+  assert.match(block, /job_kind: 'pdf'/);
+  assert.doesNotMatch(block, /actions\.cancel_jobs/);
+  assert.match(admin, /generateForMaterial\(mat, job\.course_id, \{ target: job\.target \}\)/);
+});
+
+test('PDF uploads and reads use the private Cloudflare R2 binding', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const r2 = await readFile(new URL('../src/handlers/r2-materials.mjs', import.meta.url), 'utf8');
+  const index = await readFile(new URL('../src/index.mjs', import.meta.url), 'utf8');
+  assert.match(admin, /setting\('PDF_BUCKET'/);
+  assert.match(r2, /env\.PDF_BUCKET\.put/);
+  assert.match(r2, /env\.PDF_BUCKET\.get/);
+  assert.match(index, /handleR2Upload/);
+  assert.match(index, /handleR2Pdf/);
 });
 
 test('course question generation uses 50-question batches and Gemini structured output', async () => {
