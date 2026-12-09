@@ -507,7 +507,7 @@ async function geminiCall(model, body, timeoutMs) {
         k.last_error = '[' + model + ']' + (isDailyQuota(msg) ? '[DAILY_QUOTA] ' : ' ') + msg.slice(0, 240);
         try { await sb('/rest/v1/api_keys?id=eq.' + enc(k.id), { method: 'PATCH', body: { exhausted_until: k.exhausted_until, last_error: k.last_error } }); } catch (e) { /* ignore */ }
       }
-      if (isDailyQuota(msg)) break;
+      // A daily quota belongs to this key/model, not to every key. Keep rotating.
       continue;
     }
     if ((res.status === 400 || res.status === 401 || res.status === 403) && /api key/i.test(msg)) {   // bad or revoked key
@@ -546,7 +546,7 @@ async function askGemini(prompt, customBody) {
     lastMsg = (data && data.error && data.error.message) || 'The question writer is not available.';
     if (res.status === 404) { deadModel[model] = Date.now() + 6 * 3600000; continue; }
     if (res.status === 403) continue;
-    if (res.status === 429) throw new HttpError(429, 'Gemini has temporarily limited this request. The key has been cooled down; please try again later.');
+    if (res.status === 429) continue; // Try the next configured Gemini model before failing.
     if (res.status === 503) throw new HttpError(503, 'Gemini is temporarily unavailable. Please try again later.');
     throw new HttpError(502, lastMsg);
   }
@@ -2199,8 +2199,12 @@ const actions = {
         required: ['question', 'options', 'correct_index', 'explanation', 'difficulty']
       }
     };
-    // Question generation uses the shared Gemini key rotation, quota handling and model fallback.
-    const raw = await askGemini(prompt);
+    // Use this generator's own compact schema; do not require source_quote from the PDF workflow.
+    const raw = await askGemini(prompt, {
+      systemInstruction: { parts: [{ text: 'You create academically accurate university examination MCQs. Follow the supplied course and complete syllabus scope. Where lesson text is brief, use established subject knowledge that directly fits the listed syllabus. Return only a JSON array matching the requested schema.' }] },
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.3, maxOutputTokens: 9000, responseMimeType: 'application/json', responseSchema: schema }
+    });
     const items = parseJsonArray(raw) || [];
     let rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0;
     const rows = [];
