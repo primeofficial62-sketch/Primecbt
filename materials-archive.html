@@ -495,19 +495,11 @@
 
       // Static Materials catalogue. Counts are derived from these website entries,
       // never typed separately and never fetched from Supabase.
+      // No sample or placeholder PDFs are shown. A course only displays materials
+      // that have actually been uploaded and returned by the live materials query.
       const MATERIAL_LIBRARY = {
         100: [],
-        200: [{
-          code: 'CHM 211',
-          key: 'CHM211',
-          title: 'Organic Chemistry',
-          materials: [{
-            title: 'Part B',
-            href: '/materials/chm-211-part-b.html',
-            type: 'Web reading material',
-            sourceSlides: 64
-          }]
-        }],
+        200: [],
         300: [],
         400: [],
         500: []
