@@ -238,3 +238,58 @@ body.prime-motion-ready nav.pn-bottom,body.prime-motion-ready nav.pn-drawer,body
 .progress-ring circle:last-child,.progress-circle circle:last-child,.ring-progress circle:last-child{transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
 /* Respect the device's accessibility preference. */
 @media(prefers-reduced-motion:reduce){.prime-motion-orb::before,.prime-motion-orb::after{animation:none!important} :is(.card,.feature-card,.action-card,.material-card,.topic-card,.more-tile,.level-card,.course-card,.connect-card,.group-card,.resource-card){transition:none!important}}
+
+
+/* ===== MOBILE PERFORMANCE PASS (Dec 2026) =====
+   Keep the visual system, but avoid expensive paint/compositing while scrolling
+   on touch devices. No layout, content, navigation or app logic is changed. */
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  html, html body {
+    background-attachment: scroll !important;
+    scroll-behavior: auto;
+  }
+
+  /* The full-screen, continuously animated blurred orb was creating large
+     composited layers behind every page. It is decorative, so omit on touch. */
+  html body .prime-motion-orb {
+    display: none !important;
+    animation: none !important;
+  }
+
+  /* Flat, opaque surfaces are much cheaper to paint than many stacked blurs. */
+  html body :is(
+    .card,.welcome,.welcome-card,.hero,.course-banner,.course-stat,.panel,
+    .stat-card,.feature-card,.action-card,.material-card,.topic-card,.sheet,
+    .modal,.dialog,.more-tile,.course-card,.level-card,.announcement-card,
+    .activity-card,.rank-card,.profile-card,.dashboard-card,.section-card,
+    .exam-card,.message-card,.chat-panel,.settings-card,.feature,.step,
+    .about-box,.cta-box,.stat,.dash-panel,.audience-card,.dashboard
+  ) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: 0 4px 14px rgba(0,0,0,.16) !important;
+    transition: none !important;
+  }
+
+  html body :is(
+    .card,.feature-card,.action-card,.material-card,.topic-card,.more-tile,
+    .course-card,.level-card,.connect-card,.group-card,.resource-card
+  ):hover,
+  html body :is(
+    .card,.feature-card,.action-card,.material-card,.topic-card,.more-tile,
+    .course-card,.level-card,.connect-card,.group-card,.resource-card
+  ):active {
+    transform: none !important;
+  }
+
+  /* Stop decorative shimmer/ambient motion from repainting during scroll. */
+  html body :is(.skeleton,.sk,.shimmer) {
+    animation: none !important;
+    background-image: none !important;
+  }
+  html body .prime-motion-orb::before,
+  html body .prime-motion-orb::after {
+    animation: none !important;
+    filter: none !important;
+  }
+}
