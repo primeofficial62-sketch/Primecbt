@@ -1819,6 +1819,20 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
       row: function (r) { return { title: r.title, tag: r.code || '', sub: clip(r.description, 100) }; }
     },
     {
+      id: 'materials', label: 'Materials', group: 'Content', icon: 'file', kind: 'list', table: 'materials', noun: 'material', editBtn: true, empty: 'No course materials yet. Add a course PDF to get started.',
+      fields: [
+        { key: 'course', label: 'Course', type: 'select', courseText: true, required: true },
+        { key: 'title', label: 'Material title', type: 'text', required: true, ph: 'Filled automatically from the PDF filename' },
+        { key: 'file_url', type: 'hidden', required: true },
+        { key: 'material_type', type: 'hidden', def: 'PDF' },
+        { key: 'size_bytes', type: 'hidden' },
+        { key: 'page_count', type: 'hidden' },
+        { key: 'file_hash', type: 'hidden' },
+        { key: 'upload', label: 'Upload course PDF', type: 'upload', required: true }
+      ],
+      row: function (r) { return { title: r.title || 'Course material', tag: r.course || '', tagClass: 'green', sub: [r.material_type || 'PDF', r.page_count ? r.page_count + ' pages' : '', r.size_bytes ? Math.round(Number(r.size_bytes) / 1024 / 1024 * 10) / 10 + ' MB' : ''].filter(Boolean).join(' · ') }; }
+    },
+    {
       id: 'questions', label: 'Questions', group: 'Content', icon: 'help', kind: 'list', table: 'questions', noun: 'question', groupByCourse: true, empty: 'No questions yet.', tab: 'Questions',
       filter: { key: 'course_id', label: 'All courses', lookup: 'courses', lookupLabel: 'title' },
       prepare: function () { return lookup('courses', 'title'); },
@@ -3695,7 +3709,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
   function adminDepartmentFor(id) {
     var groups = [
       { id:'overview', label:'Overview', icon:'home', ids:['dashboard'] },
-      { id:'academic', label:'Academic Management', icon:'book', ids:['courses','questions','achievements','levels','schools','colleges','departments','examprep','universities','quizchallenges'] },
+      { id:'academic', label:'Academic Management', icon:'book', ids:['courses','materials','questions','achievements','levels','schools','colleges','departments','examprep','universities','quizchallenges'] },
       { id:'ai', label:'PRIME AI Management', icon:'activity', ids:['primecommand'] },
       { id:'premium', label:'PRIME Premium & Monetization', icon:'star', ids:['pro'] },
       { id:'students', label:'Student & Community Management', icon:'users', ids:['students','support','reviews','posts'] },
@@ -3722,7 +3736,6 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
     ];
     var h = '<div class="drawer-brand"><img class="mark" src="/prime-cbt-mark.svg" alt="PRIME CBT"><div><b>PRIME CBT</b><small>Administration Centre</small></div><button class="drawer-close" id="drawerClose" aria-label="Close navigation">' + icon('x') + '</button></div>';
     h += '<div class="drawer-scroll" id="drawerScroll"><div class="drawer-caption">WORKSPACE NAVIGATION</div>';
-    h += '<button class="nav staff-rollout-shortcut" type="button" data-go="staffroles" data-nav="staffroles">' + icon('shield') + '<span>Staff Portal & Rollout</span></button>';
     groups.forEach(function (g) {
       var items = SECTIONS.filter(function (s) { return adminDepartmentFor(s.id) === g.id; });
       if (!items.length) return;
