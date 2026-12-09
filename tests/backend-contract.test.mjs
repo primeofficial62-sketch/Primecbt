@@ -282,7 +282,7 @@ test('PDF question-generation queue remains paused while course question generat
   assert.match(block, /actions\.cancel_jobs/);
 });
 
-test('course question generation uses 50-question batches and a sufficient xKiro output budget', async () => {
+test('course question generation uses 50-question batches and Gemini structured output', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(adminHtml, /var GQ_BATCH = 50/);
