@@ -12,7 +12,7 @@ export default {
   async scheduled(controller, env, ctx) {
     const secret = env.CRON_SECRET || "";
 
-    // This private Worker call now cancels any unfinished question jobs; it never invokes Gemini.
+    // This private Worker call processes queued PDF/course question jobs and saves progress between runs.
     if (controller.cron === "* * * * *") {
       const response = await handleAdmin(new Request("https://internal/api/admin", {
         method: "POST",
