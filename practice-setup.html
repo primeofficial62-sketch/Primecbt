@@ -1011,6 +1011,12 @@
         state.difficulty = next || 'mixed';
       }
       if (state.kind === 'mock') { state.count = 30; return; }
+      if (state.kind === 'generic') {
+        const available = Math.max(0, poolSize());
+        if (!Number.isFinite(Number(state.count)) || Number(state.count) < 1) state.count = Math.min(10, available) || null;
+        else state.count = Math.min(Number(state.count), available) || null;
+        return;
+      }
       const sizes = countOptions();
       if (state.wantMax && sizes.length) {
         state.count = sizes[sizes.length - 1];
