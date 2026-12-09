@@ -6,7 +6,7 @@
   <link rel="icon" type="image/svg+xml" href="/prime-cbt-mark.svg">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#101436">
+  <meta name="theme-color" content="#070D1C">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -26,10 +26,9 @@
   <script>
     // Apply the saved theme before first paint so there is no flash.
     (function () {
-      var t = null;
-      try { t = localStorage.getItem('pc-theme'); } catch (e) {}
-      if (!t) t = 'dark';
-      document.documentElement.setAttribute('data-theme', t);
+      // PRIME-CBT admin uses the same dark navy + emerald palette as the dashboard prototype.
+      document.documentElement.setAttribute('data-theme', 'dark');
+      try { localStorage.setItem('pc-theme', 'dark'); } catch (e) {}
     })();
   </script>
   <script>
@@ -140,6 +139,7 @@
     .iconbtn { width: 40px; height: 40px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); display: inline-grid; place-items: center; flex: none; color: var(--text); }
     .iconbtn:hover { background: var(--surface-2); }
     #menuBtn { display: none; }
+    #themeBtn { display: none !important; }
     .spin svg { animation: spin .8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -239,6 +239,21 @@
     @keyframes sk { to { background-position: -200% 0; } }
     @media (prefers-reduced-motion: reduce) { .sk, .pulse::after, .row.fresh, .spin svg { animation: none; } }
 
+    /* PRIME-CBT dashboard prototype palette: navy surfaces with emerald accents. */
+    :root { color-scheme: dark; }
+    html, body, .shell, .main { background: var(--bg); }
+    .side { background: #080F20; }
+    .topbar { background: rgba(7,13,28,.92); }
+    .metric-grid { display:grid; }
+    .primary-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .metric-card { min-width:0; padding:clamp(15px,2.5vw,22px); border:1px solid var(--line); border-radius:var(--r); background:linear-gradient(145deg,#101F36 0%,#10192B 72%); }
+    .metric-icon { display:grid; place-items:center; width:38px; height:38px; border-radius:11px; background:var(--accent-soft); color:var(--accent); margin-bottom:13px; }
+    .metric-icon svg.i { width:19px; height:19px; }
+    .metric-value { font-family:var(--display); font-size:clamp(1.8rem,4vw,2.5rem); font-weight:800; line-height:1.1; letter-spacing:-.035em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .metric-label { color:var(--text); font-weight:700; margin-top:7px; font-size:.9rem; }
+    .metric-note { color:var(--muted); font-size:.76rem; margin-top:4px; line-height:1.4; }
+    @media(max-width:720px) { .primary-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; } .metric-card { padding:12px 10px; } .metric-icon { width:31px;height:31px;margin-bottom:10px; } .metric-value { font-size:clamp(1.25rem,5vw,1.75rem); } .metric-label { font-size:.75rem; line-height:1.25; } .metric-note { font-size:.67rem; } }
+    @media(max-width:380px) { .primary-metrics { grid-template-columns:1fr; } .metric-card { display:grid; grid-template-columns:36px minmax(0,1fr); column-gap:10px; align-items:center; } .metric-icon { grid-row:1/4; margin:0; } .metric-value,.metric-label,.metric-note { margin:0; } }
     /* ---------- dashboard ---------- */
     .dash-top { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
     @media (min-width: 900px) { .dash-top { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); } }
@@ -2023,7 +2038,9 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
   async function renderDashboard() {
     $('view').innerHTML = skeletonDash();
     async function pull() {
-      var stats = await api('stats');
+      var todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+      var todayEnd = new Date(todayStart); todayEnd.setDate(todayEnd.getDate() + 1);
+      var stats = await api('stats', { today_start: todayStart.toISOString(), today_end: todayEnd.toISOString() });
       var rest = await Promise.all([
         getStudents(true).catch(function () { return null; }),
         api('list', { table: 'test_results', limit: 500 }).catch(function () { return null; }),
@@ -2102,60 +2119,51 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
 
   function paintDash() {
     var D = dash.data; if (!D || current !== 'dashboard') return;
-    var s = D.stats || {}, studs = D.students, wk = Date.now() - 7 * 864e5;
-    var online = studs ? studs.filter(isOnline).sort(function (a, b) { return new Date(b.last_seen) - new Date(a.last_seen); }) : [];
-    var onlineN = studs ? online.length : s.online;
-    var newWeek = studs ? studs.filter(function (x) { return x.joined && new Date(x.joined).getTime() > wk; }).length : null;
-    var activeWeek = studs ? studs.filter(function (x) { return x.last_seen && new Date(x.last_seen).getTime() > wk; }).length : null;
-    var testsWeek = D.results ? D.results.rows.filter(function (r) { return new Date(r.created_at).getTime() > wk; }).length : null;
-    var openTickets = D.tickets ? D.tickets.rows.filter(function (t) { return !isClosed(t.status); }) : null;
+    var s = D.stats || {}, today = s.today || {}, studs = D.students;
+    var openTickets = s.tickets;
 
-    // hero: who is online right now
-    var chips = online.slice(0, 10).map(function (x) { var n = x.name || x.email || 'Student'; return '<button class="chip" data-student="' + esc(x.id) + '">' + avatar(n) + '<span class="nm">' + esc(n) + '</span></button>'; }).join('');
-    var lastSeen = studs ? studs.filter(function (x) { return x.last_seen; }).sort(function (a, b) { return new Date(b.last_seen) - new Date(a.last_seen); })[0] : null;
-    var heroNote = onlineN ? (onlineN === 1 ? 'student active in the last 5 minutes' : 'students active in the last 5 minutes')
-      : (lastSeen ? 'Nobody right now. Last seen: ' + (lastSeen.name || lastSeen.email || 'a student') + ', ' + ago(lastSeen.last_seen) : 'Nobody has been active yet.');
-    var hero = '<section class="card hero" aria-live="polite"><div class="hero-head"><span class="pulse"></span>Online now</div><div class="big">' + num(onlineN) + '</div><p>' + esc(heroNote) + '</p>' +
-      (chips ? '<div class="chips">' + chips + (online.length > 10 ? '<span class="chip" style="padding:5px 12px">+' + (online.length - 10) + ' more</span>' : '') + '</div>' : '') + '</section>';
+    var metric = function (value, label, ic, note) {
+      return '<section class="metric-card"><span class="metric-icon">' + icon(ic) + '</span><div class="metric-value">' +
+        (value === null || value === undefined ? '—' : esc(String(value))) +
+        '</div><div class="metric-label">' + esc(label) + '</div>' +
+        (note ? '<div class="metric-note">' + esc(note) + '</div>' : '') + '</section>';
+    };
+    var metrics = '<div class="primary-metrics">' +
+      metric(today.average_score === null ? '—' : Number(today.average_score).toFixed(1) + '%', 'Average Score', 'chart', today.scored_quizzes ? 'Across ' + num(today.scored_quizzes) + ' scored quizzes today' : 'No completed quizzes yet today') +
+      metric(today.quizzes_taken, 'Quizzes Taken Today', 'activity', 'Completed quiz attempts') +
+      metric(today.active_users, 'Active Users', 'users', 'Unique students who completed a quiz today') +
+      '</div>';
 
-    var chartCard = '<section class="card"><div class="card-head"><h2>Activity</h2>' +
-      '<div class="seg" role="group" aria-label="What to chart"><button data-metric="tests" id="mTests">Tests taken</button><button data-metric="signups" id="mSignups">New students</button></div>' +
+    var chartCard = '<section class="card"><div class="card-head"><h2>Platform Activity</h2>' +
+      '<div class="seg" role="group" aria-label="What to chart"><button data-metric="tests" id="mTests">Quizzes</button><button data-metric="signups" id="mSignups">New students</button></div>' +
       '<div class="seg" role="group" aria-label="Time range"><button data-days="7" id="d7">7 days</button><button data-days="14" id="d14">14 days</button><button data-days="30" id="d30">30 days</button></div></div>' +
       '<div class="chart" id="chart"></div><p class="muted small" id="chartNote" style="margin-top:12px"></p></section>';
 
-    var stat = function (val, label, ic, goId, note, warn) {
-      return '<button class="stat" data-go="' + goId + '"><span class="ic">' + icon(ic) + '</span><b>' + num(val) + '</b><span>' + esc(label) + '</span>' + (note ? '<em' + (warn ? ' class="warn"' : '') + '>' + esc(note) + '</em>' : '') + '</button>';
+    var stat = function (val, label, ic, goId, note) {
+      return '<button class="stat" data-go="' + goId + '"><span class="ic">' + icon(ic) + '</span><b>' + num(val) + '</b><span>' + esc(label) + '</span>' +
+        (note ? '<em>' + esc(note) + '</em>' : '') + '</button>';
     };
-    var stats = '<div class="stats">' +
-      stat(s.students, 'Students', 'users', 'students', newWeek ? '+' + newWeek + ' this week' : '') +
-      stat(activeWeek, 'Active this week', 'activity', 'students', '') +
-      stat(s.tests, 'Tests taken', 'chart', 'results', testsWeek ? '+' + testsWeek + ' this week' : '') +
-      stat(s.questions, 'Questions', 'help', 'questions', '') +
+    var stats = '<section class="card"><div class="card-head"><h2>Other Platform Statistics</h2></div><div class="stats">' +
+      stat(s.students, 'Registered Students', 'users', 'students', '') +
+      stat(s.tests, 'Total Quiz Attempts', 'chart', 'results', 'All time') +
+      stat(s.questions, 'Question Bank', 'help', 'questions', '') +
       stat(s.courses, 'Courses', 'book', 'courses', '') +
-      stat(s.course_students, 'Students who added courses', 'book', 'students', num(s.course_selections) + ' course selections') +
-      stat(s.materials, 'Materials', 'file', 'materials', '') +
-      stat(s.posts, 'Discussion posts', 'chat', 'posts', '') +
-      stat(s.tickets, 'Support tickets', 'life', 'support', openTickets && openTickets.length ? openTickets.length + ' open' : '', true) +
-      stat(s.reviews, 'Reviews', 'star', 'reviews', s.reviews ? s.reviews + ' new' : '', true) + '</div>';
+      stat(s.course_students, 'Students with Saved Courses', 'users', 'students', num(s.course_selections) + ' course selections') +
+      stat(s.materials, 'Learning Materials', 'file', 'materials', '') +
+      stat(s.posts, 'Discussion Posts', 'chat', 'posts', '') +
+      stat(s.tickets, 'Support Tickets', 'life', 'support', 'All time') +
+      stat(s.reviews, 'New Reviews', 'star', 'reviews', '') + '</div></section>';
 
     var none = function (msg) { return '<div class="empty" style="padding:16px">' + msg + '</div>'; };
-    var ticketsBody = !D.tickets ? none('Could not load tickets.')
-      : openTickets.length ? openTickets.slice(0, 5).map(function (t) { return mini('data-go="support"', avatar(t.email || t.subject), t.subject || '(no subject)', t.email || '', ago(t.created_at)); }).join('')
-      : none('No open tickets. You are all caught up.');
-    var resBody = !D.results ? none('Could not load results.')
-      : D.results.rows.length ? D.results.rows.slice(0, 6).map(function (r) { var n = studentNameFrom(studs, r.user_id); return mini('data-go="results"', avatar(n), n, r.course_title || r.course_code || 'Test', r.score + '/' + r.total_questions + '  ' + ago(r.created_at)); }).join('')
-      : none('No tests taken yet.');
-    var newStuds = studs ? studs.filter(function (x) { return x.joined; }).sort(function (a, b) { return new Date(b.joined) - new Date(a.joined); }).slice(0, 6) : [];
-    var stuBody = !studs ? none('Could not load students.')
-      : newStuds.length ? newStuds.map(function (x) { return mini('data-student="' + esc(x.id) + '"', avatar(x.name || x.email, isOnline(x)), x.name || x.email || 'Student', [x.department, x.level].filter(Boolean).join(', ') || x.email || '', ago(x.joined)); }).join('')
-      : none('No students yet.');
-    var postBody = !D.posts ? none('Could not load discussions.')
-      : D.posts.rows.length ? D.posts.rows.slice(0, 5).map(function (p) { var n = studentNameFrom(studs, p.author_id); return mini('data-go="posts"', avatar(n), p.title, n, ago(p.created_at)); }).join('')
-      : none('No discussion posts yet.');
+    var resBody = !D.results ? none('Could not load quiz activity.')
+      : D.results.rows.length ? D.results.rows.slice(0, 8).map(function (r) {
+        var n = studentNameFrom(studs, r.user_id), score = Number(r.score), total = Number(r.total_questions);
+        var pct = Number.isFinite(score) && Number.isFinite(total) && total > 0 ? Math.round(score / total * 100) + '%' : '—';
+        return mini('data-go="results"', avatar(n), n, r.course_title || r.course_code || 'Quiz', pct + ' · ' + ago(r.created_at));
+      }).join('') : none('No completed quizzes yet.');
+    var latest = panel('Latest Quiz Activity', 'results', resBody);
 
-    $('view').innerHTML = '<div class="dash-top">' + hero + chartCard + '</div>' + stats +
-      subjectPerformancePanel(D.results) +
-      '<div class="panels">' + panel('Open support tickets', 'support', ticketsBody) + panel('Latest test results', 'results', resBody) + panel('Newest students', 'students', stuBody) + panel('Recent discussions', 'posts', postBody) + '</div>';
+    $('view').innerHTML = metrics + chartCard + subjectPerformancePanel(D.results) + stats + latest;
     paintChart();
   }
 
@@ -3841,7 +3849,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     $('scrim').onclick = function () { document.body.classList.remove('menu-open'); };
     $('refreshBtn').onclick = function () { runTask(true); };
     $('searchBtn').onclick = openPalette;
-    $('themeBtn').onclick = toggleTheme;
+    $('themeBtn').onclick = function () { document.documentElement.setAttribute('data-theme', 'dark'); };
 
     // One delegated handler for every "go to section" and "open student" button.
     document.addEventListener('click', function (e) {
