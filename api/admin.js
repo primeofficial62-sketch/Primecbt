@@ -528,7 +528,7 @@ async function askXkiroQuestions(prompt, count) {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'authorization': 'Bearer ' + key, 'apikey': key },
     body: JSON.stringify({ prompt: prompt, count: Math.min(50, Math.max(1, Number(count) || 10)) }),
-    signal: AbortSignal.timeout(70000)
+    signal: AbortSignal.timeout(110000)
   });
   const raw = await response.text();
   let data = {};
@@ -2134,11 +2134,11 @@ const actions = {
 
     // Use the same source and precedence as Practice: published native topics
     // for this course id, otherwise the legacy topic RPC by course code.
-    const catalogue = (await sb('/rest/v1/courses?select=id,code&limit=2000')).data || [];
-    const courseKey = String(course.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const groupedCourseIds = catalogue.filter(function (x) {
-      return String(x.id) === String(course.id) || (courseKey && String(x.code || '').toLowerCase().replace(/[^a-z0-9]/g, '') === courseKey);
-    }).map(function (x) { return String(x.id); }).filter(isId);
+    const groupedRows = course.code
+      ? ((await sb('/rest/v1/courses?code=eq.' + enc(course.code) + '&select=id,code&limit=50')).data || [])
+      : [];
+    const groupedCourseIds = groupedRows.map(function (x) { return String(x.id); })
+      .concat([String(course.id)]).filter(isId).filter(function (id, i, all) { return all.indexOf(id) === i; });
     const mappings = groupedCourseIds.length
       ? ((await sb('/rest/v1/department_courses?course_id=in.(' + groupedCourseIds.map(enc).join(',') + ')&select=id,course_code&limit=500')).data || [])
       : [];
