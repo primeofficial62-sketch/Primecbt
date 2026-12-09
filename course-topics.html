@@ -152,13 +152,32 @@ document.addEventListener('DOMContentLoaded', async () => {
       body.replaceChildren();
       const all = document.createElement('a'); all.className = 'all'; all.href = 'practice.html?subject=' + enc(course);
       all.textContent = 'Practice the whole course';
+      const pdfHeading = document.createElement('h3'); pdfHeading.className = 'section-title'; pdfHeading.textContent = 'Course PDF materials';
+      const pdfList = document.createElement('div'); pdfList.className = 'pdf-material-list';
       const hint = document.createElement('div'); hint.className = 'hint';
       const search = document.createElement('input'); search.className = 'search'; search.type = 'search'; search.placeholder = 'Search topics'; search.setAttribute('aria-label', 'Search topics');
       const list = document.createElement('div');
-      body.append(all, hint, search, list);
+      body.append(all, pdfHeading, pdfList, hint, search, list);
       search.addEventListener('input', render);
-      shell = { hint, search, list };
+      shell = { hint, search, list, pdfList };
     }
+    shell.pdfList.replaceChildren();
+    mats.forEach((m) => {
+      const card = document.createElement('article'); card.className = 'pdf-material-card';
+      const heading = document.createElement('div'); heading.className = 'pdf-material-heading';
+      const name = document.createElement('b'); name.textContent = m.title || 'Course PDF';
+      const open = document.createElement('a'); open.href = 'pdf-reader.html?id=' + enc(m.id); open.textContent = 'Open PDF'; open.className = 'pdf-open';
+      heading.append(name, open); card.append(heading);
+      const topicsForPdf = materialTopics.get(String(m.id)) || [];
+      const topicLabel = document.createElement('small'); topicLabel.textContent = topicsForPdf.length ? topicsForPdf.length + ' topics in this PDF' : 'Topics are being extracted or are not available yet.';
+      card.append(topicLabel);
+      if (topicsForPdf.length) {
+        const topicNames = document.createElement('div'); topicNames.className = 'pdf-topic-list';
+        topicsForPdf.forEach((t) => { const item = document.createElement('span'); item.textContent = t; topicNames.append(item); });
+        card.append(topicNames);
+      }
+      shell.pdfList.append(card);
+    });
     shell.hint.textContent = 'Mixes questions from all ' + topics.length + ' topics';
     const q = shell.search.value.trim().toLowerCase(); shell.list.replaceChildren();
     const rows = topics.filter((x) => x.topic.toLowerCase().includes(q));
@@ -173,7 +192,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   /* ═════════ Load what is already saved, show it at once ═════════ */
-  let mats = [], done = new Set();
+  let mats = [], done = new Set(), materialTopics = new Map();
   try {
     const [t, m] = await Promise.all([
       sb.from('course_topics').select('topic, material_count').eq('course_key', key),
@@ -182,8 +201,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (t.error || m.error) throw (t.error || m.error);
     (t.data || []).forEach((x) => addTopic(x.topic, x.material_count || 1));
     mats = m.data || []; pdfs = mats.length;
-    const have = await fetchAll(() => sb.from('material_topics').select('material_id').eq('course_key', key));
+    const have = await fetchAll(() => sb.from('material_topics').select('material_id,topic').eq('course_key', key));
     done = new Set(have.map((r) => String(r.material_id)));
+    have.forEach((r) => { const id = String(r.material_id); if (!materialTopics.has(id)) materialTopics.set(id, []); if (r.topic && !materialTopics.get(id).includes(r.topic)) materialTopics.get(id).push(r.topic); });
   } catch (e) {
     console.error('course-topics:', e);
     msg("Couldn't load topics. Check your connection and refresh."); return;
