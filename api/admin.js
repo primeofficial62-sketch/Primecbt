@@ -2101,7 +2101,8 @@ const actions = {
 
   // Writes one small batch from the complete course syllabus. Brief lesson notes do not block generation; the admin UI repeats calls until the selected course total is reached.
   async generate_course_questions(req, res, b) {
-    await requireAuth(req);
+    return runCtx.run({ deadline: Date.now() + RUN_BUDGET_MS }, async function () {
+      await requireAuth(req);
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
     let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 50);
     const batchNo = Math.max(parseInt(b.batch_no, 10) || 0, 0);
@@ -2235,6 +2236,7 @@ const actions = {
       medium_saved: mediumSaved,
       shortfall: Math.max(0, want - rows.length)
     };
+    });
   },
 
   // Queue course-wide question generation. The durable worker writes in bounded batches
