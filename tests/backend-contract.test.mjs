@@ -300,7 +300,7 @@ test('course question generation uses 50-question batches and Gemini structured 
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(adminHtml, /var GQ_BATCH = 50/);
   assert.match(admin, /askGemini\(prompt, \{/);
-  assert.match(admin, /maxOutputTokens: 9000, responseMimeType: 'application\\/json', responseSchema: schema/);
+  assert.match(admin, /maxOutputTokens: 9000, responseMimeType: 'application\/json', responseSchema: schema/);
   assert.match(admin, /count: Math\.min\(50, Math\.max\(1, Number\(count\) \|\| 10\)\)/);
   assert.match(admin, /signal: AbortSignal\.timeout\(110000\)/);
   assert.match(adminHtml, /e\.status === 429\) throw e/);
