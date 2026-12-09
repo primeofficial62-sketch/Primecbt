@@ -6,6 +6,7 @@ import { handleExplain } from "./handlers/explain.mjs";
 import { handleStudyTools } from "./handlers/study-tools.mjs";
 import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
 import { handleAdmin } from "./handlers/admin.mjs";
+import { handleR2Upload, handleR2Pdf } from "./handlers/r2-materials.mjs";
 
 export default {
   async scheduled(controller, env, ctx) {
@@ -86,6 +87,8 @@ export default {
     if (incomingUrl.pathname === "/api/study-tools") return handleStudyTools(request, env);
     if (incomingUrl.pathname === "/api/challenges") return handleChallenges(request, env);
     if (incomingUrl.pathname === "/api/admin") return handleAdmin(request, env, ctx);
+    if (incomingUrl.pathname.startsWith("/api/r2-upload/")) return handleR2Upload(request, env);
+    if (incomingUrl.pathname.startsWith("/api/material-pdf/")) return handleR2Pdf(request, env);
 
     // Every application API endpoint is handled above. Unknown API paths fail locally;
     // never forward production traffic to the retired Vercel origin.
