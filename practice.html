@@ -202,7 +202,7 @@ svg{width:20px;height:20px;flex:none}
     </div>
     <div class="sec"><span>Choose how to practise</span><span class="section-note">Two simple ways to prepare</span></div>
     <div class="modes" id="modes"></div>
-    <div class="sec"><span>Practise by topic</span><span id="topicCount" class="section-note"></span></div>
+    <div class="sec"><span>Practice Questions · Course Topics</span><span id="topicCount" class="section-note"></span></div>
     <div class="list" id="topics"></div>
     <div class="state" id="topicState" hidden></div>
   </section>
@@ -512,7 +512,7 @@ const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 
 function renderCourseDashboard(course, topicState) {
   $('courseIntroTitle').textContent = course.title || course.code || 'Course practice';
-  $('courseIntroDesc').textContent = course.description || (course.code ? course.code + ' · Build confidence with focused practice, timed tests and topic revision.' : 'Build confidence with focused practice, timed tests and topic revision.');
+  $('courseIntroDesc').textContent = course.description || (course.code ? course.code + ' · Choose Practice Questions for learning or Mock Exam for a timed test.' : 'Choose Practice Questions for learning or Mock Exam for a timed test.');
   $('courseQuestionStat').textContent = course.count == null ? '—' : Number(course.count).toLocaleString();
   $('courseTopicStat').textContent = topicState && topicState.state === 'ready' ? Number(topicState.rows.length).toLocaleString() : (topicState && topicState.state === 'error' ? '—' : '…');
   const courseIds = new Set(course.ids.map(String));
