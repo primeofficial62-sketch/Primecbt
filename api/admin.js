@@ -462,7 +462,8 @@ async function geminiCall(model, body, timeoutMs) {
     if (keyCool[ck] && keyCool[ck] > now) return false;
     const tagged = String(k.last_error || '').match(/^\[([^\]]+)\]/);
     const appliesToModel = !tagged || tagged[1] === model;
-    return !(k.exhausted_until && new Date(k.exhausted_until).getTime() > now);
+    // A cooldown tagged for one model must not block this key on fallback models.
+    return !(appliesToModel && k.exhausted_until && new Date(k.exhausted_until).getTime() > now);
   });
   if (!usable.length) {
     const dailyBlocked = keys.some(function (k) { const tagged = String(k.last_error || '').match(/^\[([^\]]+)\]/); const applies = !tagged || tagged[1] === model; return applies && isDailyQuota(k.last_error) && k.exhausted_until && new Date(k.exhausted_until).getTime() > now; });
