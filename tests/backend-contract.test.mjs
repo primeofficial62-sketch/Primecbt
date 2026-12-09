@@ -288,7 +288,13 @@ test('course question generation uses 50-question batches and a sufficient xKiro
   assert.match(adminHtml, /var GQ_BATCH = 50/);
   assert.match(admin, /askXkiroQuestions\(prompt, want\)/);
   assert.match(admin, /count: Math\.min\(50, Math\.max\(1, Number\(count\) \|\| 10\)\)/);
+  assert.match(admin, /signal: AbortSignal\.timeout\(110000\)/);
   assert.match(adminHtml, /e\.status === 429\) throw e/);
+  const start = admin.indexOf('async generate_course_questions(req, res, b)');
+  const end = admin.indexOf('\n  },', start);
+  const generator = admin.slice(start, end);
+  assert.match(generator, /courses\?code=eq\./);
+  assert.doesNotMatch(generator, /courses\?select=id,code&limit=2000/);
 });
 
 
