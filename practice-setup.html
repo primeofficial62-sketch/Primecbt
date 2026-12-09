@@ -630,6 +630,7 @@
       const saved = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
       if (['easy', 'medium', 'hard', 'mixed'].includes(saved.difficulty)) state.difficulty = saved.difficulty;
       if (['practice', 'timed'].includes(saved.mode)) state.mode = saved.mode;
+      state.mode = 'practice'; // Retire the separate Timed Practice mode; only Mock Exam is timed.
       if (typeof saved.randomize === 'boolean') state.randomize = saved.randomize;
       if (Number.isInteger(saved.count)) state.count = saved.count;
       if ([30, 45, 60, 90].includes(saved.pace)) state.pace = saved.pace;
@@ -1065,7 +1066,7 @@
     function render() {
       reconcile();
 
-      $('modeSection').hidden = state.kind !== 'generic';
+      $('modeSection').hidden = true; // Practice Questions is untimed; Mock Exam is the only timed option.
       $('countSection').hidden = state.kind === 'mock';
       el.dSection.hidden = !usesDifficulty();
       $('timeSection').hidden = !(state.kind === 'timed' || (state.kind === 'generic' && state.mode === 'timed'));
