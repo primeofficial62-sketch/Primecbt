@@ -221,6 +221,23 @@ export async function handleExplain(request, env) {
       }
     }
 
+    const title = String(body.title ?? "Untitled material").slice(0, 300);
+    const course = String(body.category ?? body.course ?? "").slice(0, 120);
+    const instruction = mode === "simpler"
+      ? "Explain this page again in simpler words, step by step, for a student who is struggling."
+      : mode === "example"
+      ? "Give one or two clear, worked examples that make this page easier to understand."
+      : "Explain this page clearly and thoroughly.";
+    const prompt = "Material: " + title + (course ? " (" + course + ")" : "") + "\nPage: " + page + "\nTask: " + instruction + "\n\n" +
+      (pageText ? "Page text:\n" + pageText : "The page is attached as an image. Read the visible content carefully.");
+    const imageData = image.replace(/^data:image\/[^;]+;base64,/i, "");
+    const geminiParts = [{ text: prompt }];
+    if (imageData) geminiParts.push({ inline_data: { mime_type: "image/jpeg", data: imageData } });
+    const geminiBody = JSON.stringify({
+      contents: [{ role: "user", parts: geminiParts }],
+      generationConfig: { temperature: 0.35, maxOutputTokens: 1800 }
+    });
+
     // Use the configured non-Gemini providers first. Gemini is reserved for the final fallback.
     let explanation = await openAiExplanation(env, prompt, image);
     if (!explanation && !image) explanation = await cloudflareExplanation(env, prompt);
