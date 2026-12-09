@@ -200,15 +200,7 @@ svg{width:20px;height:20px;flex:none}
       <div class="course-stat"><strong id="courseTopicStat">—</strong><span>Topics covered</span></div>
       
     </div>
-    <div class="course-start">
-      <div class="hero">
-        <h3>General Practice</h3>
-        <p id="genDesc">A mixed set of questions from this course. Practise at your own pace.</p>
-        <a class="btn" id="genBtn" href="#">Start General Practice
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      </div>
-    </div>
-    <div class="sec"><span>Choose a practice mode</span><span class="section-note">Select how you want to train</span></div>
+    <div class="sec"><span>Choose how to practise</span><span class="section-note">Two simple ways to prepare</span></div>
     <div class="modes" id="modes"></div>
     <div class="sec"><span>Practise by topic</span><span id="topicCount" class="section-note"></span></div>
     <div class="list" id="topics"></div>
@@ -228,10 +220,8 @@ const enc = encodeURIComponent;
 const ARROW = '<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>';
 const BOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 016.5 2H20v20H6.5a2.5 2.5 0 010-5H20"/></svg>';
 const MODES = [
-  { name:'Quick Practice', desc:'Short random set', color:'', icon:'<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>' },
-  { name:'Timed Practice', desc:'Race the clock', color:'teal', icon:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>' },
-  { name:'Mock Exam', desc:'Full exam simulation', color:'red', icon:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>' },
-  { name:'Past Questions', desc:'Previous examinations', color:'purple', icon:'<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8"/>' }
+  { name:'Practice Questions', route:'General Practice', desc:'Learn at your own pace with course and topic questions', color:'', icon:'<path d="M4 19.5v-15A2.5 2.5 0 016.5 2H20v20H6.5a2.5 2.5 0 01-2.5-2.5z"/><path d="M8 7h8M8 11h8M8 15h5"/>' },
+  { name:'Mock Exam', route:'Mock Exam', desc:'Take a timed examination and review your result', color:'red', icon:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>' }
 ];
 
 let courses = [], catalogueCourses = [], loaded = false, query = '', selectedLevelView = 0, courseLoadPromise = null, courseCountById = new Map();
@@ -572,10 +562,7 @@ function render() {
   $('title').textContent = course.title;
   $('sub').textContent = course.count != null ? plural(course.count, 'question') + ' · choose how to practice' : 'Choose how to practice';
   $('q').placeholder = 'Search topics...';
-  $('genBtn').href = link(course, 'General Practice');
-  const visibleModes = MODES.filter(m => m.name !== 'Mock Exam' || premiumFeatureFlags.full_mock_exams === true);
-  if (premiumFeatureFlags.advanced_practice_modes === true) visibleModes.push({ name:'Weak Topics', desc:'Target questions you previously missed', color:'purple', icon:'<path d="M12 3v18M3 12h18"/><path d="M7 7l10 10M17 7L7 17"/>' });
-  $('modes').innerHTML = visibleModes.map(m => '<a class="card" href="' + link(course, m.name) + '"><div class="ico ' + m.color + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' + m.icon +
+  $('modes').innerHTML = MODES.map(m => '<a class="card" href="' + link(course, m.route) + '"><div class="ico ' + m.color + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' + m.icon +
     '</svg></div><div class="bd"><b>' + m.name + '</b><span>' + m.desc + '</span></div></a>').join('');
 
   const tc = topicCache[String(course.code || '').trim() || String((course.ids || []).join(','))] || { state: 'loading', rows: [] };
