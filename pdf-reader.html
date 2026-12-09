@@ -296,18 +296,19 @@
     @media (hover: hover) { .explain-fab:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(16, 185, 129, .45); } }
 
     .explain-sheet {
-      position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
-      max-height: 72vh; max-height: 72dvh;
+      position: fixed; left: 12px; right: 12px; bottom: calc(var(--bar-h) + 12px); z-index: 45;
+      width: auto; max-width: 440px; max-height: min(68vh, 560px); max-height: min(68dvh, 560px);
+      margin-inline: auto; box-sizing: border-box;
       display: flex; flex-direction: column;
-      background: var(--surface); border-top: 1px solid var(--border);
-      border-radius: 18px 18px 0 0; box-shadow: 0 -12px 40px rgba(0, 0, 0, .5);
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; box-shadow: 0 16px 44px rgba(0, 0, 0, .42);
       padding-bottom: env(safe-area-inset-bottom);
-      animation: exSheet .28s ease both;
+      animation: exSheet .22s ease both;
     }
     @keyframes exSheet { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
     .explain-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px 8px 18px; }
     .explain-title { font-size: 14px; font-weight: 700; color: var(--emerald); }
-    .explain-body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px 14px; font-size: 14.5px; line-height: 1.65; }
+    .explain-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px 14px; font-size: 14.5px; line-height: 1.65; }
     .explain-body p { margin-bottom: 10px; }
     .explain-body ul { padding-left: 20px; margin-bottom: 10px; }
     .explain-body li { margin-bottom: 4px; }
