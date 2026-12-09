@@ -13,7 +13,7 @@ export default {
     const secret = env.CRON_SECRET || "";
 
     // This private Worker call processes queued PDF/course question jobs and saves progress between runs.
-    if (controller.cron === "* * * * *") {
+    if (controller.cron !== "0 7 * * *") {
       const response = await handleAdmin(new Request("https://internal/api/admin", {
         method: "POST",
         headers: { "content-type": "application/json" },
