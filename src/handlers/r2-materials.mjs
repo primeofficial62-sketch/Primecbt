@@ -65,7 +65,7 @@ export async function handleR2Pdf(request, env) {
     return new Response(null, { headers });
   }
   const rangeHeader = request.headers.get("range") || "";
-  const rangeMatch = rangeHeader.match(/^bytes=(\\d*)-(\\d*)$/i);
+  const rangeMatch = rangeHeader.match(/^bytes=(\d*)-(\d*)$/i);
   if (rangeMatch && object.size != null) {
     let start = rangeMatch[1] ? Number(rangeMatch[1]) : Math.max(0, object.size - Number(rangeMatch[2] || 0));
     let end = rangeMatch[2] && rangeMatch[1] ? Number(rangeMatch[2]) : object.size - 1;
