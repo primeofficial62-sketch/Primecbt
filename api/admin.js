@@ -56,7 +56,7 @@ const geminiKey = function () { return String(setting('GEMINI_API_KEY', setting(
 const questionTarget = function () { return Math.min(Math.max(parseInt(setting('QUESTIONS_PER_PDF', '100'), 10) || 100, 10), 300); };
 const cronSecret = function () { return String(setting('CRON_SECRET', '')); };
 const geminiModels = function () {
-  return [setting('GEMINI_MODEL', ''), 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'].filter(Boolean);
+  return [setting('GEMINI_MODEL', ''), 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].filter(Boolean);
 };
 // Model fallback order is read from the current request's Worker environment.
 const COOKIE = 'admin_session';
@@ -519,28 +519,6 @@ async function geminiCall(model, body, timeoutMs) {
     return last;   // any other error: let the model fallback in askGemini handle it
   }
   return last || { res: { ok: false, status: 429 }, data: { error: { message: 'All API keys are at their limit for this model.' } } };
-}
-
-async function askXkiroQuestions(prompt, count) {
-  const key = serviceKey();
-  if (!key) throw new HttpError(503, 'The server Supabase service key is not configured for the xKiro question writer.');
-  const response = await fetch(supabaseUrl() + '/functions/v1/xkiro-question-proxy', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'authorization': 'Bearer ' + key, 'apikey': key },
-    body: JSON.stringify({ prompt: prompt, count: Math.min(50, Math.max(1, Number(count) || 10)) }),
-    signal: AbortSignal.timeout(110000)
-  });
-  const raw = await response.text();
-  let data = {};
-  try { data = JSON.parse(raw); } catch (e) { /* handled below */ }
-  if (!response.ok) {
-    const retryAfter = response.headers.get('retry-after') || data.retry_after;
-    const retryNote = retryAfter ? ' Retry after ' + retryAfter + ' seconds.' : '';
-    const quotaNote = data.should_retry === false ? ' This provider limit cannot be retried until its stated reset.' : '';
-    throw new HttpError(response.status, ((data && data.error) || ('xKiro question writer failed (' + response.status + ').')) + retryNote + quotaNote);
-  }
-  if (!data || !Array.isArray(data.questions)) throw new HttpError(502, 'xKiro returned no question list.');
-  return JSON.stringify(data.questions);
 }
 
 async function askGemini(prompt, customBody) {
@@ -2221,8 +2199,8 @@ const actions = {
         required: ['question', 'options', 'correct_index', 'explanation', 'difficulty']
       }
     };
-    // This generator is xKiro-only. Never silently route question writing to Gemini.
-    const raw = await askXkiroQuestions(prompt, want);
+    // Question generation uses the shared Gemini key rotation, quota handling and model fallback.
+    const raw = await askGemini(prompt);
     const items = parseJsonArray(raw) || [];
     let rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0;
     const rows = [];
