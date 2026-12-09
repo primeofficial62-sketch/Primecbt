@@ -1586,49 +1586,19 @@ const actions = {
     return { ok: true };
   },
 
-  async stats(req, res, b) {
+  async stats(req) {
     await requireAuth(req);
-    // Dashboard "today" follows the admin's local calendar day. The browser supplies
-    // ISO boundaries so the metric is not accidentally calculated in UTC.
-    const start = typeof b.today_start === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(b.today_start)
-      ? new Date(b.today_start) : new Date();
-    const end = typeof b.today_end === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(b.today_end)
-      ? new Date(b.today_end) : new Date(start.getTime() + 86400000);
-    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start || end - start > 26 * 3600000) {
-      throw new HttpError(400, 'Invalid dashboard date range.');
-    }
+    // Question generation is explicit-only. Dashboard refreshes must never start AI jobs.
     const since = new Date(Date.now() - 5 * 60000).toISOString();
-    const from = enc(start.toISOString()), until = enc(end.toISOString());
-    const todayFilter = '&created_at=gte.' + from + '&created_at=lt.' + until;
     const r = await Promise.all([
       safeCount('profiles', '&last_seen=gte.' + enc(since)), safeCount('profiles'), safeCount('test_results'), safeCount('questions'),
       safeCount('courses'), safeCount('materials'), safeCount('discussion_posts'), safeCount('support_tickets'),
       safeCount('reviews', '&status=eq.new'),
       distinctCountBy('student_department_courses', 'user_id').catch(function () { return 0; }),
-      safeCount('student_department_courses'),
-      safeCount('test_results', todayFilter),
-      sb('/rest/v1/test_results?select=user_id,score,total_questions,created_at' + todayFilter + '&order=created_at.desc&limit=10000')
+      safeCount('student_department_courses')
     ]);
-    const todayRows = r[12].data || [];
-    const scored = todayRows.filter(function (x) {
-      const score = Number(x.score), total = Number(x.total_questions);
-      return Number.isFinite(score) && Number.isFinite(total) && total > 0 && score >= 0;
-    });
-    const average = scored.length
-      ? scored.reduce(function (sum, x) { return sum + Math.max(0, Math.min(100, Number(x.score) / Number(x.total_questions) * 100)); }, 0) / scored.length
-      : null;
-    const active = new Set(todayRows.map(function (x) { return x.user_id; }).filter(Boolean));
-    return {
-      online: r[0], students: r[1], tests: r[2], questions: r[3], courses: r[4], materials: r[5], posts: r[6], tickets: r[7], reviews: r[8],
-      course_students: r[9], course_selections: r[10],
-      today: {
-        average_score: average === null ? null : Math.round(average * 10) / 10,
-        quizzes_taken: r[11],
-        active_users: active.size,
-        scored_quizzes: scored.length,
-        sample_limited: todayRows.length >= 10000
-      }
-    };
+    return { online: r[0], students: r[1], tests: r[2], questions: r[3], courses: r[4], materials: r[5], posts: r[6], tickets: r[7], reviews: r[8],
+      course_students: r[9], course_selections: r[10] };
   },
 
   async storage_usage(req) {
