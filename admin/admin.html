@@ -2021,7 +2021,7 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
 
   function skeletonDash() {
     return '<div class="dash-top"><div class="sk" style="height:260px"></div><div class="sk" style="height:260px"></div></div>' +
-      '<div class="stats">' + new Array(10).join('<div class="sk" style="height:104px"></div>') + '</div>' +
+      '<div class="stats">' + new Array(12).join('<div class="sk" style="height:104px"></div>') + '</div>' +
       '<div class="panels"><div class="sk" style="height:240px"></div><div class="sk" style="height:240px"></div></div>';
   }
 
@@ -2113,6 +2113,18 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
     var newWeek = studs ? studs.filter(function (x) { return x.joined && new Date(x.joined).getTime() > wk; }).length : null;
     var activeWeek = studs ? studs.filter(function (x) { return x.last_seen && new Date(x.last_seen).getTime() > wk; }).length : null;
     var testsWeek = D.results ? D.results.rows.filter(function (r) { return new Date(r.created_at).getTime() > wk; }).length : null;
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var quizzesToday = D.results ? D.results.rows.filter(function (r) {
+      var created = new Date(r.created_at);
+      return !isNaN(created.getTime()) && created >= today;
+    }).length : null;
+    var scoredResults = D.results ? D.results.rows.filter(function (r) {
+      var score = Number(r.score), total = Number(r.total_questions);
+      return Number.isFinite(score) && Number.isFinite(total) && total > 0 && score >= 0;
+    }) : [];
+    var scoreTotal = scoredResults.reduce(function (sum, r) { return sum + Number(r.total_questions); }, 0);
+    var scoreEarned = scoredResults.reduce(function (sum, r) { return sum + Math.min(Number(r.score), Number(r.total_questions)); }, 0);
+    var averageScore = scoreTotal ? (scoreEarned / scoreTotal * 100).toFixed(1) + '%' : '—';
     var openTickets = D.tickets ? D.tickets.rows.filter(function (t) { return !isClosed(t.status); }) : null;
 
     // hero: who is online right now
@@ -2128,8 +2140,8 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       '<div class="seg" role="group" aria-label="Time range"><button data-days="7" id="d7">7 days</button><button data-days="14" id="d14">14 days</button><button data-days="30" id="d30">30 days</button></div></div>' +
       '<div class="chart" id="chart"></div><p class="muted small" id="chartNote" style="margin-top:12px"></p></section>';
 
-    var stat = function (val, label, ic, goId, note, warn) {
-      return '<button class="stat" data-go="' + goId + '"><span class="ic">' + icon(ic) + '</span><b>' + num(val) + '</b><span>' + esc(label) + '</span>' + (note ? '<em' + (warn ? ' class="warn"' : '') + '>' + esc(note) + '</em>' : '') + '</button>';
+    var stat = function (val, label, ic, goId, note, warn, display) {
+      return '<button class="stat" data-go="' + goId + '"><span class="ic">' + icon(ic) + '</span><b>' + (display == null ? num(val) : esc(display)) + '</b><span>' + esc(label) + '</span>' + (note ? '<em' + (warn ? ' class="warn"' : '') + '>' + esc(note) + '</em>' : '') + '</button>';
     };
     var stats = '<div class="stats">' +
       stat(s.students, 'Students', 'users', 'students', newWeek ? '+' + newWeek + ' this week' : '') +
@@ -2141,7 +2153,9 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
       stat(s.materials, 'Materials', 'file', 'materials', '') +
       stat(s.posts, 'Discussion posts', 'chat', 'posts', '') +
       stat(s.tickets, 'Support tickets', 'life', 'support', openTickets && openTickets.length ? openTickets.length + ' open' : '', true) +
-      stat(s.reviews, 'Reviews', 'star', 'reviews', s.reviews ? s.reviews + ' new' : '', true) + '</div>';
+      stat(s.reviews, 'Reviews', 'star', 'reviews', s.reviews ? s.reviews + ' new' : '', true) +
+      stat(averageScore, 'Average Score', 'chart', 'results', scoredResults.length ? scoredResults.length + ' scored attempts' : 'No scored attempts', false, averageScore) +
+      stat(quizzesToday, 'Quizzes Taken Today', 'activity', 'results', 'Since midnight today') + '</div>';
 
     var none = function (msg) { return '<div class="empty" style="padding:16px">' + msg + '</div>'; };
     var ticketsBody = !D.tickets ? none('Could not load tickets.')
