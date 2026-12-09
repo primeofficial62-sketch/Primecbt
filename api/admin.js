@@ -521,19 +521,24 @@ async function geminiCall(model, body, timeoutMs) {
   return last || { res: { ok: false, status: 429 }, data: { error: { message: 'All API keys are at their limit for this model.' } } };
 }
 
-async function askXkiroQuestions(prompt) {
+async function askXkiroQuestions(prompt, count) {
   const key = serviceKey();
   if (!key) throw new HttpError(503, 'The server Supabase service key is not configured for the xKiro question writer.');
   const response = await fetch(supabaseUrl() + '/functions/v1/xkiro-question-proxy', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'authorization': 'Bearer ' + key, 'apikey': key },
-    body: JSON.stringify({ prompt: prompt }),
+    body: JSON.stringify({ prompt: prompt, count: Math.min(50, Math.max(1, Number(count) || 10)) }),
     signal: AbortSignal.timeout(70000)
   });
   const raw = await response.text();
   let data = {};
   try { data = JSON.parse(raw); } catch (e) { /* handled below */ }
-  if (!response.ok) throw new HttpError(response.status, (data && data.error) || ('xKiro question writer failed (' + response.status + ').'));
+  if (!response.ok) {
+    const retryAfter = response.headers.get('retry-after') || data.retry_after;
+    const retryNote = retryAfter ? ' Retry after ' + retryAfter + ' seconds.' : '';
+    const quotaNote = data.should_retry === false ? ' This provider limit cannot be retried until its stated reset.' : '';
+    throw new HttpError(response.status, ((data && data.error) || ('xKiro question writer failed (' + response.status + ').')) + retryNote + quotaNote);
+  }
   if (!data || !Array.isArray(data.questions)) throw new HttpError(502, 'xKiro returned no question list.');
   return JSON.stringify(data.questions);
 }
@@ -2217,7 +2222,7 @@ const actions = {
       }
     };
     // This generator is xKiro-only. Never silently route question writing to Gemini.
-    const raw = await askXkiroQuestions(prompt);
+    const raw = await askXkiroQuestions(prompt, want);
     const items = parseJsonArray(raw) || [];
     let rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0;
     const rows = [];
