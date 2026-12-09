@@ -480,7 +480,7 @@ async function geminiCall(model, body, timeoutMs) {
     });
   };
   let last = null;
-  for (const k of usable.slice(0, 2)) {
+  for (const k of usable.slice(0, 12)) {
     const ck = k.id + '|' + model;
     if (keyCool[ck] && keyCool[ck] > Date.now()) continue;   // this key is at its limit for this model: skip it
     let bd = body;
