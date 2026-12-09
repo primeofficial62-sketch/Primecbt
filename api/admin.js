@@ -2004,30 +2004,30 @@ const actions = {
   // and the public link to save in the "File link" box.
   async upload_url(req, res, b) {
     await requireAuth(req);
-    throw new HttpError(410, 'File uploads have been retired. Use Admin → Content Studio to create native lessons.');
-    /* Legacy upload implementation retained below for historical reference. */
-    await requireAuth(req);
-    const original = String(b.name || 'file');
-    const ext = (original.split('.').pop() || '').toLowerCase();
-    if (UPLOAD_EXT.indexOf(ext) < 0) throw new HttpError(400, 'This file type is not allowed.');
-    const base = original.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80) || 'file';
-    const path = Date.now() + '-' + crypto.randomBytes(3).toString('hex') + '-' + base + '.' + ext;
-
-    await ensureBucket();
-    let signedUrl;
-    try {
-      signedUrl = await signUpload(path);
-    } catch (e) {
-      // Bucket may have been removed after we cached it: create it again and retry once.
-      if (/not found|does not exist|related resource/i.test(e.message)) {
-        bucketReady = false;
-        await ensureBucket();
-        signedUrl = await signUpload(path);
-      } else throw e;
-    }
-    return { signedUrl: signedUrl, publicUrl: supabaseUrl() + '/storage/v1/object/public/' + storageBucket() + '/' + enc(path) };
+    const original = String(b.name || 'material.pdf');
+    if (!/\.pdf$/i.test(original) || (b.type && b.type !== 'application/pdf')) throw new HttpError(400, 'Only PDF files are uploaded to Cloudflare R2.');
+    const bucket = setting('PDF_BUCKET', null);
+    if (!bucket || typeof bucket.put !== 'function') throw new HttpError(503, 'Cloudflare R2 is not connected. Check the PDF_BUCKET binding on the primecbt Worker.');
+    const base = original.replace(/\.pdf$/i, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 70) || 'course-material';
+    const key = 'course-materials/' + Date.now() + '-' + crypto.randomBytes(12).toString('hex') + '-' + base + '.pdf';
+    const expires = Math.floor(Date.now() / 1000) + 600;
+    const uploadSig = crypto.createHmac('sha256', adminSecret()).update('put|' + key + '|' + expires).digest('hex');
+    const readSig = crypto.createHmac('sha256', adminSecret()).update('read|' + key).digest('hex');
+    return { uploadUrl: '/api/r2-upload/' + encodeURIComponent(key) + '?e=' + expires + '&s=' + uploadSig, publicUrl: '/api/material-pdf/' + encodeURIComponent(key) + '?s=' + readSig, key: key };
   },
 
+  // The "Make questions" button. Questions are normally written automatically when a file is saved, so if a run is already in progress this answers "busy" (not an error) instead of starting a second one.
+  async generate_questions(req, res, b) {
+    await requireAuth(req);
+    if (!isId(String(b.course_id)) || !isId(String(b.material_id))) throw new HttpError(400, 'Missing course or material.');
+    const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(b.material_id) + '&select=*')).data || [])[0];
+    if (!mat) throw new HttpError(400, 'Material not found.');
+    const picked = await courseForMaterial(mat);
+    const courseId = String(b.course_id);
+    if (picked.course && String(picked.course.id) !== courseId) throw new HttpError(409, 'The selected course does not match this PDF.');
+    background(generateForMaterial(mat, courseId, { target: 100 }));
+    return { queued: true, target: 100, material_id: mat.id };
+  },
   // The "Make questions" button. Questions are normally written automatically when a file is saved,
   // so if a run is already in progress this answers "busy" (not an error) instead of starting a second one.
   async generate_questions(req, res, b) {
@@ -2264,11 +2264,24 @@ const actions = {
     return { queued: fresh.length, skipped: courses.length - fresh.length, target: target };
   },
 
-  // Durable PDF question generation is paused as well.
-  async queue_pdf_generation(req) {
+  // Queue exactly 100 source-checked questions for one uploaded PDF.
+  async queue_pdf_generation(req, res, b) {
     await requireAuth(req);
-    await actions.cancel_jobs({ ...req, cronOk: true });
-    throw new HttpError(503, 'Background PDF question generation is paused to protect Gemini usage. Existing questions and materials are safe.');
+    const materialId = String(b.material_id || '');
+    const courseId = String(b.course_id || '');
+    if (!isId(materialId) || !isId(courseId)) throw new HttpError(400, 'Choose a course and uploaded PDF.');
+    const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=id,title,course,file_url')).data || [])[0];
+    const course = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code')).data || [])[0];
+    if (!mat || !course || !/\.pdf(\?|#|$)/i.test(String(mat.file_url || ''))) throw new HttpError(404, 'PDF or course not found.');
+    const existing = ((await sb('/rest/v1/question_jobs?select=id&status=in.(pending,running)&job_kind=eq.pdf')).data || []);
+    const already = ((await sb('/rest/v1/questions?select=id&source_material_id=eq.' + enc(materialId) + '&limit=1000')).data || []).length;
+    if (already >= 100) return { queued: false, already: true, existing: already, target: 100 };
+    const job = (await sb('/rest/v1/question_jobs?select=id&limit=1', { method: 'POST', headers: { Prefer: 'return=representation' }, body: {
+      course_id: courseId, course_title: course.title, target: 100, saved: already, status: 'pending', job_kind: 'pdf', material_ids: [materialId], total_before: 0
+    }})).data || [];
+    if (!job[0]) throw new HttpError(500, 'Could not queue PDF question generation.');
+    background(processJobs({ cronOk: true }));
+    return { queued: true, job_id: job[0].id, target: 100, existing: already };
   },
 
   // Progress of the background jobs, for the admin page to show.
