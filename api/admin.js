@@ -36,7 +36,7 @@ const { AsyncLocalStorage } = require('async_hooks');
 // new work after 4 minutes, saves what it has, and the next run writes only what is still missing.
 const runCtx = new AsyncLocalStorage();
 const executionCtx = new AsyncLocalStorage();
-const RUN_BUDGET_MS = 240000;
+const RUN_BUDGET_MS = 150000;
 const timeLeft = function () { const c = runCtx.getStore(); return c ? c.deadline - Date.now() : Infinity; };
 const deadModel = {};   // a model that answered "not found" is skipped for 6 hours
 let lastSweep = 0;      // the automatic sweep starts at most once every 2 minutes
@@ -56,7 +56,7 @@ const geminiKey = function () { return String(setting('GEMINI_API_KEY', setting(
 const questionTarget = function () { return Math.min(Math.max(parseInt(setting('QUESTIONS_PER_PDF', '100'), 10) || 100, 10), 300); };
 const cronSecret = function () { return String(setting('CRON_SECRET', '')); };
 const geminiModels = function () {
-  return [setting('GEMINI_MODEL', ''), 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].filter(Boolean);
+  return Array.from(new Set([setting('GEMINI_MODEL', 'gemini-3.5-flash-lite'), 'gemini-3.5-flash-lite', 'gemini-3.8-flash'].filter(Boolean)));
 };
 // Model fallback order is read from the current request's Worker environment.
 const COOKIE = 'admin_session';
@@ -182,8 +182,8 @@ async function extractText(buf) {
 
 // Speed + size settings
 const MAX_TEXT = 800000;      // max characters read from one file
-function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '2'), 10) || 2, 1), 4); }
-function ocrConcurrency() { return Math.min(Math.max(parseInt(setting('OCR_CONCURRENCY', '2'), 10) || 2, 1), 4); }
+function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '4'), 10) || 4, 1), 4); }
+function ocrConcurrency() { return Math.min(Math.max(parseInt(setting('OCR_CONCURRENCY', '3'), 10) || 3, 1), 4); }
 const OCR_PAGES = 12;                    // pages per OCR request
 const OCR_MAX_BYTES = 10 * 1024 * 1024;  // max size of one OCR piece
 
