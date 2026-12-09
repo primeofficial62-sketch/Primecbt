@@ -1219,6 +1219,7 @@ async function compressPdf(file, onProgress) {
     inp.addEventListener('change', async function () {
       var f = inp.files && inp.files[0]; if (!f) return;
       var st = $('upStatus');
+      if (!$('f_course') || !$('f_course').value.trim()) { st.textContent = 'Select the course before choosing a PDF.'; inp.value = ''; return; }
       var ext = (f.name.split('.').pop() || '').toLowerCase();
 var isPdf = ext === 'pdf' || f.type === 'application/pdf';
 if (!isPdf) { st.textContent = 'Only PDF course materials can be uploaded here.'; inp.value = ''; return; }
@@ -1270,7 +1271,9 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
       var value = c.code || c.title, k = normName(value);
       if (seen[k]) return;
       seen[k] = 1;
-      out.push([value, c.code ? c.code : c.title]);
+      var levelMatch = String(value).match(/(?:^|\\D)([1-6])\\d{2}/);
+      var levelLabel = levelMatch ? (Number(levelMatch[1]) * 100) + ' Level' : 'Level not detected';
+      out.push([value, (c.code ? c.code : c.title) + ' · ' + levelLabel]);
     });
     out.sort(function (a, b) { return azCompare(a[1], b[1]); });
     return out;
