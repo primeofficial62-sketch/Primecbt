@@ -1590,9 +1590,9 @@ const actions = {
     await requireAuth(req);
     // Dashboard "today" follows the admin's local calendar day. The browser supplies
     // ISO boundaries so the metric is not accidentally calculated in UTC.
-    const start = typeof b.today_start === 'string' && /^\\d{4}-\\d{2}-\\d{2}T/.test(b.today_start)
+    const start = typeof b.today_start === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(b.today_start)
       ? new Date(b.today_start) : new Date();
-    const end = typeof b.today_end === 'string' && /^\\d{4}-\\d{2}-\\d{2}T/.test(b.today_end)
+    const end = typeof b.today_end === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(b.today_end)
       ? new Date(b.today_end) : new Date(start.getTime() + 86400000);
     if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start || end - start > 26 * 3600000) {
       throw new HttpError(400, 'Invalid dashboard date range.');
