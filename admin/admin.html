@@ -1351,6 +1351,10 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
         toast(isEdit ? 'Changes saved' : sec.noun.charAt(0).toUpperCase() + sec.noun.slice(1) + ' added');
         if (after) after();
         if (sec.afterSave && !isEdit) sec.afterSave(data);
+        // Start the visible writing indicator immediately after a new material is saved.
+        // The server may already be generating in the background; autoGenerateForUpload
+        // attaches this tab to that run and reports the final saved count.
+        if (sec.id === 'materials' && !isEdit) autoGenerateForUpload(data);
         if (sec.afterEdit && isEdit) sec.afterEdit(row, data);
       } catch (e) { btn.disabled = false; toast(e.message, true); }
     };
@@ -2629,14 +2633,15 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
   async function autoGenerateForUpload(d) {
     try {
       if (!isPdfMaterial(d)) return;
+      chip('Writing questions… preparing ' + clip(d.title || 'uploaded PDF', 30));
       var rows = [];
       try { rows = (await api('list', { table: 'materials', filters: { file_url: d.file_url }, limit: 1 })).rows; } catch (e) { /* fall back below */ }
       if (!rows.length) rows = (await allMaterials()).filter(function (x) { return x.file_url === d.file_url; });
-      if (!rows.length) { toast('File saved. Use "Make questions" on it to create questions.', true); return; }
+      if (!rows.length) { chip(''); toast('File saved, but the question-writing job could not be found. Use "Make questions" on the material to retry.', true); return; }
       var r = await resolveCourseForMaterial(d);
-      if (!r) return;
+      if (!r) { chip(''); return; }
       queueSilent(r.course, rows[0], r.chosen);
-    } catch (e) { toast(e.message, true); }
+    } catch (e) { chip(''); toast(e.message, true); }
   }
 
   /* ---------- reading files the server could not read ---------- */
