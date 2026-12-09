@@ -663,9 +663,26 @@ async function loadMaterialText(mat, fallback) {
   let text = '', problem = '', buf = null, usedFallback = false;
   if (mat && mat.file_url) {
     try {
-      const dl = await fetch(mat.file_url);
-      if (dl.ok) buf = Buffer.from(await dl.arrayBuffer());
-      else problem = 'Could not download the file (' + dl.status + ').';
+      const fileUrl = new URL(String(mat.file_url));
+      const r2Prefix = '/api/material-pdf/';
+      if (fileUrl.pathname.startsWith(r2Prefix)) {
+        // Read PRIME PDFs directly from the bound R2 bucket. Fetching our own Worker URL
+        // from inside the Worker can fail with a Cloudflare 522 on same-zone subrequests.
+        const key = decodeURIComponent(fileUrl.pathname.slice(r2Prefix.length));
+        if (!/^course-materials\/[A-Za-z0-9_-]+\.pdf$/.test(key)) throw new Error('The Cloudflare PDF path is invalid.');
+        const supplied = Buffer.from(String(fileUrl.searchParams.get('s') || ''), 'hex');
+        const expected = Buffer.from(crypto.createHmac('sha256', adminSecret()).update('read|' + key).digest('hex'), 'hex');
+        if (!supplied.length || supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) throw new Error('The Cloudflare PDF link is invalid or expired.');
+        const bucket = setting('PDF_BUCKET', null);
+        if (!bucket || typeof bucket.get !== 'function') throw new Error('Cloudflare R2 PDF storage is not connected.');
+        const object = await bucket.get(key);
+        if (!object) throw new Error('PDF not found in Cloudflare R2.');
+        buf = Buffer.from(await object.arrayBuffer());
+      } else {
+        const dl = await fetch(mat.file_url);
+        if (dl.ok) buf = Buffer.from(await dl.arrayBuffer());
+        else problem = 'Could not download the file (' + dl.status + ').';
+      }
     } catch (e) { problem = (e && e.message) || ''; }
   }
   if (buf) { try { text = (await extractText(buf)).text; } catch (e) { problem = (e && e.message) || problem; } }
@@ -2035,7 +2052,7 @@ const actions = {
     if (recentlyProcessing(mat)) return busy;
     if (!tryLock(key)) return busy;
     try {
-      const requested = Math.min(Math.max(parseInt(b.count, 10) || 40, 1), 100);
+      const requested = Math.min(Math.max(parseInt(b.count, 10) || 100, 1), 100);
       const currentForMaterial = await safeCount('questions', '&source_material_id=eq.' + enc(key));
       const out = await generateForMaterial(mat, courseId, { text: String(b.text || '').slice(0, MAX_TEXT), target: currentForMaterial + requested });
       return { saved: out.saved, rejected: out.rejected, duplicates: out.duplicates, total: out.total, already: !!out.already, course_title: out.course_title };
