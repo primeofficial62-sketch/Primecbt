@@ -1718,7 +1718,7 @@ const actions = {
       } else throw e;
     }
     // Queue an independent 100-question job for each newly saved PDF.
-    if (b.table === 'materials' && savedId && /\\.pdf(\\?|#|$)/i.test(String(data.file_url || ''))) {
+    if (b.table === 'materials' && savedId && /\.pdf(\?|#|$)/i.test(String(data.file_url || ''))) {
       try {
         const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(savedId) + '&select=id,title,course,file_url')).data || [])[0];
         const courses = (await sb('/rest/v1/courses?select=id,title,code&limit=2000')).data || [];
@@ -2008,7 +2008,7 @@ const actions = {
     const expires = Math.floor(Date.now() / 1000) + 600;
     const uploadSig = crypto.createHmac('sha256', adminSecret()).update('put|' + key + '|' + expires).digest('hex');
     const readSig = crypto.createHmac('sha256', adminSecret()).update('read|' + key).digest('hex');
-    const origin = String(req.headers.origin || 'https://prime-cbt.name.ng').replace(/\\/$/, '');
+    const origin = String(req.headers.origin || 'https://prime-cbt.name.ng').replace(/\/$/, '');
     return { uploadUrl: origin + '/api/r2-upload/' + encodeURIComponent(key) + '?e=' + expires + '&s=' + uploadSig, publicUrl: origin + '/api/material-pdf/' + encodeURIComponent(key) + '?s=' + readSig, key: key };
   },
 
