@@ -481,7 +481,7 @@ async function geminiCall(model, body, timeoutMs) {
     });
   };
   let last = null;
-  for (const k of usable.slice(0, 12)) {
+  for (const k of usable) {
     const ck = k.id + '|' + model;
     if (keyCool[ck] && keyCool[ck] > Date.now()) continue;   // this key is at its limit for this model: skip it
     let bd = body;
@@ -509,6 +509,12 @@ async function geminiCall(model, body, timeoutMs) {
         try { await sb('/rest/v1/api_keys?id=eq.' + enc(k.id), { method: 'PATCH', body: { exhausted_until: k.exhausted_until, last_error: k.last_error } }); } catch (e) { /* ignore */ }
       }
       // A daily quota belongs to this key/model, not to every key. Keep rotating.
+      continue;
+    }
+    if (res.status === 503 || /took too long to answer|temporarily unavailable/i.test(msg)) {
+      // A transient provider/network timeout should not end the whole course batch.
+      // Briefly cool this key/model and try the next enabled key before model fallback.
+      keyCool[ck] = Date.now() + 15000;
       continue;
     }
     if ((res.status === 400 || res.status === 401 || res.status === 403) && /api key/i.test(msg)) {   // bad or revoked key
