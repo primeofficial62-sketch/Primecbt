@@ -1855,6 +1855,16 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
       row: function (r) { return { title: r.title || 'Course material', tag: r.course || '', tagClass: 'green', sub: [r.material_type || 'PDF', r.page_count ? r.page_count + ' pages' : '', r.size_bytes ? Math.round(Number(r.size_bytes) / 1024 / 1024 * 10) / 10 + ' MB' : ''].filter(Boolean).join(' · ') }; }
     },
     {
+      id: 'topics', label: 'Topics', group: 'Content', icon: 'layers', kind: 'list', table: 'material_topics', noun: 'topic', add: false, del: false, empty: 'No extracted material topics yet.',
+      fields: [
+        { key: 'topic', label: 'Topic', type: 'static' },
+        { key: 'course', label: 'Course', type: 'static' },
+        { key: 'course_key', label: 'Course key', type: 'static' },
+        { key: 'material_id', label: 'Source material ID', type: 'static' }
+      ],
+      row: function (r) { return { title: r.topic || 'Untitled topic', tag: r.course || '', tagClass: 'green', sub: 'Extracted material topic' }; }
+    },
+    {
       id: 'questions', label: 'Questions', group: 'Content', icon: 'help', kind: 'list', table: 'questions', noun: 'question', groupByCourse: true, empty: 'No questions yet.', tab: 'Questions',
       filter: { key: 'course_id', label: 'All courses', lookup: 'courses', lookupLabel: 'title' },
       prepare: function () { return lookup('courses', 'title'); },
