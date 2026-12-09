@@ -8,6 +8,9 @@
     "SUPABASE_URL": "https://ibuqvaqlkpcqqreybiec.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV"
   },
+  "r2_buckets": [
+    { "binding": "PDF_BUCKET", "bucket_name": "prime-cbt-pdfs" }
+  ],
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
