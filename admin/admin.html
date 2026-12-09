@@ -3760,7 +3760,8 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
   function adminDepartmentFor(id) {
     var groups = [
       { id:'overview', label:'Overview', icon:'home', ids:['dashboard'] },
-      { id:'academic', label:'Academic Management', icon:'book', ids:['courses','materials','topics','questions','achievements','levels','schools','colleges','departments','examprep','universities','quizchallenges'] },
+      { id:'academic', label:'Academic Management', icon:'book', ids:['courses','materials','questions','achievements','levels','schools','colleges','departments','examprep','universities','quizchallenges'] },
+      { id:'topics', label:'Topics', icon:'layers', ids:['topics'] },
       { id:'ai', label:'PRIME AI Management', icon:'activity', ids:['primecommand'] },
       { id:'premium', label:'PRIME Premium & Monetization', icon:'star', ids:['pro'] },
       { id:'students', label:'Student & Community Management', icon:'users', ids:['students','support','reviews','posts'] },
@@ -3777,6 +3778,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
     var groups = [
       { id:'overview', label:'Overview', icon:'home' },
       { id:'academic', label:'Academic Management', icon:'book' },
+      { id:'topics', label:'Topics', icon:'layers' },
       { id:'ai', label:'PRIME AI Management', icon:'activity' },
       { id:'premium', label:'PRIME Premium & Monetization', icon:'star' },
       { id:'students', label:'Student & Community Management', icon:'users' },
