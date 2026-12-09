@@ -1000,47 +1000,23 @@ async function runJob(req, job, t0) {
     if (!course) { await release({ status: 'failed', error: 'Course no longer exists.' }); return; }
     let saved = Number(job.saved) || 0, batchNo = Number(job.batch_no) || 0, empty = Number(job.empty_batches) || 0, fails = Number(job.fails) || 0;
     if (job.job_kind === 'pdf') {
-      const ids = Array.isArray(job.material_ids) ? job.material_ids : [];
+      const ids = Array.isArray(job.material_ids) ? job.material_ids.map(String) : [];
       if (!ids.length) { await release({ status: 'failed', error: 'No PDF materials were attached to this job.' }); return; }
-      let courseCount = await safeCount('questions', '&course_id=eq.' + enc(job.course_id));
-      let materialIndex = Number(job.material_index) || 0;
-      while (courseCount < job.target) {
-        const elapsed = Date.now() - t0;
-        if (elapsed > 130000) { await release({ saved: Math.max(saved, courseCount - (Number(job.total_before) || 0)), batch_no: batchNo, empty_batches: empty, material_index: materialIndex }); return; }
-        const cur = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=status')).data || [])[0];
-        if (!cur || cur.status === 'cancelled') return;
-        const materialId = ids[materialIndex % ids.length];
+      let totalSaved = 0, processed = 0;
+      for (const materialId of ids) {
         const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=*')).data || [])[0];
-        if (!mat || !isPdfUrl(mat.file_url)) {
-          materialIndex = (materialIndex + 1) % ids.length; empty++;
-          await jobPatch(job.id, { material_index: materialIndex, empty_batches: empty });
-          if (empty >= ids.length * 2) { await release({ status: 'done', saved: Math.max(saved, courseCount - (Number(job.total_before) || 0)), error: 'Available PDFs could not produce more valid questions.' }); return; }
-          continue;
-        }
-        try {
-          const before = courseCount;
-          const requested = Math.min(100, job.target - courseCount);
-          const r = await actions.generate_questions(req, null, { material_id: materialId, course_id: job.course_id, count: requested, chosen: true, text: '' });
-          if (r && r.busy) {
-            await release({ saved: Math.max(saved, courseCount - (Number(job.total_before) || 0)), retry_at: new Date(Date.now() + 45000).toISOString(), error: 'A PDF is already being processed; this job will retry automatically.' });
-            return;
-          }
-          courseCount = await safeCount('questions', '&course_id=eq.' + enc(job.course_id));
-          const added = Math.max(0, courseCount - before);
-          saved = Math.max(saved, courseCount - (Number(job.total_before) || 0)); batchNo++; fails = 0;
-          if (added > 0) empty = 0;
-          else { empty++; materialIndex = (materialIndex + 1) % ids.length; }
-          await jobPatch(job.id, { saved: saved, batch_no: batchNo, empty_batches: empty, material_index: materialIndex, fails: 0, error: null, locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString() });
-          if (empty >= ids.length * 2) { await release({ status: 'done', saved: saved, error: 'The available PDFs could not produce additional valid, non-duplicate questions.' }); return; }
-        } catch (e) {
-          const msg = (e && e.message) || 'PDF question generation failed.';
-          fails++;
-          const hard = /No Gemini API key|not valid or missing|Course not found|Material not found/i.test(msg) || fails >= 8;
-          await release(hard ? { status: 'failed', error: msg, saved: saved, batch_no: batchNo, fails: fails } : { saved: saved, batch_no: batchNo, fails: fails, error: msg, retry_at: new Date(Date.now() + Math.min(10, fails) * 60000).toISOString() });
+        if (!mat || !isPdfUrl(mat.file_url)) continue;
+        const existing = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
+        if (existing >= job.target) { totalSaved += existing; processed++; continue; }
+        await generateForMaterial(mat, job.course_id, { target: job.target });
+        const countNow = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
+        totalSaved += countNow; processed++;
+        if (countNow < job.target) {
+          await release({ status: 'pending', saved: countNow, error: 'Continuing question generation in the next background run.', retry_at: new Date(Date.now() + 15000).toISOString() });
           return;
         }
       }
-      await release({ status: 'done', saved: saved, batch_no: batchNo, empty_batches: empty, error: null });
+      await release({ status: 'done', saved: totalSaved, batch_no: processed, error: null });
       return;
     }
     while (saved < job.target) {
@@ -1741,8 +1717,27 @@ const actions = {
         throw new HttpError(400, 'A package with this name and length already exists.');
       } else throw e;
     }
-    // A readable file was added: write its questions automatically in the background.
-    // Saving a legacy material record never starts question generation. Generation is explicitly topic-based.
+    // Queue an independent 100-question job for each newly saved PDF.
+    if (b.table === 'materials' && savedId && /\\.pdf(\\?|#|$)/i.test(String(data.file_url || ''))) {
+      try {
+        const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(savedId) + '&select=id,title,course,file_url')).data || [])[0];
+        const courses = (await sb('/rest/v1/courses?select=id,title,code&limit=2000')).data || [];
+        const wanted = normText(mat && mat.course);
+        const matches = courses.filter(function (c) { return normText(c.code) === wanted; });
+        if (mat && matches.length === 1) {
+          const existing = await safeCount('questions', '&source_material_id=eq.' + enc(savedId));
+          if (existing < 100) {
+            await sb('/rest/v1/question_jobs', { method: 'POST', body: {
+              course_id: matches[0].id, course_title: matches[0].title, target: 100, saved: existing,
+              status: 'pending', job_kind: 'pdf', material_ids: [String(savedId)], total_before: 0
+            }});
+            background(processJobs({ cronOk: true }));
+          }
+        } else if (mat && matches.length > 1) {
+          await setStatus(savedId, { qgen_status: 'failed', qgen_error: 'This course code maps to multiple question-bank courses. Resolve the course mapping before generating questions.' });
+        }
+      } catch (jobError) { console.error('Could not queue PDF questions:', jobError && jobError.message); }
+    }
     return { ok: true, id: savedId };
   },
 
@@ -2016,18 +2011,6 @@ const actions = {
     return { uploadUrl: '/api/r2-upload/' + encodeURIComponent(key) + '?e=' + expires + '&s=' + uploadSig, publicUrl: '/api/material-pdf/' + encodeURIComponent(key) + '?s=' + readSig, key: key };
   },
 
-  // The "Make questions" button. Questions are normally written automatically when a file is saved, so if a run is already in progress this answers "busy" (not an error) instead of starting a second one.
-  async generate_questions(req, res, b) {
-    await requireAuth(req);
-    if (!isId(String(b.course_id)) || !isId(String(b.material_id))) throw new HttpError(400, 'Missing course or material.');
-    const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(b.material_id) + '&select=*')).data || [])[0];
-    if (!mat) throw new HttpError(400, 'Material not found.');
-    const picked = await courseForMaterial(mat);
-    const courseId = String(b.course_id);
-    if (picked.course && String(picked.course.id) !== courseId) throw new HttpError(409, 'The selected course does not match this PDF.');
-    background(generateForMaterial(mat, courseId, { target: 100 }));
-    return { queued: true, target: 100, material_id: mat.id };
-  },
   // The "Make questions" button. Questions are normally written automatically when a file is saved,
   // so if a run is already in progress this answers "busy" (not an error) instead of starting a second one.
   async generate_questions(req, res, b) {
