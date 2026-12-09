@@ -60,7 +60,28 @@ export async function handleR2Pdf(request, env) {
     "x-content-type-options": "nosniff"
   });
   if (object.httpEtag) headers.set("etag", object.httpEtag);
+  if (request.method === "HEAD") {
+    if (object.size != null) headers.set("content-length", String(object.size));
+    return new Response(null, { headers });
+  }
+  const rangeHeader = request.headers.get("range") || "";
+  const rangeMatch = rangeHeader.match(/^bytes=(\\d*)-(\\d*)$/i);
+  if (rangeMatch && object.size != null) {
+    let start = rangeMatch[1] ? Number(rangeMatch[1]) : Math.max(0, object.size - Number(rangeMatch[2] || 0));
+    let end = rangeMatch[2] && rangeMatch[1] ? Number(rangeMatch[2]) : object.size - 1;
+    if (!rangeMatch[1] && rangeMatch[2]) end = object.size - 1;
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || start >= object.size) {
+      headers.set("content-range", "bytes */" + object.size);
+      return new Response(null, { status: 416, headers });
+    }
+    end = Math.min(end, object.size - 1);
+    const length = end - start + 1;
+    const part = await env.PDF_BUCKET.get(key, { range: { offset: start, length } });
+    if (!part) return new Response("PDF not found", { status: 404 });
+    headers.set("content-range", "bytes " + start + "-" + end + "/" + object.size);
+    headers.set("content-length", String(length));
+    return new Response(part.body, { status: 206, headers });
+  }
   if (object.size != null) headers.set("content-length", String(object.size));
-  if (request.method === "HEAD") return new Response(null, { headers });
   return new Response(object.body, { headers });
 }
