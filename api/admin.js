@@ -196,7 +196,7 @@ const TABLES = {
   learning_question_drafts: { cols: ['status'], search: ['question'], order: 'created_at', del: false },
   courses: { cols: ['title', 'code', 'description'], search: ['title', 'code'], order: 'title', asc: true, del: true },
   questions: { cols: ['course_id', 'question', 'options', 'correct_index', 'explanation', 'difficulty', 'image_url', 'svg', 'hint'], search: ['question'], order: 'created_at', del: true },
-  materials: { cols: ['title', 'course', 'topic', 'category', 'material_type', 'file_url', 'page_count', 'size_bytes'], search: ['title', 'course', 'topic'], order: 'created_at', del: true },
+  materials: { cols: ['title', 'course', 'category', 'material_type', 'file_url', 'page_count', 'size_bytes'], search: ['title', 'course'], order: 'created_at', del: true },
   material_topics: { cols: [], search: ['topic', 'course'], order: 'id', asc: false, del: false },
   achievements: { cols: ['title', 'slug', 'description', 'icon', 'metric', 'threshold', 'sort_order'], search: ['title', 'slug'], order: 'sort_order', asc: true, del: true },
   discussion_posts: { cols: ['title', 'body', 'is_pinned'], search: ['title', 'body'], order: 'created_at', del: true },
