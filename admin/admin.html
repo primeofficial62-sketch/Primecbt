@@ -1685,6 +1685,13 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
     }
     // With a filter on, load everything and filter here, so it works even if the server ignores the filter.
     async function fetchRows(limit, offset) {
+      // Keep legacy PDFs from the retired Supabase Storage project out of the admin list.
+      // Their database rows remain untouched and student-facing materials are unaffected.
+      if (sec.hideRows) {
+        var allRows = await fetchAllRows(sec.table, { q: st.q });
+        var visibleRows = allRows.rows.filter(function (r) { return !sec.hideRows(r); });
+        return { rows: visibleRows.slice(offset, offset + limit), total: visibleRows.length };
+      }
       if (sec.sort) {   // A to Z across ALL rows (not just the page loaded so far), then cut into pages
         var serverF = (sec.filter && st.filter && !(sec.filter.courseText || String(st.filter).indexOf(',') > -1)) ? filtersNow() : {};
         var all = await fetchAllRows(sec.table, { q: st.q, filters: serverF });
@@ -1820,6 +1827,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
     },
     {
       id: 'materials', label: 'Materials', group: 'Content', icon: 'file', kind: 'list', table: 'materials', noun: 'material', editBtn: true, empty: 'No course materials yet. Add a course PDF to get started.',
+      hideRows: function (r) { return /supabase\.(co|in)\/storage\//i.test(String(r.file_url || '')); },
       fields: [
         { key: 'course', label: 'Course', type: 'select', courseText: true, required: true },
         { key: 'title', label: 'Material title', type: 'text', required: true, ph: 'Filled automatically from the PDF filename' },
