@@ -1296,7 +1296,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
         if (f.type === 'select') {
           if (f.courseText) {
             var co = await courseOptions();
-            if (!co.length) { toast('Add a course first, then add materials to it.', true); return; }
+            // Course assignment is optional at upload time; admins can assign it later by editing the material.
             if (row && row[f.key] && !co.some(function (o) { return normName(o[0]).replace(/ /g, '') === normName(row[f.key]).replace(/ /g, ''); })) co.push([row[f.key], row[f.key]]);
             optsMap[f.key] = co;
           } else {
@@ -1843,7 +1843,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
       id: 'materials', label: 'Materials', group: 'Content', icon: 'file', kind: 'list', table: 'materials', noun: 'material', editBtn: true, empty: 'No course materials yet. Add a course PDF to get started.',
       hideRows: function (r) { return /supabase\.(co|in)\/storage\//i.test(String(r.file_url || '')); },
       fields: [
-        { key: 'course', label: 'Course', type: 'select', courseText: true, required: true },
+        { key: 'course', label: 'Course (optional — assign later)', type: 'select', courseText: true },
         { key: 'title', label: 'Material title', type: 'text', required: true, ph: 'Filled automatically from the PDF filename' },
         { key: 'file_url', type: 'hidden', required: true },
         { key: 'material_type', type: 'hidden', def: 'PDF' },
@@ -2643,6 +2643,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
       try { rows = (await api('list', { table: 'materials', filters: { file_url: d.file_url }, limit: 1 })).rows; } catch (e) { /* fall back below */ }
       if (!rows.length) rows = (await allMaterials()).filter(function (x) { return x.file_url === d.file_url; });
       if (!rows.length) { chip(''); toast('File saved, but the question-writing job could not be found. Use "Make questions" on the material to retry.', true); return; }
+      if (!String(d.course || '').trim()) { chip(''); toast('PDF saved without a course. Edit this material and assign its course when ready; question generation will start after assignment.', false, 7000); return; }
       var r = await resolveCourseForMaterial(d);
       if (!r) { chip(''); return; }
       queueSilent(r.course, rows[0], r.chosen);
