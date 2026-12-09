@@ -177,6 +177,9 @@
     .gq-topic-copy .row-sub { margin:0; }
     .gq-all-topics { display:flex; align-items:center; gap:9px; padding:10px 12px; margin-bottom:9px; border:1px solid var(--line); border-radius:10px; background:var(--surface-2); cursor:pointer; }
     @media(max-width:520px) { .gq-topic-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; } .gq-topic-card { padding:9px; gap:7px; } }
+    .pdf-picker-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .pdf-picker-row input[type=file] { flex:1 1 220px; min-width:0; max-width:100%; }
+    .pdf-picker-row .btn { flex:0 0 auto; min-height:42px; }
     /* ---------- controls ---------- */
     .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .bar .grow { flex: 1 1 auto; }
@@ -946,8 +949,9 @@ async function sendReviewRequest() {
         ? '<div class="curfile" id="curFile"><span class="ic">' + icon('file') + '</span><span class="nm" id="curFileName">' + esc(fileNameFromUrl(cur)) + '</span><a href="' + esc(cur) + '" target="_blank" rel="noopener" id="curFileLink">Open</a></div>'
         : '';
       var upHint = cur ? 'This file is already attached. Choose a new file only if you want to replace it.' : 'PDF only · Fast private upload to Cloudflare R2 · Max 95 MB.';
-      return '<div class="fld"><label for="f_upload">' + esc(cur ? 'Attached file' : f.label) + '</label>' + curHtml +
-        '<input type="file" id="f_upload" accept=".pdf,application/pdf"><div class="hint" id="upStatus">' + esc(upHint) + '</div></div>';
+      return '<div class="fld pdf-upload-field"><label for="f_upload">' + esc(cur ? 'Attached file' : f.label) + '</label>' + curHtml +
+        '<div class="pdf-picker-row"><input type="file" id="f_upload" name="course_pdf" accept=".pdf,application/pdf" aria-describedby="upStatus"><button type="button" class="btn small" id="choosePdfBtn">Choose PDF</button></div>' +
+        '<div class="hint" id="upStatus">' + esc(upHint) + '</div></div>';
     }
     if (f.type === 'hidden') return '<input type="hidden" id="' + id + '" value="' + esc(v) + '">';
     if (f.type === 'mcq') return mcqHtml(row);
@@ -1216,6 +1220,11 @@ async function compressPdf(file, onProgress) {
   
   function wireUpload() {
     var inp = $('f_upload'); if (!inp) return;
+    // Keep a visible native picker and a dedicated tap target for mobile browsers.
+    var chooseBtn = $('choosePdfBtn');
+    if (chooseBtn) chooseBtn.addEventListener('click', function () {
+      if (!upBusy) inp.click();
+    });
     inp.addEventListener('change', async function () {
       var f = inp.files && inp.files[0]; if (!f) return;
       var st = $('upStatus');
@@ -1844,20 +1853,6 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
         { key: 'upload', label: 'Upload course PDF', type: 'upload', required: true }
       ],
       row: function (r) { return { title: r.title || 'Course material', tag: r.course || '', tagClass: 'green', sub: [r.material_type || 'PDF', r.page_count ? r.page_count + ' pages' : '', r.size_bytes ? Math.round(Number(r.size_bytes) / 1024 / 1024 * 10) / 10 + ' MB' : ''].filter(Boolean).join(' · ') }; }
-    },
-    {
-      id: 'topics', label: 'Topics', group: 'Content', icon: 'list', kind: 'list', table: 'material_topics', noun: 'topic', add: false, edit: false, del: false, empty: 'No topics have been extracted from course materials yet.',
-      prepare: async function () {
-        var materials = (await allMaterials()).rows || [];
-        materialTopicSources = {};
-        materials.forEach(function (m) { materialTopicSources[String(m.id)] = m.title || m.course || 'Course material'; });
-      },
-      fields: [
-        { key: 'topic', label: 'Topic', type: 'static' },
-        { key: 'course', label: 'Course', type: 'static' },
-        { key: 'material_id', label: 'Source material ID', type: 'static' }
-      ],
-      row: function (r) { return { title: r.topic || 'Untitled topic', tag: r.course || '', tagClass: 'green', sub: 'From: ' + (materialTopicSources[String(r.material_id)] || 'Course material') }; }
     },
     {
       id: 'questions', label: 'Questions', group: 'Content', icon: 'help', kind: 'list', table: 'questions', noun: 'question', groupByCourse: true, empty: 'No questions yet.', tab: 'Questions',
