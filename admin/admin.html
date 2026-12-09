@@ -945,9 +945,9 @@ async function sendReviewRequest() {
       var curHtml = cur
         ? '<div class="curfile" id="curFile"><span class="ic">' + icon('file') + '</span><span class="nm" id="curFileName">' + esc(fileNameFromUrl(cur)) + '</span><a href="' + esc(cur) + '" target="_blank" rel="noopener" id="curFileLink">Open</a></div>'
         : '';
-      var upHint = cur ? 'This file is already attached. Choose a new file only if you want to replace it.' : 'PDF, Word, PowerPoint, Excel, text or image. Max 50 MB.';
+      var upHint = cur ? 'This file is already attached. Choose a new file only if you want to replace it.' : 'PDF only · Fast private upload to Cloudflare R2 · Max 95 MB.';
       return '<div class="fld"><label for="f_upload">' + esc(cur ? 'Attached file' : f.label) + '</label>' + curHtml +
-        '<input type="file" id="f_upload" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,image/*"><div class="hint" id="upStatus">' + esc(upHint) + '</div></div>';
+        '<input type="file" id="f_upload" accept=".pdf,application/pdf"><div class="hint" id="upStatus">' + esc(upHint) + '</div></div>';
     }
     if (f.type === 'hidden') return '<input type="hidden" id="' + id + '" value="' + esc(v) + '">';
     if (f.type === 'mcq') return mcqHtml(row);
@@ -1079,18 +1079,27 @@ async function compressPdf(file, onProgress) {
   
   /* ================= file upload ================= */
   var upBusy = false;
-  async function uploadFile(file) {
-    var d = await api('upload_url', { name: file.name, type: file.type });
-    var fd = new FormData();
-    fd.append('cacheControl', '3600');
-    fd.append('', file);
-    var res = await fetch(d.signedUrl, { method: 'PUT', body: fd });
-    if (!res.ok) {
-      var msg = '';
-      try { msg = (await res.json()).message; } catch (e) { /* not JSON */ }
-      throw new Error(msg || 'Upload failed (' + res.status + ').');
-    }
-    return d.publicUrl;
+  async function uploadFile(file, onProgress) {
+    var d = await api('upload_url', { name: file.name, type: 'application/pdf' });
+    return await new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open('PUT', d.uploadUrl, true);
+      xhr.setRequestHeader('Content-Type', 'application/pdf');
+      xhr.upload.onprogress = function (e) {
+        if (e.lengthComputable && onProgress) onProgress(Math.round(e.loaded / e.total * 100));
+      };
+      xhr.onload = function () {
+        if (xhr.status >= 200 && xhr.status < 300) resolve(d.publicUrl);
+        else {
+          var message = 'Upload failed (' + xhr.status + ').';
+          try { var body = JSON.parse(xhr.responseText); if (body.error) message = body.error; } catch (_) {}
+          reject(new Error(message));
+        }
+      };
+      xhr.onerror = function () { reject(new Error('Network interrupted. Check your connection and retry the PDF upload.')); };
+      xhr.onabort = function () { reject(new Error('Upload cancelled.')); };
+      xhr.send(file);
+    });
   }
 
   
@@ -1212,8 +1221,9 @@ async function compressPdf(file, onProgress) {
       var st = $('upStatus');
       var ext = (f.name.split('.').pop() || '').toLowerCase();
 var isPdf = ext === 'pdf' || f.type === 'application/pdf';
+if (!isPdf) { st.textContent = 'Only PDF course materials can be uploaded here.'; inp.value = ''; return; }
 if (!isPdf && f.size > PDF_LIMIT) { st.textContent = 'That file is over 50 MB.'; inp.value = ''; return; }
-if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB. Split it first.'; inp.value = ''; return; }
+if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 MB. Split it into smaller PDFs and retry.'; inp.value = ''; return; }
             st.textContent = 'Checking for duplicates…';
       var fileHash = '';
       try {
@@ -1245,22 +1255,11 @@ if (isPdf && f.size > PDF_INPUT_MAX) { st.textContent = 'That PDF is over 300 MB
         if (!$('upStatus')) { upBusy = false; return; }
       }
 
-      if (isPdf && f.size > PDF_LIMIT) {
-  try {
-    f = await compressPdf(f, function (m) { var s = $('upStatus'); if (s) s.textContent = m; });
-    setVal('f_size_bytes', f.size);
-  } catch (e) {
-    console.error('PDF compress failed', e);
-    if ($('upStatus')) $('upStatus').textContent = 'Could not compress: ' + e.message;
-    inp.value = ''; upBusy = false; return;
-  }
-  if (!$('upStatus')) { upBusy = false; return; }
-}
-      
+
       // 2. Then upload and fill the link
       st.textContent = 'Uploading ' + f.name + '…';
       try {
-                var url = await uploadFile(f);
+                var url = await uploadFile(f, function (pct) { if ($('upStatus')) $('upStatus').textContent = 'Uploading to Cloudflare R2… ' + pct + '%'; });
         if (/^(ppt|pptx)$/.test(ext)) {
           var us = $('upStatus'); if (us) us.textContent = 'Converting to PDF… this can take up to a minute';
           try {
