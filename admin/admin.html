@@ -1841,6 +1841,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
     },
     {
       id: 'materials', label: 'Materials', group: 'Content', icon: 'file', kind: 'list', table: 'materials', noun: 'material', editBtn: true, empty: 'No course materials yet. Add a course PDF to get started.',
+      afterEdit: function (oldRow, data) { if (!String(oldRow.course || '').trim() && String(data.course || '').trim() && isPdfMaterial(data)) autoGenerateForUpload(data); },
       hideRows: function (r) { return /supabase\.(co|in)\/storage\//i.test(String(r.file_url || '')); },
       fields: [
         { key: 'course', label: 'Course (optional — assign later)', type: 'select', courseText: true },
