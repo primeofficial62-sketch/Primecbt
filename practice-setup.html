@@ -1012,7 +1012,7 @@
       }
       if (state.kind === 'mock') { state.count = 30; return; }
       if (state.kind === 'generic') {
-        const available = Math.max(0, poolSize());
+        const available = Math.max(0, Math.min(poolSize(), capQ()));
         if (!Number.isFinite(Number(state.count)) || Number(state.count) < 1) state.count = Math.min(10, available) || null;
         else state.count = Math.min(Number(state.count), available) || null;
         return;
@@ -1209,7 +1209,7 @@
 
     /* ---------- Interactions ---------- */
     $('practiceQuestionCount').addEventListener('input', (e) => {
-      const max = Math.max(1, poolSize());
+      const max = Math.max(1, Math.min(poolSize(), capQ()));
       const value = Math.max(1, Math.min(max, Number(e.target.value) || 1));
       state.count = value;
       savePrefs();
