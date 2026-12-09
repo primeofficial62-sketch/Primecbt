@@ -136,3 +136,33 @@ img,video,canvas,iframe,svg{max-width:100%}
   :where(input,select,textarea,button){max-width:100%}
   :where(pre,table){max-width:100%}
 }
+
+
+/* Low-cost touch profile: preserve the palette and layout while removing
+   continuously animated, blurred decorative layers on phones/tablets. */
+@media (hover: none) and (pointer: coarse), (max-width: 767px) {
+  .prime-motion-orb,
+  .prime-motion-orb::before,
+  .prime-motion-orb::after {
+    display: none !important;
+    animation: none !important;
+    filter: none !important;
+    will-change: auto !important;
+  }
+  .pm-motion .pm-ambient::before,
+  .pm-motion .pm-ambient::after {
+    display: none !important;
+    filter: none !important;
+  }
+  .pm-motion :where(.card,.stat-card,.metric-card,.course-card,.question-card,
+    .announcement-card,.activity-card,.rank-card,.profile-card,.dashboard-card,
+    .section-card,.exam-card,.topic-card,.material-card,.message-card,
+    .chat-panel,.settings-card,.feature-card) {
+    transition: none !important;
+    box-shadow: 0 4px 14px rgba(0,0,0,.16) !important;
+  }
+  .pm-motion .pm-ripple {
+    display: none !important;
+    animation: none !important;
+  }
+}
