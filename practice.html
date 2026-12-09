@@ -150,6 +150,9 @@ svg{width:20px;height:20px;flex:none}
 @media(hover:none){.card:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){.card,.course-scope-tab{transition:none!important}}
 
+  .syllabus-topic-card { align-items:flex-start; }
+  .syllabus-subtopics { margin:8px 0 0; padding-left:18px; display:grid; gap:6px; color:var(--muted); font-size:13px; line-height:1.55; }
+  .syllabus-subtopics li { padding-left:2px; }
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
@@ -580,7 +583,7 @@ function render() {
   $('topicCount').textContent = tc.rows.length ? plural(tc.rows.length, 'topic') : '';
   $('topics').innerHTML = tc.state === 'loading' ? '<div class="sk"></div><div class="sk"></div><div class="sk"></div>' :
     rows.map((t, i) => tc.source === 'syllabus'
-      ? '<div class="card" aria-label="Course syllabus topic"><div class="num">' + (i + 1) + '</div><div class="bd"><b>' + esc(t.topic) + '</b><span>' + esc(t.description || 'Published course syllabus topic') + '</span></div><span class="tag" style="color:var(--primary);font-size:11px;white-space:nowrap">Outline</span></div>'
+      ? '<div class="card syllabus-topic-card" aria-label="Course syllabus topic"><div class="num">' + (i + 1) + '</div><div class="bd"><b>' + esc(t.topic) + '</b><ul class="syllabus-subtopics">' + String(t.description || 'Published course syllabus topic').split('•').map(function(part){return part.trim();}).filter(Boolean).map(function(part){return '<li>' + esc(part) + '</li>';}).join('') + '</ul></div><span class="tag" style="color:var(--primary);font-size:11px;white-space:nowrap">Outline</span></div>'
       : '<a class="card" href="' + (tc.source === 'lessons' ? 'lessons.html?courseId=' + enc(t.department_course_id) + '&topicId=' + enc(t.lesson_topic_id) : link(course, 'Topic Practice', '&topicKey=' + enc(t.topic_key) + '&topicName=' + enc(t.topic))) + '">' +
       '<div class="num">' + (i + 1) + '</div><div class="bd"><b>' + esc(t.topic) + '</b><span>' + (tc.source === 'lessons' ? 'Open topic lessons' : plural(t.question_count, 'question')) +
       (t.focused_count > 0 ? ' · <i class="star">★</i> ' + t.focused_count + ' directly on this topic' : '') + '</span></div>' +
