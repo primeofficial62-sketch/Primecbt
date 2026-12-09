@@ -487,6 +487,8 @@
 .material-card,.level-card,.course-card{will-change:transform}
 @media(prefers-reduced-motion:reduce){.learn-ai-live-dot{animation:none!important}.learn-ai-answer-card{animation:none!important}}
 
+
+.learn-pdf-materials{display:grid;gap:10px;margin:12px 0 18px}.learn-pdf-card{padding:14px;border:1px solid rgba(49,211,162,.2);border-radius:15px;background:linear-gradient(145deg,rgba(16,31,43,.96),rgba(7,15,29,.98))}.learn-pdf-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.learn-pdf-title{font-size:13px;font-weight:750;overflow-wrap:anywhere}.learn-pdf-open{flex-shrink:0;padding:8px 11px;border-radius:9px;background:rgba(49,211,162,.12);color:#55e6b9;text-decoration:none;font-size:11px;font-weight:800}.learn-pdf-meta{display:block;margin-top:7px;color:var(--muted);font-size:11px}.learn-pdf-topics{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.learn-pdf-topic{padding:5px 8px;border:1px solid rgba(49,211,162,.14);border-radius:8px;background:rgba(49,211,162,.06);font-size:11px;color:var(--text)}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
@@ -524,7 +526,7 @@
     <main class="content">
 <section class="section" id="learnLevels"><div class="section-header"><h2>Choose your level</h2><span class="count">100L – 500L</span></div><div class="level-grid" id="learnLevelGrid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div></section>
 <section class="section" id="learnCourses" hidden><div class="section-header"><div class="head-left"><button class="clear-btn" id="learnBackLevels" type="button">← Levels</button><h2 id="learnCourseHeading">Courses</h2></div><span class="count" id="learnCourseCount"></span></div><div class="grid" id="learnCourseGrid"></div></section>
-<section class="section" id="learnTopics" hidden><div class="section-header"><div class="head-left"><button class="clear-btn" id="learnBackCourses" type="button">← Courses</button><h2 id="learnTopicHeading">Topics</h2></div><span class="count" id="learnTopicCount"></span></div><p class="course-library-intro" id="learnTopicIntro"></p><div class="grid" id="learnTopicGrid"></div></section>
+<section class="section" id="learnTopics" hidden><div class="section-header"><div class="head-left"><button class="clear-btn" id="learnBackCourses" type="button">← Courses</button><h2 id="learnTopicHeading">Topics</h2></div><span class="count" id="learnTopicCount"></span></div><p class="course-library-intro" id="learnTopicIntro"></p><div id="learnPdfMaterials" class="learn-pdf-materials"></div><div class="grid" id="learnTopicGrid"></div></section>
 <section class="section" id="learnReaderSection" hidden><div class="section-header"><div class="head-left"><button class="clear-btn" id="learnBackTopics" type="button">← Topics</button><h2 id="learnReaderHeading">Lesson</h2></div><span class="count" id="learnReaderMeta"></span></div>
 <div class="learn-reader-tools"><button class="course-library-tab" id="learnListen">▶ Listen to lesson</button><button class="course-library-tab" id="learnPause">Ⅱ Pause</button><button class="course-library-tab" id="learnStop">■ Stop</button><button class="course-library-tab" id="learnBookmark">☆ Bookmark</button><button class="course-library-tab" id="learnDone">Mark complete</button></div>
 <p class="course-library-intro" id="learnSummary"></p><div class="learn-generation-status" id="learnGenerationStatus" role="status" aria-live="polite" hidden><span class="learn-generation-orbit" aria-hidden="true"><span></span><span></span><span></span></span><span><span class="learn-generation-label">PRIME AI is building your detailed lesson</span><small class="learn-generation-caption">Preparing your lesson sections. This can take a little while.</small></span></div><article class="learn-reader" id="learnReader"><div class="state">Choose a topic to begin learning.</div></article>
@@ -578,6 +580,7 @@
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js" defer></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="learn.js" defer></script>
   <script>
     (function () {
