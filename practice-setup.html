@@ -452,7 +452,7 @@
             <div class="section-label" id="qLabel">Number of Questions</div>
             <div class="section-meta" id="availableText"></div>
           </div>
-          <div class="options-row" id="questionCount" role="radiogroup" aria-labelledby="qLabel"></div>
+          <input id="practiceQuestionCount" type="number" inputmode="numeric" min="1" max="500" value="10" aria-label="Number of practice questions" style="width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 16px var(--font-body)">
         </section>
 
         <section class="setup-section" id="difficultySection">
@@ -469,10 +469,10 @@
 
         <section class="setup-section" id="timeSection" hidden>
           <div class="section-head">
-            <div class="section-label" id="tLabel">Time per question</div>
+            <div class="section-label" id="tLabel">Time limit (minutes)</div>
             <div class="section-meta" id="timeTotal"></div>
           </div>
-          <div class="options-row" id="paceRow" role="radiogroup" aria-labelledby="tLabel"></div>
+          <input id="practiceMinutes" type="number" inputmode="numeric" min="1" max="300" value="10" aria-label="Practice time limit in minutes" style="width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 16px var(--font-body)">
         </section>
 
         <section class="setup-section" id="modeSection">
@@ -611,7 +611,8 @@
       qCourseCol: null,
       qDiffCol: null,
       counts: { easy: 0, medium: 0, hard: 0, total: 0 },
-      count: null,
+      count: 10,
+      practiceMinutes: 10,
       difficulty: 'medium',
       mode: 'practice',
       randomize: true,
@@ -630,9 +631,10 @@
       const saved = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
       if (['easy', 'medium', 'hard', 'mixed'].includes(saved.difficulty)) state.difficulty = saved.difficulty;
       if (['practice', 'timed'].includes(saved.mode)) state.mode = saved.mode;
-      state.mode = 'practice'; // Retire the separate Timed Practice mode; only Mock Exam is timed.
+      state.mode = 'timed'; // Practice Questions use the student's chosen time limit.
       if (typeof saved.randomize === 'boolean') state.randomize = saved.randomize;
       if (Number.isInteger(saved.count)) state.count = saved.count;
+      if (Number.isInteger(saved.practiceMinutes)) state.practiceMinutes = Math.max(1, Math.min(300, saved.practiceMinutes));
       if ([30, 45, 60, 90].includes(saved.pace)) state.pace = saved.pace;
     } catch (_) {}
     const savePrefs = () => {
@@ -640,7 +642,7 @@
       try {
         localStorage.setItem(PREF_KEY, JSON.stringify({
           difficulty: state.difficulty, mode: state.mode,
-          randomize: state.randomize, count: state.count, pace: state.pace
+          randomize: state.randomize, count: state.count, pace: state.pace, practiceMinutes: state.practiceMinutes
         }));
       } catch (_) {}
     };
@@ -977,13 +979,13 @@
     };
     KIND_INFO.topic = ['Topic: ' + (topicNameParam || 'Topic Practice'), 'Questions from the study materials where this topic is covered. Questions written directly on the topic come first. Answers are shown instantly.'];
     const PACES = [{ s: 30, name: 'Fast' }, { s: 45, name: 'Steady' }, { s: 60, name: 'Standard' }, { s: 90, name: 'Relaxed' }];
-    const MOCK_SECS = 45;
+    const MOCK_SECS = 20; // 30 questions in 10 minutes.
     const STEPS = { quick: [5, 10, 15, 20], weak: [10, 20, 30, 50] };
     const stepsFor = () => STEPS[state.kind] || CONFIG.countSteps;
-    const isTimed = () => state.kind === 'timed' || state.kind === 'mock' || (state.kind === 'generic' && state.mode === 'timed');
+    const isTimed = () => state.kind === 'mock' || state.kind === 'generic';
     const usesDifficulty = () => !!state.qDiffCol && (state.kind === 'timed' || state.kind === 'generic');
     const secsPerQ = () => state.kind === 'mock' ? MOCK_SECS : state.pace;
-    const totalMinutes = () => Math.max(1, Math.ceil((state.count || 0) * secsPerQ() / 60));
+    const totalMinutes = () => state.kind === 'mock' ? 10 : Math.max(1, Math.min(300, Number(state.practiceMinutes) || 10));
     function poolSize() {
       if (state.kind === 'weak') return state.weakIds.length;
       if (state.kind === 'quick' || state.kind === 'mock') return state.counts.total;
@@ -1008,7 +1010,7 @@
         const next = ['medium', 'easy', 'hard'].find((d) => availableFor(d) > 0);
         state.difficulty = next || 'mixed';
       }
-      if (state.kind === 'mock') { state.count = Math.min(poolSize(), 100) || null; return; }
+      if (state.kind === 'mock') { state.count = 30; return; }
       const sizes = countOptions();
       if (state.wantMax && sizes.length) {
         state.count = sizes[sizes.length - 1];
@@ -1049,13 +1051,12 @@
       const difficulty = (state.kind === 'quick' || state.kind === 'weak' || state.kind === 'mock' || state.kind === 'topic')
         ? 'Mixed'
         : (state.difficulty || 'mixed').replace(/^./, (c) => c.toUpperCase());
-      const modeLabel = ({ quick:'Quick Practice', weak:'Weak Topics', timed:'Timed Practice', mock:'Mock Exam', topic:'Topic Practice' })[state.kind]
-        || (state.mode === 'timed' ? 'Timed Practice' : 'General Practice');
-      text('previewCount', isMock ? (n + ' questions · full set') : (n ? n + ' questions' : 'Choose a question count'));
+      const modeLabel = state.kind === 'mock' ? 'Mock Exam' : 'Practice Questions';
+      text('previewCount', isMock ? '30 questions · fixed mock exam' : (n ? n + ' questions' : 'Choose a question count'));
       text('previewDifficulty', difficulty);
-      text('previewFeedback', timed ? 'At the end' : 'Instantly after each answer');
+      text('previewFeedback', 'At the end');
       text('previewOrder', (state.kind === 'quick' || isMock || state.kind === 'weak' || state.kind === 'topic' || state.randomize) ? 'Shuffled' : 'Course order');
-      text('previewDuration', timed ? (totalMinutes() + ' minutes · ' + (isMock ? MOCK_SECS : state.pace) + ' sec/question') : 'No timer');
+      text('previewDuration', timed ? (totalMinutes() + ' minutes') : 'No timer');
       text('previewPool', (Number(avail) || 0).toLocaleString() + ' questions');
       const wrap = $('previewDurationWrap');
       if (wrap) wrap.hidden = !timed;
@@ -1069,7 +1070,7 @@
       $('modeSection').hidden = true; // Practice Questions is untimed; Mock Exam is the only timed option.
       $('countSection').hidden = state.kind === 'mock';
       el.dSection.hidden = !usesDifficulty();
-      $('timeSection').hidden = !(state.kind === 'timed' || (state.kind === 'generic' && state.mode === 'timed'));
+      $('timeSection').hidden = state.kind === 'mock';
       $('randSection').hidden = state.kind === 'quick' || state.kind === 'mock';
       $('qLabel').textContent = state.kind === 'weak' ? 'How many weak questions' : 'Number of Questions';
 
@@ -1084,30 +1085,10 @@
       });
 
       const avail = poolSize();
-      const sizes = countOptions();
-      el.qRow.replaceChildren(...sizes.map((n) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'option-chip' + (n === state.count ? ' active' : '');
-        b.dataset.value = String(n);
-        b.setAttribute('role', 'radio');
-        b.setAttribute('aria-checked', String(n === state.count));
-        b.textContent = stepsFor().includes(n) ? String(n) : 'All ' + n;
-        return b;
-      }));
-
-      $('paceRow').replaceChildren(...PACES.map((pc) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'option-chip' + (pc.s === state.pace ? ' active' : '');
-        b.dataset.value = String(pc.s);
-        b.setAttribute('role', 'radio');
-        b.setAttribute('aria-checked', String(pc.s === state.pace));
-        b.append(pc.name);
-        const n = document.createElement('span'); n.className = 'chip-n'; n.textContent = pc.s + ' sec each';
-        b.append(n);
-        return b;
-      }));
+      const countInput = $('practiceQuestionCount');
+      const minutesInput = $('practiceMinutes');
+      if (countInput) { countInput.max = String(Math.max(1, avail)); countInput.value = String(state.count || 10); }
+      if (minutesInput) minutesInput.value = String(state.practiceMinutes || 10);
       $('timeTotal').replaceChildren();
       if (isTimed() && state.count) {
         const b = document.createElement('b'); b.textContent = totalMinutes() + ' min';
@@ -1136,9 +1117,8 @@
         timed: 'Start Timed Test · ' + mins + ' min',
         mock: 'Start Mock Exam · ' + mins + ' min'
       };
-      el.startLabel.textContent = labels[state.kind] ||
-        (state.mode === 'timed' ? 'Start Timed Test · ' + mins + ' min' : 'Start Practice');
-      el.start.disabled = !(state.count > 0);
+      el.startLabel.textContent = state.kind === 'mock' ? 'Start Mock Exam · 10 min' : 'Start Practice Questions';
+      el.start.disabled = !(state.count > 0) || (state.kind === 'mock' && avail < 30);
     }
 
     function renderCourseHeader() {
@@ -1222,11 +1202,20 @@
     window.addEventListener('pageshow', (e) => { if (e.persisted && state.course) scheduleRefresh(); });
 
     /* ---------- Interactions ---------- */
-    el.qRow.addEventListener('click', (e) => {
-      const chip = e.target.closest('.option-chip');
-      if (!chip) return;
-      state.count = Number(chip.dataset.value);
-      savePrefs(); render();
+    $('practiceQuestionCount').addEventListener('input', (e) => {
+      const max = Math.max(1, poolSize());
+      const value = Math.max(1, Math.min(max, Number(e.target.value) || 1));
+      state.count = value;
+      savePrefs();
+      renderSessionPreview(poolSize());
+      el.start.disabled = !(state.count > 0);
+    });
+    $('practiceMinutes').addEventListener('input', (e) => {
+      state.practiceMinutes = Math.max(1, Math.min(300, Number(e.target.value) || 1));
+      savePrefs();
+      renderSessionPreview(poolSize());
+      const total = $('timeTotal');
+      if (total) total.textContent = 'Time limit: ' + state.practiceMinutes + ' minutes';
     });
 
     el.dRow.addEventListener('click', (e) => {
@@ -1236,14 +1225,9 @@
       savePrefs(); render();
     });
 
-    $('paceRow').addEventListener('click', (e) => {
-      const chip = e.target.closest('.option-chip');
-      if (!chip) return;
-      state.pace = Number(chip.dataset.value);
-      savePrefs(); render();
-    });
 
-    const pickMode = (card) => { state.mode = card.dataset.value; savePrefs(); render(); };
+
+    const pickMode = (card) => { state.kind = card.dataset.value === 'mock' ? 'mock' : 'generic'; state.mode = 'timed'; if (state.kind === 'mock') state.randomize = true; savePrefs(); render(); };
     el.modeGrid.addEventListener('click', (e) => {
       const card = e.target.closest('.mode-card');
       if (card) pickMode(card);
@@ -1260,7 +1244,7 @@
     });
 
     el.start.addEventListener('click', async () => {
-      if (!state.course || !(state.count > 0)) return;
+      if (!state.course || !(state.count > 0) || (state.kind === 'mock' && poolSize() < 30)) return;
       // Advanced Practice Modes are available only to the private preview account until Premium goes live.
       if (state.kind === 'weak') {
         el.start.disabled = true;
@@ -1339,7 +1323,7 @@
         out.set('minutes', String(totalMinutes()));
         out.set('secsPerQ', String(secsPerQ()));
       }
-      if (state.kind === 'mock') out.set('exam', '1');
+      if (state.kind === 'mock') { out.set('exam', '1'); out.set('count', '30'); out.set('minutes', '10'); }
       if (state.kind === 'weak') {
         const ids = (state.randomize ? shuffle(state.weakIds) : state.weakIds).slice(0, state.count);
         out.set('weak', '1');
