@@ -2008,7 +2008,8 @@ const actions = {
     const expires = Math.floor(Date.now() / 1000) + 600;
     const uploadSig = crypto.createHmac('sha256', adminSecret()).update('put|' + key + '|' + expires).digest('hex');
     const readSig = crypto.createHmac('sha256', adminSecret()).update('read|' + key).digest('hex');
-    return { uploadUrl: '/api/r2-upload/' + encodeURIComponent(key) + '?e=' + expires + '&s=' + uploadSig, publicUrl: '/api/material-pdf/' + encodeURIComponent(key) + '?s=' + readSig, key: key };
+    const origin = String(req.headers.origin || 'https://prime-cbt.name.ng').replace(/\\/$/, '');
+    return { uploadUrl: origin + '/api/r2-upload/' + encodeURIComponent(key) + '?e=' + expires + '&s=' + uploadSig, publicUrl: origin + '/api/material-pdf/' + encodeURIComponent(key) + '?s=' + readSig, key: key };
   },
 
   // The "Make questions" button. Questions are normally written automatically when a file is saved,
