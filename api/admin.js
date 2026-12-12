@@ -2055,6 +2055,8 @@ const actions = {
         // The image_url / svg columns have not been added in Supabase yet: save the question without them.
         const rest = Object.assign({}, data); delete rest.svg; delete rest.image_url;
         savedId = await write(rest);
+      } else if (b.table === 'materials' && /file_hash|duplicate|unique/i.test(e.message)) {
+        throw new HttpError(409, 'This exact document already exists on PRIME CBT. No second material or question-generation job was created.');
       } else if (b.table === 'api_keys' && /duplicate|unique/i.test(e.message)) {
         throw new HttpError(400, 'This API key is already saved.');
       } else if (b.table === 'pro_packages' && /duplicate|unique/i.test(e.message)) {
@@ -2349,9 +2351,9 @@ const actions = {
     if (!mimeByExt[ext] || (b.type && String(b.type).split(';')[0].toLowerCase() !== mimeByExt[ext])) throw new HttpError(400, 'Supported formats: PDF, PPT, PPTX, DOCX and TXT. Legacy DOC files need conversion to DOCX or PDF.');
 
     const fileHash = String(b.file_hash || '').toLowerCase();
-    if (!/^[a-f0-9]{64}$/.test(fileHash)) throw new HttpError(400, 'The PDF fingerprint could not be verified. Select the file again.');
+    if (!/^[a-f0-9]{64}$/.test(fileHash)) throw new HttpError(400, 'The document fingerprint could not be verified. Select the file again.');
     const duplicate = (await sb('/rest/v1/materials?select=id,title,course,file_url&file_hash=eq.' + enc(fileHash) + '&limit=1')).data || [];
-    if (duplicate.length) throw new HttpError(409, 'This exact PDF already exists on PRIME CBT as "' + (duplicate[0].title || 'an existing material') + '". No upload or generation job was created.');
+    if (duplicate.length) throw new HttpError(409, 'This exact document already exists on PRIME CBT as "' + (duplicate[0].title || 'an existing material') + '". No upload or generation job was created.');
     const bucket = setting('PDF_BUCKET', null);
     if (!bucket || typeof bucket.put !== 'function') throw new HttpError(503, 'Cloudflare R2 is not connected. Check the PDF_BUCKET binding on the primecbt Worker.');
     const base = original.replace(/\.[^.]+$/i, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 70) || 'course-material';
