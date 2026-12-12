@@ -87,7 +87,7 @@ async function loadGeminiKeys(env, url) {
   const keys = [];
   const databaseKeyValues = new Set();
   if (serviceKey) {
-    const path = "/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until,last_error&enabled=eq.true&order=last_used.asc.nullsfirst";
+    const path = "/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until,last_error,priority&enabled=eq.true&order=priority.asc,last_used.asc.nullsfirst";
     const attempts = [
       { apikey: serviceKey },
       { apikey: serviceKey, Authorization: "Bearer " + serviceKey }
