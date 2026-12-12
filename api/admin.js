@@ -2493,7 +2493,7 @@ const actions = {
     if (!isId(materialId) || !isId(courseId)) throw new HttpError(400, 'Choose a course and uploaded PDF.');
     const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=id,title,course,file_url')).data || [])[0];
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code')).data || [])[0];
-    if (!mat || !course || !/\.pdf(\?|#|$)/i.test(String(mat.file_url || ''))) throw new HttpError(404, 'PDF or course not found.');
+    if (!mat || !course || !isPdfUrl(String(mat.file_url || ''))) throw new HttpError(404, 'Supported material or course not found.');
     const target = 500;
     const existing = ((await sb('/rest/v1/question_jobs?select=id&status=in.(pending,running)&job_kind=eq.pdf&material_ids=cs.' + enc(JSON.stringify([materialId])))).data || []);
     if (existing.length) return { queued: false, already_queued: true, job_id: existing[0].id, target: target };
