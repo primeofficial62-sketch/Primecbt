@@ -196,7 +196,7 @@ const TABLES = {
   learning_question_drafts: { cols: ['status'], search: ['question'], order: 'created_at', del: false },
   courses: { cols: ['title', 'code', 'description'], search: ['title', 'code'], order: 'title', asc: true, del: true },
   questions: { cols: ['course_id', 'question', 'options', 'correct_index', 'explanation', 'difficulty', 'image_url', 'svg', 'hint'], search: ['question'], order: 'created_at', del: true },
-  materials: { cols: ['title', 'course', 'category', 'material_type', 'file_url', 'page_count', 'size_bytes'], search: ['title', 'course'], order: 'created_at', del: true },
+  materials: { cols: ['title', 'course', 'category', 'material_type', 'file_url', 'page_count', 'size_bytes', 'file_hash', 'content_fingerprint', 'drive_file_id', 'source_url', 'file_type'], search: ['title', 'course'], order: 'created_at', del: true },
   material_topics: { cols: [], search: ['topic', 'course'], order: 'id', asc: false, del: false },
   achievements: { cols: ['title', 'slug', 'description', 'icon', 'metric', 'threshold', 'sort_order'], search: ['title', 'slug'], order: 'sort_order', asc: true, del: true },
   discussion_posts: { cols: ['title', 'body', 'is_pinned'], search: ['title', 'body'], order: 'created_at', del: true },
@@ -1327,6 +1327,48 @@ function validateConversionUrl(raw) {
   return raw;
 }
 
+
+function simHash64(text) {
+  const tokens = String(text || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(function (x) { return x.length > 2; });
+  const shingles = [];
+  for (let i = 0; i < tokens.length; i++) shingles.push(tokens.slice(i, Math.min(tokens.length, i + 3)).join(' '));
+  const source = shingles.length ? shingles : tokens, weights = new Array(64).fill(0);
+  source.slice(0, 25000).forEach(function (token) {
+    const digest = crypto.createHash('sha256').update(token).digest();
+    for (let bit = 0; bit < 64; bit++) weights[bit] += (digest[Math.floor(bit / 8)] & (1 << (bit % 8))) ? 1 : -1;
+  });
+  let out = 0n;
+  for (let bit = 0; bit < 64; bit++) if (weights[bit] >= 0) out |= (1n << BigInt(bit));
+  return out.toString(16).padStart(16, '0');
+}
+function simHashDistance(a, b) {
+  try { let v = BigInt('0x' + String(a)) ^ BigInt('0x' + String(b)), n = 0; while (v) { n++; v &= v - 1n; } return n; }
+  catch (e) { return 64; }
+}
+function driveFolderId(raw) {
+  const value = String(raw || '').trim(), m = value.match(/(?:\/folders\/|[?&]id=)([A-Za-z0-9_-]{10,})/);
+  if (m) return m[1];
+  if (/^[A-Za-z0-9_-]{10,}$/.test(value)) return value;
+  throw new HttpError(400, 'Paste a Google Drive folder link or folder ID.');
+}
+async function driveAccess() {
+  const apiKey = String(setting('GOOGLE_DRIVE_API_KEY', '') || '');
+  const clientId = String(setting('GOOGLE_DRIVE_CLIENT_ID', '') || ''), clientSecret = String(setting('GOOGLE_DRIVE_CLIENT_SECRET', '') || ''), refreshToken = String(setting('GOOGLE_DRIVE_REFRESH_TOKEN', '') || '');
+  let token = '';
+  if (clientId && clientSecret && refreshToken) {
+    const response = await fetch('https://oauth2.googleapis.com/token', { method:'POST', headers:{'content-type':'application/x-www-form-urlencoded'}, body:new URLSearchParams({client_id:clientId,client_secret:clientSecret,refresh_token:refreshToken,grant_type:'refresh_token'}), signal:AbortSignal.timeout(12000) });
+    const data = await response.json().catch(function(){return {};});
+    if (response.ok && data.access_token) token = data.access_token;
+    else throw new HttpError(502, 'Google Drive authentication failed. Check the connected Drive OAuth credentials.');
+  }
+  if (!apiKey && !token) throw new HttpError(503, 'Google Drive is not configured yet. Add GOOGLE_DRIVE_API_KEY for public shared folders, or GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_CLIENT_SECRET and GOOGLE_DRIVE_REFRESH_TOKEN for private Drive access.');
+  return {apiKey:apiKey,token:token};
+}
+async function driveApi(path, access, timeout) {
+  const url = new URL('https://www.googleapis.com/drive/v3/' + path);
+  if (access.apiKey) url.searchParams.set('key', access.apiKey);
+  return fetch(url.toString(), {headers:access.token?{authorization:'Bearer '+access.token}:{},signal:AbortSignal.timeout(timeout||15000)});
+}
 /* ---------- actions ---------- */
 async function primeCommandAiReply(history, message) {
   const system = 'You are PRIME COMMAND, an assistant inside the PRIME CBT admin panel. Be concise and fast. Do not invent live platform figures or claim to perform actions. Common platform data, question generation and approvals are handled by the admin system. Explain how to use the available admin workflows when relevant.';
@@ -1974,8 +2016,8 @@ const actions = {
         throw new HttpError(400, 'A package with this name and length already exists.');
       } else throw e;
     }
-    // Queue an independent 100-question job for each newly saved PDF.
-    if (b.table === 'materials' && !b.id && savedId && /\.pdf(\?|#|$)/i.test(String(data.file_url || ''))) {
+    // Queue 500 source-checked questions for each supported newly saved document.
+    if (b.table === 'materials' && !b.id && savedId && isPdfUrl(String(data.file_url || ''))) {
       try {
         const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(savedId) + '&select=id,title,course,file_url')).data || [])[0];
         const courses = (await sb('/rest/v1/courses?select=id,title,code&limit=2000')).data || [];
@@ -1983,9 +2025,9 @@ const actions = {
         const matches = courses.filter(function (c) { return normText(c.code) === wanted; });
         if (mat && matches.length === 1) {
           const existing = await safeCount('questions', '&source_material_id=eq.' + enc(savedId));
-          if (existing < 100) {
+          if (existing < 500) {
             await sb('/rest/v1/question_jobs', { method: 'POST', body: {
-              course_id: matches[0].id, course_title: matches[0].title, target: 100, saved: existing,
+              course_id: matches[0].id, course_title: matches[0].title, target: 500,
               status: 'pending', job_kind: 'pdf', material_ids: [String(savedId)], total_before: 0
             }});
             background(processJobs({ cronOk: true }));
@@ -2271,6 +2313,116 @@ const actions = {
     const readSig = crypto.createHmac('sha256', adminSecret()).update('read|' + key).digest('hex');
     const origin = String(req.headers.origin || 'https://prime-cbt.name.ng').replace(/\/$/, '');
     return { uploadUrl: origin + '/api/r2-upload/' + encodeURIComponent(key) + '?e=' + expires + '&h=' + fileHash + '&s=' + uploadSig, publicUrl: origin + '/api/material-pdf/' + encodeURIComponent(key) + '?s=' + readSig, key: key, file_hash: fileHash };
+  },
+
+  async drive_browse(req, res, b) {
+    await requireAuth(req);
+    const access = await driveAccess(), folderId = driveFolderId(b.folder_url || b.folder_id);
+    const params = new URLSearchParams({q:"'"+folderId+"' in parents and trashed=false",fields:'files(id,name,mimeType,size,webViewLink,parents),nextPageToken',pageSize:'100',orderBy:'folder,name'});
+    const response = await driveApi('files?'+params.toString(),access);
+    const data = await response.json().catch(function(){return {};});
+    if (!response.ok) throw new HttpError(502,'Google Drive could not list this folder. Make sure it is shared with the connected Google account or "Anyone with the link".');
+    const files=data.files||[];
+    return {folder_id:folderId,folders:files.filter(function(f){return f.mimeType==='application/vnd.google-apps.folder';}).map(function(f){return {id:f.id,name:f.name};}),pdfs:files.filter(function(f){return f.mimeType==='application/pdf';}).map(function(f){return {id:f.id,name:f.name,size:Number(f.size||0),url:f.webViewLink||''};}),nextPageToken:data.nextPageToken||null};
+  },
+
+  async drive_import(req, res, b) {
+    await requireAuth(req);
+    const access=await driveAccess(), folderId=driveFolderId(b.folder_id), courseId=String(b.course_id||'');
+    if(!isId(courseId))throw new HttpError(400,'Choose the PRIME CBT course for these PDFs.');
+    const course=((await sb('/rest/v1/courses?id=eq.'+enc(courseId)+'&select=id,title,code&limit=1')).data||[])[0];
+    if(!course||!course.code)throw new HttpError(404,'Course not found or course code is missing.');
+    const ids=Array.isArray(b.file_ids)?b.file_ids.map(String).filter(function(x){return /^[A-Za-z0-9_-]{10,}$/.test(x);}).slice(0,5):[];
+    if(!ids.length)throw new HttpError(400,'Select at least one PDF. Imports run in batches of five.');
+    const results=[];
+    for(const id of ids){
+      try{
+        const verify=await driveApi('files/'+encodeURIComponent(id)+'?fields=id,name,mimeType,size,webViewLink,parents,trashed',access);
+        const meta=await verify.json().catch(function(){return {};});
+        if(!verify.ok||meta.trashed||meta.mimeType!=='application/pdf'||!(meta.parents||[]).includes(folderId)){results.push({failed:true,name:meta.name||id,error:'This file is not a PDF directly inside the selected folder.'});continue;}
+        const download=await driveApi('files/'+encodeURIComponent(id)+'?alt=media',access,45000);
+        if(!download.ok){results.push({failed:true,name:meta.name,error:'Drive download failed ('+download.status+').'});continue;}
+        const bytes=Buffer.from(await download.arrayBuffer());
+        if(!bytes.length||bytes.length>95*1024*1024||bytes.slice(0,5).toString()!=='%PDF-'){results.push({failed:true,name:meta.name,error:'PDF is empty, invalid or over 95 MB.'});continue;}
+        const fileHash=crypto.createHash('sha256').update(bytes).digest('hex');
+        const exact=(await sb('/rest/v1/materials?select=id,title&file_hash=eq.'+enc(fileHash)+'&limit=1')).data||[];
+        const driveExisting=(await sb('/rest/v1/materials?select=id,title&drive_file_id=eq.'+enc(id)+'&limit=1')).data||[];
+        if(exact.length||driveExisting.length){results.push({skipped:true,name:meta.name,reason:exact.length?'Exact duplicate':'Already imported',existing:(exact[0]||driveExisting[0]).title});continue;}
+        let extracted='';try{extracted=String((await extractText(bytes)).text||'');}catch(e){}
+        const fingerprint=extracted.replace(/\s+/g,' ').trim().length>200?simHash64(extracted):null;
+        let similar=[];
+        if(fingerprint){
+          const oldRows=(await sb('/rest/v1/materials?select=id,title,course,content_fingerprint&content_fingerprint=not.is.null&limit=3000')).data||[];
+          similar=oldRows.map(function(row){const distance=simHashDistance(fingerprint,row.content_fingerprint);return {id:row.id,title:row.title,course:row.course,distance:distance,similarity:Math.round((64-distance)/64*100)};}).filter(function(row){return row.distance<=7;}).sort(function(x,y){return x.distance-y.distance;}).slice(0,5);
+        }
+        if(similar.length&&!b.allow_similar){results.push({needs_review:true,name:meta.name,similar:similar});break;}
+        const safeName=String(meta.name||'drive-material').replace(/\.pdf$/i,'').replace(/[^a-zA-Z0-9_-]+/g,'_').slice(0,70)||'drive-material';
+        const key='course-materials/'+Date.now()+'-'+crypto.randomBytes(12).toString('hex')+'-'+safeName+'.pdf';
+        const bucket=setting('PDF_BUCKET',null);
+        await bucket.put(key,bytes,{httpMetadata:{contentType:'application/pdf',contentDisposition:'inline'},customMetadata:{sha256:fileHash,driveFileId:id}});
+        const readSig=crypto.createHmac('sha256',adminSecret()).update('read|'+key).digest('hex');
+        const fileUrl='https://prime-cbt.name.ng/api/material-pdf/'+encodeURIComponent(key)+'?s='+readSig;
+        let inserted=[];
+        try{inserted=(await sb('/rest/v1/materials?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:{title:String(meta.name||'Drive PDF').replace(/\.pdf$/i,''),course:course.code,material_type:'PDF',category:'PDF',file_url:fileUrl,file_hash:fileHash,content_fingerprint:fingerprint,drive_file_id:id,source_url:meta.webViewLink||('https://drive.google.com/file/d/'+id+'/view'),size_bytes:bytes.length,file_type:'pdf'}})).data||[];}
+        catch(e){await bucket.delete(key);throw e;}
+        if(!inserted[0]){await bucket.delete(key);throw new HttpError(500,'Downloaded the PDF but could not register it in PRIME CBT.');}
+        const materialId=inserted[0].id;
+        await sb('/rest/v1/question_jobs',{method:'POST',body:{course_id:course.id,course_title:course.title,target:500,saved:0,status:'pending',job_kind:'pdf',material_ids:[String(materialId)],total_before:0}});
+        results.push({imported:true,id:materialId,name:meta.name,target:500});
+        background(processJobs({cronOk:true}));
+      }catch(error){results.push({failed:true,id:id,error:error.message||String(error)});}
+    }
+    return {results:results,imported:results.filter(function(x){return x.imported;}).length};
+  },
+
+  async bulk_topic_preview(req,res,b){
+    await requireAuth(req);
+    const source=String(b.text||'').slice(0,100000);if(!source.trim())throw new HttpError(400,'Paste course topics first.');
+    const courses=(await sb('/rest/v1/courses?select=id,title,code&limit=3000')).data||[],byCode={};
+    courses.forEach(function(c){const key=normText(c.code);if(key)(byCode[key]||(byCode[key]=[])).push(c);});
+    const groups=[],unmatched=[];let current=null;
+    const code=/^([A-Za-z][A-Za-z0-9&/ ]{0,18}?\s*\d{2,4}[A-Za-z]?)\s*$/;
+    const inline=/^([A-Za-z][A-Za-z0-9&/ ]{0,18}?\s*\d{2,4}[A-Za-z]?)\s*[:|—–-]\s*(.+)$/;
+    for(const raw of source.split(/\r?\n/)){const line=raw.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim();if(!line)continue;const m=line.match(inline),head=line.match(code);
+      if(m){current={code:m[1].trim().replace(/\s+/g,' '),topics:[]};groups.push(current);current.topics.push(m[2].trim());continue;}
+      if(head){current={code:head[1].trim().replace(/\s+/g,' '),topics:[]};groups.push(current);continue;}
+      if(current)current.topics.push(line);else unmatched.push(line);
+    }
+    const output=[];
+    for(const group of groups){const matches=byCode[normText(group.code)]||[],seen={},titles=[];
+      group.topics.forEach(function(t){const k=normQ(t);if(t.length>2&&!seen[k]){seen[k]=1;titles.push(t.slice(0,180));}});
+      const existing=matches.length===1?((await sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(matches[0].id)+'&select=title&limit=2000')).data||[]):[];
+      const known=new Set(existing.map(function(t){return normQ(t.title);}));
+      output.push({code:group.code,course:matches.length===1?{id:matches[0].id,title:matches[0].title}:null,ambiguous:matches.length>1?matches.map(function(c){return{id:c.id,title:c.title};}):[],unknown:matches.length===0,topics:titles.map(function(title){return{title:title,duplicate:known.has(normQ(title))};})});
+    }
+    return {groups:output,unmatched:unmatched,total_topics:output.reduce(function(n,g){return n+g.topics.length;},0)};
+  },
+
+  async bulk_topic_import(req,res,b){
+    await requireAuth(req);
+    const preview=await actions.bulk_topic_preview(req,res,b),rows=[];
+    for(const group of preview.groups){if(!group.course||group.unknown||group.ambiguous.length)continue;
+      group.topics.filter(function(t){return !t.duplicate;}).forEach(function(t,i){rows.push({course_id:group.course.id,title:t.title,description:'',sort_order:i,status:'published'});});
+    }
+    let saved=0;
+    for(let i=0;i<rows.length;i+=100){const result=await sb('/rest/v1/course_syllabus_topics',{method:'POST',headers:{Prefer:'return=representation'},body:rows.slice(i,i+100)});saved+=(result.data||[]).length;}
+    return {saved:saved,preview:preview};
+  },
+
+  async document_similarity_check(req,res,b){
+    await requireAuth(req);
+    const fileUrl=String(b.file_url||'');if(!fileUrl||!/\/api\/material-pdf\//.test(fileUrl))throw new HttpError(400,'Upload the document before checking for similar materials.');
+    const text=await loadMaterialText({id:'preflight-'+Date.now(),file_url:fileUrl}),fingerprint=simHash64(text);
+    const rows=(await sb('/rest/v1/materials?select=id,title,course,content_fingerprint&content_fingerprint=not.is.null&limit=3000')).data||[];
+    const similar=rows.map(function(row){const distance=simHashDistance(fingerprint,row.content_fingerprint);return{id:row.id,title:row.title,course:row.course,distance:distance,similarity:Math.round((64-distance)/64*100)};}).filter(function(row){return row.distance<=7;}).sort(function(x,y){return x.distance-y.distance;}).slice(0,5);
+    return {fingerprint:fingerprint,similar:similar};
+  },
+
+  async retry_material_job(req,res,b){
+    await requireAuth(req);const id=String(b.job_id||'');if(!isId(id))throw new HttpError(400,'Choose a valid processing job.');
+    const rows=(await sb('/rest/v1/question_jobs?id=eq.'+enc(id)+'&select=id,status')).data||[];if(!rows[0])throw new HttpError(404,'Processing job not found.');
+    await sb('/rest/v1/question_jobs?id=eq.'+enc(id),{method:'PATCH',body:{status:'pending',error:null,retry_at:null,locked_until:null,updated_at:new Date().toISOString()}});
+    background(processJobs({cronOk:true}));return{ok:true,job_id:id};
   },
 
   // The "Make questions" button. Questions are normally written automatically when a file is saved,
