@@ -494,9 +494,25 @@ el.prev.addEventListener('click', () => go(S.index - 1));
 el.next.addEventListener('click', () => S.index < S.qs.length - 1 ? go(S.index + 1) : openSubmit());
 el.submitTop.addEventListener('click', openSubmit);
 document.addEventListener('keydown', (e) => {
-  if (!S.qs.length || el.dlg.open || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'ArrowRight') go(S.index + 1); else if (e.key === 'ArrowLeft') go(S.index - 1);
-  else { const k = e.key.toUpperCase(); let i = LETTERS.indexOf(k); if (i < 0 && /^[1-9]$/.test(e.key)) i = Number(e.key) - 1; if (k.length === 1 && i >= 0 && i < S.qs[S.index].options.length) choose(i); }
+  if (!S.qs.length || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toUpperCase();
+
+  // JAMB keyboard controls: S opens the submission confirmation;
+  // Y confirms it, while R returns to the examination.
+  if (el.dlg.open) {
+    if (k === 'Y') { e.preventDefault(); submit(false); }
+    else if (k === 'R') { e.preventDefault(); S.retry = null; el.dlg.close(); }
+    return;
+  }
+
+  if (k === 'P' || e.key === 'ArrowLeft') { e.preventDefault(); go(S.index - 1); }
+  else if (k === 'N' || e.key === 'ArrowRight') { e.preventDefault(); go(S.index + 1); }
+  else if (k === 'S') { e.preventDefault(); openSubmit(); }
+  else {
+    let i = LETTERS.indexOf(k);
+    if (i < 0 && /^[1-9]$/.test(e.key)) i = Number(e.key) - 1;
+    if (k.length === 1 && i >= 0 && i < S.qs[S.index].options.length) choose(i);
+  }
 });
 
 /* ---- timer ---- */
