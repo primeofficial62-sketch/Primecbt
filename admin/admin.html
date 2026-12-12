@@ -2974,102 +2974,103 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
     if (genBusy) { toast('Question generation is already running.', true); return; }
     existingCount = Math.max(0, Number(existingCount) || 0);
     var additionalTarget = Math.max(0, target - existingCount);
-    if (!additionalTarget) { toast('This course already has ' + existingCount.toLocaleString() + ' questions. It has reached your target of ' + target.toLocaleString() + '.', false, 7000); if (done) done(); return; }
-    genBusy = true; if (!autoContinue) gqStop = false;
+    if (!additionalTarget) { toast('This course already has ' + existingCount.toLocaleString() + ' questions. It has reached your target.', false, 7000); if (done) done(); return; }
+    genBusy = true;
     var label = (course.code ? course.code + ' — ' : '') + course.title;
     if (!autoContinue) {
-      openSheet('Generating questions · ' + label,
-        '<div class="count" id="gqTotal"><div id="gqMessage">Preparing topic-based generation…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">0</span> / ' + target.toLocaleString() + '</div><div class="row-sub" style="margin-top:4px"><span id="gqAdded">0</span> confirmed questions added · <span id="gqBreakdown">0 hard · 0 medium</span></div></div>' +
-        '<div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:0;background:var(--emerald,#10b981);transition:width .2s"></div></div>' +
-        '<div class="stack" id="gqLog"></div>',
-        '<button class="btn danger-solid" id="gqStop">Stop after current question</button>');
-      $('gqStop').onclick = function () { gqStop = true; var b = $('gqStop'); if (b) { b.disabled = true; b.textContent = 'Stopping…'; } };
+      openSheet('Background generation · ' + label,
+        '<div class="count" id="gqMessage">Saving your generation job…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">' + existingCount.toLocaleString() + '</span> / ' + target.toLocaleString() + '</div><div class="row-sub" style="margin-top:4px"><span id="gqAdded">0</span> confirmed questions added</div><div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:' + Math.min(100, Math.round(existingCount / Math.max(1,target) * 100)) + '%;background:var(--emerald,#10b981);transition:width .3s"></div></div><div class="row-sub" id="gqLog">This job continues on the server if you refresh or leave this page.</div>',
+        '<button class="btn" id="gqClose">Close panel — keep running</button>');
+      $('gqClose').onclick = function(){ closeSheet(); };
     }
-    var saved = 0, rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0, batchNo = 0, noProgress = 0, errors = 0, generationStartedAt = Date.now();
-    var hardGoal = Math.round(additionalTarget * 0.8), mediumGoal = additionalTarget - hardGoal;
-    var countTimer = null, displayedTotal = existingCount, displayedAdded = 0;
-    function animateSavedCount(total, added) {
-      if (countTimer) clearInterval(countTimer);
-      var startTotal = displayedTotal, startAdded = displayedAdded;
-      var steps = Math.max(Math.abs(total - startTotal), Math.abs(added - startAdded), 1);
-      var step = 0;
-      countTimer = setInterval(function () {
-        step++;
-        var ratio = Math.min(1, step / steps);
-        displayedTotal = Math.round(startTotal + (total - startTotal) * ratio);
-        displayedAdded = Math.round(startAdded + (added - startAdded) * ratio);
-        var countEl = $('gqCount'), addedEl = $('gqAdded');
-        if (countEl) countEl.textContent = displayedTotal.toLocaleString();
-        if (addedEl) addedEl.textContent = displayedAdded.toLocaleString();
-        if ($('gqBar')) $('gqBar').style.width = Math.min(100, Math.round(displayedTotal / target * 100)) + '%';
-        if (step >= steps) { clearInterval(countTimer); countTimer = null; }
-      }, 18);
-    }
-    function paint(message) {
-      var totalNow = existingCount + saved;
-      if ($('gqMessage')) $('gqMessage').textContent = message || 'Generating questions…';
-      if ($('gqBreakdown')) $('gqBreakdown').textContent = hardSaved.toLocaleString() + ' hard · ' + mediumSaved.toLocaleString() + ' medium';
-      animateSavedCount(totalNow, saved);
-      if ($('gqLog')) { var elapsedSeconds = Math.max(1, Math.round((Date.now() - generationStartedAt) / 1000)); var rate = Math.round(saved * 60 / elapsedSeconds); $('gqLog').innerHTML = '<div class="row"><div class="row-main"><div class="row-title">' + esc(label) + '</div><div class="row-sub">Batch ' + batchNo + ' · ' + elapsedSeconds + 's elapsed · ' + rate + ' saved/min · ' + rejected + ' rejected · ' + duplicates + ' duplicates · ' + errors + ' failed request(s)</div></div></div>'; }
+    var finished = false, pollTimer = null, jobId = null;
+    function paint(job) {
+      var added = Math.max(0, Number(job.saved) || 0);
+      var total = Math.min(target, existingCount + added);
+      var pct = Math.min(100, Math.round(total / Math.max(1,target) * 100));
+      if ($('gqMessage')) $('gqMessage').textContent = job.status === 'done' ? 'Generation completed.' : job.status === 'failed' ? ('Generation failed: ' + (job.error || 'Unknown error')) : 'Generating in the background…';
+      if ($('gqCount')) $('gqCount').textContent = total.toLocaleString();
+      if ($('gqAdded')) $('gqAdded').textContent = added.toLocaleString();
+      if ($('gqBar')) $('gqBar').style.width = pct + '%';
+      if ($('gqLog')) $('gqLog').textContent = 'Batch ' + (Number(job.batch_no)||0) + ' · ' + added.toLocaleString() + ' saved · ' + pct + '% complete · Refreshing this page will not stop this job.';
     }
     try {
-      while (saved < additionalTarget && !gqStop && noProgress < 8 && errors < 5) {
-        var ask = Math.min(GQ_BATCH, additionalTarget - saved);
-        var hardNeed = Math.max(0, hardGoal - hardSaved);
-        var mediumNeed = Math.max(0, mediumGoal - mediumSaved);
-        var hardThis = Math.min(hardNeed, Math.round(ask * hardNeed / Math.max(1, hardNeed + mediumNeed)));
-        var mediumThis = ask - hardThis;
-        if (mediumThis > mediumNeed) { mediumThis = mediumNeed; hardThis = ask - mediumThis; }
-        paint('Waiting for AI · batch ' + (batchNo + 1) + ' requested ' + ask + ' questions');
+      var queued = await api('queue_generation', { course_id: course.id, target: additionalTarget, total_before: existingCount, topic_ids: topicIds }, 45000);
+      var match = (queued.jobs || []).filter(function(j){return String(j.course_id)===String(course.id) && ['pending','running'].indexOf(j.status)>=0;})[0];
+      jobId = match && match.id;
+      if (!jobId) {
+        var latest = await api('job_status', {}, 30000);
+        var found = (latest.jobs || []).filter(function(j){return String(j.course_id)===String(course.id) && ['pending','running'].indexOf(j.status)>=0;})[0];
+        jobId = found && found.id;
+      }
+      if (!jobId) throw new Error('The server did not return an active generation job. Please try again.');
+      async function poll() {
+        if (finished) return;
         try {
-          var result = await api('generate_course_questions', {
-            course_id: course.id,
-            count: ask,
-            total_target: target,
-            batch_no: batchNo,
-            topic_ids: topicIds,
-            hard_count: hardThis,
-            medium_count: mediumThis
-          }, 150000);
-          var added = Number(result.saved) || 0;
-          saved += added;
-          hardSaved += Number(result.hard_saved) || 0;
-          mediumSaved += Number(result.medium_saved) || 0;
-          rejected += Number(result.rejected) || 0;
-          duplicates += Number(result.duplicates) || 0;
-          errors = 0;
-          noProgress = added ? 0 : noProgress + 1;
-          batchNo++;
-          paint('Last batch: +' + added.toLocaleString() + ' saved · Course total now ' + (existingCount + saved).toLocaleString() + ' / ' + target.toLocaleString());
-        } catch (e) {
-          errors++; batchNo++;
-          paint('Batch failed (' + errors + '/3): ' + (e.message || 'Unknown error'));
-          // Do not keep users waiting through a dozen identical failures. Retry only
-          // transient provider/rate-limit errors; surface configuration and request errors immediately.
-          if (e.status === 400 || e.status === 401 || e.status === 403 || e.status === 404 || e.status === 409 || e.status === 429) throw e;
-          if (errors >= 3) throw e;
-          await sleep(e.status === 429 ? 2500 : 1500);
+          var status = await api('job_status', {}, 30000);
+          var job = (status.jobs || []).filter(function(j){return String(j.id)===String(jobId);})[0];
+          if (!job) throw new Error('The generation job could not be found.');
+          paint(job);
+          if (job.status === 'done' || job.status === 'failed' || job.status === 'cancelled') {
+            finished = true; if (pollTimer) clearInterval(pollTimer);
+            var success = job.status === 'done';
+            var message = success ? 'Question generation completed for ' + label + '. ' + Number(job.saved||0).toLocaleString() + ' questions saved.' : 'Question generation ' + job.status + (job.error ? ': ' + job.error : '') + '.';
+            toast(message, !success, 10000);
+            if (success && typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.visibilityState !== 'visible') new Notification('PRIME CBT generation completed', { body: label + ' · ' + Number(job.saved||0) + ' questions saved.' });
+            if (done) done();
+            genBusy = false;
+            if ($('gqClose')) { $('gqClose').textContent = 'Done'; $('gqClose').onclick = function(){closeSheet();}; }
+          }
+        } catch (err) {
+          if ($('gqMessage')) $('gqMessage').textContent = 'Reconnecting to background job…';
         }
       }
-      var complete = (existingCount + saved) >= target;
-      paint(complete ? 'Completed: course now has ' + (existingCount + saved).toLocaleString() + ' questions (' + saved.toLocaleString() + ' added).' : (gqStop ? 'Stopped at ' + (existingCount + saved).toLocaleString() + ' total questions.' : 'Paused at ' + (existingCount + saved).toLocaleString() + ' total questions. The source may need more detail or the API may be unavailable.'));
-      toast((complete ? 'Course total reached ' : 'Partially completed at ') + (existingCount + saved) + ' total questions for ' + label + ' (' + saved + ' added)' + (rejected ? ' · ' + rejected + ' rejected' : '') + (duplicates ? ' · ' + duplicates + ' duplicates skipped' : ''), !complete, 8000);
+      await poll();
+      if (!finished) pollTimer = setInterval(poll, 2500);
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default' && !autoContinue) Notification.requestPermission().catch(function(){});
     } catch (e) {
-      paint('Generation stopped: ' + (e.message || 'Unknown error'));
-      toast(e.message || 'Question generation failed.', true, 8000);
-    } finally {
-      if (countTimer) { clearInterval(countTimer); countTimer = null; }
-      displayedTotal = existingCount + saved;
-      displayedAdded = saved;
-      if ($('gqCount')) $('gqCount').textContent = displayedTotal.toLocaleString();
-      if ($('gqAdded')) $('gqAdded').textContent = displayedAdded.toLocaleString();
-      if ($('gqBar')) $('gqBar').style.width = Math.min(100, Math.round(displayedTotal / target * 100)) + '%';
       genBusy = false;
-      var close = $('gqStop');
-      if (autoContinue) {
-        if (done) done();
-      } else if (close) { close.className = 'btn primary'; close.disabled = false; close.textContent = 'Done'; close.onclick = function () { closeSheet(); if (done) done(); }; }
+      if ($('gqMessage')) $('gqMessage').textContent = 'Could not start background generation: ' + (e.message || 'Unknown error');
+      toast(e.message || 'Could not start background generation.', true, 8000);
+      if (done) done();
     }
+  }
+
+  async function resumeQuestionGenerationJobs() {
+    try {
+      var status = await api('job_status', {}, 30000);
+      var active = (status.jobs || []).filter(function(j){return j.job_kind === 'course' && ['pending','running'].indexOf(j.status)>=0;});
+      if (!active.length || $('sheetRoot').innerHTML) return;
+      var job = active[0], targetTotal = (Number(job.total_before)||0) + (Number(job.target)||0);
+      openSheet('Resuming background generation',
+        '<div class="count" id="gqMessage">Reconnecting to the server job…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">0</span> / ' + targetTotal.toLocaleString() + '</div><div class="row-sub"><span id="gqAdded">0</span> confirmed questions added</div><div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:0;background:var(--emerald,#10b981);transition:width .3s"></div></div><div class="row-sub" id="gqLog">The server is continuing this job. You can close this panel safely.</div>',
+        '<button class="btn" id="gqClose">Close panel — keep running</button>');
+      $('gqClose').onclick = function(){closeSheet();};
+      var finished = false;
+      async function refresh() {
+        if (finished) return;
+        try {
+          var data = await api('job_status', {}, 30000);
+          var currentJob = (data.jobs || []).filter(function(j){return String(j.id)===String(job.id);})[0];
+          if (!currentJob) return;
+          var saved = Number(currentJob.saved)||0, total = Math.min(targetTotal, (Number(currentJob.total_before)||0)+saved);
+          var pct = Math.min(100, Math.round(total/Math.max(1,targetTotal)*100));
+          if ($('gqMessage')) $('gqMessage').textContent = currentJob.status === 'done' ? 'Generation completed.' : currentJob.status === 'failed' ? ('Generation failed: '+(currentJob.error||'')) : 'Generating in the background…';
+          if ($('gqCount')) $('gqCount').textContent = total.toLocaleString();
+          if ($('gqAdded')) $('gqAdded').textContent = saved.toLocaleString();
+          if ($('gqBar')) $('gqBar').style.width = pct+'%';
+          if ($('gqLog')) $('gqLog').textContent = 'Batch '+(Number(currentJob.batch_no)||0)+' · '+pct+'% complete · This job survives refreshes.';
+          if (['done','failed','cancelled'].indexOf(currentJob.status)>=0) {
+            finished = true; clearInterval(timer);
+            var ok = currentJob.status === 'done';
+            toast(ok ? 'Question generation completed for '+currentJob.course_title+'. '+saved+' questions saved.' : 'Generation '+currentJob.status+'. '+(currentJob.error||''), !ok, 10000);
+            if (ok && typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification('PRIME CBT generation completed', {body: currentJob.course_title+' · '+saved+' questions saved.'});
+          }
+        } catch(e) { if ($('gqMessage')) $('gqMessage').textContent='Reconnecting to the background job…'; }
+      }
+      await refresh();
+      var timer = setInterval(refresh, 2500);
+    } catch (e) { /* session may still be restoring; the next admin entry retries */ }
   }
 
   function isMathsOnlyCourse(c) {
@@ -3896,6 +3897,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
     var dr = null;
     try { dr = JSON.parse(sessionStorage.getItem('pc-draft') || 'null'); } catch (e) {}
     go(saved).then(function () {
+      resumeQuestionGenerationJobs();
       if (y) window.scrollTo(0, y);
       var ms = dr && SECTIONS.filter(function (x) { return x.id === dr.sec; })[0];
       if (ms) openForm(ms, null, function () { go(ms.id); }, dr.v);
