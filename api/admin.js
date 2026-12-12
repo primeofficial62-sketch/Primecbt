@@ -2433,7 +2433,9 @@ const actions = {
       if(!response.ok)throw new HttpError(502,'Google Drive could not list this folder. Make sure it is shared with the connected Google account or "Anyone with the link".');
       files=files.concat(data.files||[]);nextPageToken=data.nextPageToken||null;pages++;
     } while(nextPageToken&&pages<10);
-    return {folder_id:folderId,folders:files.filter(function(f){return f.mimeType==='application/vnd.google-apps.folder';}).map(function(f){return {id:f.id,name:f.name};}),pdfs:files.filter(function(f){return f.mimeType==='application/pdf';}).map(function(f){return {id:f.id,name:f.name,size:Number(f.size||0),url:f.webViewLink||''};}),nextPageToken:nextPageToken};
+    const folderMetaResponse=await driveApi('files/'+encodeURIComponent(folderId)+'?fields=id,name',access);
+    const folderMeta=folderMetaResponse.ok?await folderMetaResponse.json().catch(function(){return {};}):{};
+    return {folder_id:folderId,folder_name:folderMeta.name||'',folders:files.filter(function(f){return f.mimeType==='application/vnd.google-apps.folder';}).map(function(f){return {id:f.id,name:f.name};}),pdfs:files.filter(function(f){return f.mimeType==='application/pdf';}).map(function(f){return {id:f.id,name:f.name,size:Number(f.size||0),url:f.webViewLink||''};}),nextPageToken:nextPageToken};
   },
 
   async drive_import(req, res, b) {
