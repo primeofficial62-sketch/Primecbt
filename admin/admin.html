@@ -3015,6 +3015,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
             finished = true; if (pollTimer) clearInterval(pollTimer);
             var success = job.status === 'done';
             var message = success ? 'Question generation completed for ' + label + '. ' + Number(job.saved||0).toLocaleString() + ' questions saved.' : 'Question generation ' + job.status + (job.error ? ': ' + job.error : '') + '.';
+            if (success) { try { localStorage.setItem('prime-gq-last-completed', String(job.id)); } catch(e) {} }
             toast(message, !success, 10000);
             if (success && typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.visibilityState !== 'visible') new Notification('PRIME CBT generation completed', { body: label + ' · ' + Number(job.saved||0) + ' questions saved.' });
             if (done) done();
@@ -3040,7 +3041,19 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
     try {
       var status = await api('job_status', {}, 30000);
       var active = (status.jobs || []).filter(function(j){return j.job_kind === 'course' && ['pending','running'].indexOf(j.status)>=0;});
-      if (!active.length || $('sheetRoot').innerHTML) return;
+      if (!active.length) {
+        var completed = (status.jobs || []).filter(function(j){return j.job_kind === 'course' && j.status === 'done' && j.updated_at && (Date.now() - Date.parse(j.updated_at) < 86400000);})[0];
+        if (completed) {
+          var seen = ''; try { seen = localStorage.getItem('prime-gq-last-completed') || ''; } catch(e) {}
+          if (seen !== String(completed.id)) {
+            try { localStorage.setItem('prime-gq-last-completed', String(completed.id)); } catch(e) {}
+            toast('Background generation completed for ' + completed.course_title + ' · ' + Number(completed.saved||0) + ' questions saved.', false, 12000);
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification('PRIME CBT generation completed', {body: completed.course_title + ' · ' + Number(completed.saved||0) + ' questions saved.'});
+          }
+        }
+        return;
+      }
+      if ($('sheetRoot').innerHTML) return;
       var job = active[0], targetTotal = (Number(job.total_before)||0) + (Number(job.target)||0);
       openSheet('Resuming background generation',
         '<div class="count" id="gqMessage">Reconnecting to the server job…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">0</span> / ' + targetTotal.toLocaleString() + '</div><div class="row-sub"><span id="gqAdded">0</span> confirmed questions added</div><div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:0;background:var(--emerald,#10b981);transition:width .3s"></div></div><div class="row-sub" id="gqLog">The server is continuing this job. You can close this panel safely.</div>',
@@ -3063,6 +3076,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
           if (['done','failed','cancelled'].indexOf(currentJob.status)>=0) {
             finished = true; clearInterval(timer);
             var ok = currentJob.status === 'done';
+            if (ok) { try { localStorage.setItem('prime-gq-last-completed', String(currentJob.id)); } catch(e) {} }
             toast(ok ? 'Question generation completed for '+currentJob.course_title+'. '+saved+' questions saved.' : 'Generation '+currentJob.status+'. '+(currentJob.error||''), !ok, 10000);
             if (ok && typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification('PRIME CBT generation completed', {body: currentJob.course_title+' · '+saved+' questions saved.'});
           }
