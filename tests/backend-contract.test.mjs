@@ -298,7 +298,7 @@ test('PDF question-generation queue creates a per-material 500-question job', as
   const end = admin.indexOf('\n  },', start);
   const block = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(block, /target: 500/);
+  assert.match(block, /const target = 500/);
   assert.match(block, /job_kind: 'pdf'/);
   assert.doesNotMatch(block, /actions\.cancel_jobs/);
   assert.match(admin, /generateForMaterial\(mat, job\.course_id, \{ target: job\.target \}\)/);
