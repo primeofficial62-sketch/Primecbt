@@ -1970,7 +1970,9 @@ const actions = {
     else if (groups.length > 1) qs += '&and=(' + groups.map(function (g) { return 'or(' + g + ')'; }).join(',') + ')';
     const r = await sb('/rest/v1/' + b.table + qs, { headers: { Prefer: 'count=exact' } });
     const total = parseInt((r.res.headers.get('content-range') || '').split('/')[1], 10) || 0;
-    return { rows: r.data || [], total: total };
+    const rows = r.data || [];
+    if (b.table === 'api_keys') rows.forEach(function (row) { row.key = '••••••••' + String(row.key || '').slice(-4); });
+    return { rows: rows, total: total };
   },
 
   async save(req, res, b) {
