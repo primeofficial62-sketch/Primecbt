@@ -1458,6 +1458,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
           btn.disabled = true;
           var similarity = await api('document_similarity_check', { file_url: data.file_url }, 90000);
           data.content_fingerprint = similarity.fingerprint || '';
+          data.duplicate_flag = !!(similarity.similar && similarity.similar.length);
+          data.duplicate_candidates = similarity.similar || [];
           if (similarity.index_complete === false) {
             var continueWhileIndexing = await confirmBox({ title: 'Older documents are still being indexed', text: Number(similarity.remaining_unindexed || 0) + ' existing material(s) are still being fingerprinted in the background. The current check has compared this file with documents already indexed. Continue with this partial check?', yes: 'Continue with current check' });
             if (!continueWhileIndexing) { btn.disabled = false; return; }
@@ -1977,7 +1979,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         { key: 'source_url', type: 'hidden' },
         { key: 'upload', label: 'Upload course PDF', type: 'upload', required: true }
       ],
-      row: function (r) { return { title: r.title || 'Course material', tag: r.course || '', tagClass: 'green', sub: [r.material_type || 'PDF', r.page_count ? r.page_count + ' pages' : '', r.size_bytes ? Math.round(Number(r.size_bytes) / 1024 / 1024 * 10) / 10 + ' MB' : ''].filter(Boolean).join(' · ') }; }
+      row: function (r) { return { title: r.title || 'Course material', tag: r.duplicate_flag ? 'Possible duplicate' : (r.course || ''), tagClass: r.duplicate_flag ? 'amber' : 'green', sub: [r.material_type || 'PDF', r.page_count ? r.page_count + ' pages' : '', r.size_bytes ? Math.round(Number(r.size_bytes) / 1024 / 1024 * 10) / 10 + ' MB' : '', r.duplicate_flag && Array.isArray(r.duplicate_candidates) ? r.duplicate_candidates.length + ' similar match(es) — review recommended' : ''].filter(Boolean).join(' · ') }; }
     },
     {
       id: 'topics', label: 'Topics', group: 'Content', icon: 'layers', kind: 'list', table: 'material_topics', noun: 'topic', add: false, del: false, empty: 'No extracted material topics yet.',
