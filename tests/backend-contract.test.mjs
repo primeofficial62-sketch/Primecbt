@@ -323,7 +323,8 @@ test('course question generation uses bounded 20-question batches and structured
   assert.match(admin, /maxOutputTokens: Math\.min\(6000, Math\.max\(2600, want \* 260\)\), responseMimeType: 'application\/json', responseSchema: schema/);
   assert.match(admin, /let want = Math\.min\(Math\.max\(parseInt\(b\.count, 10\) \|\| 10, 1\), 20\)/);
   assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
-  assert.match(admin, /response\.status !== 429 \|\| attempt > 0/);\n  assert.match(admin, /retry-after/);
+  assert.match(admin, /response\\.status !== 429 \\|\\| attempt > 0/);
+  assert.match(admin, /retry-after/);
   const start = admin.indexOf('async generate_course_questions(req, res, b)');
   const end = admin.indexOf('\n  },', start);
   const generator = admin.slice(start, end);
