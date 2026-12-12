@@ -1223,7 +1223,7 @@ async function compressPdf(file, onProgress) {
   async function openDriveImporter(done) {
     var courses = (await fetchAllRows('courses')).rows || [];
     openSheet('Import PDFs from Google Drive',
-      '<div class="field"><label>Google Drive folder link</label><div class="row"><input id="driveFolderLink" class="input" style="flex:1" placeholder="Paste a shared Drive folder link"><button class="btn primary" id="driveLoad">Open</button></div><small>Public folders need to be shared as Anyone with the link. Private folders use the connected Drive account.</small></div>' +
+      '<div class="field"><label>Google Drive folder link</label><div class="row"><input id="driveFolderLink" class="input" style="flex:1" placeholder="Paste a shared Drive folder link"><button class="btn primary" id="driveLoad">Open</button></div><small>Public folders need a GOOGLE_DRIVE_API_KEY Worker secret and Anyone with the link sharing. Private folders use GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_CLIENT_SECRET and GOOGLE_DRIVE_REFRESH_TOKEN Worker secrets.</small></div>' +
       '<div class="field"><label>Import into PRIME CBT course</label><select id="driveCourse" class="input"><option value="">Choose course</option>' + courses.map(function(c){return '<option value="'+esc(c.id)+'">'+esc((c.code||'')+' · '+(c.title||''))+'</option>';}).join('') + '</select></div>' +
       '<div id="drivePath" class="row-sub">Paste a folder link and select Open.</div><div id="driveStatus" class="row-sub"></div><div id="driveFolders" class="rows"></div><div id="driveFiles" class="rows"></div>',
       '<button class="btn" id="driveClose">Close</button><button class="btn primary" id="driveImport" disabled>Import selected PDFs</button>');
