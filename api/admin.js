@@ -569,8 +569,15 @@ function toGroqJsonSchema(schema) {
 }
 
 async function askGroq(prompt, customBody) {
-  const apiKey = String(setting('GROQ_API_KEY', ''));
-  if (!apiKey) return null;
+  let groqRows = [];
+  try {
+    const nowIso = new Date().toISOString();
+    groqRows = (await sb('/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until&provider=eq.groq&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt.' + enc(nowIso) + ')&order=last_used.asc.nullsfirst&limit=8')).data || [];
+  } catch (error) { console.warn('Groq key pool lookup failed:', error && error.message || String(error)); }
+  const groqCandidates = groqRows.filter(function (item) { return item.key; });
+  const envGroq = String(setting('GROQ_API_KEY', ''));
+  if (envGroq && !groqCandidates.some(function (item) { return item.key === envGroq; })) groqCandidates.push({ id: null, label: 'Worker secret fallback', key: envGroq, uses: 0 });
+  if (!groqCandidates.length) return null;
   const body = customBody || {
     systemInstruction: { parts: [{ text: 'You write multiple-choice exam questions for university students strictly from the course material you are given. Never use outside knowledge. Reply with a JSON array only, no other text.' }] },
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -624,24 +631,47 @@ async function askGroq(prompt, customBody) {
     }
   }
 
-  // A single bounded retry handles transient Groq throttling without spinning through keys.
+  // Try active Groq keys in least-recently-used order. A rate-limited or invalid key
+  // is cooled down/disabled and the same request moves to the next configured key.
   const startedAt = Date.now();
-  let response, data = {};
-  for (let attempt = 0; attempt < 2; attempt++) {
-    response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify(requestBody),
-      signal: AbortSignal.timeout(Math.min(45000, Math.max(timeLeft() - 5000, 5000)))
-    });
-    data = await response.json().catch(function () { return {}; });
-    if (response.status !== 429 || attempt > 0) break;
-    const retryHeader = Number(response.headers.get('retry-after') || 0);
-    const retryMs = Math.min(10000, Math.max(1000, retryHeader ? retryHeader * 1000 : 2000));
-    if (timeLeft() < retryMs + 8000) break;
-    await new Promise(function (resolve) { setTimeout(resolve, retryMs); });
+  let response = null, data = {}, selectedGroqKey = null;
+  for (const candidate of groqCandidates.slice(0, 8)) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + candidate.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody),
+        signal: AbortSignal.timeout(Math.min(45000, Math.max(timeLeft() - 5000, 5000)))
+      });
+      data = await response.json().catch(function () { return {}; });
+      if (response.ok) { selectedGroqKey = candidate; break; }
+      if (response.status === 429 && attempt === 0) {
+        const retryHeader = Number(response.headers.get('retry-after') || 0);
+        const retryMs = Math.min(10000, Math.max(1000, retryHeader ? retryHeader * 1000 : 2000));
+        if (timeLeft() >= retryMs + 8000) { await new Promise(function (resolve) { setTimeout(resolve, retryMs); }); continue; }
+      }
+      break;
+    }
+    if (response && response.ok) break;
+    if (candidate.id && response && response.status === 429) {
+      const retryHeader = Number(response.headers.get('retry-after') || 0);
+      const cooldown = Math.max(60, retryHeader || 60);
+      await sb('/rest/v1/api_keys?id=eq.' + enc(candidate.id), { method: 'PATCH', body: {
+        exhausted_until: new Date(Date.now() + cooldown * 1000).toISOString(),
+        last_error: '[Groq 429] ' + String(data && data.error && data.error.message || 'Rate limited').slice(0, 180)
+      }}).catch(function () {});
+      continue;
+    }
+    if (candidate.id && response && (response.status === 401 || response.status === 403)) {
+      await sb('/rest/v1/api_keys?id=eq.' + enc(candidate.id), { method: 'PATCH', body: {
+        enabled: false, last_error: '[Groq ' + response.status + '] Invalid or revoked API key'
+      }}).catch(function () {});
+      continue;
+    }
+    if (response && response.status >= 500) continue;
+    break;
   }
-  if (!response.ok) {
+  if (!response || !response.ok) {
     const detail = data && data.error && data.error.message ? data.error.message : 'Groq request failed.';
     const status = response.status === 429 ? 429 : (response.status === 401 || response.status === 403 ? 503 : 502);
     console.warn('PRIME CBT Groq generation request failed', JSON.stringify({
@@ -652,6 +682,11 @@ async function askGroq(prompt, customBody) {
       remaining_requests: response.headers.get('x-ratelimit-remaining-requests')
     }));
     throw new HttpError(status, 'Groq AI request failed (' + response.status + '): ' + String(detail).slice(0, 260));
+  }
+  if (selectedGroqKey && selectedGroqKey.id) {
+    sb('/rest/v1/api_keys?id=eq.' + enc(selectedGroqKey.id), { method: 'PATCH', body: {
+      last_used: new Date().toISOString(), uses: (Number(selectedGroqKey.uses) || 0) + 1, last_error: null
+    }}).catch(function () {});
   }
   console.info('PRIME CBT Groq generation metrics', JSON.stringify({
     elapsed_ms: Date.now() - startedAt,
