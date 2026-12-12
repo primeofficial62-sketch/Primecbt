@@ -6,9 +6,9 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 
 export async function handleThemeRollout(request, env) {
   if (request.method !== "GET") return json({ error: "Method not allowed." }, 405);
-  const url = String(env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\\/$/, "");
+  const url = String(env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
   const serviceKey = String(env.SUPABASE_SERVICE_ROLE_KEY || "");
-  const token = String(request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+  const token = String(request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!url || !serviceKey) return json({ error: "Theme preview is temporarily unavailable." }, 503);
   if (!token) return json({ enabled: false, mode: "test" }, 200);
 
