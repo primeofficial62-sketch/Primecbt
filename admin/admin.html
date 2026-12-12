@@ -2998,10 +2998,12 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
       var queued = await api('queue_generation', { course_id: course.id, target: additionalTarget, total_before: existingCount, topic_ids: topicIds }, 45000);
       var match = (queued.jobs || []).filter(function(j){return String(j.course_id)===String(course.id) && ['pending','running'].indexOf(j.status)>=0;})[0];
       jobId = match && match.id;
+      if (match) { existingCount = Number(match.total_before)||0; target = existingCount + (Number(match.target)||additionalTarget); }
       if (!jobId) {
         var latest = await api('job_status', {}, 30000);
         var found = (latest.jobs || []).filter(function(j){return String(j.course_id)===String(course.id) && ['pending','running'].indexOf(j.status)>=0;})[0];
         jobId = found && found.id;
+        if (found) { existingCount = Number(found.total_before)||0; target = existingCount + (Number(found.target)||additionalTarget); }
       }
       if (!jobId) throw new Error('The server did not return an active generation job. Please try again.');
       async function poll() {
