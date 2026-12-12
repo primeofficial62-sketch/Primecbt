@@ -858,6 +858,27 @@ async function loadMaterialText(mat, fallback) {
   return result;
 }
 
+async function extractAndSaveMaterialTopics(mat, course, text) {
+  const materialId = String(mat && mat.id || '');
+  const courseCode = String(course && course.code || mat && mat.course || '').trim();
+  if (!materialId || !courseCode || !String(text || '').trim()) return [];
+  const current = (await sb('/rest/v1/material_topics?material_id=eq.' + enc(materialId) + '&select=topic,topic_key&limit=500')).data || [];
+  if (current.length) return current;
+  const prompt = 'Extract the actual academic topics and subtopics covered in this course PDF. Return a concise ordered syllabus, not page headings, examples, names, learning outcomes, or generic phrases. Merge repeated/overlapping headings. Preserve meaningful technical terminology. Return 5 to 60 topics when supported by the source; do not invent topics. Source text:\n' + String(text).slice(0, 26000);
+  const schema = { type: 'ARRAY', items: { type: 'OBJECT', properties: { topic: { type: 'STRING' }, description: { type: 'STRING' } }, required: ['topic','description'] } };
+  const raw = await askGemini(prompt, { systemInstruction: { parts: [{ text: 'You are a careful academic syllabus extractor. Use only the supplied PDF text. Return valid JSON matching the schema.' }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 5000, responseMimeType: 'application/json', responseSchema: schema } });
+  const items = parseJsonArray(raw) || [], clean = [], seen = {};
+  items.forEach(function (item) {
+    const title = String(item && item.topic || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+    const key = title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 150);
+    if (title.length < 4 || !key || seen[key]) return;
+    seen[key] = 1;
+    clean.push({ material_id: materialId, course: courseCode, course_key: courseCode.toLowerCase().replace(/[^a-z0-9]/g, ''), topic: title, topic_key: key });
+  });
+  if (clean.length) await sb('/rest/v1/material_topics', { method: 'POST', body: clean });
+  return clean;
+}
+
 async function setStatus(matId, patch) {
   try { await sb('/rest/v1/materials?id=eq.' + enc(matId), { method: 'PATCH', body: patch }); } catch (e) { /* columns not added yet: ignore */ }
 }
@@ -916,6 +937,7 @@ async function generateForMaterialInner(mat, courseId, opts) {
   let finished = false;
   try {
     const text = await loadMaterialText(mat, opts.text);
+    await extractAndSaveMaterialTopics(mat, course, text);
 
     const haystack = normText(text);
     const existing = {}, stems = [];
@@ -1399,33 +1421,29 @@ async function findLearningTopicDuplicateGroups() {
  // Practice uses syllabus first, then published native lessons, then legacy question tags.
 async function getPracticeCourseTopics(course) {
   const courseId = String(course.id);
+  let nativeTopics = [], nativeSource = 'none';
   try {
     const rows = (await sb('/rest/v1/course_syllabus_topics?course_id=eq.' + enc(courseId) + '&status=eq.published&select=id,title,description,sort_order&order=sort_order.asc&limit=1500')).data || [];
-    if (rows.length) return { source: 'syllabus', topics: rows.map(function (t) {
-      return { id: String(t.id), title: String(t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0) };
-    }) };
-  } catch (e) { /* Practice also falls through when this source is unavailable. */ }
-
+    if (rows.length) { nativeSource = 'syllabus'; nativeTopics = rows.map(function (t) { return { id: String(t.id), title: String(t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), source: 'syllabus' }; }); }
+  } catch (e) {}
   try {
     const departmentRows = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(courseId) + '&select=id,course_id,course_code,course_title&limit=1000')).data || [];
     if (departmentRows.length) {
       const ids = departmentRows.map(function (x) { return String(x.id); }).filter(Boolean);
       const rows = (await sb('/rest/v1/learning_topics?department_course_id=in.(' + ids.map(enc).join(',') + ')&status=eq.published&select=id,department_course_id,title,description,sort_order&order=sort_order.asc&limit=2000')).data || [];
-      if (rows.length) return { source: 'lessons', topics: rows.map(function (t) {
-        return { id: String(t.id), title: String(t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), department_course_id: String(t.department_course_id || '') };
-      }) };
+      if (rows.length) { nativeSource = nativeSource === 'none' ? 'lessons' : nativeSource + '+lessons'; nativeTopics = nativeTopics.concat(rows.map(function (t) { return { id: String(t.id), title: String(t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), department_course_id: String(t.department_course_id || ''), source: 'lessons' }; })); }
     }
-  } catch (e) { /* Fall through to the legacy RPC just like Practice. */ }
-
+  } catch (e) {}
   if (course.code) {
     try {
       const rows = (await sb('/rest/v1/rpc/get_course_topics', { method: 'POST', body: { p_code: String(course.code).trim() } })).data || [];
-      return { source: 'questions', topics: rows.map(function (t) {
-        return { id: String(t.topic_key || t.id || t.topic || ''), title: String(t.topic || t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), question_count: Number(t.question_count || 0), focused_count: Number(t.focused_count || 0) };
-      }).filter(function (t) { return !!t.id && !!t.title; }) };
-    } catch (e) { /* No legacy topics available. */ }
+      const pdfTopics = rows.map(function (t) { return { id: String(t.topic_key || t.id || t.topic || ''), title: String(t.topic || t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), question_count: Number(t.question_count || 0), focused_count: Number(t.focused_count || 0), source: 'pdf' }; }).filter(function (t) { return !!t.id && !!t.title; });
+      const seen = {}; nativeTopics.forEach(function (t) { seen[normQ(t.title)] = 1; });
+      pdfTopics.forEach(function (t) { if (!seen[normQ(t.title)]) { nativeTopics.push(t); seen[normQ(t.title)] = 1; } });
+      if (pdfTopics.length) nativeSource = nativeSource === 'none' ? 'pdf' : nativeSource + '+pdf';
+    } catch (e) {}
   }
-  return { source: 'none', topics: [] };
+  return { source: nativeSource, topics: nativeTopics };
 }
 
 const actions = {
@@ -2315,12 +2333,19 @@ const actions = {
     const syllabus = topics.map(function (t) {
       return '- ' + String(t.title || 'Untitled topic') + (t.description ? ': ' + String(t.description) : '');
     }).join('\n');
+    const pdfRows = course.code ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(course.code).trim()) + '&select=id,title,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url); }) : [];
+    const pdfParts = [];
+    for (const material of pdfRows) {
+      try { const pdfText = await loadMaterialText(material); if (pdfText) pdfParts.push('PDF: ' + (material.title || 'Course PDF') + '\n' + String(pdfText).slice(0, Math.max(0, 16000 - pdfParts.join('\n').length))); } catch (e) { console.error('Could not read course PDF for topic generation:', material.id, e.message); }
+      if (pdfParts.join('\n').length >= 16000) break;
+    }
     const source = [
       'Course: ' + (course.code ? course.code + ' — ' : '') + course.title,
       course.description ? 'Course description: ' + course.description : '',
       'Complete published syllabus topics:\n' + syllabus,
-      lessonParts.length ? 'Published lesson materials:\n' + lessonParts.join('\n\n') : 'No detailed lesson text is published yet. Use the course title and complete topic list as the syllabus outline.'
-    ].filter(Boolean).join('\n\n').slice(0, 24000);
+      lessonParts.length ? 'Published lesson materials:\n' + lessonParts.join('\n\n') : 'No detailed lesson text is published yet. Use the course title and complete topic list as the syllabus outline.',
+      pdfParts.length ? 'Uploaded course PDF content:\n' + pdfParts.join('\n\n') : ''
+    ].filter(Boolean).join('\n\n').slice(0, 40000);
 
     // The full course count is queried separately above. Keep a recent dedupe window
     // rather than downloading thousands of full question stems on every batch.
