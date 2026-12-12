@@ -1448,6 +1448,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
           btn.disabled = true;
           var similarity = await api('document_similarity_check', { file_url: data.file_url }, 90000);
           data.content_fingerprint = similarity.fingerprint || '';
+          if (similarity.index_complete === false) throw new Error('PRIME CBT is still indexing older documents for similarity checks (' + Number(similarity.remaining_unindexed || 0) + ' not yet indexed). Click Save again in a moment to continue safely.');
           if (similarity.similar && similarity.similar.length) {
             var similarText = similarity.similar.map(function (x) { return (x.title || 'Untitled') + ' · ' + (x.course || 'Unassigned') + ' · ' + x.similarity + '% similar'; }).join('\n');
             var proceed = await confirmBox({ title: 'Similar material found', text: 'This document looks similar to existing materials:\n' + similarText + '\n\nIf this is a revised edition or intentionally shared document, you can continue. Otherwise cancel the upload.', yes: 'Continue anyway' });
