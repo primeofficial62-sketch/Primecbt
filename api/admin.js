@@ -1186,7 +1186,7 @@ async function runJob(req, job, t0) {
       const cur = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=status')).data || [])[0];
       if (!cur || cur.status === 'cancelled') return;
       try {
-        const r = await actions.generate_course_questions(req, null, { course_id: job.course_id, count: Math.min(100, job.target - saved), batch_no: batchNo, budget_ms: Math.min(150000, 180000 - elapsed) });
+        const r = await actions.generate_course_questions(req, null, { course_id: job.course_id, count: Math.min(20, job.target - saved), total_target: (Number(job.total_before) || 0) + Number(job.target), topic_ids: Array.isArray(job.topic_ids) ? job.topic_ids : [], batch_no: batchNo, budget_ms: Math.min(150000, 180000 - elapsed) });
         saved += r.saved; batchNo++; empty = r.saved ? 0 : empty + 1; fails = 0;
         if (empty >= 4) { await release({ status: 'done', saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: 'Could not find more new questions for this course.' }); return; }
         await jobPatch(job.id, { saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: null, locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString() });
@@ -2423,6 +2423,8 @@ const actions = {
   async queue_generation(req, res, b) {
     await requireAuth(req);
     const target = Math.min(Math.max(parseInt(b.target, 10) || 100, 1), 500);
+    const topicIds = Array.isArray(b.topic_ids) ? b.topic_ids.map(String).filter(function (x) { return !!x.trim(); }).slice(0, 500) : [];
+    const totalBefore = Math.max(0, parseInt(b.total_before, 10) || 0);
     let courses;
     if (String(b.course_id) === 'all') {
       courses = (await sb('/rest/v1/courses?select=id,title&limit=1000')).data || [];
@@ -2431,16 +2433,17 @@ const actions = {
       courses = (await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title')).data || [];
     }
     if (!courses.length) throw new HttpError(404, 'Course not found.');
-    const active = ((await sb('/rest/v1/question_jobs?select=course_id&status=in.(pending,running)')).data || []).map(function (j) { return String(j.course_id); });
+    const activeRows = (await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,saved,total_before,status,job_kind,created_at,updated_at&status=in.(pending,running)&order=created_at.desc&limit=100')).data || [];
+    const active = activeRows.map(function (j) { return String(j.course_id); });
     const fresh = courses.filter(function (c) { return active.indexOf(String(c.id)) < 0; });
     for (let i = 0; i < fresh.length; i += 100) {
       const rows = fresh.slice(i, i + 100).map(function (c) {
-        return { course_id: c.id, course_title: c.title, target: target, saved: 0, status: 'pending', job_kind: 'course' };
+        return { course_id: c.id, course_title: c.title, target: target, total_before: totalBefore, topic_ids: topicIds, saved: 0, status: 'pending', job_kind: 'course' };
       });
       await sb('/rest/v1/question_jobs', { method: 'POST', body: rows });
     }
     if (fresh.length) background(processJobs({ cronOk: true }));
-    return { queued: fresh.length, skipped: courses.length - fresh.length, target: target };
+    return { queued: fresh.length, skipped: courses.length - fresh.length, target: target, jobs: activeRows.filter(function (j) { return courses.some(function (c) { return String(c.id) === String(j.course_id); }); }) };
   },
 
   // Queue exactly 100 source-checked questions for one uploaded PDF.
@@ -2466,7 +2469,7 @@ const actions = {
   // Progress of the background jobs, for the admin page to show.
   async job_status(req) {
     await requireAuth(req);
-    const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,saved,status,error,job_kind,created_at,updated_at&order=created_at.desc&limit=300')).data || [];
+    const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,total_before,saved,batch_no,status,error,job_kind,created_at,updated_at&order=created_at.desc&limit=300')).data || [];
     const summary = { pending: 0, running: 0, done: 0, failed: 0, cancelled: 0 };
     rows.forEach(function (j) { summary[j.status] = (summary[j.status] || 0) + 1; });
     return { jobs: rows, summary: summary };
