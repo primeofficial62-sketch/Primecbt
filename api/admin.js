@@ -2306,7 +2306,7 @@ const actions = {
     const ext = (original.split('.').pop() || '').toLowerCase();
     const mimeByExt = { pdf:'application/pdf', ppt:'application/vnd.ms-powerpoint', pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation', doc:'application/msword', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', txt:'text/plain' };
     if (!mimeByExt[ext] || (b.type && String(b.type).split(';')[0].toLowerCase() !== mimeByExt[ext])) throw new HttpError(400, 'Supported formats: PDF, PPT, PPTX, DOCX and TXT. Legacy DOC files need conversion to DOCX or PDF.');
-    if (ext === 'doc') throw new HttpError(415, 'Legacy .DOC files need to be converted to .DOCX or PDF before upload.');
+
     const fileHash = String(b.file_hash || '').toLowerCase();
     if (!/^[a-f0-9]{64}$/.test(fileHash)) throw new HttpError(400, 'The PDF fingerprint could not be verified. Select the file again.');
     const duplicate = (await sb('/rest/v1/materials?select=id,title,course,file_url&file_hash=eq.' + enc(fileHash) + '&limit=1')).data || [];
@@ -2320,6 +2320,62 @@ const actions = {
     const readSig = crypto.createHmac('sha256', adminSecret()).update('read|' + key).digest('hex');
     const origin = String(req.headers.origin || 'https://prime-cbt.name.ng').replace(/\/$/, '');
     return { uploadUrl: origin + '/api/r2-upload/' + encodeURIComponent(key) + '?e=' + expires + '&h=' + fileHash + '&s=' + uploadSig, publicUrl: origin + '/api/material-pdf/' + encodeURIComponent(key) + '?s=' + readSig, key: key, file_hash: fileHash };
+  },
+
+  async convert_legacy_doc(req,res,b){
+    await requireAuth(req);
+    const apiKey=String(setting('CLOUDCONVERT_API_KEY','')||'');
+    if(!apiKey)throw new HttpError(503,'Legacy .DOC conversion needs the CLOUDCONVERT_API_KEY Worker secret. DOCX, PPT, PPTX, PDF and TXT do not need this service.');
+    const raw=String(b.file_url||''),url=new URL(raw);
+    if(!url.pathname.startsWith('/api/material-pdf/'))throw new HttpError(400,'Upload the DOC file to PRIME CBT first.');
+    const key=decodeURIComponent(url.pathname.slice('/api/material-pdf/'.length)),signature=url.searchParams.get('s')||'';
+    if(!/^course-materials\/[A-Za-z0-9_-]+\.doc$/i.test(key))throw new HttpError(400,'Only legacy .DOC files can use this conversion step.');
+    const expected=crypto.createHmac('sha256',adminSecret()).update('read|'+key).digest('hex');
+    if(signature!==expected)throw new HttpError(403,'The uploaded document link is invalid.');
+    const bucket=setting('PDF_BUCKET',null),object=await bucket.get(key);
+    if(!object)throw new HttpError(404,'Uploaded DOC file not found.');
+    const source=Buffer.from(await object.arrayBuffer());
+    const sourceHash=crypto.createHash('sha256').update(source).digest('hex');
+    if(b.file_hash&&String(b.file_hash)!==sourceHash)throw new HttpError(422,'The uploaded DOC fingerprint did not match.');
+    const jobResponse=await fetch('https://api.cloudconvert.com/v2/jobs',{method:'POST',headers:{authorization:'Bearer '+apiKey,'content-type':'application/json'},body:JSON.stringify({tasks:{
+      'import-doc':{operation:'import/upload'},
+      'convert-doc':{operation:'convert',input:'import-doc',input_format:'doc',output_format:'pdf',engine:'libreoffice'},
+      'export-pdf':{operation:'export/url',input:'convert-doc'}
+    }}),signal:AbortSignal.timeout(20000)});
+    const jobData=await jobResponse.json().catch(function(){return {};});
+    if(!jobResponse.ok||!jobData.data)throw new HttpError(502,'CloudConvert could not start the DOC conversion.');
+    const job=jobData.data,importTask=(job.tasks||[]).find(function(t){return t.name==='import-doc';});
+    if(!importTask||!importTask.result||!importTask.result.form)throw new HttpError(502,'CloudConvert did not provide an upload destination.');
+    const form=new FormData();
+    Object.keys(importTask.result.form.parameters||{}).forEach(function(k){form.append(k,importTask.result.form.parameters[k]);});
+    form.append('file',new Blob([source],{type:'application/msword'}),key.split('/').pop());
+    const upload=await fetch(importTask.result.form.url,{method:'POST',body:form,signal:AbortSignal.timeout(60000)});
+    if(!upload.ok)throw new HttpError(502,'CloudConvert could not receive the DOC file.');
+    let completed=null;
+    for(let attempt=0;attempt<35;attempt++){
+      await sleep(2000);
+      const poll=await fetch('https://api.cloudconvert.com/v2/jobs/'+encodeURIComponent(job.id),{headers:{authorization:'Bearer '+apiKey},signal:AbortSignal.timeout(12000)});
+      const polled=await poll.json().catch(function(){return {};});
+      if(!poll.ok)throw new HttpError(502,'Could not check the DOC conversion status.');
+      completed=polled.data;
+      if(completed.status==='finished')break;
+      if(completed.status==='error')throw new HttpError(502,'CloudConvert could not convert this DOC file.');
+    }
+    if(!completed||completed.status!=='finished')throw new HttpError(504,'DOC conversion is taking longer than expected. Retry the conversion.');
+    const exported=(completed.tasks||[]).find(function(t){return t.name==='export-pdf';});
+    const outputUrl=exported&&exported.result&&exported.result.files&&exported.result.files[0]&&exported.result.files[0].url;
+    if(!outputUrl)throw new HttpError(502,'CloudConvert finished without returning a PDF.');
+    const pdfResponse=await fetch(outputUrl,{signal:AbortSignal.timeout(45000)});
+    if(!pdfResponse.ok)throw new HttpError(502,'Could not download the converted PDF.');
+    const pdf=Buffer.from(await pdfResponse.arrayBuffer());
+    if(pdf.slice(0,5).toString()!=='%PDF-')throw new HttpError(502,'CloudConvert returned an invalid PDF.');
+    const pdfHash=crypto.createHash('sha256').update(pdf).digest('hex');
+    const base=key.split('/').pop().replace(/\.doc$/i,'');
+    const pdfKey='course-materials/'+Date.now()+'-'+crypto.randomBytes(12).toString('hex')+'-'+base+'.pdf';
+    await bucket.put(pdfKey,pdf,{httpMetadata:{contentType:'application/pdf',contentDisposition:'inline'},customMetadata:{sha256:pdfHash,convertedFrom:sourceHash}});
+    await bucket.delete(key);
+    const readSig=crypto.createHmac('sha256',adminSecret()).update('read|'+pdfKey).digest('hex');
+    return {pdf_url:'https://prime-cbt.name.ng/api/material-pdf/'+encodeURIComponent(pdfKey)+'?s='+readSig,size:pdf.length,file_hash:sourceHash,pdf_hash:pdfHash};
   },
 
   async drive_browse(req, res, b) {
