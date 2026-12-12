@@ -1,3 +1,4 @@
+import { groqText } from "../lib/ai-provider.mjs";
 import { hasPrimeProAccess } from "../lib/pro-access.mjs";
 // Cloudflare Worker handler for /api/explain.
 // Uses the Fetch API and Worker bindings; no Vercel req/res or process.env.
@@ -239,7 +240,9 @@ export async function handleExplain(request, env) {
     });
 
     // Use the configured non-Gemini providers first. Gemini is reserved for the final fallback.
-    let explanation = await openAiExplanation(env, prompt, image);
+    let explanation = "";
+    if (!image) explanation = await groqText(env, cfg.url, SYSTEM, prompt, { maxTokens: 1200, timeoutMs: 25000 });
+    if (!explanation) explanation = await openAiExplanation(env, prompt, image);
     if (!explanation && !image) explanation = await cloudflareExplanation(env, prompt);
     let usedKey = null;
     let geminiUnavailable = false;
