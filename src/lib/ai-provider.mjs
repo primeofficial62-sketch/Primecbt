@@ -36,7 +36,7 @@ async function updateKey(env, url, key, patch) {
       method: "PATCH", headers: { ...headers(serviceKey), "Content-Type": "application/json", Prefer: "return=minimal" },
       body: JSON.stringify(patch), signal: AbortSignal.timeout(5000)
     });
-    cache.clear();
+    if (patch.exhausted_until || patch.enabled === false) cache.clear();
   } catch { /* key health bookkeeping must not break a student response */ }
 }
 async function markLimited(env, url, key, response, data) {
