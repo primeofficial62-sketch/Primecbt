@@ -1221,56 +1221,111 @@ async function compressPdf(file, onProgress) {
   
 
   async function openDriveImporter(done) {
-    var courses = (await fetchAllRows('courses')).rows || [];
     openSheet('Import PDFs from Google Drive',
-      '<div class="field"><label>Google Drive folder link</label><div class="row"><input id="driveFolderLink" class="input" style="flex:1" placeholder="Paste a shared Drive folder link"><button class="btn primary" id="driveLoad">Open</button></div><small>Public folders need a GOOGLE_DRIVE_API_KEY Worker secret and Anyone with the link sharing. Private folders use GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_CLIENT_SECRET and GOOGLE_DRIVE_REFRESH_TOKEN Worker secrets.</small></div>' +
-      '<div class="field"><label>Import into PRIME CBT course</label><select id="driveCourse" class="input"><option value="">Choose course</option>' + courses.map(function(c){return '<option value="'+esc(c.id)+'">'+esc((c.code||'')+' · '+(c.title||''))+'</option>';}).join('') + '</select></div>' +
-      '<div id="drivePath" class="row-sub">Paste a folder link and select Open.</div><div id="driveStatus" class="row-sub"></div><div id="driveFolders" class="rows"></div><div id="driveFiles" class="rows"></div>',
-      '<button class="btn" id="driveClose">Close</button><button class="btn primary" id="driveImport" disabled>Import selected PDFs</button>');
-    var folderId = '', selected = {};
+      '<div class="field"><label>Google Drive root-folder link</label><div class="row"><input id="driveFolderLink" class="input" style="flex:1" placeholder="Paste a Google Drive folder link"><button class="btn primary" id="driveLoad">Browse folders</button></div><small>Private folders use the connected Google Drive account. PRIME CBT will inspect nested folders and match course codes automatically.</small></div>' +
+      '<div class="bar" style="justify-content:space-between;align-items:center"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="driveSelectAll" style="width:18px;min-height:18px"> <b>Select all PDFs</b></label><span id="driveCount" class="row-sub">No PDFs loaded</span></div>' +
+      '<div id="drivePath" class="row-sub">Paste a root-folder link and choose Browse folders.</div><div id="driveStatus" class="row-sub"></div><div id="driveTree" class="rows"></div><div id="driveReview" class="rows"></div>',
+      '<button class="btn" id="driveClose">Close</button><button class="btn primary" id="driveImport" disabled>Import All</button>');
+    var selected = {}, files = [], folders = [], rootId = '', busy = false;
     $('driveClose').onclick = closeSheet;
-    async function browse(idOrUrl) {
-      $('driveStatus').textContent = 'Loading folders and PDFs…';
-      try {
-        var result = await api('drive_browse', idOrUrl.indexOf('http') === 0 ? {folder_url:idOrUrl} : {folder_id:idOrUrl});
-        if (folderId && folderId !== result.folder_id) selected = {};
-        folderId = result.folder_id; $('drivePath').textContent = 'Selected folder: '+folderId;
-        $('driveFolders').innerHTML = result.folders.map(function(f){return '<div class="row tap" data-drive-folder="'+esc(f.id)+'"><div class="row-main"><div class="row-title">📁 '+esc(f.name)+'</div><div class="row-sub">Open folder</div></div></div>';}).join('') || '';
-        $('driveFiles').innerHTML = result.pdfs.map(function(f){return '<label class="row"><input type="checkbox" data-drive-file="'+esc(f.id)+'" '+(selected[f.id]?'checked':'')+'><span class="row-main"><span class="row-title">'+esc(f.name)+'</span><span class="row-sub">'+(f.size?Math.round(f.size/1024/1024*10)/10+' MB':'PDF file')+'</span></span></label>';}).join('') || '<div class="row-sub">No PDF files in this folder.</div>';
-        $('driveStatus').textContent = result.folders.length+' folder(s), '+result.pdfs.length+' PDF(s). Open a folder to browse inside it.';
-        $('driveImport').disabled = !result.pdfs.length;
-      } catch(e) { $('driveStatus').textContent=e.message; $('driveFolders').innerHTML='';$('driveFiles').innerHTML=''; }
+    function escapeAttr(value) { return esc(String(value || '')); }
+    function updateSelection() {
+      var chosen = files.filter(function(f){return selected[f.id];}).length;
+      $('driveCount').textContent = chosen+' of '+files.length+' PDFs selected';
+      $('driveImport').disabled = busy || !chosen;
+      $('driveSelectAll').checked = files.length > 0 && chosen === files.length;
+      $('driveSelectAll').indeterminate = chosen > 0 && chosen < files.length;
+      $('driveTree').querySelectorAll('[data-drive-file]').forEach(function(box){box.checked=!!selected[box.getAttribute('data-drive-file')];});
+      $('driveTree').querySelectorAll('[data-drive-folder]').forEach(function(box){
+        var ids=files.filter(function(f){return f.folder_id===box.getAttribute('data-drive-folder')||f.folder_path_ids.indexOf(box.getAttribute('data-drive-folder'))>-1;});
+        var count=ids.filter(function(f){return selected[f.id];}).length;
+        box.checked=ids.length>0&&count===ids.length;box.indeterminate=count>0&&count<ids.length;
+      });
     }
-    $('driveLoad').onclick=function(){browse($('driveFolderLink').value.trim());};
-    $('driveFolders').addEventListener('click',function(e){var row=e.target.closest('[data-drive-folder]');if(row)browse(row.getAttribute('data-drive-folder'));});
-    $('driveFiles').addEventListener('change',function(e){var box=e.target.closest('[data-drive-file]');if(!box)return;selected[box.getAttribute('data-drive-file')]=box.checked;});
-    $('driveImport').onclick=async function(){
-      var courseId=$('driveCourse').value, ids=Object.keys(selected).filter(function(id){return selected[id];});
-      if(!courseId){toast('Choose the destination course first.',true);return;}
-      if(!ids.length){toast('Select at least one PDF.',true);return;}
-      var btn=$('driveImport');btn.disabled=true;var total=0,failed=0;
+    function renderTree() {
+      function folderHtml(folder) {
+        var own=folder.pdfs.map(function(f){
+          return '<label class="row" style="margin-left:22px"><input type="checkbox" data-drive-file="'+escapeAttr(f.id)+'" '+(selected[f.id]?'checked':'')+'><span class="row-main"><span class="row-title">📄 '+escapeAttr(f.name)+'</span><span class="row-sub">'+(f.size?Math.round(f.size/1024/1024*10)/10+' MB':'PDF file')+'</span></span></label>';
+        }).join('');
+        return '<div class="row" style="align-items:center"><input type="checkbox" data-drive-folder="'+escapeAttr(folder.id)+'" style="width:18px;min-height:18px"><span class="row-main"><span class="row-title">📁 '+escapeAttr(folder.name)+'</span><span class="row-sub">'+folder.pdfs.length+' PDF(s)'+(folder.folders.length?' · '+folder.folders.length+' subfolder(s)':'')+'</span></span></div>'+own+folder.folders.map(folderHtml).join('');
+      }
+      $('driveTree').innerHTML=folders.length?folders.map(folderHtml).join(''):(files.length?'':'<div class="row-sub">No PDF files found in this Drive folder or its subfolders.</div>');
+      updateSelection();
+    }
+    async function scanFolder(id,name,pathIds,pathNames,seen) {
+      if(seen[id]) return {id:id,name:name,pdfs:[],folders:[]};
+      seen[id]=true;
+      var result=await api('drive_browse',{folder_id:id});
+      var node={id:id,name:name,pdfs:[],folders:[]};
+      (result.pdfs||[]).forEach(function(f){
+        var item={id:f.id,name:f.name,size:f.size||0,folder_id:id,folder_path:pathNames.join(' / '),folder_path_ids:pathIds.slice()};
+        files.push(item);node.pdfs.push(item);
+      });
+      for(var i=0;i<(result.folders||[]).length;i++){
+        var child=result.folders[i];
+        node.folders.push(await scanFolder(child.id,child.name,pathIds.concat([child.id]),pathNames.concat([child.name]),seen));
+      }
+      return node;
+    }
+    $('driveLoad').onclick=async function(){
+      var link=$('driveFolderLink').value.trim();if(!link){toast('Paste a Google Drive folder link first.',true);return;}
+      var btn=$('driveLoad');btn.disabled=true;files=[];folders=[];selected={};$('driveTree').innerHTML='';$('driveReview').innerHTML='';
+      $('driveStatus').textContent='Reading root folder and all nested folders…';
       try{
-        for(var i=0;i<ids.length;i+=5){
-          $('driveStatus').textContent='Importing '+Math.min(i+5,ids.length)+' of '+ids.length+' PDFs…';
-          var result=await api('drive_import',{folder_id:folderId,course_id:courseId,file_ids:ids.slice(i,i+5)});
-          var review=(result.results||[]).find(function(x){return x.needs_review;});
-          if(review){
-            var labels=review.similar.map(function(x){return x.title+' ('+x.similarity+'% similar)';}).join('\\n');
-            var ok=await confirmBox({title:'Possible duplicate document',text:review.name+' looks similar to existing PRIME CBT material:\\n'+labels+'\\n\\nImport it anyway? This can be a revised edition.',yes:'Import anyway'});
-            if(!ok){failed++;continue;}
-            var retry=await api('drive_import',{folder_id:folderId,course_id:courseId,file_ids:[ids[i]],allow_similar:true});
-            (retry.results||[]).forEach(function(x){if(x.imported)total++;else failed++;});
-          } else (result.results||[]).forEach(function(x){if(x.imported)total++;else failed++;});
-        }
-        $('driveStatus').textContent='Imported '+total+' PDF(s). '+failed+' skipped or failed.';
-        toast('Drive import finished: '+total+' imported.');
-        if(total) await resumeQuestionGenerationJobs();
-        if(done)done();
+        var root=await api('drive_browse',{folder_url:link});rootId=root.folder_id;
+        var seen={};seen[rootId]=true;
+        var tree={id:rootId,name:'Root folder',pdfs:(root.pdfs||[]).map(function(f){var x={id:f.id,name:f.name,size:f.size||0,folder_id:rootId,folder_path:'',folder_path_ids:[]};files.push(x);return x;}),folders:[]};
+        for(var i=0;i<(root.folders||[]).length;i++){var child=root.folders[i];tree.folders.push(await scanFolder(child.id,child.name,[child.id],[child.name],seen));}
+        folders=tree.folders;
+        // Include PDFs directly inside the root as a selectable top-level group.
+        if(tree.pdfs.length)folders.unshift({id:rootId,name:tree.name,pdfs:tree.pdfs,folders:[]});
+        $('drivePath').textContent='Drive folder scanned successfully. '+files.length+' PDF(s) found across '+Object.keys(seen).length+' folder(s).';
+        $('driveStatus').textContent='Select individual PDFs or whole folders, or use Select all PDFs / Import All.';
+        renderTree();
       }catch(e){$('driveStatus').textContent=e.message;toast(e.message,true);}
-      finally{if($('driveImport'))$('driveImport').disabled=false;}
+      finally{btn.disabled=false;}
+    };
+    $('driveSelectAll').onchange=function(){files.forEach(function(f){selected[f.id]=$('driveSelectAll').checked;});updateSelection();};
+    $('driveTree').addEventListener('change',function(e){
+      var file=e.target.closest('[data-drive-file]');
+      if(file){selected[file.getAttribute('data-drive-file')]=file.checked;updateSelection();return;}
+      var folder=e.target.closest('[data-drive-folder]');if(!folder)return;
+      var id=folder.getAttribute('data-drive-folder');
+      files.forEach(function(f){if(f.folder_id===id||f.folder_path_ids.indexOf(id)>-1)selected[f.id]=folder.checked;});
+      updateSelection();
+    });
+    $('driveImport').onclick=async function(){
+      var chosen=files.filter(function(f){return selected[f.id];});
+      if(!chosen.length||busy)return;
+      busy=true;$('driveImport').disabled=true;$('driveLoad').disabled=true;
+      var imported=0,failed=0,skipped=0,needsReview=[];
+      try{
+        var groups={};chosen.forEach(function(f){(groups[f.folder_id]||(groups[f.folder_id]=[])).push(f);});
+        var groupIds=Object.keys(groups),processed=0,total=chosen.length;
+        for(var g=0;g<groupIds.length;g++){
+          var parent=groupIds[g],items=groups[parent];
+          for(var i=0;i<items.length;i+=5){
+            var batch=items.slice(i,i+5);
+            $('driveStatus').textContent='Processing '+Math.min(processed+batch.length,total)+' of '+total+' selected PDFs…';
+            var result=await api('drive_import',{folder_id:parent,folder_path:batch[0].folder_path,file_ids:batch.map(function(x){return x.id;})});
+            for(var j=0;j<(result.results||[]).length;j++){
+              var r=result.results[j];
+              if(r.imported)imported++;
+              else if(r.skipped)skipped++;
+              else if(r.needs_review){needsReview.push(r);failed++;}
+              else failed++;
+            }
+            processed+=batch.length;
+          }
+        }
+        $('driveReview').innerHTML=needsReview.length?'<div class="row"><div class="row-main"><div class="row-title">Needs course review</div><div class="row-sub">These PDFs were not imported because PRIME CBT could not confidently identify one course. No course was assigned automatically.</div></div></div>'+needsReview.map(function(r){return '<div class="row"><div class="row-main"><div class="row-title">⚠ '+escapeAttr(r.name)+'</div><div class="row-sub">'+escapeAttr(r.reason||'Course match is uncertain')+(r.candidates&&r.candidates.length?' · Possible matches: '+escapeAttr(r.candidates.map(function(c){return c.code+' — '+c.title;}).join(', ')):'')+'</div></div></div>';}).join(''):'';
+        $('driveStatus').textContent='Finished: '+imported+' imported · '+skipped+' duplicates skipped · '+failed+' failed or sent for review.';
+        toast('Drive import finished: '+imported+' imported.');
+        if(imported){await resumeQuestionGenerationJobs();if(done)done();}
+      }catch(e){$('driveStatus').textContent=e.message;toast(e.message,true);}
+      finally{busy=false;$('driveLoad').disabled=false;updateSelection();}
     };
   }
-
 
   async function openProcessingQueue(done) {
     openSheet('Document Processing Queue',
