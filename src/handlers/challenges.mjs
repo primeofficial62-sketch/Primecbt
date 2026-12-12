@@ -298,6 +298,22 @@ async function getRoom(url, key, challenge, userId) {
     result.questions = await loadAttemptQuestions(url, key, currentAttempt, false);
   }
   if (state === "results") {
+    const rematches = await dbRequest(url,key,
+      "/rest/v1/quiz_challenge_rematches?select=id,requested_by,status,expires_at,rematch_challenge_id&source_challenge_id=eq."+encodeURIComponent(challenge.id)+"&order=created_at.desc&limit=1") || [];
+    const activeRematch = rematches[0] || null;
+    if (activeRematch) {
+      const responses = await dbRequest(url,key,
+        "/rest/v1/quiz_challenge_rematch_responses?select=user_id,response&rematch_id=eq."+encodeURIComponent(activeRematch.id)+"&limit=500") || [];
+      result.rematch = {
+        id: activeRematch.id, requested_by: activeRematch.requested_by, status: activeRematch.status,
+        expires_at: activeRematch.expires_at, rematch_challenge_id: activeRematch.rematch_challenge_id,
+        accepted_count: responses.filter(row=>row.response==="accepted").length,
+        pending_count: responses.filter(row=>row.response==="pending").length,
+        declined_count: responses.filter(row=>row.response==="declined").length,
+        my_response: responses.find(row=>String(row.user_id)===String(userId))?.response || null,
+        is_host: String(activeRematch.requested_by)===String(userId)
+      };
+    }
     const attempts = await dbRequest(url, key,
       "/rest/v1/quiz_challenge_attempts?select=id,user_id,score,total_questions,submitted_at,status,started_at&challenge_id=eq." +
       encodeURIComponent(challenge.id) + "&status=in.(submitted,expired)&order=score.desc,submitted_at.asc&limit=500") || [];
@@ -375,6 +391,17 @@ async function handlePost(url, key, challenge, user, body) {
   const userId = user.id;
   switch (body.action) {
     case "join": return joinChallenge(url, key, user, String(body.challenge_id || ""));
+    case "request_rematch":
+      if (!challenge) throw new HttpError(400,"Choose a challenge.");
+      return dbRequest(url,key,"/rest/v1/rpc/request_quiz_challenge_rematch",{method:"POST",body:{p_source_challenge_id:challenge.id,p_user_id:userId}});
+    case "respond_rematch":
+      if (!challenge) throw new HttpError(400,"Choose a challenge.");
+      if (!UUID_RE.test(String(body.rematch_id||""))) throw new HttpError(400,"Choose a valid rematch invitation.");
+      return dbRequest(url,key,"/rest/v1/rpc/respond_quiz_challenge_rematch",{method:"POST",body:{p_rematch_id:body.rematch_id,p_user_id:userId,p_response:body.response}});
+    case "start_rematch":
+      if (!challenge) throw new HttpError(400,"Choose a challenge.");
+      if (!UUID_RE.test(String(body.rematch_id||""))) throw new HttpError(400,"Choose a valid rematch.");
+      return dbRequest(url,key,"/rest/v1/rpc/start_quiz_challenge_rematch",{method:"POST",body:{p_rematch_id:body.rematch_id,p_user_id:userId}});
     case "heartbeat":
       if (!challenge) throw new HttpError(400, "Choose a challenge.");
       return heartbeat(url, key, challenge.id, userId);

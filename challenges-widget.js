@@ -231,7 +231,29 @@
         (mine ? '<div class="pc-room-countdown">' + mine.score + '/' + mine.total_questions + '</div><div class="pc-room-sub">Your final score' + (mine.rank ? ' · Rank #' + mine.rank : '') + '</div>' : '<div class="pc-room-countdown">—</div><div class="pc-room-sub">You did not start an attempt.</div>') + '</div>' +
         celebration + '<div class="pc-room-section-title">Official leaderboard</div><div>' + leaderboard + '</div>' +
         (review ? '<div class="pc-room-section-title">Answer review</div>' + review : '') +
+        renderRematchPanel(room.rematch) +
         '<button type="button" class="pc-room-primary" data-room-action="close">Close results</button>';
+    }
+    function renderRematchPanel(rematch) {
+      if (!rematch) return '<div class="pc-room-section-title">Challenge Rematch</div><div class="pc-challenge-empty">Want another round with the same participants? Invite everyone from this challenge.</div><button type="button" class="pc-room-primary" data-room-action="request-rematch">Request rematch</button>';
+      const expired = rematch.status === "pending" && Date.parse(rematch.expires_at) <= Date.now();
+      let actions = '';
+      if (rematch.status === "started") {
+        actions = rematch.my_response === "accepted"
+          ? '<button type="button" class="pc-room-primary" data-room-action="enter-rematch" data-challenge-id="' + esc(rematch.rematch_challenge_id) + '">Enter rematch</button>'
+          : '<div class="pc-room-note">This rematch has started. You did not accept the invitation.</div>';
+      } else if (rematch.status === "pending" && !expired) {
+        if (rematch.is_host) {
+          actions = '<button type="button" class="pc-room-primary" data-room-action="start-rematch" data-rematch-id="' + esc(rematch.id) + '"' + (rematch.accepted_count < 2 ? ' disabled' : '') + '>Start rematch</button><div class="pc-room-note">' + (rematch.accepted_count < 2 ? 'At least 2 participants must accept before you can start.' : 'You can start the new round now.') + '</div>';
+        } else if (rematch.my_response === "pending") {
+          actions = '<div class="pc-exam-controls"><button type="button" data-room-action="accept-rematch" data-rematch-id="' + esc(rematch.id) + '">Accept</button><button type="button" data-room-action="decline-rematch" data-rematch-id="' + esc(rematch.id) + '">Decline</button></div>';
+        } else {
+          actions = '<div class="pc-room-note">Your response: ' + esc(rematch.my_response || "pending") + '. Waiting for the host to start.</div>';
+        }
+      } else {
+        actions = '<div class="pc-room-note">This rematch invitation has expired or was cancelled.</div>';
+      }
+      return '<div class="pc-room-section-title">Challenge Rematch</div><div class="pc-challenge-empty"><strong>' + (rematch.status === "started" ? 'Rematch started' : expired ? 'Invitation expired' : 'Rematch invitation') + '</strong><br>Accepted: ' + rematch.accepted_count + ' · Pending: ' + rematch.pending_count + ' · Declined: ' + rematch.declined_count + '</div>' + actions;
     }
     function render() {
       if (!room) return;
@@ -338,6 +360,23 @@
       if (action === "close") return close();
       if (action === "refresh") return refresh();
       if (action === "start") return start();
+      if (action === "request-rematch" || action === "accept-rematch" || action === "decline-rematch" || action === "start-rematch") {
+        if (busy) return;
+        busy = true; button.disabled = true;
+        try {
+          let result;
+          if (action === "request-rematch") result = await api("POST", { action: "request_rematch" });
+          if (action === "accept-rematch") result = await api("POST", { action: "respond_rematch", rematch_id: button.dataset.rematchId, response: "accepted" });
+          if (action === "decline-rematch") result = await api("POST", { action: "respond_rematch", rematch_id: button.dataset.rematchId, response: "declined" });
+          if (action === "start-rematch") result = await api("POST", { action: "start_rematch", rematch_id: button.dataset.rematchId });
+          if (action === "start-rematch" && result?.challenge_id) { busy = false; return open(result.challenge_id); }
+          room = await api("GET"); serverOffset = Date.parse(room.server_time) - Date.now();
+        } catch (error) {
+          content.insertAdjacentHTML("afterbegin", '<div class="pc-challenge-empty pc-challenge-error">' + esc(error.message) + '</div>');
+        } finally { busy = false; render(); }
+        return;
+      }
+      if (action === "enter-rematch") return open(button.dataset.challengeId);
       if (action === "prev") { currentIndex = Math.max(0,currentIndex-1); return render(); }
       if (action === "next") { currentIndex = Math.min((room.questions||[]).length-1,currentIndex+1); return render(); }
       if (action === "goto") { currentIndex = Number(button.dataset.index)||0; return render(); }
