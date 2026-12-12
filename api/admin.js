@@ -1299,6 +1299,41 @@ async function processJobs(req) {
   };
 }
 
+
+async function processMaterialIndexJobs() {
+  const now = new Date().toISOString();
+  const rows = (await sb('/rest/v1/material_index_jobs?select=id,material_id,attempts&status=eq.pending&or=(retry_at.is.null,retry_at.lt.' + enc(now) + ')&order=created_at.asc&limit=2')).data || [];
+  let completed = 0, failed = 0;
+  for (const job of rows) {
+    const claimed = (await sb('/rest/v1/material_index_jobs?id=eq.' + enc(job.id) + '&status=eq.pending', {
+      method: 'PATCH', headers: { Prefer: 'return=representation' },
+      body: { status:'running', locked_until:new Date(Date.now()+150000).toISOString(), updated_at:now }
+    })).data || [];
+    if (!claimed.length) continue;
+    try {
+      const material = ((await sb('/rest/v1/materials?id=eq.' + enc(job.material_id) + '&select=*')).data || [])[0];
+      if (!material) {
+        await sb('/rest/v1/material_index_jobs?id=eq.' + enc(job.id), { method:'PATCH', body:{status:'failed',error:'Material no longer exists.',locked_until:null,updated_at:new Date().toISOString()} });
+        failed++; continue;
+      }
+      const text = await loadMaterialText(material);
+      const fingerprint = simHash64(text);
+      await sb('/rest/v1/materials?id=eq.' + enc(material.id), { method:'PATCH', body:{content_fingerprint:fingerprint} });
+      await sb('/rest/v1/material_index_jobs?id=eq.' + enc(job.id), { method:'PATCH', body:{status:'done',error:null,locked_until:null,updated_at:new Date().toISOString()} });
+      completed++;
+    } catch (error) {
+      const attempts = (Number(job.attempts)||0)+1, hard = attempts >= 4;
+      await sb('/rest/v1/material_index_jobs?id=eq.' + enc(job.id), { method:'PATCH', body:{
+        status:hard?'failed':'pending',attempts:attempts,error:String(error&&error.message||error).slice(0,300),
+        retry_at:hard?null:new Date(Date.now()+Math.min(60,attempts*10)*60000).toISOString(),
+        locked_until:null,updated_at:new Date().toISOString()
+      }});
+      failed++;
+    }
+  }
+  return {completed:completed,failed:failed};
+}
+
 /* ---------- PDF conversion validation ---------- */
 function validateConversionUrl(raw) {
   if (typeof raw !== 'string' || !raw.trim() || raw.length > 4096) {
@@ -2476,17 +2511,19 @@ const actions = {
     await requireAuth(req);
     const fileUrl=String(b.file_url||'');if(!fileUrl||!/\/api\/material-pdf\//.test(fileUrl))throw new HttpError(400,'Upload the document before checking for similar materials.');
     const text=await loadMaterialText({id:'preflight-'+Date.now(),file_url:fileUrl}),fingerprint=simHash64(text);
-    // Backfill a small slice of older materials so documents uploaded before this
-    // feature are progressively included in near-duplicate checks.
-    const missing=(await sb('/rest/v1/materials?select=id,title,course,file_url&content_fingerprint=is.null&file_url=not.is.null&limit=15')).data||[];
-    let indexed=0;
-    for(const old of missing){
-      try{const oldText=await loadMaterialText(old);const fp=simHash64(oldText);await sb('/rest/v1/materials?id=eq.'+enc(old.id),{method:'PATCH',body:{content_fingerprint:fp}});indexed++;}catch(e){console.warn('Existing material fingerprint backfill skipped:',old.id,e.message);}
+    const missing=(await sb('/rest/v1/materials?select=id&content_fingerprint=is.null&file_url=not.is.null&limit=3000')).data||[];
+    if(missing.length){
+      const queued=(await sb('/rest/v1/material_index_jobs?select=material_id&limit=3000')).data||[];
+      const queuedIds=new Set(queued.map(function(x){return String(x.material_id);}));
+      const rowsToQueue=missing.filter(function(x){return !queuedIds.has(String(x.id));}).map(function(x){return {material_id:x.id};});
+      for(let i=0;i<rowsToQueue.length;i+=100)await sb('/rest/v1/material_index_jobs',{method:'POST',body:rowsToQueue.slice(i,i+100)}).catch(function(){});
+      background(processMaterialIndexJobs());
     }
-    const rows=(await sb('/rest/v1/materials?select=id,title,course,content_fingerprint&content_fingerprint=not.is.null&limit=3000')).data||[];
-    const similar=rows.map(function(row){const distance=simHashDistance(fingerprint,row.content_fingerprint);return{id:row.id,title:row.title,course:row.course,distance:distance,similarity:Math.round((64-distance)/64*100)};}).filter(function(row){return row.distance<=7;}).sort(function(x,y){return x.distance-y.distance;}).slice(0,5);
+    const indexedRows=(await sb('/rest/v1/materials?select=id,title,course,content_fingerprint&content_fingerprint=not.is.null&limit=3000')).data||[];
+    const similar=indexedRows.map(function(row){const distance=simHashDistance(fingerprint,row.content_fingerprint);return{id:row.id,title:row.title,course:row.course,distance:distance,similarity:Math.round((64-distance)/64*100)};}).filter(function(row){return row.distance<=7;}).sort(function(x,y){return x.distance-y.distance;}).slice(0,5);
     const remaining=await safeCount('materials','&content_fingerprint=is.null&file_url=not.is.null');
-    return {fingerprint:fingerprint,similar:similar,indexed:indexed,remaining_unindexed:remaining,index_complete:remaining===0};
+    const pendingIndex=await safeCount('material_index_jobs','&status=in.(pending,running)');
+    return {fingerprint:fingerprint,similar:similar,remaining_unindexed:remaining,pending_index_jobs:pendingIndex,index_complete:remaining===0};
   },
 
   async retry_material_job(req,res,b){
@@ -2785,6 +2822,7 @@ const actions = {
   // before the next scheduled invocation, so long course targets continue safely.
   async run_jobs(req) {
     if (!req.cronOk) await requireAuth(req);
+    background(processMaterialIndexJobs());
     return await processJobs({ cronOk: true });
   },
 
