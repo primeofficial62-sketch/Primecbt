@@ -4024,7 +4024,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       { id:'students', label:'Student & Community Management', icon:'users', ids:['students','support','reviews','posts'] },
       { id:'communication', label:'Communication & Engagement', icon:'bell', ids:['notifications'] },
       { id:'analytics', label:'Analytics & Reports', icon:'chart', ids:['results'] },
-      { id:'staff', label:'Staff & Platform Rollout', icon:'shield', ids:['staffroles'] },
+      { id:'staff', label:'Staff & Platform Rollout', icon:'shield', ids:['staffroles','themerollout'] },
       { id:'system', label:'System Administration', icon:'shield', ids:['security','supabaseusage','maintenance','apikeys'] }
     ];
     for (var i=0;i<groups.length;i++) if (groups[i].ids.indexOf(id)!==-1) return groups[i].id;
@@ -4115,6 +4115,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       else if (sec.kind === 'universities') await renderUniversities();
       else if (sec.kind === 'quizchallenges') await renderQuizChallenges();
       else if (sec.kind === 'staffroles') await renderStaffRoles();
+      else if (sec.kind === 'themerollout') await renderThemeRollout();
       else await renderList(sec);
     } catch (e) {
       if (current === id) $('view').innerHTML = emptyHtml(e.message || 'Something went wrong.', true);
@@ -4215,7 +4216,44 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   // Dedicated official challenge workspace; isolated from the existing admin sections.
   SECTIONS.splice(SECTIONS.length - 1, 0,
     { id:'quizchallenges', label:'Quiz Challenges', group:'Academic tools', kind:'quizchallenges', icon:'trophy' },
-    { id:'staffroles', label:'Staff Roles & Rollout', group:'Staff & Platform Rollout', kind:'staffroles', icon:'shield' });
+    { id:'staffroles', label:'Staff Roles & Rollout', group:'Staff & Platform Rollout', kind:'staffroles', icon:'shield' },
+    { id:'themerollout', label:'Theme Rollout', group:'Staff & Platform Rollout', kind:'themerollout', icon:'palette' });
+
+  async function renderThemeRollout() {
+    var view = $('view');
+    view.innerHTML = '<div class="count">Loading theme rollout settings…</div>';
+    try {
+      var rollout = await api('theme_rollout_get');
+      if (current !== 'themerollout') return;
+      var mode = rollout.mode === 'live' ? 'live' : 'test';
+      var isLive = mode === 'live';
+      view.innerHTML = '<div class="stack">' +
+        '<div class="card stack"><div class="card-head"><div><span class="tag ' + (isLive ? 'green' : 'amber') + '">' + (isLive ? 'ALL USERS' : 'PRIVATE TEST') + '</span><h2 style="margin-top:8px">PRIME CBT colour theme rollout</h2></div><span class="tag ' + (isLive ? 'green' : 'amber') + '">' + (isLive ? 'LIVE' : 'TEST ONLY') + '</span></div>' +
+        '<p class="hint">This control determines who will receive the upcoming black-and-orange theme after its styling is added. It does not change any colours or student pages by itself.</p>' +
+        '<div class="card stack"><div class="h3">Private preview access</div><p class="hint">While in Test mode, only this signed-in account is authorised to see the new theme:</p><div class="field" style="padding:12px">' + esc(rollout.preview_email || 'imodumicheal519@gmail.com') + '</div></div>' +
+        '<div class="card stack"><div class="h3">Release control</div><p class="hint">' + (isLive ? 'The rollout is set to all users. Switching back will restrict the theme to the test account.' : 'The rollout is restricted to the test account. Other students will continue seeing the current theme.') + '</p>' +
+        '<button class="btn primary" id="themeRolloutToggle">' + (isLive ? 'Return to test-only preview' : 'Make theme visible to all users') + '</button><p class="count" id="themeRolloutFeedback">' + (rollout.updated_at ? 'Last changed: ' + esc(fmtDate(rollout.updated_at)) : 'Default setting: test-only. No student-facing theme changes have been made.') + '</p></div></div>';
+      $('themeRolloutToggle').onclick = async function () {
+        var nextMode = isLive ? 'test' : 'live';
+        var message = nextMode === 'live'
+          ? 'Make the upcoming black-and-orange theme available to ALL users? This will take effect when the theme is implemented.'
+          : 'Return the upcoming theme to test-account-only access?';
+        if (!confirm(message)) return;
+        var button = this, feedback = $('themeRolloutFeedback');
+        button.disabled = true; feedback.textContent = 'Saving rollout setting…';
+        try {
+          var saved = await api('theme_rollout_set', { mode: nextMode });
+          toast(saved.mode === 'live' ? 'Theme rollout set to all users' : 'Theme rollout returned to test-only');
+          await renderThemeRollout();
+        } catch (e) {
+          feedback.textContent = e.message || 'Could not save theme rollout setting.';
+          button.disabled = false;
+        }
+      };
+    } catch (e) {
+      if (current === 'themerollout') view.innerHTML = emptyHtml(e.message || 'Could not load theme rollout settings.', true);
+    }
+  }
 
   async function renderStaffRoles() {
     var view = $('view');
