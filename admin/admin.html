@@ -2830,7 +2830,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
     };
   }
   /* ================= TOPIC-BASED AI QUESTION GENERATION ================= */
-  var GQ_BATCH = 10, gqStop = false;
+  var GQ_BATCH = 100, gqStop = false;
 
   async function openGenerateQuestions(done) {
     if (genBusy) { toast('Question generation is already running.', true); return; }
@@ -2849,7 +2849,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
       '</select></div>' +
       '<div class="fld"><label for="gqQuantity">Target total questions per course</label><select id="gqQuantity"><option value="50">50 questions</option><option value="100">100 questions</option><option value="200">200 questions</option><option value="500" selected>500 questions</option></select><div class="hint">The generator will top each course up to this total. Brief lesson notes will not automatically stop generation; questions will use the complete course syllabus and established subject knowledge.</div></div>' +
       '<div class="fld"><label>Source topics *</label><div class="hint">Questions are generated from the existing course topics. Available lesson content is automatically used as supporting material.</div><div id="gqSource" class="stack"><div class="muted small">Choose a course to load its topics.</div></div></div>' +
-      '<div class="fld"><div class="row-sub">Difficulty: <b>80% Hard · 20% Medium · 0% Easy</b></div><div class="row-sub">Questions are generated in small batches of 10 for faster processing, with the counter stepping through each confirmed question.</div></div>',
+      '<div class="fld"><div class="row-sub">Difficulty: <b>80% Hard · 20% Medium · 0% Easy</b></div><div class="row-sub">Questions are generated in batches of up to 100 for faster processing, with the counter stepping through each confirmed question.</div></div>',
       '<button class="btn" id="gqCancel">Cancel</button><button class="btn primary" id="gqStart" disabled>Generate questions</button>');
     $('gqCancel').onclick = function () { closeSheet(); };
     var sourceCache = null;
