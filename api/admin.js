@@ -1393,8 +1393,13 @@ function driveFolderId(raw) {
 async function driveAccess(workerEnv) {
   // Read Drive credentials directly from the Cloudflare request environment. This avoids
   // relying on AsyncLocalStorage propagation for secret bindings in the Worker runtime.
-  const env = workerEnv || configCtx.getStore() || {};
-  const read = function (name) { const value = env[name] !== undefined ? env[name] : process.env[name]; return value === undefined || value === null ? '' : String(value).trim(); };
+  // Merge both sources instead of allowing an empty request-env object to mask
+  // the AsyncLocalStorage environment supplied by the Cloudflare adapter.
+  const env = Object.assign({}, configCtx.getStore() || {}, workerEnv || {});
+  const read = function (name) {
+    const value = env[name] !== undefined ? env[name] : process.env[name];
+    return value === undefined || value === null ? '' : String(value).trim();
+  };
   const apiKey = read('GOOGLE_DRIVE_API_KEY');
   const clientId = read('GOOGLE_DRIVE_CLIENT_ID'), clientSecret = read('GOOGLE_DRIVE_CLIENT_SECRET'), refreshToken = read('GOOGLE_DRIVE_REFRESH_TOKEN');
   let token = '';
@@ -1404,7 +1409,16 @@ async function driveAccess(workerEnv) {
     if (response.ok && data.access_token) token = data.access_token;
     else throw new HttpError(502, 'Google Drive authentication failed. Check the connected Drive OAuth credentials.');
   }
-  if (!apiKey && !token) throw new HttpError(503, 'Google Drive is not configured yet. Add GOOGLE_DRIVE_API_KEY for public shared folders, or GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_CLIENT_SECRET and GOOGLE_DRIVE_REFRESH_TOKEN for private Drive access.');
+  if (!apiKey && !token) {
+    // Presence-only diagnostics: never return or log secret values.
+    const detected = {
+      api_key: !!apiKey,
+      oauth_client_id: !!clientId,
+      oauth_client_secret: !!clientSecret,
+      oauth_refresh_token: !!refreshToken
+    };
+    throw new HttpError(503, 'Google Drive credentials were not detected by the active Worker. Binding presence: ' + JSON.stringify(detected) + '.');
+  }
   return {apiKey:apiKey,token:token};
 }
 async function driveApi(path, access, timeout) {
