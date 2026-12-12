@@ -869,7 +869,8 @@ async function extractAndSaveMaterialTopics(mat, course, text) {
   const raw = await askGemini(prompt, { systemInstruction: { parts: [{ text: 'You are a careful academic syllabus extractor. Use only the supplied PDF text. Return valid JSON matching the schema.' }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 5000, responseMimeType: 'application/json', responseSchema: schema } });
   const items = parseJsonArray(raw) || [], clean = [], seen = {};
   items.forEach(function (item) {
-    const title = String(item && item.topic || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+    const rawTitle = String(item && item.topic || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+    const title = rawTitle ? rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1) : '';
     const key = title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 150);
     if (title.length < 4 || !key || seen[key]) return;
     seen[key] = 1;
@@ -1436,12 +1437,14 @@ async function getPracticeCourseTopics(course) {
   } catch (e) {}
   if (course.code) {
     try {
-      const pdfMaterials = ((await sb('/rest/v1/materials?course=eq.' + enc(String(course.code).trim()) + '&select=id,title,course,file_url,material_type,qgen_status,qgen_started_at&limit=30')).data || []).filter(function (m) { return isPdfUrl(m.file_url); });
+      const pdfMaterials = ((await sb('/rest/v1/materials?course=eq.' + enc(String(course.code).trim()) + '&select=id,title,course,file_url,material_type,category,qgen_status,qgen_started_at&limit=30')).data || []).filter(function (m) { return isPdfUrl(m.file_url) && !/^past/i.test(String(m.category || '')); });
+      let extractedThisRequest = 0;
       for (const material of pdfMaterials) {
         const extracted = (await sb('/rest/v1/material_topics?material_id=eq.' + enc(material.id) + '&select=id&limit=1')).data || [];
         if (extracted.length) continue;
+        if (extractedThisRequest >= 2) break;
         if (material.qgen_status === 'processing' && material.qgen_started_at && Date.now() - Date.parse(material.qgen_started_at) < RUN_STALE_MS) continue;
-        try { const pdfText = await loadMaterialText(material); await extractAndSaveMaterialTopics(material, course, pdfText); } catch (pdfError) { console.error('PDF topic extraction could not complete:', material.id, pdfError.message); }
+        try { const pdfText = await loadMaterialText(material); await extractAndSaveMaterialTopics(material, course, pdfText); extractedThisRequest++; } catch (pdfError) { console.error('PDF topic extraction could not complete:', material.id, pdfError.message); }
       }
       const rows = (await sb('/rest/v1/rpc/get_course_topics', { method: 'POST', body: { p_code: String(course.code).trim() } })).data || [];
       const pdfTopics = rows.map(function (t) { return { id: String(t.topic_key || t.id || t.topic || ''), title: String(t.topic || t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), question_count: Number(t.question_count || 0), focused_count: Number(t.focused_count || 0), source: 'pdf' }; }).filter(function (t) { return !!t.id && !!t.title; });
