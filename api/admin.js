@@ -975,6 +975,7 @@ async function generateForMaterialInner(mat, courseId, opts) {
   try {
     const text = await loadMaterialText(mat, opts.text);
     await extractAndSaveMaterialTopics(mat, course, text);
+    try { await sb('/rest/v1/materials?id=eq.' + enc(mat.id), { method: 'PATCH', body: { content_fingerprint: simHash64(text) } }); } catch (fingerprintError) { console.warn('Could not save document similarity fingerprint:', fingerprintError.message); }
 
     const haystack = normText(text);
     const existing = {}, stems = [];
@@ -2417,9 +2418,17 @@ const actions = {
     await requireAuth(req);
     const fileUrl=String(b.file_url||'');if(!fileUrl||!/\/api\/material-pdf\//.test(fileUrl))throw new HttpError(400,'Upload the document before checking for similar materials.');
     const text=await loadMaterialText({id:'preflight-'+Date.now(),file_url:fileUrl}),fingerprint=simHash64(text);
+    // Backfill a small slice of older materials so documents uploaded before this
+    // feature are progressively included in near-duplicate checks.
+    const missing=(await sb('/rest/v1/materials?select=id,title,course,file_url&content_fingerprint=is.null&file_url=not.is.null&limit=12')).data||[];
+    let indexed=0;
+    for(const old of missing){
+      try{const oldText=await loadMaterialText(old);const fp=simHash64(oldText);await sb('/rest/v1/materials?id=eq.'+enc(old.id),{method:'PATCH',body:{content_fingerprint:fp}});indexed++;}catch(e){console.warn('Existing material fingerprint backfill skipped:',old.id,e.message);}
+    }
     const rows=(await sb('/rest/v1/materials?select=id,title,course,content_fingerprint&content_fingerprint=not.is.null&limit=3000')).data||[];
     const similar=rows.map(function(row){const distance=simHashDistance(fingerprint,row.content_fingerprint);return{id:row.id,title:row.title,course:row.course,distance:distance,similarity:Math.round((64-distance)/64*100)};}).filter(function(row){return row.distance<=7;}).sort(function(x,y){return x.distance-y.distance;}).slice(0,5);
-    return {fingerprint:fingerprint,similar:similar};
+    const remaining=await safeCount('materials','&content_fingerprint=is.null&file_url=not.is.null');
+    return {fingerprint:fingerprint,similar:similar,indexed:indexed,remaining_unindexed:remaining,index_complete:remaining===0};
   },
 
   async retry_material_job(req,res,b){
