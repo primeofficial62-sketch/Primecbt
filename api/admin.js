@@ -2438,18 +2438,29 @@ const actions = {
 
   async drive_import(req, res, b) {
     await requireAuth(req);
-    const access=await driveAccess(), folderId=driveFolderId(b.folder_id), courseId=String(b.course_id||'');
-    if(!isId(courseId))throw new HttpError(400,'Choose the PRIME CBT course for these PDFs.');
-    const course=((await sb('/rest/v1/courses?id=eq.'+enc(courseId)+'&select=id,title,code&limit=1')).data||[])[0];
-    if(!course||!course.code)throw new HttpError(404,'Course not found or course code is missing.');
+    const access=await driveAccess(), folderId=driveFolderId(b.folder_id);
     const ids=Array.isArray(b.file_ids)?b.file_ids.map(String).filter(function(x){return /^[A-Za-z0-9_-]{10,}$/.test(x);}).slice(0,5):[];
     if(!ids.length)throw new HttpError(400,'Select at least one PDF. Imports run in batches of five.');
+    const folderPath=String(b.folder_path||'').slice(0,1500);
+    const courses=(await sb('/rest/v1/courses?select=id,title,code&limit=3000')).data||[];
     const results=[];
     for(const id of ids){
       try{
         const verify=await driveApi('files/'+encodeURIComponent(id)+'?fields=id,name,mimeType,size,webViewLink,parents,trashed',access);
         const meta=await verify.json().catch(function(){return {};});
         if(!verify.ok||meta.trashed||meta.mimeType!=='application/pdf'||!(meta.parents||[]).includes(folderId)){results.push({failed:true,name:meta.name||id,error:'This file is not a PDF directly inside the selected folder.'});continue;}
+        // Match using the containing folder path first, then the PDF filename.
+        // pickCourse returns ambiguous candidates rather than guessing between courses.
+        let picked=pickCourse({course:folderPath,title:meta.name||''},courses);
+        if(!picked.course&&!picked.ambiguous){
+          picked=pickCourse({course:'',title:meta.name||''},courses);
+        }
+        if(!picked.course){
+          const candidates=(picked.ambiguous||[]).map(function(c){return{code:c.code,title:c.title};});
+          results.push({needs_review:true,name:meta.name,reason:picked.ambiguous?'More than one course matches the folder or document name.':'No confident PRIME CBT course match was found.',candidates:candidates,folder_path:folderPath});
+          continue;
+        }
+        const course=picked.course;
         const download=await driveApi('files/'+encodeURIComponent(id)+'?alt=media',access,45000);
         if(!download.ok){results.push({failed:true,name:meta.name,error:'Drive download failed ('+download.status+').'});continue;}
         const bytes=Buffer.from(await download.arrayBuffer());
@@ -2457,15 +2468,15 @@ const actions = {
         const fileHash=crypto.createHash('sha256').update(bytes).digest('hex');
         const exact=(await sb('/rest/v1/materials?select=id,title&file_hash=eq.'+enc(fileHash)+'&limit=1')).data||[];
         const driveExisting=(await sb('/rest/v1/materials?select=id,title&drive_file_id=eq.'+enc(id)+'&limit=1')).data||[];
-        if(exact.length||driveExisting.length){results.push({skipped:true,name:meta.name,reason:exact.length?'Exact duplicate':'Already imported',existing:(exact[0]||driveExisting[0]).title});continue;}
+        if(exact.length||driveExisting.length){results.push({skipped:true,name:meta.name,reason:exact.length?'Exact duplicate':'Already imported',existing:(exact[0]||driveExisting[0]).title,course:course.code});continue;}
         let extracted='';try{extracted=String((await extractText(bytes)).text||'');}catch(e){}
         const fingerprint=extracted.replace(/\s+/g,' ').trim().length>200?simHash64(extracted):null;
         let similar=[];
         if(fingerprint){
           const oldRows=(await sb('/rest/v1/materials?select=id,title,course,content_fingerprint&content_fingerprint=not.is.null&limit=3000')).data||[];
-          similar=oldRows.map(function(row){const distance=simHashDistance(fingerprint,row.content_fingerprint);return {id:row.id,title:row.title,course:row.course,distance:distance,similarity:Math.round((64-distance)/64*100)};}).filter(function(row){return row.distance<=7;}).sort(function(x,y){return x.distance-y.distance;}).slice(0,5);
+          similar=oldRows.map(function(row){const distance=simHashDistance(fingerprint,row.content_fingerprint);return{id:row.id,title:row.title,course:row.course,distance:distance,similarity:Math.round((64-distance)/64*100)};}).filter(function(row){return row.distance<=7;}).sort(function(x,y){return x.distance-y.distance;}).slice(0,5);
         }
-        if(similar.length&&!b.allow_similar){results.push({needs_review:true,name:meta.name,similar:similar});break;}
+        if(similar.length&&!b.allow_similar){results.push({needs_review:true,name:meta.name,reason:'Possible duplicate or revised document.',similar:similar,course:course.code});continue;}
         const safeName=String(meta.name||'drive-material').replace(/\.pdf$/i,'').replace(/[^a-zA-Z0-9_-]+/g,'_').slice(0,70)||'drive-material';
         const key='course-materials/'+Date.now()+'-'+crypto.randomBytes(12).toString('hex')+'-'+safeName+'.pdf';
         const bucket=setting('PDF_BUCKET',null);
@@ -2479,7 +2490,7 @@ const actions = {
         const materialId=inserted[0].id;
         if(!fingerprint)await sb('/rest/v1/material_index_jobs',{method:'POST',body:{material_id:materialId}}).catch(function(){});
         await sb('/rest/v1/question_jobs',{method:'POST',body:{course_id:course.id,course_title:course.title,target:500,saved:0,status:'pending',job_kind:'pdf',material_ids:[String(materialId)],total_before:0}});
-        results.push({imported:true,id:materialId,name:meta.name,target:500});
+        results.push({imported:true,id:materialId,name:meta.name,course:course.code,target:500});
       }catch(error){results.push({failed:true,id:id,error:error.message||String(error)});}
     }
     const importedCount=results.filter(function(x){return x.imported;}).length;
