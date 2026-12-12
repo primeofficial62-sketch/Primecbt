@@ -1979,7 +1979,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         { key: 'source_url', type: 'hidden' },
         { key: 'upload', label: 'Upload course PDF', type: 'upload', required: true }
       ],
-      row: function (r) { return { title: r.title || 'Course material', tag: r.duplicate_flag ? 'Possible duplicate' : (r.course || ''), tagClass: r.duplicate_flag ? 'amber' : 'green', sub: [r.material_type || 'PDF', r.page_count ? r.page_count + ' pages' : '', r.size_bytes ? Math.round(Number(r.size_bytes) / 1024 / 1024 * 10) / 10 + ' MB' : '', r.duplicate_flag && Array.isArray(r.duplicate_candidates) ? r.duplicate_candidates.length + ' similar match(es) — review recommended' : ''].filter(Boolean).join(' · ') }; }
+      row: function (r) { return { title: r.title || 'Course material', tag: r.duplicate_flag ? 'Possible duplicate' : (r.course || ''), tagClass: r.duplicate_flag ? 'amber' : 'green', sub: [r.material_type || 'PDF', r.page_count ? r.page_count + ' pages' : '', r.size_bytes ? Math.round(Number(r.size_bytes) / 1024 / 1024 * 10) / 10 + ' MB' : '', r.duplicate_flag && Array.isArray(r.duplicate_candidates) ? 'Similar to: ' + r.duplicate_candidates.map(function(x){return (x.title || 'Existing material') + ' (' + x.similarity + '%)';}).join(', ') : ''].filter(Boolean).join(' · ') }; }
     },
     {
       id: 'topics', label: 'Topics', group: 'Content', icon: 'layers', kind: 'list', table: 'material_topics', noun: 'topic', add: false, del: false, empty: 'No extracted material topics yet.',
