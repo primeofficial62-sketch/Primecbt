@@ -2830,7 +2830,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
     };
   }
   /* ================= TOPIC-BASED AI QUESTION GENERATION ================= */
-  var GQ_BATCH = 100, gqStop = false;
+  var GQ_BATCH = 20, gqStop = false;
 
   async function openGenerateQuestions(done) {
     if (genBusy) { toast('Question generation is already running.', true); return; }
