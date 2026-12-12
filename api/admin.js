@@ -1371,6 +1371,39 @@ async function findLearningTopicDuplicateGroups() {
   return duplicates;
 }
 
+// Resolve exactly the same topic source as practice.html. Do not merge sources:
+ // Practice uses syllabus first, then published native lessons, then legacy question tags.
+async function getPracticeCourseTopics(course) {
+  const courseId = String(course.id);
+  try {
+    const rows = (await sb('/rest/v1/course_syllabus_topics?course_id=eq.' + enc(courseId) + '&status=eq.published&select=id,title,description,sort_order&order=sort_order.asc&limit=1500')).data || [];
+    if (rows.length) return { source: 'syllabus', topics: rows.map(function (t) {
+      return { id: String(t.id), title: String(t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0) };
+    }) };
+  } catch (e) { /* Practice also falls through when this source is unavailable. */ }
+
+  try {
+    const departmentRows = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(courseId) + '&select=id,course_id,course_code,course_title&limit=1000')).data || [];
+    if (departmentRows.length) {
+      const ids = departmentRows.map(function (x) { return String(x.id); }).filter(Boolean);
+      const rows = (await sb('/rest/v1/learning_topics?department_course_id=in.(' + ids.map(enc).join(',') + ')&status=eq.published&select=id,department_course_id,title,description,sort_order&order=sort_order.asc&limit=2000')).data || [];
+      if (rows.length) return { source: 'lessons', topics: rows.map(function (t) {
+        return { id: String(t.id), title: String(t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), department_course_id: String(t.department_course_id || '') };
+      }) };
+    }
+  } catch (e) { /* Fall through to the legacy RPC just like Practice. */ }
+
+  if (course.code) {
+    try {
+      const rows = (await sb('/rest/v1/rpc/get_course_topics', { method: 'POST', body: { p_code: String(course.code).trim() } })).data || [];
+      return { source: 'questions', topics: rows.map(function (t) {
+        return { id: String(t.topic_key || t.id || t.topic || ''), title: String(t.topic || t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), question_count: Number(t.question_count || 0), focused_count: Number(t.focused_count || 0) };
+      }).filter(function (t) { return !!t.id && !!t.title; }) };
+    } catch (e) { /* No legacy topics available. */ }
+  }
+  return { source: 'none', topics: [] };
+}
+
 const actions = {
 
   async lesson_ai(req,res,b) {
@@ -2184,12 +2217,12 @@ const actions = {
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
     if (!course) throw new HttpError(404, 'Course not found.');
-    // Course topics are sourced only from the main course syllabus table.
-    // This path deliberately does not read or depend on department_courses.
-    const topics = ((await sb('/rest/v1/course_syllabus_topics?course_id=eq.' + enc(course.id) + '&status=eq.published&select=id,title,description,sort_order&order=sort_order.asc&limit=1500')).data || [])
-      .map(function (t) { return { id: String(t.id), title: String(t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0) }; });
-    const topicSource = 'syllabus';
-    const topicIds = [];
+    // Match Practice's exact topic-source priority: global syllabus, published
+    // department lesson topics, then legacy question-bank topic tags.
+    const practice = await getPracticeCourseTopics(course);
+    const topics = practice.topics;
+    const topicSource = practice.source;
+    const topicIds = topicSource === 'lessons' ? topics.map(function (t) { return String(t.id); }).filter(isId) : [];
     const lessons = topicIds.length
       ? ((await sb('/rest/v1/learning_lessons?topic_id=in.(' + topicIds.map(enc).join(',') + ')&status=eq.published&select=id,topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000')).data || [])
       : [];
@@ -2234,12 +2267,11 @@ const actions = {
     if (totalTarget > 0) want = Math.min(want, Math.max(0, totalTarget - currentCourseCount));
     if (want <= 0) return { saved: 0, already_at_target: true, existing_question_count: currentCourseCount, target: totalTarget, course_title: course.title };
 
-    // Generate directly from this course's published syllabus topics.
-    // No department-course mappings or departmental topic tables are consulted.
-    const allTopics = ((await sb('/rest/v1/course_syllabus_topics?course_id=eq.' + enc(course.id) + '&status=eq.published&select=id,title,description,sort_order&order=sort_order.asc&limit=1500')).data || [])
-      .map(function (t) { return { id: String(t.id), title: String(t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0) }; });
-    const topicSource = 'syllabus';
-    if (!allTopics.length) throw new HttpError(409, 'Practice has no published topics for this course yet. Check the topics shown on the Practice page.');
+    // Use the same topic list and source priority displayed by the student Practice page.
+    const practice = await getPracticeCourseTopics(course);
+    const allTopics = practice.topics;
+    const topicSource = practice.source;
+    if (!allTopics.length) throw new HttpError(409, 'Practice has no topics for this course yet. Check the topics shown on the Practice page.');
 
     const requestedIds = Array.isArray(b.topic_ids) ? b.topic_ids.map(String).filter(function (x) { return !!x.trim(); }) : [];
     const topics = requestedIds.length ? allTopics.filter(function (t) { return requestedIds.indexOf(String(t.id)) >= 0; }) : allTopics;
