@@ -2153,7 +2153,7 @@ const actions = {
   // so if a run is already in progress this answers "busy" (not an error) instead of starting a second one.
   async generate_questions(req, res, b) {
     await requireAuth(req);
-    // xKiro is the primary provider; Gemini remains a fallback if xKiro is unavailable.
+    // Groq is primary for text generation; Gemini remains the fallback and handles scanned-PDF vision.
     if (!isId(String(b.course_id)) || !isId(String(b.material_id))) throw new HttpError(400, 'Missing course or material.');
     const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(b.material_id) + '&select=*')).data || [])[0];
     if (!mat) throw new HttpError(400, 'Material not found.');
