@@ -2258,7 +2258,7 @@ const actions = {
     return runCtx.run({ deadline: Date.now() + RUN_BUDGET_MS }, async function () {
       await requireAuth(req);
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
-    let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 100);
+    let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 20);
     const batchNo = Math.max(parseInt(b.batch_no, 10) || 0, 0);
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
     if (!course) throw new HttpError(404, 'Course not found.');
@@ -2320,7 +2320,7 @@ const actions = {
       'Generate exactly ' + want + ' original university examination MCQs. The lesson text may be brief or unavailable; in that case use reliable, established university-level subject knowledge that directly fits the course and listed syllabus topics. Do not require facts to appear verbatim in the lesson text, but do not invent course-specific policies, local statistics, or unsupported claims. Vary concepts and question styles while maintaining broad coverage of every listed topic over the full target.\n' +
       'Difficulty distribution must be exactly ' + hardTarget + ' HARD and ' + mediumTarget + ' MEDIUM. Do not create easy questions.\n' +
       'HARD means application to unfamiliar but course-grounded scenarios, multi-step reasoning, interpretation, analysis, calculations or comparison of related concepts. It must not mean trick wording, ambiguity or obscure unsupported facts. MEDIUM tests meaningful understanding and application.\n' +
-      'Every question must have exactly four distinct, plausible options and exactly one defensibly correct answer. Avoid "all of the above" and "none of the above". Provide a clear explanation of about two concise sentences. Every answer must be academically accurate and directly within the supplied course syllabus; use established subject knowledge where lesson notes are brief.\n' +
+      'Every question must have exactly four distinct, plausible options and exactly one defensibly correct answer. Avoid "all of the above" and "none of the above". Provide one concise, useful explanation sentence of roughly 12 to 20 words. Every answer must be academically accurate and directly within the supplied course syllabus; use established subject knowledge where lesson notes are brief.\n' +
       (avoid ? 'Do not repeat or rephrase these existing course questions:\n' + avoid + '\n' : '') +
       'Return JSON array only. Each object: question, options, correct_index (0-3), explanation, difficulty ("hard" or "medium").\n\n' +
       '<COURSE_SOURCE>\n' + source + '\n</COURSE_SOURCE>';
@@ -2342,7 +2342,7 @@ const actions = {
     const raw = await askGemini(prompt, {
       systemInstruction: { parts: [{ text: 'You create academically accurate university examination MCQs. Follow the supplied course and complete syllabus scope. Where lesson text is brief, use established subject knowledge that directly fits the listed syllabus. Return only a JSON array matching the requested schema.' }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.3, maxOutputTokens: 16000, responseMimeType: 'application/json', responseSchema: schema }
+      generationConfig: { temperature: 0.3, maxOutputTokens: Math.min(5000, Math.max(2200, want * 220)), responseMimeType: 'application/json', responseSchema: schema }
     });
     const items = parseJsonArray(raw) || [];
     let rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0;
