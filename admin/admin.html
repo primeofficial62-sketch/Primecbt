@@ -1351,8 +1351,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       try {
         fileHash = await hashFile(f);
         var url = await uploadFile(f, function (pct) { if ($('upStatus')) $('upStatus').textContent = 'Uploading to Cloudflare R2… ' + pct + '%'; }, fileHash);
-        if (ext === 'doc') {
-          if ($('upStatus')) $('upStatus').textContent = 'Converting legacy DOC to PDF…';
+        if (ext === 'doc' || ext === 'ppt') {
+          if ($('upStatus')) $('upStatus').textContent = 'Converting legacy Office file to PDF…';
           var converted = await api('convert_legacy_doc', { file_url: url, file_hash: fileHash }, 180000);
           url = converted.pdf_url;
           if ($('f_material_type')) $('f_material_type').value = 'PDF';
