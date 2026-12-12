@@ -1,3 +1,4 @@
+import { groqChat } from "../src/lib/ai-provider.mjs";
 import { getPrimePremiumAccess } from "../src/lib/pro-access.mjs";
 // Cloudflare Worker module: /api/assistant (AI Study Assistant backend)
 // Save as:  api/assistant.js
@@ -538,6 +539,16 @@ return async function handler(request) {
   const isLearnAsk = learningMode && !isLessonSection && !isLessonPreview;
   const maxTokens = isLessonPreview ? 900 : isLearnAsk ? (effectiveProAccess ? 2400 : 1000) : learningMode ? (isLessonSection ? (effectiveProAccess ? 2500 : 1800) : (effectiveProAccess ? 3000 : 1800)) : (effectiveProAccess ? 1200 : 700);
   const timeoutMs = learningMode ? 90000 : 35000;
+
+  // Groq is the primary text provider across PRIME CBT. Vision requests bypass
+  // the text-only model and continue through the configured vision fallbacks.
+  if (!image) {
+    const groqResponse = await groqChat(env, SUPABASE_URL, providerMessages, {
+      model: env.GROQ_ASSISTANT_MODEL || env.GROQ_MODEL || 'openai/gpt-oss-20b',
+      maxTokens, timeoutMs, stream: true, temperature: 0.5
+    });
+    if (groqResponse) return new Response(groqResponse.body, { headers: streamHeaders('groq') });
+  }
 
   const openAiResponse = await openAiStream(env, providerMessages, maxTokens);
   if (openAiResponse) return new Response(openAiResponse.body, { headers: streamHeaders('openai') });
