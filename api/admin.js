@@ -2421,11 +2421,15 @@ const actions = {
     await requireAuth(req);
     const access = await driveAccess(), folderId = driveFolderId(b.folder_url || b.folder_id);
     const params = new URLSearchParams({q:"'"+folderId+"' in parents and trashed=false",fields:'files(id,name,mimeType,size,webViewLink,parents),nextPageToken',pageSize:'1000',orderBy:'folder,name'});
-    const response = await driveApi('files?'+params.toString(),access);
-    const data = await response.json().catch(function(){return {};});
-    if (!response.ok) throw new HttpError(502,'Google Drive could not list this folder. Make sure it is shared with the connected Google account or "Anyone with the link".');
-    const files=data.files||[];
-    return {folder_id:folderId,folders:files.filter(function(f){return f.mimeType==='application/vnd.google-apps.folder';}).map(function(f){return {id:f.id,name:f.name};}),pdfs:files.filter(function(f){return f.mimeType==='application/pdf';}).map(function(f){return {id:f.id,name:f.name,size:Number(f.size||0),url:f.webViewLink||''};}),nextPageToken:data.nextPageToken||null};
+    let files=[], nextPageToken=null, pages=0;
+    do {
+      if(nextPageToken)params.set('pageToken',nextPageToken);
+      const response=await driveApi('files?'+params.toString(),access);
+      const data=await response.json().catch(function(){return {};});
+      if(!response.ok)throw new HttpError(502,'Google Drive could not list this folder. Make sure it is shared with the connected Google account or "Anyone with the link".');
+      files=files.concat(data.files||[]);nextPageToken=data.nextPageToken||null;pages++;
+    } while(nextPageToken&&pages<10);
+    return {folder_id:folderId,folders:files.filter(function(f){return f.mimeType==='application/vnd.google-apps.folder';}).map(function(f){return {id:f.id,name:f.name};}),pdfs:files.filter(function(f){return f.mimeType==='application/pdf';}).map(function(f){return {id:f.id,name:f.name,size:Number(f.size||0),url:f.webViewLink||''};}),nextPageToken:nextPageToken};
   },
 
   async drive_import(req, res, b) {
