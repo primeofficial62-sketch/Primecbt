@@ -1279,7 +1279,7 @@ async function compressPdf(file, onProgress) {
     $('pqClose').onclick=closeSheet;
     async function pull(){
       var data=await api('job_status',{},30000), jobs=(data.jobs||[]).filter(function(j){return j.job_kind==='pdf';});
-      $('pqSummary').textContent=(data.summary.pending||0)+' pending · '+(data.summary.running||0)+' running · '+(data.summary.done||0)+' completed · '+(data.summary.failed||0)+' failed';
+      $('pqSummary').textContent=(data.summary.pending||0)+' pending · '+(data.summary.running||0)+' running · '+(data.summary.done||0)+' completed · '+(data.summary.failed||0)+' failed · '+((data.indexing&&data.indexing.pending)||0)+' similarity indexes pending';
       $('pqRows').innerHTML=jobs.length?jobs.map(function(j){
         var pct=Math.min(100,Math.round((Number(j.saved)||0)/Math.max(1,Number(j.target)||500)*100));
         var ids=Array.isArray(j.material_ids)?j.material_ids.length:0;
