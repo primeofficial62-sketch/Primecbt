@@ -484,7 +484,7 @@ test('Bulk topic import previews course mapping and saves only confirmed non-dup
 test('Material similarity checks use normalized fingerprints and a durable background index queue', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const migration = await readFile(new URL('../supabase/migrations/20261212233000_material_similarity_and_drive_import.sql', import.meta.url), 'utf8');
-  const indexMigration = await readFile(new URL('../supabase/migrations/20261212233000_material_similarity_and_drive_import.sql', import.meta.url), 'utf8');
+  const indexMigration = await readFile(new URL('../supabase/migrations/20261212234500_material_fingerprint_background_queue.sql', import.meta.url), 'utf8');
   assert.match(admin, /function simHash64/);
   assert.match(admin, /async processMaterialIndexJobs/);
   assert.match(admin, /async document_similarity_check/);
