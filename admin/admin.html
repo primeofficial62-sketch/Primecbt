@@ -1446,6 +1446,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       if (upBusy) { toast('Wait for the upload to finish.', true); return; }
       try {
         var data = collect(sec.fields);
+        if (sec.id === 'materials' && data.file_url) { var materialPath = String(data.file_url).split('?')[0]; data.file_type = (materialPath.match(/\.([^.]+)$/) || [,'pdf'])[1].toLowerCase(); }
         if (sec.id === 'materials' && !data.title) {
           var fn = String(data.file_url || '').split('?')[0].split('/').pop();
           try { fn = decodeURIComponent(fn); } catch (e) {}
