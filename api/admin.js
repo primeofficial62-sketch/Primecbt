@@ -2816,7 +2816,8 @@ const actions = {
     const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,total_before,saved,batch_no,status,error,job_kind,material_ids,created_at,updated_at&order=created_at.desc&limit=300')).data || [];
     const summary = { pending: 0, running: 0, done: 0, failed: 0, cancelled: 0 };
     rows.forEach(function (j) { summary[j.status] = (summary[j.status] || 0) + 1; });
-    return { jobs: rows, summary: summary };
+    const indexing = { pending: await safeCount('material_index_jobs', '&status=eq.pending'), running: await safeCount('material_index_jobs', '&status=eq.running'), failed: await safeCount('material_index_jobs', '&status=eq.failed') };
+    return { jobs: rows, summary: summary, indexing: indexing };
   },
 
   // Stops every job that is waiting or running.
