@@ -456,3 +456,63 @@ test('More Details tries OpenAI and Cloudflare before Gemini, even when the Gemi
   assert.doesNotMatch(explainDetails, /if \(!keys\.length\) return json/);
   assert.match(explainDetails, /if \(up!\.key\?\.id\)/);
 });
+
+
+test('Admin supports Google Drive folder browsing and idempotent PDF imports', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
+  assert.match(admin, /async drive_browse/);
+  assert.match(admin, /async drive_import/);
+  assert.match(admin, /GOOGLE_DRIVE_API_KEY/);
+  assert.match(admin, /drive_file_id/);
+  assert.match(adminHtml, /Google Drive Import/);
+  assert.match(adminHtml, /data-drive-folder/);
+  assert.match(adminHtml, /data-drive-file/);
+});
+
+test('Bulk topic import previews course mapping and saves only confirmed non-duplicates', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
+  assert.match(admin, /async bulk_topic_preview/);
+  assert.match(admin, /async bulk_topic_import/);
+  assert.match(admin, /course_syllabus_topics/);
+  assert.match(adminHtml, /Bulk Topic Import/);
+  assert.match(adminHtml, /Preview topics/);
+  assert.match(adminHtml, /Confirm and import/);
+});
+
+test('Material similarity checks use normalized fingerprints and a durable background index queue', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const migration = await readFile(new URL('../supabase/migrations/20261212233000_material_similarity_and_drive_import.sql', import.meta.url), 'utf8');
+  const indexMigration = await readFile(new URL('../supabase/migrations/20261212233000_material_similarity_and_drive_import.sql', import.meta.url), 'utf8');
+  assert.match(admin, /function simHash64/);
+  assert.match(admin, /async processMaterialIndexJobs/);
+  assert.match(admin, /async document_similarity_check/);
+  assert.match(indexMigration, /content_fingerprint/);
+  assert.match(migration, /drive_file_id/);
+});
+
+test('Shared Groq provider is used by assistant, explanations and text-based study tools', async () => {
+  const provider = await readFile(new URL('../src/lib/ai-provider.mjs', import.meta.url), 'utf8');
+  const assistant = await readFile(new URL('../api/assistant.js', import.meta.url), 'utf8');
+  const explain = await readFile(new URL('../src/handlers/explain.mjs', import.meta.url), 'utf8');
+  const study = await readFile(new URL('../src/handlers/study-tools.mjs', import.meta.url), 'utf8');
+  assert.match(provider, /export async function groqChat/);
+  assert.match(provider, /exhausted_until/);
+  assert.match(assistant, /groqChat/);
+  assert.match(explain, /groqText/);
+  assert.match(study, /groqText/);
+});
+
+test('R2 materials accept supported office and text formats with server-verified hashes', async () => {
+  const r2 = await readFile(new URL('../src/handlers/r2-materials.mjs', import.meta.url), 'utf8');
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
+  assert.match(r2, /docx/);
+  assert.match(r2, /pptx/);
+  assert.match(r2, /text\/plain/);
+  assert.match(r2, /actualHash !== expectedHash/);
+  assert.match(admin, /async convert_legacy_doc/);
+  assert.match(adminHtml, /'docx'/);
+  assert.match(adminHtml, /'txt'/);
+});
