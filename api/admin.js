@@ -130,8 +130,9 @@ function imageMime(buf) {
   return null;
 }
 
-async function extractText(buf) {
+async function extractText(buf, fileName) {
   if (!buf || !buf.length) throw new Error('The file is empty.');
+  if (/\.txt$/i.test(String(fileName || ''))) return { text: buf.toString('utf8').replace(/^\uFEFF/, '') };
 
   // Old PowerPoint .ppt (binary format starts with D0 CF 11 E0)
   if (buf[0] === 0xD0 && buf[1] === 0xCF && buf[2] === 0x11 && buf[3] === 0xE0) return { text: pptText(buf) };
@@ -325,7 +326,7 @@ async function requireAuth(req) {
 const clean = function (s) { return String(s == null ? '' : s).replace(/[,()*%\\"']/g, ' ').trim().slice(0, 80); };
 const isId = function (s) { return typeof s === 'string' && /^[0-9a-zA-Z_-]{1,64}$/.test(s); };
 // A file the question writer can read: PDF, PowerPoint (.pptx), Word (.docx) or a picture (PNG, JPG, WEBP, GIF).
-const isPdfUrl = function (u) { return /\.(pdf|pptx?|docx|png|jpe?g|webp|gif)(\?|#|$)/i.test(String(u || '')); };
+const isPdfUrl = function (u) { return /\.(pdf|pptx?|docx?|txt|png|jpe?g|webp|gif)(\?|#|$)/i.test(String(u || '')); };
 const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 function tableOf(name) {
   if (!Object.prototype.hasOwnProperty.call(TABLES, name)) throw new HttpError(400, 'Unknown section.');
@@ -848,7 +849,7 @@ async function loadMaterialText(mat, fallback) {
         // Read PRIME PDFs directly from the bound R2 bucket. Fetching our own Worker URL
         // from inside the Worker can fail with a Cloudflare 522 on same-zone subrequests.
         const key = decodeURIComponent(fileUrl.pathname.slice(r2Prefix.length));
-        if (!/^course-materials\/[A-Za-z0-9_-]+\.pdf$/.test(key)) throw new Error('The Cloudflare PDF path is invalid.');
+        if (!/^course-materials\/[A-Za-z0-9_-]+\.(pdf|pptx?|docx?|txt)$/.test(key)) throw new Error('The Cloudflare material path is invalid.');
         const supplied = Buffer.from(String(fileUrl.searchParams.get('s') || ''), 'hex');
         const expected = Buffer.from(crypto.createHmac('sha256', adminSecret()).update('read|' + key).digest('hex'), 'hex');
         if (!supplied.length || supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) throw new Error('The Cloudflare PDF link is invalid or expired.');
@@ -864,7 +865,7 @@ async function loadMaterialText(mat, fallback) {
       }
     } catch (e) { problem = (e && e.message) || ''; }
   }
-  if (buf) { try { text = (await extractText(buf)).text; } catch (e) { problem = (e && e.message) || problem; } }
+  if (buf) { try { text = (await extractText(buf, mat && mat.file_url)).text; } catch (e) { problem = (e && e.message) || problem; } }
   text = String(text || '');
   const tooShort = function (t, min) { return String(t).replace(/\s+/g, '').length < (min || 200); };
 
@@ -2299,15 +2300,18 @@ const actions = {
   async upload_url(req, res, b) {
     await requireAuth(req);
     const original = String(b.name || 'material.pdf');
-    if (!/\.pdf$/i.test(original) || (b.type && b.type !== 'application/pdf')) throw new HttpError(400, 'Only PDF files are uploaded to Cloudflare R2.');
+    const ext = (original.split('.').pop() || '').toLowerCase();
+    const mimeByExt = { pdf:'application/pdf', ppt:'application/vnd.ms-powerpoint', pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation', doc:'application/msword', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', txt:'text/plain' };
+    if (!mimeByExt[ext] || (b.type && String(b.type).split(';')[0].toLowerCase() !== mimeByExt[ext])) throw new HttpError(400, 'Supported formats: PDF, PPT, PPTX, DOCX and TXT. Legacy DOC files need conversion to DOCX or PDF.');
+    if (ext === 'doc') throw new HttpError(415, 'Legacy .DOC files need to be converted to .DOCX or PDF before upload.');
     const fileHash = String(b.file_hash || '').toLowerCase();
     if (!/^[a-f0-9]{64}$/.test(fileHash)) throw new HttpError(400, 'The PDF fingerprint could not be verified. Select the file again.');
     const duplicate = (await sb('/rest/v1/materials?select=id,title,course,file_url&file_hash=eq.' + enc(fileHash) + '&limit=1')).data || [];
     if (duplicate.length) throw new HttpError(409, 'This exact PDF already exists on PRIME CBT as "' + (duplicate[0].title || 'an existing material') + '". No upload or generation job was created.');
     const bucket = setting('PDF_BUCKET', null);
     if (!bucket || typeof bucket.put !== 'function') throw new HttpError(503, 'Cloudflare R2 is not connected. Check the PDF_BUCKET binding on the primecbt Worker.');
-    const base = original.replace(/\.pdf$/i, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 70) || 'course-material';
-    const key = 'course-materials/' + Date.now() + '-' + crypto.randomBytes(12).toString('hex') + '-' + base + '.pdf';
+    const base = original.replace(/\.[^.]+$/i, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 70) || 'course-material';
+    const key = 'course-materials/' + Date.now() + '-' + crypto.randomBytes(12).toString('hex') + '-' + base + '.' + ext;
     const expires = Math.floor(Date.now() / 1000) + 600;
     const uploadSig = crypto.createHmac('sha256', adminSecret()).update('put|' + key + '|' + expires + '|' + fileHash).digest('hex');
     const readSig = crypto.createHmac('sha256', adminSecret()).update('read|' + key).digest('hex');
