@@ -40,6 +40,14 @@ html.prime-theme-preview {
   --logo-grad: #C65D1E;
   --logo-grad-h: linear-gradient(90deg,#C65D1E,#E27632);
   --logo-glow: rgba(198,93,30,.25);
+  --primary: #C65D1E;
+  --primary-color: #C65D1E;
+  --accent: #C65D1E;
+  --accent-color: #C65D1E;
+  --brand: #C65D1E;
+  --brand-primary: #C65D1E;
+  --highlight: #E27632;
+  --focus: #E27632;
 }
 html.prime-theme-preview body {
   background-color: #0D0D0D !important;
@@ -68,3 +76,11 @@ html.prime-theme-preview :where(.progress-fill,.progress-bar > span,.pn-progress
 html.prime-theme-preview :where(.badge-premium,.tag-premium,.is-premium) {
   border-color: rgba(198,93,30,.45) !important;
 }
+
+html.prime-theme-preview :where(input,select,textarea) { accent-color: #C65D1E; }
+html.prime-theme-preview :where(.selected,.is-selected,.active-option,.chosen,.choice.selected,.option.selected,.answer.selected) {
+  border-color: #C65D1E !important;
+  box-shadow: 0 0 0 1px rgba(198,93,30,.18);
+}
+html.prime-theme-preview :where(a:hover,.link:hover,.text-link:hover) { color: #E27632 !important; }
+html.prime-theme-preview :where(.icon-accent,.text-accent,.accent,.highlight) { color: #E27632 !important; }
