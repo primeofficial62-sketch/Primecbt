@@ -2979,7 +2979,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
     var label = (course.code ? course.code + ' — ' : '') + course.title;
     if (!autoContinue) {
       openSheet('Generating questions · ' + label,
-        '<div class="count" id="gqTotal">Preparing topic-based generation…</div>' +
+        '<div class="count" id="gqTotal"><div id="gqMessage">Preparing topic-based generation…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">0</span> / ' + target.toLocaleString() + '</div><div class="row-sub" style="margin-top:4px"><span id="gqAdded">0</span> confirmed questions added · <span id="gqBreakdown">0 hard · 0 medium</span></div></div>' +
         '<div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:0;background:var(--emerald,#10b981);transition:width .2s"></div></div>' +
         '<div class="stack" id="gqLog"></div>',
         '<button class="btn danger-solid" id="gqStop">Stop after current batch</button>');
@@ -2987,11 +2987,29 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
     }
     var saved = 0, rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0, batchNo = 0, noProgress = 0, errors = 0;
     var hardGoal = Math.round(additionalTarget * 0.8), mediumGoal = additionalTarget - hardGoal;
+    var countTimer = null, displayedTotal = existingCount, displayedAdded = 0;
+    function animateSavedCount(total, added) {
+      if (countTimer) clearInterval(countTimer);
+      var startTotal = displayedTotal, startAdded = displayedAdded;
+      var steps = Math.max(Math.abs(total - startTotal), Math.abs(added - startAdded), 1);
+      var step = 0;
+      countTimer = setInterval(function () {
+        step++;
+        var ratio = Math.min(1, step / steps);
+        displayedTotal = Math.round(startTotal + (total - startTotal) * ratio);
+        displayedAdded = Math.round(startAdded + (added - startAdded) * ratio);
+        var countEl = $('gqCount'), addedEl = $('gqAdded');
+        if (countEl) countEl.textContent = displayedTotal.toLocaleString();
+        if (addedEl) addedEl.textContent = displayedAdded.toLocaleString();
+        if ($('gqBar')) $('gqBar').style.width = Math.min(100, Math.round(displayedTotal / target * 100)) + '%';
+        if (step >= steps) { clearInterval(countTimer); countTimer = null; }
+      }, 18);
+    }
     function paint(message) {
-      var pct = Math.min(100, Math.round((existingCount + saved) / target * 100));
-      var confirmed = (existingCount + saved).toLocaleString() + ' / ' + target.toLocaleString() + ' total · ' + saved.toLocaleString() + ' confirmed added';
-      if ($('gqTotal')) $('gqTotal').textContent = (message ? message + ' · ' : '') + confirmed + ' · ' + hardSaved + ' hard · ' + mediumSaved + ' medium';
-      if ($('gqBar')) $('gqBar').style.width = pct + '%';
+      var totalNow = existingCount + saved;
+      if ($('gqMessage')) $('gqMessage').textContent = message || 'Generating questions…';
+      if ($('gqBreakdown')) $('gqBreakdown').textContent = hardSaved.toLocaleString() + ' hard · ' + mediumSaved.toLocaleString() + ' medium';
+      animateSavedCount(totalNow, saved);
       if ($('gqLog')) $('gqLog').innerHTML = '<div class="row"><div class="row-main"><div class="row-title">' + esc(label) + '</div><div class="row-sub">Batch ' + batchNo + ' · ' + rejected + ' rejected · ' + duplicates + ' duplicates · ' + errors + ' failed request(s)</div></div></div>';
     }
     try {
@@ -3040,6 +3058,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
       paint('Generation stopped: ' + (e.message || 'Unknown error'));
       toast(e.message || 'Question generation failed.', true, 8000);
     } finally {
+      if (countTimer) { clearInterval(countTimer); countTimer = null; }
       genBusy = false;
       var close = $('gqStop');
       if (autoContinue) {
