@@ -543,12 +543,130 @@ async function geminiCall(model, body, timeoutMs) {
   return last || { res: { ok: false, status: 429 }, data: { error: { message: 'All API keys are at their limit for this model.' } } };
 }
 
+// Groq is the primary text-generation provider when GROQ_API_KEY is configured.
+// Gemini remains the fallback, and is still used for image/PDF vision requests.
+function toGroqJsonSchema(schema) {
+  if (!schema || typeof schema !== 'object') return null;
+  const types = { STRING: 'string', INTEGER: 'integer', NUMBER: 'number', BOOLEAN: 'boolean', OBJECT: 'object', ARRAY: 'array', NULL: 'null' };
+  const out = {};
+  if (schema.type) out.type = types[String(schema.type).toUpperCase()] || String(schema.type).toLowerCase();
+  if (schema.description) out.description = schema.description;
+  if (Array.isArray(schema.enum)) out.enum = schema.enum;
+  if (Array.isArray(schema.required)) out.required = schema.required.slice();
+  if (schema.properties && typeof schema.properties === 'object') {
+    out.properties = {};
+    Object.keys(schema.properties).forEach(function (key) {
+      out.properties[key] = toGroqJsonSchema(schema.properties[key]);
+    });
+    if (out.type === 'object') out.additionalProperties = false;
+  }
+  if (schema.items) out.items = toGroqJsonSchema(schema.items);
+  if (schema.minItems != null) out.minItems = schema.minItems;
+  if (schema.maxItems != null) out.maxItems = schema.maxItems;
+  if (schema.minLength != null) out.minLength = schema.minLength;
+  if (schema.maxLength != null) out.maxLength = schema.maxLength;
+  return out;
+}
+
+async function askGroq(prompt, customBody) {
+  const apiKey = String(setting('GROQ_API_KEY', ''));
+  if (!apiKey) return null;
+  const body = customBody || {
+    systemInstruction: { parts: [{ text: 'You write multiple-choice exam questions for university students strictly from the course material you are given. Never use outside knowledge. Reply with a JSON array only, no other text.' }] },
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.3, maxOutputTokens: 9000 }
+  };
+  const messages = [];
+  const systemText = (body.systemInstruction && Array.isArray(body.systemInstruction.parts) ? body.systemInstruction.parts : [])
+    .map(function (part) { return part && part.text ? String(part.text) : ''; }).filter(Boolean).join('\n');
+  if (systemText) messages.push({ role: 'system', content: systemText });
+  const contents = Array.isArray(body.contents) ? body.contents : [];
+  for (const item of contents) {
+    const parts = Array.isArray(item.parts) ? item.parts : [];
+    // Groq text chat cannot process Gemini inlineData. Keep scanned PDFs/images on Gemini vision.
+    if (parts.some(function (part) { return part && part.inlineData; })) return null;
+    const content = parts.map(function (part) { return part && part.text ? String(part.text) : ''; }).filter(Boolean).join('\n');
+    if (content) messages.push({ role: item.role === 'model' ? 'assistant' : (item.role === 'system' ? 'system' : 'user'), content: content });
+  }
+  if (!messages.length && prompt) messages.push({ role: 'user', content: String(prompt) });
+  if (!messages.length) return null;
+
+  const generation = body.generationConfig || {};
+  const model = String(setting('GROQ_MODEL', 'openai/gpt-oss-20b'));
+  const requestBody = {
+    model: model,
+    messages: messages,
+    max_completion_tokens: Math.min(Math.max(Number(generation.maxOutputTokens) || 9000, 256), 16000)
+  };
+  if (Number(generation.temperature) > 0) requestBody.temperature = Math.min(Number(generation.temperature), 2);
+
+  let unwrapArray = false;
+  const convertedSchema = toGroqJsonSchema(generation.responseSchema);
+  if (convertedSchema) {
+    let outputSchema = convertedSchema;
+    // Groq's structured-output mode expects an object at the root. Wrap array schemas
+    // and unwrap them after the response so the existing question parser stays unchanged.
+    if (convertedSchema.type === 'array') {
+      outputSchema = {
+        type: 'object',
+        properties: { questions: convertedSchema },
+        required: ['questions'],
+        additionalProperties: false
+      };
+      unwrapArray = true;
+    }
+    requestBody.response_format = {
+      type: 'json_schema',
+      json_schema: { name: 'prime_cbt_output', strict: false, schema: outputSchema }
+    };
+    if (unwrapArray) {
+      messages.push({ role: 'system', content: 'Return the requested array inside the JSON object property named questions.' });
+    }
+  }
+
+  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify(requestBody),
+    signal: AbortSignal.timeout(Math.min(45000, Math.max(timeLeft() - 5000, 5000)))
+  });
+  const data = await response.json().catch(function () { return {}; });
+  if (!response.ok) {
+    const detail = data && data.error && data.error.message ? data.error.message : 'Groq request failed.';
+    const status = response.status === 429 ? 429 : (response.status === 401 || response.status === 403 ? 503 : 502);
+    throw new HttpError(status, 'Groq AI request failed (' + response.status + '): ' + String(detail).slice(0, 260));
+  }
+  const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  if (!content || typeof content !== 'string') throw new HttpError(502, 'Groq returned an empty answer. Please try again.');
+  if (unwrapArray) {
+    try {
+      const parsed = JSON.parse(content);
+      if (Array.isArray(parsed)) return content;
+      if (parsed && Array.isArray(parsed.questions)) return JSON.stringify(parsed.questions);
+    } catch (error) { /* the existing parser will provide the final validation */ }
+  }
+  return content;
+}
+
 async function askGemini(prompt, customBody) {
   const body = customBody || {
     systemInstruction: { parts: [{ text: 'You write multiple-choice exam questions for university students strictly from the course material you are given. Never use outside knowledge. Write all mathematics, formulas and chemical equations in LaTeX. Reply with a JSON array only, no other text.' }] },
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: { temperature: 0.3, maxOutputTokens: 9000, responseMimeType: 'application/json', responseSchema: QUESTIONS_SCHEMA }
   };
+
+  // Try Groq first for text-only question generation. Any quota, key, model or
+  // network failure falls through to the existing Gemini key rotation.
+  let groqError = null;
+  try {
+    const groqAnswer = await askGroq(prompt, body);
+    if (groqAnswer) return groqAnswer;
+  } catch (error) {
+    groqError = error;
+    console.error('Groq question-generation request failed:', error && error.message ? error.message : String(error));
+  }
+
+  if (groqError && !(await hasKeys())) throw groqError;
   let lastMsg = '', lastStatus = 0;
   // One attempt per model; geminiCall is capped at two keys. Quota/busy errors
   // are never retried across every key, model and round.
@@ -568,11 +686,12 @@ async function askGemini(prompt, customBody) {
     lastMsg = (data && data.error && data.error.message) || 'The question writer is not available.';
     if (res.status === 404) { deadModel[model] = Date.now() + 6 * 3600000; continue; }
     if (res.status === 403) continue;
-    if (res.status === 429) continue; // Try the next configured Gemini model before failing.
-    if (res.status === 503) continue; // try the next configured model before releasing the job
+    if (res.status === 429) continue;
+    if (res.status === 503) continue;
     throw new HttpError(502, lastMsg);
   }
-  throw new HttpError(lastStatus || 502, lastMsg || 'No available Gemini model is ready. Check the API key status.');
+  if (groqError && !lastStatus) throw groqError;
+  throw new HttpError(lastStatus || 502, lastMsg || 'No available AI model is ready. Check the API key status.');
 }
 
 // Splits long text into n parts, cutting at a line break where possible.
