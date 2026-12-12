@@ -2381,7 +2381,7 @@ const actions = {
   async drive_browse(req, res, b) {
     await requireAuth(req);
     const access = await driveAccess(), folderId = driveFolderId(b.folder_url || b.folder_id);
-    const params = new URLSearchParams({q:"'"+folderId+"' in parents and trashed=false",fields:'files(id,name,mimeType,size,webViewLink,parents),nextPageToken',pageSize:'100',orderBy:'folder,name'});
+    const params = new URLSearchParams({q:"'"+folderId+"' in parents and trashed=false",fields:'files(id,name,mimeType,size,webViewLink,parents),nextPageToken',pageSize:'1000',orderBy:'folder,name'});
     const response = await driveApi('files?'+params.toString(),access);
     const data = await response.json().catch(function(){return {};});
     if (!response.ok) throw new HttpError(502,'Google Drive could not list this folder. Make sure it is shared with the connected Google account or "Anyone with the link".');
