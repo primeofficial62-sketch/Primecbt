@@ -2582,7 +2582,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
   /* ================= questions from PDFs ================= */
   var AUTO_GENERATE = true;      // true = questions are made silently right after a file is uploaded. Set false to stop that.
   var MATH_COURSES = ['MTS', 'MAT', 'PHY', 'STA'];   // course codes that start with these get math written in LaTeX
-    var QUESTIONS_PER_PDF = 100;  // request the full 100-question target for each PDF
+    var QUESTIONS_PER_PDF = 500;  // request 500 source-checked questions for each uploaded material
   var genBusy = false;
 
   function normName(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
@@ -4388,8 +4388,9 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
     id: 'apikeys', label: 'API Keys', group: 'Security', icon: 'lock', kind: 'list', table: 'api_keys', noun: 'API key', search: false,
     empty: 'No API keys yet. Add your first Gemini key.',
     fields: [
-      { key: 'label', label: 'Label', type: 'text', ph: 'e.g. Key 1' },
-      { key: 'key', label: 'Gemini API key', type: 'text', required: true, ph: 'AIza…', hint: 'Use a key from a different Google Cloud project each time.' },
+      { key: 'label', label: 'Key name', type: 'text', ph: 'e.g. Groq Key 1 / Gemini Key 1' },
+      { key: 'provider', label: 'Provider', type: 'select', opts: [['groq','Groq'],['gemini','Gemini']], def: 'gemini', required: true },
+      { key: 'key', label: 'API key', type: 'text', required: true, ph: 'Paste provider API key', hint: 'Keys are saved server-side and are never sent to student pages.' },
       { key: 'enabled', label: 'Enabled', type: 'bool', def: true }
     ],
     row: function (r) {
