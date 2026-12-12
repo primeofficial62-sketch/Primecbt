@@ -4522,7 +4522,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   // API Keys section (added just before Settings)
   SECTIONS.splice(SECTIONS.length - 1, 0, {
     id: 'apikeys', label: 'API Keys', group: 'Security', icon: 'lock', kind: 'list', table: 'api_keys', noun: 'API key', search: false, edit: false,
-    empty: 'No API keys yet. Add your first Gemini key.',
+    empty: 'No API keys yet. Add a Groq primary key or Gemini backup key.',
     fields: [
       { key: 'label', label: 'Key name', type: 'text', ph: 'e.g. Groq Key 1 / Gemini Key 1' },
       { key: 'provider', label: 'Provider', type: 'select', opts: [['groq','Groq'],['gemini','Gemini']], def: 'gemini', required: true },
@@ -4537,7 +4537,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         tag: !r.enabled ? 'Disabled' : cooling ? 'Limit hit' : 'Active',
         tagClass: !r.enabled ? 'red' : cooling ? 'amber' : 'green',
         sub: '••••••••' + String(r.key || '').slice(-4),
-        sub2: (r.uses || 0) + ' uses' + (cooling ? '  back ' + fmtDate(r.exhausted_until) : '')
+        sub2: (r.provider === 'groq' ? 'Groq' : 'Gemini') + ' · ' + (Number(r.priority) === 0 ? 'Primary' : 'Backup') + ' · ' + (r.uses || 0) + ' uses' + (cooling ? ' · Limited until ' + fmtDate(r.exhausted_until) : '')
       };
     }
   });
