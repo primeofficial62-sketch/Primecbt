@@ -1,0 +1,97 @@
+const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+const DEFAULT_MODEL = "openai/gpt-oss-20b";
+const cache = new Map();
+
+function headers(serviceKey) {
+  return { apikey: serviceKey, ...(String(serviceKey || "").startsWith("eyJ") ? { Authorization: "Bearer " + serviceKey } : {}) };
+}
+async function getKeys(env, url) {
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const cacheKey = url + "|" + (serviceKey ? serviceKey.slice(-8) : "none");
+  const cached = cache.get(cacheKey);
+  if (cached && cached.until > Date.now()) return cached.keys;
+  const keys = [], seen = new Set();
+  if (serviceKey) {
+    try {
+      const response = await fetch(url + "/rest/v1/api_keys?select=id,label,key,uses,exhausted_until,last_error&provider=eq.groq&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt." + encodeURIComponent(new Date().toISOString()) + ")&order=last_used.asc.nullsfirst&limit=12", {
+        headers: headers(serviceKey), signal: AbortSignal.timeout(7000)
+      });
+      if (response.ok) {
+        for (const item of await response.json()) {
+          if (item.key && !seen.has(item.key)) { keys.push(item); seen.add(item.key); }
+        }
+      }
+    } catch (error) { console.warn("Groq key pool lookup failed:", error?.message || String(error)); }
+  }
+  const envKey = env.GROQ_API_KEY || "";
+  if (envKey && !seen.has(envKey)) keys.push({ id: null, label: "Worker secret fallback", key: envKey, uses: 0 });
+  cache.set(cacheKey, { keys, until: Date.now() + 20000 });
+  return keys;
+}
+async function updateKey(env, url, key, patch) {
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (!serviceKey || !key?.id) return;
+  try {
+    await fetch(url + "/rest/v1/api_keys?id=eq." + encodeURIComponent(key.id), {
+      method: "PATCH", headers: { ...headers(serviceKey), "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify(patch), signal: AbortSignal.timeout(5000)
+    });
+    cache.clear();
+  } catch { /* key health bookkeeping must not break a student response */ }
+}
+async function markLimited(env, url, key, response, data) {
+  const retry = Number(response.headers.get("retry-after") || 0);
+  const seconds = Math.min(3600, Math.max(60, retry || 60));
+  await updateKey(env, url, key, {
+    exhausted_until: new Date(Date.now() + seconds * 1000).toISOString(),
+    last_error: "[Groq 429] " + String(data?.error?.message || "Rate limited").slice(0, 180)
+  });
+}
+export async function groqChat(env, url, messages, options = {}) {
+  const keys = await getKeys(env, url);
+  if (!keys.length) return null;
+  const model = options.model || env.GROQ_MODEL || DEFAULT_MODEL;
+  for (const key of keys.slice(0, 8)) {
+    let response;
+    try {
+      response = await fetch(GROQ_URL, {
+        method: "POST",
+        headers: { Authorization: "Bearer " + key.key, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model, messages, temperature: options.temperature ?? 0.3,
+          max_tokens: options.maxTokens || 3000,
+          ...(options.responseFormat ? { response_format: options.responseFormat } : {}),
+          ...(options.stream ? { stream: true } : {})
+        }),
+        signal: AbortSignal.timeout(options.timeoutMs || 45000)
+      });
+    } catch (error) {
+      console.warn("Groq request failed:", error?.message || String(error));
+      continue;
+    }
+    if (response.ok) {
+      await updateKey(env, url, key, { last_used: new Date().toISOString(), uses: (Number(key.uses) || 0) + 1, last_error: null });
+      return response;
+    }
+    const data = await response.clone().json().catch(() => ({}));
+    if (response.status === 429) { await markLimited(env, url, key, response, data); continue; }
+    if (response.status === 401 || response.status === 403) {
+      await updateKey(env, url, key, { enabled: false, last_error: "[Groq " + response.status + "] Invalid or revoked key" });
+      continue;
+    }
+    if (response.status >= 500) continue;
+    console.warn("Groq rejected request:", response.status, data?.error?.message || "");
+    break;
+  }
+  return null;
+}
+export async function groqText(env, url, system, prompt, options = {}) {
+  const response = await groqChat(env, url, [
+    { role: "system", content: system },
+    { role: "user", content: prompt }
+  ], options);
+  if (!response) return "";
+  const data = await response.json().catch(() => ({}));
+  const content = data?.choices?.[0]?.message?.content;
+  return typeof content === "string" ? content.trim() : "";
+}
