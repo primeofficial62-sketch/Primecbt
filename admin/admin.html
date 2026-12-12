@@ -1264,6 +1264,7 @@ async function compressPdf(file, onProgress) {
         }
         $('driveStatus').textContent='Imported '+total+' PDF(s). '+failed+' skipped or failed.';
         toast('Drive import finished: '+total+' imported.');
+        if(total) await resumeQuestionGenerationJobs();
         if(done)done();
       }catch(e){$('driveStatus').textContent=e.message;toast(e.message,true);}
       finally{if($('driveImport'))$('driveImport').disabled=false;}
