@@ -1,3 +1,4 @@
+import { groqText } from "../lib/ai-provider.mjs";
 import { hasPrimeProAccess } from "../lib/pro-access.mjs";
 // Cloudflare Worker implementation of /api/study-tools.
 // PDF files are passed directly to Gemini's document input; DOCX/PPTX text is
@@ -217,6 +218,9 @@ async function generateStudyJson(env, url, parts, system, materialText, prompt) 
   // Extracted DOCX/PPTX text can use the configured providers before Gemini.
   // PDFs remain on Gemini's native document input so embedded figures/layout are preserved.
   if (materialText) {
+    const groqAnswer = await groqText(env, url, system, prompt, { maxTokens: 3000, timeoutMs: 35000, responseFormat: { type: "json_object" } });
+    const groqParsed = parseJson(groqAnswer);
+    if (groqParsed) return groqParsed;
     if (env.OPENAI_API_KEY) {
       try {
         const response = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -289,7 +293,8 @@ export async function handleStudyTools(request, env) {
     const extension = (fileUrl.pathname.match(/\.([^.]+)$/)?.[1] || "").toLowerCase();
     let materialText = "";
     const parts = [];
-    if (extension === "pdf") {
+    if (extension === "txt") { materialText = new TextDecoder().decode(bytes).replace(/^\\uFEFF/, "").trim().slice(0, MAX_CHARS); }
+    else if (extension === "pdf") {
       if (bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46) {
         throw new HttpError(400, "This file does not appear to be a valid PDF.");
       }
