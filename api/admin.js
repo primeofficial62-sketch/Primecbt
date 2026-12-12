@@ -7,7 +7,7 @@
 //   GEMINI_API_KEY               (optional now) last-resort fallback key. Your main keys live in Admin > API Keys.
 //   STORAGE_BUCKET               (optional) Supabase Storage bucket for uploads. Defaults to "materials".
 //   GEMINI_MODEL                 (optional) force one Gemini model first. Otherwise the newest available one is used.
-//   QUESTIONS_PER_PDF            (optional) questions to write for every file. Defaults to 100.
+//   QUESTIONS_PER_PDF            (optional) questions to write for every file. Defaults to 500.
 //   GEN_CONCURRENCY              (optional) parallel question-writing calls. Defaults to 5 (use 3 on a free Gemini key).
 //   OCR_CONCURRENCY              (optional) parallel OCR calls for scanned PDFs. Defaults to 6 (use 3 on a free Gemini key).
 //
@@ -2791,7 +2791,7 @@ const actions = {
     return { queued: fresh.length, skipped: courses.length - fresh.length, target: target, jobs: activeRows.filter(function (j) { return courses.some(function (c) { return String(c.id) === String(j.course_id); }); }) };
   },
 
-  // Queue exactly 100 source-checked questions for one uploaded PDF.
+  // Queue 500 source-checked questions for one supported uploaded document.
   async queue_pdf_generation(req, res, b) {
     await requireAuth(req);
     const materialId = String(b.material_id || '');
