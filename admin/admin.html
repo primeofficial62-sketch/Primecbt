@@ -4517,6 +4517,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     fields: [
       { key: 'label', label: 'Key name', type: 'text', ph: 'e.g. Groq Key 1 / Gemini Key 1' },
       { key: 'provider', label: 'Provider', type: 'select', opts: [['groq','Groq'],['gemini','Gemini']], def: 'gemini', required: true },
+      { key: 'priority', label: 'Key priority', type: 'select', opts: [[0,'Primary'],[100,'Backup']], def: 100, required: true },
       { key: 'key', label: 'API key', type: 'text', required: true, ph: 'Paste provider API key', hint: 'Keys are saved server-side and are never sent to student pages.' },
       { key: 'enabled', label: 'Enabled', type: 'bool', def: true }
     ],
