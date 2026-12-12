@@ -1390,9 +1390,13 @@ function driveFolderId(raw) {
   if (/^[A-Za-z0-9_-]{10,}$/.test(value)) return value;
   throw new HttpError(400, 'Paste a Google Drive folder link or folder ID.');
 }
-async function driveAccess() {
-  const apiKey = String(setting('GOOGLE_DRIVE_API_KEY', '') || '');
-  const clientId = String(setting('GOOGLE_DRIVE_CLIENT_ID', '') || ''), clientSecret = String(setting('GOOGLE_DRIVE_CLIENT_SECRET', '') || ''), refreshToken = String(setting('GOOGLE_DRIVE_REFRESH_TOKEN', '') || '');
+async function driveAccess(workerEnv) {
+  // Read Drive credentials directly from the Cloudflare request environment. This avoids
+  // relying on AsyncLocalStorage propagation for secret bindings in the Worker runtime.
+  const env = workerEnv || configCtx.getStore() || {};
+  const read = function (name) { const value = env[name] !== undefined ? env[name] : process.env[name]; return value === undefined || value === null ? '' : String(value).trim(); };
+  const apiKey = read('GOOGLE_DRIVE_API_KEY');
+  const clientId = read('GOOGLE_DRIVE_CLIENT_ID'), clientSecret = read('GOOGLE_DRIVE_CLIENT_SECRET'), refreshToken = read('GOOGLE_DRIVE_REFRESH_TOKEN');
   let token = '';
   if (clientId && clientSecret && refreshToken) {
     const response = await fetch('https://oauth2.googleapis.com/token', { method:'POST', headers:{'content-type':'application/x-www-form-urlencoded'}, body:new URLSearchParams({client_id:clientId,client_secret:clientSecret,refresh_token:refreshToken,grant_type:'refresh_token'}), signal:AbortSignal.timeout(12000) });
@@ -2423,7 +2427,7 @@ const actions = {
 
   async drive_browse(req, res, b) {
     await requireAuth(req);
-    const access = await driveAccess(), folderId = driveFolderId(b.folder_url || b.folder_id);
+    const access = await driveAccess(req.workerEnv), folderId = driveFolderId(b.folder_url || b.folder_id);
     const params = new URLSearchParams({q:"'"+folderId+"' in parents and trashed=false",fields:'files(id,name,mimeType,size,webViewLink,parents),nextPageToken',pageSize:'1000',orderBy:'folder,name'});
     let files=[], nextPageToken=null, pages=0;
     do {
@@ -2440,7 +2444,7 @@ const actions = {
 
   async drive_import(req, res, b) {
     await requireAuth(req);
-    const access=await driveAccess(), folderId=driveFolderId(b.folder_id);
+    const access=await driveAccess(req.workerEnv), folderId=driveFolderId(b.folder_id);
     const ids=Array.isArray(b.file_ids)?b.file_ids.map(String).filter(function(x){return /^[A-Za-z0-9_-]{10,}$/.test(x);}).slice(0,5):[];
     if(!ids.length)throw new HttpError(400,'Select at least one PDF. Imports run in batches of five.');
     const folderPath=String(b.folder_path||'').slice(0,1500);
@@ -3665,6 +3669,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       return;
     }
     try {
+      req.workerEnv = workerEnv || {};
       let b = req.body;
       if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
       b = b || {};
