@@ -1,4 +1,4 @@
-import pdfParse from "pdf-parse";
+import pdfParse from "pdf-parse/lib/pdf-parse.js";
 import { groqText } from "../lib/ai-provider.mjs";
 import { hasPrimeProAccess } from "../lib/pro-access.mjs";
 // Cloudflare Worker implementation of /api/study-tools.
