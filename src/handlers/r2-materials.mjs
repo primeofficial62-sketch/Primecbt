@@ -20,10 +20,11 @@ export async function handleR2Upload(request, env) {
   const url = new URL(request.url);
   const key = safeKey(url.pathname.slice("/api/r2-upload/".length));
   const expires = Number(url.searchParams.get("e") || 0);
+  const expectedHash = String(url.searchParams.get("h") || "").toLowerCase();
   const signature = url.searchParams.get("s") || "";
   const secret = String(env.ADMIN_SESSION_SECRET || "");
-  if (!key || !secret || !expires || expires < Date.now() / 1000 ||
-      !equal(sig(secret, "put|" + key + "|" + expires), signature)) return json({ error: "Upload link expired or invalid." }, 403);
+  if (!key || !secret || !/^[a-f0-9]{64}$/.test(expectedHash) || !expires || expires < Date.now() / 1000 ||
+      !equal(sig(secret, "put|" + key + "|" + expires + "|" + expectedHash), signature)) return json({ error: "Upload link expired or invalid." }, 403);
   if (request.method !== "PUT") return json({ error: "Method not allowed." }, 405);
   if (!env.PDF_BUCKET || typeof env.PDF_BUCKET.put !== "function") return json({ error: "PDF_BUCKET R2 binding is missing." }, 503);
   const type = request.headers.get("content-type") || "";
@@ -31,11 +32,31 @@ export async function handleR2Upload(request, env) {
   const size = Number(request.headers.get("content-length") || 0);
   if (size > 95 * 1024 * 1024) return json({ error: "PDF exceeds the 95 MB direct-upload limit. Split the file and retry." }, 413);
   try {
-    await env.PDF_BUCKET.put(key, request.body, {
-      httpMetadata: { contentType: "application/pdf", contentDisposition: "inline" },
-      customMetadata: { uploadedAt: new Date().toISOString() }
+    // Hash the actual byte stream as R2 consumes it. The browser fingerprint is only a
+    // preflight hint; it is never trusted as proof of the uploaded content.
+    const hash = crypto.createHash("sha256");
+    const reader = request.body.getReader();
+    const verifiedStream = new ReadableStream({
+      async pull(controller) {
+        try {
+          const part = await reader.read();
+          if (part.done) { controller.close(); return; }
+          hash.update(Buffer.from(part.value));
+          controller.enqueue(part.value);
+        } catch (error) { controller.error(error); }
+      },
+      cancel(reason) { return reader.cancel(reason); }
     });
-    return json({ ok: true, key }, 201);
+    await env.PDF_BUCKET.put(key, verifiedStream, {
+      httpMetadata: { contentType: "application/pdf", contentDisposition: "inline" },
+      customMetadata: { uploadedAt: new Date().toISOString(), sha256: expectedHash }
+    });
+    const actualHash = hash.digest("hex");
+    if (actualHash !== expectedHash) {
+      await env.PDF_BUCKET.delete(key);
+      return json({ error: "The uploaded file fingerprint did not match. Nothing was saved; please retry." }, 422);
+    }
+    return json({ ok: true, key, file_hash: actualHash }, 201);
   } catch (error) {
     console.error("R2 PDF upload failed:", error?.message || String(error));
     return json({ error: "Cloudflare R2 could not save this PDF. Please retry." }, 502);
