@@ -1420,6 +1420,16 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
           data.title = fn || (data.course + ' material');
         }
         if (sec.beforeSave) await sec.beforeSave(data, isEdit ? row : null);
+        if (sec.id === 'materials' && !isEdit && data.file_url && /\/api\/material-pdf\//.test(data.file_url)) {
+          btn.disabled = true;
+          var similarity = await api('document_similarity_check', { file_url: data.file_url }, 90000);
+          data.content_fingerprint = similarity.fingerprint || '';
+          if (similarity.similar && similarity.similar.length) {
+            var similarText = similarity.similar.map(function (x) { return (x.title || 'Untitled') + ' · ' + (x.course || 'Unassigned') + ' · ' + x.similarity + '% similar'; }).join('\n');
+            var proceed = await confirmBox({ title: 'Similar material found', text: 'This document looks similar to existing materials:\n' + similarText + '\n\nIf this is a revised edition or intentionally shared document, you can continue. Otherwise cancel the upload.', yes: 'Continue anyway' });
+            if (!proceed) { btn.disabled = false; return; }
+          }
+        }
         btn.disabled = true;
         await api('save', { table: sec.table, id: isEdit ? row.id : undefined, data: data });
         delete lookups[sec.table];
