@@ -434,75 +434,42 @@ async function loadTopics(course) {
   const cacheKey = code || String((course.ids || []).join(','));
   if (topicCache[cacheKey] && topicCache[cacheKey].state !== 'error') return;
   topicCache[cacheKey] = { state: 'loading', rows: [] }; render();
-
-  // Global syllabus topics belong directly to the global courses catalogue.
-  // Load these first so ordinary courses (not department-specific courses) show
-  // their published outline without creating fake material or department rows.
-  try {
-    const ids = (course.ids || []).filter(Boolean);
-    if (ids.length) {
-      const syllabusResult = await sb.from('course_syllabus_topics')
-        .select('id,course_id,title,description,sort_order')
-        .in('course_id', ids)
-        .eq('status', 'published')
-        .order('sort_order', { ascending: true });
+  const rows = [], seen = {};
+  const add = function (row, source) {
+    const title = String(row.topic || row.title || '').trim();
+    const key = String(row.topic_key || row.id || title);
+    const normalized = title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (!title || !normalized || seen[normalized]) return;
+    seen[normalized] = 1;
+    rows.push(Object.assign({}, row, { topic: title, topic_key: key, source: source || row.source || 'syllabus' }));
+  };
+  const ids = (course.ids || []).filter(Boolean);
+  if (ids.length) {
+    try {
+      const syllabusResult = await sb.from('course_syllabus_topics').select('id,course_id,title,description,sort_order').in('course_id', ids).eq('status', 'published').order('sort_order', { ascending: true });
       if (syllabusResult.error) throw syllabusResult.error;
-      if ((syllabusResult.data || []).length) {
-        topicCache[cacheKey] = { state: 'ready', rows: syllabusResult.data.map(t => ({
-          topic: t.title, description: t.description || '', topic_key: t.id,
-          question_count: 0, focused_count: 0, syllabus_topic_id: t.id
-        })), source: 'syllabus' };
-        render();
-        return;
-      }
-    }
-  } catch (syllabusError) {
-    console.warn('Global course syllabus topics could not be loaded; trying existing topic sources.', syllabusError);
-  }
-
-  // Native lessons are linked to department_courses. Keep this path for existing
-  // department-specific lesson topics after checking the global course outline.
-  try {
-    const ids = (course.ids || []).filter(Boolean);
-    if (ids.length) {
-      const dcResult = await sb.from('department_courses')
-        .select('id,course_id,course_code,course_title')
-        .in('course_id', ids);
+      (syllabusResult.data || []).forEach(t => add({ topic:t.title, description:t.description||'', topic_key:t.id, question_count:0, focused_count:0, syllabus_topic_id:t.id }, 'syllabus'));
+    } catch (e) { console.warn('Could not load course syllabus topics.', e); }
+    try {
+      const dcResult = await sb.from('department_courses').select('id,course_id,course_code,course_title').in('course_id', ids);
       if (dcResult.error) throw dcResult.error;
-      const departmentRows = dcResult.data || [];
-      if (departmentRows.length) {
-        const topicResult = await sb.from('learning_topics')
-          .select('id,department_course_id,title,description,sort_order')
-          .in('department_course_id', departmentRows.map(x => x.id))
-          .eq('status', 'published')
-          .order('sort_order', { ascending: true });
+      const departments = dcResult.data || [];
+      if (departments.length) {
+        const topicResult = await sb.from('learning_topics').select('id,department_course_id,title,description,sort_order').in('department_course_id', departments.map(x=>x.id)).eq('status','published').order('sort_order',{ascending:true});
         if (topicResult.error) throw topicResult.error;
-        if ((topicResult.data || []).length) {
-          const dcById = new Map(departmentRows.map(x => [String(x.id), x]));
-          topicCache[cacheKey] = { state: 'ready', rows: topicResult.data.map(t => ({
-            topic: t.title, topic_key: t.id, question_count: 0, focused_count: 0,
-            lesson_topic_id: t.id, department_course_id: t.department_course_id,
-            department_course: dcById.get(String(t.department_course_id))
-          })), source: 'lessons' };
-          render();
-          return;
-        }
+        const dcById = new Map(departments.map(x=>[String(x.id),x]));
+        (topicResult.data||[]).forEach(t=>add({topic:t.title,description:t.description||'',topic_key:t.id,question_count:0,focused_count:0,lesson_topic_id:t.id,department_course_id:t.department_course_id,department_course:dcById.get(String(t.department_course_id))},'lessons'));
       }
-    }
-  } catch (nativeError) {
-    console.warn('Native learning topics could not be loaded; trying legacy topic source.', nativeError);
+    } catch(e) { console.warn('Could not load native learning topics.',e); }
   }
-
-  // Keep older question-bank topic tags available for courses that have not
-  // yet received native lesson topics.
-  try {
-    if (!code) throw new Error('This course has no course code for legacy topics.');
-    const { data, error } = await sb.rpc('get_course_topics', { p_code: code });
-    if (error) throw error;
-    topicCache[cacheKey] = { state: 'ready', rows: data || [], source: 'questions' };
-  } catch (error) {
-    topicCache[cacheKey] = { state: 'error', rows: [], error: error.message || 'Could not load topics.' };
+  if (code) {
+    try {
+      const { data, error } = await sb.rpc('get_course_topics', { p_code: code });
+      if (error) throw error;
+      (data || []).forEach(t => add(t, 'pdf'));
+    } catch (e) { console.warn('Could not load PDF-derived course topics.',e); }
   }
+  topicCache[cacheKey] = { state: rows.length ? 'ready' : 'error', rows: rows, source: rows.map(x=>x.source).filter((x,i,a)=>a.indexOf(x)===i).join('+') || 'none', error: rows.length ? '' : 'No topics or readable course PDF topics are available yet.' };
   render();
 }
 
