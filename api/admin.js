@@ -2480,10 +2480,11 @@ const actions = {
         if(!fingerprint)await sb('/rest/v1/material_index_jobs',{method:'POST',body:{material_id:materialId}}).catch(function(){});
         await sb('/rest/v1/question_jobs',{method:'POST',body:{course_id:course.id,course_title:course.title,target:500,saved:0,status:'pending',job_kind:'pdf',material_ids:[String(materialId)],total_before:0}});
         results.push({imported:true,id:materialId,name:meta.name,target:500});
-        background(processJobs({cronOk:true}));
       }catch(error){results.push({failed:true,id:id,error:error.message||String(error)});}
     }
-    return {results:results,imported:results.filter(function(x){return x.imported;}).length};
+    const importedCount=results.filter(function(x){return x.imported;}).length;
+    if(importedCount)background(processJobs({cronOk:true}));
+    return {results:results,imported:importedCount};
   },
 
   async bulk_topic_preview(req,res,b){
