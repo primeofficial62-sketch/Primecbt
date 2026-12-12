@@ -2830,7 +2830,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
     };
   }
   /* ================= TOPIC-BASED AI QUESTION GENERATION ================= */
-  var GQ_BATCH = 50, gqStop = false;
+  var GQ_BATCH = 1, gqStop = false;
 
   async function openGenerateQuestions(done) {
     if (genBusy) { toast('Question generation is already running.', true); return; }
@@ -2849,7 +2849,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
       '</select></div>' +
       '<div class="fld"><label for="gqQuantity">Target total questions per course</label><select id="gqQuantity"><option value="50">50 questions</option><option value="100">100 questions</option><option value="200">200 questions</option><option value="500" selected>500 questions</option></select><div class="hint">The generator will top each course up to this total. Brief lesson notes will not automatically stop generation; questions will use the complete course syllabus and established subject knowledge.</div></div>' +
       '<div class="fld"><label>Source topics *</label><div class="hint">Questions are generated from the existing course topics. Available lesson content is automatically used as supporting material.</div><div id="gqSource" class="stack"><div class="muted small">Choose a course to load its topics.</div></div></div>' +
-      '<div class="fld"><div class="row-sub">Difficulty: <b>80% Hard · 20% Medium · 0% Easy</b></div><div class="row-sub">Questions are generated in batches of up to 50 and saved directly to the existing question bank.</div></div>',
+      '<div class="fld"><div class="row-sub">Difficulty: <b>80% Hard · 20% Medium · 0% Easy</b></div><div class="row-sub">Questions are generated and saved one at a time so the counter increases after each confirmed question.</div></div>',
       '<button class="btn" id="gqCancel">Cancel</button><button class="btn primary" id="gqStart" disabled>Generate questions</button>');
     $('gqCancel').onclick = function () { closeSheet(); };
     var sourceCache = null;
@@ -2982,7 +2982,7 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
         '<div class="count" id="gqTotal"><div id="gqMessage">Preparing topic-based generation…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">0</span> / ' + target.toLocaleString() + '</div><div class="row-sub" style="margin-top:4px"><span id="gqAdded">0</span> confirmed questions added · <span id="gqBreakdown">0 hard · 0 medium</span></div></div>' +
         '<div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:0;background:var(--emerald,#10b981);transition:width .2s"></div></div>' +
         '<div class="stack" id="gqLog"></div>',
-        '<button class="btn danger-solid" id="gqStop">Stop after current batch</button>');
+        '<button class="btn danger-solid" id="gqStop">Stop after current question</button>');
       $('gqStop').onclick = function () { gqStop = true; var b = $('gqStop'); if (b) { b.disabled = true; b.textContent = 'Stopping…'; } };
     }
     var saved = 0, rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0, batchNo = 0, noProgress = 0, errors = 0;
