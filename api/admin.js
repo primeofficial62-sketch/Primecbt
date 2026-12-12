@@ -2329,7 +2329,7 @@ const actions = {
     const raw=String(b.file_url||''),url=new URL(raw);
     if(!url.pathname.startsWith('/api/material-pdf/'))throw new HttpError(400,'Upload the DOC file to PRIME CBT first.');
     const key=decodeURIComponent(url.pathname.slice('/api/material-pdf/'.length)),signature=url.searchParams.get('s')||'';
-    if(!/^course-materials\/[A-Za-z0-9_-]+\.doc$/i.test(key))throw new HttpError(400,'Only legacy .DOC files can use this conversion step.');
+    const officeExt=(key.match(/\.(doc|ppt)$/i)||[])[1];if(!officeExt)throw new HttpError(400,'Only legacy DOC or PPT files can use this conversion step.');
     const expected=crypto.createHmac('sha256',adminSecret()).update('read|'+key).digest('hex');
     if(signature!==expected)throw new HttpError(403,'The uploaded document link is invalid.');
     const bucket=setting('PDF_BUCKET',null),object=await bucket.get(key);
@@ -2339,7 +2339,7 @@ const actions = {
     if(b.file_hash&&String(b.file_hash)!==sourceHash)throw new HttpError(422,'The uploaded DOC fingerprint did not match.');
     const jobResponse=await fetch('https://api.cloudconvert.com/v2/jobs',{method:'POST',headers:{authorization:'Bearer '+apiKey,'content-type':'application/json'},body:JSON.stringify({tasks:{
       'import-doc':{operation:'import/upload'},
-      'convert-doc':{operation:'convert',input:'import-doc',input_format:'doc',output_format:'pdf',engine:'libreoffice'},
+      'convert-doc':{operation:'convert',input:'import-doc',input_format:officeExt.toLowerCase(),output_format:'pdf',engine:'libreoffice'},
       'export-pdf':{operation:'export/url',input:'convert-doc'}
     }}),signal:AbortSignal.timeout(20000)});
     const jobData=await jobResponse.json().catch(function(){return {};});
@@ -2370,7 +2370,7 @@ const actions = {
     const pdf=Buffer.from(await pdfResponse.arrayBuffer());
     if(pdf.slice(0,5).toString()!=='%PDF-')throw new HttpError(502,'CloudConvert returned an invalid PDF.');
     const pdfHash=crypto.createHash('sha256').update(pdf).digest('hex');
-    const base=key.split('/').pop().replace(/\.doc$/i,'');
+    const base=key.split('/').pop().replace(/\.(doc|ppt)$/i,'');
     const pdfKey='course-materials/'+Date.now()+'-'+crypto.randomBytes(12).toString('hex')+'-'+base+'.pdf';
     await bucket.put(pdfKey,pdf,{httpMetadata:{contentType:'application/pdf',contentDisposition:'inline'},customMetadata:{sha256:pdfHash,convertedFrom:sourceHash}});
     await bucket.delete(key);
