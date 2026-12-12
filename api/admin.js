@@ -53,7 +53,7 @@ const serviceKey = function () { return String(setting('SUPABASE_SERVICE_ROLE_KE
 const adminSecret = function () { return String(setting('ADMIN_SESSION_SECRET', '')); };
 const storageBucket = function () { return String(setting('STORAGE_BUCKET', 'materials')); };
 const geminiKey = function () { return String(setting('GEMINI_API_KEY', setting('GOOGLE_API_KEY', ''))); };
-const questionTarget = function () { return Math.min(Math.max(parseInt(setting('QUESTIONS_PER_PDF', '100'), 10) || 100, 10), 300); };
+const questionTarget = function () { return Math.min(Math.max(parseInt(setting('QUESTIONS_PER_PDF', '500'), 10) || 500, 10), 500); };
 const cronSecret = function () { return String(setting('CRON_SECRET', '')); };
 const geminiModels = function () {
   return Array.from(new Set([setting('GEMINI_MODEL', 'gemini-3.5-flash-lite'), 'gemini-3.5-flash-lite', 'gemini-3.8-flash'].filter(Boolean)));
@@ -213,7 +213,7 @@ const TABLES = {
   levels: { cols: ['name', 'sort_order'], search: ['name'], order: 'sort_order', asc: true, del: true },
   reviews: { cols: ['status'], search: ['user_name', 'user_email', 'message'], order: 'created_at', del: true },
   material_levels: { cols: ['enabled'], search: [], order: 'level', asc: true, del: false },
-  api_keys: { cols: ['label', 'key', 'enabled'], search: ['label'], order: 'created_at', asc: true, del: true },
+  api_keys: { cols: ['label', 'key', 'provider', 'enabled'], search: ['label'], order: 'created_at', asc: true, del: true },
   pro_packages: { cols: ['code', 'name', 'price_kobo', 'original_price_kobo', 'months', 'sort_order', 'active', 'benefits'], search: ['name'], order: 'sort_order', asc: true, del: true }
 };
 
@@ -2223,15 +2223,19 @@ const actions = {
     await requireAuth(req);
     const original = String(b.name || 'material.pdf');
     if (!/\.pdf$/i.test(original) || (b.type && b.type !== 'application/pdf')) throw new HttpError(400, 'Only PDF files are uploaded to Cloudflare R2.');
+    const fileHash = String(b.file_hash || '').toLowerCase();
+    if (!/^[a-f0-9]{64}$/.test(fileHash)) throw new HttpError(400, 'The PDF fingerprint could not be verified. Select the file again.');
+    const duplicate = (await sb('/rest/v1/materials?select=id,title,course,file_url&file_hash=eq.' + enc(fileHash) + '&limit=1')).data || [];
+    if (duplicate.length) throw new HttpError(409, 'This exact PDF already exists on PRIME CBT as "' + (duplicate[0].title || 'an existing material') + '". No upload or generation job was created.');
     const bucket = setting('PDF_BUCKET', null);
     if (!bucket || typeof bucket.put !== 'function') throw new HttpError(503, 'Cloudflare R2 is not connected. Check the PDF_BUCKET binding on the primecbt Worker.');
     const base = original.replace(/\.pdf$/i, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 70) || 'course-material';
     const key = 'course-materials/' + Date.now() + '-' + crypto.randomBytes(12).toString('hex') + '-' + base + '.pdf';
     const expires = Math.floor(Date.now() / 1000) + 600;
-    const uploadSig = crypto.createHmac('sha256', adminSecret()).update('put|' + key + '|' + expires).digest('hex');
+    const uploadSig = crypto.createHmac('sha256', adminSecret()).update('put|' + key + '|' + expires + '|' + fileHash).digest('hex');
     const readSig = crypto.createHmac('sha256', adminSecret()).update('read|' + key).digest('hex');
     const origin = String(req.headers.origin || 'https://prime-cbt.name.ng').replace(/\/$/, '');
-    return { uploadUrl: origin + '/api/r2-upload/' + encodeURIComponent(key) + '?e=' + expires + '&s=' + uploadSig, publicUrl: origin + '/api/material-pdf/' + encodeURIComponent(key) + '?s=' + readSig, key: key };
+    return { uploadUrl: origin + '/api/r2-upload/' + encodeURIComponent(key) + '?e=' + expires + '&h=' + fileHash + '&s=' + uploadSig, publicUrl: origin + '/api/material-pdf/' + encodeURIComponent(key) + '?s=' + readSig, key: key, file_hash: fileHash };
   },
 
   // The "Make questions" button. Questions are normally written automatically when a file is saved,
@@ -2490,15 +2494,17 @@ const actions = {
     const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=id,title,course,file_url')).data || [])[0];
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code')).data || [])[0];
     if (!mat || !course || !/\.pdf(\?|#|$)/i.test(String(mat.file_url || ''))) throw new HttpError(404, 'PDF or course not found.');
-    const existing = ((await sb('/rest/v1/question_jobs?select=id&status=in.(pending,running)&job_kind=eq.pdf')).data || []);
-    const already = ((await sb('/rest/v1/questions?select=id&source_material_id=eq.' + enc(materialId) + '&limit=1000')).data || []).length;
-    if (already >= 100) return { queued: false, already: true, existing: already, target: 100 };
+    const target = 500;
+    const existing = ((await sb('/rest/v1/question_jobs?select=id&status=in.(pending,running)&job_kind=eq.pdf&material_ids=cs.' + enc(JSON.stringify([materialId])))).data || []);
+    if (existing.length) return { queued: false, already_queued: true, job_id: existing[0].id, target: target };
+    const already = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
+    if (already >= target) return { queued: false, already: true, existing: already, target: target };
     const job = (await sb('/rest/v1/question_jobs?select=id&limit=1', { method: 'POST', headers: { Prefer: 'return=representation' }, body: {
-      course_id: courseId, course_title: course.title, target: 100, saved: already, status: 'pending', job_kind: 'pdf', material_ids: [materialId], total_before: 0
+      course_id: courseId, course_title: course.title, target: target, saved: already, status: 'pending', job_kind: 'pdf', material_ids: [materialId], total_before: 0
     }})).data || [];
     if (!job[0]) throw new HttpError(500, 'Could not queue PDF question generation.');
     background(processJobs({ cronOk: true }));
-    return { queued: true, job_id: job[0].id, target: 100, existing: already };
+    return { queued: true, job_id: job[0].id, target: target, existing: already };
   },
 
   // Progress of the background jobs, for the admin page to show.
