@@ -2258,7 +2258,7 @@ const actions = {
     return runCtx.run({ deadline: Date.now() + RUN_BUDGET_MS }, async function () {
       await requireAuth(req);
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
-    let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 50);
+    let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 100);
     const batchNo = Math.max(parseInt(b.batch_no, 10) || 0, 0);
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
     if (!course) throw new HttpError(404, 'Course not found.');
@@ -2342,7 +2342,7 @@ const actions = {
     const raw = await askGemini(prompt, {
       systemInstruction: { parts: [{ text: 'You create academically accurate university examination MCQs. Follow the supplied course and complete syllabus scope. Where lesson text is brief, use established subject knowledge that directly fits the listed syllabus. Return only a JSON array matching the requested schema.' }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.3, maxOutputTokens: 9000, responseMimeType: 'application/json', responseSchema: schema }
+      generationConfig: { temperature: 0.3, maxOutputTokens: 16000, responseMimeType: 'application/json', responseSchema: schema }
     });
     const items = parseJsonArray(raw) || [];
     let rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0;
