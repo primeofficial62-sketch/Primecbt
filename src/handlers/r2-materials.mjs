@@ -13,7 +13,7 @@ const equal = (a, b) => {
 const safeKey = (raw) => {
   let key = "";
   try { key = decodeURIComponent(raw || ""); } catch { return ""; }
-  return /^course-materials\/[A-Za-z0-9_-]+\.pdf$/.test(key) ? key : "";
+  return /^course-materials\/[A-Za-z0-9_-]+\.(pdf|pptx?|docx?|txt)$/.test(key) ? key : "";
 };
 
 export async function handleR2Upload(request, env) {
@@ -28,9 +28,12 @@ export async function handleR2Upload(request, env) {
   if (request.method !== "PUT") return json({ error: "Method not allowed." }, 405);
   if (!env.PDF_BUCKET || typeof env.PDF_BUCKET.put !== "function") return json({ error: "PDF_BUCKET R2 binding is missing." }, 503);
   const type = request.headers.get("content-type") || "";
-  if (!/^application\/pdf(?:\s*;|$)/i.test(type)) return json({ error: "Only PDF files are accepted." }, 415);
+  const ext = key.split(".").pop().toLowerCase();
+  const mimeByExt = { pdf: "application/pdf", ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", txt: "text/plain" };
+  const expectedType = mimeByExt[ext];
+  if (!expectedType || type.split(";")[0].trim().toLowerCase() !== expectedType) return json({ error: "The file type does not match the selected document format." }, 415);
   const size = Number(request.headers.get("content-length") || 0);
-  if (size > 95 * 1024 * 1024) return json({ error: "PDF exceeds the 95 MB direct-upload limit. Split the file and retry." }, 413);
+  if (size > 95 * 1024 * 1024) return json({ error: "Document exceeds the 95 MB direct-upload limit. Split the file and retry." }, 413);
   try {
     // Hash the actual byte stream as R2 consumes it. The browser fingerprint is only a
     // preflight hint; it is never trusted as proof of the uploaded content.
@@ -48,7 +51,7 @@ export async function handleR2Upload(request, env) {
       cancel(reason) { return reader.cancel(reason); }
     });
     await env.PDF_BUCKET.put(key, verifiedStream, {
-      httpMetadata: { contentType: "application/pdf", contentDisposition: "inline" },
+      httpMetadata: { contentType: expectedType, contentDisposition: "inline" },
       customMetadata: { uploadedAt: new Date().toISOString(), sha256: expectedHash }
     });
     const actualHash = hash.digest("hex");
@@ -74,7 +77,7 @@ export async function handleR2Pdf(request, env) {
   const object = await env.PDF_BUCKET.get(key);
   if (!object) return new Response("PDF not found", { status: 404 });
   const headers = new Headers({
-    "content-type": "application/pdf",
+    "content-type": object.httpMetadata?.contentType || "application/octet-stream",
     "content-disposition": 'inline; filename="' + key.split("/").pop().replace(/["\\\\]/g, "") + '"',
     "accept-ranges": "bytes",
     "cache-control": "private, max-age=300",
