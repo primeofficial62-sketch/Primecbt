@@ -1233,6 +1233,7 @@ async function compressPdf(file, onProgress) {
       $('driveStatus').textContent = 'Loading folders and PDFs…';
       try {
         var result = await api('drive_browse', idOrUrl.indexOf('http') === 0 ? {folder_url:idOrUrl} : {folder_id:idOrUrl});
+        if (folderId && folderId !== result.folder_id) selected = {};
         folderId = result.folder_id; $('drivePath').textContent = 'Selected folder: '+folderId;
         $('driveFolders').innerHTML = result.folders.map(function(f){return '<div class="row tap" data-drive-folder="'+esc(f.id)+'"><div class="row-main"><div class="row-title">📁 '+esc(f.name)+'</div><div class="row-sub">Open folder</div></div></div>';}).join('') || '';
         $('driveFiles').innerHTML = result.pdfs.map(function(f){return '<label class="row"><input type="checkbox" data-drive-file="'+esc(f.id)+'" '+(selected[f.id]?'checked':'')+'><span class="row-main"><span class="row-title">'+esc(f.name)+'</span><span class="row-sub">'+(f.size?Math.round(f.size/1024/1024*10)/10+' MB':'PDF file')+'</span></span></label>';}).join('') || '<div class="row-sub">No PDF files in this folder.</div>';
