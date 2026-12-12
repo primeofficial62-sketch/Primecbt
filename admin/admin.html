@@ -1225,14 +1225,14 @@ async function compressPdf(file, onProgress) {
       '<div class="field"><label>Google Drive root-folder link</label><div class="row"><input id="driveFolderLink" class="input" style="flex:1" placeholder="Paste a Google Drive folder link"><button class="btn primary" id="driveLoad">Browse folders</button></div><small>Private folders use the connected Google Drive account. PRIME CBT will inspect nested folders and match course codes automatically.</small></div>' +
       '<div class="bar" style="justify-content:space-between;align-items:center"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="driveSelectAll" style="width:18px;min-height:18px"> <b>Select all PDFs</b></label><span id="driveCount" class="row-sub">No PDFs loaded</span></div>' +
       '<div id="drivePath" class="row-sub">Paste a root-folder link and choose Browse folders.</div><div id="driveStatus" class="row-sub"></div><div id="driveTree" class="rows"></div><div id="driveReview" class="rows"></div>',
-      '<button class="btn" id="driveClose">Close</button><button class="btn primary" id="driveImport" disabled>Import All</button>');
-    var selected = {}, files = [], folders = [], rootId = '', busy = false;
+      '<button class="btn" id="driveClose">Close</button><button class="btn" id="driveImportSelected" disabled>Import Selected</button><button class="btn primary" id="driveImport" disabled>Import All</button>');
+    var selected = {}, files = [], folders = [], rootId = '', rootName = '', busy = false;
     $('driveClose').onclick = closeSheet;
     function escapeAttr(value) { return esc(String(value || '')); }
     function updateSelection() {
       var chosen = files.filter(function(f){return selected[f.id];}).length;
       $('driveCount').textContent = chosen+' of '+files.length+' PDFs selected';
-      $('driveImport').disabled = busy || !chosen;
+      $('driveImport').disabled = busy || !files.length;\n      $('driveImportSelected').disabled = busy || !chosen;
       $('driveSelectAll').checked = files.length > 0 && chosen === files.length;
       $('driveSelectAll').indeterminate = chosen > 0 && chosen < files.length;
       $('driveTree').querySelectorAll('[data-drive-file]').forEach(function(box){box.checked=!!selected[box.getAttribute('data-drive-file')];});
@@ -1272,13 +1272,13 @@ async function compressPdf(file, onProgress) {
       var btn=$('driveLoad');btn.disabled=true;files=[];folders=[];selected={};$('driveTree').innerHTML='';$('driveReview').innerHTML='';
       $('driveStatus').textContent='Reading root folder and all nested folders…';
       try{
-        var root=await api('drive_browse',{folder_url:link});rootId=root.folder_id;
+        var root=await api('drive_browse',{folder_url:link});rootId=root.folder_id;rootName=root.folder_name||'Root folder';
         var seen={};seen[rootId]=true;
-        var tree={id:rootId,name:'Root folder',pdfs:(root.pdfs||[]).map(function(f){var x={id:f.id,name:f.name,size:f.size||0,folder_id:rootId,folder_path:'',folder_path_ids:[]};files.push(x);return x;}),folders:[]};
-        for(var i=0;i<(root.folders||[]).length;i++){var child=root.folders[i];tree.folders.push(await scanFolder(child.id,child.name,[child.id],[child.name],seen));}
+        var tree={id:rootId,name:'Root folder',pdfs:(root.pdfs||[]).map(function(f){var x={id:f.id,name:f.name,size:f.size||0,folder_id:rootId,folder_path:rootName,folder_path_ids:[rootId]};files.push(x);return x;}),folders:[]};
+        for(var i=0;i<(root.folders||[]).length;i++){var child=root.folders[i];tree.folders.push(await scanFolder(child.id,child.name,[rootId,child.id],[rootName,child.name],seen));}
         folders=tree.folders;
         // Include PDFs directly inside the root as a selectable top-level group.
-        if(tree.pdfs.length)folders.unshift({id:rootId,name:tree.name,pdfs:tree.pdfs,folders:[]});
+        if(tree.pdfs.length)folders.unshift({id:rootId,name:rootName,pdfs:tree.pdfs,folders:[]});
         $('drivePath').textContent='Drive folder scanned successfully. '+files.length+' PDF(s) found across '+Object.keys(seen).length+' folder(s).';
         $('driveStatus').textContent='Select individual PDFs or whole folders, or use Select all PDFs / Import All.';
         renderTree();
