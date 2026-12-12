@@ -3059,6 +3059,11 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
       toast(e.message || 'Question generation failed.', true, 8000);
     } finally {
       if (countTimer) { clearInterval(countTimer); countTimer = null; }
+      displayedTotal = existingCount + saved;
+      displayedAdded = saved;
+      if ($('gqCount')) $('gqCount').textContent = displayedTotal.toLocaleString();
+      if ($('gqAdded')) $('gqAdded').textContent = displayedAdded.toLocaleString();
+      if ($('gqBar')) $('gqBar').style.width = Math.min(100, Math.round(displayedTotal / target * 100)) + '%';
       genBusy = false;
       var close = $('gqStop');
       if (autoContinue) {
