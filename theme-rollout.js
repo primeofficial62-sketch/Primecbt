@@ -6,15 +6,10 @@
 
   function accessToken() {
     try {
-      for (var i = 0; i < localStorage.length; i++) {
-        var key = localStorage.key(i);
-        if (!key || !/-auth-token$/.test(key)) continue;
-        var raw = localStorage.getItem(key);
-        if (!raw) continue;
-        var session = JSON.parse(raw);
-        var token = session && (session.access_token || (session.currentSession && session.currentSession.access_token));
-        if (token) return token;
-      }
+      var raw = localStorage.getItem('sb-ibuqvaqlkpcqqreybiec-auth-token');
+      if (!raw) return '';
+      var session = JSON.parse(raw);
+      return session && (session.access_token || (session.currentSession && session.currentSession.access_token)) || '';
     } catch (_) {}
     return '';
   }
