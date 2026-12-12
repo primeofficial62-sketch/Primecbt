@@ -1404,10 +1404,24 @@ async function driveAccess(workerEnv) {
   const clientId = read('GOOGLE_DRIVE_CLIENT_ID'), clientSecret = read('GOOGLE_DRIVE_CLIENT_SECRET'), refreshToken = read('GOOGLE_DRIVE_REFRESH_TOKEN');
   let token = '';
   if (clientId && clientSecret && refreshToken) {
-    const response = await fetch('https://oauth2.googleapis.com/token', { method:'POST', headers:{'content-type':'application/x-www-form-urlencoded'}, body:new URLSearchParams({client_id:clientId,client_secret:clientSecret,refresh_token:refreshToken,grant_type:'refresh_token'}), signal:AbortSignal.timeout(12000) });
-    const data = await response.json().catch(function(){return {};});
+    let response, data = {};
+    try {
+      response = await fetch('https://oauth2.googleapis.com/token', {
+        method:'POST',
+        headers:{'content-type':'application/x-www-form-urlencoded'},
+        body:new URLSearchParams({client_id:clientId,client_secret:clientSecret,refresh_token:refreshToken,grant_type:'refresh_token'}),
+        signal:AbortSignal.timeout(12000)
+      });
+      data = await response.json().catch(function(){return {};});
+    } catch (error) {
+      throw new HttpError(502, 'Google OAuth token request could not reach Google. Check the Worker network/runtime and try again.');
+    }
     if (response.ok && data.access_token) token = data.access_token;
-    else throw new HttpError(502, 'Google Drive authentication failed. Check the connected Drive OAuth credentials.');
+    else {
+      const code = String(data.error || 'unknown').replace(/[^a-z0-9_]/gi, '').slice(0,40);
+      const detail = String(data.error_description || '').replace(/[\r\n<>]/g, ' ').slice(0,180);
+      throw new HttpError(502, 'Google OAuth rejected the refresh token (' + code + '). ' + (detail || 'Check that the refresh token was issued to this exact OAuth client ID and secret.'));
+    }
   }
   if (!apiKey && !token) {
     // Presence-only diagnostics: never return or log secret values.
