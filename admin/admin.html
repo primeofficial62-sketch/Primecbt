@@ -1275,7 +1275,7 @@ async function compressPdf(file, onProgress) {
   async function openProcessingQueue(done) {
     openSheet('Document Processing Queue',
       '<div id="pqSummary" class="row-sub">Loading processing jobs…</div><div id="pqRows" class="rows"></div>',
-      '<button class="btn" id="pqClose">Close</button><button class="btn primary" id="pqRefresh">Refresh</button>');
+      '<button class="btn" id="pqClose">Close</button><button class="btn" id="pqRetryIndex">Retry failed indexing</button><button class="btn primary" id="pqRefresh">Refresh</button>');
     $('pqClose').onclick=closeSheet;
     async function pull(){
       var data=await api('job_status',{},30000), jobs=(data.jobs||[]).filter(function(j){return j.job_kind==='pdf';});
@@ -1287,6 +1287,7 @@ async function compressPdf(file, onProgress) {
       }).join(''):'<div class="row-sub">No document jobs found yet.</div>';
     }
     $('pqRefresh').onclick=function(){pull().catch(function(e){toast(e.message,true);});};
+    $('pqRetryIndex').onclick=async function(){var btn=$('pqRetryIndex');btn.disabled=true;try{var r=await api('retry_material_index_jobs',{});toast(r.retried+' similarity-index job(s) queued again.');await pull();}catch(e){toast(e.message,true);}finally{btn.disabled=false;}};
     $('pqRows').addEventListener('click',async function(e){
       var btn=e.target.closest('[data-pq-retry]');if(!btn)return;btn.disabled=true;
       try{await api('retry_material_job',{job_id:btn.getAttribute('data-pq-retry')});toast('Processing job queued again.');await pull();if(done)done();}
