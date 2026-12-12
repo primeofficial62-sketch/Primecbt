@@ -1269,6 +1269,30 @@ async function compressPdf(file, onProgress) {
     };
   }
 
+
+  async function openProcessingQueue(done) {
+    openSheet('Document Processing Queue',
+      '<div id="pqSummary" class="row-sub">Loading processing jobs…</div><div id="pqRows" class="rows"></div>',
+      '<button class="btn" id="pqClose">Close</button><button class="btn primary" id="pqRefresh">Refresh</button>');
+    $('pqClose').onclick=closeSheet;
+    async function pull(){
+      var data=await api('job_status',{},30000), jobs=(data.jobs||[]).filter(function(j){return j.job_kind==='pdf';});
+      $('pqSummary').textContent=(data.summary.pending||0)+' pending · '+(data.summary.running||0)+' running · '+(data.summary.done||0)+' completed · '+(data.summary.failed||0)+' failed';
+      $('pqRows').innerHTML=jobs.length?jobs.map(function(j){
+        var pct=Math.min(100,Math.round((Number(j.saved)||0)/Math.max(1,Number(j.target)||500)*100));
+        var ids=Array.isArray(j.material_ids)?j.material_ids.length:0;
+        return '<div class="row has-acts"><div class="row-main"><div class="row-title">'+esc(j.course_title||'Course material')+' <span class="tag '+(j.status==='done'?'green':j.status==='failed'?'red':'amber')+'">'+esc(j.status)+'</span></div><div class="row-sub">'+Number(j.saved||0)+' / '+Number(j.target||500)+' questions · '+ids+' document(s) · '+pct+'%</div><div style="height:6px;background:rgba(127,127,127,.2);border-radius:6px;margin-top:7px"><div style="height:100%;width:'+pct+'%;background:var(--emerald,#31D3A2);border-radius:6px"></div></div>'+(j.error?'<div class="row-sub">'+esc(j.error)+'</div>':'')+'</div>'+(j.status==='failed'?'<button class="btn small" data-pq-retry="'+esc(j.id)+'">Retry</button>':'')+'</div>';
+      }).join(''):'<div class="row-sub">No document jobs found yet.</div>';
+    }
+    $('pqRefresh').onclick=function(){pull().catch(function(e){toast(e.message,true);});};
+    $('pqRows').addEventListener('click',async function(e){
+      var btn=e.target.closest('[data-pq-retry]');if(!btn)return;btn.disabled=true;
+      try{await api('retry_material_job',{job_id:btn.getAttribute('data-pq-retry')});toast('Processing job queued again.');await pull();if(done)done();}
+      catch(err){toast(err.message,true);btn.disabled=false;}
+    });
+    try{await pull();}catch(e){$('pqSummary').textContent=e.message;}
+  }
+
   async function openBulkTopicImporter(done) {
     openSheet('Bulk Topic Import',
       '<div class="field"><label>Paste topics grouped by course code</label><textarea id="bulkTopicText" class="input" rows="12" placeholder="MTS 101&#10;- Introduction to Mathematics&#10;- Sets and Functions&#10;&#10;ABG 311&#10;- Cell Structure&#10;- Genetics"></textarea><small>Use a course code on its own line, followed by its topics. You can also use “MTS 101: Introduction to Mathematics”.</small></div><div id="bulkTopicPreview" class="rows"></div><div id="bulkTopicStatus" class="row-sub"></div>',
@@ -1923,7 +1947,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       hideRows: function (r) { return /supabase\.(co|in)\/storage\//i.test(String(r.file_url || '')); },
       tools: [
         { label: 'Google Drive Import', icon: 'folder', run: function (done) { openDriveImporter(done); } },
-        { label: 'Bulk Topic Import', icon: 'layers', run: function (done) { openBulkTopicImporter(done); } }
+        { label: 'Bulk Topic Import', icon: 'layers', run: function (done) { openBulkTopicImporter(done); } },
+        { label: 'Processing Queue', icon: 'activity', run: function (done) { openProcessingQueue(done); } }
       ],
       fields: [
         { key: 'course', label: 'Course (optional — assign later)', type: 'select', courseText: true },
@@ -3133,9 +3158,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   async function resumeQuestionGenerationJobs() {
     try {
       var status = await api('job_status', {}, 30000);
-      var active = (status.jobs || []).filter(function(j){return j.job_kind === 'course' && ['pending','running'].indexOf(j.status)>=0;});
+      var active = (status.jobs || []).filter(function(j){return ['course','pdf'].indexOf(j.job_kind)>=0 && ['pending','running'].indexOf(j.status)>=0;});
       if (!active.length) {
-        var completed = (status.jobs || []).filter(function(j){return j.job_kind === 'course' && j.status === 'done' && j.updated_at && (Date.now() - Date.parse(j.updated_at) < 86400000);})[0];
+        var completed = (status.jobs || []).filter(function(j){return ['course','pdf'].indexOf(j.job_kind)>=0 && j.status === 'done' && j.updated_at && (Date.now() - Date.parse(j.updated_at) < 86400000);})[0];
         if (completed) {
           var seen = ''; try { seen = localStorage.getItem('prime-gq-last-completed') || ''; } catch(e) {}
           if (seen !== String(completed.id)) {
@@ -3148,7 +3173,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       }
       if ($('sheetRoot').innerHTML) return;
       var job = active[0], targetTotal = (Number(job.total_before)||0) + (Number(job.target)||0);
-      openSheet('Resuming background generation',
+      openSheet(job.job_kind === 'pdf' ? 'Resuming document question generation' : 'Resuming background generation',
         '<div class="count" id="gqMessage">Reconnecting to the server job…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">0</span> / ' + targetTotal.toLocaleString() + '</div><div class="row-sub"><span id="gqAdded">0</span> confirmed questions added</div><div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:0;background:var(--emerald,#10b981);transition:width .3s"></div></div><div class="row-sub" id="gqLog">The server is continuing this job. You can close this panel safely.</div>',
         '<button class="btn" id="gqClose">Close panel — keep running</button>');
       $('gqClose').onclick = function(){closeSheet();};
