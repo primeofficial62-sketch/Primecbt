@@ -214,7 +214,7 @@ const TABLES = {
   levels: { cols: ['name', 'sort_order'], search: ['name'], order: 'sort_order', asc: true, del: true },
   reviews: { cols: ['status'], search: ['user_name', 'user_email', 'message'], order: 'created_at', del: true },
   material_levels: { cols: ['enabled'], search: [], order: 'level', asc: true, del: false },
-  api_keys: { cols: ['label', 'key', 'provider', 'enabled'], search: ['label'], order: 'created_at', asc: true, del: true },
+  api_keys: { cols: ['label', 'key', 'provider', 'priority', 'enabled'], search: ['label'], order: 'created_at', asc: true, del: true },
   pro_packages: { cols: ['code', 'name', 'price_kobo', 'original_price_kobo', 'months', 'sort_order', 'active', 'benefits'], search: ['name'], order: 'sort_order', asc: true, del: true }
 };
 
@@ -444,7 +444,7 @@ let keyCache = { at: 0, list: null };
 async function getKeys() {
   if (keyCache.list && Date.now() - keyCache.at < 20000) return keyCache.list;
   let rows = [];
-  try { rows = (await sb('/rest/v1/api_keys?select=id,key,uses,exhausted_until,last_error&enabled=eq.true&provider=eq.gemini&order=uses.asc,created_at.asc')).data || []; }
+  try { rows = (await sb('/rest/v1/api_keys?select=id,key,uses,exhausted_until,last_error&enabled=eq.true&provider=eq.gemini&order=priority.asc,uses.asc,created_at.asc')).data || []; }
   catch (e) { rows = []; }   // table not created yet: fall back to the Worker key
   const list = rows.map(function (r) { return { id: String(r.id), key: r.key, uses: r.uses || 0, exhausted_until: r.exhausted_until || null, last_error: r.last_error || '', db: true }; });
   if (geminiKey() && !list.some(function (k) { return k.key === geminiKey(); })) list.push({ id: 'env', key: geminiKey(), uses: 0, db: false });
@@ -573,7 +573,7 @@ async function askGroq(prompt, customBody) {
   let groqRows = [];
   try {
     const nowIso = new Date().toISOString();
-    groqRows = (await sb('/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until&provider=eq.groq&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt.' + enc(nowIso) + ')&order=last_used.asc.nullsfirst&limit=8')).data || [];
+    groqRows = (await sb('/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until&provider=eq.groq&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt.' + enc(nowIso) + ')&order=priority.asc,last_used.asc.nullsfirst&limit=8')).data || [];
   } catch (error) { console.warn('Groq key pool lookup failed:', error && error.message || String(error)); }
   const groqCandidates = groqRows.filter(function (item) { return item.key; });
   const envGroq = String(setting('GROQ_API_KEY', ''));
@@ -2019,6 +2019,10 @@ const actions = {
     if (b.table === 'api_keys' && 'key' in data) {
       data.key = String(data.key || '').trim();
       if (!data.key) throw new HttpError(400, 'Paste the API key.');
+      data.provider = String(data.provider || 'gemini').toLowerCase();
+      if (!['groq','gemini'].includes(data.provider)) throw new HttpError(400, 'Choose Groq or Gemini as the provider.');
+      if (!data.label) { const n = (await count('api_keys', '&provider=eq.' + enc(data.provider))) + 1; data.label = (data.provider === 'groq' ? 'Groq Key ' : 'Gemini Key ') + n; }
+      data.priority = Number(data.priority) === 0 ? 0 : 100;
       keyCache = { at: 0, list: null };
     }
     // The student site reads "category", so keep it in step with the material type.
