@@ -60,7 +60,7 @@ async function loadKeys(cfg) {
   loadingKeys = (async () => {
   const out = [];
   const databaseKeyValues = new Set();
-  const path = "api_keys?select=id,label,key,provider,uses,exhausted_until,last_error&enabled=eq.true&order=last_used.asc.nullsfirst";
+  const path = "api_keys?select=id,label,key,provider,uses,exhausted_until,last_error,priority&enabled=eq.true&order=priority.asc,last_used.asc.nullsfirst";
   // New Supabase secret keys and legacy service-role JWTs are handled
   // differently by some gateway configurations. Try the configured key as
   // the API key first, then retry with the Authorization header if needed.
