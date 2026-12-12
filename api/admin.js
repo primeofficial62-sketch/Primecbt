@@ -197,7 +197,7 @@ const TABLES = {
   learning_question_drafts: { cols: ['status'], search: ['question'], order: 'created_at', del: false },
   courses: { cols: ['title', 'code', 'description'], search: ['title', 'code'], order: 'title', asc: true, del: true },
   questions: { cols: ['course_id', 'question', 'options', 'correct_index', 'explanation', 'difficulty', 'image_url', 'svg', 'hint'], search: ['question'], order: 'created_at', del: true },
-  materials: { cols: ['title', 'course', 'category', 'material_type', 'file_url', 'page_count', 'size_bytes', 'file_hash', 'content_fingerprint', 'drive_file_id', 'source_url', 'file_type'], search: ['title', 'course'], order: 'created_at', del: true },
+  materials: { cols: ['title', 'course', 'category', 'material_type', 'file_url', 'page_count', 'size_bytes', 'file_hash', 'content_fingerprint', 'drive_file_id', 'source_url', 'file_type', 'duplicate_flag', 'duplicate_candidates'], search: ['title', 'course'], order: 'created_at', del: true },
   material_topics: { cols: [], search: ['topic', 'course'], order: 'id', asc: false, del: false },
   achievements: { cols: ['title', 'slug', 'description', 'icon', 'metric', 'threshold', 'sort_order'], search: ['title', 'slug'], order: 'sort_order', asc: true, del: true },
   discussion_posts: { cols: ['title', 'body', 'is_pinned'], search: ['title', 'body'], order: 'created_at', del: true },
@@ -1318,7 +1318,9 @@ async function processMaterialIndexJobs() {
       }
       const text = await loadMaterialText(material);
       const fingerprint = simHash64(text);
-      await sb('/rest/v1/materials?id=eq.' + enc(material.id), { method:'PATCH', body:{content_fingerprint:fingerprint} });
+      const oldRows=(await sb('/rest/v1/materials?select=id,title,course,content_fingerprint&id=neq.'+enc(material.id)+'&content_fingerprint=not.is.null&limit=3000')).data||[];
+      const similar=oldRows.map(function(row){const distance=simHashDistance(fingerprint,row.content_fingerprint);return{id:row.id,title:row.title,course:row.course,distance:distance,similarity:Math.round((64-distance)/64*100)};}).filter(function(row){return row.distance<=7;}).sort(function(x,y){return x.distance-y.distance;}).slice(0,5);
+      await sb('/rest/v1/materials?id=eq.' + enc(material.id), { method:'PATCH', body:{content_fingerprint:fingerprint,duplicate_flag:similar.length>0,duplicate_candidates:similar} });
       await sb('/rest/v1/material_index_jobs?id=eq.' + enc(job.id), { method:'PATCH', body:{status:'done',error:null,locked_until:null,updated_at:new Date().toISOString()} });
       completed++;
     } catch (error) {
@@ -2469,10 +2471,11 @@ const actions = {
         const readSig=crypto.createHmac('sha256',adminSecret()).update('read|'+key).digest('hex');
         const fileUrl='https://prime-cbt.name.ng/api/material-pdf/'+encodeURIComponent(key)+'?s='+readSig;
         let inserted=[];
-        try{inserted=(await sb('/rest/v1/materials?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:{title:String(meta.name||'Drive PDF').replace(/\.pdf$/i,''),course:course.code,material_type:'PDF',category:'PDF',file_url:fileUrl,file_hash:fileHash,content_fingerprint:fingerprint,drive_file_id:id,source_url:meta.webViewLink||('https://drive.google.com/file/d/'+id+'/view'),size_bytes:bytes.length,file_type:'pdf'}})).data||[];}
+        try{inserted=(await sb('/rest/v1/materials?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:{title:String(meta.name||'Drive PDF').replace(/\.pdf$/i,''),course:course.code,material_type:'PDF',category:'PDF',file_url:fileUrl,file_hash:fileHash,content_fingerprint:fingerprint,drive_file_id:id,source_url:meta.webViewLink||('https://drive.google.com/file/d/'+id+'/view'),size_bytes:bytes.length,file_type:'pdf',duplicate_flag:similar.length>0,duplicate_candidates:similar}})).data||[];}
         catch(e){await bucket.delete(key);throw e;}
         if(!inserted[0]){await bucket.delete(key);throw new HttpError(500,'Downloaded the PDF but could not register it in PRIME CBT.');}
         const materialId=inserted[0].id;
+        if(!fingerprint)await sb('/rest/v1/material_index_jobs',{method:'POST',body:{material_id:materialId}}).catch(function(){});
         await sb('/rest/v1/question_jobs',{method:'POST',body:{course_id:course.id,course_title:course.title,target:500,saved:0,status:'pending',job_kind:'pdf',material_ids:[String(materialId)],total_before:0}});
         results.push({imported:true,id:materialId,name:meta.name,target:500});
         background(processJobs({cronOk:true}));
