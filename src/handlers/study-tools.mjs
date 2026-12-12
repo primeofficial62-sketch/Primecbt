@@ -280,8 +280,8 @@ export async function handleStudyTools(request, env) {
       encodeURIComponent(materialId) + "&limit=1");
     const mat = material.ok && material.data?.[0];
     if (!mat) throw new HttpError(404, "Material not found.");
-    if (!/\.(pdf|pptx|docx)(\?|#|$)/i.test(mat.file_url || "")) {
-      throw new HttpError(400, "Only PDF, PowerPoint (.pptx) or Word (.docx) materials can be used here.");
+    if (!/\.(pdf|pptx|docx|txt)(\?|#|$)/i.test(mat.file_url || "")) {
+      throw new HttpError(400, "Only PDF, PowerPoint (.pptx) or Word (.docx) and TXT materials can be used here.");
     }
 
     const download = await fetch(mat.file_url, { signal: AbortSignal.timeout(20000) });
