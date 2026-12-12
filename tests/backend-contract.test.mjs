@@ -292,13 +292,13 @@ test('admin question generation resumes persisted course jobs after a page reloa
   assert.match(adminHtml, /localStorage\.setItem\('prime-gq-last-completed'/);
 });
 
-test('PDF question-generation queue creates a per-material 100-question job', async () => {
+test('PDF question-generation queue creates a per-material 500-question job', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async queue_pdf_generation(req');
   const end = admin.indexOf('\n  },', start);
   const block = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(block, /target: 100/);
+  assert.match(block, /target: 500/);
   assert.match(block, /job_kind: 'pdf'/);
   assert.doesNotMatch(block, /actions\.cancel_jobs/);
   assert.match(admin, /generateForMaterial\(mat, job\.course_id, \{ target: job\.target \}\)/);
@@ -323,7 +323,8 @@ test('course question generation uses bounded 20-question batches and structured
   assert.match(admin, /maxOutputTokens: Math\.min\(6000, Math\.max\(2600, want \* 260\)\), responseMimeType: 'application\/json', responseSchema: schema/);
   assert.match(admin, /let want = Math\.min\(Math\.max\(parseInt\(b\.count, 10\) \|\| 10, 1\), 20\)/);
   assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
-  assert.match(admin, /response\.status !== 429 \|\| attempt > 0/);
+  assert.match(admin, /groqCandidates\.slice\(0, 8\)/);
+  assert.match(admin, /response\.status === 429/);
   assert.match(admin, /retry-after/);
   const start = admin.indexOf('async generate_course_questions(req, res, b)');
   const end = admin.indexOf('\n  },', start);
