@@ -272,7 +272,7 @@ test('study tools and PDF explanations do not enforce legacy daily AI caps for P
   assert.match(explain, /const MAX_ATTEMPTS = 2/);
 });
 
-test('admin question generation resumes persisted course jobs after a page reload', async () => {
+test('course generation combines published topics and uploaded PDF material and extracts PDF topics for Practice', async () => {\n  assert.match(admin, /async function extractAndSaveMaterialTopics\\(/);\n  assert.match(admin, /await extractAndSaveMaterialTopics\\(mat, course, text\\)/);\n  assert.match(admin, /Uploaded course PDF content:/);\n  assert.match(admin, /get_course_topics/);\n  assert.match(adminHtml, /uploaded PDFs/);\n  assert.match(practiceHtml, /get_course_topics/);\n  assert.match(practiceHtml, /PDF-derived course topics/);\n});\n\ntest('admin question generation resumes persisted course jobs after a page reload', async () => {
   assert.match(admin, /topic_ids: Array\.isArray\(job\.topic_ids\) \? job\.topic_ids : \[\]/);
   assert.match(admin, /total_target: \(Number\(job\.total_before\) \|\| 0\) \+ Number\(job\.target\)/);
   assert.match(admin, /async job_status\(req\)/);
