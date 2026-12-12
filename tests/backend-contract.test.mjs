@@ -11,6 +11,7 @@ const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8'
 const auth = await readFile(new URL('../auth.html', import.meta.url), 'utf8');
 const academics = await readFile(new URL('../academics.js', import.meta.url), 'utf8');
 const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
+const practiceHtml = await readFile(new URL('../practice.html', import.meta.url), 'utf8');
 const home = await readFile(new URL('../home.html', import.meta.url), 'utf8');
 const myCourses = await readFile(new URL('../my-courses.html', import.meta.url), 'utf8');
 const staffRegisterSource = await readFile(new URL('../staff-register.html', import.meta.url), 'utf8');
@@ -272,7 +273,17 @@ test('study tools and PDF explanations do not enforce legacy daily AI caps for P
   assert.match(explain, /const MAX_ATTEMPTS = 2/);
 });
 
-test('course generation combines published topics and uploaded PDF material and extracts PDF topics for Practice', async () => {\n  assert.match(admin, /async function extractAndSaveMaterialTopics\\(/);\n  assert.match(admin, /await extractAndSaveMaterialTopics\\(mat, course, text\\)/);\n  assert.match(admin, /Uploaded course PDF content:/);\n  assert.match(admin, /get_course_topics/);\n  assert.match(adminHtml, /uploaded PDFs/);\n  assert.match(practiceHtml, /get_course_topics/);\n  assert.match(practiceHtml, /PDF-derived course topics/);\n});\n\ntest('admin question generation resumes persisted course jobs after a page reload', async () => {
+test('course generation combines published topics and uploaded PDF material and extracts PDF topics for Practice', async () => {
+  assert.match(admin, /async function extractAndSaveMaterialTopics\(/);
+  assert.match(admin, /await extractAndSaveMaterialTopics\(mat, course, text\)/);
+  assert.match(admin, /Uploaded course PDF content:/);
+  assert.match(admin, /get_course_topics/);
+  assert.match(adminHtml, /uploaded PDFs/);
+  assert.match(practiceHtml, /get_course_topics/);
+  assert.match(practiceHtml, /PDF-derived course topics/);
+});
+
+test('admin question generation resumes persisted course jobs after a page reload', async () => {
   assert.match(admin, /topic_ids: Array\.isArray\(job\.topic_ids\) \? job\.topic_ids : \[\]/);
   assert.match(admin, /total_target: \(Number\(job\.total_before\) \|\| 0\) \+ Number\(job\.target\)/);
   assert.match(admin, /async job_status\(req\)/);
