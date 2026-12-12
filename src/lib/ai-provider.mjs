@@ -13,7 +13,7 @@ async function getKeys(env, url) {
   const keys = [], seen = new Set();
   if (serviceKey) {
     try {
-      const response = await fetch(url + "/rest/v1/api_keys?select=id,label,key,uses,exhausted_until,last_error&provider=eq.groq&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt." + encodeURIComponent(new Date().toISOString()) + ")&order=last_used.asc.nullsfirst&limit=12", {
+      const response = await fetch(url + "/rest/v1/api_keys?select=id,label,key,uses,exhausted_until,last_error,priority&provider=eq.groq&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt." + encodeURIComponent(new Date().toISOString()) + ")&order=priority.asc,last_used.asc.nullsfirst&limit=12", {
         headers: headers(serviceKey), signal: AbortSignal.timeout(7000)
       });
       if (response.ok) {
