@@ -35,6 +35,10 @@ html.prime-theme-preview {
   --pn-surf: #202020;
   --pn-dim: #111111;
   --pn-em: #C65D1E;
+  --pn-tx: #FFFFFF;
+  --pn-mut: #B8B8B8;
+  --pn-mut2: #858585;
+  --pn-bd: #303030;
   --pn-glow: rgba(198,93,30,.25);
   --pm-glow: rgba(198,93,30,.18);
   --logo-grad: #C65D1E;
