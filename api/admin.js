@@ -2540,6 +2540,15 @@ const actions = {
     return {fingerprint:fingerprint,similar:similar,remaining_unindexed:remaining,pending_index_jobs:pendingIndex,index_complete:remaining===0};
   },
 
+  async retry_material_index_jobs(req,res,b){
+    await requireAuth(req);
+    const failed=await safeCount('material_index_jobs','&status=eq.failed');
+    if(!failed)return{retried:0};
+    await sb('/rest/v1/material_index_jobs?status=eq.failed',{method:'PATCH',body:{status:'pending',attempts:0,retry_at:null,locked_until:null,error:null,updated_at:new Date().toISOString()}});
+    background(processMaterialIndexJobs());
+    return{retried:failed};
+  },
+
   async retry_material_job(req,res,b){
     await requireAuth(req);const id=String(b.job_id||'');if(!isId(id))throw new HttpError(400,'Choose a valid processing job.');
     const rows=(await sb('/rest/v1/question_jobs?id=eq.'+enc(id)+'&select=id,status')).data||[];if(!rows[0])throw new HttpError(404,'Processing job not found.');
