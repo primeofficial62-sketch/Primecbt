@@ -272,6 +272,15 @@ test('study tools and PDF explanations do not enforce legacy daily AI caps for P
   assert.match(explain, /const MAX_ATTEMPTS = 2/);
 });
 
+test('admin question generation resumes persisted course jobs after a page reload', async () => {
+  assert.match(admin, /topic_ids: Array\.isArray\(job\.topic_ids\) \? job\.topic_ids : \[\]/);
+  assert.match(admin, /total_target: \(Number\(job\.total_before\) \|\| 0\) \+ Number\(job\.target\)/);
+  assert.match(admin, /async job_status\(req\)/);
+  assert.match(adminHtml, /async function resumeQuestionGenerationJobs\(\)/);
+  assert.match(adminHtml, /resumeQuestionGenerationJobs\(\);/);
+  assert.match(adminHtml, /localStorage\.setItem\('prime-gq-last-completed'/);
+});
+
 test('PDF question-generation queue creates a per-material 100-question job', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async queue_pdf_generation(req');
@@ -295,14 +304,14 @@ test('PDF uploads and reads use the private Cloudflare R2 binding', async () => 
   assert.match(index, /handleR2Pdf/);
 });
 
-test('course question generation uses 50-question batches and Gemini structured output', async () => {
+test('course question generation uses bounded 20-question batches and structured output', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
-  assert.match(adminHtml, /var GQ_BATCH = 50/);
+  assert.match(adminHtml, /var GQ_BATCH = 20/);
   assert.match(admin, /askGemini\(prompt, \{/);
-  assert.match(admin, /maxOutputTokens: 9000, responseMimeType: 'application\/json', responseSchema: schema/);
-  assert.match(admin, /count: Math\.min\(50, Math\.max\(1, Number\(count\) \|\| 10\)\)/);
-  assert.match(admin, /signal: AbortSignal\.timeout\(110000\)/);
+  assert.match(admin, /maxOutputTokens: Math\.min\(6000, Math\.max\(2600, want \* 260\)\), responseMimeType: 'application\/json', responseSchema: schema/);
+  assert.match(admin, /let want = Math\.min\(Math\.max\(parseInt\(b\.count, 10\) \|\| 10, 1\), 20\)/);
+  assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
   assert.match(adminHtml, /e\.status === 429\) throw e/);
   const start = admin.indexOf('async generate_course_questions(req, res, b)');
   const end = admin.indexOf('\n  },', start);
