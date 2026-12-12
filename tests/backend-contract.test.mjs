@@ -328,8 +328,8 @@ test('course question generation uses bounded 20-question batches and structured
   const start = admin.indexOf('async generate_course_questions(req, res, b)');
   const end = admin.indexOf('\n  },', start);
   const generator = admin.slice(start, end);
-  assert.match(generator, /courses\?code=eq\./);
-  assert.doesNotMatch(generator, /courses\?select=id,code&limit=2000/);
+  assert.match(generator, /materials\?course=eq\./);
+  assert.match(generator, /Uploaded course PDF content:/);
 });
 
 
