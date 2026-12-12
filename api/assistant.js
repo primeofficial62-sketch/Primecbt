@@ -112,7 +112,7 @@ async function loadGeminiKeys() {
   const keys = [];
   const databaseKeyValues = new Set();
   if (SUPABASE_SERVICE_KEY) {
-    const path = `${SUPABASE_URL}/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until,last_error&enabled=eq.true&order=last_used.asc.nullsfirst`;
+    const path = `${SUPABASE_URL}/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until,last_error,priority&enabled=eq.true&order=priority.asc,last_used.asc.nullsfirst`;
     const attempts = [
       { apikey: SUPABASE_SERVICE_KEY },
       { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` }
