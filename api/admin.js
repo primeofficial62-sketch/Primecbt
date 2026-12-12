@@ -624,18 +624,42 @@ async function askGroq(prompt, customBody) {
     }
   }
 
-  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify(requestBody),
-    signal: AbortSignal.timeout(Math.min(45000, Math.max(timeLeft() - 5000, 5000)))
-  });
-  const data = await response.json().catch(function () { return {}; });
+  // A single bounded retry handles transient Groq throttling without spinning through keys.
+  const startedAt = Date.now();
+  let response, data = {};
+  for (let attempt = 0; attempt < 2; attempt++) {
+    response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify(requestBody),
+      signal: AbortSignal.timeout(Math.min(45000, Math.max(timeLeft() - 5000, 5000)))
+    });
+    data = await response.json().catch(function () { return {}; });
+    if (response.status !== 429 || attempt > 0) break;
+    const retryHeader = Number(response.headers.get('retry-after') || 0);
+    const retryMs = Math.min(10000, Math.max(1000, retryHeader ? retryHeader * 1000 : 2000));
+    if (timeLeft() < retryMs + 8000) break;
+    await new Promise(function (resolve) { setTimeout(resolve, retryMs); });
+  }
   if (!response.ok) {
     const detail = data && data.error && data.error.message ? data.error.message : 'Groq request failed.';
     const status = response.status === 429 ? 429 : (response.status === 401 || response.status === 403 ? 503 : 502);
+    console.warn('PRIME CBT Groq generation request failed', JSON.stringify({
+      status: response.status,
+      elapsed_ms: Date.now() - startedAt,
+      retry_after: response.headers.get('retry-after'),
+      remaining_tokens: response.headers.get('x-ratelimit-remaining-tokens'),
+      remaining_requests: response.headers.get('x-ratelimit-remaining-requests')
+    }));
     throw new HttpError(status, 'Groq AI request failed (' + response.status + '): ' + String(detail).slice(0, 260));
   }
+  console.info('PRIME CBT Groq generation metrics', JSON.stringify({
+    elapsed_ms: Date.now() - startedAt,
+    prompt_tokens: data.usage && data.usage.prompt_tokens,
+    completion_tokens: data.usage && data.usage.completion_tokens,
+    cached_tokens: data.usage && data.usage.prompt_tokens_details && data.usage.prompt_tokens_details.cached_tokens,
+    remaining_tokens: response.headers.get('x-ratelimit-remaining-tokens')
+  }));
   const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
   if (!content || typeof content !== 'string') throw new HttpError(502, 'Groq returned an empty answer. Please try again.');
   if (unwrapArray) {
@@ -2314,16 +2338,18 @@ const actions = {
     const useSuppliedMix = suppliedHard !== null && suppliedMedium !== null && suppliedHard >= 0 && suppliedMedium >= 0 && suppliedHard + suppliedMedium === want;
     const hardTarget = useSuppliedMix ? suppliedHard : Math.round(want * 0.8);
     const mediumTarget = useSuppliedMix ? suppliedMedium : want - hardTarget;
+    // Keep the complete course source at the start of the user message. Groq prompt
+    // caching uses exact prefixes, so the stable syllabus can be reused across batches;
+    // changing batch counts and duplicate exclusions are deliberately placed at the end.
     const prompt =
-      'Course: ' + course.title + (course.code ? ' (' + course.code + ')' : '') + '\n' +
-      'SYLLABUS SCOPE: Use the complete collated list of every published topic and all available published lesson content below as one unified course syllabus. Do not limit this batch to one topic. Draw questions across the full syllabus, balancing coverage among its topics; later batches must continue using this same complete syllabus.\n\n' +
-      'Generate exactly ' + want + ' original university examination MCQs. The lesson text may be brief or unavailable; in that case use reliable, established university-level subject knowledge that directly fits the course and listed syllabus topics. Do not require facts to appear verbatim in the lesson text, but do not invent course-specific policies, local statistics, or unsupported claims. Vary concepts and question styles while maintaining broad coverage of every listed topic over the full target.\n' +
-      'Difficulty distribution must be exactly ' + hardTarget + ' HARD and ' + mediumTarget + ' MEDIUM. Do not create easy questions.\n' +
-      'HARD means application to unfamiliar but course-grounded scenarios, multi-step reasoning, interpretation, analysis, calculations or comparison of related concepts. It must not mean trick wording, ambiguity or obscure unsupported facts. MEDIUM tests meaningful understanding and application.\n' +
-      'Every question must have exactly four distinct, plausible options and exactly one defensibly correct answer. Avoid "all of the above" and "none of the above". Provide one concise, useful explanation sentence of roughly 12 to 20 words. Every answer must be academically accurate and directly within the supplied course syllabus; use established subject knowledge where lesson notes are brief.\n' +
-      (avoid ? 'Do not repeat or rephrase these existing course questions:\n' + avoid + '\n' : '') +
-      'Return JSON array only. Each object: question, options, correct_index (0-3), explanation, difficulty ("hard" or "medium").\n\n' +
-      '<COURSE_SOURCE>\n' + source + '\n</COURSE_SOURCE>';
+      '<COURSE_SOURCE>\n' + source + '\n</COURSE_SOURCE>\n\n' +
+      'SYLLABUS SCOPE: Use the complete collated list of every published topic and all available published lesson content as one unified course syllabus. Balance coverage across all topics; do not restrict this batch to one topic.\n' +
+      'Generate exactly ' + want + ' original university examination MCQs. Where lesson text is brief, use reliable established university-level knowledge directly relevant to the listed syllabus. Never invent course-specific policies, local statistics or unsupported claims.\n' +
+      'Difficulty: exactly ' + hardTarget + ' HARD and ' + mediumTarget + ' MEDIUM; no easy questions. HARD tests course-grounded application, analysis, multi-step reasoning or calculations without trick wording. MEDIUM tests meaningful understanding and application.\n' +
+      'Each question must have four distinct plausible options and exactly one defensibly correct answer. Avoid "all of the above" and "none of the above". Give one concise, useful explanation sentence (about 12–20 words). Ensure academic accuracy.\n' +
+      'Return compact JSON only, with no markdown or commentary. Each item: question, options, correct_index (0–3), explanation, difficulty ("hard" or "medium").\n' +
+      (avoid ? 'BATCH-SPECIFIC DUPLICATE EXCLUSIONS — do not repeat or rephrase these questions:\n' + avoid + '\n' : '') +
+      'BATCH REQUEST: Generate exactly ' + want + ' questions now. Apply the exact difficulty counts above.';
     const schema = {
       type: 'ARRAY',
       items: {
@@ -2342,7 +2368,7 @@ const actions = {
     const raw = await askGemini(prompt, {
       systemInstruction: { parts: [{ text: 'You create academically accurate university examination MCQs. Follow the supplied course and complete syllabus scope. Where lesson text is brief, use established subject knowledge that directly fits the listed syllabus. Return only a JSON array matching the requested schema.' }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.3, maxOutputTokens: Math.min(5000, Math.max(2200, want * 220)), responseMimeType: 'application/json', responseSchema: schema }
+      generationConfig: { temperature: 0.25, maxOutputTokens: Math.min(6000, Math.max(2600, want * 260)), responseMimeType: 'application/json', responseSchema: schema }
     });
     const items = parseJsonArray(raw) || [];
     let rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0;
