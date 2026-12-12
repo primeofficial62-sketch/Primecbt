@@ -1319,9 +1319,20 @@ async function compressPdf(file, onProgress) {
             $('driveStatus').textContent='Processing '+Math.min(processed+batch.length,total)+' of '+total+' PDFs…';
             var result=await api('drive_import',{folder_id:parent,folder_path:batch[0].folder_path,file_ids:batch.map(function(x){return x.id;})});
             for(var j=0;j<(result.results||[]).length;j++){
-              var r=result.results[j];
+              var r=result.results[j], sourceFile=batch[j];
               if(r.imported)imported++;
               else if(r.skipped)skipped++;
+              else if(r.needs_review&&r.similar&&sourceFile){
+                var matches=r.similar.map(function(x){return x.title+' ('+x.similarity+'% similar)';}).join('\\n');
+                var approve=await confirmBox({title:'Possible duplicate document',text:r.name+' looks similar to existing PRIME CBT material:\\n'+matches+'\\n\\nImport it anyway as a revised edition?',yes:'Import anyway'});
+                if(approve){
+                  var retry=await api('drive_import',{folder_id:parent,folder_path:sourceFile.folder_path,file_ids:[sourceFile.id],allow_similar:true});
+                  var retried=(retry.results||[])[0];
+                  if(retried&&retried.imported)imported++;
+                  else if(retried&&retried.skipped)skipped++;
+                  else {needsReview.push(retried||r);failed++;}
+                } else {needsReview.push(r);failed++;}
+              }
               else if(r.needs_review){needsReview.push(r);failed++;}
               else failed++;
             }
