@@ -1302,10 +1302,10 @@ async function processJobs(req) {
 
 async function processMaterialIndexJobs() {
   const now = new Date().toISOString();
-  const rows = (await sb('/rest/v1/material_index_jobs?select=id,material_id,attempts&status=eq.pending&or=(retry_at.is.null,retry_at.lt.' + enc(now) + ')&order=created_at.asc&limit=2')).data || [];
+  const rows = (await sb('/rest/v1/material_index_jobs?select=id,material_id,attempts&status=in.(pending,running)&or=(retry_at.is.null,retry_at.lt.' + enc(now) + ')&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')&order=created_at.asc&limit=2')).data || [];
   let completed = 0, failed = 0;
   for (const job of rows) {
-    const claimed = (await sb('/rest/v1/material_index_jobs?id=eq.' + enc(job.id) + '&status=eq.pending', {
+    const claimed = (await sb('/rest/v1/material_index_jobs?id=eq.' + enc(job.id) + '&status=in.(pending,running)&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')', {
       method: 'PATCH', headers: { Prefer: 'return=representation' },
       body: { status:'running', locked_until:new Date(Date.now()+150000).toISOString(), updated_at:now }
     })).data || [];
