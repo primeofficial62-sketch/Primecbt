@@ -1083,8 +1083,8 @@ async function compressPdf(file, onProgress) {
   
   /* ================= file upload ================= */
   var upBusy = false;
-  async function uploadFile(file, onProgress) {
-    var d = await api('upload_url', { name: file.name, type: 'application/pdf' });
+  async function uploadFile(file, onProgress, fileHash) {
+    var d = await api('upload_url', { name: file.name, type: 'application/pdf', file_hash: fileHash });
     return await new Promise(function (resolve, reject) {
       var xhr = new XMLHttpRequest();
       xhr.open('PUT', d.uploadUrl, true);
@@ -1238,10 +1238,11 @@ if (isPdf && f.size > 95 * 1024 * 1024) { st.textContent = 'That PDF is over 95 
         $('f_material_type').value = isPdf ? 'PDF' : /^(ppt|pptx)$/.test(ext) ? 'Slides' : /^(png|jpe?g|gif|webp|heic)$/.test(ext) ? 'Image' : 'Notes';
       }
 
-      // 2. Then upload and fill the link
-      st.textContent = 'Uploading ' + f.name + '…';
+      // 2. Fingerprint and check the file before it leaves this device.
+      st.textContent = 'Checking for duplicate PDF…';
       try {
-                var url = await uploadFile(f, function (pct) { if ($('upStatus')) $('upStatus').textContent = 'Uploading to Cloudflare R2… ' + pct + '%'; });
+        fileHash = await hashFile(f);
+        var url = await uploadFile(f, function (pct) { if ($('upStatus')) $('upStatus').textContent = 'Uploading to Cloudflare R2… ' + pct + '%'; }, fileHash);
         if (/^(ppt|pptx)$/.test(ext)) {
           var us = $('upStatus'); if (us) us.textContent = 'Converting to PDF… this can take up to a minute';
           try {
