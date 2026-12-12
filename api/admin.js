@@ -2478,7 +2478,7 @@ const actions = {
     const text=await loadMaterialText({id:'preflight-'+Date.now(),file_url:fileUrl}),fingerprint=simHash64(text);
     // Backfill a small slice of older materials so documents uploaded before this
     // feature are progressively included in near-duplicate checks.
-    const missing=(await sb('/rest/v1/materials?select=id,title,course,file_url&content_fingerprint=is.null&file_url=not.is.null&limit=3')).data||[];
+    const missing=(await sb('/rest/v1/materials?select=id,title,course,file_url&content_fingerprint=is.null&file_url=not.is.null&limit=15')).data||[];
     let indexed=0;
     for(const old of missing){
       try{const oldText=await loadMaterialText(old);const fp=simHash64(oldText);await sb('/rest/v1/materials?id=eq.'+enc(old.id),{method:'PATCH',body:{content_fingerprint:fp}});indexed++;}catch(e){console.warn('Existing material fingerprint backfill skipped:',old.id,e.message);}
