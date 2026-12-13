@@ -1433,9 +1433,9 @@ async function compressPdf(file, onProgress) {
             (byY[y]||(byY[y]=[])).push(value);
           });
           Object.keys(byY).sort(function(a,b){return Number(b)-Number(a);}).forEach(function(y){lines.push(byY[y].join(' '));});
-          if(lines.join('\\n').length>95000)break;
+          if(lines.join('\n').length>95000)break;
         }
-        var extracted=lines.join('\\n').trim();
+        var extracted=lines.join('\n').trim();
         if(extracted.length<40)throw new Error('No selectable text was found. This appears to be a scanned/image-only PDF; OCR is needed before importing it.');
         $('bulkTopicText').value=extracted;
         $('bulkTopicStatus').textContent='Extracted text from '+pdf.numPages+' page(s). Review the text and remove headings or unrelated lines before adding topics.';
@@ -1449,7 +1449,7 @@ async function compressPdf(file, onProgress) {
         var result=await api('bulk_topic_import_selected',{course_id:courseSelect.value,text:$('bulkTopicText').value});
         existingTopics=result.topics||[];renderExisting();
         $('bulkTopicText').value='';
-        $('bulkTopicStatus').textContent=result.saved+' new topic(s) added. '+result.skipped+' existing/duplicate topic(s) skipped.';
+        $('bulkTopicStatus').textContent=result.saved+' new topic(s) added. '+result.skipped+' existing/duplicate topic(s) skipped.'+(result.skippedTitles&&result.skippedTitles.length?' Already exists: '+result.skippedTitles.join(', '):'');
         toast(result.saved+' topic(s) added; '+result.skipped+' skipped.');
         if(done)done();
       }catch(e){$('bulkTopicStatus').textContent=e.message;toast(e.message,true);}
