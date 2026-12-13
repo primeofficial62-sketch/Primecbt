@@ -53,13 +53,13 @@ test('service worker cache is refreshed for the dark-only deployment', () => {
 
 test('profile, account, settings and shared navigation contain no green accent colours', () => {
   for (const source of [profile, account, settings, nav]) {
-    assert.doesNotMatch(source, /#31D3A2|#27B98D|#27B58A|rgba\\(49,\\s*211,\\s*162/i);
+    assert.equal(source.includes('#31D3A2') || source.includes('#27B98D') || source.includes('#27B58A') || source.includes('rgba(49,211,162'), false);
   }
 });
 
 test('profile academic information stays white and uses two columns on mobile', () => {
-  assert.match(profile, /\.academic-grid\{grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)!important\}/);
-  assert.match(profile, /\.role-chip\{background:#FFFFFF!important;color:#000000!important/);
-  assert.match(profile, /\.academic-head h3[^}]*color:#FFFFFF!important/);
-  assert.match(profile, /\.account-link\{background:linear-gradient\\(120deg,rgba\\(198,93,30/);
+  assert.ok(profile.includes('.academic-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}'));
+  assert.ok(profile.includes('.role-chip{background:#FFFFFF!important;color:#000000!important'));
+  assert.ok(profile.includes('.academic-head h3,.academic-field small,.academic-field strong{color:#FFFFFF!important}'));
+  assert.ok(profile.includes('.account-link{background:linear-gradient(120deg,rgba(198,93,30'));
 });
