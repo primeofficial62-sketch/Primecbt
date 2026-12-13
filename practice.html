@@ -172,6 +172,36 @@ html body nav.bottom-nav .nav-item.active::before{
 html body nav.bottom-nav .nav-item.active svg{
   filter:none!important;
 }
+
+
+/* Approved Practice page hero and controls colour corrections. */
+html body .welcome{
+  background:#0A0A0A!important;
+  background-image:none!important;
+  border:1px solid #292929!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 18px 38px rgba(0,0,0,.28)!important;
+}
+html body .welcome .welcome-kicker{color:#C65D1E!important}
+html body .welcome h2,
+html body .welcome p{color:#FFFFFF!important}
+html body .welcome .meta-chip{color:#FFFFFF!important}
+html body .level-card .num,
+html body .level-card .bd b{color:#C65D1E!important}
+html body .level-card .num{
+  background:rgba(198,93,30,.12)!important;
+  border-color:#C65D1E!important;
+}
+html body .top .ib,
+html body .top #backBtn,
+html body .top #searchBtn{
+  background:#0A0A0A!important;
+  background-image:none!important;
+  border:1px solid #C65D1E!important;
+  color:#C65D1E!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.24)!important;
+}
+html body .top .ib svg{color:#C65D1E!important;stroke:#C65D1E!important}
+html body .top .ib:active{background:rgba(198,93,30,.14)!important}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=2">
 </head>
@@ -437,7 +467,7 @@ function showHomeError(msg) {
   s.innerHTML = 'Could not load courses. ' + esc(msg || '') + '<br><button type="button" id="retry">Try again</button>';
   $('retry').onclick = () => { s.hidden = true; // Paint the level picker immediately; data is filled in as the parallel requests finish.
 (function renderPracticeFirstPaint(){
-  $('levels').innerHTML = [100,200,300,400,500].map(n => '<a class="card" href="#level=' + n + '"><div class="num">' + (n/100) + '</div><div class="bd"><b>' + n + ' Level</b><span>View courses and practice questions</span></div>' + ARROW + '</a>').join('');
+  $('levels').innerHTML = [100,200,300,400,500].map(n => '<a class="card level-card" href="#level=' + n + '"><div class="num">' + (n/100) + '</div><div class="bd"><b>' + n + ' Level</b><span>View courses and practice questions</span></div>' + ARROW + '</a>').join('');
   if (selectedLevel()) {
     $('levels').hidden = true; $('courses').hidden = false;
     $('courses').innerHTML = '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
