@@ -1386,7 +1386,6 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
              linear-gradient(0deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.12) 68%,rgba(0,0,0,.52) 100%);
 }
 .prime-welcome-copy{transition:opacity .28s ease,transform .28s ease}
-.prime-welcome-copy.is-changing{opacity:0;transform:translateY(12px)}
 .prime-welcome h1 span{display:inline-block}
 .prime-welcome-start{
   border:1px solid rgba(255,255,255,.38);
@@ -1396,35 +1395,18 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
   box-shadow:0 12px 36px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.28);
 }
 .prime-welcome-start:hover{background:linear-gradient(135deg,rgba(218,112,52,.96),rgba(160,69,27,.9))}
-/* Phase 1C: Sign In is a simple text link, not a second button. */
-.prime-welcome-signin{
+/* Sign In remains a plain inline text link, never a button. */
+.prime-welcome-actions p a{
   display:inline;
   padding:0;
   border:0;
   border-radius:0;
-  background:transparent;
-  color:rgba(255,255,255,.82);
-  font-size:14px;
-  line-height:1.6;
+  background:none;
   box-shadow:none;
-  backdrop-filter:none;
-  -webkit-backdrop-filter:none;
-  transition:color .2s ease;
-}
-.prime-welcome-signin strong{
-  color:#F2A071;
-  font-weight:800;
   text-decoration:underline;
-  text-decoration-color:rgba(242,160,113,.65);
   text-underline-offset:4px;
-  transition:color .2s ease,text-decoration-color .2s ease;
 }
-.prime-welcome-signin:hover{color:#fff}
-.prime-welcome-signin:hover strong{
-  color:#FFB184;
-  text-decoration-color:#FFB184;
-}
-.prime-welcome-signin:focus-visible{
+.prime-welcome-actions p a:focus-visible{
   outline:2px solid #F2A071;
   outline-offset:4px;
   border-radius:2px;
@@ -1512,7 +1494,6 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
   .prime-welcome-overlay{background:linear-gradient(0deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,.67) 48%,rgba(0,0,0,.4) 100%)}
   .prime-welcome-actions{align-items:stretch}
   .prime-welcome-start{width:100%}
-  .prime-welcome-signin{width:auto;align-self:flex-start}
   .prime-welcome-drawer{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 58px);right:20px;width:min(320px,calc(100vw - 40px));max-height:calc(100svh - 95px)}
 }
 
@@ -1576,13 +1557,12 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
     <p class="prime-welcome-drawer-foot">PREPARE. PRACTISE. PASS.</p>
   </nav>
   <div class="prime-welcome-content">
-    <div class="prime-welcome-copy" aria-live="polite">
-      <p class="prime-welcome-eyebrow" id="primeWelcomeKicker">PREPARE. PRACTISE. PASS.</p>
-      <h1><span id="primeWelcomeLineOne">WELCOME TO</span><br><span id="primeWelcomeLineTwo">PRIME CBT</span></h1>
-      <p class="prime-welcome-description" id="primeWelcomeDescription">Your journey to better academic performance starts here.</p>
+    <div class="prime-welcome-copy">
+      <h1>WELCOME TO<br>PRIME CBT</h1>
+      <p class="prime-welcome-description">Your journey to better academic performance starts here.</p>
       <div class="prime-welcome-actions">
         <a class="prime-welcome-start" href="/auth.html?mode=register">Get Started <span aria-hidden="true">→</span></a>
-        <a class="prime-welcome-signin" href="/auth.html?mode=login">Already have an account? <strong>Sign In</strong></a>
+        <p>Already have an account? <a href="/auth.html?mode=login">Sign In</a></p>
       </div>
     </div>
   </div>
@@ -1623,58 +1603,68 @@ if ("serviceWorker" in navigator) {
   if(!root)return;
   const slides=Array.from(root.querySelectorAll('.prime-welcome-slide'));
   const indicators=Array.from(root.querySelectorAll('.prime-welcome-indicators button'));
-  const copy=root.querySelector('.prime-welcome-copy');
-  const kicker=document.getElementById('primeWelcomeKicker');
-  const lineOne=document.getElementById('primeWelcomeLineOne');
-  const lineTwo=document.getElementById('primeWelcomeLineTwo');
-  const description=document.getElementById('primeWelcomeDescription');
   const menuButton=document.getElementById('primeWelcomeMenuButton');
   const drawer=document.getElementById('primeWelcomeDrawer');
   const backdrop=document.getElementById('primeWelcomeBackdrop');
   let active=0, timer=null;
-  function showSlide(next){
-    if(!slides.length)return;
-    next=(next+slides.length)%slides.length;
-    if(next===active)return;
-    copy.classList.add('is-changing');
-    window.setTimeout(function(){
-      slides[active].classList.remove('is-active');
-      indicators[active].classList.remove('is-active');
-      indicators[active].removeAttribute('aria-current');
-      active=next;
-      const slide=slides[active];
-      slide.classList.add('is-active');
-      indicators[active].classList.add('is-active');
-      indicators[active].setAttribute('aria-current','true');
-      kicker.textContent=slide.dataset.kicker||'PREPARE. PRACTISE. PASS.';
-      lineOne.textContent=slide.dataset.lineOne||'WELCOME TO';
-      lineTwo.textContent=slide.dataset.lineTwo||'PRIME CBT';
-      description.textContent=slide.dataset.description||'Prepare, practise and keep moving forward.';
-      copy.classList.remove('is-changing');
-    },260);
-  }
-  function startSlideshow(){
-    if(timer)window.clearInterval(timer);
-    timer=window.setInterval(function(){showSlide(active+1)},5600);
-  }
-  indicators.forEach(function(button,index){
-    button.addEventListener('click',function(){showSlide(index);startSlideshow()});
-  });
-  startSlideshow();
-  // Prevent a failed remote photo from leaving a slideshow frame blank.
+  const interval=8000;
+
+  // Load the slideshow photos ahead of time so a new slide is ready before it appears.
   const imageEls=Array.from(root.querySelectorAll('.prime-welcome-slide img'));
-  const fallbackImage='https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=2200&q=82';
   imageEls.forEach(function(img){
+    img.loading='eager';
+    img.decoding='async';
     img.addEventListener('error',function(){
       if(img.dataset.fallbackTried!=='true'){
         img.dataset.fallbackTried='true';
-        img.src=fallbackImage;
+        img.src='https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=2200&q=82';
       }else{
         img.style.display='none';
         img.parentElement.style.background='linear-gradient(135deg,#171717,#080808)';
       }
     });
   });
+
+  function updateIndicators(next){
+    indicators.forEach(function(button,index){
+      const selected=index===next;
+      button.classList.toggle('is-active',selected);
+      if(selected)button.setAttribute('aria-current','true');
+      else button.removeAttribute('aria-current');
+    });
+  }
+  function showSlide(next){
+    if(!slides.length)return;
+    next=(next+slides.length)%slides.length;
+    if(next===active)return;
+    const targetImage=imageEls[next];
+    function activate(){
+      slides[active].classList.remove('is-active');
+      active=next;
+      slides[active].classList.add('is-active');
+      updateIndicators(active);
+    }
+    if(targetImage && !targetImage.complete){
+      targetImage.addEventListener('load',activate,{once:true});
+      targetImage.addEventListener('error',activate,{once:true});
+    }else{
+      activate();
+    }
+  }
+  function startSlideshow(){
+    if(timer)window.clearInterval(timer);
+    timer=window.setInterval(function(){showSlide(active+1)},interval);
+  }
+  indicators.forEach(function(button,index){
+    button.addEventListener('click',function(){showSlide(index);startSlideshow()});
+  });
+  // Warm the next image before the first automatic transition.
+  if(imageEls[1] && !imageEls[1].complete){
+    const preload=new Image();
+    preload.src=imageEls[1].src;
+  }
+  startSlideshow();
+
   function setMenu(open,restoreFocus){
     drawer.classList.toggle('is-open',open);
     drawer.setAttribute('aria-hidden',String(!open));
@@ -1697,24 +1687,7 @@ if ("serviceWorker" in navigator) {
 
 
 
-<script>
-(function(){
-  const root=document.getElementById('primeWelcome');
-  if(!root)return;
-  const slides=Array.from(root.querySelectorAll('.prime-welcome-slide'));
-  const indicators=Array.from(root.querySelectorAll('.prime-welcome-indicators span'));
-  if(slides.length<2)return;
-  let active=0;
-  function advance(){
-    slides[active].classList.remove('is-active');
-    indicators[active].classList.remove('is-active');
-    active=(active+1)%slides.length;
-    slides[active].classList.add('is-active');
-    indicators[active].classList.add('is-active');
-  }
-  window.setInterval(advance,6000);
-})();
-</script>
+
 
 <script src="prime-motion.js?v=1" defer></script>
 </body>
