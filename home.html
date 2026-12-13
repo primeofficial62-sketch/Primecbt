@@ -2226,5 +2226,30 @@ html[data-prime-theme="light"] body .app .content :where(.upcoming-link,.campus-
 html[data-prime-theme="light"] body .app .content :where(.snapshot-grid,.snapshot-date-form,.cd-grid,.cd-box+.cd-box){border-color:#E5E5E5!important}
 </style>
 
+
+<style id="prime-home-hero-text-contrast">
+/* Light-mode hero copy: strong contrast without changing image treatment or slide layout. */
+html[data-prime-theme="light"] body #studentHero .premium-hero-content,
+html[data-prime-theme="light"] body #studentHero .premium-hero-content :where(.premium-kicker,h2,p){
+  font-weight:800!important;
+}
+/* The AI / Get More slide uses bold black copy on its lighter image treatment. */
+html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="premium"] .premium-hero-content :where(.premium-kicker,h2,p){
+  color:#111111!important;
+  text-shadow:none!important;
+}
+/* Go Beyond and the other photographic slides use bold white copy for readability. */
+html[data-prime-theme="light"] body #studentHero .premium-hero-slide:not([data-hero-slide="premium"]) .premium-hero-content :where(.premium-kicker,h2,p){
+  color:#FFFFFF!important;
+  font-weight:800!important;
+  text-shadow:0 1px 3px rgba(0,0,0,.28)!important;
+}
+/* Keep the white feature chips and their black labels unchanged. */
+html[data-prime-theme="light"] body #studentHero .premium-hero-content .premium-hero-pills span{
+  background:#FFFFFF!important;color:#111111!important;border-color:#E5E5E5!important;
+  font-weight:700!important;text-shadow:none!important;
+}
+</style>
+
 </body>
 </html>
