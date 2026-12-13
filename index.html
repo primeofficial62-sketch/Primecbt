@@ -1743,6 +1743,41 @@ body{min-height:100dvh}
   .prime-welcome-sheet .prime-welcome-start{min-height:50px!important}
 }
 
+
+/* Increase the bottom welcome panel's visual height and breathing room. */
+.prime-welcome-sheet{
+  min-height:42dvh!important;
+  padding:30px clamp(24px,5vw,56px) calc(24px + env(safe-area-inset-bottom))!important;
+}
+.prime-welcome-sheet h2,.prime-welcome-choice h2{
+  font-size:clamp(29px,4.2vw,43px)!important;
+  line-height:1.14!important;
+}
+.prime-welcome-sheet-description{
+  font-size:clamp(14px,1.7vw,17px)!important;
+  line-height:1.6!important;
+}
+.prime-welcome-categories{font-size:11px!important;margin-top:16px!important}
+.prime-welcome-sheet .prime-welcome-start{min-height:60px!important}
+@media(max-width:700px){
+  .prime-welcome-sheet{
+    min-height:54dvh!important;
+    padding:28px 24px calc(24px + env(safe-area-inset-bottom))!important;
+  }
+  .prime-welcome-sheet-eyebrow{font-size:11px!important;margin-bottom:12px!important}
+  .prime-welcome-sheet h2,.prime-welcome-choice h2{
+    font-size:clamp(28px,8vw,36px)!important;line-height:1.15!important;
+  }
+  .prime-welcome-sheet-description{font-size:14px!important;line-height:1.55!important;margin-top:11px!important}
+  .prime-welcome-categories{font-size:10px!important;line-height:1.8!important;margin-top:14px!important}
+  .prime-welcome-sheet .prime-welcome-actions{margin-top:18px!important;gap:12px!important}
+  .prime-welcome-sheet .prime-welcome-start{min-height:58px!important;font-size:16px!important}
+  .prime-welcome-sheet .prime-welcome-signin-text{font-size:12px!important}
+}
+@media(max-height:700px) and (max-width:700px){
+  .prime-welcome-sheet{min-height:56dvh!important;padding-top:24px!important}
+}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
