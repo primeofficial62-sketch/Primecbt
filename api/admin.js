@@ -53,7 +53,7 @@ const serviceKey = function () { return String(setting('SUPABASE_SERVICE_ROLE_KE
 const adminSecret = function () { return String(setting('ADMIN_SESSION_SECRET', '')); };
 const storageBucket = function () { return String(setting('STORAGE_BUCKET', 'materials')); };
 const geminiKey = function () { return String(setting('GEMINI_API_KEY', setting('GOOGLE_API_KEY', ''))); };
-const questionTarget = function () { return Math.min(Math.max(parseInt(setting('QUESTIONS_PER_PDF', '500'), 10) || 500, 10), 500); };
+const questionTarget = function () { return Math.min(Math.max(parseInt(setting('QUESTIONS_PER_PDF', '100'), 10) || 100, 10), 100); };
 const cronSecret = function () { return String(setting('CRON_SECRET', '')); };
 const geminiModels = function () {
   return Array.from(new Set([setting('GEMINI_MODEL', 'gemini-3.5-flash-lite'), 'gemini-3.5-flash-lite', 'gemini-3.8-flash'].filter(Boolean)));
@@ -983,7 +983,8 @@ async function generateForMaterialInner(mat, courseId, opts) {
   let finished = false;
   try {
     const text = await loadMaterialText(mat, opts.text);
-    await extractAndSaveMaterialTopics(mat, course, text);
+    const materialTopics = await extractAndSaveMaterialTopics(mat, course, text);
+    const topicCoverage = (materialTopics || []).map(function (item) { return String(item.topic || '').trim(); }).filter(Boolean).slice(0, 60);
     try { await sb('/rest/v1/materials?id=eq.' + enc(mat.id), { method: 'PATCH', body: { content_fingerprint: simHash64(text) } }); } catch (fingerprintError) { console.warn('Could not save document similarity fingerprint:', fingerprintError.message); }
 
     const haystack = normText(text);
@@ -1036,6 +1037,8 @@ async function generateForMaterialInner(mat, courseId, opts) {
         'Write ' + n + ' multiple-choice questions (fewer if the material does not support that many) using ONLY the text between the <material> tags.\n' +
         'Rules:\n' +
         '- Cover many different facts. Never write two questions about the same fact.\n' +
+        '- Cover the extracted topics across the complete question set. Distribute questions as evenly as the source material supports, and do not ignore smaller topics.\n' +
+        (topicCoverage.length ? '- Extracted topic coverage: ' + topicCoverage.join('; ') + '\n' : '') +
         '- Each question has exactly 4 options and exactly one correct option.\n' +
         '- "source_quote" must be copied word for word from the material (15 to 200 characters) and must support the correct answer. It must stay plain text copied from the material, never LaTeX.\n' +
         '- Do not mention "the text", "the slide" or "the material" inside a question.\n' +
@@ -1242,7 +1245,16 @@ async function runJob(req, job, t0) {
         const countNow = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
         totalSaved += countNow; processed++;
         if (countNow < job.target) {
-          await release({ status: 'pending', saved: countNow, error: 'Continuing question generation in the next background run.', retry_at: new Date(Date.now() + 15000).toISOString() });
+          const state = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=qgen_status,qgen_error')).data || [])[0] || {};
+          if (state.qgen_status === 'partial') {
+            await release({ status: 'pending', saved: countNow, error: 'Continuing question generation in the next background run.', retry_at: new Date(Date.now() + 15000).toISOString() });
+            return;
+          }
+          if (state.qgen_status === 'failed') {
+            await release({ status: 'failed', saved: countNow, error: state.qgen_error || 'Question generation failed.' });
+            return;
+          }
+          await release({ status: 'done', saved: countNow, error: state.qgen_error || ('The PDF supported ' + countNow + ' valid questions; no more could be generated without weakening quality.') });
           return;
         }
       }
@@ -2104,7 +2116,7 @@ const actions = {
         throw new HttpError(400, 'A package with this name and length already exists.');
       } else throw e;
     }
-    // Queue 500 source-checked questions for each supported newly saved document.
+    // Queue up to 100 source-checked questions for each newly saved PDF.
     if (b.table === 'materials' && !b.id && savedId && isPdfUrl(String(data.file_url || ''))) {
       try {
         const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(savedId) + '&select=id,title,course,file_url')).data || [])[0];
@@ -2113,9 +2125,9 @@ const actions = {
         const matches = courses.filter(function (c) { return normText(c.code) === wanted; });
         if (mat && matches.length === 1) {
           const existing = await safeCount('questions', '&source_material_id=eq.' + enc(savedId));
-          if (existing < 500) {
+          if (existing < 100) {
             await sb('/rest/v1/question_jobs', { method: 'POST', body: {
-              course_id: matches[0].id, course_title: matches[0].title, target: 500,
+              course_id: matches[0].id, course_title: matches[0].title, target: 100,
               status: 'pending', job_kind: 'pdf', material_ids: [String(savedId)], total_before: 0
             }});
             background(processJobs({ cronOk: true }));
@@ -2820,8 +2832,7 @@ const actions = {
     if (!tryLock(key)) return busy;
     try {
       const requested = Math.min(Math.max(parseInt(b.count, 10) || 100, 1), 100);
-      const currentForMaterial = await safeCount('questions', '&source_material_id=eq.' + enc(key));
-      const out = await generateForMaterial(mat, courseId, { text: String(b.text || '').slice(0, MAX_TEXT), target: currentForMaterial + requested });
+      const out = await generateForMaterial(mat, courseId, { text: String(b.text || '').slice(0, MAX_TEXT), target: requested });
       return { saved: out.saved, rejected: out.rejected, duplicates: out.duplicates, total: out.total, already: !!out.already, course_title: out.course_title };
     } finally { unlock(key); }
   },
@@ -3052,7 +3063,7 @@ const actions = {
     const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=id,title,course,file_url')).data || [])[0];
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code')).data || [])[0];
     if (!mat || !course || !isPdfUrl(String(mat.file_url || ''))) throw new HttpError(404, 'Supported material or course not found.');
-    const target = 500;
+    const target = 100;
     const existing = ((await sb('/rest/v1/question_jobs?select=id&status=in.(pending,running)&job_kind=eq.pdf&material_ids=cs.' + enc(JSON.stringify([materialId])))).data || []);
     if (existing.length) return { queued: false, already_queued: true, job_id: existing[0].id, target: target };
     const already = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
