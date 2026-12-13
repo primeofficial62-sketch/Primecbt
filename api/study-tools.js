@@ -93,11 +93,7 @@ module.exports = async function handler(req, res) {
     if (action !== 'summary' && action !== 'flashcards') throw new HttpError(400, 'Unknown action.');
     if (!isId(String(b.material_id))) throw new HttpError(400, 'Choose a material first.');
 
-    // Daily limit (shared with the chat). Skipped if setup-ai.sql has not been run.
-    const q = await supa('/rest/v1/rpc/ai_use_quota', token, { method: 'POST', body: { p_limit: DAILY_LIMIT } });
-    if (q.ok && q.data && q.data.allowed === false) {
-      throw new HttpError(429, 'You have used your ' + DAILY_LIMIT + ' assistant uses for today. Come back tomorrow.');
-    }
+    // No per-student daily usage cap for implemented AI study tools.
 
     // The material (the student's own access rules apply)
     const m = await supa('/rest/v1/materials?select=id,title,course,topic,file_url&id=eq.' + encodeURIComponent(b.material_id) + '&limit=1', token);
