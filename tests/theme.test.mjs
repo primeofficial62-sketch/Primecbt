@@ -29,7 +29,8 @@ test('dark burnt-orange palette is enabled consistently for every student accoun
   assert.match(worker, /theme-rollout\.js/);
   assert.match(rolloutCss, /--bg:#000000!important/);
   assert.match(rolloutCss, /--em:#C65D1E!important/);
-  assert.match(rolloutJs, /prime-theme-preview/);
+  assert.match(rolloutJs, /classList\.add\(PREVIEW_CLASS\)/);
+  assert.doesNotMatch(rolloutJs, /api\/theme-rollout|rolloutEnabled|accessToken\(/);
 });
 
 test('profile control has no chevron or decorative button background', () => {
@@ -39,8 +40,10 @@ test('profile control has no chevron or decorative button background', () => {
   assert.match(home, /profileTrigger\.addEventListener\('click',\s*\(\)\s*=>\s*setProfileDropdown/);
 });
 
-test('WhatsApp support keeps its official green', () => {
-  assert.match(home, /#25D366|#25d366/);
+test('WhatsApp support follows the orange palette and contains no green', () => {
+  assert.match(home, /\.wa-fab[^}]*background:#C65D1E/);
+  assert.match(home, /\.wa-btn[^}]*background:#C65D1E/);
+  assert.doesNotMatch(home, /#25D366|#25d366/);
 });
 
 test('service worker cache is refreshed for the dark-only deployment', () => {
