@@ -3,10 +3,10 @@
    All classes are prefixed pn- so they never clash with page styles. */
 :root{
   --pn-bg:#070D1D;--pn-card:#10182B;--pn-surf:#1A2540;--pn-dim:#0D1424;
-  --pn-em:#31D3A2;--pn-glow:rgba(49,211,162,.28);--pn-tx:#F1F5FF;--pn-mut:#97A6CF;--pn-mut2:#7F8CAC;--pn-bd:#273852;
+  --pn-em:#C65D1E;--pn-glow:rgba(198,93,30,.28);--pn-tx:#F1F5FF;--pn-mut:#97A6CF;--pn-mut2:#7F8CAC;--pn-bd:#273852;
   --pn-red:#f87171;--pn-h:84px
 }
-.pn-progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:120;opacity:0;pointer-events:none;background:linear-gradient(90deg,#27B58A,#31D3A2);box-shadow:0 0 10px rgba(49,211,162,.6)}
+.pn-progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:120;opacity:0;pointer-events:none;background:linear-gradient(90deg,#A94B16,#C65D1E);box-shadow:0 0 10px rgba(198,93,30,.6)}
 .pn-progress.run{opacity:1;width:88%;transition:width 6s cubic-bezier(.1,.7,.2,1)}
 html.pn-lock{overflow:hidden}
 
@@ -18,9 +18,9 @@ html.pn-lock{overflow:hidden}
 .pn-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;height:100%;min-width:0;background:none;border:0;border-radius:22px;position:relative;color:var(--pn-mut2);font:500 .76rem/1 'Inter',system-ui,sans-serif;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .2s,background .2s}
 .pn-item svg{width:28px;height:28px;flex-shrink:0}
 .pn-item span{max-width:100%;white-space:nowrap}
-.pn-item:active{background:rgba(49,211,162,.14)}
-.pn-item.is-active{color:var(--pn-em);font-weight:600;background:radial-gradient(70% 90% at 50% 0%,rgba(49,211,162,.16),rgba(49,211,162,.03))}
-.pn-item.is-active::before{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,#27B58A,#31D3A2);box-shadow:0 0 12px var(--pn-glow)}
+.pn-item:active{background:rgba(198,93,30,.14)}
+.pn-item.is-active{color:var(--pn-em);font-weight:600;background:radial-gradient(70% 90% at 50% 0%,rgba(198,93,30,.16),rgba(198,93,30,.03))}
+.pn-item.is-active::before{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,#A94B16,#C65D1E);box-shadow:0 0 12px var(--pn-glow)}
 .pn-item.is-active svg{filter:none}
 .pn-item.is-active .solid{fill:currentColor}
 @media (max-width:360px){:root{--pn-h:78px}.pn-item{font-size:.7rem}.pn-item svg{width:25px;height:25px}}
@@ -48,7 +48,7 @@ html.pn-lock{overflow:hidden}
   .pn-drawer{position:fixed;top:0;left:0;bottom:0;z-index:100;width:280px;max-width:86vw;display:flex;flex-direction:column;padding:28px 20px;background:rgba(14,25,47,.98);border-right:1px solid var(--pn-bd);box-shadow:20px 0 50px rgba(0,0,0,.45);transform:translateX(-102%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s;font-family:'Inter',system-ui,sans-serif;color:var(--pn-tx)}
   .pn-drawer.is-open{transform:none;visibility:visible;transition:transform .25s ease}
   .pn-drawer-head{display:flex;align-items:center;gap:12px;padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:16px}
-  .pn-avatar{width:44px;height:44px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,#31D3A2,#27B58A);color:#06101A;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .pn-avatar{width:44px;height:44px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,#C65D1E,#A94B16);color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700}
   .pn-uname{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pn-usub{font-size:.75rem;color:var(--pn-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pn-list{list-style:none;margin:0;padding:0;flex:1;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
@@ -94,7 +94,7 @@ html body .pn-item:active,html body .nav-item:active{transform:scale(.92)}
 
 /* PRIME Motion System — navigation movement */
 .pn-bottom{isolation:isolate;overflow:hidden}
-.pn-bottom::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(105deg,transparent 20%,rgba(49,211,162,.075) 48%,transparent 72%);background-size:220% 100%;animation:pnGlassSweep 8s ease-in-out infinite}
+.pn-bottom::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(105deg,transparent 20%,rgba(198,93,30,.075) 48%,transparent 72%);background-size:220% 100%;animation:pnGlassSweep 8s ease-in-out infinite}
 @keyframes pnGlassSweep{0%,18%{background-position:120% 0}72%,100%{background-position:-120% 0}}
 .pn-item.is-active svg{animation:pnActiveIcon .48s cubic-bezier(.2,.8,.2,1) both}
 .pn-item.is-active::before{animation:pnActiveLine .5s cubic-bezier(.2,.8,.2,1) both}

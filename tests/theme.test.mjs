@@ -2,8 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [home, worker, serviceWorker, rolloutJs, rolloutCss] = await Promise.all([
+const [home, profile, account, settings, nav, worker, serviceWorker, rolloutJs, rolloutCss] = await Promise.all([
   readFile(new URL('../home.html', import.meta.url), 'utf8'),
+  readFile(new URL('../profile.html', import.meta.url), 'utf8'),
+  readFile(new URL('../account.html', import.meta.url), 'utf8'),
+  readFile(new URL('../settings.html', import.meta.url), 'utf8'),
+  readFile(new URL('../nav.css', import.meta.url), 'utf8'),
   readFile(new URL('../src/index.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../sw.js', import.meta.url), 'utf8'),
   readFile(new URL('../theme-rollout.js', import.meta.url), 'utf8'),
@@ -17,8 +21,9 @@ test('student portal no longer exposes a light/dark theme toggle', () => {
   assert.match(worker, /removeItem\("prime-cbt-theme"\)/);
 });
 
-test('existing dark burnt-orange palette remains enabled for the staged student account', () => {
-  assert.match(worker, /imodumicheal519@gmail\.com/);
+test('dark burnt-orange palette is enabled consistently for every student account', () => {
+  assert.match(worker, /classList\.add\("prime-theme-preview"\)/);
+  assert.doesNotMatch(worker, /imodumicheal519@gmail\.com/);
   assert.match(worker, /prime-theme-preview/);
   assert.match(worker, /theme-rollout\.css/);
   assert.match(worker, /theme-rollout\.js/);
@@ -39,5 +44,19 @@ test('WhatsApp support keeps its official green', () => {
 });
 
 test('service worker cache is refreshed for the dark-only deployment', () => {
-  assert.match(serviceWorker, /const VERSION = 'v9-dark-only-no-theme-toggle-20261213'/);
+  assert.match(serviceWorker, /const VERSION = 'v10-global-orange-black-white-palette-20261213'/);
+});
+
+
+test('profile, account, settings and shared navigation contain no green accent colours', () => {
+  for (const source of [profile, account, settings, nav]) {
+    assert.doesNotMatch(source, /#31D3A2|#27B98D|#27B58A|rgba\\(49,\\s*211,\\s*162/i);
+  }
+});
+
+test('profile academic information stays white and uses two columns on mobile', () => {
+  assert.match(profile, /\.academic-grid\{grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)!important\}/);
+  assert.match(profile, /\.role-chip\{background:#FFFFFF!important;color:#000000!important/);
+  assert.match(profile, /\.academic-head h3[^}]*color:#FFFFFF!important/);
+  assert.match(profile, /\.account-link\{background:linear-gradient\\(120deg,rgba\\(198,93,30/);
 });

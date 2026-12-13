@@ -27,8 +27,8 @@
     --muted-3: #7F8CAC;
     --muted-4: #2A3850;
 
-    --emerald: #31D3A2;
-    --emerald-bright: #31D3A2;
+    --emerald: #C65D1E;
+    --emerald-bright: #C65D1E;
     --em-soft: rgba(49, 211, 162, 0.14);
     --on-em: #06101A;
     --red: #f87171;
@@ -37,7 +37,7 @@
     --pad: clamp(1rem, 4vw, 2rem);
     --nav-h: 72px;
     --serif: 'Lora', Georgia, serif;
-    --glass: radial-gradient(120% 90% at 0% 0%, rgba(255,255,255,.055), transparent 55%), linear-gradient(160deg, #121C32, #0F1729);
+    --glass: radial-gradient(120% 90% at 0% 0%, rgba(255,255,255,.035), transparent 55%), linear-gradient(160deg, #101010, #050505);
   }
 
   * {
@@ -71,8 +71,8 @@
     content: "";
     position: fixed; inset: 0; z-index: -1; pointer-events: none;
     background:
-      radial-gradient(120% 40% at 100% 0%, rgba(70,110,210,.18), transparent 60%),
-      radial-gradient(80% 35% at 0% 45%, rgba(49,211,162,.09), transparent 70%);
+      radial-gradient(120% 40% at 100% 0%, rgba(198,93,30,.12), transparent 60%),
+      radial-gradient(80% 35% at 0% 45%, rgba(198,93,30,.08), transparent 70%);
   }
 
   a { color: inherit; text-decoration: none; }
@@ -240,7 +240,7 @@
 
   /* ---------- Profile header ---------- */
   .profile-header {
-    background: radial-gradient(90% 120% at 100% 0%, rgba(49,211,162,.12), transparent 60%), var(--glass);
+    background: radial-gradient(90% 120% at 100% 0%, rgba(198,93,30,.12), transparent 60%), var(--glass);
     border: 1px solid #2A4058;
     border-radius: var(--radius);
     padding: clamp(1.1rem, 4vw, 1.6rem);
@@ -250,7 +250,7 @@
     align-items: center;
     column-gap: 1.1rem;
     row-gap: 1.1rem;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 18px 40px -22px rgba(49,211,162,.3);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 18px 40px -22px rgba(198,93,30,.3);
     transition: opacity 0.3s ease;
   }
 
@@ -265,7 +265,7 @@
     background: rgba(49, 211, 162, 0.14);
     color: var(--emerald);
     border: 2px solid rgba(49, 211, 162, 0.5);
-    box-shadow: 0 0 0 5px rgba(49,211,162,.1);
+    box-shadow: 0 0 0 5px rgba(198,93,30,.1);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -304,7 +304,7 @@
     overflow-wrap: anywhere;
   }
 
-  .role-chip { display:inline-flex; margin-top:.55rem; padding:.28rem .7rem; border:1px solid rgba(49,211,162,.28); border-radius:999px; background:rgba(49,211,162,.12); color:var(--emerald); font-size:.72rem; font-weight:700; text-transform:capitalize; }
+  .role-chip { display:inline-flex; margin-top:.55rem; padding:.28rem .7rem; border:1px solid rgba(255,255,255,.5); border-radius:999px; background:#FFFFFF; color:#000000; font-size:.72rem; font-weight:800; text-transform:capitalize; }
   .profile-meta {
     font-size: 0.9rem;
     color: var(--muted-2);
@@ -411,7 +411,7 @@
     width: 2.35rem; height: 2.35rem; padding: 0.55rem;
     border-radius: 0.75rem;
     background: var(--em-soft);
-    border: 1px solid rgba(49,211,162,.25);
+    border: 1px solid rgba(198,93,30,.25);
     color: var(--emerald);
     flex-shrink: 0;
   }
@@ -556,6 +556,16 @@ main.content,
   .content { padding-left: 16px !important; padding-right: 16px !important; }
 }
 
+/* FINAL PROFILE CLEANUP: neutral identity text, orange accents, and a compact two-column academic grid on every screen size. */
+  .profile-name,.profile-meta,.academic-head h3,.academic-field small,.academic-field strong{color:#FFFFFF!important}
+  .academic-card{background:#050505!important;background-image:none!important;border-color:#292929!important}
+  .academic-field{background:#0A0A0A!important;border-color:#292929!important}
+  .account-link{background:linear-gradient(120deg,rgba(198,93,30,.10),#050505)!important;border-color:rgba(198,93,30,.38)!important;color:#FFFFFF!important}
+  .account-link .menu-left strong,.account-link .menu-left small{color:#FFFFFF!important}
+  .role-chip{background:#FFFFFF!important;color:#000000!important;border-color:#FFFFFF!important}
+  .academic-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .academic-field{padding:10px!important;overflow-wrap:anywhere}
+  @media(max-width:360px){.academic-grid{gap:7px!important}.academic-field{padding:8px!important}.academic-field strong{font-size:.76rem!important}}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=20261206r6">
 <link rel="stylesheet" href="prime-motion.css?v=1">
@@ -603,7 +613,7 @@ main.content,
         <p class="academic-empty" id="academicEmpty" hidden>Your academic details have not been added yet. Use Personal &amp; Academic Details below to complete them.</p>
       </section>
 
-      <a href="account.html" class="menu-item full animate-fade-up account-link" style="margin:0 0 14px;background:linear-gradient(120deg,rgba(49,211,162,.12),rgba(16,25,43,.96));border:1px solid rgba(49,211,162,.3);border-radius:16px;padding:16px;text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <a href="account.html" class="menu-item full animate-fade-up account-link" style="margin:0 0 14px;background:linear-gradient(120deg,rgba(198,93,30,.10),#050505)!important;border:1px solid rgba(198,93,30,.38);border-radius:16px;padding:16px;text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:space-between;gap:12px">
         <div class="menu-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h17M8 15l4-4 3 2 5-7"/></svg><span><strong>Personal &amp; Academic Details</strong><small style="display:block;color:var(--muted-2);font-size:.78rem;margin-top:3px">Manage your profile, institution and account information</small></span></div><span aria-hidden="true">›</span>
       </a>
 
