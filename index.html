@@ -1414,9 +1414,7 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
 .prime-welcome-menu{position:relative;z-index:11;transition:background .22s ease,border-color .22s ease,transform .22s ease}
 .prime-welcome-menu:hover{background:rgba(198,93,30,.24);border-color:rgba(242,160,113,.8);transform:translateY(-1px)}
 .prime-welcome-menu span{transition:transform .22s ease,opacity .18s ease}
-.prime-welcome-menu[aria-expanded="true"] span:first-child{transform:translateY(7px) rotate(45deg)}
-.prime-welcome-menu[aria-expanded="true"] span:nth-child(2){opacity:0}
-.prime-welcome-menu[aria-expanded="true"] span:last-child{transform:translateY(-7px) rotate(-45deg)}
+/* Keep the three hamburger lines unchanged while the menu is open. */
 .prime-welcome-drawer{
   position:absolute;z-index:10;top:calc(max(24px,env(safe-area-inset-top)) + 64px);
   right:clamp(22px,5vw,76px);width:min(320px,calc(100vw - 40px));
@@ -1432,8 +1430,6 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
 }
 .prime-welcome-drawer.is-open{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0) scale(1)}
 .prime-welcome-drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.12);color:#fff;font-weight:900;letter-spacing:.12em}
-.prime-welcome-drawer-head button{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:24px;line-height:1;cursor:pointer;transition:background .2s,transform .2s}
-.prime-welcome-drawer-head button:hover{background:rgba(198,93,30,.28);transform:rotate(90deg)}
 .prime-welcome-drawer-link{display:flex;justify-content:space-between;align-items:center;padding:13px 10px;border:0;border-radius:10px;color:#f7f7f7;font-size:14px;font-weight:700;transition:background .2s ease,color .2s ease,padding .2s ease}
 .prime-welcome-drawer-link:hover{padding-left:15px;background:rgba(198,93,30,.14);color:#F2A071}
 .prime-welcome-drawer-link span{color:#E78A56}
@@ -1546,7 +1542,6 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
   <nav class="prime-welcome-drawer" id="primeWelcomeDrawer" aria-label="Main menu" aria-hidden="true" inert>
     <div class="prime-welcome-drawer-head">
       <span>PRIME CBT</span>
-      <button type="button" id="primeWelcomeMenuClose" aria-label="Close menu">×</button>
     </div>
     <a href="/" class="prime-welcome-drawer-link">Home <span>↗</span></a>
     <a href="/about" class="prime-welcome-drawer-link">About <span>↗</span></a>
@@ -1610,7 +1605,6 @@ if ("serviceWorker" in navigator) {
   const menuButton=document.getElementById('primeWelcomeMenuButton');
   const drawer=document.getElementById('primeWelcomeDrawer');
   const backdrop=document.getElementById('primeWelcomeBackdrop');
-  const closeButton=document.getElementById('primeWelcomeMenuClose');
   let active=0, timer=null;
   function showSlide(next){
     if(!slides.length)return;
@@ -1662,11 +1656,9 @@ if ("serviceWorker" in navigator) {
     backdrop.hidden=true;
     menuButton.setAttribute('aria-expanded',String(open));
     menuButton.setAttribute('aria-label',open?'Close menu':'Open menu');
-    if(open)closeButton.focus();
-    else if(restoreFocus!==false)menuButton.focus();
+    if(!open&&restoreFocus!==false)menuButton.focus();
   }
   menuButton.addEventListener('click',function(){setMenu(menuButton.getAttribute('aria-expanded')!=='true')});
-  closeButton.addEventListener('click',function(){setMenu(false)});
   document.addEventListener('pointerdown',function(event){
     if(menuButton.getAttribute('aria-expanded')==='true'&&!drawer.contains(event.target)&&!menuButton.contains(event.target)){
       setMenu(false,false);
