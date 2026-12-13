@@ -437,6 +437,42 @@ html,body,.app{background:#060b1a!important;color:#FFFFFF!important}
  .option-chip:not(:disabled):hover{border-color:#C65D1E!important;color:#FFFFFF!important}
  .mode-card:hover,.toggle-row:hover{border-color:#C65D1E!important}
 }
+
+/* Practice setup: black option panels with fully white copy; orange live status. */
+html body .toggle-row,
+html body .session-preview{
+  background:#0A0A0A!important;
+  background-color:#0A0A0A!important;
+  border:1px solid #292929!important;
+  color:#FFFFFF!important;
+}
+html body .toggle-row .toggle-info h3,
+html body .toggle-row .toggle-info p,
+html body .session-preview .session-preview-head strong,
+html body .session-preview .session-preview-head span,
+html body .session-preview .preview-item span,
+html body .session-preview .preview-item b{
+  color:#FFFFFF!important;
+}
+html body .live-pill{
+  background:#0A0A0A!important;
+  background-color:#0A0A0A!important;
+  color:#C65D1E!important;
+  border:1px solid #C65D1E!important;
+}
+html body .live-pill.on,
+html body .live-pill.sync,
+html body .live-pill.off{
+  color:#C65D1E!important;
+  border-color:#C65D1E!important;
+}
+html body .live-pill .live-dot,
+html body .live-pill.on .live-dot,
+html body .live-pill.sync .live-dot,
+html body .live-pill.off .live-dot{
+  background:#C65D1E!important;
+}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
