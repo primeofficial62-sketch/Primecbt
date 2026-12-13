@@ -2297,5 +2297,54 @@ html[data-prime-theme="light"] body #studentHero .premium-hero-content .premium-
 }
 </style>
 
+
+<style id="prime-welcome-dark-theme-repair">
+/* Welcome slide: dark photographic background in both themes, with no opaque text panel. */
+html body #studentHero .hero-student,
+html.prime-theme-preview body #studentHero .hero-student {
+  background-image:url("https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1600&q=85")!important;
+  background-size:cover!important;
+  background-position:center 48%!important;
+  background-repeat:no-repeat!important;
+  background-color:transparent!important;
+}
+html body #studentHero .hero-student .welcome-copy,
+html body #studentHero .hero-student .welcome-academics,
+html.prime-theme-preview body #studentHero .hero-student .welcome-copy,
+html.prime-theme-preview body #studentHero .hero-student .welcome-academics {
+  position:relative!important;
+  z-index:2!important;
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  box-shadow:none!important;
+}
+html body #studentHero .hero-student::before,
+html body #studentHero .hero-student::after,
+html.prime-theme-preview body #studentHero .hero-student::before,
+html.prime-theme-preview body #studentHero .hero-student::after {
+  content:none!important;
+  display:none!important;
+  background:none!important;
+  opacity:0!important;
+}
+html:not([data-prime-theme="light"]) body #studentHero .hero-student :where(.welcome-eyebrow,#greetName) {
+  color:#C75B12!important;
+  text-shadow:0 1px 3px rgba(0,0,0,.55)!important;
+}
+html:not([data-prime-theme="light"]) body #studentHero .hero-student :where(.welcome-copy p,.welcome-academic-item) {
+  color:#FFFFFF!important;
+  text-shadow:0 1px 4px rgba(0,0,0,.78)!important;
+}
+html.prime-theme-preview body #studentHero .hero-student :where(.welcome-eyebrow,#greetName) {
+  color:#C75B12!important;
+  text-shadow:0 1px 3px rgba(0,0,0,.55)!important;
+}
+html.prime-theme-preview body #studentHero .hero-student :where(.welcome-copy p,.welcome-academic-item) {
+  color:#FFFFFF!important;
+  text-shadow:0 1px 4px rgba(0,0,0,.78)!important;
+}
+</style>
+
 </body>
 </html>
