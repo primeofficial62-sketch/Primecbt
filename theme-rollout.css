@@ -299,3 +299,25 @@ html.prime-theme-preview body :where(button,.btn,.btn-primary,.btn-solid,.primar
 html.prime-theme-preview body :where(.pn-item.is-active,.pn-link.is-active,.nav-item.active,.tab.active,[aria-current="page"],.active-link,.text-accent,.icon-accent,.accent,.highlight,.green,.emerald,.text-green,.text-emerald) { color:#C65D1E!important;border-color:#C65D1E!important; }
 html.prime-theme-preview body :where(input,select,textarea) { background:#080808!important;border-color:#333333!important;color:#FFFFFF!important;accent-color:#C65D1E!important; }
 html.prime-theme-preview body nav.pn-bottom,html.prime-theme-preview body nav.bottom-nav { background:#080808!important;background-image:none!important;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid #292929!important; }
+
+
+/* Final palette lock: no green/teal/blue/cyan remains on student pages. */
+html.prime-theme-preview {
+ color-scheme:dark!important;
+ --bg:#000000!important;--bg-1:#000000!important;--background:#000000!important;--page-bg:#000000!important;
+ --card:#050505!important;--surface:#050505!important;--surface-1:#050505!important;--surface-2:#080808!important;--surface-muted:#000000!important;
+ --pn-bg:#000000!important;--pn-card:#050505!important;--pn-surf:#080808!important;--pn-dim:#000000!important;
+ --primary:#C65D1E!important;--accent:#C65D1E!important;--highlight:#C65D1E!important;--focus:#C65D1E!important;
+ --green:#C65D1E!important;--success:#C65D1E!important;--success-color:#C65D1E!important;--emerald:#C65D1E!important;--teal:#C65D1E!important;--cyan:#C65D1E!important;--blue:#C65D1E!important;--info:#C65D1E!important;
+ --green-500:#C65D1E!important;--green-600:#A94B16!important;--emerald-500:#C65D1E!important;--teal-500:#C65D1E!important;--cyan-500:#C65D1E!important;--blue-500:#C65D1E!important;
+}
+html.prime-theme-preview body,html.prime-theme-preview body #appRoot,html.prime-theme-preview body main,html.prime-theme-preview body .app,html.prime-theme-preview body .content {background:#000000!important;background-image:none!important;color:#FFFFFF!important;}
+html.prime-theme-preview body :where(.card,.panel,.surface,.glass-card,.modal,.sheet,.drawer,.dropdown-menu,.menu-panel,.question-card,.stat-card,.feature-card,.stat,.dash-panel,.profile-card,.settings-card,.content-card,.course-card,.material-card,.practice-card,.quiz-card,.welcome,.welcome-card,.hero,.course-banner,.course-stat,.profile-header,.menu-card,[class*="card"],[class*="panel"],[class*="tile"],[class*="widget"]) {background:#050505!important;background-image:none!important;border-color:#202020!important;color:#FFFFFF!important;}
+html.prime-theme-preview body :where(header,.header,.topbar,.top-bar,.app-header,.sidebar,.bottom-nav,.pn-bottom,.pn-drawer,.nav-shell,.nav-container,nav.bottom-nav,nav.pn-bottom) {background:#000000!important;background-image:none!important;border-color:#202020!important;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+html.prime-theme-preview body :where(button,.btn,.btn-primary,.btn-solid,.primary,.primary-btn,.cta,.cta-btn,.submit-btn,.action-btn,[type="submit"],.progress-fill,.progress-bar>span,.pn-progress,.progress-indicator) {background-color:#C65D1E!important;background-image:none!important;border-color:#C65D1E!important;color:#FFFFFF!important;}
+html.prime-theme-preview body :where(.btn-outline,.secondary-btn,.btn-secondary) {background:#080808!important;background-image:none!important;border-color:#303030!important;color:#FFFFFF!important;}
+html.prime-theme-preview body :where(.green,.emerald,.teal,.cyan,.blue,.success,.info,.text-green,.text-emerald,.text-teal,.text-cyan,.text-blue,.text-success,.text-info,.bg-green,.bg-emerald,.bg-teal,.bg-cyan,.bg-blue,.bg-success,.bg-info,[class*="green"],[class*="emerald"],[class*="teal"],[class*="cyan"],[class*="blue"],[class*="success"],[class*="info"]) {color:#C65D1E!important;border-color:#C65D1E!important;}
+html.prime-theme-preview body :where([class*="bg-green"],[class*="bg-emerald"],[class*="bg-teal"],[class*="bg-cyan"],[class*="bg-blue"],[class*="bg-success"],[class*="bg-info"]) {background-color:#080808!important;background-image:none!important;}
+html.prime-theme-preview body :where(svg [fill]:not([fill="none"]),svg [stroke]:not([stroke="none"])) { }
+html.prime-theme-preview body :where(input,select,textarea) {background:#050505!important;border-color:#242424!important;color:#FFFFFF!important;accent-color:#C65D1E!important;}
+html.prime-theme-preview body nav.bottom-nav,html.prime-theme-preview body nav.pn-bottom {background:#000000!important;background-image:none!important;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid #202020!important;}
