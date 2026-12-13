@@ -105,7 +105,7 @@ export default {
     if (contentType.includes("text/html") && !incomingUrl.pathname.startsWith("/admin/")) {
       return new HTMLRewriter().on("head", {
         element(element) {
-          element.append('<link rel="stylesheet" href="/theme-rollout.css?v=7"><script src="/theme-rollout.js?v=7" defer></script>', { html: true });
+          element.append('<link rel="stylesheet" href="/theme-rollout.css?v=8"><script src="/theme-rollout.js?v=8" defer></script>', { html: true });
         }
       }).transform(assetResponse);
     }

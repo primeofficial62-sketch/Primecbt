@@ -344,3 +344,33 @@ html.prime-theme-preview body :where(.badge,.pill,.tag,.status-badge,.plan-badge
 html.prime-theme-preview body :where(input,select,textarea) {background:#141210!important;border-color:#38312B!important;color:#F5F1EA!important;accent-color:#FF6A00!important;}
 html.prime-theme-preview body :where(p,small,.muted,.text-muted,.secondary-text,.helper-text) {color:#A8A29E;}
 html.prime-theme-preview body nav.pn-bottom,html.prime-theme-preview body nav.bottom-nav {background:#0B0B0F!important;background-image:none!important;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid #38312B!important;}
+
+
+/* STRICT PALETTE ENFORCEMENT — student experience only. This final block intentionally overrides legacy inline and linked styles. */
+html.prime-theme-preview {
+ color-scheme:dark!important;
+ --bg:#0B0B0F!important;--bg-1:#0B0B0F!important;--background:#0B0B0F!important;--page-bg:#0B0B0F!important;
+ --card:#1E1A17!important;--surface:#1E1A17!important;--surface-1:#1E1A17!important;--surface-2:#1E1A17!important;--surface-muted:#141210!important;
+ --pn-bg:#0B0B0F!important;--pn-card:#1E1A17!important;--pn-surf:#1E1A17!important;--pn-dim:#141210!important;
+ --primary:#FF6A00!important;--accent:#FF6A00!important;--highlight:#D99A45!important;--focus:#FF6A00!important;
+ --green:#FF6A00!important;--success:#D99A45!important;--success-color:#D99A45!important;--emerald:#FF6A00!important;--teal:#FF6A00!important;--cyan:#FF6A00!important;--blue:#FF6A00!important;--info:#D99A45!important;
+ --text:#F5F1EA!important;--text-primary:#F5F1EA!important;--tx:#F5F1EA!important;--muted:#A8A29E!important;--mut:#A8A29E!important;--mut2:#8D8580!important;
+ --border:#38312B!important;--bd:#38312B!important;--bd2:rgba(245,241,234,.10)!important;--glass:#1E1A17!important;
+}
+html.prime-theme-preview body,html.prime-theme-preview body #appRoot,html.prime-theme-preview body #appRoot main,html.prime-theme-preview body main,html.prime-theme-preview body .app,html.prime-theme-preview body .page,html.prime-theme-preview body .content {background:#0B0B0F!important;background-image:none!important;color:#F5F1EA!important;}
+html.prime-theme-preview body * {border-color:#38312B!important;box-shadow:none!important;text-shadow:none!important;}
+html.prime-theme-preview body :where(div,section,article,aside,header,footer,nav,main,form,fieldset) {background-image:none!important;}
+html.prime-theme-preview body :where(.card,.panel,.surface,.glass-card,.modal,.sheet,.drawer,.dropdown,.dropdown-menu,.profile-dropdown,.menu-panel,.popover,.tooltip,.question-card,.stat-card,.feature-card,.stat,.dash-panel,.profile-card,.settings-card,.content-card,.course-card,.material-card,.practice-card,.quiz-card,.welcome,.welcome-card,.hero,.course-banner,.course-stat,.profile-header,.menu-card,[class*="card"],[class*="panel"],[class*="tile"],[class*="widget"],[class*="dropdown"],[class*="popover"]) {background-color:#1E1A17!important;background-image:none!important;color:#F5F1EA!important;border-color:#38312B!important;}
+html.prime-theme-preview body :where(header,.header,.topbar,.top-bar,.app-header,.sidebar,.bottom-nav,.pn-bottom,.pn-drawer,.nav-shell,.nav-container,nav.bottom-nav,nav.pn-bottom) {background:#0B0B0F!important;background-image:none!important;border-color:#38312B!important;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#F5F1EA!important;}
+html.prime-theme-preview body :where(button,.btn,.btn-primary,.btn-solid,.primary,.primary-btn,.cta,.cta-btn,.submit-btn,.action-btn,[type="submit"],.progress-fill,.progress-bar>span,.pn-progress,.progress-indicator) {background:#FF6A00!important;background-image:none!important;border-color:#FF6A00!important;color:#F5F1EA!important;}
+html.prime-theme-preview body :where(.btn-outline,.secondary-btn,.btn-secondary) {background:#1E1A17!important;background-image:none!important;border-color:#38312B!important;color:#F5F1EA!important;}
+html.prime-theme-preview body :where(.pn-item.is-active,.pn-link.is-active,.nav-item.active,.tab.active,[aria-current="page"],.active-link,.text-accent,.icon-accent,.accent,.highlight,.green,.emerald,.teal,.cyan,.blue,.success,.info,.text-green,.text-emerald,.text-teal,.text-cyan,.text-blue,.text-success,.text-info,[class*="success"],[class*="info"]) {color:#FF6A00!important;border-color:#FF6A00!important;}
+html.prime-theme-preview body :where(.badge,.pill,.tag,.status-badge,.plan-badge,.premium-badge,[class*="badge"],[class*="plan-tag"]) {background:#1E1A17!important;background-image:none!important;border-color:#D99A45!important;color:#D99A45!important;}
+html.prime-theme-preview body :where(input,select,textarea,option) {background:#1E1A17!important;background-image:none!important;border-color:#38312B!important;color:#F5F1EA!important;accent-color:#FF6A00!important;}
+html.prime-theme-preview body :where(p,small,.muted,.text-muted,.secondary-text,.helper-text,.subtext,.description) {color:#A8A29E!important;}
+html.prime-theme-preview body :where(a) {color:#FF6A00!important;}
+html.prime-theme-preview body :where(a:hover,button:hover,.btn:hover) {filter:brightness(1.08)!important;}
+html.prime-theme-preview body svg [fill]:not([fill="none"]),html.prime-theme-preview body svg [stroke]:not([stroke="none"]) {fill:#FF6A00!important;stroke:#FF6A00!important;}
+html.prime-theme-preview body img,html.prime-theme-preview body picture,html.prime-theme-preview body video {filter:grayscale(1) sepia(.22) saturate(1.15) hue-rotate(345deg)!important;}
+html.prime-theme-preview body nav.pn-bottom,html.prime-theme-preview body nav.bottom-nav {background:#0B0B0F!important;background-image:none!important;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid #38312B!important;}
+html.prime-theme-preview body :where(.error,.danger,.warning,.success,.info,.alert,.toast) {background:#1E1A17!important;color:#D99A45!important;border-color:#D99A45!important;}
