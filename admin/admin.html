@@ -1543,6 +1543,37 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<button class="btn" id="fCancel">' + (editable ? 'Cancel' : 'Close') + '</button>' + (editable ? '<button class="btn primary" id="fSave">Save changes</button>' : ''));
     $('fCancel').onclick = function () { closeSheet(); };
     wireUpload();
+    if (sec.id === 'materials') {
+      var scanPanel = document.createElement('div');
+      scanPanel.className = 'fld';
+      scanPanel.innerHTML = '<div class="bar"><button type="button" class="btn" id="scanMaterialTopicsBtn">' + icon('scan-text') + 'Scan PDF & Extract Topics</button><span class="hint" id="scanMaterialTopicsStatus">Upload a PDF and choose its course to preview the topics found inside.</span></div><div id="scanMaterialTopicsResults" hidden style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)"></div>';
+      $('sheetBody').appendChild(scanPanel);
+      $('scanMaterialTopicsBtn').onclick = async function () {
+        var scanBtn = $('scanMaterialTopicsBtn'), status = $('scanMaterialTopicsStatus'), results = $('scanMaterialTopicsResults');
+        var fileUrl = $('f_file_url') ? $('f_file_url').value.trim() : '';
+        var courseValue = $('f_course') ? $('f_course').value.trim() : '';
+        if (!fileUrl) { status.textContent = 'Upload the PDF first.'; return; }
+        if (!courseValue) { status.textContent = 'Choose the course before scanning.'; return; }
+        scanBtn.disabled = true;
+        scanBtn.textContent = 'Scanning PDF…';
+        status.textContent = 'Reading the PDF and identifying its academic topics. Scanned PDFs may take longer.';
+        results.hidden = true;
+        try {
+          var scan = await api('scan_material_topics', { file_url: fileUrl, course: courseValue }, 180000);
+          var topicHtml = (scan.topics || []).map(function (topic, index) {
+            return '<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>' + (index + 1) + '. ' + esc(topic.topic) + '</b>' + (topic.description ? '<div class="hint" style="margin-top:3px">' + esc(topic.description) + '</div>' : '') + '</div>';
+          }).join('');
+          results.innerHTML = '<div style="font-weight:700;margin-bottom:8px">' + (scan.topics || []).length + ' topic(s) identified for ' + esc(scan.course && (scan.course.code || scan.course.title) || courseValue) + '</div>' + topicHtml + '<div class="hint" style="margin-top:10px">Extracted ' + Number(scan.extracted_characters || 0).toLocaleString() + ' characters. This is a preview only; topics have not been added to the course topic bank.</div>';
+          results.hidden = false;
+          status.textContent = 'Scan complete. Review the extracted topics above.';
+        } catch (e) {
+          status.textContent = e.message || 'The PDF could not be scanned.';
+        } finally {
+          scanBtn.disabled = false;
+          scanBtn.innerHTML = icon('scan-text') + 'Scan PDF & Extract Topics';
+        }
+      };
+    }
     if (!isEdit && sec.id === 'materials') {
       var bodyEl = $('sheetBody');
       if (draft) Object.keys(draft).forEach(function (k) { var el = $(k); if (el) el.value = draft[k]; });
