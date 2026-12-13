@@ -2407,7 +2407,7 @@ const actions = {
     await requireAuth(req);
     const fileUrl = String(b.file_url || '').trim();
     const courseValue = String(b.course || '').trim();
-    if (!fileUrl || !/\\/api\\/material-pdf\\//.test(fileUrl)) throw new HttpError(400, 'Upload a PDF before scanning it.');
+    if (!fileUrl || !/\/api\/material-pdf\//.test(fileUrl)) throw new HttpError(400, 'Upload a PDF before scanning it.');
     if (!courseValue) throw new HttpError(400, 'Choose the course for this material first.');
     const courses = (await sb('/rest/v1/courses?select=id,title,code&limit=2000')).data || [];
     const matches = courses.filter(function (course) {
