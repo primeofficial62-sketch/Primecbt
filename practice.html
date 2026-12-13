@@ -153,6 +153,25 @@ svg{width:20px;height:20px;flex:none}
   .syllabus-topic-card { align-items:flex-start; }
   .syllabus-subtopics { margin:8px 0 0; padding-left:18px; display:grid; gap:6px; color:var(--muted); font-size:13px; line-height:1.55; }
   .syllabus-subtopics li { padding-left:2px; }
+
+/* Practice navigation: match the approved black and burnt-orange home palette. */
+html body nav.bottom-nav{
+  background:#0A0A0A!important;
+  border-color:#292929!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.04)!important;
+}
+html body nav.bottom-nav .nav-item.active{
+  color:#B84E16!important;
+  background:rgba(184,78,22,.10)!important;
+  box-shadow:none!important;
+}
+html body nav.bottom-nav .nav-item.active::before{
+  background:#B84E16!important;
+  box-shadow:none!important;
+}
+html body nav.bottom-nav .nav-item.active svg{
+  filter:none!important;
+}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
