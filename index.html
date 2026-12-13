@@ -2186,14 +2186,21 @@ if ("serviceWorker" in navigator) {
     menuButton.setAttribute('aria-label',open?'Close menu':'Open menu');
     if(!open&&restoreFocus!==false)menuButton.focus();
   }
-  getStartedButton.addEventListener('click',function(){
+  function showAccountChoices(shouldFocus){
     setMenu(false,false);
     root.classList.add('is-choice-stage');
     introActions.hidden=true;
     choices.hidden=false;
-    const firstChoice=choices.querySelector('a');
-    if(firstChoice)firstChoice.focus({preventScroll:true});
-  });
+    if(shouldFocus){
+      const firstChoice=choices.querySelector('a');
+      if(firstChoice)firstChoice.focus({preventScroll:true});
+    }
+  }
+  getStartedButton.addEventListener('click',function(){showAccountChoices(true)});
+  // Auth-page Back navigation returns here with the account choices already open.
+  if(new URLSearchParams(window.location.search).get('auth')==='choices'){
+    showAccountChoices(false);
+  }
   menuButton.addEventListener('click',function(){setMenu(menuButton.getAttribute('aria-expanded')!=='true')});
   document.addEventListener('pointerdown',function(event){
     if(menuButton.getAttribute('aria-expanded')==='true'&&!drawer.contains(event.target)&&!menuButton.contains(event.target)){
