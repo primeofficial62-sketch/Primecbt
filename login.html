@@ -268,7 +268,7 @@ body:before{
 
 /* Dedicated sign-in page: keep the selected flow separate. */
 .switcher{display:none!important}
-</style>
+\n/* Dedicated auth pages open directly in their selected state without a form flash. */\n.panel.active,.reg-step.active{animation:none!important}\n</style>
   <link rel="stylesheet" href="prime-motion.css?v=1">
   <!-- Session restoration and role-aware routing are handled by Supabase below. -->
   
@@ -288,7 +288,7 @@ body:before{
   <div class="auth-layout">
     <aside class="auth-story" aria-label="PRIME CBT introduction">
       
-      <div class="mode-headline mode-headline-register active" id="headlineRegister">
+      <div class="mode-headline mode-headline-register" id="headlineRegister">
       <div class="hero-wrap">
         <img class="hero-cap" src="cap.svg" alt="" width="156" height="123">
         <svg class="hero-spark" viewBox="0 0 34 30" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M9 3l-6 12"/><path d="M31 15l-13 6"/></svg>
@@ -297,7 +297,7 @@ body:before{
       <p class="subtext hero-sub">Set up your university learning profile to get started.</p>
     </div>
 
-    <div class="mode-headline mode-headline-login" id="headlineLogin">
+    <div class="mode-headline mode-headline-login active" id="headlineLogin">
       <div class="hero-wrap">
         <img class="hero-cap" src="cap.svg" alt="" width="156" height="123">
         <svg class="hero-spark" viewBox="0 0 34 30" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M9 3l-6 12"/><path d="M31 15l-13 6"/></svg>
@@ -325,7 +325,7 @@ body:before{
     <div class="card-body">
 
     <!-- ==================== REGISTER ==================== -->
-    <div class="panel active" id="panel-register">
+    <div class="panel" id="panel-register">
 
       <div class="card-head">
         <h2>Create your PRIME CBT account</h2>
@@ -612,7 +612,7 @@ body:before{
 </div>
     
     <!-- ==================== LOGIN ==================== -->
-    <div class="panel" id="panel-login">
+    <div class="panel active" id="panel-login">
       <form class="form" id="loginForm" novalidate>
         <div class="field">
           <label class="field-label" for="loginEmail">Email</label>
