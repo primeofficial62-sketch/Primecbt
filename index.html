@@ -1538,6 +1538,58 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
   .prime-welcome-drawer{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 58px);right:20px;width:min(320px,calc(100vw - 40px));max-height:calc(100svh - 95px);overflow-x:hidden;overflow-y:auto}
 }
 
+
+/* Full-width white welcome band: edge-to-edge, positioned around the screen centre. */
+.prime-welcome-content{
+  position:absolute;inset:0;z-index:1;
+  display:flex;align-items:center;justify-content:center;
+  width:100%;height:100%;padding:0;
+}
+.prime-welcome-copy{
+  width:100%;max-width:none;margin:0;
+  padding:clamp(30px,5vh,58px) clamp(25px,8vw,116px);
+  background:#fff;color:#10192B;
+  animation:primeWelcomeEntrance .85s cubic-bezier(.2,.75,.25,1) both;
+}
+.prime-welcome h1,
+.prime-welcome .prime-welcome-choice h1{
+  color:#C65D1E!important;text-shadow:none!important;
+}
+.prime-welcome-description{
+  color:#263449!important;text-shadow:none!important;
+}
+.prime-welcome-choice{max-width:850px}
+.prime-welcome-choice-link.is-secondary{
+  background:#fff!important;border:1px solid #C65D1E!important;
+  color:#C65D1E!important;backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+.prime-welcome .prime-welcome-actions > .prime-welcome-signin-text{
+  color:#263449!important;
+}
+.prime-welcome .prime-welcome-actions > .prime-welcome-signin-text .prime-welcome-signin-link{
+  color:#C65D1E!important;
+}
+@media(max-width:700px){
+  .prime-welcome-content{
+    padding:0;align-items:center;justify-content:center;
+  }
+  .prime-welcome-copy{
+    width:100%;max-width:none;
+    padding:34px 24px 36px;
+  }
+  .prime-welcome h1{font-size:clamp(37px,10.5vw,54px)}
+  .prime-welcome-description{font-size:15px;margin-top:14px;line-height:1.55}
+  .prime-welcome-actions{margin-top:22px}
+  .prime-welcome-start{width:100%;min-height:54px}
+  .prime-welcome-choice h1{font-size:clamp(37px,10.5vw,54px)}
+  .prime-welcome-choice-actions{margin-top:20px}
+}
+@media(max-width:380px){
+  .prime-welcome-copy{padding:28px 20px 30px}
+  .prime-welcome h1,.prime-welcome-choice h1{font-size:clamp(34px,10vw,42px)}
+}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
