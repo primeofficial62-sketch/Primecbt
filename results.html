@@ -271,7 +271,30 @@ html.light-mode .tab[aria-pressed="true"],
 body.light-mode .tab[aria-pressed="true"],
 [data-theme="light"] .tab[aria-pressed="true"]{font-weight:700!important}
 
-  </style>
+  
+/* PRIME-CBT actual theme attribute uses data-prime-theme. */
+html[data-prime-theme="light"] .btn,
+html[data-prime-theme="light"] .tab,
+html[data-prime-theme="light"] .status button,
+html[data-prime-theme="light"] .btn-primary,
+html[data-prime-theme="light"] .btn-retake,
+html[data-prime-theme="light"] .btn-secondary{
+  background:#C65D1E!important;background-image:none!important;
+  color:#0A0A0A!important;border:1px solid #C65D1E!important;
+  box-shadow:0 5px 16px rgba(198,93,30,.18)!important;
+}
+html[data-prime-theme="light"] .btn-secondary[href="home.html"]{
+  background:#0A0A0A!important;color:#FFFFFF!important;border-color:#0A0A0A!important;
+  box-shadow:none!important;
+}
+html[data-prime-theme="light"] .tab[aria-pressed="true"]{
+  background:#C65D1E!important;color:#0A0A0A!important;border-color:#C65D1E!important;
+}
+html[data-prime-theme="light"] .stat-value.blue{
+  color:#C65D1E!important;
+}
+
+</style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
 <body>
