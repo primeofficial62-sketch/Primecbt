@@ -11,6 +11,9 @@
   "r2_buckets": [
     { "binding": "PDF_BUCKET", "bucket_name": "prime-cbt-pdfs" }
   ],
+  "routes": [
+    { "pattern": "prime-cbt.name.ng", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
