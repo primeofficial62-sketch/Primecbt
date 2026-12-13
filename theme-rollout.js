@@ -5,11 +5,24 @@
   var busy = false;
 
   function accessToken() {
+    // Resolve the active Supabase project key instead of assuming one project ref.
+    // PRIME CBT pages derive this key from SUPABASE_URL, which may differ by environment.
     try {
-      var raw = localStorage.getItem('sb-ibuqvaqlkpcqqreybiec-auth-token');
-      if (!raw) return '';
-      var session = JSON.parse(raw);
-      return session && (session.access_token || (session.currentSession && session.currentSession.access_token)) || '';
+      var preferred = 'sb-ibuqvaqlkpcqqreybiec-auth-token';
+      var keys = [preferred];
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (key && /-auth-token$/.test(key) && keys.indexOf(key) === -1) keys.push(key);
+      }
+      for (var k = 0; k < keys.length; k++) {
+        var raw = localStorage.getItem(keys[k]);
+        if (!raw) continue;
+        var session = JSON.parse(raw);
+        var token = session && (session.access_token ||
+          (session.currentSession && session.currentSession.access_token) ||
+          (session.session && session.session.access_token));
+        if (token) return token;
+      }
     } catch (_) {}
     return '';
   }
@@ -19,7 +32,7 @@
     var link = document.createElement('link');
     link.id = 'prime-theme-rollout-styles';
     link.rel = 'stylesheet';
-    link.href = '/theme-rollout.css?v=3';
+    link.href = '/theme-rollout.css?v=4';
     document.head.appendChild(link);
   }
 
