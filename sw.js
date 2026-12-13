@@ -56,10 +56,6 @@ async function staleWhileRevalidate(req, cacheName, maxItems) {
 // background. On a first visit, use navigation preload when available.
 async function fastNavigation(e) {
   const cache = await caches.open(PAGES_CACHE);
-
-  // Navigation preload can reject or return a non-OK response even when a
-  // normal request can still succeed. Never let a failed preload suppress
-  // the regular network request.
   let res = null;
   try {
     res = e.preloadResponse ? await e.preloadResponse : null;
@@ -68,10 +64,14 @@ async function fastNavigation(e) {
   }
 
   if (!res || !res.ok) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), NAV_TIMEOUT_MS);
     try {
-      res = await fetch(e.request, { cache: 'no-store' });
+      res = await fetch(e.request, { cache: 'no-store', signal: controller.signal });
     } catch (_) {
       res = null;
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
@@ -84,12 +84,18 @@ async function fastNavigation(e) {
         // A cache failure must not prevent the page from loading.
       }
     }
-    // Preserve real HTTP error responses for diagnosis instead of converting
-    // them into a generic network failure (ERR_FAILED).
     return res;
   }
 
-  return (await cache.match(e.request)) || Response.error();
+  const cached = await cache.match(e.request) || await cache.match('/');
+  if (cached) return cached;
+
+  // Return a useful HTTP response instead of Response.error(), which the
+  // browser displays as a generic ERR_FAILED navigation.
+  return new Response(
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PRIME CBT — Connection problem</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#080808;color:#f5f5f5;font:16px system-ui,sans-serif"><main style="max-width:420px;padding:28px;text-align:center"><h1>Connection problem</h1><p style="color:#aaa;line-height:1.6">PRIME CBT could not load this page. Your account and progress are safe. Check your connection and try again.</p><button onclick="location.reload()" style="border:0;border-radius:10px;padding:12px 20px;background:#B84E16;color:#fff;font-weight:700">Try again</button></main></body></html>',
+    { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '5' } }
+  );
 }
 
 self.addEventListener('fetch', (e) => {
