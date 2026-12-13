@@ -50,7 +50,8 @@ test('profile control has no chevron or decorative button background', () => {
 });
 
 test('WhatsApp support retains its specified official green in both themes', () => {
-  assert.match(themeCss, /\.wa-fab[\\s\\S]*?#25D366/);
+  assert.ok(themeCss.includes('html[data-prime-theme] body .wa-fab,html[data-prime-theme] body .wa-btn{background:#25D366!important'));
+  assert.ok(themeCss.includes('html[data-prime-theme="light"] body .wa-fab'));
 });
 
 test('service worker cache is refreshed for the dark-only deployment', () => {
