@@ -1288,154 +1288,147 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
 .course-row{background:rgba(255,255,255,.025);border:1px solid rgba(220,240,255,.06);border-radius:12px}
 @media(max-width:700px){.container{width:min(var(--container),calc(100% - 36px))}.header{background:rgba(7,13,28,.72)}.dashboard,.stat,.dash-panel,.audience-card,.feature,.step,.about-box,.cta-box,.path-card,.exam-card{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}}
 @media(prefers-reduced-transparency:reduce){.header,.dashboard,.stat,.dash-panel,.audience-card,.feature,.step,.about-box,.cta-box,.path-card,.exam-card,.footer{backdrop-filter:none;-webkit-backdrop-filter:none;background:#10192B}}
+
+/* PRIME CBT immersive welcome experience */
+:root{--prime-orange:#C65D1E;--prime-orange-light:#F28A4B}
+.prime-welcome{position:relative;isolation:isolate;min-height:100svh;height:100vh;overflow:hidden;background:#080808;color:#fff}
+.welcome-slides,.welcome-shade{position:absolute;inset:0;z-index:-2}
+.welcome-slide{position:absolute;inset:0;background-position:center 42%;background-size:cover;opacity:0;transform:scale(1.045);transition:opacity 1.35s ease,transform 7s ease;will-change:opacity,transform}
+.welcome-slide.is-active{opacity:1;transform:scale(1)}
+.welcome-shade{z-index:-1;background:linear-gradient(90deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.48) 48%,rgba(0,0,0,.16) 100%),linear-gradient(0deg,rgba(0,0,0,.86) 0%,rgba(0,0,0,.08) 68%,rgba(0,0,0,.48) 100%)}
+.welcome-topbar{position:absolute;z-index:20;top:max(22px,env(safe-area-inset-top));left:clamp(22px,5vw,72px);right:clamp(22px,5vw,72px);display:flex;align-items:center;justify-content:space-between}
+.welcome-mark{display:inline-flex;align-items:center;justify-content:center;width:clamp(58px,6vw,76px);height:clamp(58px,6vw,76px)}
+.welcome-mark img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 18px rgba(0,0,0,.35))}
+.welcome-menu-trigger{width:52px;height:52px;border:1px solid rgba(198,93,30,.82);border-radius:50%;background:rgba(8,8,8,.36);backdrop-filter:blur(14px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;transition:background .2s,border-color .2s}
+.welcome-menu-trigger:hover{background:rgba(198,93,30,.18);border-color:#F28A4B}
+.welcome-menu-trigger span{width:19px;height:2px;border-radius:2px;background:#fff}
+.welcome-content{position:relative;z-index:2;min-height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(145px,20vh,220px) clamp(24px,8vw,112px) clamp(46px,8vh,88px)}
+.welcome-copy{max-width:790px}
+.welcome-eyebrow{color:#F3A16F;font-size:11px;font-weight:800;letter-spacing:.24em;margin-bottom:17px}
+.welcome-message{animation:primeWelcomeIn .8s cubic-bezier(.2,.75,.25,1) both}
+.welcome-message[hidden],.welcome-actions[hidden]{display:none!important}
+.welcome-message h1{font-family:'DM Sans',sans-serif;font-size:clamp(42px,7.4vw,92px);font-weight:900;line-height:.99;letter-spacing:-.065em;text-wrap:balance;text-shadow:0 5px 28px rgba(0,0,0,.24)}
+.welcome-message h1 span{display:block;color:#fff}
+.welcome-message p{max-width:590px;margin-top:19px;color:rgba(255,255,255,.88);font-size:clamp(15px,1.6vw,19px);line-height:1.65;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+.welcome-message.welcome-message-auth h1{font-size:clamp(38px,6.4vw,76px)}
+.welcome-actions{display:flex;align-items:center;gap:17px;margin-top:30px;animation:primeWelcomeIn .55s .08s both}
+.welcome-actions-start{align-items:flex-start;flex-direction:column}
+.welcome-actions p{color:rgba(255,255,255,.86);font-size:14px}
+.welcome-actions p a{color:#F28A4B;font-weight:800;margin-left:5px}
+.welcome-primary,.welcome-secondary{min-height:58px;min-width:210px;padding:0 27px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;gap:17px;font-size:15px;font-weight:850;text-decoration:none;cursor:pointer;transition:transform .2s,filter .2s,background .2s}
+.welcome-primary{border:1px solid #C65D1E;background:#C65D1E;color:#090909;box-shadow:0 12px 35px rgba(198,93,30,.24)}
+.welcome-primary:hover,.welcome-secondary:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.welcome-primary span{font-size:21px}
+.welcome-secondary{border:1px solid rgba(255,255,255,.72);background:rgba(0,0,0,.25);color:#fff;backdrop-filter:blur(12px)}
+.welcome-pagination{position:absolute;z-index:3;bottom:24px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px}
+.welcome-pagination span{width:7px;height:7px;border-radius:20px;background:rgba(255,255,255,.48);transition:width .35s,background .35s}
+.welcome-pagination span.active{width:25px;background:#C65D1E}
+.welcome-drawer{position:fixed;z-index:42;top:0;right:0;width:min(390px,88vw);height:100dvh;padding:calc(28px + env(safe-area-inset-top)) 27px calc(25px + env(safe-area-inset-bottom));background:rgba(10,10,10,.97);border-left:1px solid rgba(198,93,30,.35);box-shadow:-25px 0 80px rgba(0,0,0,.45);transform:translateX(105%);visibility:hidden;transition:transform .38s cubic-bezier(.2,.8,.2,1),visibility .38s;display:flex;flex-direction:column;backdrop-filter:blur(24px)}
+.welcome-drawer.open{transform:translateX(0);visibility:visible}
+.welcome-drawer-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:24px;border-bottom:1px solid rgba(255,255,255,.12);font-size:19px;font-weight:850}
+.welcome-drawer-head button{width:38px;height:38px;border:1px solid rgba(255,255,255,.18);border-radius:50%;background:#171717;color:#fff;font-size:25px;cursor:pointer}
+.welcome-drawer nav{display:grid;gap:4px;padding-top:19px}
+.welcome-drawer nav a{display:flex;align-items:center;justify-content:space-between;padding:15px 3px;color:#F4F4F4;text-decoration:none;font-size:14px;font-weight:650;border-bottom:1px solid rgba(255,255,255,.075);transition:color .2s}
+.welcome-drawer nav a:hover{color:#F28A4B}
+.welcome-drawer nav a span{color:#C65D1E}
+.welcome-drawer-foot{margin-top:auto;padding-top:22px;color:#999;font-size:11px;letter-spacing:.08em}
+.welcome-menu-backdrop{position:fixed;inset:0;z-index:40;border:0;background:rgba(0,0,0,.55);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.welcome-menu-backdrop.open{opacity:1;visibility:visible}
+@keyframes primeWelcomeIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px){
+ .prime-welcome{min-height:100svh;height:100svh}
+ .welcome-slide{background-position:center center}
+ .welcome-shade{background:linear-gradient(0deg,rgba(0,0,0,.91) 0%,rgba(0,0,0,.58) 43%,rgba(0,0,0,.12) 100%),linear-gradient(180deg,rgba(0,0,0,.38),transparent 32%)}
+ .welcome-topbar{top:max(16px,env(safe-area-inset-top));left:20px;right:20px}
+ .welcome-mark{width:66px;height:66px}
+ .welcome-menu-trigger{width:46px;height:46px}
+ .welcome-content{padding:150px 25px max(58px,calc(env(safe-area-inset-bottom) + 45px))}
+ .welcome-copy{max-width:100%}
+ .welcome-eyebrow{font-size:10px;margin-bottom:13px}
+ .welcome-message h1{font-size:clamp(43px,12vw,64px);letter-spacing:-.06em}
+ .welcome-message p{font-size:15px;line-height:1.55;margin-top:14px}
+ .welcome-message.welcome-message-auth h1{font-size:clamp(37px,10vw,55px)}
+ .welcome-actions{margin-top:23px}
+ .welcome-primary,.welcome-secondary{width:100%;min-height:56px}
+ .welcome-actions-auth{display:grid;grid-template-columns:1fr;gap:11px}
+ .welcome-pagination{bottom:max(18px,env(safe-area-inset-bottom))}
+}
+@media(min-width:701px){
+ .welcome-actions-auth{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){
+ .welcome-slide{transition:none;transform:none}
+ .welcome-message,.welcome-actions{animation:none}
+ .welcome-menu-trigger,.welcome-drawer,.welcome-menu-backdrop{transition:none}
+}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
 
 <body>
 
-<!-- HEADER -->
+<!-- PRIME CBT FULL-SCREEN WELCOME -->
+<main class="prime-welcome" id="welcome">
+  <div class="welcome-slides" aria-hidden="true">
+    <div class="welcome-slide is-active" style="background-image:url('https://images.unsplash.com/photo-1778735940467-1335c201966d?auto=format&fit=crop&w=2200&q=85')"></div>
+    <div class="welcome-slide" style="background-image:url('https://images.unsplash.com/photo-1758270705317-3ef6142d306f?auto=format&fit=crop&w=2200&q=85')"></div>
+    <div class="welcome-slide" style="background-image:url('https://images.unsplash.com/photo-1721441932984-93e1bf3a2e9f?auto=format&fit=crop&w=2200&q=85')"></div>
+    <div class="welcome-slide" style="background-image:url('https://images.unsplash.com/photo-1741699428220-65f37f3fbbcb?auto=format&fit=crop&w=2200&q=85')"></div>
+    <div class="welcome-slide" style="background-image:url('https://images.unsplash.com/photo-1713006616127-39b9c0ddaf26?auto=format&fit=crop&w=2200&q=85')"></div>
+  </div>
+  <div class="welcome-shade" aria-hidden="true"></div>
 
-<header class="header">
-  <div class="container nav">
-
-    <a href="/" class="brand" aria-label="PRIME CBT home">
-      <img src="/prime-cbt-mark.svg" alt="PRIME CBT logo">
-      
+  <header class="welcome-topbar">
+    <a href="/" class="welcome-mark" aria-label="PRIME CBT home">
+      <img src="/prime-cbt-mark.svg" alt="PRIME CBT symbol">
     </a>
+    <button class="welcome-menu-trigger" id="welcomeMenuTrigger" type="button" aria-label="Open information menu" aria-expanded="false" aria-controls="welcomeMenu">
+      <span></span><span></span><span></span>
+    </button>
+  </header>
 
-    <nav class="nav-links" aria-label="Main navigation">
-      <a href="#university">University</a>
-      <a href="#features">Features</a>
-      <a href="/about">About</a>
+  <aside class="welcome-drawer" id="welcomeMenu" aria-hidden="true">
+    <div class="welcome-drawer-head">
+      <span>Explore PRIME CBT</span>
+      <button type="button" id="welcomeMenuClose" aria-label="Close menu">×</button>
+    </div>
+    <nav aria-label="PRIME CBT information">
+      <a href="#university">About PRIME CBT <span>↗</span></a>
+      <a href="#features">Platform Features <span>↗</span></a>
+      <a href="#how">How It Works <span>↗</span></a>
+      <a href="/founder/micheal-aliu">About the Founder <span>↗</span></a>
+      <a href="mailto:support@prime-cbt.com">Contact Us <span>↗</span></a>
+      <a href="legal.html#privacy">Privacy Policy <span>↗</span></a>
+      <a href="legal.html#terms">Terms &amp; Conditions <span>↗</span></a>
     </nav>
+    <div class="welcome-drawer-foot">PRIME CBT · Prepare. Practise. Pass.</div>
+  </aside>
+  <button class="welcome-menu-backdrop" id="welcomeMenuBackdrop" type="button" aria-label="Close information menu" tabindex="-1"></button>
 
-    <div class="nav-actions">
-      <a href="auth.html?mode=register" class="btn">
-        Get Started
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M5 12h14M13 6l6 6-6 6"/>
-        </svg>
-      </a>
-    </div>
-
-  </div>
-</header>
-
-<main>
-
-<!-- HERO -->
-
-<section class="hero">
-  <div class="container hero-grid">
-
-    <div class="hero-copy">
-
-      <div class="eyebrow">
-        <span class="eyebrow-dot"></span>
-        University Learning, Made Better
+  <section class="welcome-content" aria-label="Welcome to PRIME CBT">
+    <div class="welcome-copy">
+      <p class="welcome-eyebrow">PREPARE. PRACTISE. PASS.</p>
+      <div class="welcome-message" id="welcomeMessage" aria-live="polite">
+        <h1>WELCOME TO <span>PRIME CBT</span></h1>
+        <p>Your journey to better academic performance starts here.</p>
       </div>
-
-      <h1>
-        Your journey to
-        <span class="green">academic success</span>
-        starts here.
-      </h1>
-
-      <p class="hero-description">
-        PRIME CBT gives university students the tools to learn, practise, access academic resources and move forward with confidence.
-      </p>
-
-      <div class="hero-actions" aria-label="Get started">
-        <a href="/auth.html?mode=register" class="btn">
-          Get Started
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M5 12h14M13 6l6 6-6 6"/>
-          </svg>
-        </a>
+      <div class="welcome-message welcome-message-auth" id="welcomeAuthMessage" aria-live="polite" hidden>
+        <h1>YOUR NEXT CHAPTER <span>STARTS HERE.</span></h1>
+        <p>Create your account or sign in to continue your academic journey with PRIME CBT.</p>
       </div>
-
-      <div class="hero-note">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/>
-          <path d="M8 12l3 3 5-6"/>
-        </svg>
-        A smarter digital learning space for university students.
+      <div class="welcome-actions welcome-actions-start" id="welcomeStartActions">
+        <button class="welcome-primary" id="welcomeGetStarted" type="button">Get Started <span aria-hidden="true">→</span></button>
+        <p>Already have an account? <a href="/auth.html?mode=login">Sign In</a></p>
       </div>
-
-    </div>
-
-    <!-- PRODUCT PREVIEW -->
-
-    <div class="preview-area">
-      <div class="preview-glow"></div>
-
-      <div class="dashboard">
-
-        <div class="dash-top">
-          <div class="dash-brand">
-            <img src="/prime-cbt-mark.svg" alt="">
-            PRIME <span class="green">CBT</span>
-          </div>
-          <div class="dash-status">● Learning space</div>
-        </div>
-
-        <div class="dash-content">
-
-          <div class="dash-welcome">
-            <div>
-              <h3>Welcome to PRIME!</h3>
-              <p>Your university journey starts here.</p>
-            </div>
-            <div class="dash-avatar">P</div>
-          </div>
-
-          <div class="dash-stats">
-
-            <div class="stat">
-              <div class="stat-label">University learning</div>
-              <div class="stat-value"><span>01</span></div>
-              <div class="stat-sub">Learn and practise</div>
-            </div>
-
-                      </div>
-
-          <div class="dash-panel">
-
-            <div class="panel-heading">
-              <span>Explore your learning space</span>
-              <span>PRIME →</span>
-            </div>
-
-            <div class="course-row">
-              <div class="course-info">
-                <div class="course-icon">01</div>
-                <div>
-                  <strong>University Learning</strong>
-                  <small>Courses, materials and CBT</small>
-                </div>
-              </div>
-              <span class="course-percent">→</span>
-            </div>
-
-                        <div class="course-row">
-              <div class="course-info">
-                <div class="course-icon">03</div>
-                <div>
-                  <strong>AI Learning Assistant</strong>
-                  <small>Get help understanding topics</small>
-                </div>
-              </div>
-              <span class="course-percent">→</span>
-            </div>
-
-          </div>
-        </div>
+      <div class="welcome-actions welcome-actions-auth" id="welcomeAuthActions" hidden>
+        <a class="welcome-primary" href="/auth.html?mode=register">Create Account <span aria-hidden="true">→</span></a>
+        <a class="welcome-secondary" href="/auth.html?mode=login">Sign In</a>
       </div>
     </div>
-
-  </div>
-</section>
+    <div class="welcome-pagination" aria-hidden="true"><span class="active"></span><span></span><span></span><span></span><span></span></div>
+  </section>
+</main>
 
 <!-- UNIVERSITY LEARNING -->
 
@@ -1750,6 +1743,56 @@ if ("serviceWorker" in navigator) {
 </script>
 
 <script src="/analytics.js" defer></script>
+
+
+<script>
+(function(){
+  const root=document.querySelector('.prime-welcome');
+  if(!root)return;
+  const slides=[...root.querySelectorAll('.welcome-slide')];
+  const dots=[...root.querySelectorAll('.welcome-pagination span')];
+  const menu=root.querySelector('#welcomeMenu');
+  const trigger=root.querySelector('#welcomeMenuTrigger');
+  const close=root.querySelector('#welcomeMenuClose');
+  const backdrop=root.querySelector('#welcomeMenuBackdrop');
+  const getStarted=root.querySelector('#welcomeGetStarted');
+  const startActions=root.querySelector('#welcomeStartActions');
+  const authActions=root.querySelector('#welcomeAuthActions');
+  const welcomeMessage=root.querySelector('#welcomeMessage');
+  const authMessage=root.querySelector('#welcomeAuthMessage');
+  let slideIndex=0;
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function showSlide(next){
+    slides[slideIndex].classList.remove('is-active');
+    dots[slideIndex].classList.remove('active');
+    slideIndex=next%slides.length;
+    slides[slideIndex].classList.add('is-active');
+    dots[slideIndex].classList.add('active');
+  }
+  if(!reduced && slides.length>1) window.setInterval(()=>showSlide(slideIndex+1),6200);
+  function setMenu(open){
+    menu.classList.toggle('open',open);
+    backdrop.classList.toggle('open',open);
+    menu.setAttribute('aria-hidden',String(!open));
+    trigger.setAttribute('aria-expanded',String(open));
+    document.body.classList.toggle('welcome-menu-open',open);
+  }
+  trigger.addEventListener('click',()=>setMenu(true));
+  close.addEventListener('click',()=>setMenu(false));
+  backdrop.addEventListener('click',()=>setMenu(false));
+  menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
+  getStarted.addEventListener('click',()=>{
+    setMenu(false);
+    trigger.hidden=true;
+    welcomeMessage.hidden=true;
+    authMessage.hidden=false;
+    startActions.hidden=true;
+    authActions.hidden=false;
+    root.classList.add('welcome-auth-choice');
+  });
+})();
+</script>
 
 <script src="prime-motion.js?v=1" defer></script>
 </body>
