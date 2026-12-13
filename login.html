@@ -319,12 +319,8 @@ body:before{
       <img src="/auth-prime-cbt-logo.svg" alt="PRIME CBT" onerror="this.onerror=function(){this.style.display='none'};this.src='/prime-cbt-mark.svg'">
     </a>
 
-    <!-- Switcher -->
-    <div class="switcher" id="switcher" data-mode="register" role="tablist" aria-label="Sign up or sign in">
-      <button class="switch-btn active" data-mode="register" type="button" role="tab" aria-selected="true" aria-controls="panel-register">Sign Up</button>
-      <button class="switch-btn" data-mode="login" type="button" role="tab" aria-selected="false" aria-controls="panel-login">Sign In</button>
-      <span class="switch-thumb" aria-hidden="true"></span>
-    </div>
+    <!-- Hidden mode state retained for existing authentication scripts. -->
+    <div id="switcher" data-mode="login" hidden aria-hidden="true"></div>
 
     <div class="card-body">
 
