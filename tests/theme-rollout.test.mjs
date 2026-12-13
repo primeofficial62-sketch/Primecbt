@@ -53,6 +53,17 @@ test("test mode keeps other users on the existing palette", async () => {
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("off mode disables the theme for every authenticated user", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = mockSupabase("imodumicheal519@gmail.com", "off");
+  try {
+    const response = await handleThemeRollout(new Request("https://prime-cbt.name.ng/api/theme-rollout", {
+      headers: { authorization: "Bearer valid-user-token" }
+    }), env);
+    assert.deepEqual(await response.json(), { enabled: false, mode: "off" });
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("live mode enables the theme for every authenticated user", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = mockSupabase("student@example.com", "live");
