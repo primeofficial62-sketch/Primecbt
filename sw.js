@@ -56,19 +56,39 @@ async function staleWhileRevalidate(req, cacheName, maxItems) {
 // background. On a first visit, use navigation preload when available.
 async function fastNavigation(e) {
   const cache = await caches.open(PAGES_CACHE);
+
+  // Navigation preload can reject or return a non-OK response even when a
+  // normal request can still succeed. Never let a failed preload suppress
+  // the regular network request.
+  let res = null;
   try {
-    // Prefer the Worker response so newly injected theme assets are never hidden
-    // behind a stale cached HTML document.
-    const preload = e.preloadResponse ? await e.preloadResponse : null;
-    const res = preload || await fetch(e.request, { cache: 'no-store' });
-    if (res && res.ok) {
-      await cache.put(e.request, res.clone());
-      await trimCache(PAGES_CACHE, MAX_PAGES);
-      return res;
-    }
+    res = e.preloadResponse ? await e.preloadResponse : null;
   } catch (_) {
-    // Fall back to the last saved page only when the network is unavailable.
+    res = null;
   }
+
+  if (!res || !res.ok) {
+    try {
+      res = await fetch(e.request, { cache: 'no-store' });
+    } catch (_) {
+      res = null;
+    }
+  }
+
+  if (res) {
+    if (res.ok) {
+      try {
+        await cache.put(e.request, res.clone());
+        await trimCache(PAGES_CACHE, MAX_PAGES);
+      } catch (_) {
+        // A cache failure must not prevent the page from loading.
+      }
+    }
+    // Preserve real HTTP error responses for diagnosis instead of converting
+    // them into a generic network failure (ERR_FAILED).
+    return res;
+  }
+
   return (await cache.match(e.request)) || Response.error();
 }
 
