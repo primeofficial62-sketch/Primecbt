@@ -1440,6 +1440,52 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
 .prime-welcome-drawer-foot{margin-top:12px;padding:12px 10px 2px;border-top:1px solid rgba(255,255,255,.1);color:#E78A56;font-size:9px;font-weight:800;letter-spacing:.18em}
 .prime-welcome-indicators button{width:8px;height:8px;padding:0;border:0;border-radius:20px;background:rgba(255,255,255,.5);cursor:pointer;transition:width .3s,background .3s}
 .prime-welcome-indicators button.is-active{width:26px;background:#C65D1E}
+/* Phase 1B: refined Get Started button interaction. */
+.prime-welcome-start{
+  position:relative;isolation:isolate;overflow:hidden;
+  transform:translateY(0);
+  transition:transform .28s cubic-bezier(.2,.75,.25,1),
+             box-shadow .28s ease,filter .28s ease,border-color .28s ease;
+  box-shadow:0 10px 28px rgba(198,93,30,.22),
+             0 3px 10px rgba(0,0,0,.22),
+             inset 0 1px 0 rgba(255,255,255,.28);
+  -webkit-tap-highlight-color:transparent;
+}
+.prime-welcome-start::before{
+  content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+  background:linear-gradient(112deg,transparent 18%,rgba(255,255,255,.25) 48%,transparent 72%);
+  transform:translateX(-125%);
+  transition:transform .7s cubic-bezier(.2,.7,.2,1);
+}
+.prime-welcome-start:hover{
+  transform:translateY(-3px);
+  filter:brightness(1.08) saturate(1.06);
+  border-color:rgba(255,255,255,.58);
+  box-shadow:0 16px 38px rgba(198,93,30,.32),
+             0 6px 16px rgba(0,0,0,.25),
+             inset 0 1px 0 rgba(255,255,255,.34);
+}
+.prime-welcome-start:hover::before{transform:translateX(125%)}
+.prime-welcome-start:active{
+  transform:translateY(0) scale(.975);
+  filter:brightness(.98);
+  box-shadow:0 5px 14px rgba(198,93,30,.22),
+             inset 0 2px 5px rgba(0,0,0,.16);
+}
+.prime-welcome-start:focus-visible{
+  outline:3px solid rgba(255,255,255,.92);
+  outline-offset:4px;
+}
+.prime-welcome-start span{
+  display:inline-block;transition:transform .25s cubic-bezier(.2,.75,.25,1);
+}
+.prime-welcome-start:hover span{transform:translateX(4px)}
+@media(prefers-reduced-motion:reduce){
+  .prime-welcome-start,.prime-welcome-start::before,.prime-welcome-start span{
+    transition:none!important;transform:none!important
+  }
+}
+
 @media(max-width:700px){
   .prime-welcome-slide img{filter:brightness(.43) saturate(.75) contrast(1.14)}
   .prime-welcome-overlay{background:linear-gradient(0deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,.67) 48%,rgba(0,0,0,.4) 100%)}
