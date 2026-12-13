@@ -1849,6 +1849,13 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 <script src="prime-motion.js?v=20261206r3" defer></script>
 <style id="prime-home-palette">
+
+/* Remove the thin viewport-edge frame line on the home screen. */
+html body .app{
+ border-left:0!important;
+ border-right:0!important;
+}
+
 /* PRIME CBT home-only palette. Keep this override local to home.html. */
 :root{
  --bg:#000000;--card:#101010;--surf:#0A0A0A;--dim:#000000;
