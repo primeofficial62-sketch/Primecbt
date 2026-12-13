@@ -1615,8 +1615,9 @@ if ("serviceWorker" in navigator) {
   let active=0, timer=null;
   const interval=8000;
 
-  // Load the slideshow photos ahead of time so a new slide is ready before it appears.
+  // Prepare slideshow images before switching, preventing a blank frame.
   const imageEls=Array.from(root.querySelectorAll('.prime-welcome-slide img'));
+  const preparedImages=new WeakMap();
   imageEls.forEach(function(img){
     img.loading='eager';
     img.decoding='async';
@@ -1630,6 +1631,29 @@ if ("serviceWorker" in navigator) {
       }
     });
   });
+  function prepareImage(img){
+    if(!img)return Promise.resolve();
+    if(preparedImages.has(img))return preparedImages.get(img);
+    const ready=new Promise(function(resolve){
+      function finish(){
+        if(typeof img.decode==='function'){
+          img.decode().catch(function(){}).then(resolve);
+        }else resolve();
+      }
+      if(img.complete){
+        finish();
+      }else{
+        img.addEventListener('load',finish,{once:true});
+        img.addEventListener('error',resolve,{once:true});
+      }
+    });
+    preparedImages.set(img,ready);
+    return ready;
+  }
+  function preloadNextImage(index){
+    const next=(index+1)%imageEls.length;
+    if(imageEls[next])prepareImage(imageEls[next]);
+  }
 
   function updateIndicators(next){
     indicators.forEach(function(button,index){
@@ -1649,13 +1673,9 @@ if ("serviceWorker" in navigator) {
       active=next;
       slides[active].classList.add('is-active');
       updateIndicators(active);
+      preloadNextImage(active);
     }
-    if(targetImage && !targetImage.complete){
-      targetImage.addEventListener('load',activate,{once:true});
-      targetImage.addEventListener('error',activate,{once:true});
-    }else{
-      activate();
-    }
+    prepareImage(targetImage).then(activate);
   }
   function startSlideshow(){
     if(timer)window.clearInterval(timer);
@@ -1664,11 +1684,8 @@ if ("serviceWorker" in navigator) {
   indicators.forEach(function(button,index){
     button.addEventListener('click',function(){showSlide(index);startSlideshow()});
   });
-  // Warm the next image before the first automatic transition.
-  if(imageEls[1] && !imageEls[1].complete){
-    const preload=new Image();
-    preload.src=imageEls[1].src;
-  }
+  // Warm the next slide before the first automatic transition.
+  preloadNextImage(active);
   startSlideshow();
 
   function setMenu(open,restoreFocus){
