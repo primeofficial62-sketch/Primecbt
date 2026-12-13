@@ -399,7 +399,45 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
-  </style>
+  
+/* PRIME-CBT orange/black setup palette — overrides theme and light-mode leakage. */
+:root{
+  --emerald:#C65D1E;--emerald-bright:#E87835;--teal:#C65D1E;
+}
+html,body,.app{background:#060b1a!important;color:#FFFFFF!important}
+.topbar{background:#0A0A0A!important;border-bottom-color:#292929!important}
+.back-btn{background:#0A0A0A!important;border:1px solid #C65D1E!important;color:#FFFFFF!important}
+.back-btn svg{stroke:#FFFFFF!important}
+:focus-visible{outline-color:#C65D1E!important}
+.option-chip{
+  background:#111111!important;border:1px solid #343434!important;
+  color:#FFFFFF!important;box-shadow:none!important;
+}
+.option-chip .chip-n{color:#D0D0D0!important}
+.option-chip.active{
+  background:#C65D1E!important;border-color:#C65D1E!important;
+  color:#FFFFFF!important;box-shadow:0 0 0 1px rgba(198,93,30,.3)!important;
+}
+.option-chip.active .chip-n{color:#FFFFFF!important}
+.mode-card{background:#111111!important;border-color:#343434!important;color:#FFFFFF!important}
+.mode-card.active{background:#17100C!important;border-color:#C65D1E!important;box-shadow:0 0 0 1px rgba(198,93,30,.22)!important}
+.mode-icon{background:rgba(198,93,30,.14)!important;color:#E87835!important}
+.mode-card.active .mode-icon{background:rgba(198,93,30,.24)!important}
+.toggle-row{background:#111111!important;border-color:#343434!important;color:#FFFFFF!important}
+.toggle-row[aria-checked="true"] .toggle{background:#C65D1E!important}
+.info-card{background:#111111!important;border-color:rgba(198,93,30,.35)!important}
+.info-card h3,.session-preview-head strong,.section-meta b{color:#E87835!important}
+.session-preview{background:#111111!important;border-color:rgba(198,93,30,.35)!important}
+.state-btn,.start-btn,.paper-action.primary{
+  background:#C65D1E!important;color:#FFFFFF!important;border-color:#C65D1E!important;
+  box-shadow:0 6px 20px rgba(198,93,30,.2)!important;
+}
+.start-btn:not(:disabled):hover{box-shadow:0 8px 24px rgba(198,93,30,.28)!important}
+@media(hover:hover){
+ .option-chip:not(:disabled):hover{border-color:#C65D1E!important;color:#FFFFFF!important}
+ .mode-card:hover,.toggle-row:hover{border-color:#C65D1E!important}
+}
+</style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
 <body>
