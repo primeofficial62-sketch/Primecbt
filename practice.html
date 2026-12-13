@@ -192,8 +192,10 @@ html body main.wrap #home > .welcome h2,
 html body main.wrap #home > .welcome p,
 html body main.wrap #home > .welcome .meta-chip{color:#FFFFFF!important}
 
-/* Course dashboard: solid black hero and matching question/topic summary cards. */
-html body main.wrap #course > .course-banner{
+/* Global Practice theme: every hero stays dark in both light and dark mode. */
+html body main.wrap .hero,
+html body main.wrap .welcome,
+html body main.wrap .course-banner{
   background:#0A0A0A!important;
   background-color:#0A0A0A!important;
   background-image:none!important;
@@ -202,11 +204,24 @@ html body main.wrap #course > .course-banner{
   border:1px solid #292929!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 18px 38px rgba(0,0,0,.28)!important;
 }
-html body main.wrap #course > .course-banner::before,
-html body main.wrap #course > .course-banner::after{content:none!important;display:none!important}
-html body main.wrap #course > .course-banner .course-kicker{color:#C65D1E!important}
-html body main.wrap #course > .course-banner h2,
-html body main.wrap #course > .course-banner p{color:#FFFFFF!important}
+html body main.wrap .hero::before,
+html body main.wrap .hero::after,
+html body main.wrap .welcome::before,
+html body main.wrap .welcome::after,
+html body main.wrap .course-banner::before,
+html body main.wrap .course-banner::after{content:none!important;display:none!important}
+html body main.wrap .hero h2,
+html body main.wrap .hero h3,
+html body main.wrap .hero p,
+html body main.wrap .welcome h2,
+html body main.wrap .welcome p,
+html body main.wrap .welcome .meta-chip,
+html body main.wrap .course-banner h2,
+html body main.wrap .course-banner p{color:#FFFFFF!important}
+html body main.wrap .welcome .welcome-kicker,
+html body main.wrap .course-banner .course-kicker{color:#C65D1E!important}
+
+/* Question and topic summary cards use the same dark treatment. */
 html body main.wrap #course > .course-stats .course-stat{
   background:#0A0A0A!important;
   background-color:#0A0A0A!important;
@@ -219,23 +234,9 @@ html body main.wrap #course > .course-stats .course-stat{
 html body main.wrap #course > .course-stats .course-stat strong,
 html body main.wrap #course > .course-stats .course-stat span{color:#FFFFFF!important}
 
-html body .level-card .num,
-html body .level-card .bd b{color:#C65D1E!important}
-html body .level-card .num{
-  background:rgba(198,93,30,.12)!important;
-  border-color:#C65D1E!important;
-}
-html body .top .ib,
-html body .top #backBtn,
-html body .top #searchBtn{
-  background:#0A0A0A!important;
-  background-image:none!important;
-  border:1px solid #C65D1E!important;
-  color:#C65D1E!important;
-  box-shadow:0 4px 14px rgba(0,0,0,.24)!important;
-}
-html body .top .ib svg{color:#C65D1E!important;stroke:#C65D1E!important}
-html body .top .ib:active{background:rgba(198,93,30,.14)!important}
+/* The two overview labels on the level-selection hero stay orange. */
+html body main.wrap #home > .welcome #courseScopeLabel,
+html body main.wrap #home > .welcome #courseTotalLabel{color:#C65D1E!important}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=2">
 </head>
