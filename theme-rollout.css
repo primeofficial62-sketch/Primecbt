@@ -902,3 +902,117 @@ html.prime-theme-preview body nav.pn-bottom {
   -webkit-backdrop-filter:none !important;
   border:1px solid #38291F !important;
 }
+
+
+/* v12 — final PRIME CBT student palette lock.
+   Deep black surfaces, neutral text and restrained burnt-orange accents only. */
+html.prime-theme-preview {
+  color-scheme: dark !important;
+  --bg:#000000 !important; --bg-1:#000000 !important; --background:#000000 !important; --page-bg:#000000 !important;
+  --card:#151515 !important; --surface:#151515 !important; --surface-1:#151515 !important; --surface-2:#0A0A0A !important;
+  --surface-muted:#0A0A0A !important; --field:#0A0A0A !important; --dim:#0A0A0A !important;
+  --pn-bg:#000000 !important; --pn-card:#151515 !important; --pn-surf:#0A0A0A !important; --pn-dim:#0A0A0A !important;
+  --text:#F5F5F5 !important; --text-primary:#F5F5F5 !important; --tx:#F5F5F5 !important;
+  --muted:#A3A3A3 !important; --mut:#A3A3A3 !important; --mut2:#707070 !important;
+  --primary:#B84E16 !important; --primary-color:#B84E16 !important; --accent:#B84E16 !important; --accent-color:#B84E16 !important;
+  --brand:#B84E16 !important; --brand-primary:#B84E16 !important; --em:#B84E16 !important; --em2:#CC632A !important;
+  --emerald:#B84E16 !important; --emerald-bright:#CC632A !important; --teal:#B84E16 !important;
+  --green:#B84E16 !important; --green-hover:#CC632A !important; --green-press:#963D12 !important;
+  --blue:#B84E16 !important; --cyan:#B84E16 !important; --purple:#B84E16 !important; --violet:#B84E16 !important;
+  --amber:#B84E16 !important; --yellow:#B84E16 !important; --success:#B84E16 !important; --info:#B84E16 !important;
+  --red:#B84E16 !important; --danger:#B84E16 !important; --warning:#B84E16 !important;
+  --highlight:#CC632A !important; --focus:#CC632A !important; --on-em:#FFFFFF !important; --on-emerald:#FFFFFF !important;
+  --border:#353535 !important; --bd:#353535 !important; --line:#353535 !important;
+  --ring:rgba(184,78,22,.28) !important; --em-soft:rgba(184,78,22,.14) !important;
+  --pn-em:#B84E16 !important; --pn-tx:#F5F5F5 !important; --pn-mut:#A3A3A3 !important; --pn-mut2:#707070 !important; --pn-bd:#353535 !important;
+}
+html.prime-theme-preview body,
+html.prime-theme-preview body #appRoot,
+html.prime-theme-preview body main,
+html.prime-theme-preview body .app,
+html.prime-theme-preview body .page,
+html.prime-theme-preview body .content {
+  background:#000000 !important; background-image:none !important; color:#F5F5F5 !important;
+}
+html.prime-theme-preview body :where(
+  header,.header,.topbar,.top-bar,.app-header,.sidebar,.site-menu,.nav-shell,.nav-container,
+  nav.bottom-nav,nav.pn-bottom,.bottom-nav,.pn-bottom,.pn-drawer
+) {
+  background:#0A0A0A !important; background-image:none !important; color:#F5F5F5 !important;
+  border-color:#353535 !important; opacity:1 !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+}
+html.prime-theme-preview body :where(
+  .card,.panel,.surface,.glass-card,.modal,.sheet,.drawer,.dropdown,.dropdown-menu,
+  .profile-dropdown,.menu-panel,.popover,.question-card,.stat-card,.feature-card,.stat,
+  .dash-panel,.profile-card,.settings-card,.content-card,.course-card,.material-card,
+  .practice-card,.quiz-card,.welcome,.welcome-card,.hero,.course-banner,.course-stat,
+  .profile-header,.menu-card,[class*="card"],[class*="panel"],[class*="tile"],[class*="widget"],[class*="dropdown"]
+) {
+  background:#151515 !important; background-image:none !important; color:#F5F5F5 !important;
+  border-color:#353535 !important; box-shadow:none !important;
+}
+html.prime-theme-preview body :where(button,.btn,.button,[role="button"]) {
+  background:#151515 !important; background-image:none !important; color:#F5F5F5 !important;
+  border-color:#353535 !important; box-shadow:none !important;
+}
+html.prime-theme-preview body :where(
+  .btn-primary,.btn-solid,.primary,.primary-btn,.cta,.cta-btn,.submit-btn,.action-btn,
+  [type="submit"],[data-variant="primary"]
+) {
+  background:#B84E16 !important; background-image:none !important; color:#FFFFFF !important;
+  border-color:#B84E16 !important;
+}
+html.prime-theme-preview body :where(.btn-outline,.secondary-btn,.btn-secondary,.btn-ghost) {
+  background:#151515 !important; color:#F5F5F5 !important; border-color:#454545 !important;
+}
+html.prime-theme-preview body :where(
+  .pn-item.is-active,.pn-link.is-active,.nav-item.active,.tab.active,[aria-current="page"],.active-link,
+  .text-accent,.icon-accent,.accent,.highlight,.green,.emerald,.teal,.blue,.purple,.cyan,.violet,
+  .text-green,.text-emerald,.text-teal,.text-blue,.text-purple,.text-cyan,.text-violet,
+  .success,.info,.warning,.danger,.error,.text-success,.text-info,.text-warning,.text-danger
+) { color:#CC632A !important; }
+html.prime-theme-preview body :where(
+  .pn-item.is-active,.pn-link.is-active,.nav-item.active,.tab.active,[aria-current="page"],.active-link
+) { border-color:#B84E16 !important; background-color:rgba(184,78,22,.12) !important; }
+html.prime-theme-preview body :where(
+  .badge,.pill,.tag,.status-badge,.plan-badge,.premium-badge,[class*="badge"],[class*="plan-tag"]
+) {
+  background:#20140F !important; background-image:none !important; border-color:#65351F !important; color:#CC632A !important;
+}
+html.prime-theme-preview body :where(input,select,textarea,option) {
+  background:#0A0A0A !important; background-image:none !important; color:#F5F5F5 !important;
+  border-color:#353535 !important; accent-color:#B84E16 !important;
+}
+html.prime-theme-preview body :where(input,textarea)::placeholder { color:#707070 !important; }
+html.prime-theme-preview body :where(
+  p,small,.muted,.text-muted,.secondary-text,.helper-text,.subtext,.description,.muted-text,.text-secondary
+) { color:#A3A3A3 !important; }
+html.prime-theme-preview body :where(.text-subtle,.text-faint,.placeholder-text) { color:#707070 !important; }
+html.prime-theme-preview body :where(
+  .progress-fill,.progress-bar>span,.pn-progress,.progress-indicator,[role="progressbar"]>span,
+  .progress-bar,.topic-fill,.a-fill,.fill,.bar.active
+) { background:#B84E16 !important; background-image:none !important; box-shadow:none !important; }
+html.prime-theme-preview body :where(svg [fill]:not([fill="none"])) { fill:#A3A3A3 !important; }
+html.prime-theme-preview body :where(svg [stroke]:not([stroke="none"])) { stroke:#A3A3A3 !important; }
+html.prime-theme-preview body :where(
+  .pn-item.is-active svg [fill],.pn-link.is-active svg [fill],.nav-item.active svg [fill],
+  [aria-current="page"] svg [fill],.pn-item.is-active svg [stroke],.nav-item.active svg [stroke]
+) { fill:#CC632A !important; stroke:#CC632A !important; }
+html.prime-theme-preview body :where(
+  [style*="#10b981"],[style*="#34d399"],[style*="#2dd4bf"],[style*="#31D3A2"],
+  [style*="#27B98D"],[style*="#059669"],[style*="#60a5fa"],[style*="#a78bfa"],
+  [style*="rgb(16, 185, 129)"],[style*="rgb(52, 211, 153)"],[style*="rgb(49, 211, 162)"],
+  [style*="rgb(45, 212, 191)"],[style*="rgb(96, 165, 250)"],[style*="rgb(167, 139, 250)"]
+) {
+  border-color:#65351F !important;
+}
+html.prime-theme-preview body nav.bottom-nav,
+html.prime-theme-preview body nav.pn-bottom,
+html.prime-theme-preview body .bottom-nav,
+html.prime-theme-preview body .pn-bottom {
+  background:#0A0A0A !important; background-image:none !important; opacity:1 !important;
+  backdrop-filter:none !important; -webkit-backdrop-filter:none !important; border:1px solid #353535 !important;
+}
+html.prime-theme-preview body img,
+html.prime-theme-preview body picture,
+html.prime-theme-preview body video { filter:none !important; }
