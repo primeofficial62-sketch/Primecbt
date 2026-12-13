@@ -175,16 +175,22 @@ html body nav.bottom-nav .nav-item.active svg{
 
 
 /* Approved Practice page hero and controls colour corrections. */
-html body .welcome{
+/* Force the Practice landing hero to remain solid black in every theme. */
+html body main.wrap #home > .welcome{
   background:#0A0A0A!important;
+  background-color:#0A0A0A!important;
   background-image:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
   border:1px solid #292929!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 18px 38px rgba(0,0,0,.28)!important;
 }
-html body .welcome .welcome-kicker{color:#C65D1E!important}
-html body .welcome h2,
-html body .welcome p{color:#FFFFFF!important}
-html body .welcome .meta-chip{color:#FFFFFF!important}
+html body main.wrap #home > .welcome::before,
+html body main.wrap #home > .welcome::after{content:none!important;display:none!important}
+html body main.wrap #home > .welcome .welcome-kicker{color:#C65D1E!important}
+html body main.wrap #home > .welcome h2,
+html body main.wrap #home > .welcome p,
+html body main.wrap #home > .welcome .meta-chip{color:#FFFFFF!important}
 html body .level-card .num,
 html body .level-card .bd b{color:#C65D1E!important}
 html body .level-card .num{
