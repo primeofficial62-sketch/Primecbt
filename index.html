@@ -1343,6 +1343,18 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
 }
 .prime-welcome-start:hover{transform:translateY(-2px);filter:brightness(1.08)}
 .prime-welcome-start span{font-size:21px}
+.prime-welcome-choice[hidden]{display:none!important}
+.prime-welcome-choice{width:100%;max-width:570px;animation:primeWelcomeEntrance .42s cubic-bezier(.2,.75,.25,1) both}
+.prime-welcome-choice h1{margin:0;color:#fff;font-family:'DM Sans',sans-serif;font-size:clamp(42px,7vw,78px);font-weight:900;line-height:.98;letter-spacing:-.06em;text-shadow:0 5px 28px rgba(0,0,0,.3)}
+.prime-welcome-choice-actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:28px}
+.prime-welcome-choice-link{min-width:190px;min-height:56px;padding:0 24px;display:inline-flex;align-items:center;justify-content:center;gap:14px;border:1px solid rgba(255,255,255,.35);border-radius:12px;text-decoration:none;font-size:15px;font-weight:800;transition:transform .2s,background .2s,border-color .2s}
+.prime-welcome-choice-link:hover{transform:translateY(-2px)}
+.prime-welcome-choice-link.is-primary{background:#C65D1E;border-color:#C65D1E;color:#fff}
+.prime-welcome-choice-link.is-secondary{background:rgba(12,12,12,.42);color:#fff;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.prime-welcome-choice-link:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.prime-welcome.is-choice-stage .prime-welcome-menu{display:none!important}
+.prime-welcome.is-choice-stage .prime-welcome-copy{animation:none}
+.prime-welcome.is-choice-stage .prime-welcome-intro{display:none!important}
 .prime-welcome-actions p{color:rgba(255,255,255,.88);font-size:14px}
 .prime-welcome-actions p a{margin-left:5px;color:#F28A4B;font-weight:800;text-decoration:none}
 .prime-welcome-actions p a:hover{text-decoration:underline}
@@ -1370,7 +1382,10 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
   .prime-welcome-description{max-width:100%;font-size:15px;line-height:1.55;margin-top:15px}
   .prime-welcome-actions{width:100%;margin-top:24px;gap:15px}
   .prime-welcome-start{box-sizing:border-box;width:100%;min-height:56px}
-  .prime-welcome .prime-welcome-actions > .prime-welcome-signin-text{max-width:100%;white-space:normal}
+  .prime-welcome-choice{max-width:100%}
+  .prime-welcome-choice h1{font-size:clamp(40px,11.5vw,64px)}
+  .prime-welcome-choice-actions{flex-direction:column;align-items:stretch;margin-top:22px}
+  .prime-welcome-choice-link{box-sizing:border-box;width:100%;min-height:56px}
 }
 @media(max-width:380px){
   .prime-welcome-topbar{left:16px;right:16px}
@@ -1379,6 +1394,8 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
   .prime-welcome-content{padding-left:20px;padding-right:20px}
   .prime-welcome h1{font-size:clamp(36px,11vw,42px)}
   .prime-welcome-description{font-size:14px}
+  .prime-welcome-choice h1{font-size:clamp(36px,11vw,42px)}
+  .prime-welcome-choice-actions{margin-top:18px}
   .prime-welcome-actions{margin-top:20px}
 }
 @media(max-width:700px) and (max-height:560px){
@@ -1584,9 +1601,16 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
     <div class="prime-welcome-copy">
       <h1>WELCOME TO<br>PRIME CBT</h1>
       <p class="prime-welcome-description">Your journey to better academic performance starts here.</p>
-      <div class="prime-welcome-actions">
-        <a class="prime-welcome-start" href="/auth.html?mode=register">Get Started <span aria-hidden="true">→</span></a>
-        <p class="prime-welcome-signin-text">Already have an account? <a class="prime-welcome-signin-link" href="/auth.html?mode=login">Sign In</a></p>
+      <div class="prime-welcome-actions" id="primeWelcomeIntroActions">
+        <button class="prime-welcome-start" id="primeWelcomeGetStarted" type="button">Get Started <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="prime-welcome-choice" id="primeWelcomeChoices" hidden aria-live="polite">
+        <h1>LET'S GET YOU<br>STARTED</h1>
+        <p class="prime-welcome-description">Create an account or sign in to continue your journey with PRIME CBT.</p>
+        <div class="prime-welcome-choice-actions">
+          <a class="prime-welcome-choice-link is-primary" href="/auth.html?mode=register">Create Account <span aria-hidden="true">→</span></a>
+          <a class="prime-welcome-choice-link is-secondary" href="/auth.html?mode=login">Sign In <span aria-hidden="true">→</span></a>
+        </div>
       </div>
     </div>
   </div>
@@ -1618,6 +1642,9 @@ if ("serviceWorker" in navigator) {
   const menuButton=document.getElementById('primeWelcomeMenuButton');
   const drawer=document.getElementById('primeWelcomeDrawer');
   const backdrop=document.getElementById('primeWelcomeBackdrop');
+  const getStartedButton=document.getElementById('primeWelcomeGetStarted');
+  const introActions=document.getElementById('primeWelcomeIntroActions');
+  const choices=document.getElementById('primeWelcomeChoices');
   let active=0, timer=null;
   const interval=8000;
 
@@ -1691,6 +1718,14 @@ if ("serviceWorker" in navigator) {
     menuButton.setAttribute('aria-label',open?'Close menu':'Open menu');
     if(!open&&restoreFocus!==false)menuButton.focus();
   }
+  getStartedButton.addEventListener('click',function(){
+    setMenu(false,false);
+    root.classList.add('is-choice-stage');
+    introActions.hidden=true;
+    choices.hidden=false;
+    const firstChoice=choices.querySelector('a');
+    if(firstChoice)firstChoice.focus({preventScroll:true});
+  });
   menuButton.addEventListener('click',function(){setMenu(menuButton.getAttribute('aria-expanded')!=='true')});
   document.addEventListener('pointerdown',function(event){
     if(menuButton.getAttribute('aria-expanded')==='true'&&!drawer.contains(event.target)&&!menuButton.contains(event.target)){
