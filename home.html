@@ -461,15 +461,17 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
 }
   
 
-/* Collapsible desktop sidebar: closed by default, opened only on request. */
-.desktop-menu-toggle{display:none;width:42px;height:42px;flex:none;align-items:center;justify-content:center;border:1px solid var(--bd);border-radius:12px;background:rgba(255,255,255,.035);color:var(--tx);cursor:pointer}
+/* Desktop home layout: true collapsible sidebar and hamburger fixed to the far-left edge. */
+.desktop-menu-toggle{display:none;width:42px;height:42px;flex:none;align-items:center;justify-content:center;border:1px solid var(--bd);border-radius:12px;background:#0A0A0A;color:var(--tx);cursor:pointer}
 .desktop-menu-toggle svg{width:20px;height:20px}
-@media (min-width: 1024px){
-  .desktop-menu-toggle{display:flex}
-  .app{grid-template-columns:0 minmax(0,1fr)!important}
-  .site-menu{width:260px!important;min-width:0;overflow:hidden;transform:translateX(-105%);visibility:hidden;transition:transform .22s ease,visibility .22s ease}
-  .app.menu-open{grid-template-columns:260px minmax(0,1fr)!important}
-  .app.menu-open .site-menu{transform:translateX(0);visibility:visible}
+@media (min-width:1024px){
+  html body .app{display:flex!important;flex-direction:row!important;align-items:stretch;width:100%!important;max-width:none!important}
+  html body .app>.page{flex:1 1 auto!important;width:0!important;min-width:0!important;max-width:none!important}
+  html body .desktop-menu-toggle{display:flex!important;position:fixed!important;top:16px!important;left:16px!important;z-index:500!important}
+  html body .topbar{padding-left:76px!important;padding-right:clamp(24px,3vw,48px)!important;width:100%!important;min-width:0}
+  html body .site-menu{display:flex!important;order:-1!important;box-sizing:border-box;width:0!important;min-width:0!important;max-width:0!important;flex:0 0 0!important;height:100%!important;overflow:hidden!important;padding:28px 0!important;border:0!important;opacity:0;transform:translateX(-100%)!important;visibility:hidden!important;transition:flex-basis .24s ease,width .24s ease,padding .24s ease,opacity .18s ease,transform .24s ease!important}
+  html body .app.menu-open .site-menu{width:260px!important;max-width:260px!important;flex:0 0 260px!important;padding:28px 20px!important;border-right:1px solid var(--bd)!important;opacity:1;transform:translateX(0)!important;visibility:visible!important}
+  html body .content{min-width:0!important;width:100%!important}
 }
 
 </style>
