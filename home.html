@@ -474,6 +474,81 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
   html body .content{min-width:0!important;width:100%!important}
 }
 
+
+/* Final desktop home corrections: keep the support action floating and prevent
+   the academic snapshot / learning panel from being clipped in the grid. */
+@media (min-width:1024px){
+  html body .app{height:100vh!important;min-height:100vh!important;overflow:visible!important}
+  html body .app>.page{height:100vh!important;min-height:0!important;overflow:hidden!important}
+  html body .page>.content{
+    height:calc(100vh - var(--topbar-height,68px))!important;
+    min-height:0!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    grid-auto-rows:max-content!important;
+    align-content:start!important;
+    padding-bottom:56px!important;
+  }
+  html body .content>.snapshot-card,
+  html body .content>.learn{
+    min-width:0!important;
+    width:100%!important;
+    max-width:100%!important;
+    height:auto!important;
+    min-height:max-content!important;
+    overflow:visible!important;
+    align-self:stretch!important;
+  }
+  html body .snapshot-card .snapshot-grid{
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    width:100%!important;
+  }
+  html body .snapshot-card .snapshot-stat,
+  html body .snapshot-card .snapshot-value,
+  html body .snapshot-card .snapshot-label{
+    min-width:0!important;
+    overflow-wrap:anywhere!important;
+    word-break:normal!important;
+  }
+  html body .content>.learn .learn-row,
+  html body .content>.learn .learn-row>div:first-child{
+    min-width:0!important;
+    max-width:100%!important;
+  }
+  html body .wa-fab{
+    position:fixed!important;
+    right:28px!important;
+    bottom:24px!important;
+    top:auto!important;
+    z-index:900!important;
+    margin:0!important;
+  }
+  html body .site-menu-header{
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:12px!important;
+    min-width:0!important;
+  }
+  html body .site-menu-header .avatar{
+    flex:0 0 44px!important;
+    margin:0!important;
+  }
+  html body .site-menu-header>div:last-child{
+    flex:1 1 auto!important;
+    min-width:0!important;
+  }
+  html body .site-menu-header .menu-username,
+  html body .site-menu-header .menu-usersub{
+    display:block!important;
+    max-width:100%!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+  }
+}
+
 </style>
 
 <!-- Connect stays visible to everyone; access is enforced by connect_access_status on connect.html. -->
