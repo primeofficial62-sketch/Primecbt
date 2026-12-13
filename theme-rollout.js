@@ -10,30 +10,26 @@
   var retryCount = 0;
   var maxRetries = 30;
   var retryTimer = null;
+  var lastObservedToken = null;
 
   function parseSession(raw) {
     if (!raw) return null;
     try { return JSON.parse(raw); } catch (_) {}
     // Some Supabase storage adapters encode the JSON value with a base64 prefix.
     if (raw.indexOf('base64-') === 0) {
-      try {
-        return JSON.parse(decodeURIComponent(escape(atob(raw.slice(7)))));
-      } catch (_) {}
+      try { return JSON.parse(decodeURIComponent(escape(atob(raw.slice(7))))); } catch (_) {}
     }
     return null;
   }
 
   function accessToken() {
-    // Use only this app's configured Supabase project session. Never fall back
-    // to another project's token or a stale session from a different app.
+    // Use only this app's configured Supabase project session.
     try {
       var session = parseSession(localStorage.getItem('sb-ibuqvaqlkpcqqreybiec-auth-token'));
       return session && (session.access_token ||
         (session.currentSession && session.currentSession.access_token) ||
         (session.session && session.session.access_token)) || '';
-    } catch (_) {
-      return '';
-    }
+    } catch (_) { return ''; }
   }
 
   function loadThemeStylesheet() {
@@ -64,8 +60,6 @@
     if (busy) return;
     busy = true;
     var shouldRetry = false;
-    // Fail closed immediately: never leave a previously authorised theme visible
-    // while the current account's identity is being checked.
     apply(false);
     try {
       var token = accessToken();
@@ -80,14 +74,24 @@
         cache: 'no-store',
         credentials: 'same-origin'
       });
+      // Do not apply a response if the account changed during the request.
+      if (token !== accessToken()) {
+        apply(false);
+        shouldRetry = true;
+        return;
+      }
       if (!response.ok) {
         apply(false);
         shouldRetry = true;
         return;
       }
       var result = await response.json();
+      if (token !== accessToken()) {
+        apply(false);
+        shouldRetry = true;
+        return;
+      }
       apply(result && result.enabled === true);
-      // A false result may be a session still being restored; retry briefly, then stop.
       if (!(result && result.enabled === true)) shouldRetry = true;
       else retryCount = 0;
     } catch (_) {
@@ -99,10 +103,26 @@
     }
   }
 
+  function observeSessionChange() {
+    var token = accessToken();
+    if (token === lastObservedToken) return;
+    lastObservedToken = token;
+    retryCount = 0;
+    if (retryTimer) {
+      window.clearTimeout(retryTimer);
+      retryTimer = null;
+    }
+    // Same-tab localStorage writes do not emit a storage event in that tab.
+    // Poll the project-scoped token to catch sign-out, account switches and refreshes.
+    apply(false);
+    if (token) refresh();
+  }
+
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta && !meta.hasAttribute('data-prime-original')) meta.setAttribute('data-prime-original', meta.content);
   if (isStudentPage) {
     loadThemeStylesheet();
+    lastObservedToken = accessToken();
     refresh();
   } else {
     apply(false);
@@ -110,9 +130,15 @@
   if (isStudentPage) {
     window.addEventListener('load', refresh);
     window.addEventListener('pageshow', refresh);
-    window.addEventListener('storage', refresh);
+    window.addEventListener('storage', observeSessionChange);
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) { retryCount = 0; refresh(); }
+      if (!document.hidden) {
+        observeSessionChange();
+        retryCount = 0;
+        refresh();
+      }
     });
+    // Supabase updates localStorage in the active tab without firing storage.
+    window.setInterval(observeSessionChange, 500);
   }
 })();
