@@ -6,7 +6,7 @@
   <link rel="icon" type="image/svg+xml" href="/prime-cbt-mark.svg">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#070D1C">
+  <meta name="theme-color" content="#0B0B0F">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -49,13 +49,13 @@
   </script>
   <style>
     :root {
-      --bg: #070D1C; --surface: #10192B; --surface-2: #142239; --line: #21314B; --line-2: #2B3F5B;
-      --text: #EAF1FA; --muted: #A5B4CC; --faint: #7788A5;
-      --accent: #31D3A2; --accent-2: #20B98C; --accent-soft: rgba(49,211,162,.14); --on-accent: #04150F;
-      --live: #31D3A2; --live-soft: rgba(49,211,162,.14);
-      --warn: #F5B544; --warn-soft: rgba(245,181,68,.15);
-      --danger: #F06B78; --danger-soft: rgba(240,107,120,.12);
-      --side: #080F20; --side-2: #101F36; --side-text: #C8D6EA; --side-faint: #7F94B2;
+      --bg: #0B0B0F; --surface: #1E1A17; --surface-2: #1E1A17; --line: #38312B; --line-2: #38312B;
+      --text: #F5F1EA; --muted: #A8A29E; --faint: #A8A29E;
+      --accent: #FF6A00; --accent-2: #FF6A00; --accent-soft: rgba(255,106,0,.14); --on-accent: #0B0B0F;
+      --live: #FF6A00; --live-soft: rgba(255,106,0,.14);
+      --warn: #D99A45; --warn-soft: rgba(217,154,69,.15);
+      --danger: #D99A45; --danger-soft: rgba(217,154,69,.12);
+      --side: #0B0B0F; --side-2: #1E1A17; --side-text: #F5F1EA; --side-faint: #A8A29E;
       --shadow-lg: 0 24px 60px -20px rgba(0,0,0,.68);
       --r: 14px;
       --side-w: 268px;
@@ -63,13 +63,13 @@
       --display: 'Bricolage Grotesque', 'Manrope', system-ui, sans-serif;
     }
     [data-theme="dark"] {
-      --bg: #070D1C; --surface: #10192B; --surface-2: #142239; --line: #21314B; --line-2: #2B3F5B;
-      --text: #EAF1FA; --muted: #A5B4CC; --faint: #7788A5;
-      --accent: #31D3A2; --accent-2: #20B98C; --accent-soft: rgba(49,211,162,.14); --on-accent: #04150F;
-      --live: #31D3A2; --live-soft: rgba(49,211,162,.14);
-      --warn: #F5B544; --warn-soft: rgba(245,181,68,.15);
-      --danger: #F06B78; --danger-soft: rgba(240,107,120,.12);
-      --side: #080F20; --side-2: #101F36; --side-text: #C8D6EA; --side-faint: #7F94B2;
+      --bg: #0B0B0F; --surface: #1E1A17; --surface-2: #1E1A17; --line: #38312B; --line-2: #38312B;
+      --text: #F5F1EA; --muted: #A8A29E; --faint: #A8A29E;
+      --accent: #FF6A00; --accent-2: #FF6A00; --accent-soft: rgba(255,106,0,.14); --on-accent: #0B0B0F;
+      --live: #FF6A00; --live-soft: rgba(255,106,0,.14);
+      --warn: #D99A45; --warn-soft: rgba(217,154,69,.15);
+      --danger: #D99A45; --danger-soft: rgba(217,154,69,.12);
+      --side: #0B0B0F; --side-2: #1E1A17; --side-text: #F5F1EA; --side-faint: #A8A29E;
       --shadow-lg: 0 24px 60px -20px rgba(0,0,0,.8);
     }
 
@@ -84,22 +84,22 @@
     h1, h2, h3 { font-family: var(--display); letter-spacing: -.01em; }
 
     /* ---------- PIN screen ---------- */
-    .lock { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--side); color: #fff; overflow-y: auto; }
+    .lock { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--side); color: #F5F1EA; overflow-y: auto; }
     .lock-in { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; max-width: 340px; }
     .mark { width: 54px; height: 54px; border-radius: 16px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 1.3rem; margin-bottom: 8px; }
     .lock h1 { font-size: 1.45rem; font-weight: 700; text-align: center; }
-    .lock .sub { color: #A5B4CC; font-size: .92rem; text-align: center; min-height: 1.4em; max-width: 280px; }
-    .lock .sub.err { color: #FF9AA1; }
+    .lock .sub { color: #A8A29E; font-size: .92rem; text-align: center; min-height: 1.4em; max-width: 280px; }
+    .lock .sub.err { color: #D99A45; }
     .dots { display: flex; gap: 16px; margin: 22px 0 20px; }
     .dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); transition: background .12s, border-color .12s; }
-    .dot.on { background: #fff; border-color: #fff; }
+    .dot.on { background: #F5F1EA; border-color: #F5F1EA; }
     .dots.shake { animation: shake .35s; }
     @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
     .pad { --k: clamp(58px, 19vw, 76px); display: grid; grid-template-columns: repeat(3, var(--k)); gap: clamp(10px, 2.2vh, 16px); }
-    .pad button { width: var(--k); height: var(--k); border-radius: 50%; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: #fff; font-size: 1.5rem; font-weight: 500; transition: background .12s, transform .08s; }
+    .pad button { width: var(--k); height: var(--k); border-radius: 50%; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: #F5F1EA; font-size: 1.5rem; font-weight: 500; transition: background .12s, transform .08s; }
     .pad button:hover { background: rgba(255,255,255,.14); }
     .pad button:active { background: rgba(255,255,255,.22); transform: scale(.94); }
-    .pad .ghost { background: none; border-color: transparent; font-size: 1.15rem; color: #A5B4CC; }
+    .pad .ghost { background: none; border-color: transparent; font-size: 1.15rem; color: #A8A29E; }
     .pad button:disabled { opacity: .4; }
     @media (max-height: 600px) { .lock { place-items: start center; } .mark { width: 42px; height: 42px; } .dots { margin: 12px 0; } .pad { --k: 52px; gap: 8px; } }
     @media (prefers-reduced-motion: reduce) { .dots.shake { animation: none; } }
@@ -112,26 +112,26 @@
     .boot button { margin-top: 14px; padding: 10px 18px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
     .pinwrap { position: relative; display: block; margin: 20px 0 8px; padding: 22px 34px; border-radius: 18px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07); cursor: text; }
-    .pinwrap:focus-within { border-color: #fff; }
+    .pinwrap:focus-within { border-color: #F5F1EA; }
     .pinwrap .dots { margin: 0; }
     .pinwrap input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 18px; opacity: 0; background: transparent; color: transparent; caret-color: transparent; font-size: 16px; }
     .pinwrap input:focus { outline: none; }
-    .lock .hint { color: #A5B4CC; font-size: .85rem; }
+    .lock .hint { color: #A8A29E; font-size: .85rem; }
 
     /* ---------- shell ---------- */
     .shell { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 100dvh; }
     .side { position: sticky; top: 0; height: 100dvh; background: var(--side); color: var(--side-text); overflow-y: auto; display: flex; flex-direction: column; padding: 18px 12px calc(18px + env(safe-area-inset-bottom)); z-index: 50; }
-    .brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px 16px; color: #fff; }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px 16px; color: #F5F1EA; }
     .brand .mark { width: 38px; height: 38px; border-radius: 11px; font-size: 1rem; margin: 0; }
     .brand b { display: block; font-family: var(--display); font-size: 1.05rem; line-height: 1.15; }
     .brand small { color: var(--side-faint); font-size: .76rem; }
     .nav-group { color: var(--side-faint); font-size: .76rem; font-weight: 600; padding: 16px 10px 6px; }
     .nav { position: relative; display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 10px 10px; border-radius: 10px; font-size: .93rem; font-weight: 500; color: var(--side-text); }
-    .nav:hover { background: var(--side-2); color: #fff; }
-    .nav.active { background: var(--side-2); color: #fff; font-weight: 600; }
+    .nav:hover { background: var(--side-2); color: #F5F1EA; }
+    .nav.active { background: var(--side-2); color: #F5F1EA; font-weight: 600; }
     .nav.active::before { content: ""; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
     .side-foot { margin-top: auto; padding-top: 14px; }
-    .scrim { position: fixed; inset: 0; background: rgba(7,13,28,.55); z-index: 45; opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .scrim { position: fixed; inset: 0; background: rgba(11,11,15,.55); z-index: 45; opacity: 0; pointer-events: none; transition: opacity .2s; }
 
     .main { min-width: 0; display: flex; flex-direction: column; }
     .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px clamp(12px, 3vw, 28px); padding-top: calc(8px + env(safe-area-inset-top)); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
@@ -200,7 +200,7 @@
     .btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
     .btn.primary:hover { background: var(--accent-2); }
     .btn.danger { color: var(--danger); }
-    .btn.danger-solid { background: var(--danger); color: #fff; border-color: transparent; }
+    .btn.danger-solid { background: var(--danger); color: #F5F1EA; border-color: transparent; }
     .btn.small { min-height: 32px; padding: 5px 10px; font-size: .82rem; border-radius: 8px; }
     .btn:disabled { opacity: .5; pointer-events: none; }
     .btn svg.i { width: 17px; height: 17px; }
@@ -245,20 +245,20 @@
     /* PRIME-CBT navy + emerald admin palette. */
     :root { color-scheme: dark; }
     html, body, .shell, .main { background: var(--bg); }
-    .side { background: #080F20; }
-    .topbar { background: rgba(7,13,28,.92); }
+    .side { background: #0B0B0F; }
+    .topbar { background: rgba(11,11,15,.92); }
     /* ---------- dashboard ---------- */
     .dash-top { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
     @media (min-width: 900px) { .dash-top { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); } }
-    .hero { background: var(--side); border-color: transparent; color: #fff; display: flex; flex-direction: column; gap: 6px; }
+    .hero { background: var(--side); border-color: transparent; color: #F5F1EA; display: flex; flex-direction: column; gap: 6px; }
     [data-theme="dark"] .hero { background: var(--side-2); }
-    .hero-head { display: flex; align-items: center; gap: 10px; font-weight: 600; color: #EAF1FA; }
+    .hero-head { display: flex; align-items: center; gap: 10px; font-weight: 600; color: #F5F1EA; }
     .hero .big { font-family: var(--display); font-weight: 800; font-size: clamp(3.4rem, 9vw, 5.2rem); line-height: 1; letter-spacing: -.03em; margin-top: 6px; font-variant-numeric: tabular-nums; }
-    .hero p { color: #A5B4CC; font-size: .88rem; }
+    .hero p { color: #A8A29E; font-size: .88rem; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .chip { display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px 5px 5px; border-radius: 99px; background: rgba(255,255,255,.1); color: #fff; font-size: .82rem; font-weight: 600; max-width: 100%; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px 5px 5px; border-radius: 99px; background: rgba(255,255,255,.1); color: #F5F1EA; font-size: .82rem; font-weight: 600; max-width: 100%; }
     .chip:hover { background: rgba(255,255,255,.18); }
-    .chip .av { width: 26px; height: 26px; font-size: .68rem; background: rgba(255,255,255,.18); color: #fff; }
+    .chip .av { width: 26px; height: 26px; font-size: .68rem; background: rgba(255,255,255,.18); color: #F5F1EA; }
     .chip span.nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
     .stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
     .stat { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; min-width: 0; transition: border-color .15s; }
@@ -298,7 +298,7 @@
     .summary span { color: var(--muted); font-size: .78rem; }
 
     /* ---------- forms and sheets ---------- */
-    .layer { position: fixed; inset: 0; background: rgba(7,13,28,.58); z-index: 70; display: flex; align-items: flex-end; justify-content: center; animation: fade .15s; }
+    .layer { position: fixed; inset: 0; background: rgba(11,11,15,.58); z-index: 70; display: flex; align-items: flex-end; justify-content: center; animation: fade .15s; }
     @keyframes fade { from { opacity: 0; } }
     .sheet { width: 100%; max-width: 640px; max-height: 92dvh; background: var(--surface); border-radius: 20px 20px 0 0; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); animation: up .2s ease-out; }
     @keyframes up { from { transform: translateY(24px); opacity: .6; } }
@@ -335,7 +335,7 @@
     .stack { display: flex; flex-direction: column; gap: 12px; }
     .preview { border: 1px dashed var(--line-2); border-radius: 12px; padding: 12px 14px; background: var(--surface-2); }
 
-    .pal-root { position: fixed; inset: 0; z-index: 90; display: flex; justify-content: center; align-items: flex-start; padding: 8vh 14px 14px; background: rgba(7,13,28,.55); }
+    .pal-root { position: fixed; inset: 0; z-index: 90; display: flex; justify-content: center; align-items: flex-start; padding: 8vh 14px 14px; background: rgba(11,11,15,.55); }
     .pal { width: 100%; max-width: 560px; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow-lg); overflow: hidden; }
     .pal input { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 16px; font-size: 1rem; }
     .pal input:focus { outline: none; }
@@ -344,7 +344,7 @@
     .pal-item small { margin-left: auto; color: var(--faint); }
     .pal-item.sel, .pal-item:hover { background: var(--accent-soft); color: var(--accent); }
 
-    .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); background: var(--side); color: #fff; padding: 11px 16px; border-radius: 12px; font-size: .9rem; font-weight: 500; z-index: 100; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: min(92vw, 460px); box-shadow: var(--shadow-lg); }
+    .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); background: var(--side); color: #F5F1EA; padding: 11px 16px; border-radius: 12px; font-size: .9rem; font-weight: 500; z-index: 100; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: min(92vw, 460px); box-shadow: var(--shadow-lg); }
     .toast.show { opacity: 1; transform: translateX(-50%); }
     .toast.err { background: var(--danger); }
     .genchip { position: fixed; left: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 99; display: flex; align-items: center; gap: 9px; max-width: min(88vw, 380px); padding: 9px 14px; border-radius: 999px; background: var(--surface); color: var(--text); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); font-size: .84rem; font-weight: 600; }
@@ -394,45 +394,45 @@
       position:fixed; inset:0 auto 0 0; width:min(360px,88vw); height:100vh; height:100dvh;
       transform:translateX(-105%); transition:transform .24s ease;
       display:flex; flex-direction:column; overflow:hidden; overscroll-behavior:contain;
-      background:linear-gradient(180deg,#0B1424 0%,#080F1C 100%); color:#E7EEF8;
-      border-right:1px solid rgba(148,163,184,.16); padding:18px 14px calc(18px + env(safe-area-inset-bottom));
+      background:linear-gradient(180deg,#0B0B0F 0%,#0B0B0F 100%); color:#F5F1EA;
+      border-right:1px solid rgba(168,162,158,.16); padding:18px 14px calc(18px + env(safe-area-inset-bottom));
       z-index:70; box-shadow:0 24px 80px rgba(0,0,0,.36);
     }
     .drawer-scroll {
       flex:1 1 auto; min-height:0; width:100%; overflow-x:hidden; overflow-y:auto;
       -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain;
-      touch-action:pan-y; scrollbar-width:thin; scrollbar-color:rgba(148,163,184,.35) transparent;
+      touch-action:pan-y; scrollbar-width:thin; scrollbar-color:rgba(168,162,158,.35) transparent;
       padding-bottom:10px;
     }
     .drawer-scroll::-webkit-scrollbar { width:5px; }
-    .drawer-scroll::-webkit-scrollbar-thumb { background:rgba(148,163,184,.35); border-radius:8px; }
+    .drawer-scroll::-webkit-scrollbar-thumb { background:rgba(168,162,158,.35); border-radius:8px; }
     .drawer-brand,.side-foot { flex:0 0 auto; }
     body.menu-open .side { transform:translateX(0); }
-    .drawer-brand { display:flex; align-items:center; gap:12px; padding:4px 6px 20px; border-bottom:1px solid rgba(148,163,184,.15); }
+    .drawer-brand { display:flex; align-items:center; gap:12px; padding:4px 6px 20px; border-bottom:1px solid rgba(168,162,158,.15); }
     .drawer-brand .mark { width:42px; height:42px; margin:0; border-radius:12px; object-fit:contain; background:transparent; }
-    .drawer-brand b { display:block; color:#F8FAFC; font-family:var(--display); font-size:1.04rem; letter-spacing:.02em; }
-    .drawer-brand small { display:block; color:#91A3B8; font-size:.74rem; margin-top:2px; }
-    .drawer-close { margin-left:auto; width:36px; height:36px; display:grid; place-items:center; border-radius:10px; color:#AFC0D3; background:rgba(255,255,255,.06); }
-    .drawer-caption { padding:19px 9px 8px; color:#70839A; font-size:.67rem; font-weight:800; letter-spacing:.14em; }
+    .drawer-brand b { display:block; color:#F5F1EA; font-family:var(--display); font-size:1.04rem; letter-spacing:.02em; }
+    .drawer-brand small { display:block; color:#A8A29E; font-size:.74rem; margin-top:2px; }
+    .drawer-close { margin-left:auto; width:36px; height:36px; display:grid; place-items:center; border-radius:10px; color:#A8A29E; background:rgba(255,255,255,.06); }
+    .drawer-caption { padding:19px 9px 8px; color:#A8A29E; font-size:.67rem; font-weight:800; letter-spacing:.14em; }
     .drawer-department { margin:4px 0; border:1px solid transparent; border-radius:13px; overflow:hidden; }
-    .drawer-department.expanded { background:rgba(255,255,255,.035); border-color:rgba(148,163,184,.10); }
-    .department-trigger { width:100%; display:flex; align-items:center; gap:10px; padding:11px 10px; color:#C7D4E3; text-align:left; border-radius:11px; font-size:.85rem; font-weight:700; }
-    .department-trigger:hover { background:rgba(255,255,255,.06); color:#fff; }
-    .department-icon { width:30px; height:30px; display:grid; place-items:center; border-radius:9px; background:rgba(16,185,129,.10); color:#34D399; flex:none; }
+    .drawer-department.expanded { background:rgba(255,255,255,.035); border-color:rgba(168,162,158,.10); }
+    .department-trigger { width:100%; display:flex; align-items:center; gap:10px; padding:11px 10px; color:#F5F1EA; text-align:left; border-radius:11px; font-size:.85rem; font-weight:700; }
+    .department-trigger:hover { background:rgba(255,255,255,.06); color:#F5F1EA; }
+    .department-icon { width:30px; height:30px; display:grid; place-items:center; border-radius:9px; background:rgba(255,106,0,.10); color:#FF6A00; flex:none; }
     .department-icon svg { width:17px; height:17px; }
     .department-label { flex:1; min-width:0; }
-    .department-count { color:#7E91A8; font-size:.7rem; font-weight:700; background:rgba(148,163,184,.10); border-radius:20px; padding:2px 7px; }
-    .department-chevron { color:#70839A; font-size:1.05rem; transition:transform .18s; }
+    .department-count { color:#A8A29E; font-size:.7rem; font-weight:700; background:rgba(168,162,158,.10); border-radius:20px; padding:2px 7px; }
+    .department-chevron { color:#A8A29E; font-size:1.05rem; transition:transform .18s; }
     .drawer-department.expanded .department-chevron { transform:rotate(180deg); }
     .department-items { display:none; padding:2px 8px 9px 48px; }
     .drawer-department.expanded .department-items { display:grid; gap:3px; }
-    .nav { display:flex; align-items:center; gap:9px; width:100%; padding:9px 10px; border-radius:9px; color:#9FB0C4; text-align:left; font-size:.81rem; font-weight:550; }
+    .nav { display:flex; align-items:center; gap:9px; width:100%; padding:9px 10px; border-radius:9px; color:#A8A29E; text-align:left; font-size:.81rem; font-weight:550; }
     .nav svg { width:16px; height:16px; opacity:.85; }
-    .nav:hover { color:#F8FAFC; background:rgba(255,255,255,.07); }
-    .nav.active { color:#6EE7B7; background:rgba(16,185,129,.13); font-weight:750; }
+    .nav:hover { color:#F5F1EA; background:rgba(255,255,255,.07); }
+    .nav.active { color:#FF6A00; background:rgba(255,106,0,.13); font-weight:750; }
     .nav.active::before { content:none; }
-    .side-foot { margin-top:18px; padding-top:13px; border-top:1px solid rgba(148,163,184,.14); }
-    .lock-nav { color:#AFC0D3; }
+    .side-foot { margin-top:18px; padding-top:13px; border-top:1px solid rgba(168,162,158,.14); }
+    .lock-nav { color:#A8A29E; }
     .scrim { z-index:65; background:rgba(3,8,18,.68); backdrop-filter:blur(3px); }
     body.menu-open .scrim { opacity:1; pointer-events:auto; }
     #menuBtn { display:inline-grid; }
@@ -441,7 +441,7 @@
     .main { width:100%; min-height:100dvh; }
     .content { max-width:1480px; width:100%; padding:clamp(18px,3.2vw,42px); gap:20px; }
     .card { border-radius:18px; box-shadow:0 8px 26px rgba(2,8,23,.035); }
-    .hero { border:1px solid rgba(16,185,129,.18); }
+    .hero { border:1px solid rgba(255,106,0,.18); }
     .stats { gap:12px; }
     .stat { border-radius:16px; min-height:132px; }
     .panels { gap:16px; }
@@ -459,7 +459,24 @@
     .theme-mode-buttons .btn { min-height: 46px; border: 1px solid var(--line-2); border-radius: 10px; font-weight: 800; letter-spacing: .04em; }
     .theme-mode-buttons .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
     .theme-mode-buttons .btn:disabled { opacity: .55; cursor: wait; }
-  </style>
+  
+/* PRIME CBT official orange/charcoal admin palette */
+:root,[data-theme="dark"] {
+  --bg:#0B0B0F; --surface:#1E1A17; --surface-2:#1E1A17; --line:#38312B; --line-2:#38312B;
+  --text:#F5F1EA; --muted:#A8A29E; --faint:#A8A29E;
+  --accent:#FF6A00; --accent-2:#FF6A00; --accent-soft:rgba(255,106,0,.14); --on-accent:#0B0B0F;
+  --live:#FF6A00; --live-soft:rgba(255,106,0,.14);
+  --warn:#D99A45; --warn-soft:rgba(217,154,69,.15);
+  --danger:#D99A45; --danger-soft:rgba(217,154,69,.12);
+  --side:#0B0B0F; --side-2:#1E1A17; --side-text:#F5F1EA; --side-faint:#A8A29E;
+}
+body { background:#0B0B0F !important; color:#F5F1EA !important; }
+:where(.card,.panel,.modal,.dialog,.dropdown,.menu,.popover,.table-wrap,.stat-card,.admin-card,.form-card,.settings-card) { background-color:#1E1A17 !important; border-color:#38312B !important; }
+:where(input,select,textarea) { background-color:#1E1A17 !important; color:#F5F1EA !important; border-color:#38312B !important; }
+:where(button.primary,.btn-primary,.button-primary,[data-primary="true"],.theme-mode-buttons .btn[aria-pressed="true"]) { background:#FF6A00 !important; border-color:#FF6A00 !important; color:#0B0B0F !important; }
+:where(a,.active,.selected,.nav-item.active,.sidebar-nav .active) { --accent:#FF6A00; }
+:where(.muted,.subtle,.hint,.help-text,.description) { color:#A8A29E; }
+</style>
 <link rel="stylesheet" href="../prime-motion.css?v=1">
 </head>
 <body>
@@ -668,7 +685,7 @@ async function sendReviewRequest() {
     var dark = document.documentElement.getAttribute('data-theme') === 'dark';
     $('themeBtn').innerHTML = icon(dark ? 'sun' : 'moon');
     var m = document.querySelector('meta[name=theme-color]');
-    if (m) m.setAttribute('content', dark ? '#070D1C' : '#070D1C');
+    if (m) m.setAttribute('content', dark ? '#0B0B0F' : '#0B0B0F');
   }
   function toggleTheme() {
     var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
@@ -1052,7 +1069,7 @@ async function compressPdf(file, onProgress) {
       var cv = document.createElement('canvas');
       cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
       var ctx = cv.getContext('2d');
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = '#F5F1EA'; ctx.fillRect(0, 0, cv.width, cv.height);
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
       var blob = await new Promise(function (r) { cv.toBlob(r, 'image/jpeg', L.q); });
       var img = await out.embedJpg(new Uint8Array(await blob.arrayBuffer()));
@@ -1210,7 +1227,7 @@ async function compressPdf(file, onProgress) {
         var cv = document.createElement('canvas');
         cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
         var ctx = cv.getContext('2d');
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.fillStyle = '#F5F1EA'; ctx.fillRect(0, 0, cv.width, cv.height);
         await page.render({ canvasContext: ctx, viewport: vp }).promise;
         var r = await worker.recognize(cv);
         var t = (r.data.text || '').replace(/\s+/g, ' ').trim();
@@ -1371,7 +1388,7 @@ async function compressPdf(file, onProgress) {
       $('pqRows').innerHTML=jobs.length?jobs.map(function(j){
         var pct=Math.min(100,Math.round((Number(j.saved)||0)/Math.max(1,Number(j.target)||500)*100));
         var ids=Array.isArray(j.material_ids)?j.material_ids.length:0;
-        return '<div class="row has-acts"><div class="row-main"><div class="row-title">'+esc(j.course_title||'Course material')+' <span class="tag '+(j.status==='done'?'green':j.status==='failed'?'red':'amber')+'">'+esc(j.status)+'</span></div><div class="row-sub">'+Number(j.saved||0)+' / '+Number(j.target||500)+' questions · '+ids+' document(s) · '+pct+'%</div><div style="height:6px;background:rgba(127,127,127,.2);border-radius:6px;margin-top:7px"><div style="height:100%;width:'+pct+'%;background:var(--emerald,#31D3A2);border-radius:6px"></div></div>'+(j.error?'<div class="row-sub">'+esc(j.error)+'</div>':'')+'</div>'+(j.status==='failed'?'<button class="btn small" data-pq-retry="'+esc(j.id)+'">Retry</button>':'')+'</div>';
+        return '<div class="row has-acts"><div class="row-main"><div class="row-title">'+esc(j.course_title||'Course material')+' <span class="tag '+(j.status==='done'?'green':j.status==='failed'?'red':'amber')+'">'+esc(j.status)+'</span></div><div class="row-sub">'+Number(j.saved||0)+' / '+Number(j.target||500)+' questions · '+ids+' document(s) · '+pct+'%</div><div style="height:6px;background:rgba(127,127,127,.2);border-radius:6px;margin-top:7px"><div style="height:100%;width:'+pct+'%;background:var(--emerald,#FF6A00);border-radius:6px"></div></div>'+(j.error?'<div class="row-sub">'+esc(j.error)+'</div>':'')+'</div>'+(j.status==='failed'?'<button class="btn small" data-pq-retry="'+esc(j.id)+'">Retry</button>':'')+'</div>';
       }).join(''):'<div class="row-sub">No document jobs found yet.</div>';
     }
     $('pqRefresh').onclick=function(){pull().catch(function(e){toast(e.message,true);});};
@@ -1771,7 +1788,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   async function renderLearningStudio() {
     freshView();
     $('pageTitle').textContent = 'Admin Content Studio';
-    $('view').innerHTML = '<div class="bar"><div class="grow"><div class="row-title">Course topics and native lessons</div><div class="row-sub">Create and manage student learning content inside this admin panel. AI-created lessons and questions publish automatically.</div></div><button class="btn" id="lsRefresh">Refresh</button></div><div class="panel" style="margin-top:14px;border:1px solid rgba(49,211,162,.35)"><div class="row-title">Global course outline import</div><div class="row-sub">Imports the seven courses with topic lists from the Agric non-major first-semester outline. Department and course selection are not used for this operation.</div><div class="bar" style="margin-top:10px"><button class="btn primary" id="lsImportOutline">Import 7 course outlines</button><span id="lsImportState" class="row-sub">Ready to import 76 topics across 7 courses.</span></div></div><div class="panel" style="margin-top:14px"><div class="row-title">Duplicate topic checker</div><div class="row-sub">Scan all course topics for repeated titles within the same course. Cleanup keeps the copy with the most lessons and moves lessons from duplicate topics before deleting them.</div><div class="bar" style="margin-top:10px"><button class="btn" id="lsScanDuplicates">Find duplicate topics</button><button class="btn" id="lsRemoveDuplicates" disabled>Remove duplicates</button><span id="lsDuplicateState" class="row-sub">Not scanned yet.</span></div><div id="lsDuplicateResults" class="rows" style="margin-top:10px"></div></div><div class="panel" style="margin-top:14px"><div class="row-title">All courses</div><div class="row-sub">Courses are arranged alphabetically. Select a course to view and manage its topics.</div><div id="lsCourseList" class="rows" style="margin-top:10px"><div class="loading">Loading courses…</div></div></div><div class="panel" id="lsCourseWorkspace" hidden><div class="bar"><div class="grow"><div class="row-title" id="lsSelectedCourse">Course topics</div><div class="row-sub" id="lsSelectedCourseMeta"></div></div><button class="btn" id="lsBackCourses">All courses</button></div><div id="lsMapping" class="row-sub"></div><div class="bar"><input id="lsTopicName" class="grow" placeholder="New topic / chapter title"><button class="btn primary" id="lsAddTopic">Add topic</button></div><div id="lsTopics" class="rows"><div class="loading">Loading…</div></div></div><div id="lsLessonsPanel" class="panel" hidden><div class="bar"><h3 class="grow" id="lsLessonHeading">Lessons</h3><button class="btn primary" id="lsNewLesson">New lesson</button></div><div id="lsLessons" class="rows"></div></div><div id="lsEditor" class="panel" hidden><div class="bar"><h3 class="grow">Lesson editor</h3><span class="tag green" id="lsStatus"></span></div><div class="fld"><label>Lesson title</label><input id="lsTitle"></div><div class="fld"><label>Summary</label><textarea id="lsSummary" rows="2"></textarea></div><div class="fld"><label>Lesson content · Markdown supported</label><textarea id="lsBody" rows="16"></textarea></div><div class="bar"><button class="btn" id="lsSave">Save lesson</button><button class="btn" id="lsStructure">Structure with AI</button><button class="btn" id="lsGenerate">Generate topic questions</button><button class="btn primary" id="lsPublish">Publish lesson</button></div><div class="fld"><label>Ask AI to review this lesson</label><div class="bar"><input id="lsPrompt" class="grow" placeholder="Ask about gaps, clarity or explanations"><button class="btn" id="lsAsk">Ask</button></div><div id="lsReply" class="row-sub"></div></div><div id="lsMessage" class="row-sub"></div><h3 style="margin-top:14px">Generated questions (automatically approved)</h3><div id="lsQuestions" class="rows"></div></div>';
+    $('view').innerHTML = '<div class="bar"><div class="grow"><div class="row-title">Course topics and native lessons</div><div class="row-sub">Create and manage student learning content inside this admin panel. AI-created lessons and questions publish automatically.</div></div><button class="btn" id="lsRefresh">Refresh</button></div><div class="panel" style="margin-top:14px;border:1px solid rgba(255,106,0,.35)"><div class="row-title">Global course outline import</div><div class="row-sub">Imports the seven courses with topic lists from the Agric non-major first-semester outline. Department and course selection are not used for this operation.</div><div class="bar" style="margin-top:10px"><button class="btn primary" id="lsImportOutline">Import 7 course outlines</button><span id="lsImportState" class="row-sub">Ready to import 76 topics across 7 courses.</span></div></div><div class="panel" style="margin-top:14px"><div class="row-title">Duplicate topic checker</div><div class="row-sub">Scan all course topics for repeated titles within the same course. Cleanup keeps the copy with the most lessons and moves lessons from duplicate topics before deleting them.</div><div class="bar" style="margin-top:10px"><button class="btn" id="lsScanDuplicates">Find duplicate topics</button><button class="btn" id="lsRemoveDuplicates" disabled>Remove duplicates</button><span id="lsDuplicateState" class="row-sub">Not scanned yet.</span></div><div id="lsDuplicateResults" class="rows" style="margin-top:10px"></div></div><div class="panel" style="margin-top:14px"><div class="row-title">All courses</div><div class="row-sub">Courses are arranged alphabetically. Select a course to view and manage its topics.</div><div id="lsCourseList" class="rows" style="margin-top:10px"><div class="loading">Loading courses…</div></div></div><div class="panel" id="lsCourseWorkspace" hidden><div class="bar"><div class="grow"><div class="row-title" id="lsSelectedCourse">Course topics</div><div class="row-sub" id="lsSelectedCourseMeta"></div></div><button class="btn" id="lsBackCourses">All courses</button></div><div id="lsMapping" class="row-sub"></div><div class="bar"><input id="lsTopicName" class="grow" placeholder="New topic / chapter title"><button class="btn primary" id="lsAddTopic">Add topic</button></div><div id="lsTopics" class="rows"><div class="loading">Loading…</div></div></div><div id="lsLessonsPanel" class="panel" hidden><div class="bar"><h3 class="grow" id="lsLessonHeading">Lessons</h3><button class="btn primary" id="lsNewLesson">New lesson</button></div><div id="lsLessons" class="rows"></div></div><div id="lsEditor" class="panel" hidden><div class="bar"><h3 class="grow">Lesson editor</h3><span class="tag green" id="lsStatus"></span></div><div class="fld"><label>Lesson title</label><input id="lsTitle"></div><div class="fld"><label>Summary</label><textarea id="lsSummary" rows="2"></textarea></div><div class="fld"><label>Lesson content · Markdown supported</label><textarea id="lsBody" rows="16"></textarea></div><div class="bar"><button class="btn" id="lsSave">Save lesson</button><button class="btn" id="lsStructure">Structure with AI</button><button class="btn" id="lsGenerate">Generate topic questions</button><button class="btn primary" id="lsPublish">Publish lesson</button></div><div class="fld"><label>Ask AI to review this lesson</label><div class="bar"><input id="lsPrompt" class="grow" placeholder="Ask about gaps, clarity or explanations"><button class="btn" id="lsAsk">Ask</button></div><div id="lsReply" class="row-sub"></div></div><div id="lsMessage" class="row-sub"></div><h3 style="margin-top:14px">Generated questions (automatically approved)</h3><div id="lsQuestions" class="rows"></div></div>';
     var courses=[], topics=[], lessons=[], courseId='', topicId='', lesson=null, bankCourses=[];
     var say=function(s){if($('lsMessage'))$('lsMessage').textContent=s;};
     async function loadLibrary(){
@@ -3281,7 +3298,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var label = (course.code ? course.code + ' — ' : '') + course.title;
     if (!autoContinue) {
       openSheet('Background generation · ' + label,
-        '<div class="count" id="gqMessage">Saving your generation job…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">' + existingCount.toLocaleString() + '</span> / ' + target.toLocaleString() + '</div><div class="row-sub" style="margin-top:4px"><span id="gqAdded">0</span> confirmed questions added</div><div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:' + Math.min(100, Math.round(existingCount / Math.max(1,target) * 100)) + '%;background:var(--emerald,#10b981);transition:width .3s"></div></div><div class="row-sub" id="gqLog">This job continues on the server if you refresh or leave this page.</div>',
+        '<div class="count" id="gqMessage">Saving your generation job…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">' + existingCount.toLocaleString() + '</span> / ' + target.toLocaleString() + '</div><div class="row-sub" style="margin-top:4px"><span id="gqAdded">0</span> confirmed questions added</div><div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:' + Math.min(100, Math.round(existingCount / Math.max(1,target) * 100)) + '%;background:var(--emerald,#FF6A00);transition:width .3s"></div></div><div class="row-sub" id="gqLog">This job continues on the server if you refresh or leave this page.</div>',
         '<button class="btn" id="gqClose">Close panel — keep running</button>');
       $('gqClose').onclick = function(){ closeSheet(); };
     }
@@ -3360,7 +3377,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       if ($('sheetRoot').innerHTML) return;
       var job = active[0], targetTotal = (Number(job.total_before)||0) + (Number(job.target)||0);
       openSheet(job.job_kind === 'pdf' ? 'Resuming document question generation' : 'Resuming background generation',
-        '<div class="count" id="gqMessage">Reconnecting to the server job…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">0</span> / ' + targetTotal.toLocaleString() + '</div><div class="row-sub"><span id="gqAdded">0</span> confirmed questions added</div><div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:0;background:var(--emerald,#10b981);transition:width .3s"></div></div><div class="row-sub" id="gqLog">The server is continuing this job. You can close this panel safely.</div>',
+        '<div class="count" id="gqMessage">Reconnecting to the server job…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">0</span> / ' + targetTotal.toLocaleString() + '</div><div class="row-sub"><span id="gqAdded">0</span> confirmed questions added</div><div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:0;background:var(--emerald,#FF6A00);transition:width .3s"></div></div><div class="row-sub" id="gqLog">The server is continuing this job. You can close this panel safely.</div>',
         '<button class="btn" id="gqClose">Close panel — keep running</button>');
       $('gqClose').onclick = function(){closeSheet();};
       var finished = false;
@@ -3447,7 +3464,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     if (!ok) return;
     openSheet('Fixing maths in old questions',
       '<div class="count" id="fmTxt">Counting questions\u2026</div>' +
-      '<div style="height:8px;border-radius:8px;background:rgba(127,127,127,.25);overflow:hidden;margin:10px 0"><div id="fmBar" style="height:100%;width:0;background:var(--accent, #7c8cff);transition:width .3s"></div></div>' +
+      '<div style="height:8px;border-radius:8px;background:rgba(127,127,127,.25);overflow:hidden;margin:10px 0"><div id="fmBar" style="height:100%;width:0;background:var(--accent, #D99A45);transition:width .3s"></div></div>' +
       '<div class="count" id="fmSub"></div>',
       '<button class="btn primary" id="fmClose" disabled>Working\u2026</button>');
     var total = 0, after = '', scanned = 0, changed = 0, rejected = 0, err = '';
@@ -3727,7 +3744,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     rows.forEach(function (r) {
       var disc = r.original_price_kobo && r.original_price_kobo > r.price_kobo ? ' (was ' + naira(r.original_price_kobo) + ', save ' + naira(r.original_price_kobo - r.price_kobo) + ')' : '';
       var packageDuration = r.months + (r.months === 1 ? ' month' : ' months');
-      h += '<div class="fld" style="border-top:1px solid var(--line,#334155);padding-top:10px"><b>' + esc(r.name) + '</b> ' + (r.active ? '' : '<span class="count">(hidden)</span>') +
+      h += '<div class="fld" style="border-top:1px solid var(--line,#38312B);padding-top:10px"><b>' + esc(r.name) + '</b> ' + (r.active ? '' : '<span class="count">(hidden)</span>') +
         '<div class="count">' + naira(r.price_kobo) + ' · ' + packageDuration + esc(disc) + '</div>' +
         '<div class="count">' + esc((r.benefits || []).join(' · ')) + '</div>' +
         '<button class="btn small" data-pedit="' + esc(r.id) + '">Edit</button> <button class="btn small" data-pdel="' + esc(r.id) + '">Delete</button></div>';
@@ -3794,7 +3811,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
 
     function proForm(r) {
       var f = $('proForm');
-      f.innerHTML = '<div class="stack" style="margin-top:12px;border-top:1px solid var(--line,#334155);padding-top:12px"><div class="h3">' + (r ? 'Edit package' : 'New package') + '</div>' +
+      f.innerHTML = '<div class="stack" style="margin-top:12px;border-top:1px solid var(--line,#38312B);padding-top:12px"><div class="h3">' + (r ? 'Edit package' : 'New package') + '</div>' +
         '<div class="fld"><label for="pk_name">Name *</label><input id="pk_name" type="text" value="' + esc(r ? r.name : '') + '" placeholder="e.g. Premium"></div>' +
         '<div class="fld"><label for="pk_price">Price in naira *</label><input id="pk_price" type="number" inputmode="numeric" value="' + (r ? r.price_kobo / 100 : '') + '" placeholder="e.g. 5000"></div>' +
         '<div class="fld"><label for="pk_old">Old price in naira (optional, shows a discount)</label><input id="pk_old" type="number" inputmode="numeric" value="' + (r && r.original_price_kobo ? r.original_price_kobo / 100 : '') + '" placeholder="e.g. 7500"><div class="hint">Checkout shows the exact naira amount saved against the regular price.</div></div>' +
