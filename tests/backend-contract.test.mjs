@@ -290,13 +290,13 @@ test('admin question generation resumes persisted course jobs after a page reloa
   assert.match(adminHtml, /localStorage\.setItem\('prime-gq-last-completed'/);
 });
 
-test('PDF question-generation queue creates a per-material 500-question job', async () => {
+test('PDF question-generation queue creates a per-material 100-question job', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async queue_pdf_generation(req');
   const end = admin.indexOf('\n  },', start);
   const block = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(block, /const target = 500/);
+  assert.match(block, /const target = 100/);
   assert.match(block, /job_kind: 'pdf'/);
   assert.doesNotMatch(block, /actions\.cancel_jobs/);
   assert.match(admin, /generateForMaterial\(mat, job\.course_id, \{ target: job\.target \}\)/);
