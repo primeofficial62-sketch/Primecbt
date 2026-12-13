@@ -49,7 +49,7 @@ test("AI study tools do not perform a Premium entitlement lookup", async () => {
       }
       throw new Error("Unexpected request: " + url);
     };
-    for (const action of ["summary", "flashcards", "quiz", "mind_map"]) {
+    for (const action of ["summary", "flashcards", "quiz", "mind_map", "mastery_test", "exam_insights", "audio_explainer", "video_recommendations", "personalised_plan"]) {
       const response = await handleStudyTools(new Request("https://prime-cbt.name.ng/api/study-tools", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: "Bearer test-token" },
