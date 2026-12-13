@@ -327,6 +327,33 @@
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
     [hidden] { display: none !important; }
+  
+/* PRIME light-mode answer review controls: every action button is orange with black text. */
+html[data-theme="light"] button,
+html[data-theme="light"] a.nav-btn,
+html.light-mode button,
+html.light-mode a.nav-btn,
+body.light-mode button,
+body.light-mode a.nav-btn,
+[data-theme="light"] button,
+[data-theme="light"] a.nav-btn{
+ background:#C65D1E!important;background-image:none!important;
+ color:#0A0A0A!important;border-color:#C65D1E!important;
+ box-shadow:0 4px 14px rgba(198,93,30,.16)!important;
+}
+html[data-theme="light"] .filter-chip.active,
+html.light-mode .filter-chip.active,
+body.light-mode .filter-chip.active,
+[data-theme="light"] .filter-chip.active{
+ background:#C65D1E!important;color:#0A0A0A!important;border-color:#C65D1E!important;
+}
+html[data-theme="light"] .back-btn,
+html.light-mode .back-btn,
+body.light-mode .back-btn,
+[data-theme="light"] .back-btn{
+ background:#C65D1E!important;color:#0A0A0A!important;border-color:#C65D1E!important;
+}
+
   </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
