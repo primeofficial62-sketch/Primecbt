@@ -354,7 +354,27 @@ body.light-mode .back-btn,
  background:#C65D1E!important;color:#0A0A0A!important;border-color:#C65D1E!important;
 }
 
-  </style>
+  
+/* PRIME-CBT actual theme attribute uses data-prime-theme. */
+html[data-prime-theme="light"] button,
+html[data-prime-theme="light"] a.nav-btn,
+html[data-prime-theme="light"] .filter-chip{
+  background:#C65D1E!important;background-image:none!important;
+  color:#0A0A0A!important;border-color:#C65D1E!important;
+  box-shadow:0 4px 14px rgba(198,93,30,.16)!important;
+}
+html[data-prime-theme="light"] .filter-chip.active{
+  background:#C65D1E!important;color:#0A0A0A!important;border-color:#C65D1E!important;
+}
+html[data-prime-theme="light"] .back-btn{
+  background:#0A0A0A!important;color:#FFFFFF!important;border-color:#0A0A0A!important;
+  box-shadow:none!important;
+}
+html[data-prime-theme="light"] .nav-btn:disabled{
+  background:#C65D1E!important;color:#0A0A0A!important;opacity:.55!important;
+}
+
+</style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
 <body>
