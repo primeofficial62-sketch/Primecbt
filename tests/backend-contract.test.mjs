@@ -398,7 +398,7 @@ test('home dashboard session restoration has a hard timeout and does not stay bl
 
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /v3-prime-global-speed-20261206/);
+  assert.match(serviceWorker, /const VERSION = 'v6-static-delivery-recovery-20261213'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
