@@ -44,7 +44,7 @@
     var s = document.createElement('style'); s.id = 'pp-css';
     s.textContent =
       '.pp-card{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:linear-gradient(135deg,#0f2a2a,#10182B);border:1px solid #10b981;border-radius:18px;padding:16px;color:#f1f5f9;font-family:inherit}' +
-      '.pp-card .pp-ico{flex:none;width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#10b981,#2dd4bf);display:grid;place-items:center;color:#022c22}' +
+      '.pp-card .pp-ico{flex:none;width:44px;height:44px;border-radius:14px;background:#B84E16;display:grid;place-items:center;color:#FFFFFF}' +
       '.pp-card .pp-ico svg{width:24px;height:24px}' +
       '.pp-card .pp-body{flex:1;min-width:0}.pp-card b{display:block;font-size:.98rem}.pp-card span.pp-sub{display:block;font-size:.8rem;color:#94a3b8;margin-top:2px}' +
       '.pp-card.pp-compact{padding:12px 14px;border-radius:16px}' +
