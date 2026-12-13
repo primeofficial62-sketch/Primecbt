@@ -1561,7 +1561,8 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
 
 
 /* Full-screen, three-layer PRIME CBT welcome composition. */
-html,body{height:100%;overflow:hidden}
+html,body{min-height:100%;height:auto;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch}
+body{min-height:100dvh}
 .prime-welcome{
   position:relative!important;isolation:isolate!important;
   width:100%!important;height:100dvh!important;min-height:0!important;
