@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#060b1a">
 <title>PRIME-CBT — Session</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -164,7 +164,74 @@ button,.btn,.btn.primary,.submit-top,.sbtn,.state-btn,
   background:#D66A28!important;color:#0A0A0A!important
  }
 }
+
+/* PRIME CBT — Burnt Orange theme, synchronized with the site's saved theme. */
+:root,
+[data-theme="light"],
+[data-prime-theme="light"] {
+  color-scheme: light;
+  --bg:#FFFFFF;--container:#FFFFFF;--card:#FFFFFF;--option-card:#FFFFFF;--bottom-bar:#FFFFFF;
+  --border:#C75B12;--card-border:#C75B12;--option-border:#C75B12;
+  --accent:#C75B12;--accent-fill:#C75B12;--accent-dark:#A84E0F;
+  --text:#111111;--text-secondary:#555555;--text-on-accent:#FFFFFF;--text-accent:#C75B12;
+  --button-grey:#EDEDED;--button-grey-border:#D9D9D9;--progress-track:#E5E5E5;
+  --surface:#FFFFFF;--surface-2:#EDEDED;--muted:#555555;
+  --emerald:#C75B12;--em2:#C75B12;--teal:#C75B12;
+}
+[data-theme="dark"],
+[data-prime-theme="dark"] {
+  color-scheme: dark;
+  --bg:#000000;--container:#000000;--card:#000000;--option-card:#000000;--bottom-bar:#000000;
+  --border:#C75B12;--card-border:#C75B12;--option-border:#C75B12;
+  --accent:#D96C1E;--accent-fill:#D96C1E;--accent-dark:#C75B12;
+  --text:#FFFFFF;--text-secondary:#A3A3A3;--text-on-accent:#000000;--text-accent:#D96C1E;
+  --button-grey:#000000;--button-grey-border:#C75B12;--progress-track:#262626;
+  --surface:#000000;--surface-2:#000000;--muted:#A3A3A3;
+  --emerald:#D96C1E;--em2:#D96C1E;--teal:#D96C1E;
+}
+html,body{background:var(--bg)!important;color:var(--text)!important}
+body{background-image:none!important}
+.app{background:var(--container)!important}
+.topbar,.content{color:var(--text)}
+.tt p,.state p,dialog p{color:var(--text-secondary)!important}
+.back-btn{background:var(--card)!important;border:1px solid var(--border)!important;color:var(--text)!important}
+.back-btn svg{stroke:currentColor!important}
+.prog{background:var(--progress-track)!important}
+.prog i{background:var(--accent-fill)!important}
+.card{background:var(--card)!important;background-image:none!important;border:1px solid var(--card-border)!important;color:var(--text)!important;box-shadow:none!important}
+.session-status .status-cell{background:var(--card)!important;border-color:var(--card-border)!important}
+.session-status b,.tracker-title,.qt{color:var(--text)!important}
+.session-status span,.tracker-legend{color:var(--text-secondary)!important}
+.qc{color:var(--text-accent)!important;background:color-mix(in srgb,var(--accent) 12%,transparent)!important}
+.opt{background:var(--option-card)!important;border:1.5px solid var(--option-border)!important;color:var(--text)!important}
+.opt .l{background:var(--button-grey)!important;color:var(--text-secondary)!important}
+.opt.sel,.opt.right{background:color-mix(in srgb,var(--accent) 13%,var(--card))!important;border-color:var(--accent)!important;color:var(--text)!important}
+.opt.sel .l,.opt.right .l{background:var(--accent-fill)!important;color:var(--text-on-accent)!important}
+.opt.wrong{border-color:var(--red)!important;background:rgba(220,85,85,.12)!important;color:var(--red)!important}
+.opt.wrong .l{background:var(--red)!important;color:#FFFFFF!important}
+.fb.ok{background:color-mix(in srgb,var(--accent) 12%,var(--card))!important;border:1px solid var(--accent)!important;color:var(--text-accent)!important}
+.fb.bad{background:rgba(220,85,85,.12)!important;border-color:var(--red)!important;color:var(--red)!important}
+.timer{border:1px solid var(--border)!important;background:color-mix(in srgb,var(--accent) 12%,var(--card))!important;color:var(--text-accent)!important}
+.timer.warn{color:var(--amber)!important;border-color:rgba(251,191,36,.5)!important;background:rgba(251,191,36,.08)!important}
+.timer.danger{color:var(--red)!important;border-color:rgba(248,113,113,.6)!important;background:rgba(248,113,113,.08)!important}
+.submit-top,.sbtn{background:var(--card)!important;border:1px solid var(--border)!important;color:var(--text-accent)!important}
+.btn.primary,.submit-top,#dlgOk{background:var(--accent-fill)!important;background-image:none!important;border:1px solid var(--accent-fill)!important;color:var(--text-on-accent)!important;box-shadow:none!important}
+.btn:not(.primary),#prevBtn,#dlgCancel,.tracker-toggle,.flag,.jump-unanswered{background:var(--button-grey)!important;border:1px solid var(--button-grey-border)!important;color:var(--text)!important}
+.btn-flag,.btn-hint,.btn-view-list,.btn-outline,.btn-submit{background:var(--card)!important;color:var(--text)!important;border:1px solid var(--border)!important}
+.btn-submit{color:var(--text-accent)!important}
+.tracker-toggle[aria-expanded=true]{background:color-mix(in srgb,var(--accent) 12%,var(--card))!important;border-color:var(--accent)!important;color:var(--text-accent)!important}
+.tb{background:var(--option-card)!important;border-color:var(--option-border)!important;color:var(--text-secondary)!important}
+.tb.a,.tb.on{background:var(--accent-fill)!important;border-color:var(--accent)!important;color:var(--text-on-accent)!important;box-shadow:none!important}
+.tracker-legend .lg-a{background:var(--accent-fill)!important}
+.bar{background:var(--bottom-bar)!important;border-top:1px solid var(--border)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+dialog{background:var(--card)!important;color:var(--text)!important;border-color:var(--border)!important}
+dialog::backdrop{background:rgba(0,0,0,.7)!important}
+.spin{border-top-color:var(--accent)!important}
+:focus-visible{outline-color:var(--accent)!important}
+@media(hover:hover){.opt:hover:not(:disabled):not(.right):not(.wrong){border-color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 8%,var(--card))!important}.btn.primary:hover:not(:disabled),.submit-top:hover:not(:disabled),#dlgOk:hover:not(:disabled){filter:brightness(1.08)}}
+
 </style>
+<script src="prime-theme.js"></script>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
 <body>
