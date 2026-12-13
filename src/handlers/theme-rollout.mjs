@@ -30,7 +30,7 @@ export async function handleThemeRollout(request, env) {
     const storedMode = rows && rows[0] ? String(rows[0].value || "").toLowerCase() : "test";
     const mode = ["off", "test", "live"].includes(storedMode) ? storedMode : "test";
     const email = String(user.email).trim().toLowerCase();
-    const enabled = mode === "live" || (mode === "test" && email === "imodumicheal519@gmail.com");
+    const enabled = mode !== "off" && email === "imodumicheal519@gmail.com";
     return json({ enabled, mode }, 200);
   } catch (error) {
     console.error("Theme rollout check failed:", error);
