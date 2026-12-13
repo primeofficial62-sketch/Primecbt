@@ -1811,6 +1811,24 @@ body{min-height:100dvh}
   .prime-welcome-center-description{font-size:16px!important;margin-top:12px!important}
 }
 
+
+/* Remove the bottom panel treatment while keeping every word and the CTA intact. */
+.prime-welcome-sheet{
+  min-height:0!important;height:auto!important;
+  background:transparent!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  padding:24px clamp(24px,5vw,56px) calc(22px + env(safe-area-inset-bottom))!important;
+  display:block!important;
+}
+@media(max-width:700px){
+  .prime-welcome-sheet{
+    min-height:0!important;height:auto!important;
+    background:transparent!important;border-radius:0!important;box-shadow:none!important;
+    padding:22px 24px calc(24px + env(safe-area-inset-bottom))!important;
+  }
+}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
