@@ -2577,13 +2577,28 @@ const actions = {
 
   async bulk_topic_import(req,res,b){
     await requireAuth(req);
-    const preview=await actions.bulk_topic_preview(req,res,b),rows=[];
-    for(const group of preview.groups){if(!group.course||group.unknown||group.ambiguous.length)continue;
-      group.topics.filter(function(t){return !t.duplicate;}).forEach(function(t,i){rows.push({course_id:group.course.id,title:t.title,description:'',sort_order:i,status:'published'});});
+    const preview=await actions.bulk_topic_preview(req,res,b),rows=[],skipped=[];
+    for(const group of preview.groups){
+      if(!group.course||group.unknown||group.ambiguous.length){
+        skipped.push({code:group.code,reason:group.ambiguous.length?'More than one course has this code.':'Course code was not found in the Courses list.'});
+        continue;
+      }
+      const fresh=(await sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(group.course.id)+'&select=title&limit=10000')).data||[];
+      const known=new Set(fresh.map(function(t){return normQ(t.title);}));
+      let order=fresh.length;
+      for(const topic of group.topics){
+        const key=normQ(topic.title);
+        if(!key||known.has(key))continue;
+        rows.push({course_id:group.course.id,title:topic.title,description:'',sort_order:order++,status:'published'});
+        known.add(key);
+      }
     }
     let saved=0;
-    for(let i=0;i<rows.length;i+=100){const result=await sb('/rest/v1/course_syllabus_topics',{method:'POST',headers:{Prefer:'return=representation'},body:rows.slice(i,i+100)});saved+=(result.data||[]).length;}
-    return {saved:saved,preview:preview};
+    for(let i=0;i<rows.length;i+=100){
+      const result=await sb('/rest/v1/course_syllabus_topics',{method:'POST',headers:{Prefer:'return=representation'},body:rows.slice(i,i+100)});
+      saved+=(result.data||[]).length;
+    }
+    return {saved:saved,skipped:skipped,preview:preview};
   },
 
   async document_similarity_check(req,res,b){
