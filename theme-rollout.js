@@ -3,7 +3,7 @@
   var PREVIEW_CLASS = 'prime-theme-preview';
   // Restrict the staged palette to the five student tabs only.
   var STUDENT_PAGES = ['/home.html','/practice.html','/materials.html','/connect.html','/profile.html','/home','/practice','/materials','/connect','/profile'];
-  var currentPath = (window.location.pathname || '/').replace(/\\/+$/, '') || '/';
+  var currentPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
   var isStudentPage = STUDENT_PAGES.indexOf(currentPath) !== -1;
   var ENDPOINT = '/api/theme-rollout';
   var busy = false;
@@ -49,7 +49,7 @@
     var link = document.createElement('link');
     link.id = 'prime-theme-rollout-styles';
     link.rel = 'stylesheet';
-    link.href = '/theme-rollout.css?v=4';
+    link.href = '/theme-rollout.css?v=5';
     document.head.appendChild(link);
   }
 
