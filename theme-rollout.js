@@ -12,6 +12,7 @@
   var maxRetries = 30;
   var retryTimer = null;
   var lastObservedToken = null;
+  var rolloutEnabled = false;
 
   function parseSession(raw) {
     if (!raw) return null;
@@ -43,9 +44,11 @@
   }
 
   function apply(enabled) {
-    document.documentElement.classList.toggle(PREVIEW_CLASS, isStudentPage && enabled === true);
+    rolloutEnabled = enabled === true;
+    var lightMode = document.documentElement.getAttribute('data-prime-theme') === 'light';
+    document.documentElement.classList.toggle(PREVIEW_CLASS, isStudentPage && rolloutEnabled && !lightMode);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', enabled ? '#000000' : (meta.getAttribute('data-prime-original') || meta.content));
+    if (meta) meta.setAttribute('content', lightMode ? '#FFFFFF' : (rolloutEnabled ? '#000000' : (meta.getAttribute('data-prime-original') || meta.content)));
   }
 
   function scheduleRetry() {
@@ -103,6 +106,8 @@
       if (shouldRetry) scheduleRetry();
     }
   }
+
+  window.addEventListener('prime:theme-change', function () { apply(rolloutEnabled); });
 
   function observeSessionChange() {
     var token = accessToken();
