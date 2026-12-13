@@ -1377,6 +1377,62 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
   .prime-welcome-copy{animation:none}
 }
 
+
+/* Phase 1 refinements: dark editorial photography, glass controls and menu. */
+.prime-welcome{background:#080808}
+.prime-welcome-slide img{filter:brightness(.48) saturate(.78) contrast(1.12);object-position:center 44%}
+.prime-welcome-overlay{
+  background:linear-gradient(90deg,rgba(0,0,0,.88) 0%,rgba(0,0,0,.68) 42%,rgba(0,0,0,.34) 100%),
+             linear-gradient(0deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.12) 68%,rgba(0,0,0,.52) 100%);
+}
+.prime-welcome-copy{transition:opacity .28s ease,transform .28s ease}
+.prime-welcome-copy.is-changing{opacity:0;transform:translateY(12px)}
+.prime-welcome h1 span{display:inline-block}
+.prime-welcome-start{
+  border:1px solid rgba(255,255,255,.38);
+  border-radius:18px;
+  background:linear-gradient(135deg,rgba(198,93,30,.92),rgba(139,58,20,.82));
+  color:#fff;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:0 12px 36px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.28);
+}
+.prime-welcome-start:hover{background:linear-gradient(135deg,rgba(218,112,52,.96),rgba(160,69,27,.9))}
+.prime-welcome-signin{
+  display:inline-flex;align-items:center;gap:7px;padding:11px 16px;
+  border:1px solid rgba(255,255,255,.28);border-radius:16px;
+  background:rgba(255,255,255,.09);color:#fff;font-size:14px;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+}
+.prime-welcome-signin strong{color:#F2A071}
+.prime-welcome-menu{
+  border:1px solid rgba(255,255,255,.38);border-radius:17px;
+  background:rgba(12,12,12,.38);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 26px rgba(0,0,0,.24);
+}
+.prime-welcome-menu-backdrop{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.56);backdrop-filter:blur(5px)}
+.prime-welcome-drawer{
+  position:absolute;z-index:9;top:0;right:0;width:min(390px,88vw);height:100%;
+  padding:28px 24px;background:rgba(12,14,17,.88);border-left:1px solid rgba(255,255,255,.16);
+  backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);
+  box-shadow:-24px 0 70px rgba(0,0,0,.42);transform:translateX(105%);
+  transition:transform .32s cubic-bezier(.2,.75,.25,1);display:flex;flex-direction:column;
+}
+.prime-welcome-drawer.is-open{transform:translateX(0)}
+.prime-welcome-drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:30px;color:#fff;font-weight:900;letter-spacing:.12em}
+.prime-welcome-drawer-head button{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:27px;line-height:1}
+.prime-welcome-drawer-link{display:flex;justify-content:space-between;align-items:center;padding:17px 4px;border-bottom:1px solid rgba(255,255,255,.12);color:#f7f7f7;font-size:16px;font-weight:700}
+.prime-welcome-drawer-link span{color:#E78A56}
+.prime-welcome-drawer-foot{margin-top:auto;color:#E78A56;font-size:10px;font-weight:800;letter-spacing:.22em}
+.prime-welcome-indicators button{width:8px;height:8px;padding:0;border:0;border-radius:20px;background:rgba(255,255,255,.5);cursor:pointer;transition:width .3s,background .3s}
+.prime-welcome-indicators button.is-active{width:26px;background:#C65D1E}
+@media(max-width:700px){
+  .prime-welcome-slide img{filter:brightness(.43) saturate(.75) contrast(1.14)}
+  .prime-welcome-overlay{background:linear-gradient(0deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,.67) 48%,rgba(0,0,0,.4) 100%)}
+  .prime-welcome-actions{align-items:stretch}
+  .prime-welcome-start,.prime-welcome-signin{width:100%;justify-content:center}
+  .prime-welcome-drawer{position:fixed;height:100dvh}
+}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
@@ -1385,352 +1441,84 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
 
 <main>
 
-<!-- PHASE 1: PRIME CBT WELCOME FOUNDATION -->
+<!-- PHASE 1: SINGLE-SCREEN PRIME CBT WELCOME EXPERIENCE -->
 <section class="prime-welcome" id="primeWelcome" aria-label="Welcome to PRIME CBT">
   <div class="prime-welcome-slides" aria-hidden="true">
-    <div class="prime-welcome-slide is-active">
+    <div class="prime-welcome-slide is-active" data-kicker="PREPARE. PRACTISE. PASS." data-line-one="WELCOME TO" data-line-two="PRIME CBT" data-description="Your journey to better academic performance starts here.">
       <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" fetchpriority="high">
     </div>
-    <div class="prime-welcome-slide">
+    <div class="prime-welcome-slide" data-kicker="PRACTISE WITH PURPOSE." data-line-one="PRACTISE WITH" data-line-two="CONFIDENCE" data-description="Build exam confidence through focused practice and consistent preparation.">
       <img src="https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" loading="lazy">
     </div>
-    <div class="prime-welcome-slide">
+    <div class="prime-welcome-slide" data-kicker="YOUR LEARNING SPACE." data-line-one="LEARN. PRACTISE." data-line-two="ACHIEVE." data-description="Bring your learning resources and exam preparation together in one place.">
       <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" loading="lazy">
     </div>
-    <div class="prime-welcome-slide">
+    <div class="prime-welcome-slide" data-kicker="STAY CONSISTENT." data-line-one="MAKE EVERY" data-line-two="STUDY SESSION COUNT" data-description="Turn the time you spend studying into measurable academic progress.">
       <img src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" loading="lazy">
     </div>
-    <div class="prime-welcome-slide">
+    <div class="prime-welcome-slide" data-kicker="YOUR NEXT STEP." data-line-one="PREPARE FOR" data-line-two="WHAT'S NEXT" data-description="Strengthen your understanding with practice that keeps you moving forward.">
       <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" loading="lazy">
     </div>
+    <div class="prime-welcome-slide" data-kicker="A FUTURE WORTH WORKING FOR." data-line-one="YOUR HARD WORK" data-line-two="CAN PAY OFF" data-description="Stay committed to your goals and celebrate every academic milestone.">
+      <img src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" loading="lazy">
+    </div>
+    <div class="prime-welcome-slide" data-kicker="LEARN TOGETHER. GROW EVERY DAY." data-line-one="GROW THROUGH" data-line-two="EVERY QUESTION" data-description="Learn from each attempt, recognise your gaps and keep improving.">
+      <img src="https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" loading="lazy">
+    </div>
+    <div class="prime-welcome-slide" data-kicker="SMALL STEPS. REAL PROGRESS." data-line-one="TURN PREPARATION" data-line-two="INTO PROGRESS" data-description="Build better study habits and approach every examination with confidence.">
+      <img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" loading="lazy">
+    </div>
+    <div class="prime-welcome-slide" data-kicker="PREPARE. PRACTISE. PASS." data-line-one="READY TO" data-line-two="MAKE YOUR MARK?" data-description="Start preparing with purpose and take your next step with PRIME CBT.">
+      <img src="https://images.unsplash.com/photo-1529390079861-591de354faf5?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" loading="lazy">
+    </div>
   </div>
-
   <div class="prime-welcome-overlay" aria-hidden="true"></div>
-
   <div class="prime-welcome-topbar">
     <a class="prime-welcome-logo" href="/" aria-label="PRIME CBT home">
       <img src="/prime-cbt-mark.svg" alt="PRIME CBT">
     </a>
-    <button class="prime-welcome-menu" type="button" aria-label="Open menu">
+    <button class="prime-welcome-menu" id="primeWelcomeMenuButton" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="primeWelcomeDrawer">
       <span></span><span></span><span></span>
     </button>
   </div>
-
+  <div class="prime-welcome-menu-backdrop" id="primeWelcomeBackdrop" hidden></div>
+  <nav class="prime-welcome-drawer" id="primeWelcomeDrawer" aria-label="Main menu" aria-hidden="true" inert>
+    <div class="prime-welcome-drawer-head">
+      <span>PRIME CBT</span>
+      <button type="button" id="primeWelcomeMenuClose" aria-label="Close menu">×</button>
+    </div>
+    <a href="/" class="prime-welcome-drawer-link">Home <span>↗</span></a>
+    <a href="/auth.html?mode=register" class="prime-welcome-drawer-link">Get Started <span>↗</span></a>
+    <a href="/auth.html?mode=login" class="prime-welcome-drawer-link">Sign In <span>↗</span></a>
+    <a href="/about" class="prime-welcome-drawer-link">About PRIME CBT <span>↗</span></a>
+    <a href="mailto:support@prime-cbt.com" class="prime-welcome-drawer-link">Contact Support <span>↗</span></a>
+    <p class="prime-welcome-drawer-foot">PREPARE. PRACTISE. PASS.</p>
+  </nav>
   <div class="prime-welcome-content">
-    <div class="prime-welcome-copy">
-      <p class="prime-welcome-eyebrow">PREPARE. PRACTISE. PASS.</p>
-      <h1>WELCOME TO<br><span>PRIME CBT</span></h1>
-      <p class="prime-welcome-description">Your journey to better academic performance starts here.</p>
+    <div class="prime-welcome-copy" aria-live="polite">
+      <p class="prime-welcome-eyebrow" id="primeWelcomeKicker">PREPARE. PRACTISE. PASS.</p>
+      <h1><span id="primeWelcomeLineOne">WELCOME TO</span><br><span id="primeWelcomeLineTwo">PRIME CBT</span></h1>
+      <p class="prime-welcome-description" id="primeWelcomeDescription">Your journey to better academic performance starts here.</p>
       <div class="prime-welcome-actions">
         <a class="prime-welcome-start" href="/auth.html?mode=register">Get Started <span aria-hidden="true">→</span></a>
-        <p>Already have an account? <a href="/auth.html?mode=login">Sign In</a></p>
+        <a class="prime-welcome-signin" href="/auth.html?mode=login">Already have an account? <strong>Sign In</strong></a>
       </div>
     </div>
   </div>
-
-  <div class="prime-welcome-indicators" aria-hidden="true">
-    <span class="is-active"></span><span></span><span></span><span></span><span></span>
-  </div>
-</section>
-
-<!-- UNIVERSITY LEARNING -->
-
-<section class="university" id="university">
-  <div class="container">
-
-    <div class="audience-header">
-      <div>
-        <span class="section-label">University learning</span>
-        <h2>Study smarter.<br><span class="green">Stay ahead.</span></h2>
-      </div>
-
-      <p>
-        From your first semester to your final year, access digital learning tools that make academic preparation easier and more organised.
-      </p>
-    </div>
-
-    <div class="audience-grid">
-
-      <article class="audience-card">
-        <div class="mini-icon">▤</div>
-        <h3>University CBT</h3>
-        <p>Practise with university-focused questions and assessments to strengthen your understanding of different courses.</p>
-      </article>
-
-      <article class="audience-card">
-        <div class="mini-icon">▧</div>
-        <h3>Past Questions</h3>
-        <p>Use available past questions to familiarise yourself with examination patterns and test your knowledge.</p>
-      </article>
-
-      <article class="audience-card">
-        <div class="mini-icon">▤</div>
-        <h3>Study Materials</h3>
-        <p>Find academic resources and learning materials to support your coursework and personal revision.</p>
-      </article>
-
-      <article class="audience-card">
-        <div class="mini-icon">✳</div>
-        <h3>AI Study Assistant</h3>
-        <p>Get learning assistance, explanations and support when working through difficult academic concepts.</p>
-      </article>
-
-      <article class="audience-card">
-        <div class="mini-icon">↗</div>
-        <h3>Performance Tracking</h3>
-        <p>Monitor your practice activities and review your performance as you continue learning.</p>
-      </article>
-
-      <article class="audience-card">
-        <div class="mini-icon">◎</div>
-        <h3>Multiple Institutions</h3>
-        <p>A platform designed with room to support students across different universities and academic environments.</p>
-      </article>
-
-    </div>
-
-    <div style="text-align:center;margin-top:32px;">
-      <a href="auth.html?mode=register" class="btn">
-        Get Started
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M5 12h14M13 6l6 6-6 6"/>
-        </svg>
-      </a>
-    </div>
-
-  </div>
-</section>
-
-<!-- UNIVERSITY FEATURES -->
-
-<section class="features" id="features">
-  <div class="container">
-
-    <div class="section-heading">
-      <span class="section-label">The PRIME experience</span>
-      <h2>Everything you need to <span class="green">prepare better.</span></h2>
-      <p>Powerful learning tools brought together in one accessible educational platform.</p>
-    </div>
-
-    <div class="feature-grid">
-
-      <article class="feature">
-        <div class="feature-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M4 5.5C7 5 10 5.5 12 7v13c-2-1.5-5-2-8-1.5z"/>
-            <path d="M20 5.5C17 5 14 5.5 12 7v13c2-1.5 5-2 8-1.5z"/>
-          </svg>
-        </div>
-        <h3>Study Materials</h3>
-        <p>Access available academic resources and learning materials.</p>
-      </article>
-
-      <article class="feature">
-        <div class="feature-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M7 3h8l4 4v14H7z"/>
-            <path d="M15 3v5h4M10 13h6M10 17h6"/>
-          </svg>
-        </div>
-        <h3>CBT Practice</h3>
-        <p>Test your knowledge with digital examination practice.</p>
-      </article>
-
-      <article class="feature">
-        <div class="feature-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>
-            <circle cx="12" cy="12" r="5"/>
-            <path d="M12 9v3l2 1"/>
-          </svg>
-        </div>
-        <h3>AI Learning Help</h3>
-        <p>Get assistance with difficult topics and improve understanding.</p>
-      </article>
-
-      <article class="feature">
-        <div class="feature-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>
-            <path d="M3 7l6-4 5 3 7-4"/>
-          </svg>
-        </div>
-        <h3>Track Progress</h3>
-        <p>Review your performance and monitor your learning journey.</p>
-      </article>
-
-    </div>
-  </div>
-</section>
-
-<!-- HOW IT WORKS -->
-
-<section class="how" id="how">
-  <div class="container">
-
-    <div class="section-heading">
-      <span class="section-label">Simple by design</span>
-      <h2>Your preparation. <span class="green">Simplified.</span></h2>
-      <p>Getting started with PRIME CBT is straightforward.</p>
-    </div>
-
-    <div class="steps">
-
-      <article class="step">
-        <div class="step-number">01</div>
-        <svg class="step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-          <circle cx="12" cy="8" r="4"/>
-          <path d="M4 21c0-4.5 3-7 8-7s8 2.5 8 7"/>
-        </svg>
-        <h3>Create Your Account</h3>
-        <p>Register and get access to your personal learning space.</p>
-      </article>
-
-      <article class="step">
-        <div class="step-number">02</div>
-        <svg class="step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-          <path d="M5 3h10l4 4v14H5z"/>
-          <path d="M15 3v5h4M9 13h6M9 17h6"/>
-        </svg>
-        <h3>Explore University Learning</h3>
-        <p>Explore the learning tools available to university students.</p>
-      </article>
-
-      <article class="step">
-        <div class="step-number">03</div>
-        <svg class="step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-          <path d="M3 20h18M5 16l5-5 4 3 6-8"/>
-          <path d="M15 6h5v5"/>
-        </svg>
-        <h3>Learn and Improve</h3>
-        <p>Practise consistently, review your performance and keep progressing.</p>
-      </article>
-
-    </div>
-  </div>
-</section>
-
-<!-- ABOUT -->
-
-<section class="about" id="about">
-  <div class="container">
-
-    <div class="about-box">
-
-      <div class="about-visual">
-        <div class="book-art">
-          <div class="book-page"></div>
-          <div class="book-page"></div>
-        </div>
-      </div>
-
-      <div class="about-copy">
-
-        <span class="section-label">About PRIME CBT</span>
-
-        <h2>Education deserves a <span class="green">smarter approach.</span></h2>
-
-        <p>
-          PRIME CBT is an educational technology platform created to make learning, academic preparation and examination practice more accessible. We bring together university learning resources and digital academic tools in one accessible environment.
-        </p>
-
-        <p>
-          From university students preparing for semester examinations to candidates working towards their next academic opportunity, PRIME CBT is built to support every step of the learning journey.
-        </p>
-
-        <a href="/about" class="btn">
-          Discover PRIME CBT
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M5 12h14M13 6l6 6-6 6"/>
-          </svg>
-        </a>
-
-      </div>
-
-    </div>
-
-  </div>
-</section>
-
-<!-- FINAL CTA -->
-
-<section class="final-cta">
-  <div class="container">
-
-    <div class="cta-box">
-
-      <div>
-        <h2>Your next academic milestone starts here.</h2>
-        <p>Take the next step in your university learning journey with PRIME CBT.</p>
-      </div>
-
-      <a href="auth.html" class="btn">
-        Get Started
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M5 12h14M13 6l6 6-6 6"/>
-        </svg>
-      </a>
-
-    </div>
-
+  <div class="prime-welcome-indicators" aria-label="Welcome slideshow progress">
+    <button type="button" aria-label="Show slide 1" class="is-active" aria-current="true"></button>
+    <button type="button" aria-label="Show slide 2"></button>
+    <button type="button" aria-label="Show slide 3"></button>
+    <button type="button" aria-label="Show slide 4"></button>
+    <button type="button" aria-label="Show slide 5"></button>
+    <button type="button" aria-label="Show slide 6"></button>
+    <button type="button" aria-label="Show slide 7"></button>
+    <button type="button" aria-label="Show slide 8"></button>
+    <button type="button" aria-label="Show slide 9"></button>
   </div>
 </section>
 
 </main>
-
-<!-- FOOTER -->
-
-<footer class="footer">
-  <div class="container">
-
-    <div class="footer-grid">
-
-      <div class="footer-brand">
-
-        <a href="/" class="brand">
-          <img src="/prime-cbt-mark.svg" alt="PRIME CBT logo">
-          
-        </a>
-
-        <p>
-          A digital learning space for university students, built to make academic success more accessible.
-        </p>
-
-      </div>
-
-      <div class="footer-col">
-        <h4>Platform</h4>
-        <a href="#features">Features</a>
-        <a href="#how">How It Works</a>
-        <a href="auth.html">Get Started</a>
-      </div>
-
-      <div class="footer-col">
-        <h4>University</h4>
-        <a href="#university">University Learning</a>
-        <a href="/funaab-cbt-practice">FUNAAB CBT Practice</a>
-        <a href="/funaab-past-questions">Past Questions</a>
-        <a href="/funaab-study-materials">Study Materials</a>
-      </div>
-
-      <div class="footer-col">
-        <h4>Information</h4>
-        <a href="/about">About PRIME CBT</a>
-        <a href="/founder/micheal-aliu">Our Founder</a>
-        <a href="mailto:support@prime-cbt.com">Contact Support</a>
-        <a href="legal.html#privacy">Privacy Policy</a>
-        <a href="legal.html#terms">Terms of Service</a>
-      </div>
-
-    </div>
-
-    <div class="footer-bottom">
-      <p>© 2026 PRIME CBT. All rights reserved.</p>
-      <p>Founded by <a href="/founder/micheal-aliu">Micheal Aliu</a></p>
-    </div>
-
-  </div>
-</footer>
 
 <!-- SERVICE WORKER -->
 
@@ -1746,6 +1534,71 @@ if ("serviceWorker" in navigator) {
 </script>
 
 <script src="/analytics.js" defer></script>
+
+
+<script>
+(function(){
+  const root=document.getElementById('primeWelcome');
+  if(!root)return;
+  const slides=Array.from(root.querySelectorAll('.prime-welcome-slide'));
+  const indicators=Array.from(root.querySelectorAll('.prime-welcome-indicators button'));
+  const copy=root.querySelector('.prime-welcome-copy');
+  const kicker=document.getElementById('primeWelcomeKicker');
+  const lineOne=document.getElementById('primeWelcomeLineOne');
+  const lineTwo=document.getElementById('primeWelcomeLineTwo');
+  const description=document.getElementById('primeWelcomeDescription');
+  const menuButton=document.getElementById('primeWelcomeMenuButton');
+  const drawer=document.getElementById('primeWelcomeDrawer');
+  const backdrop=document.getElementById('primeWelcomeBackdrop');
+  const closeButton=document.getElementById('primeWelcomeMenuClose');
+  let active=0, timer=null;
+  function showSlide(next){
+    if(!slides.length)return;
+    next=(next+slides.length)%slides.length;
+    if(next===active)return;
+    copy.classList.add('is-changing');
+    window.setTimeout(function(){
+      slides[active].classList.remove('is-active');
+      indicators[active].classList.remove('is-active');
+      indicators[active].removeAttribute('aria-current');
+      active=next;
+      const slide=slides[active];
+      slide.classList.add('is-active');
+      indicators[active].classList.add('is-active');
+      indicators[active].setAttribute('aria-current','true');
+      kicker.textContent=slide.dataset.kicker||'PREPARE. PRACTISE. PASS.';
+      lineOne.textContent=slide.dataset.lineOne||'WELCOME TO';
+      lineTwo.textContent=slide.dataset.lineTwo||'PRIME CBT';
+      description.textContent=slide.dataset.description||'Prepare, practise and keep moving forward.';
+      copy.classList.remove('is-changing');
+    },260);
+  }
+  function startSlideshow(){
+    if(timer)window.clearInterval(timer);
+    timer=window.setInterval(function(){showSlide(active+1)},5600);
+  }
+  indicators.forEach(function(button,index){
+    button.addEventListener('click',function(){showSlide(index);startSlideshow()});
+  });
+  startSlideshow();
+  function setMenu(open){
+    drawer.classList.toggle('is-open',open);
+    drawer.setAttribute('aria-hidden',String(!open));
+    drawer.toggleAttribute('inert',!open);
+    backdrop.hidden=!open;
+    menuButton.setAttribute('aria-expanded',String(open));
+    menuButton.setAttribute('aria-label',open?'Close menu':'Open menu');
+    if(open)closeButton.focus();
+    else menuButton.focus();
+  }
+  menuButton.addEventListener('click',function(){setMenu(menuButton.getAttribute('aria-expanded')!=='true')});
+  closeButton.addEventListener('click',function(){setMenu(false)});
+  backdrop.addEventListener('click',function(){setMenu(false)});
+  document.addEventListener('keydown',function(event){if(event.key==='Escape'&&menuButton.getAttribute('aria-expanded')==='true')setMenu(false)});
+  drawer.querySelectorAll('a').forEach(function(link){link.addEventListener('click',function(){setMenu(false)})});
+})();
+</script>
+
 
 
 <script>
