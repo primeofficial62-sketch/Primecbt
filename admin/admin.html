@@ -1386,14 +1386,41 @@ async function compressPdf(file, onProgress) {
 
   async function openBulkTopicImporter(done) {
     openSheet('Bulk Topic Import',
-      '<div class="field"><label>Upload a course PDF</label><input id="bulkTopicPdf" class="input" type="file" accept="application/pdf,.pdf"><small>Choose a text-based PDF. PRIME CBT will extract its text and place the topics into the box below. Scanned/image-only PDFs need OCR and will be identified if no text is found.</small></div><div class="field"><label>Paste or review topics grouped by course code</label><textarea id="bulkTopicText" class="input" rows="12" placeholder="DTS 105&#10;- Topic one&#10;- Topic two&#10;&#10;MTS 101&#10;- Introduction to Mathematics&#10;- Sets and Functions"></textarea><small>Use a course code on its own line, followed by its topics. You can also use “DTS 105: Introduction to Mathematics”.</small></div><div id="bulkTopicPreview" class="rows"></div><div id="bulkTopicStatus" class="row-sub"></div>',
-      '<button class="btn" id="bulkTopicClose">Close</button><button class="btn" id="bulkTopicCheck">Preview topics</button><button class="btn primary" id="bulkTopicSave" disabled>Confirm and import</button>');
+      '<div class="field"><label for="bulkTopicCourse">Select course</label><select id="bulkTopicCourse" class="input"><option value="">Loading courses…</option></select><small>Select the course you want to manage. Its existing topics will appear below.</small></div><div class="field"><label>Upload course PDF (optional)</label><input id="bulkTopicPdf" class="input" type="file" accept="application/pdf,.pdf"><small>Text-based PDFs can be extracted. Scanned/image-only PDFs require OCR.</small></div><div class="field"><label for="bulkTopicText">Add topics</label><textarea id="bulkTopicText" class="input" rows="8" placeholder="Enter one topic per line…"></textarea><small>You can type topics manually or extract them from a PDF. One topic per line.</small></div><div class="row"><div class="row-main"><div class="row-title">Topics already in this course</div><div class="row-sub" id="bulkTopicCount">Select a course to view its topics.</div></div></div><div id="bulkTopicExisting" class="rows"></div><div id="bulkTopicStatus" class="row-sub"></div>',
+      '<button class="btn" id="bulkTopicClose">Close</button><button class="btn primary" id="bulkTopicSave" disabled>Add Topics</button>');
     $('bulkTopicClose').onclick=closeSheet;
+    var selectedCourse='',courseRows=[],existingTopics=[];
+    var courseSelect=$('bulkTopicCourse'),saveBtn=$('bulkTopicSave');
+    function renderExisting(){
+      var host=$('bulkTopicExisting');
+      $('bulkTopicCount').textContent=existingTopics.length+' topic(s) currently registered';
+      host.innerHTML=existingTopics.length?existingTopics.map(function(t){return '<div class="row"><div class="row-main"><div class="row-title">'+esc(t.title)+'</div></div></div>';}).join(''):'<div class="row-sub">No topics have been added to this course yet.</div>';
+    }
+    async function loadCourseTopics(){
+      selectedCourse=courseSelect.value;
+      existingTopics=[];renderExisting();
+      saveBtn.disabled=!selectedCourse;
+      if(!selectedCourse)return;
+      $('bulkTopicStatus').textContent='Loading topics for the selected course…';
+      try{
+        var result=await api('bulk_topic_course_topics',{course_id:selectedCourse});
+        existingTopics=result.topics||[];renderExisting();
+        $('bulkTopicStatus').textContent='Selected: '+(result.course.code||'')+' '+(result.course.title||'');
+        saveBtn.disabled=false;
+      }catch(e){$('bulkTopicStatus').textContent=e.message;toast(e.message,true);}
+    }
+    try{
+      courseRows=(await fetchAllRows('courses')).rows||[];
+      courseRows.sort(function(a,b){return azCompare((a.code||'')+' '+(a.title||''),(b.code||'')+' '+(b.title||''));});
+      courseSelect.innerHTML='<option value="">Choose a course…</option>'+courseRows.map(function(c){return '<option value="'+esc(c.id)+'">'+esc([c.code,c.title].filter(Boolean).join(' · '))+'</option>';}).join('');
+      courseSelect.onchange=loadCourseTopics;
+    }catch(e){courseSelect.innerHTML='<option value="">Could not load courses</option>';$('bulkTopicStatus').textContent=e.message;}
     var pdfInput=$('bulkTopicPdf');
     if(pdfInput)pdfInput.onchange=async function(){
       var file=pdfInput.files&&pdfInput.files[0];if(!file)return;
-      var status=$('bulkTopicStatus');status.textContent='Reading PDF and extracting text…';
+      $('bulkTopicStatus').textContent='Reading PDF and extracting text…';
       try{
+        if(!courseSelect.value)throw new Error('Select the course before extracting a PDF.');
         if(file.size>30*1024*1024)throw new Error('PDF is over 30 MB. Split it into smaller files and retry.');
         if(!window.pdfjsLib)throw new Error('PDF reader is not available. Reload the admin page and try again.');
         pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -1406,38 +1433,27 @@ async function compressPdf(file, onProgress) {
             (byY[y]||(byY[y]=[])).push(value);
           });
           Object.keys(byY).sort(function(a,b){return Number(b)-Number(a);}).forEach(function(y){lines.push(byY[y].join(' '));});
-          if(lines.join('\n').length>95000)break;
+          if(lines.join('\\n').length>95000)break;
         }
-        var extracted=lines.join('\n').trim();
+        var extracted=lines.join('\\n').trim();
         if(extracted.length<40)throw new Error('No selectable text was found. This appears to be a scanned/image-only PDF; OCR is needed before importing it.');
         $('bulkTopicText').value=extracted;
-        status.textContent='Extracted text from '+pdf.numPages+' PDF page(s). Check the course code and topics, then tap Preview topics.';
-      }catch(e){status.textContent=e.message;toast(e.message,true);}
-    };
-    var preview=null;
-    $('bulkTopicCheck').onclick=async function(){
-      var btn=$('bulkTopicCheck');btn.disabled=true;
-      try{
-        preview=await api('bulk_topic_preview',{text:$('bulkTopicText').value});
-        var html='';
-        preview.groups.forEach(function(g){
-          var status=g.unknown?'Unknown course code':g.ambiguous.length?'Ambiguous course code':g.course.title;
-          html+='<div class="row"><div class="row-main"><div class="row-title">'+esc(g.code)+' · '+esc(status)+'</div><div class="row-sub">'+g.topics.length+' topics · '+g.topics.filter(function(t){return t.duplicate;}).length+' existing duplicates</div></div></div>';
-          g.topics.forEach(function(t){html+='<div class="row-sub" style="padding:4px 14px">'+(t.duplicate?'↳ Existing · ':'↳ ')+esc(t.title)+'</div>';});
-        });
-        if(preview.unmatched.length)html+='<div class="row-sub">Unmatched lines: '+preview.unmatched.map(esc).join(', ')+'</div>';
-        $('bulkTopicPreview').innerHTML=html||'<div class="row-sub">No course groups detected. Check the format.</div>';
-        var canSave=preview.groups.some(function(g){return g.course&&g.topics.some(function(t){return !t.duplicate;});});
-        $('bulkTopicSave').disabled=!canSave;
-        $('bulkTopicStatus').textContent=preview.total_topics+' topic(s) found. Unknown or ambiguous courses will not be saved.';
+        $('bulkTopicStatus').textContent='Extracted text from '+pdf.numPages+' page(s). Review the text and remove headings or unrelated lines before adding topics.';
       }catch(e){$('bulkTopicStatus').textContent=e.message;toast(e.message,true);}
-      finally{btn.disabled=false;}
     };
-    $('bulkTopicSave').onclick=async function(){
-      if(!preview)return;var btn=$('bulkTopicSave');btn.disabled=true;
-      try{var result=await api('bulk_topic_import',{text:$('bulkTopicText').value});var skipped=(result.skipped||[]).map(function(x){return x.code+': '+x.reason;});$('bulkTopicStatus').textContent=result.saved+' topic(s) saved. Existing duplicates skipped.'+(skipped.length?' Not imported: '+skipped.join(' · '):'');toast(result.saved+' topics saved.'+(skipped.length?' Some course groups need review.':''),skipped.length>0);if(done)done();}
-      catch(e){$('bulkTopicStatus').textContent=e.message;toast(e.message,true);}
-      finally{btn.disabled=false;}
+    saveBtn.onclick=async function(){
+      if(!courseSelect.value){toast('Select a course first.',true);return;}
+      if(!$('bulkTopicText').value.trim()){toast('Enter or extract topics first.',true);return;}
+      saveBtn.disabled=true;saveBtn.textContent='Adding…';
+      try{
+        var result=await api('bulk_topic_import_selected',{course_id:courseSelect.value,text:$('bulkTopicText').value});
+        existingTopics=result.topics||[];renderExisting();
+        $('bulkTopicText').value='';
+        $('bulkTopicStatus').textContent=result.saved+' new topic(s) added. '+result.skipped+' existing/duplicate topic(s) skipped.';
+        toast(result.saved+' topic(s) added; '+result.skipped+' skipped.');
+        if(done)done();
+      }catch(e){$('bulkTopicStatus').textContent=e.message;toast(e.message,true);}
+      finally{saveBtn.disabled=!courseSelect.value;saveBtn.textContent='Add Topics';}
     };
   }
 
