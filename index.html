@@ -1778,6 +1778,39 @@ body{min-height:100dvh}
   .prime-welcome-sheet{min-height:56dvh!important;padding-top:24px!important}
 }
 
+
+/* Keep the centre message clearly above the raised bottom panel. */
+.prime-welcome-content{
+  top:27%!important;z-index:6!important;width:min(92%,1100px)!important;
+}
+.prime-welcome-center{position:relative;z-index:6!important}
+.prime-welcome-center h1{
+  font-size:clamp(48px,7.2vw,86px)!important;
+  line-height:1.04!important;
+}
+.prime-welcome-center-description{
+  max-width:760px!important;
+  margin:18px auto 0!important;
+  font-size:clamp(18px,2vw,22px)!important;
+  line-height:1.5!important;
+  font-weight:600!important;
+}
+@media(max-width:700px){
+  .prime-welcome-content{top:24%!important;width:94%!important}
+  .prime-welcome-center-eyebrow{font-size:11px!important;margin-bottom:14px!important}
+  .prime-welcome-center h1{font-size:clamp(44px,12vw,60px)!important;line-height:1.08!important}
+  .prime-welcome-center-description{
+    max-width:440px!important;margin:16px auto 0!important;
+    font-size:clamp(17px,4.8vw,20px)!important;line-height:1.5!important;
+    font-weight:700!important;
+  }
+}
+@media(max-height:700px) and (max-width:700px){
+  .prime-welcome-content{top:21%!important}
+  .prime-welcome-center h1{font-size:clamp(40px,10vw,52px)!important}
+  .prime-welcome-center-description{font-size:16px!important;margin-top:12px!important}
+}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
