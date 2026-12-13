@@ -21,7 +21,6 @@
   var persist = true;        // flips to false if the ai_messages table doesn't exist yet
   var pendingImage = null;   // compressed photo waiting to be sent
   var pendingDocument = null;
-  var hasPro = false;
 
   // ---------- helpers ----------
   function el(tag, cls, text) {
@@ -395,9 +394,9 @@
   function menuClose() { attachMenu.hidden = true; attachBtn.setAttribute('aria-expanded', 'false'); }
   attachBtn.addEventListener('click', function () { attachMenu.hidden = !attachMenu.hidden; attachBtn.setAttribute('aria-expanded', String(!attachMenu.hidden)); });
   document.addEventListener('click', function (event) { if (!attachMenu.hidden && !attachMenu.contains(event.target) && event.target !== attachBtn) menuClose(); });
-  $('addPhoto').addEventListener('click', function () { menuClose(); if (hasPro) fileInput.click(); else note('Image understanding is a PRIME-CBT Pro feature.'); });
+  $('addPhoto').addEventListener('click', function () { menuClose(); fileInput.click(); });
   $('addFile').addEventListener('click', function () { menuClose(); $('fileUploadInput').click(); });
-  $('openStudyTools').addEventListener('click', function () { menuClose(); if (hasPro) openTools(); else note('PDF summaries and flashcards are PRIME-CBT Pro features.'); });
+  $('openStudyTools').addEventListener('click', function () { menuClose(); openTools(); });
   $('voiceInput').addEventListener('click', function () { menuClose(); if (voiceChip) voiceChip.click(); else note('Voice input is unavailable.'); });
   // Document uploads: extract readable text locally before sending it with the prompt.
   var uploadInput = $('fileUploadInput');
@@ -445,7 +444,6 @@
     note('Reading '+file.name+'…');
     try {
       if(file.type&&file.type.indexOf('image/')===0) {
-        if(!hasPro) throw new Error('Image understanding is a PRIME-CBT Pro feature.');
         pendingImage=await compressImage(file);previewImg.src=pendingImage;previewImg.hidden=false;preview.hidden=false;
       } else {
         pendingDocument=await readUploadedDocument(file);preview.hidden=false;previewImg.hidden=true;
@@ -698,18 +696,6 @@
   window.addEventListener('offline', syncOnline);
   syncOnline();
 
-  function showProNotice() {
-    var banner = el('a', 'pro-ai-notice');
-    banner.href = '/profile.html';
-    banner.innerHTML = '<span><b>PRIME-CBT Pro</b><small>Unlock advanced AI, image understanding, personalised study insights and PDF tools.</small></span><strong>Upgrade ↗</strong>';
-    var style = document.createElement('style');
-    style.textContent =
-      '.pro-ai-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;margin:0 0 8px;border:1px solid rgba(16,185,129,.35);border-radius:14px;background:linear-gradient(110deg,rgba(16,185,129,.12),rgba(15,23,42,.72));color:#d1fae5;text-decoration:none}' +
-      '.pro-ai-notice span{min-width:0}.pro-ai-notice b{display:block;font-size:12px;letter-spacing:.4px}.pro-ai-notice small{display:block;color:#9fb2c7;font-size:11px;line-height:1.4;margin-top:3px}.pro-ai-notice strong{white-space:nowrap;font-size:11px;color:#6ee7b7}';
-    document.head.appendChild(style);
-    chatArea.insertBefore(banner, chatStream);
-  }
-
   // ---------- start: check login, load the saved chat, then handle "?ask=" links ----------
   (async function init() {
     var ask = '';
@@ -717,22 +703,7 @@
       var s = await sb.auth.getSession();
       if (!s.data.session) { window.location.replace('/auth.html?mode=login'); return; }
       userId = s.data.session.user.id;
-      // Check Pro entitlement with the Worker before restoring chat or enabling AI tools.
-      // Access-status lookup controls optional Pro tools, not basic chat availability.
-      // If that lookup is temporarily unavailable, keep the signed-in student chat usable.
-      try {
-        var accessResponse = await fetch('/api/assistant', {
-          method: 'GET',
-          headers: { 'Authorization': 'Bearer ' + s.data.session.access_token },
-          cache: 'no-store'
-        });
-        var accessData = await accessResponse.json().catch(function () { return {}; });
-        hasPro = !!(accessResponse.ok && accessData.access);
-      } catch (accessError) {
-        hasPro = false;
-        console.warn('[Prime AI] Pro status check unavailable; continuing with standard assistant.', accessError);
-      }
-      if (!hasPro) showProNotice();
+      // All implemented AI assistant features are enabled for every signed-in student.
       sb.auth.onAuthStateChange(function (event) {
         if (event === 'SIGNED_OUT') window.location.replace('/auth.html?mode=login');
       });
