@@ -127,6 +127,103 @@ html[data-prime-theme="light"] body :where(.chat-message.user,.chat-bubble.user)
 @media(prefers-reduced-motion:reduce){html[data-prime-theme="light"] body *,html[data-prime-theme="light"] body *::before,html[data-prime-theme="light"] body *::after{transition-duration:.01ms!important}}
 @media(prefers-reduced-motion:reduce){html[data-prime-theme] body *,html[data-prime-theme] body *::before,html[data-prime-theme] body *::after{transition-duration:.01ms!important}}
 
-/* Keep WhatsApp support brand green in both themes. */
+/* WhatsApp follows its official green brand colour in both themes. */
 html[data-prime-theme] body .wa-fab,html[data-prime-theme] body .wa-btn{background:#25D366!important;border-color:#25D366!important;color:#FFFFFF!important}
 html[data-prime-theme] body .wa-fab svg{fill:#FFFFFF!important;color:#FFFFFF!important}
+
+
+/* PRIME CBT LIGHT MODE — approved palette, applied consistently across student pages. */
+html[data-prime-theme="light"]{
+ color-scheme:light;
+ --bg:#F7F7F7!important;--background:#F7F7F7!important;--page-bg:#F7F7F7!important;
+ --card:#FFFFFF!important;--surface:#FFFFFF!important;--surface-1:#FFFFFF!important;--surface-2:#FFFFFF!important;--surface-muted:#FFFFFF!important;--surf:#FFFFFF!important;--dim:#F1F1F1!important;
+ --tx:#111111!important;--text:#111111!important;--text-primary:#111111!important;
+ --mut:#555555!important;--muted:#555555!important;--muted-1:#555555!important;--muted-2:#6B7280!important;--muted-3:#6B7280!important;
+ --bd:#EAEAEA!important;--border:#EAEAEA!important;--bd2:#E5E5E5!important;
+ --em:#C75B12!important;--em2:#A94B0E!important;--em-soft:#FDE8D7!important;--primary:#C75B12!important;--accent:#C75B12!important;--highlight:#C75B12!important;
+ --teal:#0FB5B1!important;--logo-grad:#0FB5B1!important;--logo-grad-h:linear-gradient(90deg,#0FB5B1,#0FB5B1)!important;
+ --pn-bg:#FFFFFF!important;--pn-card:#FFFFFF!important;--pn-surf:#FFFFFF!important;--pn-dim:#F1F1F1!important;--pn-em:#C75B12!important;--pn-tx:#111111!important;--pn-mut:#555555!important;--pn-mut2:#6B7280!important;--pn-bd:#E5E5E5!important;
+ --glass:#FFFFFF!important;
+}
+html[data-prime-theme="light"] body,
+html[data-prime-theme="light"] body #appRoot,
+html[data-prime-theme="light"] body .app,
+html[data-prime-theme="light"] body .page,
+html[data-prime-theme="light"] body main,
+html[data-prime-theme="light"] body .content{
+ background:#F7F7F7!important;background-image:none!important;color:#111111!important;
+}
+html[data-prime-theme="light"] body .topbar,
+html[data-prime-theme="light"] body header.topbar{
+ background:#FFFFFF!important;background-image:none!important;border-color:#E5E5E5!important;color:#111111!important;
+}
+html[data-prime-theme="light"] body :where(.card,.panel,.surface,.glass-card,.question-card,.stat-card,.feature-card,.action-card,.material-card,.topic-card,.course-card,.level-card,.dashboard-card,.section-card,.profile-card,.settings-card,.activity-card,.rank-card,.announcement-card,.exam-card,.menu-card,.academic-card,.content-card,.stat,.dash-panel,.metric,.post,.class-card,.list-item,.welcome-card,.cd-card,.snapshot-card){
+ background:#FFFFFF!important;background-image:none!important;border-color:#EAEAEA!important;color:#111111!important;
+ box-shadow:0 2px 12px rgba(17,17,17,.035)!important;
+}
+html[data-prime-theme="light"] body :where(h1,h2,h3,h4,h5,h6,p,li,td,th,label,small,strong,b,.hello,.welcome-copy,.section-head,.metric span,.profile-dropdown-identity){
+ color:#111111;
+}
+html[data-prime-theme="light"] body :where(.muted,.text-muted,.helper-text,.subtitle,.description,.empty,.profile-dropdown-identity small){
+ color:#6B7280!important;
+}
+html[data-prime-theme="light"] body :where(.text-accent,.accent,.highlight,.eyebrow,.kicker,.premium-kicker,.welcome-mark,.welcome-academic-icon,.student-id-value,.icon-accent,.text-orange,[class*="accent-text"],.metric-icon,.list-icon,.side-link.active,.pn-item.is-active,.nav-item.active,[aria-current="page"]){
+ color:#C75B12!important;
+}
+html[data-prime-theme="light"] body :where(.btn-primary,.btn-solid,.primary,.primary-btn,.cta,.cta-btn,.submit-btn,.action-btn,[type="submit"]){
+ background:#C75B12!important;border-color:#C75B12!important;color:#FFFFFF!important;
+}
+html[data-prime-theme="light"] body :where(input,select,textarea,.field){
+ background:#FFFFFF!important;border-color:#E5E5E5!important;color:#111111!important;accent-color:#C75B12!important;
+}
+html[data-prime-theme="light"] body :where(input,textarea)::placeholder{color:#6B7280!important}
+html[data-prime-theme="light"] body nav.pn-bottom,
+html[data-prime-theme="light"] body nav.bottom-nav{
+ background:#FFFFFF!important;background-image:none!important;border:1px solid #E5E5E5!important;
+ box-shadow:0 4px 18px rgba(17,17,17,.06)!important;
+}
+html[data-prime-theme="light"] body .pn-item,
+html[data-prime-theme="light"] body .nav-item{color:#333333!important}
+html[data-prime-theme="light"] body .pn-item.is-active,
+html[data-prime-theme="light"] body .nav-item.active,
+html[data-prime-theme="light"] body [aria-current="page"]{color:#C75B12!important;background:transparent!important}
+html[data-prime-theme="light"] body :where(.icon-btn,.theme-toggle){
+ background:#F1F1F1!important;border:1px solid #EAEAEA!important;color:#C75B12!important;
+}
+html[data-prime-theme="light"] body .profile-trigger{background:transparent!important;border-color:transparent!important}
+html[data-prime-theme="light"] body .profile-trigger-avatar{background-color:#F1F1F1!important;color:#C75B12!important;border-color:#EAEAEA!important}
+html[data-prime-theme="light"] body .profile-trigger-plan,
+html[data-prime-theme="light"] body .profile-plan-tag{
+ background:#FDE8D7!important;color:#8A4B12!important;border-color:#E5B58F!important;
+}
+html[data-prime-theme="light"] body .premium-hero-slide{
+ background:#FFF7ED!important;border-color:#EAEAEA!important;
+}
+html[data-prime-theme="light"] body .premium-hero-slide:after{
+ background:rgba(255,247,237,.75)!important;
+}
+html[data-prime-theme="light"] body .premium-hero-image{
+ opacity:.72!important;filter:none!important;
+}
+html[data-prime-theme="light"] body .premium-hero-content h2{color:#111111!important}
+html[data-prime-theme="light"] body .premium-hero-content p{color:#555555!important}
+html[data-prime-theme="light"] body .premium-hero-pills span,
+html[data-prime-theme="light"] body .hero-chips span{
+ background:#FFFFFF!important;border-color:#E5E5E5!important;color:#111111!important;
+}
+html[data-prime-theme="light"] body .brand-mark,
+html[data-prime-theme="light"] body .brand-mark svg{color:#0FB5B1!important;fill:#0FB5B1!important}
+html[data-prime-theme="light"] body .illustration-blue,
+html[data-prime-theme="light"] body .illustration-blue svg{color:#2563EB!important}
+html[data-prime-theme="light"] body .profile-dropdown{
+ background:#FFFFFF!important;background-image:none!important;border-color:#EAEAEA!important;color:#111111!important;
+ box-shadow:0 12px 32px rgba(17,17,17,.12)!important;
+}
+html[data-prime-theme="light"] body .profile-dropdown :where(a,button,b,strong){color:#111111!important}
+html[data-prime-theme="light"] body .profile-dropdown :where(small,.student-id-label){color:#6B7280!important}
+html[data-prime-theme="light"] body .wa-fab,
+html[data-prime-theme="light"] body .wa-btn{background:#25D366!important;border-color:#25D366!important;color:#FFFFFF!important}
+html[data-prime-theme="light"] body .wa-fab svg{fill:#FFFFFF!important;color:#FFFFFF!important}
+html[data-prime-theme="light"] body :where(.progress-fill,.progress-bar>span,.pn-progress,.progress-indicator){
+ background:#C75B12!important;background-image:linear-gradient(90deg,#C75B12,#D8753B)!important;
+}

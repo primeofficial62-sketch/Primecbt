@@ -308,7 +308,9 @@ button.nav-item{background:none;border:none;font-family:inherit}
 
 /* Header actions + profile */
 .topbar{background:rgba(7,13,29,.6);border-bottom:1px solid var(--bd2)}
-.top-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.top-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.theme-toggle{width:42px;height:42px;flex:0 0 42px;border-radius:50%;padding:0}
+.theme-toggle .theme-toggle-icon{width:20px;height:20px}
 .avatar-btn.on{background:linear-gradient(135deg,var(--em),var(--em2)) center/cover no-repeat;color:#FFFFFF;font-weight:700;font-size:1rem;border-color:rgba(255,255,255,.18);box-shadow:0 0 0 3px rgba(198,93,30,.10)}
 .hello h1,.hello h1 span,.learn h2,.sec-head h3,.cd-title h2{font-family:var(--serif)}
 .sec-head h3{font-size:1.1rem}
@@ -589,6 +591,9 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
           <span class="badge-dot" id="notifDot" hidden></span>
         </a>
+        <button type="button" class="icon-btn theme-toggle" id="themeToggle" aria-label="Switch to light mode" aria-pressed="false" title="Switch to light mode">
+          <svg class="theme-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4M17 5h4"/></svg>
+        </button>
         <div class="profile-menu-wrap">
           <button type="button" class="profile-trigger" id="topAvatar" aria-label="Open profile menu" aria-haspopup="true" aria-expanded="false">
             <span class="profile-trigger-avatar" id="topAvatarPhoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [home, profile, account, settings, nav, worker, serviceWorker, rolloutJs, rolloutCss] = await Promise.all([
+const [home, profile, account, settings, nav, worker, serviceWorker, rolloutJs, rolloutCss, themeCss, themeJs] = await Promise.all([
   readFile(new URL('../home.html', import.meta.url), 'utf8'),
   readFile(new URL('../profile.html', import.meta.url), 'utf8'),
   readFile(new URL('../account.html', import.meta.url), 'utf8'),
@@ -11,26 +11,35 @@ const [home, profile, account, settings, nav, worker, serviceWorker, rolloutJs, 
   readFile(new URL('../src/index.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../sw.js', import.meta.url), 'utf8'),
   readFile(new URL('../theme-rollout.js', import.meta.url), 'utf8'),
-  readFile(new URL('../theme-rollout.css', import.meta.url), 'utf8')
+  readFile(new URL('../theme-rollout.css', import.meta.url), 'utf8'),
+  readFile(new URL('../prime-theme.css', import.meta.url), 'utf8'),
+  readFile(new URL('../prime-theme.js', import.meta.url), 'utf8')
 ]);
 
-test('student portal no longer exposes a light/dark theme toggle', () => {
-  assert.doesNotMatch(home, /id="themeToggle"/);
-  assert.doesNotMatch(worker, /prime-theme\.css|prime-theme\.js/);
-  assert.match(worker, /setAttribute\("data-prime-theme","dark"\)/);
-  assert.match(worker, /removeItem\("prime-cbt-theme"\)/);
+test('home exposes the shared dark/light theme switch and worker loads persistent theme assets', () => {
+  assert.match(home, /id="themeToggle"/);
+  assert.match(home, /class="icon-btn theme-toggle"/);
+  assert.match(worker, /prime-theme\.css\?v=2/);
+  assert.match(worker, /prime-theme\.js\?v=2/);
+  assert.match(worker, /localStorage\.getItem\("prime-cbt-theme"\)/);
+  assert.doesNotMatch(worker, /removeItem\("prime-cbt-theme"\)/);
+  assert.doesNotMatch(worker, /setAttribute\("data-prime-theme","dark"\)/);
 });
 
-test('dark burnt-orange palette is enabled consistently for every student account', () => {
-  assert.match(worker, /classList\.add\("prime-theme-preview"\)/);
-  assert.doesNotMatch(worker, /imodumicheal519@gmail\.com/);
-  assert.match(worker, /prime-theme-preview/);
-  assert.match(worker, /theme-rollout\.css/);
-  assert.match(worker, /theme-rollout\.js/);
-  assert.match(rolloutCss, /--bg:#000000!important/);
-  assert.match(rolloutCss, /--em:#C65D1E!important/);
-  assert.match(rolloutJs, /classList\.add\(PREVIEW_CLASS\)/);
-  assert.doesNotMatch(rolloutJs, /api\/theme-rollout|rolloutEnabled|accessToken\(/);
+test('light mode uses the approved PRIME CBT palette and dark mode remains available', () => {
+  for (const token of ['#F7F7F7','#FFFFFF','#F1F1F1','#111111','#555555','#6B7280','#C75B12','#FDE8D7','#0FB5B1','#2563EB','#EAEAEA','#E5E5E5','#FFF7ED','#25D366','#8A4B12']) {
+    assert.ok(themeCss.includes(token), 'missing light theme token '+token);
+  }
+  assert.match(themeCss, /html\[data-prime-theme="dark"\]/);
+  assert.match(themeJs, /prime-cbt-theme/);
+  assert.match(themeJs, /Switch to light mode/);
+  assert.match(themeJs, /Switch to dark mode/);
+});
+
+test('theme selection persists across pages without dark rollout overriding light mode', () => {
+  assert.match(rolloutJs, /classList\.toggle\(PREVIEW_CLASS, isDark\)/);
+  assert.match(rolloutJs, /prime:theme-change/);
+  assert.doesNotMatch(rolloutJs, /localStorage\.removeItem|setAttribute\("data-prime-theme","dark"\)/);
 });
 
 test('profile control has no chevron or decorative button background', () => {
@@ -40,14 +49,12 @@ test('profile control has no chevron or decorative button background', () => {
   assert.match(home, /profileTrigger\.addEventListener\('click',\s*\(\)\s*=>\s*setProfileDropdown/);
 });
 
-test('WhatsApp support follows the orange palette and contains no green', () => {
-  assert.match(home, /\.wa-fab[^}]*background:#C65D1E/);
-  assert.match(home, /\.wa-btn[^}]*background:#C65D1E/);
-  assert.doesNotMatch(home, /#25D366|#25d366/);
+test('WhatsApp support retains its specified official green in both themes', () => {
+  assert.match(themeCss, /\.wa-fab[\\s\\S]*?#25D366/);
 });
 
 test('service worker cache is refreshed for the dark-only deployment', () => {
-  assert.match(serviceWorker, /const VERSION = 'v10-global-orange-black-white-palette-20261213'/);
+  assert.match(serviceWorker, /const VERSION = 'v11-light-dark-theme-switch-20261213'/);
 });
 
 

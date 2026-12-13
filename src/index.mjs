@@ -122,7 +122,7 @@ export default {
       try {
         return new HTMLRewriter().on("head", {
           element(element) {
-            element.append('<link rel="stylesheet" href="/theme-rollout.css?v=14"><script>(function(){try{localStorage.removeItem("prime-cbt-theme");}catch(e){}document.documentElement.setAttribute("data-prime-theme","dark");})();</script><script>document.documentElement.classList.add("prime-theme-preview");</script><script src="/theme-rollout.js?v=14" defer></script>', { html: true });
+            element.append('<script>(function(){var m="dark";try{m=localStorage.getItem("prime-cbt-theme")==="light"?"light":"dark";}catch(e){}document.documentElement.setAttribute("data-prime-theme",m);})();</script><link rel="stylesheet" href="/prime-theme.css?v=2"><link rel="stylesheet" href="/theme-rollout.css?v=15"><script src="/prime-theme.js?v=2" defer></script><script src="/theme-rollout.js?v=15" defer></script>', { html: true });
           }
         }).transform(assetResponse.clone());
       } catch (error) {
