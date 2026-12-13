@@ -305,7 +305,7 @@ test('PDF question-generation queue creates a per-material 100-question job', as
 test('R2 verifies the complete upload before writing bytes to the bucket', async () => {
   const r2 = await readFile(new URL('../src/handlers/r2-materials.mjs', import.meta.url), 'utf8');
   assert.match(r2, /const bytes = await request\.arrayBuffer\(\)/);
-  assert.match(r2, /crypto\.createHash\('sha256'\)\.update\(Buffer\.from\(bytes\)\)/);
+  assert.match(r2, /crypto\.createHash\("sha256"\)\.update\(Buffer\.from\(bytes\)\)/);
   assert.ok(r2.indexOf('if (actualHash !== expectedHash)') < r2.indexOf('await env.PDF_BUCKET.put(key, bytes'));
   assert.doesNotMatch(r2, /const verifiedStream = new ReadableStream/);
 });
