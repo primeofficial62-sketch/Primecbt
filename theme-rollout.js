@@ -49,14 +49,14 @@
     var link = document.createElement('link');
     link.id = 'prime-theme-rollout-styles';
     link.rel = 'stylesheet';
-    link.href = '/theme-rollout.css?v=10';
+    link.href = '/theme-rollout.css?v=11';
     document.head.appendChild(link);
   }
 
   function apply(enabled) {
     document.documentElement.classList.toggle(PREVIEW_CLASS, isStudentPage && enabled === true);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', enabled ? '#0B0B0F' : (meta.getAttribute('data-prime-original') || meta.content));
+    if (meta) meta.setAttribute('content', enabled ? '#050505' : (meta.getAttribute('data-prime-original') || meta.content));
   }
 
   function scheduleRetry() {
