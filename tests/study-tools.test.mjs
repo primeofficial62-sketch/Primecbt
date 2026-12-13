@@ -32,35 +32,35 @@ test("study tools rejects missing runtime configuration", async () => {
   assert.deepEqual(await response.json(), { error: "The assistant is not configured yet." });
 });
 
-test("AI Quiz Me and Mind Maps reject accounts outside the private preview allowlist", async () => {
+test("AI study tools do not perform a Premium entitlement lookup", async () => {
   const originalFetch = globalThis.fetch;
+  let premiumLookupCalled = false;
   try {
     globalThis.fetch = async (url) => {
       if (String(url).endsWith("/auth/v1/user")) {
-        return new Response(JSON.stringify({ id: "student-not-preview" }), { status: 200 });
+        return new Response(JSON.stringify({ id: "student-basic" }), { status: 200 });
       }
       if (String(url).endsWith("/rest/v1/rpc/premium_access_status")) {
-        return new Response(JSON.stringify({
-          launch_mode: "private",
-          can_view_premium: false,
-          has_premium_access: false,
-          feature_flags: { ai_quiz_me: true, ai_mind_maps: true }
-        }), { status: 200 });
+        premiumLookupCalled = true;
+        throw new Error("Premium lookup must not be required for AI study tools");
+      }
+      if (String(url).includes("/rest/v1/materials?")) {
+        return new Response("[]", { status: 200 });
       }
       throw new Error("Unexpected request: " + url);
     };
-    for (const action of ["quiz", "mind_map"]) {
+    for (const action of ["summary", "flashcards", "quiz", "mind_map"]) {
       const response = await handleStudyTools(new Request("https://prime-cbt.name.ng/api/study-tools", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: "Bearer test-token" },
         body: JSON.stringify({ action, material_id: "material_1" })
       }), {
         SUPABASE_URL: "https://example.supabase.co",
-        SUPABASE_PUBLISHABLE_KEY: "public-key",
-        GEMINI_API_KEY: "test-key"
+        SUPABASE_PUBLISHABLE_KEY: "public-key"
       });
-      assert.equal(response.status, 403);
+      assert.equal(response.status, 404);
     }
+    assert.equal(premiumLookupCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
