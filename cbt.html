@@ -105,6 +105,30 @@ dialog .row{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}dialog .row .bt
 @media(max-height:480px){.topbar{padding-block:6px}.bar{padding-block:6px}.btn{min-height:40px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
+
+/* CBT answer choices: dark neutral surfaces, white copy, orange selection. */
+:root{--emerald:#C65D1E;--em2:#E87835;--teal:#C65D1E}
+.back-btn{background:#0A0A0A!important;border:1px solid #C65D1E!important;color:#FFFFFF!important}
+.back-btn svg{stroke:#FFFFFF!important}
+.card{background:#101010!important;border-color:#292929!important}
+.qc{color:#E87835!important;background:rgba(198,93,30,.14)!important}
+.opt{
+  background:#151515!important;border:1.5px solid #383838!important;
+  color:#FFFFFF!important;
+}
+.opt .l{background:#292929!important;color:#FFFFFF!important}
+.opt.sel{border-color:#C65D1E!important;background:rgba(198,93,30,.18)!important;color:#FFFFFF!important}
+.opt.sel .l{background:#C65D1E!important;color:#FFFFFF!important}
+.opt.right{border-color:#16A36A!important;background:rgba(22,163,106,.16)!important;color:#FFFFFF!important}
+.opt.right .l{background:#16A36A!important;color:#FFFFFF!important}
+.opt.wrong{border-color:#DC5555!important;background:rgba(220,85,85,.15)!important;color:#FFFFFF!important}
+.opt.wrong .l{background:#DC5555!important;color:#FFFFFF!important}
+.submit-top,.sbtn{border-color:#C65D1E!important;background:rgba(198,93,30,.14)!important;color:#F08A4B!important}
+.prog i,.btn.primary{background:#C65D1E!important}
+.btn.primary{color:#FFFFFF!important;box-shadow:0 6px 20px rgba(198,93,30,.2)!important}
+.tracker-toggle[aria-expanded=true]{border-color:#C65D1E!important;color:#F08A4B!important;background:rgba(198,93,30,.12)!important}
+.tb.on{background:#C65D1E!important;border-color:#C65D1E!important;color:#FFFFFF!important;box-shadow:0 0 12px rgba(198,93,30,.3)!important}
+@media(hover:hover){.opt:hover:not(:disabled):not(.right):not(.wrong){border-color:#C65D1E!important;background:rgba(198,93,30,.10)!important}}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
