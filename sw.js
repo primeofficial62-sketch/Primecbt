@@ -56,27 +56,20 @@ async function staleWhileRevalidate(req, cacheName, maxItems) {
 // background. On a first visit, use navigation preload when available.
 async function fastNavigation(e) {
   const cache = await caches.open(PAGES_CACHE);
-  const cached = await cache.match(e.request);
-  const refresh = (async () => {
-    try {
-      const preload = e.preloadResponse ? await e.preloadResponse : null;
-      const res = preload || await fetch(e.request);
-      if (res && res.ok) {
-        await cache.put(e.request, res.clone());
-        await trimCache(PAGES_CACHE, MAX_PAGES);
-      }
+  try {
+    // Prefer the Worker response so newly injected theme assets are never hidden
+    // behind a stale cached HTML document.
+    const preload = e.preloadResponse ? await e.preloadResponse : null;
+    const res = preload || await fetch(e.request, { cache: 'no-store' });
+    if (res && res.ok) {
+      await cache.put(e.request, res.clone());
+      await trimCache(PAGES_CACHE, MAX_PAGES);
       return res;
-    } catch (_) {
-      return null;
     }
-  })();
-
-  if (cached) {
-    e.waitUntil(refresh);
-    return cached;
+  } catch (_) {
+    // Fall back to the last saved page only when the network is unavailable.
   }
-
-  return (await refresh) || (await cache.match('/')) || Response.error();
+  return (await cache.match(e.request)) || (await cache.match('/')) || Response.error();
 }
 
 self.addEventListener('fetch', (e) => {
