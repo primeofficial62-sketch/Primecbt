@@ -1577,12 +1577,35 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         results.hidden = true;
         try {
           var scan = await api('scan_material_topics', { file_url: fileUrl, course: courseValue }, 180000);
-          var topicHtml = (scan.topics || []).map(function (topic, index) {
-            return '<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>' + (index + 1) + '. ' + esc(topic.topic) + '</b>' + (topic.description ? '<div class="hint" style="margin-top:3px">' + esc(topic.description) + '</div>' : '') + '</div>';
+          var topicRows = scan.topics || [];
+          var topicHtml = topicRows.map(function (topic, index) {
+            return '<div class="scan-topic-row" data-topic-index="' + index + '" style="padding:10px 0;border-bottom:1px solid var(--line)"><label style="display:block;font-weight:700;margin-bottom:5px">Topic ' + (index + 1) + '</label><input class="scan-topic-title" type="text" maxlength="180" value="' + esc(topic.topic) + '" style="width:100%;margin-bottom:6px"><textarea class="scan-topic-description" rows="2" maxlength="500" placeholder="Short topic description (optional)" style="width:100%">' + esc(topic.description || '') + '</textarea></div>';
           }).join('');
-          results.innerHTML = '<div style="font-weight:700;margin-bottom:8px">' + (scan.topics || []).length + ' topic(s) identified for ' + esc(scan.course && (scan.course.code || scan.course.title) || courseValue) + '</div>' + topicHtml + '<div class="hint" style="margin-top:10px">Extracted ' + Number(scan.extracted_characters || 0).toLocaleString() + ' characters. This is a preview only; topics have not been added to the course topic bank.</div>';
+          results.innerHTML = '<div style="font-weight:700;margin-bottom:8px">' + topicRows.length + ' topic(s) identified for ' + esc(scan.course && (scan.course.code || scan.course.title) || courseValue) + '</div><div class="hint" style="margin-bottom:10px">Review or edit the topic names and descriptions before adding them. Existing topics in this course will be skipped.</div><div id="scanTopicEditor">' + topicHtml + '</div><div class="bar" style="margin-top:12px;gap:8px"><button type="button" class="btn primary" id="addScannedTopicsBtn">Add New Topics</button><span class="hint" id="addScannedTopicsStatus"></span></div><div class="hint" style="margin-top:10px">Extracted ' + Number(scan.extracted_characters || 0).toLocaleString() + ' characters. New topics will be published to this course syllabus and become available to students in Practice.</div>';
           results.hidden = false;
-          status.textContent = 'Scan complete. Review the extracted topics above.';
+          results.dataset.courseId = scan.course.id;
+          $('addScannedTopicsBtn').onclick = async function () {
+            var addBtn = $('addScannedTopicsBtn'), addStatus = $('addScannedTopicsStatus');
+            var topicItems = Array.prototype.map.call(results.querySelectorAll('.scan-topic-row'), function (row) {
+              return { title: row.querySelector('.scan-topic-title').value.trim(), description: row.querySelector('.scan-topic-description').value.trim() };
+            }).filter(function (item) { return item.title.length >= 4; });
+            if (!topicItems.length) { addStatus.textContent = 'Enter at least one valid topic title.'; return; }
+            addBtn.disabled = true;
+            addBtn.textContent = 'Checking existing topics…';
+            addStatus.textContent = 'Comparing every topic against the selected course.';
+            try {
+              var imported = await api('import_scanned_material_topics', { course_id: results.dataset.courseId, topics: topicItems }, 120000);
+              var addedNames = (imported.added || []).map(function (name) { return '<li>' + esc(name) + '</li>'; }).join('');
+              var skippedNames = (imported.skippedTitles || []).map(function (name) { return '<li>' + esc(name) + '</li>'; }).join('');
+              results.innerHTML = '<div style="font-weight:700;margin-bottom:10px">Topic import complete — ' + esc(imported.course.code || imported.course.title) + '</div><div class="bar" style="gap:8px;margin-bottom:10px"><span class="pill green">' + Number(imported.saved || 0) + ' added</span><span class="pill amber">' + Number(imported.skipped || 0) + ' existing/duplicate skipped</span></div>' + (addedNames ? '<b>New topics added</b><ul>' + addedNames + '</ul>' : '<div class="hint">No new topics were needed.</div>') + (skippedNames ? '<details style="margin-top:10px"><summary>View skipped existing topics</summary><ul>' + skippedNames + '</ul></details>' : '') + '<div class="hint" style="margin-top:10px">The new published topics are now part of this course syllabus and can appear in Practice. No questions have been generated in this phase.</div>';
+              status.textContent = 'Topic management completed successfully.';
+            } catch (e) {
+              addStatus.textContent = e.message || 'Could not add topics. Your PDF scan is still available; try again.';
+              addBtn.disabled = false;
+              addBtn.textContent = 'Retry Add New Topics';
+            }
+          };
+          status.textContent = 'Scan complete. Review and edit the extracted topics, then add them to the selected course.';
         } catch (e) {
           status.textContent = e.message || 'The PDF could not be scanned.';
         } finally {
