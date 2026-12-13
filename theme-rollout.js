@@ -56,7 +56,7 @@
   function apply(enabled) {
     document.documentElement.classList.toggle(PREVIEW_CLASS, isStudentPage && enabled === true);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', enabled ? '#0D0D0D' : (meta.getAttribute('data-prime-original') || meta.content));
+    if (meta) meta.setAttribute('content', enabled ? '#000000' : (meta.getAttribute('data-prime-original') || meta.content));
   }
 
   function scheduleRetry() {
