@@ -2251,22 +2251,13 @@ html[data-prime-theme="light"] body #studentHero .premium-hero-content :where(.p
   font-weight:800!important;text-shadow:none!important;
 }
 
-/* Slide 2 — practice: orange kicker, white heading and description. */
-html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="practice"] .premium-kicker{color:#C75B12!important}
-html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="practice"] .premium-hero-content :where(h2,p){color:#FFFFFF!important}
-
-/* Slide 3 — PRIME Premium: orange kicker and supporting copy, white heading. */
-html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="premium"] .premium-kicker,
-html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="premium"] .premium-hero-content p{color:#C75B12!important}
-html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="premium"] .premium-hero-content h2{color:#FFFFFF!important}
-
-/* Slide 4 — revision: orange kicker; heading and supporting copy black. */
-html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="revision"] .premium-kicker{color:#C75B12!important}
-html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="revision"] .premium-hero-content :where(h2,p){color:#111111!important}
-
-/* Slide 5 — academic progress: orange kicker; heading and supporting copy white. */
-html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="insights"] .premium-kicker{color:#C75B12!important}
-html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="insights"] .premium-hero-content :where(h2,p){color:#FFFFFF!important}
+/* Light-mode promotional slides: every top label orange; headings and descriptions black. */
+html[data-prime-theme="light"] body #studentHero .premium-hero-slide .premium-kicker{
+  color:#C75B12!important;
+}
+html[data-prime-theme="light"] body #studentHero .premium-hero-slide .premium-hero-content :where(h2,p){
+  color:#111111!important;
+}
 
 /* Feature labels stay white pills with black text on every photographic slide. */
 html[data-prime-theme="light"] body #studentHero .premium-hero-content .premium-hero-pills span{
