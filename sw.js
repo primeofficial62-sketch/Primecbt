@@ -69,7 +69,7 @@ async function fastNavigation(e) {
   } catch (_) {
     // Fall back to the last saved page only when the network is unavailable.
   }
-  return (await cache.match(e.request)) || (await cache.match('/')) || Response.error();
+  return (await cache.match(e.request)) || Response.error();
 }
 
 self.addEventListener('fetch', (e) => {
