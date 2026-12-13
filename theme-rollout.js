@@ -49,7 +49,7 @@
     var link = document.createElement('link');
     link.id = 'prime-theme-rollout-styles';
     link.rel = 'stylesheet';
-    link.href = '/theme-rollout.css?v=5';
+    link.href = '/theme-rollout.css?v=6';
     document.head.appendChild(link);
   }
 
