@@ -2570,22 +2570,22 @@ const actions = {
     if(!course)throw new HttpError(404,'The selected course was not found.');
     const source=String(b.text||'').slice(0,100000);
     if(!source.trim())throw new HttpError(400,'Enter or extract at least one topic.');
-    const clean=[],seenInput=new Set();
-    source.split(/\\r?\\n/).forEach(function(raw){
-      let title=raw.replace(/^\\s*(?:[-*•]|\\d+[.)])\\s*/,'').trim();
+    const clean=[],seenInput=new Set(),inputDuplicates=[];
+    source.split(/\r?\n/).forEach(function(raw){
+      let title=raw.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim();
       title=title.replace(/^["'“”]+|["'“”]+$/g,'').trim();
       if(title.length>2&&title.length<=180){
         const key=normQ(title);
-        if(!seenInput.has(key)){seenInput.add(key);clean.push(title);}
+        if(!seenInput.has(key)){seenInput.add(key);clean.push(title);}else{inputDuplicates.push(title);}
       }
     });
     if(!clean.length)throw new HttpError(400,'No usable topic titles were found. Put each topic on a separate line.');
     const existing=(await sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(courseId)+'&select=title&limit=10000')).data||[];
     const known=new Set(existing.map(function(t){return normQ(t.title);}));
-    const rows=[];let order=existing.length,skipped=0;
+    const rows=[],skippedTitles=existing.filter(function(t){return clean.some(function(title){return normQ(title)===normQ(t.title);});}).map(function(t){return t.title;});let order=existing.reduce(function(max,t){return Math.max(max,Number(t.sort_order)||0);},0)+1,skipped=inputDuplicates.length;
     clean.forEach(function(title){
       const key=normQ(title);
-      if(known.has(key)){skipped++;return;}
+      if(known.has(key)){if(!skippedTitles.some(function(x){return normQ(x)===key;}))skippedTitles.push(title);skipped++;return;}
       rows.push({course_id:courseId,title:title,description:'',sort_order:order++,status:'published'});
       known.add(key);
     });
@@ -2595,7 +2595,7 @@ const actions = {
       saved+=(result.data||[]).length;
     }
     const updated=(await sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(courseId)+'&select=id,title,description,sort_order,status&order=sort_order.asc&limit=5000')).data||[];
-    return {course:course,saved:saved,skipped:skipped,topics:updated};
+    return {course:course,saved:saved,skipped:skipped,skippedTitles:skippedTitles,topics:updated};
   },
 
   async bulk_topic_preview(req,res,b){
