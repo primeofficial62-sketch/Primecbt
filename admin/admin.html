@@ -455,6 +455,10 @@
       .stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
     }
 
+    .theme-mode-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0; }
+    .theme-mode-buttons .btn { min-height: 46px; border: 1px solid var(--line-2); border-radius: 10px; font-weight: 800; letter-spacing: .04em; }
+    .theme-mode-buttons .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .theme-mode-buttons .btn:disabled { opacity: .55; cursor: wait; }
   </style>
 <link rel="stylesheet" href="../prime-motion.css?v=1">
 </head>
@@ -4049,7 +4053,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     groups.forEach(function (g) {
       var items = SECTIONS.filter(function (s) { return adminDepartmentFor(s.id) === g.id; });
       if (!items.length) return;
-      var open = items.some(function (s) { return s.id === current; });
+      var open = g.id === 'staff' || items.some(function (s) { return s.id === current; });
       h += '<section class="drawer-department' + (open ? ' expanded' : '') + '" data-department="' + g.id + '">';
       h += '<button class="department-trigger" type="button" data-dept-toggle="' + g.id + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
         '<span class="department-icon">' + icon(g.icon) + '</span><span class="department-label">' + esc(g.label) + '</span><span class="department-count">' + items.length + '</span><span class="department-chevron">⌄</span></button>';
@@ -4225,31 +4229,47 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     try {
       var rollout = await api('theme_rollout_get');
       if (current !== 'themerollout') return;
-      var mode = rollout.mode === 'live' ? 'live' : 'test';
-      var isLive = mode === 'live';
-      view.innerHTML = '<div class="stack">' +
-        '<div class="card stack"><div class="card-head"><div><span class="tag ' + (isLive ? 'green' : 'amber') + '">' + (isLive ? 'ALL USERS' : 'PRIVATE TEST') + '</span><h2 style="margin-top:8px">PRIME CBT colour theme rollout</h2></div><span class="tag ' + (isLive ? 'green' : 'amber') + '">' + (isLive ? 'LIVE' : 'TEST ONLY') + '</span></div>' +
-        '<p class="hint">This control determines who will receive the upcoming black-and-orange theme after its styling is added. It does not change any colours or student pages by itself.</p>' +
-        '<div class="card stack"><div class="h3">Private preview access</div><p class="hint">While in Test mode, only this signed-in account is authorised to see the new theme:</p><div class="field" style="padding:12px">' + esc(rollout.preview_email || 'imodumicheal519@gmail.com') + '</div></div>' +
-        '<div class="card stack"><div class="h3">Release control</div><p class="hint">' + (isLive ? 'The rollout is set to all users. Switching back will restrict the theme to the test account.' : 'The rollout is restricted to the test account. Other students will continue seeing the current theme.') + '</p>' +
-        '<button class="btn primary" id="themeRolloutToggle">' + (isLive ? 'Return to test-only preview' : 'Make theme visible to all users') + '</button><p class="count" id="themeRolloutFeedback">' + (rollout.updated_at ? 'Last changed: ' + esc(fmtDate(rollout.updated_at)) : 'Default setting: test-only. No student-facing theme changes have been made.') + '</p></div></div>';
-      $('themeRolloutToggle').onclick = async function () {
-        var nextMode = isLive ? 'test' : 'live';
-        var message = nextMode === 'live'
-          ? 'Make the upcoming black-and-orange theme available to ALL users? This will take effect when the theme is implemented.'
-          : 'Return the upcoming theme to test-account-only access?';
-        if (!confirm(message)) return;
-        var button = this, feedback = $('themeRolloutFeedback');
-        button.disabled = true; feedback.textContent = 'Saving rollout setting…';
-        try {
-          var saved = await api('theme_rollout_set', { mode: nextMode });
-          toast(saved.mode === 'live' ? 'Theme rollout set to all users' : 'Theme rollout returned to test-only');
-          await renderThemeRollout();
-        } catch (e) {
-          feedback.textContent = e.message || 'Could not save theme rollout setting.';
-          button.disabled = false;
-        }
+      var mode = ['off', 'test', 'live'].indexOf(rollout.mode) !== -1 ? rollout.mode : 'test';
+      var labels = { off: 'OFF', test: 'TEST', live: 'LIVE' };
+      var descriptions = {
+        off: 'The black-and-orange theme is disabled for every student. Everyone keeps the current PRIME CBT colours.',
+        test: 'Only the approved preview account sees the black-and-orange theme. Every other student keeps the current colours.',
+        live: 'The black-and-orange theme is enabled for every authenticated student.'
       };
+      view.innerHTML = '<div class="stack">' +
+        '<div class="card stack"><div class="card-head"><div><span class="tag ' + (mode === 'live' ? 'green' : mode === 'test' ? 'amber' : '') + '">' + labels[mode] + '</span><h2 style="margin-top:8px">PRIME CBT colour theme</h2></div><span class="tag ' + (mode === 'live' ? 'green' : mode === 'test' ? 'amber' : '') + '">CURRENT MODE: ' + labels[mode] + '</span></div>' +
+        '<p class="hint">Choose who can see the new black-and-orange colour theme. This setting does not change the layout or features.</p>' +
+        '<div class="theme-mode-buttons" role="group" aria-label="Theme rollout mode">' +
+          '<button type="button" class="btn ' + (mode === 'off' ? 'primary' : '') + '" data-theme-mode="off" aria-pressed="' + (mode === 'off') + '">OFF</button>' +
+          '<button type="button" class="btn ' + (mode === 'test' ? 'primary' : '') + '" data-theme-mode="test" aria-pressed="' + (mode === 'test') + '">TEST</button>' +
+          '<button type="button" class="btn ' + (mode === 'live' ? 'primary' : '') + '" data-theme-mode="live" aria-pressed="' + (mode === 'live') + '">LIVE</button>' +
+        '</div>' +
+        '<div class="card stack"><div class="h3">Preview account</div><div class="field" style="padding:12px">' + esc(rollout.preview_email || 'imodumicheal519@gmail.com') + '</div><p class="hint">TEST mode applies only to this account.</p></div>' +
+        '<p class="hint" id="themeRolloutDescription">' + descriptions[mode] + '</p>' +
+        '<p class="count" id="themeRolloutFeedback">' + (rollout.updated_at ? 'Last changed: ' + esc(fmtDate(rollout.updated_at)) : 'Default mode: TEST. The theme is restricted to the preview account.') + '</p></div></div>';
+      Array.prototype.forEach.call(view.querySelectorAll('[data-theme-mode]'), function (button) {
+        button.onclick = async function () {
+          var nextMode = this.getAttribute('data-theme-mode');
+          if (nextMode === mode) return;
+          var confirmText = nextMode === 'live'
+            ? 'Enable the black-and-orange theme for ALL authenticated students?'
+            : nextMode === 'off'
+              ? 'Turn OFF the black-and-orange theme for everyone?'
+              : 'Restrict the black-and-orange theme to the preview account only?';
+          if (!confirm(confirmText)) return;
+          var feedback = $('themeRolloutFeedback');
+          Array.prototype.forEach.call(view.querySelectorAll('[data-theme-mode]'), function (b) { b.disabled = true; });
+          feedback.textContent = 'Saving theme mode…';
+          try {
+            await api('theme_rollout_set', { mode: nextMode });
+            await renderThemeRollout();
+            toast('Theme mode set to ' + labels[nextMode]);
+          } catch (e) {
+            feedback.textContent = e.message || 'Could not save theme mode.';
+            Array.prototype.forEach.call(view.querySelectorAll('[data-theme-mode]'), function (b) { b.disabled = false; });
+          }
+        };
+      });
     } catch (e) {
       if (current === 'themerollout') view.innerHTML = emptyHtml(e.message || 'Could not load theme rollout settings.', true);
     }
