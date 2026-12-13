@@ -6,6 +6,7 @@ import { handleExplain } from "./handlers/explain.mjs";
 import { handleStudyTools } from "./handlers/study-tools.mjs";
 import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
 import { handleAdmin } from "./handlers/admin.mjs";
+import { handleThemeRollout } from "./handlers/theme-rollout.mjs";
 import { handleR2Upload, handleR2Pdf } from "./handlers/r2-materials.mjs";
 
 export default {
@@ -87,6 +88,7 @@ export default {
     if (incomingUrl.pathname === "/api/study-tools") return handleStudyTools(request, env);
     if (incomingUrl.pathname === "/api/challenges") return handleChallenges(request, env);
     if (incomingUrl.pathname === "/api/admin") return handleAdmin(request, env, ctx);
+    if (incomingUrl.pathname === "/api/theme-rollout") return handleThemeRollout(request, env);
     if (incomingUrl.pathname.startsWith("/api/r2-upload/")) return handleR2Upload(request, env);
     if (incomingUrl.pathname.startsWith("/api/material-pdf/")) return handleR2Pdf(request, env);
 
@@ -98,6 +100,15 @@ export default {
         headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
       });
     }
-    return env.ASSETS.fetch(request);
+    const assetResponse = await env.ASSETS.fetch(request);
+    const contentType = assetResponse.headers.get("content-type") || "";
+    if (contentType.includes("text/html") && !incomingUrl.pathname.startsWith("/admin/")) {
+      return new HTMLRewriter().on("head", {
+        element(element) {
+          element.append('<link rel="stylesheet" href="/theme-rollout.css?v=1"><script src="/theme-rollout.js?v=1" defer></script>', { html: true });
+        }
+      }).transform(assetResponse);
+    }
+    return assetResponse;
   },
 };

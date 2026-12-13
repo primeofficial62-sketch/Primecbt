@@ -2268,6 +2268,26 @@ const actions = {
     return { ok: true, launch_mode: b.launch_mode, preview_emails: Array.from(new Set(cleanEmails)), feature_flags: flags };
   },
 
+  // Theme rollout is independent of the theme styling itself. It starts in private test mode.
+  async theme_rollout_get(req) {
+    await requireAuth(req);
+    const rows = (await sb('/rest/v1/admin_settings?select=value,updated_at&key=eq.theme_rollout_mode&limit=1')).data || [];
+    const row = rows[0] || {};
+    return { mode: row.value === 'live' ? 'live' : 'test', preview_email: 'imodumicheal519@gmail.com', updated_at: row.updated_at || null };
+  },
+
+  async theme_rollout_set(req, res, b) {
+    await requireAuth(req);
+    const mode = String(b.mode || '').toLowerCase();
+    if (!['test', 'live'].includes(mode)) throw new HttpError(400, 'Choose Test-only or All users for the theme rollout.');
+    const now = new Date().toISOString();
+    await sb('/rest/v1/admin_settings?on_conflict=key', {
+      method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
+      body: { key: 'theme_rollout_mode', value: mode, updated_at: now }
+    });
+    return { ok: true, mode: mode, preview_email: 'imodumicheal519@gmail.com', updated_at: now };
+  },
+
   // Private preview rollout for the new staff-role system and PRIME CONNECT.
   async build_rollout_get(req) {
     await requireAuth(req);
