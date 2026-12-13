@@ -19,15 +19,13 @@ const connect = await readFile(new URL('../connect.html', import.meta.url), 'utf
 const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 const connectApp = await readFile(new URL('../connect-v2.js', import.meta.url), 'utf8');
 
-test('Premium assistant requests bypass daily quota while non-Premium requests retain the legacy check', () => {
-  assert.match(assistant, /const effectiveProAccess = learningMode \? learnAiAccess : proAccess;/);
-  assert.match(assistant, /const quotaPromise = effectiveProAccess \? Promise\.resolve\(\{ allowed: true \}\) : useQuota\(token, learningMode \? 5 : DAILY_LIMIT, user\.id\)/);
-  assert.match(assistant, /body\.learning_part === 'lesson_section'[\s\S]*?learn_full_lessons/);
-  assert.match(assistant, /const localQuotaFallback = new Map\(\)/);
-  assert.match(assistant, /return \{ allowed: true, fallback: true \}/);
-  assert.doesNotMatch(assistant, /if \(quota && quota\.unavailable\)[\s\S]*?\}, 503\)/);
-  assert.match(assistant, /\.slice\(-8\)/);
-  assert.match(assistant, /content\.slice\(0, 6000\)/);
+test('AI assistant features are available to all signed-in students without a daily quota gate', () => {
+  assert.match(assistant, /const effectiveProAccess = true;/);
+  assert.match(assistant, /const quotaPromise = Promise\\.resolve\\(\\{ allowed: true \\}\\)/);
+  assert.doesNotMatch(assistant, /useQuota\\(token,/);
+  assert.doesNotMatch(assistant, /Premium access is required/);
+  assert.match(assistant, /\\.slice\\(-8\\)/);
+  assert.match(assistant, /content\\.slice\\(0, 6000\\)/);
 });
 
 
@@ -400,7 +398,7 @@ test('home dashboard session restoration has a hard timeout and does not stay bl
 
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /const VERSION = 'v11-light-dark-theme-switch-20261213'/);
+  assert.match(serviceWorker, /const VERSION = 'v12-home-light-cards-hero-20261213'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
