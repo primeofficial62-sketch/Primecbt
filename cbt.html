@@ -129,6 +129,41 @@ dialog .row{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}dialog .row .bt
 .tracker-toggle[aria-expanded=true]{border-color:#C65D1E!important;color:#F08A4B!important;background:rgba(198,93,30,.12)!important}
 .tb.on{background:#C65D1E!important;border-color:#C65D1E!important;color:#FFFFFF!important;box-shadow:0 0 12px rgba(198,93,30,.3)!important}
 @media(hover:hover){.opt:hover:not(:disabled):not(.right):not(.wrong){border-color:#C65D1E!important;background:rgba(198,93,30,.10)!important}}
+
+/* FINAL CBT BRAND OVERRIDE — remove every green/teal UI accent. */
+:root{
+ --emerald:#C65D1E!important;--em2:#C65D1E!important;--teal:#C65D1E!important;
+}
+html,body{background:#060b1a!important;color:#FFFFFF!important}
+body{background-image:none!important}
+button,.btn,.btn.primary,.submit-top,.sbtn,.state-btn,
+#prevBtn,#nextBtn,#dlgCancel,#dlgOk{
+ color:#0A0A0A!important;
+}
+.btn.primary,.submit-top,.sbtn,.state-btn,#nextBtn,#dlgOk{
+ background:#C65D1E!important;background-image:none!important;
+ border:1px solid #C65D1E!important;color:#0A0A0A!important;
+ box-shadow:0 5px 18px rgba(198,93,30,.22)!important;
+}
+.btn:not(.primary),#prevBtn,#dlgCancel{
+ background:#171717!important;color:#FFFFFF!important;border:1px solid #3A3A3A!important;
+}
+.card{background:#101010!important;background-image:none!important;border-color:#292929!important}
+.opt{background:#151515!important;color:#FFFFFF!important;border-color:#383838!important}
+.opt.sel{background:rgba(198,93,30,.2)!important;border-color:#C65D1E!important;color:#FFFFFF!important}
+.opt.sel .l{background:#C65D1E!important;color:#0A0A0A!important}
+.opt.right{background:rgba(198,93,30,.16)!important;border-color:#C65D1E!important;color:#FFFFFF!important}
+.opt.right .l{background:#C65D1E!important;color:#0A0A0A!important}
+.qc,.tracker-toggle[aria-expanded=true]{color:#C65D1E!important;background:rgba(198,93,30,.12)!important;border-color:#C65D1E!important}
+.prog i,.tb.on{background:#C65D1E!important;background-image:none!important;border-color:#C65D1E!important;color:#0A0A0A!important}
+.timer{border-color:rgba(198,93,30,.45)!important;background:rgba(198,93,30,.12)!important;color:#C65D1E!important}
+.card,.opt,.btn,.submit-top,.sbtn,.state-btn{accent-color:#C65D1E!important}
+:focus-visible{outline-color:#C65D1E!important}
+@media(hover:hover){
+ .btn.primary:hover,.submit-top:hover,.sbtn:hover,.state-btn:hover{
+  background:#D66A28!important;color:#0A0A0A!important
+ }
+}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
