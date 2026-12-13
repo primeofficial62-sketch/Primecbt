@@ -391,7 +391,9 @@ test('home dashboard paints cached identity and avatar before network refresh', 
 
 test('home dashboard session restoration has a hard timeout and does not stay blank', () => {
   assert.match(home, /Session restore timed out/);
-  assert.match(home, /setTimeout\(loadUser, 5000\)/);
+  assert.match(home, /setTimeout\(\(\) => reject\(new Error\('Session restore timed out'\)\), 3500\)/);
+  assert.match(home, /showSessionRecovery\(\)/);
+  assert.match(home, /primeSessionRetry/);
   assert.match(home, /appRoot'\)\.classList\.add\('ready'\)/);
   assert.doesNotMatch(home, /for \(let attempt = 0; attempt < 5 && !session; attempt\+\+\)/);
 });
