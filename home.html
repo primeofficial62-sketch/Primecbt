@@ -2188,5 +2188,43 @@ html body .wa-fab{
 </style>
 
 <script src="prime-motion.js?v=1" defer></script>
+
+<style id="prime-home-light-mode-final-refinement">
+html[data-prime-theme="light"] body .app .content :where(.welcome-card,.snapshot-card,.learn,.quick-action,.card,.cd-card,.streak,.upcoming-empty,.campus-noticeboard,.install,.banner,.weak){
+ background:#FFFFFF!important;background-color:#FFFFFF!important;background-image:none!important;border-color:#EAEAEA!important;color:#111111!important;box-shadow:0 2px 12px rgba(17,17,17,.035)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+/* Hero photos/artwork remain full-strength and untinted. */
+html[data-prime-theme="light"] body #studentHero,
+html[data-prime-theme="light"] body #studentHero .hero-track,
+html[data-prime-theme="light"] body #studentHero .hero-slide,
+html[data-prime-theme="light"] body #studentHero .premium-hero-slide{background-color:#FFFFFF!important;background-image:none!important;filter:none!important}
+html[data-prime-theme="light"] body #studentHero .premium-hero-image,
+html[data-prime-theme="light"] body #studentHero img{opacity:1!important;filter:none!important;mix-blend-mode:normal!important}
+html[data-prime-theme="light"] body #studentHero .premium-hero-slide::before,
+html[data-prime-theme="light"] body #studentHero .premium-hero-slide::after,
+html[data-prime-theme="light"] body #studentHero .hero-slide::before,
+html[data-prime-theme="light"] body #studentHero .hero-slide::after{background:transparent!important;background-image:none!important;opacity:0!important}
+html[data-prime-theme="light"] body #studentHero :where(.welcome-copy,.welcome-copy h1,.welcome-copy p,.welcome-eyebrow,.welcome-academic-item,.welcome-academics span){color:#111111!important}
+html[data-prime-theme="light"] body #studentHero :where(.welcome-mark,.welcome-academic-icon,.welcome-academic-icon svg){color:#C75B12!important;stroke:currentColor!important}
+/* Hero feature chips/points: white pills with black labels. */
+html[data-prime-theme="light"] body #studentHero :where(.premium-hero-pills span,.hero-chips span,.hero-pill,.hero-point,.hero-feature){background:#FFFFFF!important;background-color:#FFFFFF!important;border-color:#E5E5E5!important;color:#111111!important;opacity:1!important}
+/* Academic snapshots: black copy; retain orange Today/date actions and orange icon accents. */
+html[data-prime-theme="light"] body .snapshot-card :where(.cd-title h2,.cd-title p,.snapshot-value,.snapshot-label,.snapshot-note,.snapshot-heading,.snapshot-stat){color:#111111!important}
+html[data-prime-theme="light"] body .snapshot-card :where(.snapshot-exam .snapshot-value,.snapshot-edit,.link-btn,.cd-box:first-child .cd-num,.cd-ico,.cd-ico svg){color:#C75B12!important}
+/* Continue Learning: white card, orange label/arrow, remaining text black. */
+html[data-prime-theme="light"] body #learnCard{background:#FFFFFF!important;background-color:#FFFFFF!important;background-image:none!important;border-color:#EAEAEA!important}
+html[data-prime-theme="light"] body #learnCard .lab{color:#C75B12!important}
+html[data-prime-theme="light"] body #learnCard :where(h2,.sub,.count,.go-label){color:#111111!important}
+html[data-prime-theme="light"] body #learnCard :where(.corner,.go,.go svg){color:#C75B12!important;stroke:currentColor!important;background:transparent!important;box-shadow:none!important}
+/* Quick actions: white tiles, black text, preserve orange icons. */
+html[data-prime-theme="light"] body .quick-action{background:#FFFFFF!important;background-color:#FFFFFF!important;background-image:none!important;color:#111111!important;border-color:#EAEAEA!important}
+html[data-prime-theme="light"] body .quick-action :where(span,b,strong,.label,.title){color:#111111!important}
+html[data-prime-theme="light"] body .quick-action svg{color:#C75B12!important;stroke:currentColor!important}
+/* Other home cards use black copy while existing orange icon accents stay orange. */
+html[data-prime-theme="light"] body .app .content :where(.streak b,.streak strong,.streak-txt,.streak-txt b,.upcoming-copy b,.campus-noticeboard-copy b,.tool-body b,.banner a,.weak-row b){color:#111111!important}
+html[data-prime-theme="light"] body .app .content :where(.upcoming-link,.campus-noticeboard-icon,.upcoming-icon,.install .tool-icon,.banner .icon,.weak-bar i){color:#C75B12!important}
+html[data-prime-theme="light"] body .app .content :where(.snapshot-grid,.snapshot-date-form,.cd-grid,.cd-box+.cd-box){border-color:#E5E5E5!important}
+</style>
+
 </body>
 </html>
