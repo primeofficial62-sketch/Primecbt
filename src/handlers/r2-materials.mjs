@@ -32,36 +32,22 @@ export async function handleR2Upload(request, env) {
   const mimeByExt = { pdf: "application/pdf", ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", txt: "text/plain" };
   const expectedType = mimeByExt[ext];
   if (!expectedType || type.split(";")[0].trim().toLowerCase() !== expectedType) return json({ error: "The file type does not match the selected document format." }, 415);
-  const size = Number(request.headers.get("content-length") || 0);
-  if (size > 95 * 1024 * 1024) return json({ error: "Document exceeds the 95 MB direct-upload limit. Split the file and retry." }, 413);
   try {
-    // Hash the actual byte stream as R2 consumes it. The browser fingerprint is only a
-    // preflight hint; it is never trusted as proof of the uploaded content.
-    const hash = crypto.createHash("sha256");
-    const reader = request.body.getReader();
-    const verifiedStream = new ReadableStream({
-      async pull(controller) {
-        try {
-          const part = await reader.read();
-          if (part.done) { controller.close(); return; }
-          hash.update(Buffer.from(part.value));
-          controller.enqueue(part.value);
-        } catch (error) { controller.error(error); }
-      },
-      cancel(reason) { return reader.cancel(reason); }
-    });
-    await env.PDF_BUCKET.put(key, verifiedStream, {
-      httpMetadata: { contentType: expectedType, contentDisposition: "inline" },
-      customMetadata: { uploadedAt: new Date().toISOString(), sha256: expectedHash }
-    });
-    const actualHash = hash.digest("hex");
+    // Verify the complete upload before writing anything to R2. Buffering also avoids
+    // failures caused by forwarding an unknown-length request stream into R2Bucket.put.
+    const bytes = await request.arrayBuffer();
+    if (bytes.byteLength > 95 * 1024 * 1024) return json({ error: "Document exceeds the 95 MB direct-upload limit. Split the file and retry." }, 413);
+    const actualHash = crypto.createHash("sha256").update(Buffer.from(bytes)).digest("hex");
     if (actualHash !== expectedHash) {
-      await env.PDF_BUCKET.delete(key);
       return json({ error: "The uploaded file fingerprint did not match. Nothing was saved; please retry." }, 422);
     }
+    await env.PDF_BUCKET.put(key, bytes, {
+      httpMetadata: { contentType: expectedType, contentDisposition: "inline" },
+      customMetadata: { uploadedAt: new Date().toISOString(), sha256: actualHash }
+    });
     return json({ ok: true, key, file_hash: actualHash }, 201);
   } catch (error) {
-    console.error("R2 PDF upload failed:", error?.message || String(error));
+    console.error("R2 PDF upload failed:", error?.stack || error?.message || String(error));
     return json({ error: "Cloudflare R2 could not save this PDF. Please retry." }, 502);
   }
 }
