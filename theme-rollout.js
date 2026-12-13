@@ -14,6 +14,15 @@
     return '';
   }
 
+  function loadThemeStylesheet() {
+    if (document.getElementById('prime-theme-rollout-styles')) return;
+    var link = document.createElement('link');
+    link.id = 'prime-theme-rollout-styles';
+    link.rel = 'stylesheet';
+    link.href = '/theme-rollout.css?v=3';
+    document.head.appendChild(link);
+  }
+
   function apply(enabled) {
     document.documentElement.classList.toggle(PREVIEW_CLASS, enabled === true);
     var meta = document.querySelector('meta[name="theme-color"]');
@@ -36,6 +45,7 @@
 
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta && !meta.hasAttribute('data-prime-original')) meta.setAttribute('data-prime-original', meta.content);
+  loadThemeStylesheet();
   refresh();
   window.addEventListener('storage', refresh);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
