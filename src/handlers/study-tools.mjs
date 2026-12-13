@@ -265,7 +265,7 @@ export async function handleStudyTools(request, env) {
     if (!auth.ok || !auth.data?.id) throw new HttpError(401, "Your session has expired. Please sign in again.");
     const body = await request.json().catch(() => ({}));
     const action = body.action;
-    if (!["summary", "flashcards", "quiz", "mind_map"].includes(action)) throw new HttpError(400, "Unknown action.");
+    if (!["summary", "flashcards", "quiz", "mind_map", "mastery_test", "exam_insights", "audio_explainer", "video_recommendations", "personalised_plan"].includes(action)) throw new HttpError(400, "Unknown action.");
     // All implemented AI study tools are available to every authenticated student.
 
     const materialId = String(body.material_id || "");
@@ -362,6 +362,53 @@ export async function handleStudyTools(request, env) {
         : [];
       if (!output?.central_topic || branches.length < 3) throw new HttpError(502, "The assistant could not create a clear mind map from this material. Please try again.");
       return json({ title: mat.title || "Material", clipped: materialText.length >= MAX_CHARS, central_topic: String(output.central_topic).slice(0, 180), branches });
+    }
+
+    if (action === "mastery_test") {
+      output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
+        head + "Create a 15-question university-level mastery assessment based strictly on the supplied material. Mix recall, understanding, application and analysis. Four distinct options per question, exactly one correct answer, vary answer positions, and provide a useful explanation. Return JSON: {\"questions\":[{\"question\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"answer_index\":0,\"explanation\":\"\",\"difficulty\":\"understanding\"}]}" + tail);
+      const questions = Array.isArray(output?.questions) ? output.questions.filter((q) => q && q.question && Array.isArray(q.options) && q.options.length === 4 && Number.isInteger(q.answer_index) && q.answer_index >= 0 && q.answer_index <= 3).map((q) => ({ question:String(q.question).slice(0,1000), options:q.options.map((v)=>String(v).slice(0,500)), answer_index:q.answer_index, explanation:String(q.explanation||"").slice(0,1500), difficulty:String(q.difficulty||"application").slice(0,40) })).slice(0,15) : [];
+      if (questions.length < 8) throw new HttpError(502, "A complete mastery test could not be created from this material. Please try again.");
+      return json({ title:mat.title||"Mastery test", questions });
+    }
+
+    if (action === "exam_insights") {
+      output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
+        head + "Analyse the supplied study material to create responsible exam-preparation insights. Do not claim to predict an actual paper or know a lecturer's questions. Identify core themes, concepts that depend on each other, commonly confused ideas, and a practical revision order. Give 5 to 8 topic areas with evidence-based reasons and confidence labels. Return JSON: {\"overview\":\"\",\"priority_topics\":[{\"topic\":\"\",\"reason\":\"\",\"priority\":\"high\"}],\"key_connections\":[\"\",\"\"],\"common_confusions\":[\"\",\"\"],\"revision_steps\":[\"\"]}" + tail);
+      const topics = Array.isArray(output?.priority_topics) ? output.priority_topics.filter(x=>x&&x.topic&&x.reason).map(x=>({topic:String(x.topic).slice(0,160),reason:String(x.reason).slice(0,500),priority:["high","medium","low"].includes(String(x.priority).toLowerCase())?String(x.priority).toLowerCase():"medium"})).slice(0,8) : [];
+      if (!output?.overview || topics.length < 3) throw new HttpError(502, "Exam insights could not be prepared from this material.");
+      return json({title:mat.title||"Exam insights",overview:String(output.overview).slice(0,1200),priority_topics:topics,key_connections:Array.isArray(output.key_connections)?output.key_connections.map(String).slice(0,8):[],common_confusions:Array.isArray(output.common_confusions)?output.common_confusions.map(String).slice(0,8):[],revision_steps:Array.isArray(output.revision_steps)?output.revision_steps.map(String).slice(0,8):[]});
+    }
+
+    if (action === "audio_explainer") {
+      output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
+        head + "Write a clear spoken teaching script of about 3 to 5 minutes that explains the material naturally to a university student. Start with a brief orientation, explain the main ideas in a logical sequence, use simple analogies only when supported, and finish with a short recap. Avoid markdown tables, citations not present in the material, stage directions and claims beyond the source. Return JSON: {\"title\":\"\",\"script\":\"\",\"key_takeaways\":[\"\"]}" + tail);
+      if (!output?.script || String(output.script).length < 250) throw new HttpError(502, "The audio explanation could not be prepared. Please try again.");
+      return json({title:String(output.title||mat.title||"Audio explainer").slice(0,180),script:String(output.script).slice(0,14000),key_takeaways:Array.isArray(output.key_takeaways)?output.key_takeaways.map(String).slice(0,8):[]});
+    }
+
+    if (action === "video_recommendations") {
+      output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
+        head + "Suggest 4 to 6 precise educational video search topics that would help a student understand this material. Do not invent video titles, channels, creators, URLs or claim that a particular video exists. Provide search phrases only, plus what each search should teach. Return JSON: {\"recommendations\":[{\"search_query\":\"\",\"learning_goal\":\"\"}]}" + tail);
+      const recommendations = Array.isArray(output?.recommendations) ? output.recommendations.filter(x=>x&&x.search_query&&x.learning_goal).map(x=>({search_query:String(x.search_query).slice(0,180),learning_goal:String(x.learning_goal).slice(0,350)})).slice(0,6) : [];
+      if (recommendations.length < 3) throw new HttpError(502, "Video search suggestions could not be prepared.");
+      return json({title:mat.title||"Video recommendations",recommendations});
+    }
+
+    if (action === "personalised_plan") {
+      const [lessonProgress, materialProgress] = await Promise.all([
+        supabase(url, publicKey, token, "/rest/v1/learning_progress?select=lesson_id,last_position,completed,updated_at&user_id=eq."+encodeURIComponent(auth.data.id)+"&order=updated_at.desc&limit=40"),
+        supabase(url, publicKey, token, "/rest/v1/material_reading_progress?select=material_id,material_title,course,progress_percent,total_pages,completed_at,updated_at&user_id=eq."+encodeURIComponent(auth.data.id)+"&order=updated_at.desc&limit=40")
+      ]);
+      const progressContext = JSON.stringify({
+        lesson_progress: lessonProgress.ok && Array.isArray(lessonProgress.data) ? lessonProgress.data : [],
+        material_reading_progress: materialProgress.ok && Array.isArray(materialProgress.data) ? materialProgress.data : []
+      }).slice(0,12000);
+      output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
+        head + "Create a practical personalised 7-day study plan for this course material, using the student's saved learning progress below. If progress is missing, explicitly describe this as a starter plan rather than pretending to know their weaknesses. Balance reading, active recall, practice, spaced revision and rest. Keep daily tasks realistic. Return JSON: {\"student_context\":\"\",\"days\":[{\"day\":1,\"focus\":\"\",\"tasks\":[\"\",\"\"],\"time_minutes\":45}],\"study_advice\":[\"\"]}\nSTUDENT SAVED PROGRESS: "+progressContext+tail);
+      const days = Array.isArray(output?.days) ? output.days.filter(x=>x&&x.focus&&Array.isArray(x.tasks)).map(x=>({day:Math.max(1,Math.min(7,Number(x.day)||1)),focus:String(x.focus).slice(0,180),tasks:x.tasks.map(String).slice(0,5),time_minutes:Math.max(10,Math.min(180,Number(x.time_minutes)||45))})).slice(0,7) : [];
+      if (days.length < 5) throw new HttpError(502, "A complete study plan could not be created. Please try again.");
+      return json({title:mat.title||"Your personalised study plan",student_context:String(output.student_context||"Starter plan based on the selected material.").slice(0,500),days,study_advice:Array.isArray(output.study_advice)?output.study_advice.map(String).slice(0,8):[]});
     }
 
     output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
