@@ -2918,7 +2918,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   /* ================= questions from PDFs ================= */
   var AUTO_GENERATE = true;      // true = questions are made silently right after a file is uploaded. Set false to stop that.
   var MATH_COURSES = ['MTS', 'MAT', 'PHY', 'STA'];   // course codes that start with these get math written in LaTeX
-    var QUESTIONS_PER_PDF = 500;  // request 500 source-checked questions for each uploaded material
+    var QUESTIONS_PER_PDF = 100;  // request 100 source-checked questions total for each uploaded PDF
   var genBusy = false;
 
   function normName(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
@@ -2970,7 +2970,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   async function autoGenerateForUpload(d) {
     try {
       if (!isPdfMaterial(d)) return;
-      chip('Preparing the 500-question background job…');
+      chip('Preparing the 100-question background job…');
       var rows = [];
       try { rows = (await api('list', { table: 'materials', filters: { file_url: d.file_url }, limit: 1 })).rows; } catch (e) {}
       if (!rows.length) rows = (await allMaterials()).filter(function (x) { return x.file_url === d.file_url; });
@@ -2981,9 +2981,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       var queued = await api('queue_pdf_generation', { material_id: rows[0].id, course_id: resolved.course.id, chosen: !!resolved.chosen });
       chip('');
       if (queued.queued || queued.already_queued) {
-        toast(queued.already_queued ? 'The 500-question background job is already queued.' : '500-question background job queued. It will continue after you leave.', false, 7000);
+        toast(queued.already_queued ? 'The 100-question background job is already queued.' : '100-question background job queued. It will continue after you leave.', false, 7000);
         await resumeQuestionGenerationJobs();
-      } else if (queued.already) toast('This material already has its 500 questions.', false, 6000);
+      } else if (queued.already) toast('This material already has its 100 questions.', false, 6000);
     } catch (e) { chip(''); toast(e.message, true); }
   }
 
