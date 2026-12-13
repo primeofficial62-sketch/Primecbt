@@ -82,7 +82,7 @@
         return;
       }
       if (!response.ok) {
-        apply(false);
+        // Preserve the last verified appearance during transient network failures.
         shouldRetry = true;
         return;
       }
@@ -96,7 +96,7 @@
       if (!(result && result.enabled === true)) shouldRetry = true;
       else retryCount = 0;
     } catch (_) {
-      apply(false);
+      // A temporary fetch/JSON error must not flash the legacy palette.
       shouldRetry = true;
     } finally {
       busy = false;
