@@ -721,3 +721,184 @@ html.prime-theme-preview body * {
   box-shadow:none!important;
   text-shadow:none!important;
 }
+
+
+/* v11 — approved PRIME CBT deep-black and burnt-orange palette.
+   Student rollout only; the server-side TEST account gate remains authoritative. */
+html.prime-theme-preview {
+  color-scheme: dark !important;
+  --bg:#050505 !important;
+  --bg-1:#050505 !important;
+  --background:#050505 !important;
+  --page-bg:#050505 !important;
+  --pn-bg:#050505 !important;
+  --card:#191614 !important;
+  --surface:#191614 !important;
+  --surface-1:#191614 !important;
+  --surface-2:#191614 !important;
+  --surface-muted:#191614 !important;
+  --field:#191614 !important;
+  --pn-card:#191614 !important;
+  --pn-surf:#191614 !important;
+  --text:#F4F0EA !important;
+  --text-primary:#F4F0EA !important;
+  --tx:#F4F0EA !important;
+  --muted:#A69B94 !important;
+  --mut:#A69B94 !important;
+  --mut2:#A69B94 !important;
+  --primary:#B84E16 !important;
+  --primary-color:#B84E16 !important;
+  --accent:#B84E16 !important;
+  --accent-color:#B84E16 !important;
+  --brand:#B84E16 !important;
+  --brand-primary:#B84E16 !important;
+  --em:#B84E16 !important;
+  --em2:#D16A2C !important;
+  --emerald:#B84E16 !important;
+  --emerald-bright:#D16A2C !important;
+  --teal:#B84E16 !important;
+  --green:#B84E16 !important;
+  --blue:#B84E16 !important;
+  --cyan:#B84E16 !important;
+  --highlight:#D16A2C !important;
+  --focus:#D16A2C !important;
+  --border:#38291F !important;
+  --bd:#38291F !important;
+  --pn-em:#B84E16 !important;
+  --pn-tx:#F4F0EA !important;
+  --pn-mut:#A69B94 !important;
+}
+html.prime-theme-preview body,
+html.prime-theme-preview body #appRoot,
+html.prime-theme-preview body main,
+html.prime-theme-preview body .app,
+html.prime-theme-preview body .page,
+html.prime-theme-preview body .content {
+  background:#050505 !important;
+  background-image:none !important;
+  color:#F4F0EA !important;
+}
+html.prime-theme-preview body :where(
+  .card,.panel,.surface,.glass-card,.modal,.sheet,.drawer,
+  .dropdown,.dropdown-menu,.profile-dropdown,.menu-panel,.popover,
+  .question-card,.stat-card,.feature-card,.stat,.dash-panel,.profile-card,
+  .settings-card,.content-card,.course-card,.material-card,.practice-card,
+  .quiz-card,.welcome,.welcome-card,.hero,.course-banner,.course-stat,
+  .profile-header,.menu-card,[class*="card"],[class*="panel"],
+  [class*="tile"],[class*="widget"],[class*="dropdown"]
+) {
+  background:#191614 !important;
+  background-image:none !important;
+  color:#F4F0EA !important;
+  border-color:#38291F !important;
+}
+html.prime-theme-preview body :where(
+  header,.header,.topbar,.top-bar,.app-header,.sidebar,
+  nav.bottom-nav,nav.pn-bottom,.bottom-nav,.pn-bottom,.pn-drawer
+) {
+  background:#080808 !important;
+  background-image:none !important;
+  color:#F4F0EA !important;
+  border-color:#38291F !important;
+  opacity:1 !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+/* Ordinary controls stay dark; primary actions alone use burnt orange. */
+html.prime-theme-preview body :where(button,.btn,.button,[role="button"]) {
+  background:#191614 !important;
+  background-image:none !important;
+  color:#F4F0EA !important;
+  border-color:#38291F !important;
+}
+html.prime-theme-preview body :where(
+  .btn-primary,.btn-solid,.primary,.primary-btn,.cta,.cta-btn,
+  .submit-btn,.action-btn,[type="submit"],[data-variant="primary"]
+) {
+  background:#B84E16 !important;
+  background-image:none !important;
+  color:#FFFFFF !important;
+  border-color:#B84E16 !important;
+}
+html.prime-theme-preview body :where(
+  .btn-outline,.secondary-btn,.btn-secondary,.btn-ghost
+) {
+  background:#191614 !important;
+  color:#F4F0EA !important;
+  border-color:#514137 !important;
+}
+html.prime-theme-preview body a {
+  color:#F4F0EA !important;
+}
+html.prime-theme-preview body a:hover,
+html.prime-theme-preview body :where(
+  .pn-item.is-active,.pn-link.is-active,.nav-item.active,.tab.active,
+  [aria-current="page"],.active-link,.text-accent,.icon-accent,.accent
+) {
+  color:#D16A2C !important;
+}
+html.prime-theme-preview body :where(
+  .pn-item.is-active,.pn-link.is-active,.nav-item.active,.tab.active,
+  [aria-current="page"],.active-link
+) {
+  border-color:#B84E16 !important;
+}
+html.prime-theme-preview body svg [fill]:not([fill="none"]) {
+  fill:#A69B94 !important;
+}
+html.prime-theme-preview body svg [stroke]:not([stroke="none"]) {
+  stroke:#A69B94 !important;
+}
+html.prime-theme-preview body :where(
+  .pn-item.is-active svg [fill],.pn-link.is-active svg [fill],
+  .nav-item.active svg [fill],[aria-current="page"] svg [fill]
+) {
+  fill:#D16A2C !important;
+}
+html.prime-theme-preview body :where(
+  .badge,.pill,.tag,.status-badge,.plan-badge,.premium-badge,
+  [class*="badge"],[class*="plan-tag"]
+) {
+  background:#29180F !important;
+  background-image:none !important;
+  border-color:#743916 !important;
+  color:#D16A2C !important;
+}
+html.prime-theme-preview body :where(input,select,textarea,option) {
+  background:#191614 !important;
+  background-image:none !important;
+  color:#F4F0EA !important;
+  border-color:#514137 !important;
+  accent-color:#B84E16 !important;
+}
+html.prime-theme-preview body :where(input,textarea)::placeholder {
+  color:#A69B94 !important;
+}
+html.prime-theme-preview body :where(
+  p,small,.muted,.text-muted,.secondary-text,.helper-text,
+  .subtext,.description,.muted-text,.text-secondary
+) {
+  color:#A69B94 !important;
+}
+html.prime-theme-preview body :where(
+  .progress-fill,.progress-bar>span,.pn-progress,.progress-indicator,
+  [role="progressbar"]>span
+) {
+  background:#B84E16 !important;
+  background-image:none !important;
+}
+/* Keep uploaded course artwork and avatars in their original colours. */
+html.prime-theme-preview body img,
+html.prime-theme-preview body picture,
+html.prime-theme-preview body video {
+  filter:none !important;
+}
+html.prime-theme-preview body nav.bottom-nav,
+html.prime-theme-preview body nav.pn-bottom {
+  background:#080808 !important;
+  background-image:none !important;
+  opacity:1 !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  border:1px solid #38291F !important;
+}
