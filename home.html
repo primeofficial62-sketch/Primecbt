@@ -786,7 +786,8 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
   <nav class="site-menu" id="siteMenu" aria-label="Sidebar">
     <div class="site-menu-header">
       <div class="avatar" id="menuAvatar">A</div>
-      <div style="min-width:0"><div class="menu-username" id="menuUsername">Student</div><div class="menu-usersub" id="menuUsersub"></div></div>
+      <div class="site-menu-identity" style="min-width:0"><div class="menu-username" id="menuUsername">Student</div><div class="menu-usersub" id="menuUsersub"></div></div>
+      <a class="site-menu-profile" href="profile.html" aria-label="Open profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></a>
     </div>
     <ul class="menu-list">
       <li><a href="home.html" class="menu-link active">Home</a></li>
@@ -2112,6 +2113,57 @@ html body .app .content .quick-action:active {
   background:#151515!important;
  }
 }
+
+/* Desktop home repair: one hero frame, restored profile controls and unclipped cards. */
+@media (min-width:1024px){
+  html body .top-actions{display:flex!important;align-items:center!important;gap:10px!important}
+  html body .top-actions .profile-menu-wrap{display:flex!important;visibility:visible!important}
+  html body .top-actions #topAvatar{display:flex!important;visibility:visible!important}
+  html body .top-actions .profile-dropdown{right:0!important;z-index:600!important}
+  html body .site-menu-header{display:flex!important;align-items:center!important;gap:10px!important}
+  html body .site-menu-header .site-menu-identity{flex:1 1 auto!important;min-width:0!important}
+  html body .site-menu-header .site-menu-profile{
+    width:38px!important;height:38px!important;flex:0 0 38px!important;
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    margin-left:auto!important;border:1px solid #353535!important;border-radius:50%!important;
+    background:#0A0A0A!important;color:#F5F5F5!important;
+  }
+  html body .site-menu-header .site-menu-profile svg{width:19px!important;height:19px!important}
+  html body .page>.content{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-rows:max-content!important;
+    align-content:start!important;
+  }
+  html body .content>.snapshot-card,
+  html body .content>.learn{
+    min-width:0!important;width:100%!important;max-width:none!important;
+    height:auto!important;min-height:0!important;overflow:visible!important;
+    align-self:start!important;
+  }
+  html body .snapshot-card .snapshot-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+html body #studentHero{
+  overflow:hidden!important;border:1px solid rgba(255,255,255,.15)!important;
+  border-radius:var(--r)!important;
+}
+html body #studentHero .hero-track,
+html body #studentHero .hero-slide,
+html body #studentHero .premium-hero-slide{
+  border:0!important;outline:0!important;box-shadow:none!important;
+}
+html body #studentHero .premium-hero-image{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  max-width:none!important;border:0!important;border-radius:0!important;
+}
+html body .wa-fab{
+  position:fixed!important;right:16px!important;
+  bottom:calc(env(safe-area-inset-bottom,0px) + var(--nav-h) + 28px)!important;
+  top:auto!important;z-index:900!important;margin:0!important;
+}
+@media(min-width:1024px){
+  html body .wa-fab{right:28px!important;bottom:24px!important}
+}
+
 </style>
 
 </body>
