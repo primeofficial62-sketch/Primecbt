@@ -133,18 +133,18 @@ $('learnChat').innerHTML='<p class="course-library-intro">Your tutor is ready. A
 $('learnReaderHeading').textContent=selectedTopic.title;
 $('learnReaderMeta').textContent=selectedCourse.code+' · '+currentLevel+' Level';
 $('learnSummary').textContent='';show('learnReaderSection');
-await refreshPremiumStatus();
+
 if(selectedTopic.source==='lesson'){
 try{
 const r=await db.rpc('get_learning_lesson',{p_topic_id:selectedTopic.id});
 if(r.error)throw r.error;
 if(r.data){
-lesson=r.data;lessonPreviewMode=lesson.is_premium_locked===true;lessonText=lesson.content||'';
+lesson=r.data;lessonPreviewMode=false;
 $('learnReaderHeading').textContent=lesson.title||selectedTopic.title;
 $('learnReaderMeta').textContent=(lesson.estimated_minutes||5)+' min read';
 $('learnSummary').textContent=lesson.summary||'';
-if(lessonText)renderLesson();
-if(lesson.is_premium_locked)showLearnPremiumLock();
+if(lesson.is_premium_locked){lessonText='';}
+else{lessonText=lesson.content||'';if(lessonText)renderLesson();}
 const [saved]=await Promise.all([
 db.from('learning_progress').select('last_position,completed').eq('user_id',user.id).eq('lesson_id',lesson.id).maybeSingle(),
 loadBookmark()
@@ -160,11 +160,7 @@ if(lessonText)return;
 }catch(e){console.warn('Published lesson lookup:',e.message);}
 }
 await loadBookmark();
-if(!canUseLearnFeature('learn_full_lessons')){
-try{await generateLessonPreview();showLearnPremiumLock();}
-catch(e){setLessonGenerating(false);$('learnReader').innerHTML='<div class="learn-status">'+esc(e.message||'Could not load the free lesson preview.')+'</div>';showLearnPremiumLock();}
-updateProgress();return;
-}
+// Full AI-generated lessons are available to every signed-in student.
 const cached=localStorage.getItem(cacheKey(selectedCourse.code,selectedTopic.title));
 if(cached){lessonText=cached;lessonCompleted=localStorage.getItem(completionKey())==='1';syncLearnControlStates();renderLesson();updateProgress();return;}
 await generateLesson();updateProgress();
