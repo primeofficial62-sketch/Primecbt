@@ -1,6 +1,6 @@
 // ---- Version: bump this on every deploy so old caches get cleared ----
 // v4 clears previously cached HTML that can briefly expose the legacy palette.
-const VERSION = 'v4-prime-burnt-orange-theme-20261213';
+const VERSION = 'v5-prime-student-pages-20261213';
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGES_CACHE = `pages-${VERSION}`;
 const IMAGE_CACHE = `images-${VERSION}`;
@@ -69,7 +69,7 @@ async function fastNavigation(e) {
   } catch (_) {
     // Fall back to the last saved page only when the network is unavailable.
   }
-  return (await cache.match(e.request)) || (await cache.match('/')) || Response.error();
+  return (await cache.match(e.request)) || Response.error();
 }
 
 self.addEventListener('fetch', (e) => {
