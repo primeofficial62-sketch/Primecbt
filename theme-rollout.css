@@ -2,9 +2,9 @@
    authenticated Worker confirms this account is included in the theme rollout. */
 html.prime-theme-preview {
   color-scheme: dark;
-  --bg: #0D0D0D;
-  --bg-1: #0D0D0D;
-  --background: #0D0D0D;
+  --bg: #000000;
+  --bg-1: #000000;
+  --background: #000000;
   --card: #171717;
   --surface: #171717;
   --surface-1: #171717;
@@ -30,7 +30,7 @@ html.prime-theme-preview {
   --emerald-bright: #E27632;
   --teal: #E27632;
   --on-em: #FFFFFF;
-  --pn-bg: #0D0D0D;
+  --pn-bg: #000000;
   --pn-card: #171717;
   --pn-surf: #202020;
   --pn-dim: #111111;
@@ -54,7 +54,7 @@ html.prime-theme-preview {
   --focus: #E27632;
 }
 html.prime-theme-preview body {
-  background-color: #0D0D0D !important;
+  background-color: #000000 !important;
   background-image: radial-gradient(100% 50% at 100% 0,rgba(198,93,30,.09),transparent 60%) !important;
   color: #FFFFFF !important;
 }
@@ -129,7 +129,7 @@ html.prime-theme-preview {
   --ring: rgba(198,93,30,.24) !important;
   --border: #303030 !important;
   --bd: #303030 !important;
-  --pn-bg: #0D0D0D !important;
+  --pn-bg: #000000 !important;
   --pn-card: #171717 !important;
   --pn-surf: #202020 !important;
   --pn-dim: #111111 !important;
@@ -144,7 +144,7 @@ html.prime-theme-preview {
 }
 html.prime-theme-preview body,
 html.prime-theme-preview #appRoot {
-  background-color: #0D0D0D !important;
+  background-color: #000000 !important;
   color: #FFFFFF !important;
 }
 html.prime-theme-preview :where(header,.header,.topbar,.top-bar,.app-header,.sidebar,.bottom-nav,.pn-bottom,.pn-drawer,.nav-shell,.nav-container) {
@@ -197,7 +197,7 @@ html.prime-theme-preview body #appRoot,
 html.prime-theme-preview body main,
 html.prime-theme-preview body .content,
 html.prime-theme-preview body .app {
-  background-color: #0D0D0D !important;
+  background-color: #000000 !important;
   color: #FFFFFF !important;
 }
 html.prime-theme-preview body :where(
@@ -288,3 +288,14 @@ html.prime-theme-preview body :where(
   opacity: 1 !important;
   backdrop-filter: none !important;
 }
+
+
+/* PRIME student surfaces: pure-black foundation and restrained burnt-orange accents. */
+html.prime-theme-preview { --bg:#000000!important;--bg-1:#000000!important;--background:#000000!important;--pn-bg:#000000!important;--card:#101010!important;--surface:#101010!important;--surface-1:#101010!important;--surface-2:#181818!important;--surface-muted:#080808!important;--surf:#181818!important;--dim:#080808!important;--field:#080808!important;--em:#C65D1E!important;--em2:#A94B16!important;--emerald:#C65D1E!important;--emerald-bright:#C65D1E!important;--teal:#A94B16!important;--green:#C65D1E!important;--green-hover:#A94B16!important;--green-press:#7A3514!important;--primary:#C65D1E!important;--accent:#C65D1E!important;--highlight:#C65D1E!important;--focus:#C65D1E!important;--pn-card:#101010!important;--pn-surf:#181818!important;--pn-dim:#080808!important;--pn-em:#C65D1E!important;--logo-grad:#C65D1E!important;--logo-grad-h:linear-gradient(90deg,#7A3514,#C65D1E)!important; }
+html.prime-theme-preview body,html.prime-theme-preview body #appRoot,html.prime-theme-preview body .app,html.prime-theme-preview body main { background:#000000!important;background-image:none!important;color:#FFFFFF!important; }
+html.prime-theme-preview body :where(.card,.panel,.surface,.glass-card,.modal,.sheet,.drawer,.dropdown-menu,.menu-panel,.question-card,.stat-card,.feature-card,.stat,.dash-panel,.profile-card,.settings-card,.content-card,.course-card,.material-card,.practice-card,.quiz-card,.welcome,.welcome-card,.hero,.course-banner,.course-stat,.profile-header,.menu-card,[class*="card"],[class*="panel"],[class*="tile"],[class*="widget"]) { background-color:#101010!important;background-image:none!important;border-color:#292929!important;color:#FFFFFF!important; }
+html.prime-theme-preview body :where(header,.header,.topbar,.top-bar,.app-header,.sidebar,.bottom-nav,.pn-bottom,.pn-drawer,.nav-shell,.nav-container,nav.bottom-nav,nav.pn-bottom) { background:#080808!important;background-image:none!important;border-color:#292929!important;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important; }
+html.prime-theme-preview body :where(button,.btn,.btn-primary,.btn-solid,.primary,.primary-btn,.cta,.cta-btn,.submit-btn,.action-btn,[type="submit"],.progress-fill,.progress-bar>span,.pn-progress,.progress-indicator) { background-color:#C65D1E!important;background-image:none!important;border-color:#C65D1E!important;color:#FFFFFF!important; }
+html.prime-theme-preview body :where(.pn-item.is-active,.pn-link.is-active,.nav-item.active,.tab.active,[aria-current="page"],.active-link,.text-accent,.icon-accent,.accent,.highlight,.green,.emerald,.text-green,.text-emerald) { color:#C65D1E!important;border-color:#C65D1E!important; }
+html.prime-theme-preview body :where(input,select,textarea) { background:#080808!important;border-color:#333333!important;color:#FFFFFF!important;accent-color:#C65D1E!important; }
+html.prime-theme-preview body nav.pn-bottom,html.prime-theme-preview body nav.bottom-nav { background:#080808!important;background-image:none!important;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid #292929!important; }
