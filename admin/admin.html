@@ -1392,7 +1392,7 @@ async function compressPdf(file, onProgress) {
       }).join(''):'<div class="row-sub">No document jobs found yet.</div>';
     }
     $('pqRefresh').onclick=function(){pull().catch(function(e){toast(e.message,true);});};
-    $('pqRetryIndex').onclick=async function(){var btn=$('pqRetryIndex');btn.disabled=true;try{var r=await api('retry_material_index_jobs',{});toast(r.retried+' similarity-index job(s) queued again.');await pull();}catch(e){toast(e.message,true);}finally{btn.disabled=false;}};
+    $('pqRetryIndex').onclick=async function(){var btn=$('pqRetryIndex');btn.disabled=true;try{var r=await api('retry_material_index_jobs',{});toast(r.retried+' failed index(es) retried · '+(r.question_jobs_queued||0)+' PDF question job(s) queued · '+(r.questions_already_complete||0)+' already complete.');await pull();}catch(e){toast(e.message,true);}finally{btn.disabled=false;}};
     $('pqRows').addEventListener('click',async function(e){
       var btn=e.target.closest('[data-pq-retry]');if(!btn)return;btn.disabled=true;
       try{await api('retry_material_job',{job_id:btn.getAttribute('data-pq-retry')});toast('Processing job queued again.');await pull();if(done)done();}
