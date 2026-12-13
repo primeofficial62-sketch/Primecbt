@@ -1016,3 +1016,39 @@ html.prime-theme-preview body .pn-bottom {
 html.prime-theme-preview body img,
 html.prime-theme-preview body picture,
 html.prime-theme-preview body video { filter:none !important; }
+
+
+/* Catch legacy utility classes and inline status colours used by page scripts. */
+html.prime-theme-preview body :where(
+  [class*="text-green"],[class*="text-emerald"],[class*="text-teal"],[class*="text-blue"],
+  [class*="text-purple"],[class*="text-cyan"],[class*="text-violet"],[class*="text-lime"],
+  [class*="text-success"],[class*="text-info"],[class*="text-warning"]
+) { color:#CC632A !important; }
+html.prime-theme-preview body :where(
+  [class*="bg-green"],[class*="bg-emerald"],[class*="bg-teal"],[class*="bg-blue"],
+  [class*="bg-purple"],[class*="bg-cyan"],[class*="bg-violet"],[class*="bg-lime"],
+  [class*="bg-success"],[class*="bg-info"],[class*="bg-warning"]
+) { background-color:rgba(184,78,22,.14) !important; background-image:none !important; }
+html.prime-theme-preview body :where(
+  .correct,.right,.good,.answered,.complete,.completed,.online,.live,.on,.done,
+  .success,.ok,.positive,.available,.is-correct,.is-complete,.is-online
+) {
+  color:#CC632A !important; background-color:rgba(184,78,22,.12) !important;
+  border-color:#65351F !important; box-shadow:none !important;
+}
+html.prime-theme-preview body :where(
+  .wrong,.bad,.incorrect,.danger,.error,.offline,.is-wrong,.is-error,.is-danger
+) {
+  color:#A3A3A3 !important; background-color:#151515 !important;
+  border-color:#353535 !important; box-shadow:none !important;
+}
+html.prime-theme-preview body :where(
+  [style*="#10b981"],[style*="#34d399"],[style*="#2dd4bf"],[style*="#31D3A2"],
+  [style*="#27B98D"],[style*="#059669"],[style*="#60a5fa"],[style*="#a78bfa"],
+  [style*="#5EEAD4"],[style*="#27B58A"],[style*="#10B981"],[style*="#34D399"],
+  [style*="rgb(16, 185, 129)"],[style*="rgb(52, 211, 153)"],[style*="rgb(49, 211, 162)"],
+  [style*="rgb(45, 212, 191)"],[style*="rgb(96, 165, 250)"],[style*="rgb(167, 139, 250)"]
+) {
+  color:#CC632A !important; background-color:rgba(184,78,22,.12) !important;
+  border-color:#65351F !important; box-shadow:none !important;
+}
