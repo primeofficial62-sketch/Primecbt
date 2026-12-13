@@ -1685,6 +1685,63 @@ html,body{height:100%;overflow:hidden}
   .prime-welcome-sheet .prime-welcome-start{min-height:46px!important}
 }
 
+
+/* Visibility and breathing-room correction for the layered welcome screen. */
+.prime-welcome-content{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  top:31%!important;z-index:4!important;pointer-events:none!important;
+}
+.prime-welcome-center{display:block!important;visibility:visible!important;opacity:1!important}
+.prime-welcome-center-eyebrow,.prime-welcome-center h1,.prime-welcome-center-description{
+  display:block!important;visibility:visible!important;opacity:1!important;
+}
+.prime-welcome-center h1{font-size:clamp(40px,6.5vw,78px)!important}
+.prime-welcome-center-description{font-size:clamp(14px,1.7vw,18px)!important}
+.prime-welcome-sheet{
+  box-sizing:border-box!important;min-height:36dvh!important;
+  display:flex!important;align-items:center!important;
+  padding-top:26px!important;padding-bottom:calc(20px + env(safe-area-inset-bottom))!important;
+}
+.prime-welcome-intro,.prime-welcome-choice{width:100%!important;flex:0 0 auto!important}
+.prime-welcome-sheet-eyebrow{font-size:11px!important;margin-bottom:10px!important}
+.prime-welcome-sheet h2,.prime-welcome-choice h2{
+  font-size:clamp(25px,3.8vw,39px)!important;line-height:1.12!important;
+}
+.prime-welcome-sheet-description{
+  font-size:clamp(13px,1.5vw,16px)!important;line-height:1.55!important;margin-top:10px!important;
+}
+.prime-welcome-categories{font-size:10px!important;line-height:1.7!important;margin-top:14px!important}
+.prime-welcome-sheet .prime-welcome-actions{margin-top:18px!important;gap:11px!important}
+.prime-welcome-sheet .prime-welcome-start{min-height:58px!important;font-size:16px!important}
+.prime-welcome-sheet .prime-welcome-signin-text{font-size:12px!important}
+@media(max-width:700px){
+  .prime-welcome-content{top:30%!important;width:92%!important}
+  .prime-welcome-center-eyebrow{font-size:10px!important;margin-bottom:12px!important}
+  .prime-welcome-center h1{font-size:clamp(38px,10vw,52px)!important;line-height:1.06!important}
+  .prime-welcome-center-description{font-size:14px!important;line-height:1.5!important;margin-top:12px!important}
+  .prime-welcome-sheet{
+    min-height:43dvh!important;height:auto!important;
+    padding:24px 24px calc(18px + env(safe-area-inset-bottom))!important;
+    align-items:center!important;
+  }
+  .prime-welcome-sheet-eyebrow{font-size:10px!important;margin-bottom:9px!important}
+  .prime-welcome-sheet h2,.prime-welcome-choice h2{font-size:clamp(25px,7vw,32px)!important;line-height:1.12!important}
+  .prime-welcome-sheet-description{font-size:13px!important;line-height:1.5!important;margin-top:9px!important}
+  .prime-welcome-categories{font-size:9px!important;letter-spacing:.08em!important;line-height:1.7!important;margin-top:12px!important}
+  .prime-welcome-sheet .prime-welcome-actions{margin-top:15px!important;gap:10px!important}
+  .prime-welcome-sheet .prime-welcome-start{min-height:56px!important;font-size:15px!important}
+  .prime-welcome-sheet .prime-welcome-signin-text{font-size:11px!important}
+}
+@media(max-height:700px) and (max-width:700px){
+  .prime-welcome-content{top:27%!important}
+  .prime-welcome-center h1{font-size:clamp(34px,8.8vw,44px)!important}
+  .prime-welcome-center-description{font-size:12px!important;margin-top:8px!important}
+  .prime-welcome-sheet{min-height:47dvh!important;padding-top:18px!important}
+  .prime-welcome-sheet-description{font-size:12px!important}
+  .prime-welcome-sheet .prime-welcome-actions{margin-top:11px!important}
+  .prime-welcome-sheet .prime-welcome-start{min-height:50px!important}
+}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
