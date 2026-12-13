@@ -64,14 +64,14 @@ test("off mode disables the theme for every authenticated user", async () => {
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test("live mode enables the theme for every authenticated user", async () => {
+test("live mode still rejects every account except the designated preview account", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = mockSupabase("student@example.com", "live");
   try {
     const response = await handleThemeRollout(new Request("https://prime-cbt.name.ng/api/theme-rollout", {
       headers: { authorization: "Bearer valid-user-token" }
     }), env);
-    assert.deepEqual(await response.json(), { enabled: true, mode: "live" });
+    assert.deepEqual(await response.json(), { enabled: false, mode: "live" });
   } finally { globalThis.fetch = originalFetch; }
 });
 
