@@ -3,21 +3,34 @@
   var PREVIEW_CLASS = 'prime-theme-preview';
   var ENDPOINT = '/api/theme-rollout';
   var busy = false;
+  var retryCount = 0;
+  var maxRetries = 30;
+  var retryTimer = null;
+
+  function parseSession(raw) {
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (_) {}
+    // Some Supabase storage adapters encode the JSON value with a base64 prefix.
+    if (raw.indexOf('base64-') === 0) {
+      try {
+        return JSON.parse(decodeURIComponent(escape(atob(raw.slice(7)))));
+      } catch (_) {}
+    }
+    return null;
+  }
 
   function accessToken() {
-    // Resolve the active Supabase project key instead of assuming one project ref.
-    // PRIME CBT pages derive this key from SUPABASE_URL, which may differ by environment.
+    // Find the active Supabase session even when the project ref differs by environment.
     try {
+      var keys = [];
       var preferred = 'sb-ibuqvaqlkpcqqreybiec-auth-token';
-      var keys = [preferred];
+      if (localStorage.getItem(preferred)) keys.push(preferred);
       for (var i = 0; i < localStorage.length; i++) {
         var key = localStorage.key(i);
         if (key && /-auth-token$/.test(key) && keys.indexOf(key) === -1) keys.push(key);
       }
       for (var k = 0; k < keys.length; k++) {
-        var raw = localStorage.getItem(keys[k]);
-        if (!raw) continue;
-        var session = JSON.parse(raw);
+        var session = parseSession(localStorage.getItem(keys[k]));
         var token = session && (session.access_token ||
           (session.currentSession && session.currentSession.access_token) ||
           (session.session && session.session.access_token));
@@ -42,24 +55,62 @@
     if (meta) meta.setAttribute('content', enabled ? '#0D0D0D' : (meta.getAttribute('data-prime-original') || meta.content));
   }
 
+  function scheduleRetry() {
+    if (retryTimer || retryCount >= maxRetries) return;
+    retryCount += 1;
+    retryTimer = window.setTimeout(function () {
+      retryTimer = null;
+      refresh();
+    }, retryCount <= 10 ? 500 : 1000);
+  }
+
   async function refresh() {
     if (busy) return;
     busy = true;
+    var shouldRetry = false;
     try {
       var token = accessToken();
-      if (!token) { apply(false); return; }
-      var response = await fetch(ENDPOINT, { method: 'GET', headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', credentials: 'same-origin' });
-      if (!response.ok) { apply(false); return; }
+      if (!token) {
+        apply(false);
+        shouldRetry = true;
+        return;
+      }
+      var response = await fetch(ENDPOINT, {
+        method: 'GET',
+        headers: { Authorization: 'Bearer ' + token },
+        cache: 'no-store',
+        credentials: 'same-origin'
+      });
+      if (!response.ok) {
+        apply(false);
+        shouldRetry = true;
+        return;
+      }
       var result = await response.json();
       apply(result && result.enabled === true);
-    } catch (_) { apply(false); }
-    finally { busy = false; }
+      // A false result may be a session still being restored; retry briefly, then stop.
+      if (!(result && result.enabled === true)) shouldRetry = true;
+      else retryCount = 0;
+    } catch (_) {
+      apply(false);
+      shouldRetry = true;
+    } finally {
+      busy = false;
+      if (shouldRetry) scheduleRetry();
+    }
   }
 
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta && !meta.hasAttribute('data-prime-original')) meta.setAttribute('data-prime-original', meta.content);
   loadThemeStylesheet();
   refresh();
+  window.addEventListener('load', refresh);
+  window.addEventListener('pageshow', refresh);
   window.addEventListener('storage', refresh);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      retryCount = 0;
+      refresh();
+    }
+  });
 })();
