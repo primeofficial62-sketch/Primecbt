@@ -473,12 +473,26 @@ test('Admin supports Google Drive folder browsing and idempotent PDF imports', a
 test('Bulk topic import previews course mapping and saves only confirmed non-duplicates', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
-  assert.match(admin, /async bulk_topic_preview/);
-  assert.match(admin, /async bulk_topic_import/);
+  assert.match(admin, /async scan_material_topics/);
+  assert.match(admin, /async import_scanned_material_topics/);
   assert.match(admin, /course_syllabus_topics/);
   assert.match(adminHtml, /Bulk Topic Import/);
-  assert.match(adminHtml, /Preview topics/);
-  assert.match(adminHtml, /Confirm and import/);
+  assert.match(adminHtml, /Scan PDF &amp; Extract Topics|Scan PDF & Extract Topics/);
+  assert.match(adminHtml, /Add New Topics/);
+});
+
+test('PDF uploads generate at most 100 source-checked questions total and retry only incomplete runs', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
+  assert.match(admin, /QUESTIONS_PER_PDF', '100'/);
+  assert.match(admin, /const target = 100;/);
+  assert.match(admin, /target: 100,/);
+  assert.match(admin, /target: requested/);
+  assert.match(admin, /state\.qgen_status === 'partial'/);
+  assert.match(admin, /Extracted topic coverage:/);
+  assert.match(adminHtml, /var QUESTIONS_PER_PDF = 100/);
+  assert.doesNotMatch(admin, /target: 500/);
+  assert.doesNotMatch(adminHtml, /QUESTIONS_PER_PDF = 500/);
 });
 
 test('Material similarity checks use normalized fingerprints and a durable background index queue', async () => {
