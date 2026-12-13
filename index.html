@@ -1829,6 +1829,26 @@ body{min-height:100dvh}
   }
 }
 
+
+/* Welcome brand name beneath the mark */
+.prime-welcome-topbar .prime-welcome-logo{
+  width:auto;height:auto;min-width:64px;flex-direction:column;gap:5px;
+  justify-content:flex-start;text-decoration:none;
+}
+.prime-welcome-topbar .prime-welcome-logo img{
+  display:block;width:clamp(48px,5vw,62px);height:clamp(48px,5vw,62px);
+  flex:0 0 auto;
+}
+.prime-welcome-logo-name{
+  display:block;color:#fff;text-align:center;font-size:12px;font-weight:800;
+  line-height:1.05;letter-spacing:.16em;text-shadow:0 2px 8px rgba(0,0,0,.65);
+}
+@media(max-width:767px){
+  .prime-welcome-topbar .prime-welcome-logo{min-width:58px;gap:4px}
+  .prime-welcome-topbar .prime-welcome-logo img{width:48px;height:48px}
+  .prime-welcome-logo-name{font-size:10px;letter-spacing:.15em}
+}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
@@ -1871,7 +1891,8 @@ body{min-height:100dvh}
   <div class="prime-welcome-overlay" aria-hidden="true"></div>
   <div class="prime-welcome-topbar">
     <a class="prime-welcome-logo" href="/" aria-label="PRIME CBT home">
-      <img src="/prime-cbt-mark.svg" alt="PRIME CBT">
+      <img src="/prime-cbt-mark.svg" alt="">
+      <span class="prime-welcome-logo-name">PRIME<br>CBT</span>
     </a>
     <button class="prime-welcome-menu" id="primeWelcomeMenuButton" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="primeWelcomeDrawer">
       <span></span><span></span><span></span>
