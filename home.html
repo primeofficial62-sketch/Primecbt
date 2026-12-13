@@ -2346,5 +2346,35 @@ html.prime-theme-preview body #studentHero .hero-student :where(.welcome-copy p,
 }
 </style>
 
+
+<style id="prime-hero-uniform-slide-dimensions">
+/* Keep every home hero slide inside one shared carousel frame. */
+html body #studentHero{
+  height:214px!important;
+  min-height:214px!important;
+  max-height:214px!important;
+  overflow:hidden!important;
+}
+html body #studentHero .hero-track{
+  position:relative!important;
+  height:214px!important;
+  min-height:214px!important;
+  max-height:214px!important;
+  overflow:hidden!important;
+}
+html body #studentHero .hero-slide,
+html body #studentHero .hero-slide.is-active,
+html body #studentHero .premium-hero-slide{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+}
+</style>
+
 </body>
 </html>
