@@ -2747,11 +2747,46 @@ const actions = {
 
   async retry_material_index_jobs(req,res,b){
     await requireAuth(req);
-    const failed=await safeCount('material_index_jobs','&status=eq.failed');
-    if(!failed)return{retried:0};
-    await sb('/rest/v1/material_index_jobs?status=eq.failed',{method:'PATCH',body:{status:'pending',attempts:0,retry_at:null,locked_until:null,error:null,updated_at:new Date().toISOString()}});
+    const failedRows=(await sb('/rest/v1/material_index_jobs?select=id,material_id,attempts&status=eq.failed&order=created_at.asc&limit=1000')).data||[];
+    if(!failedRows.length)return{retried:0,question_jobs_queued:0,questions_already_complete:0};
+
+    const now=new Date().toISOString();
+    // Reset every failed similarity-index job, not just the first page.
+    for(let i=0;i<failedRows.length;i+=100){
+      const ids=failedRows.slice(i,i+100).map(function(row){return String(row.id);});
+      await sb('/rest/v1/material_index_jobs?id=in.('+ids.map(enc).join(',')+')&status=eq.failed',{method:'PATCH',body:{status:'pending',attempts:0,retry_at:null,locked_until:null,error:null,updated_at:now}});
+    }
+
+    // A successful index retry must also restore the material's 100-question PDF job.
+    // The PDF worker counts source_material_id before inserting, so retries only fill the
+    // missing questions and never duplicate the questions already saved.
+    let queued=0,complete=0;
+    const existingJobs=(await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,status,job_kind,material_ids,saved,batch_no&job_kind=eq.pdf&order=created_at.desc&limit=1000')).data||[];
+    for(const row of failedRows){
+      const material=((await sb('/rest/v1/materials?id=eq.'+enc(row.material_id)+'&select=*')).data||[])[0];
+      if(!material||!isPdfUrl(material.file_url))continue;
+      const existingCount=await safeCount('questions','&source_material_id=eq.'+enc(material.id));
+      if(existingCount>=100){complete++;continue;}
+      const picked=await courseForMaterial(material);
+      if(!picked.course){
+        await setStatus(material.id,{qgen_status:'failed',qgen_error:picked.ambiguous?'Several courses share this course code. Select the exact course before generating questions.':'No matching course was found for this material.'});
+        continue;
+      }
+      const course=picked.course;
+      const linked=existingJobs.find(function(job){return Array.isArray(job.material_ids)&&job.material_ids.map(String).indexOf(String(material.id))>=0;});
+      const payload={course_id:course.id,course_title:course.title,target:100,job_kind:'pdf',material_ids:[String(material.id)],saved:existingCount,batch_no:0,status:'pending',error:null,retry_at:null,locked_until:null,updated_at:now};
+      if(linked){
+        await sb('/rest/v1/question_jobs?id=eq.'+enc(linked.id),{method:'PATCH',body:payload});
+      }else{
+        const created=(await sb('/rest/v1/question_jobs?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:payload})).data||[];
+        if(created[0])existingJobs.unshift(Object.assign({id:created[0].id},payload));
+      }
+      queued++;
+      await setStatus(material.id,{qgen_status:existingCount?'partial':'pending',qgen_count:existingCount,qgen_error:null});
+    }
     background(processMaterialIndexJobs());
-    return{retried:failed};
+    background(processJobs({cronOk:true}));
+    return{retried:failedRows.length,question_jobs_queued:queued,questions_already_complete:complete};
   },
 
   async retry_material_job(req,res,b){
