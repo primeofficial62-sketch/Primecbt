@@ -24,24 +24,16 @@
   }
 
   function accessToken() {
-    // Find the active Supabase session even when the project ref differs by environment.
+    // Use only this app's configured Supabase project session. Never fall back
+    // to another project's token or a stale session from a different app.
     try {
-      var keys = [];
-      var preferred = 'sb-ibuqvaqlkpcqqreybiec-auth-token';
-      if (localStorage.getItem(preferred)) keys.push(preferred);
-      for (var i = 0; i < localStorage.length; i++) {
-        var key = localStorage.key(i);
-        if (key && /-auth-token$/.test(key) && keys.indexOf(key) === -1) keys.push(key);
-      }
-      for (var k = 0; k < keys.length; k++) {
-        var session = parseSession(localStorage.getItem(keys[k]));
-        var token = session && (session.access_token ||
-          (session.currentSession && session.currentSession.access_token) ||
-          (session.session && session.session.access_token));
-        if (token) return token;
-      }
-    } catch (_) {}
-    return '';
+      var session = parseSession(localStorage.getItem('sb-ibuqvaqlkpcqqreybiec-auth-token'));
+      return session && (session.access_token ||
+        (session.currentSession && session.currentSession.access_token) ||
+        (session.session && session.session.access_token)) || '';
+    } catch (_) {
+      return '';
+    }
   }
 
   function loadThemeStylesheet() {
@@ -72,6 +64,9 @@
     if (busy) return;
     busy = true;
     var shouldRetry = false;
+    // Fail closed immediately: never leave a previously authorised theme visible
+    // while the current account's identity is being checked.
+    apply(false);
     try {
       var token = accessToken();
       if (!token) {
