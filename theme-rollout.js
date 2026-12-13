@@ -1,6 +1,10 @@
 (function () {
   'use strict';
   var PREVIEW_CLASS = 'prime-theme-preview';
+  // Restrict the staged palette to the five student tabs only.
+  var STUDENT_PAGES = ['/home.html','/practice.html','/materials.html','/connect.html','/profile.html','/home','/practice','/materials','/connect','/profile'];
+  var currentPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+  var isStudentPage = STUDENT_PAGES.indexOf(currentPath) !== -1;
   var ENDPOINT = '/api/theme-rollout';
   var busy = false;
   var retryCount = 0;
@@ -45,14 +49,14 @@
     var link = document.createElement('link');
     link.id = 'prime-theme-rollout-styles';
     link.rel = 'stylesheet';
-    link.href = '/theme-rollout.css?v=4';
+    link.href = '/theme-rollout.css?v=5';
     document.head.appendChild(link);
   }
 
   function apply(enabled) {
-    document.documentElement.classList.toggle(PREVIEW_CLASS, enabled === true);
+    document.documentElement.classList.toggle(PREVIEW_CLASS, isStudentPage && enabled === true);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', enabled ? '#0D0D0D' : (meta.getAttribute('data-prime-original') || meta.content));
+    if (meta) meta.setAttribute('content', enabled ? '#000000' : (meta.getAttribute('data-prime-original') || meta.content));
   }
 
   function scheduleRetry() {
@@ -102,15 +106,18 @@
 
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta && !meta.hasAttribute('data-prime-original')) meta.setAttribute('data-prime-original', meta.content);
-  loadThemeStylesheet();
-  refresh();
-  window.addEventListener('load', refresh);
-  window.addEventListener('pageshow', refresh);
-  window.addEventListener('storage', refresh);
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) {
-      retryCount = 0;
-      refresh();
-    }
-  });
+  if (isStudentPage) {
+    loadThemeStylesheet();
+    refresh();
+  } else {
+    apply(false);
+  }
+  if (isStudentPage) {
+    window.addEventListener('load', refresh);
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('storage', refresh);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) { retryCount = 0; refresh(); }
+    });
+  }
 })();
