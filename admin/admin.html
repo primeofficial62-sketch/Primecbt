@@ -1779,8 +1779,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       courses.sort(function(a,b){return azCompare(a.course_code||a.course_title,b.course_code||b.course_title);});
       $('lsCourseList').innerHTML=courses.map(function(c){var name=[c.course_code,c.course_title].filter(Boolean).join(' · ')||'Untitled course';return '<div class="row tap" data-ls-course="'+esc(c.id)+'"><div class="row-main"><div class="row-title">'+esc(name)+'</div><div class="row-sub">'+esc([c.level,c.department].filter(Boolean).join(' · ')||'Select to view course topics')+'</div></div><span class="tag">Open</span></div>';}).join('')||emptyHtml('No department courses found.');
       $('lsCourseList').querySelectorAll('[data-ls-course]').forEach(function(b){b.onclick=function(){courseId=b.getAttribute('data-ls-course');loadTopics().catch(function(e){say(e.message);});};});
-      if(courses.length){courseId=courses.some(function(c){return c.id===courseId;})?courseId:courses[0].id;await loadTopics();}
-      else{$('lsCourseWorkspace').hidden=true;}
+      courseId=courses.some(function(c){return c.id===courseId;})?courseId:(courses[0]&&courses[0].id||'');
+      $('lsCourseWorkspace').hidden=true;$('lsLessonsPanel').hidden=true;$('lsEditor').hidden=true;
     }
     async function loadTopics(){
       topicId='';lesson=null;$('lsEditor').hidden=true;$('lsLessonsPanel').hidden=true;$('lsCourseWorkspace').hidden=false;
