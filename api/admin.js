@@ -894,23 +894,32 @@ async function loadMaterialText(mat, fallback) {
   return result;
 }
 
+async function extractMaterialTopicCandidates(text) {
+  if (!String(text || '').trim()) return [];
+  const prompt = 'Extract the actual academic topics and subtopics covered in this course PDF. Return a concise ordered syllabus, not page headings, examples, names, learning outcomes, or generic phrases. Merge repeated/overlapping headings. Preserve meaningful technical terminology. Return 5 to 60 topics when supported by the source; do not invent topics. Source text:\n' + String(text).slice(0, 26000);
+  const schema = { type: 'ARRAY', items: { type: 'OBJECT', properties: { topic: { type: 'STRING' }, description: { type: 'STRING' } }, required: ['topic','description'] } };
+  const raw = await askGemini(prompt, { systemInstruction: { parts: [{ text: 'You are a careful academic syllabus extractor. Use only the supplied PDF text. Return valid JSON matching the schema.' }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 5000, responseMimeType: 'application/json', responseSchema: schema } });
+  const items = parseJsonArray(raw) || [], clean = [], seen = {};
+  items.forEach(function (item) {
+    const rawTitle = String(item && item.topic || '').replace(/\\s+/g, ' ').trim().slice(0, 180);
+    const title = rawTitle ? rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1) : '';
+    const key = title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 150);
+    if (title.length < 4 || !key || seen[key]) return;
+    seen[key] = 1;
+    clean.push({ topic: title, description: String(item && item.description || '').replace(/\\s+/g, ' ').trim().slice(0, 500), topic_key: key });
+  });
+  return clean;
+}
+
 async function extractAndSaveMaterialTopics(mat, course, text) {
   const materialId = String(mat && mat.id || '');
   const courseCode = String(course && course.code || mat && mat.course || '').trim();
   if (!materialId || !courseCode || !String(text || '').trim()) return [];
   const current = (await sb('/rest/v1/material_topics?material_id=eq.' + enc(materialId) + '&select=topic,topic_key&limit=500')).data || [];
   if (current.length) return current;
-  const prompt = 'Extract the actual academic topics and subtopics covered in this course PDF. Return a concise ordered syllabus, not page headings, examples, names, learning outcomes, or generic phrases. Merge repeated/overlapping headings. Preserve meaningful technical terminology. Return 5 to 60 topics when supported by the source; do not invent topics. Source text:\n' + String(text).slice(0, 26000);
-  const schema = { type: 'ARRAY', items: { type: 'OBJECT', properties: { topic: { type: 'STRING' }, description: { type: 'STRING' } }, required: ['topic','description'] } };
-  const raw = await askGemini(prompt, { systemInstruction: { parts: [{ text: 'You are a careful academic syllabus extractor. Use only the supplied PDF text. Return valid JSON matching the schema.' }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 5000, responseMimeType: 'application/json', responseSchema: schema } });
-  const items = parseJsonArray(raw) || [], clean = [], seen = {};
-  items.forEach(function (item) {
-    const rawTitle = String(item && item.topic || '').replace(/\s+/g, ' ').trim().slice(0, 180);
-    const title = rawTitle ? rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1) : '';
-    const key = title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 150);
-    if (title.length < 4 || !key || seen[key]) return;
-    seen[key] = 1;
-    clean.push({ material_id: materialId, course: courseCode, course_key: courseCode.toLowerCase().replace(/[^a-z0-9]/g, ''), topic: title, topic_key: key });
+  const candidates = await extractMaterialTopicCandidates(text);
+  const clean = candidates.map(function (item) {
+    return { material_id: materialId, course: courseCode, course_key: courseCode.toLowerCase().replace(/[^a-z0-9]/g, ''), topic: item.topic, topic_key: item.topic_key };
   });
   if (clean.length) await sb('/rest/v1/material_topics', { method: 'POST', body: clean });
   return clean;
@@ -2391,6 +2400,30 @@ const actions = {
     await requireAuth(req);
     const r = await sb('/rest/v1/rpc/notify_pro_waitlist', { method: 'POST', body: {} });
     return { sent: Number(r.data) || 0 };
+  },
+
+  // Scan an uploaded material and return a reviewable topic preview without saving topics or starting question generation.
+  async scan_material_topics(req, res, b) {
+    await requireAuth(req);
+    const fileUrl = String(b.file_url || '').trim();
+    const courseValue = String(b.course || '').trim();
+    if (!fileUrl || !/\\/api\\/material-pdf\\//.test(fileUrl)) throw new HttpError(400, 'Upload a PDF before scanning it.');
+    if (!courseValue) throw new HttpError(400, 'Choose the course for this material first.');
+    const courses = (await sb('/rest/v1/courses?select=id,title,code&limit=2000')).data || [];
+    const matches = courses.filter(function (course) {
+      return normText(course.code || course.title) === normText(courseValue);
+    });
+    if (!matches.length) throw new HttpError(404, 'The selected course could not be found. Refresh the course list and try again.');
+    if (matches.length > 1) throw new HttpError(409, 'More than one course uses this course code. Resolve the course mapping before scanning this material.');
+    const text = await loadMaterialText({ file_url: fileUrl });
+    const topics = await extractMaterialTopicCandidates(text);
+    if (!topics.length) throw new HttpError(422, 'The PDF was readable, but no reliable academic topics could be identified. Check that it contains course content and try again.');
+    return {
+      course: matches[0],
+      topics: topics,
+      extracted_characters: text.length,
+      preview: text.slice(0, 1200)
+    };
   },
 
   // Gives the admin page a one-time link to upload a file straight to Supabase Storage,
