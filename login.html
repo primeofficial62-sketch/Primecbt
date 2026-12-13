@@ -2516,23 +2516,15 @@ resendResetLink.addEventListener('click', async (e) => {
 </script>
 
 <script>
-/* Back button: always end up on the landing page (index.html).
-   If the user came straight from the landing page the browser already does this.
-   If the page was opened any other way (shared link, new tab), add a guard entry
-   so Back goes to the landing page instead of leaving the site. */
+/* Back button returns to the welcome account-choice screen. */
 (function () {
   try {
+    // Leave OAuth callback navigation untouched.
     if (/access_token|refresh_token|code=|error|type=/.test(location.hash + location.search)) return;
-    var ref = document.referrer, fromLanding = false;
-    if (ref) {
-      var u = new URL(ref);
-      fromLanding = u.origin === location.origin && /(\/|\/index\.html)$/.test(u.pathname);
-    }
-    if (fromLanding) return;
     history.replaceState({ pcGuard: true }, '');
     history.pushState({ pcPage: true }, '');
     window.addEventListener('popstate', function (e) {
-      if (e.state && e.state.pcGuard) location.replace('index.html');
+      if (e.state && e.state.pcGuard) location.replace('/?auth=choices');
     });
   } catch (e) {}
 })();
