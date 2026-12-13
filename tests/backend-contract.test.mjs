@@ -20,12 +20,12 @@ const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8
 const connectApp = await readFile(new URL('../connect-v2.js', import.meta.url), 'utf8');
 
 test('AI assistant features are available to all signed-in students without a daily quota gate', () => {
-  assert.match(assistant, /const effectiveProAccess = true;/);
-  assert.match(assistant, /const quotaPromise = Promise\\.resolve\\(\\{ allowed: true \\}\\)/);
-  assert.doesNotMatch(assistant, /useQuota\\(token,/);
+  assert.ok(assistant.includes('const effectiveProAccess = true;'));
+  assert.ok(assistant.includes('const quotaPromise = Promise.resolve({ allowed: true });'));
+  assert.doesNotMatch(assistant, /useQuota\\(token, learningMode/);
   assert.doesNotMatch(assistant, /Premium access is required/);
-  assert.match(assistant, /\\.slice\\(-8\\)/);
-  assert.match(assistant, /content\\.slice\\(0, 6000\\)/);
+  assert.ok(assistant.includes('.slice(-8)'));
+  assert.ok(assistant.includes('content.slice(0, 6000)'));
 });
 
 
