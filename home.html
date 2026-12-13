@@ -2228,25 +2228,49 @@ html[data-prime-theme="light"] body .app .content :where(.snapshot-grid,.snapsho
 
 
 <style id="prime-home-hero-text-contrast">
-/* Light-mode hero copy: strong contrast without changing image treatment or slide layout. */
-html[data-prime-theme="light"] body #studentHero .premium-hero-content,
+/* Light-mode welcome slide: use a real study background image without a tint or fade. */
+html[data-prime-theme="light"] body #studentHero .hero-student{
+  background-image:url("https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=1600&q=85")!important;
+  background-size:cover!important;background-position:center 48%!important;background-repeat:no-repeat!important;
+  background-color:#FFFFFF!important;
+}
+html[data-prime-theme="light"] body #studentHero .hero-student .welcome-copy,
+html[data-prime-theme="light"] body #studentHero .hero-student .welcome-academics{position:relative;z-index:2}
+html[data-prime-theme="light"] body #studentHero .hero-student :where(.welcome-eyebrow,h1,p,.welcome-academic-item){
+  color:#FFFFFF!important;text-shadow:0 1px 4px rgba(0,0,0,.72)!important;font-weight:750!important;
+}
+html[data-prime-theme="light"] body #studentHero .hero-student .welcome-mark,
+html[data-prime-theme="light"] body #studentHero .hero-student .welcome-academic-icon{color:#FFFFFF!important}
+
+/* Do not tint, fade, desaturate or darken the photographic hero images in light mode. */
+html[data-prime-theme="light"] body #studentHero .premium-hero-image{
+  opacity:1!important;filter:none!important;animation:none!important;
+}
+html[data-prime-theme="light"] body #studentHero .premium-hero-slide:after{display:none!important;background:none!important}
 html[data-prime-theme="light"] body #studentHero .premium-hero-content :where(.premium-kicker,h2,p){
-  font-weight:800!important;
+  font-weight:800!important;text-shadow:none!important;
 }
-/* The AI / Get More slide uses bold black copy on its lighter image treatment. */
-html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="premium"] .premium-hero-content :where(.premium-kicker,h2,p){
-  color:#111111!important;
-  text-shadow:none!important;
-}
-/* Go Beyond and the other photographic slides use bold white copy for readability. */
-html[data-prime-theme="light"] body #studentHero .premium-hero-slide:not([data-hero-slide="premium"]) .premium-hero-content :where(.premium-kicker,h2,p){
-  color:#FFFFFF!important;
-  font-weight:800!important;
-  text-shadow:0 1px 3px rgba(0,0,0,.28)!important;
-}
-/* Keep the white feature chips and their black labels unchanged. */
+
+/* Slide 2 — practice: orange kicker, white heading and description. */
+html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="practice"] .premium-kicker{color:#C75B12!important}
+html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="practice"] .premium-hero-content :where(h2,p){color:#FFFFFF!important}
+
+/* Slide 3 — PRIME Premium: orange kicker and supporting copy, white heading. */
+html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="premium"] .premium-kicker,
+html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="premium"] .premium-hero-content p{color:#C75B12!important}
+html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="premium"] .premium-hero-content h2{color:#FFFFFF!important}
+
+/* Slide 4 — revision: orange kicker; heading and supporting copy black. */
+html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="revision"] .premium-kicker{color:#C75B12!important}
+html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="revision"] .premium-hero-content :where(h2,p){color:#111111!important}
+
+/* Slide 5 — academic progress: orange kicker; heading and supporting copy black. */
+html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="insights"] .premium-kicker{color:#C75B12!important}
+html[data-prime-theme="light"] body #studentHero .premium-hero-slide[data-hero-slide="insights"] .premium-hero-content :where(h2,p){color:#111111!important}
+
+/* Feature labels stay white pills with black text on every photographic slide. */
 html[data-prime-theme="light"] body #studentHero .premium-hero-content .premium-hero-pills span{
-  background:#FFFFFF!important;color:#111111!important;border-color:#E5E5E5!important;
+  background:#FFFFFF!important;color:#111111!important;border:1px solid #E5E5E5!important;
   font-weight:700!important;text-shadow:none!important;
 }
 </style>
