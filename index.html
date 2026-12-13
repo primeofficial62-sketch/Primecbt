@@ -1396,14 +1396,39 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
   box-shadow:0 12px 36px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.28);
 }
 .prime-welcome-start:hover{background:linear-gradient(135deg,rgba(218,112,52,.96),rgba(160,69,27,.9))}
+/* Phase 1C: Sign In is a simple text link, not a second button. */
 .prime-welcome-signin{
-  display:inline-flex;align-items:center;gap:7px;padding:11px 16px;
-  border:1px solid rgba(255,255,255,.28);border-radius:16px;
-  background:rgba(255,255,255,.09);color:#fff;font-size:14px;
-  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+  display:inline;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:rgba(255,255,255,.82);
+  font-size:14px;
+  line-height:1.6;
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  transition:color .2s ease;
 }
-.prime-welcome-signin strong{color:#F2A071}
+.prime-welcome-signin strong{
+  color:#F2A071;
+  font-weight:800;
+  text-decoration:underline;
+  text-decoration-color:rgba(242,160,113,.65);
+  text-underline-offset:4px;
+  transition:color .2s ease,text-decoration-color .2s ease;
+}
+.prime-welcome-signin:hover{color:#fff}
+.prime-welcome-signin:hover strong{
+  color:#FFB184;
+  text-decoration-color:#FFB184;
+}
+.prime-welcome-signin:focus-visible{
+  outline:2px solid #F2A071;
+  outline-offset:4px;
+  border-radius:2px;
+}
 .prime-welcome-menu{
   border:1px solid rgba(255,255,255,.38);border-radius:17px;
   background:rgba(12,12,12,.38);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
@@ -1486,7 +1511,8 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
   .prime-welcome-slide img{filter:brightness(.43) saturate(.75) contrast(1.14)}
   .prime-welcome-overlay{background:linear-gradient(0deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,.67) 48%,rgba(0,0,0,.4) 100%)}
   .prime-welcome-actions{align-items:stretch}
-  .prime-welcome-start,.prime-welcome-signin{width:100%;justify-content:center}
+  .prime-welcome-start{width:100%}
+  .prime-welcome-signin{width:auto;align-self:flex-start}
   .prime-welcome-drawer{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 58px);right:20px;width:min(320px,calc(100vw - 40px));max-height:calc(100svh - 95px)}
 }
 
