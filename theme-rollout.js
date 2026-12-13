@@ -2,7 +2,8 @@
   'use strict';
   var PREVIEW_CLASS = 'prime-theme-preview';
   // Restrict the staged palette to the five student tabs only.
-  var STUDENT_PAGES = ['/home.html','/practice.html','/materials.html','/connect.html','/profile.html','/funaab-cbt-practice.html','/funaab-study-materials.html','/online-exam-practice.html','/home','/practice','/materials','/connect','/profile','/funaab-cbt-practice','/funaab-study-materials','/online-exam-practice'];
+  // Student portal pages covered by the account-gated palette rollout.
+  var STUDENT_PAGES = ['/home.html','/practice.html','/practice-setup.html','/practice-history.html','/cbt.html','/online-exam-practice.html','/answer-review.html','/results.html','/question-map.html','/materials.html','/material-details.html','/materials-archive.html','/pdf-reader.html','/my-courses.html','/course-topics.html','/connect.html','/campus-community.html','/discussion.html','/leaderboard.html','/progress.html','/achievements.html','/profile.html','/profile-setup.html','/account.html','/settings.html','/notification.html','/ai-assistant.html','/ai-learning-tools.html','/lessons.html','/downloads.html','/funaab-cbt-practice.html','/funaab-study-materials.html','/funaab-past-questions.html','/home','/practice','/practice-setup','/practice-history','/materials','/material-details','/materials-archive','/pdf-reader','/my-courses','/course-topics','/connect','/campus-community','/discussion','/leaderboard','/progress','/achievements','/profile','/profile-setup','/account','/settings','/notification','/online-exam-practice','/answer-review','/results','/question-map','/ai-assistant','/ai-learning-tools','/lessons','/downloads','/funaab-cbt-practice','/funaab-study-materials','/funaab-past-questions'];
   var currentPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
   var isStudentPage = STUDENT_PAGES.indexOf(currentPath) !== -1;
   var ENDPOINT = '/api/theme-rollout';
@@ -60,7 +61,7 @@
     if (busy) return;
     busy = true;
     var shouldRetry = false;
-    apply(false);
+    // Keep the synchronously bootstrapped theme in place while the server revalidates it.
     try {
       var token = accessToken();
       if (!token) {
