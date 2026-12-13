@@ -266,3 +266,18 @@ img,video,iframe{max-width:100%}
 .hoc-network-person .post-top{align-items:center}
 #hocBroadcastComposer[hidden],#hocNetworkNav[hidden]{display:none!important}
 #broadcastAudienceWrap[hidden]{display:none!important}
+
+
+/* PRIME CBT burnt-orange palette override — keep this standalone page aligned with the student shell. */
+:root{--c-bg:#000000;--c-panel:#151515;--c-panel2:#0A0A0A;--c-line:#353535;--c-text:#F5F5F5;--c-muted:#A3A3A3;--c-green:#B84E16;--c-green2:#963D12;--c-amber:#B84E16}
+html,body{background:#000!important;color:#F5F5F5}
+body{background-image:none!important}
+.connect-side,.surface,.metric,.post,.class-card,.list-item,.chat-workspace,.chat-sidebar,.chat-panel,.modal-box,.dashboard-slides,.welcome,.empty{background:#151515!important;background-image:none!important;border-color:#353535!important;color:#F5F5F5}
+.brand-mark,.avatar,.list-icon,.metric-icon,.chat-online-dot{background:#20140F!important;color:#CC632A!important;box-shadow:none!important}
+.side-link.active,.tabs button.active,.chat-conversation-row.active,.chat-person-row.active{background:rgba(184,78,22,.12)!important;color:#CC632A!important;border-color:#65351F!important;box-shadow:none!important}
+.btn:not(.secondary):not(.ghost){background:#B84E16!important;color:#fff!important}
+.btn.secondary,.btn.ghost{background:#151515!important;color:#F5F5F5!important;border-color:#454545!important}
+.text-link,.eyebrow,.metric .metric-icon,.side-link .ico,.list-icon{color:#CC632A!important}
+.field,.search-wrap input,.search-popover input,.chat-search,.chat-search input{background:#0A0A0A!important;color:#F5F5F5!important;border-color:#353535!important}
+.pill,.notice,.list-icon,.chat-online-dot{background:#20140F!important;color:#CC632A!important;border-color:#65351F!important}
+.post,.class-card,.list-item,.metric,.surface,.chat-sidebar,.chat-panel,.chat-workspace{box-shadow:none!important}
