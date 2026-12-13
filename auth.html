@@ -175,6 +175,96 @@ a{color:inherit}
 .pw-wrap>input{display:block!important;width:100%!important;max-width:100%!important;padding-right:54px!important}
 .pw-wrap>.pw-toggle{position:absolute!important;top:50%!important;right:6px!important;left:auto!important;bottom:auto!important;z-index:3!important;transform:translateY(-50%)!important;width:40px!important;height:40px!important;margin:0!important;padding:0!important;flex:none!important;box-sizing:border-box!important}
 
+
+
+
+/* PHASE 3 — premium, dark authentication presentation.
+   Visual-only overrides: all existing form markup and auth behaviour remain intact. */
+:root{color-scheme:dark!important}
+html,body{background:#070707!important;color:#fff!important}
+body:before{
+  z-index:0!important;opacity:1!important;mask-image:none!important;
+  background-image:
+    linear-gradient(90deg,rgba(0,0,0,.86) 0%,rgba(0,0,0,.68) 46%,rgba(0,0,0,.76) 100%),
+    linear-gradient(0deg,rgba(0,0,0,.72),rgba(0,0,0,.22)),
+    url("https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=2200&q=82")!important;
+  background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;
+}
+.stage{
+  width:100%!important;max-width:1440px!important;min-height:100svh!important;
+  padding:24px clamp(20px,5vw,76px) 28px!important;
+}
+.topbar{position:absolute!important;top:20px!important;right:clamp(20px,5vw,76px)!important;left:auto!important;z-index:10!important}
+.topbar .topbrand{display:none!important}
+.icon-btn{
+  width:44px!important;height:44px!important;border-color:rgba(255,255,255,.24)!important;
+  border-radius:50%!important;background:rgba(8,8,8,.55)!important;color:#fff!important;
+  backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;
+}
+.auth-layout{
+  grid-template-columns:minmax(0,1fr) minmax(420px,540px)!important;
+  gap:clamp(36px,7vw,100px)!important;align-items:center!important;
+  flex:1!important;padding:64px 0 24px!important;
+}
+.auth-story{max-width:600px!important}
+.mode-headline{max-width:570px!important}
+.headline{color:#fff!important;text-shadow:0 3px 24px rgba(0,0,0,.38)}
+.headline .accent{color:#E47A3B!important}
+.subtext,.hero-sub{color:rgba(255,255,255,.78)!important}
+.story-kicker{background:rgba(198,93,30,.14)!important;border-color:rgba(228,122,59,.42)!important;color:#F3A477!important}
+.story-point{background:rgba(8,8,8,.48)!important;border-color:rgba(255,255,255,.15)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+.story-point strong{color:#fff!important}.story-point span{color:rgba(255,255,255,.65)!important}
+.content{max-width:540px!important}
+.auth-card{
+  padding:clamp(24px,3vw,38px)!important;border:1px solid rgba(255,255,255,.16)!important;
+  border-radius:24px!important;background:rgba(9,9,9,.88)!important;
+  box-shadow:0 28px 90px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.07)!important;
+  backdrop-filter:blur(22px)!important;-webkit-backdrop-filter:blur(22px)!important;
+}
+.auth-card-brand{display:flex!important;justify-content:center!important;align-items:center!important;margin:0 auto 24px!important;width:100%!important;text-decoration:none!important}
+.auth-card-brand img{display:block!important;width:clamp(150px,17vw,190px)!important;height:auto!important;max-height:70px!important;object-fit:contain!important;object-position:center!important}
+.switcher{background:rgba(255,255,255,.055)!important;border-color:rgba(255,255,255,.12)!important}
+.switch-btn{color:rgba(255,255,255,.64)!important}
+.switch-btn.active{color:#fff!important}
+.switch-thumb{background:linear-gradient(120deg,#C65D1E,#E07839)!important;box-shadow:0 6px 20px rgba(198,93,30,.25)!important}
+.card-head h2,.field-label,.path-title{color:#fff!important}
+.card-head p,.field-hint,.path-desc,.switch-line,.checkbox{color:rgba(255,255,255,.70)!important}
+.field input,.field select,.dd-btn,.otp-row input{
+  background:rgba(255,255,255,.055)!important;border-color:rgba(255,255,255,.18)!important;color:#fff!important;
+}
+.field input::placeholder{color:rgba(255,255,255,.42)!important}
+.field select option{background:#111!important;color:#fff!important}
+.cta{background:linear-gradient(115deg,#C65D1E,#E07839)!important;color:#fff!important;box-shadow:0 10px 28px rgba(198,93,30,.24)!important}
+.btn-oauth,.path-card{background:rgba(255,255,255,.045)!important;border-color:rgba(255,255,255,.17)!important;color:#fff!important}
+.dd-list{background:#111!important;border-color:rgba(255,255,255,.18)!important}
+.dd-search{background:#111!important}.dd-search input{background:#080808!important;color:#fff!important}
+.trust{color:rgba(255,255,255,.55)!important}
+.trust-item svg{color:#E07839!important}
+@media(max-width:760px){
+  .stage{padding:78px 16px 26px!important;min-height:100svh!important}
+  .topbar{top:16px!important;right:16px!important}
+  .auth-layout{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;padding:8px 0 0!important}
+  .auth-story{max-width:590px!important;padding:0 2px 8px!important;text-align:center!important}
+  .mode-headline{margin:0 auto 8px!important;max-width:560px!important}
+  .mode-headline .headline{font-size:clamp(29px,7.5vw,39px)!important;line-height:1.1!important}
+  .hero-sub{max-width:480px!important;margin:8px auto 0!important;font-size:12px!important;line-height:1.5!important}
+  .story-kicker{margin-bottom:10px!important}
+  .content{max-width:590px!important}
+  .auth-card{padding:21px 18px!important;border-radius:20px!important}
+  .auth-card-brand{margin-bottom:18px!important}
+  .auth-card-brand img{width:154px!important;max-height:58px!important}
+  .trust{padding-top:12px!important}
+}
+@media(max-width:420px){
+  .stage{padding-left:12px!important;padding-right:12px!important}
+  .auth-layout{gap:8px!important}
+  .auth-card{padding:18px 14px!important}
+  .auth-card-brand{margin-bottom:15px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .auth-card,.auth-card *{scroll-behavior:auto!important}
+}
+
 </style>
   <link rel="stylesheet" href="prime-motion.css?v=1">
   <!-- Session restoration and role-aware routing are handled by Supabase below. -->
@@ -187,9 +277,6 @@ a{color:inherit}
   <div class="toast-container" id="toastContainer" role="status" aria-live="polite"></div>
 
   <header class="topbar">
-    <a href="index.html" class="topbrand">
-      <img src="/auth-prime-cbt-logo.svg" alt="PRIME CBT" width="42" height="33" onerror="this.onerror=function(){this.style.display='none'};this.src='/prime-cbt-mark.svg'">
-    </a>
     <a href="index.html" class="icon-btn" aria-label="Back to home">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
     </a>
@@ -225,6 +312,9 @@ a{color:inherit}
     </aside>
     <main class="content">
     <div class="auth-card">
+    <a href="index.html" class="auth-card-brand" aria-label="PRIME CBT home">
+      <img src="/auth-prime-cbt-logo.svg" alt="PRIME CBT" onerror="this.onerror=function(){this.style.display='none'};this.src='/prime-cbt-mark.svg'">
+    </a>
 
     <!-- Switcher -->
     <div class="switcher" id="switcher" data-mode="register" role="tablist" aria-label="Sign up or sign in">
