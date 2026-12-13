@@ -70,3 +70,7 @@ html[data-prime-theme="light"] body :where(.progress-fill,.progress-bar>span,.pn
 html[data-prime-theme="light"] body :where(.selected,.is-selected,.active-option,.chosen,.choice.selected,.option.selected,.answer.selected){border-color:#B84E16!important}
 html[data-prime-theme="light"] body :where(.badge-dot){border-color:#F6F5F3!important}
 @media(prefers-reduced-motion:reduce){html[data-prime-theme] body *,html[data-prime-theme] body *::before,html[data-prime-theme] body *::after{transition-duration:.01ms!important}}
+
+/* Keep WhatsApp support brand green in both themes. */
+html[data-prime-theme] body .wa-fab,html[data-prime-theme] body .wa-btn{background:#25D366!important;border-color:#25D366!important;color:#FFFFFF!important}
+html[data-prime-theme] body .wa-fab svg{fill:#FFFFFF!important;color:#FFFFFF!important}
