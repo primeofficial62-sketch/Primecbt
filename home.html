@@ -753,7 +753,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
       </button>
       <div class="chip-row" id="catChips">
-        <button type="button" class="chip active" data-cat="review">Review</button>
+        <button type="button" class="chip" data-cat="review">Review</button>
         <button type="button" class="chip" data-cat="bug">Report a bug</button>
         <button type="button" class="chip" data-cat="suggestion">Suggestion</button>
       </div>
@@ -902,7 +902,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ----- Support & Review -----
-  let rating = 0, category = 'review';
+  let rating = 0, category = null;
   const stars = document.querySelectorAll('#stars .star');
   const cats = document.querySelectorAll('#catChips .chip');
   const supportErr = (t) => { $('supportErr').textContent = t; $('supportErr').hidden = !t; };
@@ -921,6 +921,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }));
   $('supportSend').addEventListener('click', () => {
     const msg = $('supportMsg').value.trim();
+    if (!category) { supportErr('Choose Review, Report a bug or Suggestion first.'); return; }
     if (category === 'review' && !rating) { supportErr('Tap a star rating first.'); return; }
     if (msg.length < 5) { supportErr('Please write at least a few words.'); return; }
     supportErr('');
@@ -1871,8 +1872,14 @@ html,body,.app,.page,.content{background:#000000!important;background-image:none
 .content::before,.content::after,.welcome-card:after{display:none!important;content:none!important}
 .card,.learn,.cd-card,.profile-card,.stat-card,.course-card,.material-card,.practice-card,
 .quick-action,.upcoming-empty,.campus-noticeboard,.sheet,.notif-popup,.toast{
- background:#101010!important;background-image:none!important;border-color:#292929!important;color:#F5F5F5!important;box-shadow:none!important
+ background:#151515!important;background-image:none!important;border-color:#353535!important;color:#F5F5F5!important;box-shadow:none!important
 }
+.snapshot-card,.quick-action,.learn,.cd-card{background:#151515!important;border-color:#383838!important}
+.welcome-card,.hero-slide,.premium-hero-slide,.premium-hero-practice,.premium-hero-revision,.premium-hero-insights{background:#151515!important}
+.btn-solid,.btn-primary,.primary-btn,.cta,.primary-action,[type=submit]{background:#B84E16!important;color:#FFFFFF!important;border-color:#B84E16!important}
+.chip-row .chip{background:#171717!important;border:1px solid #3A3A3A!important;color:#B8B8B8!important}
+.chip-row .chip.active{background:#B84E16!important;border-color:#B84E16!important;color:#FFFFFF!important}
+.chip-row .chip:focus-visible{outline:2px solid #CC632A!important;outline-offset:2px!important}
 .welcome-card,.hero-slide,.premium-hero-slide,.premium-hero-practice,.premium-hero-revision,.premium-hero-insights{
  background:#101010!important;background-image:none!important;border-color:#292929!important;box-shadow:none!important
 }
@@ -1911,7 +1918,7 @@ button:focus-visible,:focus-visible{outline-color:#B84E16!important}
 input,select,textarea,.date-input{background:#0A0A0A!important;color:#F5F5F5!important;border-color:#292929!important}
 input::placeholder,textarea::placeholder{color:#707070!important}
 .progress-fill,.online-dot,.badge-dot{background:#B84E16!important;box-shadow:none!important}
-.chip.active,.day.on i,.snapshot-exam .snapshot-value{background-color:rgba(184,78,22,.14)!important;border-color:#B84E16!important;color:#B84E16!important;box-shadow:none!important}
+.day.on i,.snapshot-exam .snapshot-value{background-color:rgba(184,78,22,.14)!important;border-color:#B84E16!important;color:#B84E16!important;box-shadow:none!important}
 @media(prefers-reduced-motion:reduce){.hero-slide,.profile-dropdown{animation:none!important;transition:none!important}}
 
 /* Home-only priority layer: keep the approved tokens when the staged
@@ -1937,7 +1944,9 @@ html.prime-theme-preview body .app .profile-dropdown,
 html.prime-theme-preview body .app [class*="dropdown"]{
  background:#171717!important;background-image:none!important;border-color:#292929!important;color:#F5F5F5!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
-html.prime-theme-preview body .app .premium-hero-slide:after{background:rgba(0,0,0,.68)!important}
+html.prime-theme-preview body .app .premium-hero-slide:after{background:rgba(0,0,0,.58)!important}
+html.prime-theme-preview body .app .chip-row .chip{background:#171717!important;border:1px solid #3A3A3A!important;color:#B8B8B8!important}
+html.prime-theme-preview body .app .chip-row .chip.active{background:#B84E16!important;border-color:#B84E16!important;color:#FFFFFF!important}
 html.prime-theme-preview body .app .content:before,
 html.prime-theme-preview body .app .content:after,
 html.prime-theme-preview body .app .welcome-card:after{display:none!important;content:none!important}
@@ -1953,7 +1962,7 @@ html.prime-theme-preview body.pn-has-bottom nav.pn-bottom .pn-item.is-active{
 html.prime-theme-preview body.pn-has-bottom nav.pn-bottom .pn-item.is-active:before{
  background:#B84E16!important;box-shadow:none!important;animation:none!important;
 }
-html.prime-theme-preview body .app :is(.btn-primary,.primary-btn,.cta,.primary-action,[type="submit"]){
+html.prime-theme-preview body .app :is(.btn-solid,.btn-primary,.primary-btn,.cta,.primary-action,[type="submit"]){
  background:#B84E16!important;background-image:none!important;border-color:#B84E16!important;color:#FFFFFF!important;
 }
 </style>
