@@ -1,5 +1,6 @@
 // ---- Version: bump this on every deploy so old caches get cleared ----
-const VERSION = 'v3-prime-global-speed-20261206';
+// v4 clears previously cached HTML that can briefly expose the legacy palette.
+const VERSION = 'v4-prime-burnt-orange-theme-20261213';
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGES_CACHE = `pages-${VERSION}`;
 const IMAGE_CACHE = `images-${VERSION}`;
