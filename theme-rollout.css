@@ -1052,3 +1052,84 @@ html.prime-theme-preview body :where(
   color:#CC632A !important; background-color:rgba(184,78,22,.12) !important;
   border-color:#65351F !important; box-shadow:none !important;
 }
+
+
+/* Page-specific palette cleanup: remove leftover green tiles and accents. */
+html.prime-theme-preview body :where(
+  .course-thumb,.level-card,.level-card::before,.learn-ai-panel,.learn-ai-answer-card,
+  .learn-ai-generation-status,.learn-generation-status,.learn-premium-lock,
+  .learn-premium-lock-inner,.learn-pdf-card,.learn-pdf-open,.learn-pdf-topic,
+  .learn-control.is-active,.learn-action.is-active,.learn-tab.is-active,
+  .course-library-tab.is-active,.learn-chat-message.user
+) {
+  background-color:#151515 !important;
+  background-image:none !important;
+  border-color:#353535 !important;
+  color:#F5F5F5 !important;
+  box-shadow:none !important;
+}
+html.prime-theme-preview body :where(
+  .course-thumb,.course-thumb svg,.course-thumb i,.course-thumb .icon,
+  .level-card b,.learn-ai-answer-heading b,.learn-ai-live-dot,.learn-generation-orbit span,
+  .learn-premium-kicker,.learn-pdf-open,.learn-reader th,.learn-progress-line strong,
+  .learn-control.is-active,.learn-action.is-active,.learn-tab.is-active
+) { color:#CC632A !important; }
+html.prime-theme-preview body :where(.course-thumb) {
+  background:#20140F !important;
+  border:1px solid #65351F !important;
+}
+html.prime-theme-preview body :where(
+  .learn-ai-panel,.learn-ai-answer-card,.learn-premium-lock,.learn-generation-status,
+  .learn-pdf-card
+) { background:#151515 !important; border-color:#353535 !important; }
+html.prime-theme-preview body :where(.learn-ai-answer-card,.learn-ai-panel) :where(h1,h2,h3,b,strong) { color:#F5F5F5 !important; }
+html.prime-theme-preview body :where(.learn-pdf-open,.learn-premium-cta,.more-btn,.state button) {
+  background:#B84E16 !important; color:#FFFFFF !important; border-color:#B84E16 !important;
+}
+html.prime-theme-preview body :where(.learn-ai-live-dot,.live-dot.on,.learn-live-dot,.learn-generation-orbit span) {
+  background:#B84E16 !important; color:#B84E16 !important; box-shadow:none !important;
+}
+
+/* PRIME CONNECT uses the same black / charcoal / burnt-orange system. */
+html.prime-theme-preview body .connect-app,
+html.prime-theme-preview body .connect-main,
+html.prime-theme-preview body .connect-side,
+html.prime-theme-preview body .chat-workspace,
+html.prime-theme-preview body .chat-sidebar,
+html.prime-theme-preview body .chat-panel {
+  background:#000000 !important; background-image:none !important; color:#F5F5F5 !important;
+}
+html.prime-theme-preview body :where(
+  .connect-side,.surface,.metric,.post,.class-card,.list-item,.chat-sidebar,.chat-panel,
+  .chat-empty-state,.chat-active-panel,.modal-box,.dashboard-slides,.chat-workspace,
+  .chat-conversation-row,.chat-person-row,.chat-message,.chat-bubble,.notice,.empty,
+  .welcome,.welcome-copy,.community-card,.group-card,.event-card,.announcement-card
+) {
+  background:#151515 !important; background-image:none !important; color:#F5F5F5 !important;
+  border-color:#353535 !important; box-shadow:none !important;
+}
+html.prime-theme-preview body :where(
+  .brand-mark,.avatar,.list-icon,.metric-icon,.chat-online-dot,.live-dot,.status-dot
+) {
+  background:#20140F !important; color:#CC632A !important; border-color:#65351F !important; box-shadow:none !important;
+}
+html.prime-theme-preview body :where(
+  .side-link.active,.tabs button.active,.chat-conversation-row.active,
+  .chat-person-row.active,.btn,.text-link,.eyebrow,.metric .metric-icon,
+  .side-link .ico,.pill,.list-icon,.post-actions button:hover
+) { color:#CC632A !important; }
+html.prime-theme-preview body :where(.btn:not(.secondary):not(.ghost),.tabs button.active) {
+  background:#B84E16 !important; border-color:#B84E16 !important; color:#FFFFFF !important;
+}
+html.prime-theme-preview body :where(.side-link.active,.tabs button.active,.chat-conversation-row.active) {
+  background:rgba(184,78,22,.12) !important; border-color:#65351F !important;
+}
+html.prime-theme-preview body :where(
+  .welcome,.dashboard-slide,.dashboard-slide-content,.class-card,.pill,.notice,.list-icon,
+  .chat-online-dot,.chat-message,.chat-bubble
+) { background-image:none !important; }
+html.prime-theme-preview body :where(input,textarea,select,.field,.chat-search) {
+  background:#0A0A0A !important; color:#F5F5F5 !important; border-color:#353535 !important;
+}
+html.prime-theme-preview body :where(.eyebrow,.text-link,.post-actions button,.side-label) { color:#CC632A !important; }
+html.prime-theme-preview body :where(.connect-main p,.connect-side small,.metric span,.section-head p,.empty) { color:#A3A3A3 !important; }
