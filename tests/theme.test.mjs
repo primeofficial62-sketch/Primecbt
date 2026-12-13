@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [themeCss, themeJs, rolloutJs, worker] = await Promise.all([
+const [themeCss, themeJs, rolloutJs, worker, serviceWorker] = await Promise.all([
   readFile(new URL('../prime-theme.css', import.meta.url), 'utf8'),
   readFile(new URL('../prime-theme.js', import.meta.url), 'utf8'),
   readFile(new URL('../theme-rollout.js', import.meta.url), 'utf8'),
-  readFile(new URL('../src/index.mjs', import.meta.url), 'utf8')
+  readFile(new URL('../src/index.mjs', import.meta.url), 'utf8'),
+  readFile(new URL('../sw.js', import.meta.url), 'utf8')
 ]);
 
 test('light mode uses a white canvas, black text and burnt-orange accents', () => {
