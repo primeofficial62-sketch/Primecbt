@@ -552,7 +552,7 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
 </style>
 
 <!-- Connect stays visible to everyone; access is enforced by connect_access_status on connect.html. -->
-<link rel="stylesheet" href="prime-motion.css?v=20261206r7">
+<link rel="stylesheet" href="prime-motion.css?v=1">
 
 
 </head>
@@ -1695,8 +1695,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // default state, then reveal the whole dashboard in one paint. Network-backed
     // enrichment must never hold the page or make its cards appear in stages.
     const profilePromise = fetchProfile(user);
-    initExam(user);
-    initWeak(user);
+    const firstPaintTasks = [
+      Promise.resolve().then(() => {
+        initExam(user);
+        initWeak(user);
+      })
+    ];
     const backgroundTasks = [
       profilePromise,
       initAcademicSnapshot(user, profilePromise),
@@ -1704,9 +1708,10 @@ document.addEventListener('DOMContentLoaded', () => {
       startNotifications(user)
     ];
 
-    // Reveal the complete dashboard immediately. Cached identity/academics above
-    // are already painted; account data fills their placeholders in the background.
+    // Reveal only after every synchronous first-screen section has a complete
+    // initial state. Network-backed enrichment continues independently below.
     paintIdentity(user, (cachedDashboard && cachedDashboard.profile) || {});
+    await Promise.allSettled(firstPaintTasks);
     document.documentElement.classList.remove('session-checking');
     $('appRoot').classList.add('ready');
 
@@ -1775,7 +1780,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var el = document.getElementById('proCard');
   function show() { PrimePro.mount(el); }
   function syncDropdownPlan(statusOverride) {
-    var dropdownBadge = document.getElementById('dropdownPlanTag');
+    var badge = document.getElementById('dropdownPlanTag');
     var triggerBadge = document.getElementById('topPlanTag');
     var status = statusOverride || (window.PrimePro && PrimePro.status ? PrimePro.status() : null);
     var active = !!(status && status.is_pro);
@@ -1791,12 +1796,12 @@ document.addEventListener('DOMContentLoaded', function () {
       triggerBadge.setAttribute('aria-label', 'Current plan: ' + dropdownLabel);
       triggerBadge.hidden = false;
     }
-    if (dropdownBadge) {
-      dropdownBadge.textContent = dropdownLabel;
-      dropdownBadge.classList.toggle('is-pro', tier === 'pro');
+    if (badge) {
+      badge.textContent = dropdownLabel;
+      badge.classList.toggle('is-pro', tier === 'pro');
       dropdownBadge.classList.toggle('is-premium', tier === 'premium');
-      dropdownBadge.setAttribute('aria-label', 'Current plan: ' + dropdownLabel);
-      dropdownBadge.hidden = false;
+      badge.setAttribute('aria-label', 'Current plan: ' + dropdownLabel);
+      badge.hidden = false;
     }
   }
   // Paint the default immediately; upgrade the label only after the server confirms Pro status.
@@ -2166,5 +2171,6 @@ html body .wa-fab{
 
 </style>
 
+<script src="prime-motion.js?v=1" defer></script>
 </body>
 </html>
