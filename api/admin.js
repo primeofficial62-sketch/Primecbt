@@ -2585,6 +2585,52 @@ const actions = {
     return {results:results,imported:importedCount};
   },
 
+  // Add reviewed PDF-extracted topics to the selected course's published syllabus.
+  async import_scanned_material_topics(req,res,b){
+    await requireAuth(req);
+    const courseId=String(b.course_id||'');
+    if(!isId(courseId))throw new HttpError(400,'Select a valid course.');
+    const course=((await sb('/rest/v1/courses?id=eq.'+enc(courseId)+'&select=id,code,title&limit=1')).data||[])[0];
+    if(!course)throw new HttpError(404,'The selected course was not found.');
+    if(!Array.isArray(b.topics)||!b.topics.length)throw new HttpError(400,'There are no reviewed topics to add.');
+    if(b.topics.length>100)throw new HttpError(400,'A single scan can add up to 100 topics.');
+    const input=[],inputSeen=new Set(),inputDuplicates=[];
+    b.topics.forEach(function(item){
+      const title=String(item&&item.title||'').replace(/\\s+/g,' ').trim().slice(0,180);
+      const description=String(item&&item.description||'').replace(/\\s+/g,' ').trim().slice(0,500);
+      if(title.length<4)return;
+      const key=normQ(title);
+      if(!key)return;
+      if(inputSeen.has(key)){inputDuplicates.push(title);return;}
+      inputSeen.add(key);
+      input.push({title:title,description:description,key:key});
+    });
+    if(!input.length)throw new HttpError(400,'No valid topic titles were supplied.');
+    const existing=(await sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(courseId)+'&select=id,title,description,sort_order,status&limit=10000')).data||[];
+    const known=new Set(existing.map(function(row){return normQ(row.title);}));
+    const skippedTitles=[],rows=[];
+    let skipped=inputDuplicates.length;
+    inputDuplicates.forEach(function(title){skippedTitles.push(title);});
+    let order=existing.reduce(function(max,row){return Math.max(max,Number(row.sort_order)||0);},0)+1;
+    input.forEach(function(item){
+      if(known.has(item.key)){
+        skipped++;
+        const found=existing.find(function(row){return normQ(row.title)===item.key;});
+        skippedTitles.push(found?found.title:item.title);
+        return;
+      }
+      rows.push({course_id:courseId,title:item.title,description:item.description,sort_order:order++,status:'published'});
+      known.add(item.key);
+    });
+    let savedRows=[];
+    for(let i=0;i<rows.length;i+=100){
+      const result=await sb('/rest/v1/course_syllabus_topics',{method:'POST',headers:{Prefer:'return=representation'},body:rows.slice(i,i+100)});
+      savedRows=savedRows.concat(result.data||[]);
+    }
+    const topics=(await sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(courseId)+'&select=id,title,description,sort_order,status&order=sort_order.asc&limit=5000')).data||[];
+    return {course:course,saved:savedRows.length,skipped:skipped,skippedTitles:skippedTitles,added:savedRows.map(function(row){return row.title;}),topics:topics};
+  },
+
   async bulk_topic_course_topics(req,res,b){
     await requireAuth(req);
     const courseId=String(b.course_id||'');
