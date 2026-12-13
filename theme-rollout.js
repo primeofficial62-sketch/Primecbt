@@ -3,7 +3,7 @@
   var PREVIEW_CLASS = 'prime-theme-preview';
   // Restrict the staged palette to the five student tabs only.
   var STUDENT_PAGES = ['/home.html','/practice.html','/materials.html','/connect.html','/profile.html','/funaab-cbt-practice.html','/funaab-study-materials.html','/online-exam-practice.html','/home','/practice','/materials','/connect','/profile','/funaab-cbt-practice','/funaab-study-materials','/online-exam-practice'];
-  var currentPath = (window.location.pathname || '/').replace(/\\/+$/, '') || '/';
+  var currentPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
   var isStudentPage = STUDENT_PAGES.indexOf(currentPath) !== -1;
   var ENDPOINT = '/api/theme-rollout';
   var busy = false;
