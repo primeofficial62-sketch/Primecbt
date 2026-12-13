@@ -42,6 +42,17 @@ test("test mode enables the designated preview account only", async () => {
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("primeofficial62@gmail.com is explicitly denied preview access", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = mockSupabase("primeofficial62@gmail.com", "test");
+  try {
+    const response = await handleThemeRollout(new Request("https://prime-cbt.name.ng/api/theme-rollout", {
+      headers: { authorization: "Bearer valid-user-token" }
+    }), env);
+    assert.deepEqual(await response.json(), { enabled: false, mode: "test" });
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("test mode keeps other users on the existing palette", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = mockSupabase("student@example.com", "test");
