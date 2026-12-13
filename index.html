@@ -1422,6 +1422,26 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
              linear-gradient(0deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.12) 68%,rgba(0,0,0,.52) 100%);
 }
 .prime-welcome h1 span{display:inline-block}
+/* Welcome message refresh: fill the open space with a clear study-focused message. */
+.prime-welcome h1 .prime-welcome-highlight{color:#C65D1E}
+.prime-welcome-proof-points{
+  display:flex;flex-wrap:wrap;align-items:center;gap:clamp(16px,3vw,28px);
+  margin-top:24px;color:rgba(255,255,255,.9);
+  font-size:11px;font-weight:800;letter-spacing:.16em;
+}
+.prime-welcome-proof-points span{display:inline-flex;align-items:center;gap:8px}
+.prime-welcome-proof-points i{
+  display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:#C65D1E;box-shadow:0 0 12px rgba(198,93,30,.45);
+}
+@media(max-width:700px){
+  .prime-welcome-eyebrow{margin-bottom:15px}
+  .prime-welcome-proof-points{gap:15px;margin-top:21px;font-size:10px;letter-spacing:.12em}
+}
+@media(max-width:380px){
+  .prime-welcome-proof-points{gap:12px;font-size:9px}
+}
+
 .prime-welcome-start{
   border:1px solid rgba(255,255,255,.38);
   border-radius:18px;
@@ -1601,8 +1621,14 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
   <div class="prime-welcome-content">
     <div class="prime-welcome-copy">
       <div class="prime-welcome-intro" id="primeWelcomeIntro">
-        <h1>WELCOME TO<br>PRIME CBT</h1>
-        <p class="prime-welcome-description">Your journey to better academic performance starts here.</p>
+        <p class="prime-welcome-eyebrow">PREPARE. PRACTISE. PASS.</p>
+        <h1>YOUR NEXT <span class="prime-welcome-highlight">A</span><br>STARTS HERE.</h1>
+        <p class="prime-welcome-description">Practice smarter. Build confidence. Prepare to pass.</p>
+        <div class="prime-welcome-proof-points" aria-label="Learn, practise and improve">
+          <span><i aria-hidden="true"></i>LEARN</span>
+          <span><i aria-hidden="true"></i>PRACTISE</span>
+          <span><i aria-hidden="true"></i>IMPROVE</span>
+        </div>
         <div class="prime-welcome-actions" id="primeWelcomeIntroActions">
           <button class="prime-welcome-start" id="primeWelcomeGetStarted" type="button">Get Started <span aria-hidden="true">→</span></button>
         </div>
