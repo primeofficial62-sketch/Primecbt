@@ -1,5 +1,4 @@
 import { groqChat } from "../src/lib/ai-provider.mjs";
-import { getPrimePremiumAccess } from "../src/lib/pro-access.mjs";
 // Cloudflare Worker module: /api/assistant (AI Study Assistant backend)
 // Save as:  api/assistant.js
 //
@@ -430,30 +429,22 @@ return async function handler(request) {
   if (!token) return json({ error: 'Please sign in to use the assistant.' }, 401);
 
   let user;
-  let premiumStatus = null;
   let whoResponse;
   try {
-    [whoResponse, premiumStatus] = await Promise.all([
-      fetch(`${SUPABASE_URL}/auth/v1/user`, {
-        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
-        signal: AbortSignal.timeout(8000),
-      }),
-      getPrimePremiumAccess({ url: SUPABASE_URL, publicKey: SUPABASE_KEY, token })
-        .catch((accessError) => {
-          console.warn('Assistant optional Pro access lookup failed:', accessError?.message || String(accessError));
-          return null;
-        }),
-    ]);
+    whoResponse = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(8000),
+    });
     if (!whoResponse.ok) return json({ error: 'Your session has expired. Please sign in again.' }, 401);
     user = await whoResponse.json();
   } catch (error) {
-    console.error('Assistant authentication/access check failed:', error?.message || String(error));
-    return json({ error: "Couldn't verify your session or PRIME-CBT access. Please try again." }, 503);
+    console.error('Assistant authentication failed:', error?.message || String(error));
+    return json({ error: "Couldn't verify your session. Please try again." }, 503);
   }
 
-  const proAccess = premiumStatus?.has_premium_access === true &&
-    premiumStatus?.feature_flags?.ai_tutor === true;
-  if (request.method === 'GET') return json({ access: proAccess, plan: proAccess ? 'pro' : 'free' });
+  // All implemented AI assistant capabilities are available to every signed-in student.
+  const proAccess = true;
+  if (request.method === 'GET') return json({ access: true, plan: 'all-students' });
 
   // 2. Validate the request
   let body;
@@ -464,16 +455,7 @@ return async function handler(request) {
   }
 
   const learningMode = body.learning_mode === true;
-  const learnAiAccess = premiumStatus?.has_premium_access === true &&
-    premiumStatus?.feature_flags?.learn_ai_tutor === true;
-  if (learningMode && premiumStatus?.launch_mode === 'live' && body.learning_part === 'lesson_section') {
-    const fullLessonAccess = premiumStatus?.has_premium_access === true &&
-      premiumStatus?.feature_flags?.learn_full_lessons === true;
-    if (!fullLessonAccess) {
-      return json({ code: 'PREMIUM_REQUIRED', feature: 'learn_full_lessons', error: 'The complete lesson is a PRIME Premium feature. Upgrade to unlock the full explanation.' }, 403);
-    }
-  }
-  const effectiveProAccess = learningMode ? learnAiAccess : proAccess;
+  const effectiveProAccess = true;
   const messages = (Array.isArray(body.messages) ? body.messages : [])
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .slice(-8)
@@ -484,9 +466,6 @@ return async function handler(request) {
   }
 
   let image = null;
-  if (body.image && !effectiveProAccess) {
-    return json({ code: 'PRO_REQUIRED', error: 'Image understanding is a PRIME-CBT Pro feature. Upgrade to Pro to use it.' }, 403);
-  }
   if (body.image) {
     if (typeof body.image !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(body.image) || body.image.length > MAX_IMAGE_CHARS) {
       return json({ error: 'That image could not be used. Try a smaller JPG or PNG.' }, 400);
@@ -494,9 +473,8 @@ return async function handler(request) {
     image = body.image;
   }
 
-  // 3. Daily limit
-  // Premium students have continuous AI access; retain the legacy quota only for non-Premium access.
-  const quotaPromise = effectiveProAccess ? Promise.resolve({ allowed: true }) : useQuota(token, learningMode ? 5 : DAILY_LIMIT, user.id);
+  // No per-student daily usage cap for implemented AI assistant features.
+  const quotaPromise = Promise.resolve({ allowed: true });
 
   const today = typeof body.today === 'string' && DATE_RE.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
   const last = messages[messages.length - 1];
@@ -506,7 +484,7 @@ return async function handler(request) {
   const asksForPersonalContext = /\b(my|me|mine|i)\b.{0,55}\b(progress|result|score|streak|plan|schedule|weak|performance|accuracy|course|study|exam|session)\b|\b(what should i study|what am i weak at|how am i doing|my next step)\b/i.test(last.content);
   const asksForCourseSources = /\b(uploaded|lecture|course material|course notes|pdf|source passage|according to my notes|from the material)\b/i.test(last.content);
   const contextPromise = learningMode || !effectiveProAccess
-    ? Promise.resolve([learningMode ? 'Use only the course and topic context supplied in the lesson prompt.' : 'Student-specific context is available in PRIME-CBT Pro.', '', ''])
+    ? Promise.resolve([learningMode ? 'Use only the course and topic context supplied in the lesson prompt.' : 'Use verified student-specific context when supplied.', '', ''])
     : (asksForPersonalContext || asksForCourseSources)
       ? Promise.all([
           asksForPersonalContext ? studentData(user, token, today) : Promise.resolve('Student context not requested for this answer.'),
@@ -514,9 +492,6 @@ return async function handler(request) {
           asksForCourseSources && last.content.length > 12 ? excerpts(last.content, token) : Promise.resolve(''),
         ])
       : Promise.resolve(['Student context not needed for this question.', 'Test results not needed for this question.', '']);  const [quota, context] = await Promise.all([quotaPromise, contextPromise]);
-  if (quota && quota.allowed === false) {
-    return json({ error: `You have used your ${DAILY_LIMIT} assistant messages for today. Come back tomorrow.` }, 429);
-  }
 
   const [data, results, notes] = context;
 
