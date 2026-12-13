@@ -1409,20 +1409,35 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
   background:rgba(12,12,12,.38);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 26px rgba(0,0,0,.24);
 }
-.prime-welcome-menu-backdrop{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.56);backdrop-filter:blur(5px)}
+/* Compact menu anchored to the hamburger — never a full-height drawer. */
+.prime-welcome-menu-backdrop{display:none!important}
+.prime-welcome-menu{position:relative;z-index:11;transition:background .22s ease,border-color .22s ease,transform .22s ease}
+.prime-welcome-menu:hover{background:rgba(198,93,30,.24);border-color:rgba(242,160,113,.8);transform:translateY(-1px)}
+.prime-welcome-menu span{transition:transform .22s ease,opacity .18s ease}
+.prime-welcome-menu[aria-expanded="true"] span:first-child{transform:translateY(7px) rotate(45deg)}
+.prime-welcome-menu[aria-expanded="true"] span:nth-child(2){opacity:0}
+.prime-welcome-menu[aria-expanded="true"] span:last-child{transform:translateY(-7px) rotate(-45deg)}
 .prime-welcome-drawer{
-  position:absolute;z-index:9;top:0;right:0;width:min(390px,88vw);height:100%;
-  padding:28px 24px;background:rgba(12,14,17,.88);border-left:1px solid rgba(255,255,255,.16);
-  backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);
-  box-shadow:-24px 0 70px rgba(0,0,0,.42);transform:translateX(105%);
-  transition:transform .32s cubic-bezier(.2,.75,.25,1);display:flex;flex-direction:column;
+  position:absolute;z-index:10;top:calc(max(24px,env(safe-area-inset-top)) + 64px);
+  right:clamp(22px,5vw,76px);width:min(320px,calc(100vw - 40px));
+  max-height:calc(100svh - 120px);overflow-y:auto;
+  padding:18px 20px 16px;background:rgba(13,15,19,.91);
+  border:1px solid rgba(255,255,255,.17);border-radius:20px;
+  backdrop-filter:blur(26px) saturate(145%);-webkit-backdrop-filter:blur(26px) saturate(145%);
+  box-shadow:0 22px 65px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12);
+  display:flex;flex-direction:column;gap:2px;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translateY(-9px) scale(.98);transform-origin:top right;
+  transition:opacity .2s ease,transform .24s cubic-bezier(.2,.75,.25,1),visibility .24s;
 }
-.prime-welcome-drawer.is-open{transform:translateX(0)}
-.prime-welcome-drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:30px;color:#fff;font-weight:900;letter-spacing:.12em}
-.prime-welcome-drawer-head button{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:27px;line-height:1}
-.prime-welcome-drawer-link{display:flex;justify-content:space-between;align-items:center;padding:17px 4px;border-bottom:1px solid rgba(255,255,255,.12);color:#f7f7f7;font-size:16px;font-weight:700}
+.prime-welcome-drawer.is-open{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0) scale(1)}
+.prime-welcome-drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.12);color:#fff;font-weight:900;letter-spacing:.12em}
+.prime-welcome-drawer-head button{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:24px;line-height:1;cursor:pointer;transition:background .2s,transform .2s}
+.prime-welcome-drawer-head button:hover{background:rgba(198,93,30,.28);transform:rotate(90deg)}
+.prime-welcome-drawer-link{display:flex;justify-content:space-between;align-items:center;padding:13px 10px;border:0;border-radius:10px;color:#f7f7f7;font-size:14px;font-weight:700;transition:background .2s ease,color .2s ease,padding .2s ease}
+.prime-welcome-drawer-link:hover{padding-left:15px;background:rgba(198,93,30,.14);color:#F2A071}
 .prime-welcome-drawer-link span{color:#E78A56}
-.prime-welcome-drawer-foot{margin-top:auto;color:#E78A56;font-size:10px;font-weight:800;letter-spacing:.22em}
+.prime-welcome-drawer-foot{margin-top:12px;padding:12px 10px 2px;border-top:1px solid rgba(255,255,255,.1);color:#E78A56;font-size:9px;font-weight:800;letter-spacing:.18em}
 .prime-welcome-indicators button{width:8px;height:8px;padding:0;border:0;border-radius:20px;background:rgba(255,255,255,.5);cursor:pointer;transition:width .3s,background .3s}
 .prime-welcome-indicators button.is-active{width:26px;background:#C65D1E}
 @media(max-width:700px){
@@ -1430,7 +1445,7 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
   .prime-welcome-overlay{background:linear-gradient(0deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,.67) 48%,rgba(0,0,0,.4) 100%)}
   .prime-welcome-actions{align-items:stretch}
   .prime-welcome-start,.prime-welcome-signin{width:100%;justify-content:center}
-  .prime-welcome-drawer{position:fixed;height:100dvh}
+  .prime-welcome-drawer{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 58px);right:20px;width:min(320px,calc(100vw - 40px));max-height:calc(100svh - 95px)}
 }
 
 </style>
@@ -1594,19 +1609,23 @@ if ("serviceWorker" in navigator) {
       }
     });
   });
-  function setMenu(open){
+  function setMenu(open,restoreFocus){
     drawer.classList.toggle('is-open',open);
     drawer.setAttribute('aria-hidden',String(!open));
     drawer.toggleAttribute('inert',!open);
-    backdrop.hidden=!open;
+    backdrop.hidden=true;
     menuButton.setAttribute('aria-expanded',String(open));
     menuButton.setAttribute('aria-label',open?'Close menu':'Open menu');
     if(open)closeButton.focus();
-    else menuButton.focus();
+    else if(restoreFocus!==false)menuButton.focus();
   }
   menuButton.addEventListener('click',function(){setMenu(menuButton.getAttribute('aria-expanded')!=='true')});
   closeButton.addEventListener('click',function(){setMenu(false)});
-  backdrop.addEventListener('click',function(){setMenu(false)});
+  document.addEventListener('pointerdown',function(event){
+    if(menuButton.getAttribute('aria-expanded')==='true'&&!drawer.contains(event.target)&&!menuButton.contains(event.target)){
+      setMenu(false,false);
+    }
+  });
   document.addEventListener('keydown',function(event){if(event.key==='Escape'&&menuButton.getAttribute('aria-expanded')==='true')setMenu(false)});
   drawer.querySelectorAll('a').forEach(function(link){link.addEventListener('click',function(){setMenu(false)})});
 })();
