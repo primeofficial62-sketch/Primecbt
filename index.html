@@ -1395,21 +1395,27 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
   box-shadow:0 12px 36px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.28);
 }
 .prime-welcome-start:hover{background:linear-gradient(135deg,rgba(218,112,52,.96),rgba(160,69,27,.9))}
-/* Sign In remains a plain inline text link, never a button. */
-.prime-welcome-actions p a{
-  display:inline;
-  padding:0;
-  border:0;
-  border-radius:0;
-  background:none;
-  box-shadow:none;
-  text-decoration:underline;
-  text-underline-offset:4px;
+/* Sign In is plain text + an inline link; explicitly cancel any global button styling. */
+.prime-welcome .prime-welcome-actions > .prime-welcome-signin-text{
+  display:block!important;width:auto!important;min-height:0!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  color:rgba(255,255,255,.88);font-size:14px;font-weight:400;
+  text-align:left;appearance:none;-webkit-appearance:none;
 }
-.prime-welcome-actions p a:focus-visible{
-  outline:2px solid #F2A071;
-  outline-offset:4px;
-  border-radius:2px;
+.prime-welcome .prime-welcome-actions > .prime-welcome-signin-text .prime-welcome-signin-link{
+  display:inline!important;width:auto!important;min-height:0!important;
+  margin:0 0 0 5px!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  color:#F2A071!important;font:inherit;font-weight:800!important;
+  text-decoration:underline!important;text-underline-offset:4px;
+  appearance:none;-webkit-appearance:none;cursor:pointer;
+}
+.prime-welcome .prime-welcome-actions > .prime-welcome-signin-text .prime-welcome-signin-link:hover{
+  color:#ffb27f!important;background:transparent!important;box-shadow:none!important;
+}
+.prime-welcome .prime-welcome-actions > .prime-welcome-signin-text .prime-welcome-signin-link:focus-visible{
+  outline:2px solid #F2A071;outline-offset:4px;border-radius:2px;
 }
 .prime-welcome-menu{
   border:1px solid rgba(255,255,255,.38);border-radius:17px;
@@ -1562,7 +1568,7 @@ body{background:radial-gradient(ellipse at 8% 8%,rgba(49,211,162,.10),transparen
       <p class="prime-welcome-description">Your journey to better academic performance starts here.</p>
       <div class="prime-welcome-actions">
         <a class="prime-welcome-start" href="/auth.html?mode=register">Get Started <span aria-hidden="true">→</span></a>
-        <p>Already have an account? <a href="/auth.html?mode=login">Sign In</a></p>
+        <p class="prime-welcome-signin-text">Already have an account? <a class="prime-welcome-signin-link" href="/auth.html?mode=login">Sign In</a></p>
       </div>
     </div>
   </div>
