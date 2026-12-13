@@ -234,6 +234,43 @@
     }
     @media (max-height: 480px) and (orientation: landscape) { .bottom-actions { position: static; } }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  
+/* PRIME light-mode action buttons: orange fill, black text, across the results page. */
+html[data-theme="light"] .btn,
+html.light-mode .btn,
+body.light-mode .btn,
+[data-theme="light"] .btn,
+html[data-theme="light"] .tab[aria-pressed="true"],
+html.light-mode .tab[aria-pressed="true"],
+body.light-mode .tab[aria-pressed="true"],
+[data-theme="light"] .tab[aria-pressed="true"],
+html[data-theme="light"] .status button,
+html.light-mode .status button,
+body.light-mode .status button,
+[data-theme="light"] .status button{
+ background:#C65D1E!important;background-image:none!important;
+ color:#0A0A0A!important;border:1px solid #C65D1E!important;
+ box-shadow:0 5px 16px rgba(198,93,30,.18)!important;
+}
+html[data-theme="light"] .btn-secondary,
+html.light-mode .btn-secondary,
+body.light-mode .btn-secondary,
+[data-theme="light"] .btn-secondary,
+html[data-theme="light"] .btn-retake,
+html.light-mode .btn-retake,
+body.light-mode .btn-retake,
+[data-theme="light"] .btn-retake{
+ background:#C65D1E!important;color:#0A0A0A!important;border-color:#C65D1E!important;
+}
+html[data-theme="light"] .tab,
+html.light-mode .tab,
+body.light-mode .tab,
+[data-theme="light"] .tab{color:#0A0A0A!important}
+html[data-theme="light"] .tab[aria-pressed="true"],
+html.light-mode .tab[aria-pressed="true"],
+body.light-mode .tab[aria-pressed="true"],
+[data-theme="light"] .tab[aria-pressed="true"]{font-weight:700!important}
+
   </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
