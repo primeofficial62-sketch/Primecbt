@@ -1580,6 +1580,20 @@ if ("serviceWorker" in navigator) {
     button.addEventListener('click',function(){showSlide(index);startSlideshow()});
   });
   startSlideshow();
+  // Prevent a failed remote photo from leaving a slideshow frame blank.
+  const imageEls=Array.from(root.querySelectorAll('.prime-welcome-slide img'));
+  const fallbackImage='https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=2200&q=82';
+  imageEls.forEach(function(img){
+    img.addEventListener('error',function(){
+      if(img.dataset.fallbackTried!=='true'){
+        img.dataset.fallbackTried='true';
+        img.src=fallbackImage;
+      }else{
+        img.style.display='none';
+        img.parentElement.style.background='linear-gradient(135deg,#171717,#080808)';
+      }
+    });
+  });
   function setMenu(open){
     drawer.classList.toggle('is-open',open);
     drawer.setAttribute('aria-hidden',String(!open));
