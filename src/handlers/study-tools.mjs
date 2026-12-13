@@ -1,6 +1,5 @@
 import pdfParse from "pdf-parse/lib/pdf-parse.js";
 import { groqText } from "../lib/ai-provider.mjs";
-import { hasPrimeProAccess } from "../lib/pro-access.mjs";
 // Cloudflare Worker implementation of /api/study-tools.
 // PDF files are passed directly to Gemini's document input; DOCX/PPTX text is
 // extracted from their ZIP/XML structure. No Node Buffer, pdf-parse or Vercel runtime.
@@ -267,9 +266,7 @@ export async function handleStudyTools(request, env) {
     const body = await request.json().catch(() => ({}));
     const action = body.action;
     if (!["summary", "flashcards", "quiz", "mind_map"].includes(action)) throw new HttpError(400, "Unknown action.");
-    const feature = ({ summary: "ai_summaries", flashcards: "ai_flashcards", quiz: "ai_quiz_me", mind_map: "ai_mind_maps" })[action];
-    const proAccess = await hasPrimeProAccess({ url, publicKey, token, user: auth.data, feature });
-    if (!proAccess) throw new HttpError(403, "This AI study tool is available only to approved PRIME-CBT Premium users.");
+    // All implemented AI study tools are available to every authenticated student.
 
     const materialId = String(body.material_id || "");
     if (!isId(materialId)) throw new HttpError(400, "Choose a material first.");
