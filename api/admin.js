@@ -2273,13 +2273,13 @@ const actions = {
     await requireAuth(req);
     const rows = (await sb('/rest/v1/admin_settings?select=value,updated_at&key=eq.theme_rollout_mode&limit=1')).data || [];
     const row = rows[0] || {};
-    return { mode: row.value === 'live' ? 'live' : 'test', preview_email: 'imodumicheal519@gmail.com', updated_at: row.updated_at || null };
+    return { mode: ['off', 'test', 'live'].includes(row.value) ? row.value : 'test', preview_email: 'imodumicheal519@gmail.com', updated_at: row.updated_at || null };
   },
 
   async theme_rollout_set(req, res, b) {
     await requireAuth(req);
     const mode = String(b.mode || '').toLowerCase();
-    if (!['test', 'live'].includes(mode)) throw new HttpError(400, 'Choose Test-only or All users for the theme rollout.');
+    if (!['off', 'test', 'live'].includes(mode)) throw new HttpError(400, 'Choose OFF, TEST or LIVE for the theme rollout.');
     const now = new Date().toISOString();
     await sb('/rest/v1/admin_settings?on_conflict=key', {
       method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },

@@ -27,9 +27,10 @@ export async function handleThemeRollout(request, env) {
     });
     if (!settingsResponse.ok) throw new Error("Could not read theme rollout setting.");
     const rows = await settingsResponse.json();
-    const mode = rows && rows[0] && rows[0].value === "live" ? "live" : "test";
+    const storedMode = rows && rows[0] ? String(rows[0].value || "").toLowerCase() : "test";
+    const mode = ["off", "test", "live"].includes(storedMode) ? storedMode : "test";
     const email = String(user.email).trim().toLowerCase();
-    const enabled = mode === "live" || email === "imodumicheal519@gmail.com";
+    const enabled = mode === "live" || (mode === "test" && email === "imodumicheal519@gmail.com");
     return json({ enabled, mode }, 200);
   } catch (error) {
     console.error("Theme rollout check failed:", error);
