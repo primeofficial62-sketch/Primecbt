@@ -22,7 +22,7 @@ const connectApp = await readFile(new URL('../connect-v2.js', import.meta.url), 
 test('AI assistant features are available to all signed-in students without a daily quota gate', () => {
   assert.ok(assistant.includes('const effectiveProAccess = true;'));
   assert.ok(assistant.includes('const quotaPromise = Promise.resolve({ allowed: true });'));
-  assert.doesNotMatch(assistant, /useQuota\\(token, learningMode/);
+  assert.doesNotMatch(assistant, /useQuota\(token, learningMode/);
   assert.doesNotMatch(assistant, /Premium access is required/);
   assert.ok(assistant.includes('.slice(-8)'));
   assert.ok(assistant.includes('content.slice(0, 6000)'));
