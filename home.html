@@ -1523,10 +1523,10 @@ document.addEventListener('DOMContentLoaded', () => {
         add('revision','Learn a little. Improve every day.','Return to your topics, strengthen what you know and keep your learning moving forward.',['Keep learning','Stay consistent'],'','premium-hero-revision');
         add('insights','Your progress starts with one step.','Use your dashboard to stay focused, track your effort and plan your next study session.',['Your learning journey','One step at a time'],'','premium-hero-insights');
       }
-      if(ai)add('premium','Make every study session count.','Get more from your preparation with powerful AI learning tools and deeper understanding.',[...(flags.ai_tutor?['AI Tutor']:[]),...(flags.ai_summaries?['AI Summaries']:[]),...(flags.ai_flashcards?['Flashcards']:[]),...(flags.ai_quiz_me?['AI Quiz Me']:[]),...(flags.ai_mind_maps?['Mind Maps']:[]),...(flags.audio_explainer?['Audio Explainer']:[]),...(flags.ai_video_recommendations?['Video recommendations']:[]),...(flags.ai_image_understanding?['Image understanding']:[])], 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1600&q=85', '');
-      if(practice)add('practice','Go beyond the basics.','Prepare with detailed explanations and advanced ways to practise for your exams.',[...(flags.unlimited_practice?['Unlimited practice']:[]),...(flags.detailed_answer_explanations?['Detailed explanations']:[]),...(flags.advanced_practice_modes?['Advanced practice']:[]),...(flags.full_mock_exams?['Full mock exams']:[])], 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1600&q=85', 'premium-hero-practice');
+      if(ai)add('premium','Make every study session count.','Get more from your preparation with powerful AI learning tools and deeper understanding.',[...(flags.ai_tutor?['AI Tutor']:[]),...(flags.ai_summaries?['AI Summaries']:[]),...(flags.ai_flashcards?['Flashcards']:[]),...(flags.ai_quiz_me?['AI Quiz Me']:[]),...(flags.ai_mind_maps?['Mind Maps']:[]),...(flags.audio_explainer?['Audio Explainer']:[]),...(flags.ai_video_recommendations?['Video recommendations']:[]),...(flags.ai_image_understanding?['Image understanding']:[])], 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1600&q=85', '');
+      if(practice)add('practice','Go beyond the basics.','Prepare with detailed explanations and advanced ways to practise for your exams.',[...(flags.unlimited_practice?['Unlimited practice']:[]),...(flags.detailed_answer_explanations?['Detailed explanations']:[]),...(flags.advanced_practice_modes?['Advanced practice']:[]),...(flags.full_mock_exams?['Full mock exams']:[])], 'https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=1600&q=85', 'premium-hero-practice');
       if(revision)add('revision','Revise smarter. Remember more.','Turn your learning into lasting knowledge with smarter revision and tools that help you stay on track.',[...(flags.ai_flashcards?['AI flashcards']:[]),...(flags.ai_quiz_me?['Practice quizzes']:[]),...(flags.ai_mind_maps?['Mind maps']:[]),...(flags.smart_revision_planner?['Revision planner']:[]),...(flags.reading_progress_tracker?['Reading tracker']:[]),...(flags.offline_study_downloads?['Offline study']:[])], 'https://www.bccs.bristol.sch.uk/_site/data/files/images/navigation/page/31/grid-11-6A8E36AE935A14B8D7051272B4C94C98.jpg', 'premium-hero-revision');
-      if(insights)add('insights','See your progress clearly.','Understand your performance, follow your academic growth and plan your next steps with confidence.',[...(flags.advanced_performance_insights?['Performance insights']:[]),...(flags.gpa_cgpa_planner?['GPA & CGPA planner']:[]),...(flags.reading_progress_tracker?['Reading progress']:[])], 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=1600&q=85', 'premium-hero-insights');
+      if(insights)add('insights','See your progress clearly.','Understand your performance, follow your academic growth and plan your next steps with confidence.',[...(flags.advanced_performance_insights?['Performance insights']:[]),...(flags.gpa_cgpa_planner?['GPA & CGPA planner']:[]),...(flags.reading_progress_tracker?['Reading progress']:[])], 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1600&q=85', 'premium-hero-insights');
       startHeroCarousel();
     }catch(e){/* Fail closed: retain the original student hero only. */}
   }
@@ -2229,7 +2229,7 @@ html[data-prime-theme="light"] body .app .content :where(.snapshot-grid,.snapsho
 <style id="prime-home-hero-text-contrast">
 /* Light-mode welcome slide: use a real study background image without a tint or fade. */
 html[data-prime-theme="light"] body #studentHero .hero-student{
-  background-image:url("https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=1600&q=85")!important;
+  background-image:url("https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1600&q=85")!important;
   background-size:cover!important;background-position:center 48%!important;background-repeat:no-repeat!important;
   background-color:#FFFFFF!important;
 }
@@ -2263,7 +2263,7 @@ html body #studentHero .hero-student{
   background-color:transparent!important;
 }
 html body #studentHero .hero-student{
-  background-image:url("https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=1600&q=85")!important;
+  background-image:url("https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1600&q=85")!important;
   background-size:cover!important;background-position:center 48%!important;background-repeat:no-repeat!important;
 }
 html body #studentHero .hero-student::before,
@@ -2494,3 +2494,38 @@ html body #studentHero .premium-hero-slide[data-hero-slide="insights"] .premium-
 }
 </style>
 
+
+
+<style id="prime-promotional-hero-dark-images-both-themes">
+/* Keep promotional hero photography consistently subdued in light and dark themes. */
+html body #studentHero .premium-hero-slide:not(.hero-student) .premium-hero-image{
+  opacity:.76!important;
+  filter:brightness(.56) saturate(.76) contrast(1.08)!important;
+  mix-blend-mode:normal!important;
+  animation:none!important;
+}
+html body #studentHero .premium-hero-slide:not(.hero-student)::after{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  inset:0!important;
+  z-index:1!important;
+  background:linear-gradient(90deg,rgba(5,8,15,.91) 0%,rgba(5,8,15,.78) 43%,rgba(5,8,15,.40) 100%)!important;
+  opacity:1!important;
+  pointer-events:none!important;
+}
+html body #studentHero .premium-hero-slide:not(.hero-student) .premium-hero-content{
+  position:relative!important;z-index:2!important;
+}
+html body #studentHero .premium-hero-slide:not(.hero-student) .premium-hero-content :where(h2,p){
+  color:#FFFFFF!important;text-shadow:0 1px 3px rgba(0,0,0,.38)!important;
+}
+html body #studentHero .premium-hero-slide:not(.hero-student) .premium-kicker{
+  color:#E58A50!important;
+}
+html body #studentHero .premium-hero-slide:not(.hero-student) .premium-hero-pills span{
+  background:rgba(12,12,12,.78)!important;
+  border-color:rgba(255,255,255,.20)!important;
+  color:#FFFFFF!important;
+}
+</style>
