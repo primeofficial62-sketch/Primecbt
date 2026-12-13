@@ -478,13 +478,11 @@ return async function handler(request) {
 
   const today = typeof body.today === 'string' && DATE_RE.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
   const last = messages[messages.length - 1];
-  // Learn chapters already carry their own course/topic context from the client.
-  // Skip unrelated profile, test-result and source-material lookups so the first AI
-  // token can arrive faster; retain the normal access and quota checks above.
+  // Load student and course context only when the question needs it.
   const asksForPersonalContext = /\b(my|me|mine|i)\b.{0,55}\b(progress|result|score|streak|plan|schedule|weak|performance|accuracy|course|study|exam|session)\b|\b(what should i study|what am i weak at|how am i doing|my next step)\b/i.test(last.content);
   const asksForCourseSources = /\b(uploaded|lecture|course material|course notes|pdf|source passage|according to my notes|from the material)\b/i.test(last.content);
-  const contextPromise = learningMode || !effectiveProAccess
-    ? Promise.resolve([learningMode ? 'Use only the course and topic context supplied in the lesson prompt.' : 'Use verified student-specific context when supplied.', '', ''])
+  const contextPromise = learningMode
+    ? Promise.resolve(['Use only the course and topic context supplied in the lesson prompt.', '', ''])
     : (asksForPersonalContext || asksForCourseSources)
       ? Promise.all([
           asksForPersonalContext ? studentData(user, token, today) : Promise.resolve('Student context not requested for this answer.'),
@@ -506,7 +504,7 @@ return async function handler(request) {
     role: 'system',
     content: learningMode ? learnSystem : (effectiveProAccess
       ? SYSTEM_PROMPT(data, results, notes)
-      : 'You are PRIME-CBT AI, a capable university academic assistant for students. Your primary job is to help the student understand, practise and revise accurately. Teach at university level while making difficult ideas accessible. Answer the exact question directly; explain concepts step by step; define technical terms; use relevant examples and analogies; show calculations with formulas, substitutions, units and checked answers; use LaTeX for mathematics; format comparisons as Markdown tables; explain why an answer is correct and address common misconceptions. For quizzes, ask one question at a time and wait for the student answer before revealing the solution. For revision, create structured notes, key definitions, formulas and exam traps. For practice, generate original questions and clearly label them as generated practice rather than verified past questions. Maintain the conversation context and understand follow-up references. Be honest about uncertainty, never invent course facts, sources or student records, and do not claim to access private course materials or personal analytics unless that information is supplied. Image understanding, personalised student analytics and advanced study tools remain Pro features.'),
+      : 'You are PRIME-CBT AI, a capable university academic assistant for students. Your primary job is to help the student understand, practise and revise accurately. Teach at university level while making difficult ideas accessible. Answer the exact question directly; explain concepts step by step; define technical terms; use relevant examples and analogies; show calculations with formulas, substitutions, units and checked answers; use LaTeX for mathematics; format comparisons as Markdown tables; explain why an answer is correct and address common misconceptions. For quizzes, ask one question at a time and wait for the student answer before revealing the solution. For revision, create structured notes, key definitions, formulas and exam traps. For practice, generate original questions and clearly label them as generated practice rather than verified past questions. Maintain the conversation context and understand follow-up references. Be honest about uncertainty, never invent course facts, sources or student records, and do not claim to access private course materials or personal analytics unless that information is supplied. Image understanding and implemented AI learning tools are available to every signed-in student.'),
   };
   const providerMessages = [systemMessage, ...finalMessages];
   const isLessonSection = learningMode && body.learning_part === 'lesson_section';
