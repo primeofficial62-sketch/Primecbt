@@ -2251,10 +2251,20 @@ html[data-prime-theme="light"] body #studentHero .premium-hero-content :where(.p
   font-weight:800!important;text-shadow:none!important;
 }
 
-/* Keep the Good Morning background photograph visible in both themes. */
+/* Welcome slide: let the photograph fill the entire card in both themes.
+   Remove any dark pseudo-element or fallback panel that can cover its right side. */
+html body #studentHero,
+html body #studentHero .hero-track,
+html body #studentHero .hero-student{
+  background-color:transparent!important;
+}
 html body #studentHero .hero-student{
   background-image:url("https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=1600&q=85")!important;
   background-size:cover!important;background-position:center 48%!important;background-repeat:no-repeat!important;
+}
+html body #studentHero .hero-student::before,
+html body #studentHero .hero-student::after{
+  content:none!important;display:none!important;background:none!important;opacity:0!important;
 }
 
 /* Light-mode promotional slides: every top label orange; headings and descriptions black. */
