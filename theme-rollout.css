@@ -252,3 +252,39 @@ html.prime-theme-preview body :where(
 ) {
   color: #E27632 !important;
 }
+
+
+/* Opaque student bottom navigation: never allow glass/transparent nav surfaces. */
+html.prime-theme-preview body :where(
+  nav.bottom-nav,
+  nav.pn-bottom,
+  .bottom-nav,
+  .pn-bottom,
+  .pn-bottom.pn-bottom,
+  [class~="bottom-nav"],
+  [class~="pn-bottom"]
+) {
+  background: #111111 !important;
+  background-color: #111111 !important;
+  background-image: none !important;
+  opacity: 1 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 1px solid #303030 !important;
+  box-shadow: 0 -6px 24px rgba(0,0,0,.55) !important;
+}
+html.prime-theme-preview body :where(
+  nav.bottom-nav::before,
+  nav.bottom-nav::after,
+  nav.pn-bottom::before,
+  nav.pn-bottom::after,
+  .bottom-nav::before,
+  .bottom-nav::after,
+  .pn-bottom::before,
+  .pn-bottom::after
+) {
+  background: #111111 !important;
+  background-color: #111111 !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
+}
