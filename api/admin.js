@@ -1714,12 +1714,20 @@ async function getPracticeCourseTopics(course) {
     const rows = (await sb('/rest/v1/course_syllabus_topics?course_id=eq.' + enc(courseId) + '&status=eq.published&select=id,title,description,sort_order&order=sort_order.asc&limit=1500')).data || [];
     if (rows.length) { nativeSource = 'syllabus'; nativeTopics = rows.map(function (t) { return { id: String(t.id), title: String(t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), source: 'syllabus' }; }); }
   } catch (e) {}
+  const nativeSeen = new Set(nativeTopics.map(function (t) { return normQ(t.title); }).filter(Boolean));
   try {
     const departmentRows = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(courseId) + '&select=id,course_id,course_code,course_title&limit=1000')).data || [];
     if (departmentRows.length) {
       const ids = departmentRows.map(function (x) { return String(x.id); }).filter(Boolean);
       const rows = (await sb('/rest/v1/learning_topics?department_course_id=in.(' + ids.map(enc).join(',') + ')&status=eq.published&select=id,department_course_id,title,description,sort_order&order=sort_order.asc&limit=2000')).data || [];
-      if (rows.length) { nativeSource = nativeSource === 'none' ? 'lessons' : nativeSource + '+lessons'; nativeTopics = nativeTopics.concat(rows.map(function (t) { return { id: String(t.id), title: String(t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), department_course_id: String(t.department_course_id || ''), source: 'lessons' }; })); }
+      const additions = [];
+      rows.forEach(function (t) {
+        const key = normQ(t.title);
+        if (!key || nativeSeen.has(key)) return;
+        nativeSeen.add(key);
+        additions.push({ id: String(t.id), title: String(t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), department_course_id: String(t.department_course_id || ''), source: 'lessons' });
+      });
+      if (additions.length) { nativeSource = nativeSource === 'none' ? 'lessons' : nativeSource + '+lessons'; nativeTopics = nativeTopics.concat(additions); }
     }
   } catch (e) {}
   if (course.code) {
