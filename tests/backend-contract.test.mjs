@@ -497,20 +497,16 @@ test('Add Material combines topic import and PDF scanning, and similarity outage
   assert.match(adminHtml, /bulk_topic_import/);
 });
 
-test('Bulk Topic Import allows PDF extraction without selecting a course and supports multi-course detection', async () => {
+test('Standalone Bulk Topic Import UI is removed; its course-matching APIs remain available inside Add Material', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
-  const start = adminHtml.indexOf('async function openBulkTopicImporter(done)');
-  const end = adminHtml.indexOf('function wireUpload()', start);
-  const importer = adminHtml.slice(start, end);
-  assert.ok(start >= 0 && end > start);
-  assert.match(importer, /Course \(optional\)/);
-  assert.match(importer, /PDF without selecting a course/);
-  assert.doesNotMatch(importer, /if\s*\(!courseSelect\.value\)\s*throw new Error\('Select the course before extracting a PDF/);
-  assert.match(importer, /bulk_topic_preview/);
-  assert.match(importer, /bulk_topic_import/);
-  assert.match(importer, /bulk_topic_import_selected/);
+  assert.doesNotMatch(adminHtml, /openBulkTopicImporter/);
+  assert.match(adminHtml, /materialTopicText/);
+  assert.match(adminHtml, /materialAddTopics/);
+  assert.match(admin, /async bulk_topic_preview/);
+  assert.match(admin, /async bulk_topic_import\(/);
+  assert.match(admin, /async bulk_topic_import_selected/);
 });
-
 test('Material save distinguishes missing metadata columns from true duplicate PDFs and starts processing after save', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const saveStart = admin.indexOf('async save(req, res, b)');
