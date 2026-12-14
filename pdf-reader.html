@@ -273,27 +273,28 @@
     /* ---------- AI explain ---------- */
     .explain-fab {
       position: fixed;
-      right: max(14px, env(safe-area-inset-right));
-      bottom: calc(var(--bar-h) + 14px);
+      top: 50%;
+      right: max(12px, env(safe-area-inset-right));
+      margin-top: -20px;
       z-index: 40;
-      display: flex; align-items: center; gap: 8px;
-      max-width: calc(100% - 28px);
-      padding: 12px 18px 12px 14px;
-      min-height: 46px;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      max-width: 132px;
+      padding: 9px 11px;
+      min-height: 40px;
       background: linear-gradient(135deg, #10b981, #059669);
       color: #022c22;
-      border: none; border-radius: 999px;
-      font: inherit; font-weight: 700; font-size: 13.5px;
+      border: 1px solid rgba(255,255,255,.12); border-radius: 12px;
+      font: inherit; font-weight: 700; font-size: 12px;
       white-space: nowrap;
       cursor: pointer;
-      box-shadow: 0 8px 24px rgba(16, 185, 129, .35);
+      box-shadow: 0 5px 16px rgba(16, 185, 129, .24);
       transition: transform .15s, box-shadow .2s, opacity .2s;
     }
-    .explain-fab svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .explain-fab svg { width: 16px; height: 16px; flex-shrink: 0; }
     .explain-fab:active { transform: scale(0.96); }
     .explain-fab:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
     .explain-fab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-    @media (hover: hover) { .explain-fab:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(16, 185, 129, .45); } }
+    @media (hover: hover) { .explain-fab:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(16, 185, 129, .32); } }
 
     .explain-sheet {
       position: fixed; right: 12px; bottom: calc(var(--bar-h) + 10px); z-index: 45;
@@ -334,7 +335,7 @@
     .explain-actions button.active { outline: 2px solid var(--emerald); outline-offset: 1px; }
     @media (min-width: 900px) {
       .explain-sheet { left: auto; right: 18px; bottom: 18px; width: 340px; max-height: 42vh; border-radius: 13px; }
-      .explain-fab { right: 20px; bottom: calc(var(--bar-h) + 16px); }
+      .explain-fab { right: 20px; top: 50%; bottom: auto; }
     }
     .app.light-mode .explain-sheet { background: #fff; border-color: #cbd5e1; color: #0f172a; }
     .app.light-mode .explain-actions { border-color: #e2e8f0; }
@@ -1629,7 +1630,7 @@
       const ready = (!!pdfDoc && totalPages > 0) || officeMode;
       fab.disabled = !ready;
       fab.hidden = !$('explainSheet').hidden;
-      $('explainFabLabel').textContent = officeMode ? (officeUnit === 'image' ? 'Explain image' : officeUnit === 'slide' ? 'Explain slide' : 'Explain page') : (ready ? 'Explain page ' + currentPage : 'Explain page');
+      $('explainFabLabel').textContent = 'Explain';
       fab.setAttribute('aria-label', ready ? 'Explain page ' + currentPage : 'Explain this page (available once the document opens)');
     }
 
