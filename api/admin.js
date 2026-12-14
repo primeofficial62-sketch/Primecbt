@@ -308,7 +308,10 @@ function readToken(req) {
   } catch (e) { return null; }
 }
 function setCookie(res, value, maxAge) {
-  res.setHeader('Set-Cookie', COOKIE + '=' + value + '; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=' + maxAge);
+  res.setHeader('Set-Cookie', [
+    COOKIE + '=' + value + '; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=' + maxAge,
+    SUBADMIN_COOKIE + '=; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=0'
+  ]);
 }
 async function getConfig() {
   const r = await sb('/rest/v1/admin_config?id=eq.1&select=*');
@@ -337,7 +340,10 @@ function makeSubToken(row) {
   return payload + '.' + sign(payload);
 }
 function setSubCookie(res, value, maxAge) {
-  res.setHeader('Set-Cookie', SUBADMIN_COOKIE + '=' + value + '; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=' + maxAge);
+  res.setHeader('Set-Cookie', [
+    COOKIE + '=; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=0',
+    SUBADMIN_COOKIE + '=' + value + '; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=' + maxAge
+  ]);
 }
 async function getSubadminFromToken(req) {
   const tok = readSubToken(req);
