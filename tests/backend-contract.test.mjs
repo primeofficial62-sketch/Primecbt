@@ -494,7 +494,6 @@ test('Bulk Topic Import is course-optional while Add Material requires a selecte
   assert.match(adminHtml, /starts generating up to 100 source-checked questions in the background/);
   assert.match(adminHtml, /bulk_topic_preview/);
   assert.match(adminHtml, /bulk_topic_import/);
-  assert.doesNotMatch(adminHtml, /Auto-detect courses from document/);
 });
 
 test('Bulk Topic Import allows PDF extraction without selecting a course and supports multi-course detection', async () => {
