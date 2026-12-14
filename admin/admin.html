@@ -764,14 +764,10 @@ async function sendReviewRequest() {
   /* ================= PIN screen ================= */
   var mode = 'login', pin = '', firstPin = '', pinBusy = false, loginPinLength = 4;
   var lockCopy = {
-    login: ['Enter your PIN', 'PRIME-CBT admin'],
-    create: ['Create your six-digit PIN', 'Choose a new 6-digit PIN. You only do this once.'],
-    confirm: ['Confirm your six-digit PIN', 'Enter the same 6 digits again.'],
-    upgrade: ['Secure your admin account', 'Your current PIN is accepted. Now create a new 6-digit PIN.'],
-    'upgrade-confirm': ['Confirm your new PIN', 'Enter the same 6 digits again to finish the security upgrade.']
+    login: ['Main Admin PIN Entry', 'PRIME-CBT admin']
   };
 
-  function activePinLength() { return mode === 'login' ? loginPinLength : 6; }
+  function activePinLength() { return loginPinLength; }
   function drawDots() {
     var count = activePinLength(), root = $('dots');
     if (root.children.length !== count) root.innerHTML = Array(count).fill('<span class="dot"></span>').join('');
@@ -840,33 +836,13 @@ async function sendReviewRequest() {
         if (!$('app').hidden) return;
         if (!statusKnown) { shake(); setTimeout(function () { setMode('login', statusErr, true); }, 350); return; }
       }
-      if (mode === 'create') { firstPin = typed; setMode('confirm'); return; }
-      if (mode === 'confirm' && typed !== firstPin) {
-        shake(); firstPin = '';
-        setTimeout(function () { setMode('create', 'Those did not match. Choose your PIN again.', true); }, 350);
-        return;
-      }
-      if (mode === 'upgrade') { firstPin = typed; setMode('upgrade-confirm'); return; }
-      if (mode === 'upgrade-confirm' && typed !== firstPin) {
-        shake(); firstPin = '';
-        setTimeout(function () { setMode('upgrade', 'Those PINs did not match. Choose your new PIN again.', true); }, 350);
-        return;
-      }
-      if (mode === 'upgrade-confirm') {
-        await api('upgrade_pin', { pin: typed });
-        actorRole = 'main'; actorPermissions = [];
-        enterApp(); return;
-      }
-      if (mode !== 'login') throw new Error('PIN setup is disabled for the main admin account.');
+      if (mode !== 'login') throw new Error('Only main-admin PIN sign-in is available on this screen.');
       await api('login', { pin: typed });
       actorRole = 'main'; actorPermissions = [];
       enterApp();
     } catch (e) {
       shake();
-      var again = mode;
-      if (mode === 'confirm' && e.status === 409) again = 'login';
-      if (mode === 'upgrade-confirm') again = 'upgrade';
-      setTimeout(function () { setMode(again === 'confirm' ? 'create' : again, e.message, true); }, 350);
+      setTimeout(function () { setMode('login', e.message, true); }, 350);
     } finally { pinBusy = false; }
   }
 
