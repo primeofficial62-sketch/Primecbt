@@ -2865,6 +2865,11 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
 
   /* ================= settings ================= */
   function renderSecurity() {
+    if (actorRole === 'subadmin') {
+      $('view').innerHTML = '<div class="split"><div class="stack"><div class="card stack"><div class="h3">This device</div><div class="count">Your sub-admin session stays signed in here for up to 7 days.</div><div class="bar"><button class="btn" id="pLock">' + icon('lock') + 'Lock now</button><button class="btn" id="pTheme">Switch light or dark theme</button></div></div><div class="card stack"><div class="h3">Shortcuts</div><div class="count">Press / or Ctrl+K to search the panel and jump to an assigned section.</div></div></div></div>';
+      $('pLock').onclick = lockNow; $('pTheme').onclick = toggleTheme;
+      return;
+    }
     $('view').innerHTML = '<div class="split"><div class="card stack"><div class="h3">Change your PIN</div>' +
       ['pCur:Current PIN', 'pNew:New PIN', 'pNew2:Repeat new PIN'].map(function (s) {
         var p = s.split(':');
