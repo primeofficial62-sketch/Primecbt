@@ -1762,7 +1762,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       topicId='';lesson=null;$('lsEditor').hidden=true;$('lsLessonsPanel').hidden=true;$('lsCourseWorkspace').hidden=false;
       var dc=courses.find(function(c){return c.id===courseId;});
       $('lsSelectedCourse').textContent=[dc&&dc.course_code,dc&&dc.course_title].filter(Boolean).join(' · ')||'Course topics';
-      var syncResult=await api('sync_course_topics',{department_course_id:courseId},120000);
+      var syncResult=null;
+      try{syncResult=await api('sync_course_topics',{department_course_id:courseId},120000);}
+      catch(syncError){console.warn('Course topic sync will retry on the next refresh:',syncError.message||syncError);}
       var topicData=await fetchAllRows('learning_topics',{filters:{department_course_id:courseId}});topics=topicData.rows||[];
       if(syncResult&&syncResult.total_unique_topics){$('lsSelectedCourseMeta').textContent=topics.length+' synced topic'+(topics.length===1?'':'s')+' · '+([dc&&dc.level,dc&&dc.department].filter(Boolean).join(' · ')||'');}
 
