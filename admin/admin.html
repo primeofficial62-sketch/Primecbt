@@ -1531,7 +1531,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
           var result, report = [];
           if (selectedCourse) {
             result = await api('bulk_topic_import_selected', { course_id: selectedCourse, text: source }, 120000);
-            report.push(result.saved + ' new topic(s) added to the selected course; ' + result.skipped + ' existing/duplicate topic(s) skipped.');
+            report.push(result.saved + ' new topic(s) added to Practice; ' + (result.admin_topics_added || 0) + ' topic(s) synced to ' + (result.department_courses_synced || 0) + ' mapped Admin course(s); ' + result.skipped + ' existing/duplicate topic(s) skipped.');
             if (result.skippedTitles && result.skippedTitles.length) report.push('Already exists: ' + result.skippedTitles.join(', '));
           } else {
             var preview = await api('bulk_topic_preview', { text: source }, 120000);
