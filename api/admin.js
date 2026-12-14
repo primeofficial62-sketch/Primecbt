@@ -2182,13 +2182,14 @@ const actions = {
   async subadmin_send_otp(req, res, b) {
     const invite = await getInvite(b.token);
     if (invite.verified_at) return {ok:true,verified:true,message:'This email has already been verified.'};
+    if (Number(invite.otp_attempts || 0) >= 5) throw new HttpError(429,'Too many incorrect verification attempts. Ask the main administrator for a new invitation.');
     const brevoKey = String(setting('BREVO_API_KEY',''));
     if (!brevoKey) throw new HttpError(503,'Email verification is not configured. Ask the main administrator to check the Brevo email service.');
     if (invite.otp_sent_at && Date.now() - Date.parse(invite.otp_sent_at) < 60000) throw new HttpError(429,'Please wait one minute before requesting another code.');
     const code = String(crypto.randomInt(100000,1000000));
     const otpHash = crypto.createHmac('sha256',adminSecret()).update(invite.id + '|' + code).digest('hex');
     const sentAt = new Date().toISOString();
-    await sb('/rest/v1/admin_subadmin_invites?id=eq.' + enc(invite.id),{method:'PATCH',body:{otp_hash:otpHash,otp_expires_at:new Date(Date.now()+10*60000).toISOString(),otp_attempts:0,otp_sent_at:sentAt}});
+    await sb('/rest/v1/admin_subadmin_invites?id=eq.' + enc(invite.id),{method:'PATCH',body:{otp_hash:otpHash,otp_expires_at:new Date(Date.now()+10*60000).toISOString(),otp_sent_at:sentAt}});
     const response = await fetch('https://api.brevo.com/v3/smtp/email',{
       method:'POST',
       headers:{'api-key':brevoKey,'Content-Type':'application/json','Accept':'application/json'},
