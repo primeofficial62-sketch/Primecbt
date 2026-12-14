@@ -2874,26 +2874,35 @@ const actions = {
   async bulk_topic_preview(req,res,b){
     await requireAuth(req);
     const source=String(b.text||'').slice(0,100000);if(!source.trim())throw new HttpError(400,'Paste course topics first.');
-    const courses=(await sb('/rest/v1/courses?select=id,title,code&limit=3000')).data||[],byCode={};
-    courses.forEach(function(c){const key=normText(c.code);if(key)(byCode[key]||(byCode[key]=[])).push(c);});
+    const courses=(await sb('/rest/v1/courses?select=id,title,code&limit=3000')).data||[],byCode={},byTitle={};
+    courses.forEach(function(c){
+      const codeKey=normText(c.code),titleKey=normText(c.title);
+      if(codeKey)(byCode[codeKey]||(byCode[codeKey]=[])).push(c);
+      if(titleKey)(byTitle[titleKey]||(byTitle[titleKey]=[])).push(c);
+    });
     const groups=[],unmatched=[];let current=null;
-    const code=/^([A-Za-z][A-Za-z0-9&/ ]{0,18}?\s*\d{2,4}[A-Za-z]?)\s*$/;
-    const inline=/^([A-Za-z][A-Za-z0-9&/ ]{0,18}?\s*\d{2,4}[A-Za-z]?)\s*[:|—–-]\s*(.+)$/;
-    for(const raw of source.split(/\r?\n/)){const line=raw.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim();if(!line)continue;const m=line.match(inline),head=line.match(code);
-      if(m){current={code:m[1].trim().replace(/\s+/g,' '),topics:[]};groups.push(current);current.topics.push(m[2].trim());continue;}
-      if(head){current={code:head[1].trim().replace(/\s+/g,' '),topics:[]};groups.push(current);continue;}
+    const code=/^([A-Za-z][A-Za-z0-9&/ ]{0,18}?\\s*\\d{2,4}[A-Za-z]?)\\s*$/;
+    const inline=/^([A-Za-z][A-Za-z0-9&/ ]{0,18}?\\s*\\d{2,4}[A-Za-z]?)\\s*[:|—–-]\\s*(.+)$/;
+    for(const raw of source.split(/\\r?\\n/)){
+      const line=raw.replace(/^\\s*(?:[-*•]|\\d+[.)])\\s*/,'').trim();if(!line)continue;
+      const m=line.match(inline),head=line.match(code),titleMatches=byTitle[normText(line)]||[];
+      if(m){current={code:m[1].trim().replace(/\\s+/g,' '),topics:[],course:null};groups.push(current);current.topics.push(m[2].trim());continue;}
+      if(titleMatches.length){current={code:titleMatches[0].code||titleMatches[0].title,topics:[],course:titleMatches.length===1?titleMatches[0]:null,titleMatches:titleMatches};groups.push(current);continue;}
+      if(head){current={code:head[1].trim().replace(/\\s+/g,' '),topics:[],course:null};groups.push(current);continue;}
       if(current)current.topics.push(line);else unmatched.push(line);
     }
     const output=[];
-    for(const group of groups){const matches=byCode[normText(group.code)]||[],seen={},titles=[];
+    for(const group of groups){
+      const matches=group.titleMatches||byCode[normText(group.code)]||[];
+      const seen={},titles=[];
       group.topics.forEach(function(t){const k=normQ(t);if(t.length>2&&!seen[k]){seen[k]=1;titles.push(t.slice(0,180));}});
-      const existing=matches.length===1?((await sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(matches[0].id)+'&select=title&limit=2000')).data||[]):[];
+      const matchedCourse=group.course||(matches.length===1?matches[0]:null);
+      const existing=matchedCourse?((await sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(matchedCourse.id)+'&select=title&limit=2000')).data||[]):[];
       const known=new Set(existing.map(function(t){return normQ(t.title);}));
-      output.push({code:group.code,course:matches.length===1?{id:matches[0].id,title:matches[0].title}:null,ambiguous:matches.length>1?matches.map(function(c){return{id:c.id,title:c.title};}):[],unknown:matches.length===0,topics:titles.map(function(title){return{title:title,duplicate:known.has(normQ(title))};})});
+      output.push({code:group.code,course:matchedCourse?{id:matchedCourse.id,title:matchedCourse.title}:null,ambiguous:matches.length>1?matches.map(function(c){return{id:c.id,title:c.title};}):[],unknown:matches.length===0,topics:titles.map(function(title){return{title:title,duplicate:known.has(normQ(title))};})});
     }
     return {groups:output,unmatched:unmatched,total_topics:output.reduce(function(n,g){return n+g.topics.length;},0)};
   },
-
   async bulk_topic_import(req,res,b){
     await requireAuth(req);
     const preview=await actions.bulk_topic_preview(req,res,b),rows=[],skipped=[];

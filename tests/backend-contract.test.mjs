@@ -539,6 +539,7 @@ test('Bulk Topic Import is a separate tool with optional course selection and PD
   assert.match(adminHtml, /bulk_topic_import/);
   assert.doesNotMatch(adminHtml, /materialTopicText|materialAddTopics/);
   assert.match(admin, /async bulk_topic_preview/);
+  assert.match(admin, /byTitle\[titleKey\]/);
   assert.match(admin, /async bulk_topic_import\(/);
   assert.match(admin, /async bulk_topic_import_selected/);
   assert.match(admin, /adminTopicsAdded/);
