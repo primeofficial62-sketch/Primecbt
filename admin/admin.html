@@ -853,7 +853,7 @@ async function sendReviewRequest() {
     ['achievements','Achievements'],['notifications','Notifications'],['posts','Discussions'],
     ['connect-classes','Live Classes'],['campus-feed','Campus Feed Posts'],['campus-events','Campus Events'],
     ['results','Test results'],['schools','Schools'],['colleges','Registration Colleges'],['departments','Departments by College'],
-    ['levels','Levels'],['primecommand','PRIME COMMAND'],['examprep','Exam preparation'],
+    ['levels','Levels'],['primecommand','PRIME COMMAND'],['security','Settings'],['maintenance','Maintenance'],['apikeys','API Keys'],['examprep','Exam preparation'],
     ['learningstudio','Course Topics / Learning Studio'],['pro','PRIME Premium Management'],['universities','Universities'],
     ['quizchallenges','Quiz Challenges'],['staffroles','Staff Roles & Rollout'],['themerollout','Theme Rollout'],
     ['supabaseusage','Supabase Usage']
@@ -4272,7 +4272,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     groups.forEach(function (g) {
       var items = SECTIONS.filter(function (s) {
         if (actorRole === 'subadmin') {
-          if (s.id === 'subadmins' || s.id === 'security' || s.id === 'maintenance' || s.id === 'apikeys') return false;
+          if (s.id === 'subadmins') return false;
           return actorPermissions.indexOf(s.id) >= 0 || (s.id === 'materials' && actorPermissions.indexOf('materials_add') >= 0);
         }
         return adminDepartmentFor(s.id) === g.id;
