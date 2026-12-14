@@ -1535,10 +1535,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   
   async function openForm(sec, row, after, draft) {
     var isEdit = !!row, optsMap = {};
-    // Course is inferred from the uploaded document during background processing.
-    // Keep the optional field available when editing an existing material for corrections.
+    // Add Material requires an explicit course selection; edits retain the saved course field.
     var formFields = sec.id === 'materials' && !isEdit
-      ? sec.fields.filter(function (field) { return field.key !== 'course'; })
+      ? sec.fields.map(function (field) { return field.key === 'course' ? Object.assign({}, field, { required: true }) : field; })
       : sec.fields;
     try {
       for (var i = 0; i < formFields.length; i++) {
@@ -1546,7 +1545,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         if (f.type === 'select') {
           if (f.courseText) {
             var co = await courseOptions();
-            // Course assignment is optional at upload time; admins can assign it later by editing the material.
+            // The selected course is required for every new material upload.
             if (row && row[f.key] && !co.some(function (o) { return normName(o[0]).replace(/ /g, '') === normName(row[f.key]).replace(/ /g, ''); })) co.push([row[f.key], row[f.key]]);
             optsMap[f.key] = co;
           } else {
@@ -1565,7 +1564,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     if (sec.id === 'materials' && !isEdit) {
       var autoPanel = document.createElement('div');
       autoPanel.className = 'fld';
-      autoPanel.innerHTML = '<div class="hint" style="padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)">After upload, PRIME CBT automatically reads the document, identifies its course, extracts and imports new topics, skips duplicates, and starts generating up to 100 source-checked questions. You do not need to select a course or topics.</div>';
+      autoPanel.innerHTML = '<div class="hint" style="padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)">After you select a course and save, PRIME CBT adds the material to the site, extracts topics for that course, skips existing topics, and starts generating up to 100 source-checked questions in the background.</div>';
       $('sheetBody').appendChild(autoPanel);
     }
     if (!isEdit && sec.id === 'materials') {
@@ -1601,6 +1600,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       if (upBusy) { toast('Wait for the upload to finish.', true); return; }
       try {
         var data = collect(formFields);
+        if (sec.id === 'materials' && !isEdit && !String(data.course || '').trim()) throw new Error('Select the course this material belongs to before saving.');
         if (sec.id === 'materials' && data.file_url) { var materialPath = String(data.file_url).split('?')[0]; data.file_type = (materialPath.match(/\.([^.]+)$/) || [,'pdf'])[1].toLowerCase(); }
         if (sec.id === 'materials' && !data.title) {
           var fn = String(data.file_url || '').split('?')[0].split('/').pop();
