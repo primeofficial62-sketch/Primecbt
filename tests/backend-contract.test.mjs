@@ -550,7 +550,10 @@ test('Bulk Topic Import is a separate tool with optional course selection and PD
   assert.match(adminHtml, /bulk_topic_import/);
   assert.doesNotMatch(adminHtml, /materialTopicText|materialAddTopics/);
   assert.match(admin, /async bulk_topic_preview/);
-  assert.match(admin, /byTitle\[titleKey\]/);
+  assert.match(admin, /codeMatchers/);
+  assert.match(admin, /courseKey\(group.code\)/);
+  assert.match(admin, /Course code and course title may share a PDF line/);
+  assert.match(admin, /byTitle\[normText\(candidate\)\]/);
   assert.match(admin, /async bulk_topic_import\(/);
   assert.match(admin, /async bulk_topic_import_selected/);
   assert.match(admin, /adminTopicsAdded/);

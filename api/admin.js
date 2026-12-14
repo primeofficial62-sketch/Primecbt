@@ -2873,35 +2873,33 @@ const actions = {
 
   async bulk_topic_preview(req,res,b){
     await requireAuth(req);
-    const source=String(b.text||'').slice(0,100000);if(!source.trim())throw new HttpError(400,'Paste course topics first.');
-    const courses=(await sb('/rest/v1/courses?select=id,title,code&limit=3000')).data||[],byCode={},byTitle={};
-    courses.forEach(function(c){
-      const codeKey=normText(c.code),titleKey=normText(c.title);
-      if(codeKey)(byCode[codeKey]||(byCode[codeKey]=[])).push(c);
-      if(titleKey)(byTitle[titleKey]||(byTitle[titleKey]=[])).push(c);
-    });
+    const source=String(b.text||'').slice(0,100000);
+    if(!source.trim())throw new HttpError(400,'Paste course topics first.');
+    const courses=(await sb('/rest/v1/courses?select=id,title,code&limit=3000')).data||[];
+    const byCode={},byTitle={},codeMatchers=[];
+    function courseKey(value){return String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+    function addIndex(index,key,course){if(!key)return;(index[key]||(index[key]=[])).push(course);}
+    courses.forEach(function(course){addIndex(byCode,courseKey(course.code),course);addIndex(byTitle,normText(course.title),course);const parts=String(course.code||'').trim().split(/[^A-Za-z0-9]+/).filter(Boolean);if(parts.length){const pattern=parts.join('[\\s._/-]*');codeMatchers.push({course:course,regex:new RegExp('(^|[^A-Za-z0-9])('+pattern+')(?![A-Za-z0-9])','i')});}});
     const groups=[],unmatched=[];let current=null;
-    const code=/^([A-Za-z][A-Za-z0-9&/ ]{0,18}?\s*\d{2,4}[A-Za-z]?)\s*$/;
-    const inline=/^([A-Za-z][A-Za-z0-9&/ ]{0,18}?\s*\d{2,4}[A-Za-z]?)\s*[:|—–-]\s*(.+)$/;
+    function startGroup(course,code){current={code:String(code||course&&course.code||'').trim()||'Unlabelled course',topics:[],course:course||null};groups.push(current);}
     for(const raw of source.split(/\r?\n/)){
-      const line=raw.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim();if(!line||/^course\s*title\s*:/i.test(line))continue;
-      const m=line.match(inline),head=line.match(code),titleMatches=byTitle[normText(line)]||[];
-      if(m){current={code:m[1].trim().replace(/\s+/g,' '),topics:[],course:null};groups.push(current);current.topics.push(m[2].trim());continue;}
-      if(titleMatches.length){current={code:titleMatches[0].code||titleMatches[0].title,topics:[],course:titleMatches.length===1?titleMatches[0]:null,titleMatches:titleMatches};groups.push(current);continue;}
-      if(head){current={code:head[1].trim().replace(/\s+/g,' '),topics:[],course:null};groups.push(current);continue;}
+      let line=raw.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').replace(/\s+/g,' ').trim();
+      if(!line||/^page\s+\d+(?:\s+of\s+\d+)?$/i.test(line)||/^course\s*title\s*:/i.test(line))continue;
+      const explicit=line.match(/^(?:course(?:\s*code)?|subject)\s*[:#-]\s*/i);const candidate=explicit?line.slice(explicit[0].length).trim():line;
+      const exactTitle=byTitle[normText(candidate)]||byTitle[normText(line)]||[];if(exactTitle.length){if(exactTitle.length===1)startGroup(exactTitle[0],exactTitle[0].code||exactTitle[0].title);else{current={code:candidate,topics:[],course:null,titleMatches:exactTitle};groups.push(current);}continue;}
+      let found=null;for(const item of codeMatchers){const match=item.regex.exec(candidate);if(match&&(explicit||match.index===0||candidate.slice(0,match.index).trim().length===0)){found={course:item.course,match:match};break;}}
+      if(found){startGroup(found.course,found.course.code||found.match[2]);
+        // Course code and course title may share a PDF line. The remainder is metadata, not a topic.
+        continue;}
+      const generic=candidate.match(/^([A-Za-z][A-Za-z0-9&/._ -]{0,24}?\s*\d{2,4}[A-Za-z]?)\b(?:\s*[:|—–-].*)?$/);if(generic&&/\d/.test(generic[1])){startGroup(null,generic[1].trim().replace(/\s+/g,' '));continue;}
       if(current)current.topics.push(line);else unmatched.push(line);
     }
     const output=[];
-    for(const group of groups){
-      const matches=group.titleMatches||byCode[normText(group.code)]||[];
-      const seen={},titles=[];
-      group.topics.forEach(function(t){const k=normQ(t);if(t.length>2&&!seen[k]){seen[k]=1;titles.push(t.slice(0,180));}});
-      const matchedCourse=group.course||(matches.length===1?matches[0]:null);
-      const existing=matchedCourse?((await sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(matchedCourse.id)+'&select=title&limit=2000')).data||[]):[];
-      const known=new Set(existing.map(function(t){return normQ(t.title);}));
-      output.push({code:group.code,course:matchedCourse?{id:matchedCourse.id,title:matchedCourse.title}:null,ambiguous:matches.length>1?matches.map(function(c){return{id:c.id,title:c.title};}):[],unknown:matches.length===0,topics:titles.map(function(title){return{title:title,duplicate:known.has(normQ(title))};})});
-    }
-    return {groups:output,unmatched:unmatched,total_topics:output.reduce(function(n,g){return n+g.topics.length;},0)};
+    for(const group of groups){const matches=group.titleMatches||byCode[courseKey(group.code)]||[];const matchedCourse=group.course||(matches.length===1?matches[0]:null);const seen={},titles=[];
+      group.topics.forEach(function(topic){const title=String(topic||'').replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim(),key=normQ(title);if(title.length>2&&title.length<=180&&!seen[key]){seen[key]=1;titles.push(title);}});
+      const existing=matchedCourse?((await sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(matchedCourse.id)+'&select=title&limit=5000')).data||[]):[];const known=new Set(existing.map(function(topic){return normQ(topic.title);}));
+      output.push({code:group.code,course:matchedCourse?{id:matchedCourse.id,title:matchedCourse.title,code:matchedCourse.code}:null,ambiguous:matches.length>1?matches.map(function(course){return{id:course.id,title:course.title,code:course.code};}):[],unknown:matches.length===0,topics:titles.map(function(title){return{title:title,duplicate:known.has(normQ(title))};})});}
+    return {groups:output,unmatched:unmatched,total_topics:output.reduce(function(total,group){return total+group.topics.length;},0)};
   },
   async bulk_topic_import(req,res,b){
     await requireAuth(req);
