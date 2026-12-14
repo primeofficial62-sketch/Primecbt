@@ -506,6 +506,7 @@ test('Course topics reconcile PDF materials, published syllabus and admin lesson
   assert.match(admin, /course_syllabus_topics/);
   assert.match(admin, /material_topics\?course_key=eq\./);
   assert.match(admin, /learning_topics/);
+  assert.match(admin, /const nativeSeen = new Set\(nativeTopics\.map/);
   assert.match(adminHtml, /sync_course_topics/);
 });
 
