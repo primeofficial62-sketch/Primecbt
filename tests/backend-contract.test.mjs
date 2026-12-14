@@ -499,6 +499,16 @@ test('Add Material combines topic import and PDF scanning, and similarity outage
   assert.match(adminHtml, /bulk_topic_import/);
 });
 
+test('Course topics reconcile PDF materials, published syllabus and admin lesson topics', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
+  assert.match(admin, /async sync_course_topics/);
+  assert.match(admin, /course_syllabus_topics/);
+  assert.match(admin, /material_topics\?course_key=eq\./);
+  assert.match(admin, /learning_topics/);
+  assert.match(adminHtml, /sync_course_topics/);
+});
+
 test('Standalone Bulk Topic Import UI is removed; its course-matching APIs remain available inside Add Material', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
