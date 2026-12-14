@@ -105,6 +105,10 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (!/^https?:$/.test(url.protocol)) return;
 
+  // Admin pages are authenticated workspaces. Keep them network-only: never
+  // cache the admin shell or its assets in the shared student PWA cache.
+  if (url.origin === self.location.origin && url.pathname.startsWith('/admin/')) return;
+
   const isSupabase = url.hostname.endsWith('supabase.co');
 
   // Supabase: only cache public images; never cache API/auth/realtime/data
