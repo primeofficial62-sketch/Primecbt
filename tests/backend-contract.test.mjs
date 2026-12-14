@@ -478,15 +478,19 @@ test('Admin supports Google Drive folder browsing and idempotent PDF imports', a
   assert.match(adminHtml, /data-drive-file/);
 });
 
-test('Bulk topic import previews course mapping and saves only confirmed non-duplicates', async () => {
+test('Bulk Topic Import remains separate and Add Material imports topics automatically without course selection', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
-  assert.match(admin, /async scan_material_topics/);
   assert.match(admin, /async import_scanned_material_topics/);
+  assert.match(admin, /async function inferMaterialCourse/);
+  assert.match(admin, /async function processUploadedMaterial/);
+  assert.match(admin, /extractMaterialTopicCandidates\(text\)/);
   assert.match(admin, /course_syllabus_topics/);
+  assert.match(admin, /background\(processUploadedMaterial\(savedId\)\)/);
   assert.match(adminHtml, /Bulk Topic Import/);
-  assert.match(adminHtml, /Scan PDF &amp; Extract Topics|Scan PDF & Extract Topics/);
-  assert.match(adminHtml, /Add New Topics/);
+  assert.match(adminHtml, /Course is inferred from the uploaded document/);
+  assert.doesNotMatch(adminHtml, /Scan PDF &amp; Extract Topics|Scan PDF & Extract Topics/);
+  assert.doesNotMatch(adminHtml, /Assign its course to start question generation/);
 });
 
 test('PDF uploads generate at most 100 source-checked questions total and retry only incomplete runs', async () => {
