@@ -852,7 +852,7 @@ async function sendReviewRequest() {
     ['achievements','Achievements'],['notifications','Notifications'],['posts','Discussions'],
     ['connect-classes','Live Classes'],['campus-feed','Campus Feed Posts'],['campus-events','Campus Events'],
     ['results','Test results'],['schools','Schools'],['colleges','Registration Colleges'],['departments','Departments by College'],
-    ['levels','Levels'],['primecommand','PRIME COMMAND'],['exam_prep','Exam preparation'],
+    ['levels','Levels'],['primecommand','PRIME COMMAND'],['examprep','Exam preparation'],
     ['learningstudio','Course Topics / Learning Studio'],['pro','PRIME Premium Management'],['universities','Universities'],
     ['quizchallenges','Quiz Challenges'],['staffroles','Staff Roles & Rollout'],['themerollout','Theme Rollout'],
     ['supabaseusage','Supabase Usage']
@@ -894,7 +894,14 @@ async function sendReviewRequest() {
       }).join('') : '<p class="muted">No sub-admins yet.</p>';
       $('subAdminList').querySelectorAll('[data-subtoggle]').forEach(function(btn){btn.onclick=async function(){try{await api('subadmin_suspend',{id:btn.dataset.subtoggle,status:btn.dataset.status});await loadSubadmins();}catch(e){toast(e.message,true);}};});
       $('subAdminList').querySelectorAll('[data-subremove]').forEach(function(btn){btn.onclick=async function(){if(!confirm('Remove this sub-admin account?'))return;try{await api('subadmin_remove',{id:btn.dataset.subremove});await loadSubadmins();}catch(e){toast(e.message,true);}};});
-      $('subAdminList').querySelectorAll('[data-subedit]').forEach(function(btn){btn.onclick=async function(){var row=rows.find(function(x){return x.id===btn.dataset.subedit;});if(!row)return;var selected=prompt('Enter permission IDs separated by commas:\n'+SUBADMIN_OPTIONS.map(function(o){return o[0]+' = '+o[1];}).join('\n'),(row.permissions||[]).join(','));if(selected===null)return;try{await api('subadmin_update',{id:row.id,permissions:selected.split(',').map(function(x){return x.trim();}).filter(Boolean)});await loadSubadmins();}catch(e){toast(e.message,true);}};});
+      $('subAdminList').querySelectorAll('[data-subedit]').forEach(function(btn){btn.onclick=function(){
+        var row=rows.find(function(x){return x.id===btn.dataset.subedit;});if(!row)return;
+        var chosen=row.permissions||[];
+        var body='<p class="muted">Select the exact features this sub-admin can access.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px">'+SUBADMIN_OPTIONS.map(function(o){return '<label class="card" style="display:flex;gap:10px;align-items:center;padding:10px"><input type="checkbox" data-editperm="'+esc(o[0])+'" '+(chosen.indexOf(o[0])>=0?'checked':'')+'><span>'+esc(o[1])+'</span></label>';}).join('')+'</div>';
+        openSheet('Edit sub-admin access',body,'<button class="btn" id="cancelSubPerm">Cancel</button><button class="btn primary" id="saveSubPerm">Save access</button>');
+        $('cancelSubPerm').onclick=closeSheet;
+        $('saveSubPerm').onclick=async function(){var permissions=Array.from(document.querySelectorAll('[data-editperm]:checked')).map(function(x){return x.getAttribute('data-editperm');});if(!permissions.length){toast('Select at least one access option.',true);return;}try{await api('subadmin_update',{id:row.id,permissions:permissions});closeSheet(true);await loadSubadmins();toast('Access updated. Their current session has been signed out.');}catch(e){toast(e.message,true);}};
+      };});
     } catch(e) { $('subAdminList').textContent = e.message; }
   }
 
@@ -907,6 +914,7 @@ async function sendReviewRequest() {
     try {
       var info=await api('subadmin_invite_info',{token:token});
       $('inviteEmail').value=info.email;
+      if (info.verified) { $('invitePinFields').hidden=false; $('inviteSendCode').hidden=true; $('inviteCode').parentNode.hidden=true; $('inviteVerifyCode').hidden=true; $('inviteStatus').textContent='Your email is already verified. Create your personal PIN.'; }
     } catch(e) { $('inviteStatus').textContent=e.message; $('inviteSendCode').disabled=true; $('inviteVerifyCode').disabled=true; return; }
     $('inviteSendCode').onclick=async function(){try{await api('subadmin_send_otp',{token:token});$('inviteStatus').textContent='A code has been sent to '+$('inviteEmail').value+'.';}catch(e){$('inviteStatus').textContent=e.message;}};
     $('inviteVerifyCode').onclick=async function(){try{await api('subadmin_verify_otp',{token:token,code:$('inviteCode').value});$('invitePinFields').hidden=false;$('inviteStatus').textContent='Email verified. Create your personal PIN.';}catch(e){$('inviteStatus').textContent=e.message;}};
@@ -4420,7 +4428,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
 
     $('pinIn').addEventListener('input', onPin);
     setMode('login');
-    if (hint()) enterApp();   // was signed in: go straight to the panel, no PIN flash
+    
     initSubadminLogin();
   checkStatus();
     setTimeout(function () { try { $('pinIn').focus(); } catch (e) {} }, 60);
