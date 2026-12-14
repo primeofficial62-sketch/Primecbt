@@ -495,6 +495,14 @@ body { background:#0B0B0F !important; color:#F5F1EA !important; }
         <div class="dots" id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
         <input id="pinIn" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your 4-digit PIN">
       </label>
+      <button class="btn" id="subLoginOpen" type="button" style="margin-top:14px">Sub-admin sign in</button>
+      <div id="subLogin" hidden style="width:100%;margin-top:14px">
+        <div class="field"><label for="subLoginEmail">Registered email</label><input class="input" id="subLoginEmail" type="email" autocomplete="username" placeholder="you@example.com"></div>
+        <div class="field"><label for="subLoginPin">Your 6-digit PIN</label><input class="input" id="subLoginPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="6-digit PIN"></div>
+        <button class="btn primary" id="subLoginBtn" type="button" style="width:100%">Sign in</button>
+        <button class="btn" id="subLoginBack" type="button" style="width:100%;margin-top:8px">Back to main admin</button>
+      </div>
+      <div id="inviteFlow" hidden style="width:100%;margin-top:14px"></div>
       <p class="hint">Tap the dots and type your PIN</p>
     </div>
   </section>
@@ -784,8 +792,12 @@ async function sendReviewRequest() {
   function checkStatus() {
     statusP = (async function () {
       try {
+        var inviteToken = '';
+        try { inviteToken = new URLSearchParams(location.search).get('invite') || ''; } catch (e) {}
+        if (inviteToken) { statusKnown = true; statusErr = ''; showLock(); await renderInviteFlow(inviteToken); return; }
         var s = await api('status');
         statusKnown = true; statusErr = '';
+        actorRole = s.role || 'main'; actorPermissions = Array.isArray(s.permissions) ? s.permissions : [];
         if (s.authed) { enterApp(); return; }
         var want = s.setup ? 'login' : 'create';
         showLock();
@@ -825,6 +837,95 @@ async function sendReviewRequest() {
       if (mode === 'confirm' && e.status === 409) again = 'login';
       setTimeout(function () { setMode(again === 'confirm' ? 'create' : again, e.message, true); }, 350);
     } finally { pinBusy = false; }
+  }
+
+
+  async function renderAddMaterialOnly() {
+    var sec = SECTIONS.filter(function (s) { return s.id === 'materials'; })[0];
+    $('view').innerHTML = '<div class="panel"><h2>Add course material</h2><p class="muted">Upload a PDF or supported course document and assign it to a course. Your access is limited to adding materials.</p><button class="btn primary" id="subAddMaterial">Add Material</button></div>';
+    $('subAddMaterial').onclick = function () { openForm(sec, null, function () { go('materials'); }); };
+  }
+
+  var SUBADMIN_OPTIONS = [
+    ['dashboard','Dashboard'],['students','Students'],['support','Support tickets'],['reviews','Reviews'],
+    ['courses','Courses'],['materials_add','Materials — Add Material only'],['topics','Topics'],['questions','Questions'],
+    ['achievements','Achievements'],['notifications','Notifications'],['posts','Discussions'],
+    ['connect-classes','Live Classes'],['campus-feed','Campus Feed Posts'],['campus-events','Campus Events'],
+    ['results','Test results'],['schools','Schools'],['colleges','Registration Colleges'],['departments','Departments by College'],
+    ['levels','Levels'],['primecommand','PRIME COMMAND'],['exam_prep','Exam preparation'],
+    ['learningstudio','Course Topics / Learning Studio'],['pro','PRIME Premium Management'],['universities','Universities'],
+    ['quizchallenges','Quiz Challenges'],['staffroles','Staff Roles & Rollout'],['themerollout','Theme Rollout'],
+    ['supabaseusage','Supabase Usage']
+  ];
+
+  async function renderSubadmins() {
+    $('view').innerHTML = '<div class="panel"><h2>Invite a sub-admin</h2><p class="muted">Only existing PRIME CBT accounts can be invited. Select exactly what this person is allowed to manage.</p><div class="field"><label for="subAdminEmail">Registered user email</label><input class="input" id="subAdminEmail" type="email" placeholder="Enter the user email"></div><button class="btn" id="subAdminLookup">Find user</button><div id="subAdminUser" style="margin-top:14px"></div><div id="subAdminOptions" style="margin-top:14px"></div><button class="btn primary" id="subAdminInvite" style="margin-top:14px" disabled>Create invite link</button><div id="subAdminInviteResult" style="margin-top:12px"></div></div><div class="panel" style="margin-top:16px"><h2>Current sub-admins</h2><div id="subAdminList">Loading…</div></div>';
+    var found = null;
+    $('subAdminLookup').onclick = async function () {
+      try {
+        var d = await api('subadmin_lookup',{email:$('subAdminEmail').value.trim()});
+        found = d.user;
+        $('subAdminUser').innerHTML = '<div class="card"><b>'+esc(found.name || 'PRIME CBT user')+'</b><div>'+esc(found.email)+'</div><small>User ID: '+esc(found.id)+'</small>'+(found.student_id?'<div>Student ID: '+esc(found.student_id)+'</div>':'')+'</div>';
+        $('subAdminOptions').innerHTML = '<h3>Select access</h3><div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">'+SUBADMIN_OPTIONS.map(function(o){return '<label class="card" style="display:flex;gap:10px;align-items:center;padding:10px"><input type="checkbox" data-subperm="'+esc(o[0])+'"><span>'+esc(o[1])+'</span></label>';}).join('')+'</div>';
+        $('subAdminInvite').disabled = false;
+      } catch(e) { toast(e.message,true); found=null; $('subAdminInvite').disabled=true; }
+    };
+    $('subAdminInvite').onclick = async function () {
+      if (!found) return;
+      var permissions = Array.from(document.querySelectorAll('[data-subperm]:checked')).map(function(x){return x.getAttribute('data-subperm');});
+      if (!permissions.length) { toast('Select at least one access option.',true); return; }
+      try {
+        var d = await api('subadmin_invite_create',{email:found.email,permissions:permissions});
+        $('subAdminInviteResult').innerHTML = '<div class="card"><b>Invitation link created</b><p class="muted">This link expires in 72 hours and can be used once.</p><input class="input" readonly id="subAdminInviteUrl" value="'+esc(d.invite_url)+'"><button class="btn" id="copySubAdminInvite" style="margin-top:8px">Copy invite link</button></div>';
+        $('copySubAdminInvite').onclick = function(){ GenUI.copy ? GenUI.copy(d.invite_url) : navigator.clipboard.writeText(d.invite_url); };
+        await loadSubadmins();
+      } catch(e) { toast(e.message,true); }
+    };
+    await loadSubadmins();
+  }
+
+  async function loadSubadmins() {
+    try {
+      var d = await api('subadmin_list');
+      var rows = d.rows || [];
+      $('subAdminList').innerHTML = rows.length ? rows.map(function(r){
+        var perms = (r.permissions||[]).map(function(p){var x=SUBADMIN_OPTIONS.find(function(o){return o[0]===p;});return x?x[1]:p;});
+        return '<div class="card" style="margin:8px 0"><b>'+esc(r.email)+'</b><div class="muted">'+esc(r.status)+' · '+esc(perms.join(', '))+'</div><div class="bar" style="margin-top:8px;gap:8px"><button class="btn" data-subedit="'+esc(r.id)+'">Edit access</button><button class="btn" data-subtoggle="'+esc(r.id)+'" data-status="'+(r.status==='active'?'suspended':'active')+'">'+(r.status==='active'?'Suspend':'Reactivate')+'</button><button class="btn" data-subremove="'+esc(r.id)+'">Remove</button></div></div>';
+      }).join('') : '<p class="muted">No sub-admins yet.</p>';
+      $('subAdminList').querySelectorAll('[data-subtoggle]').forEach(function(btn){btn.onclick=async function(){try{await api('subadmin_suspend',{id:btn.dataset.subtoggle,status:btn.dataset.status});await loadSubadmins();}catch(e){toast(e.message,true);}};});
+      $('subAdminList').querySelectorAll('[data-subremove]').forEach(function(btn){btn.onclick=async function(){if(!confirm('Remove this sub-admin account?'))return;try{await api('subadmin_remove',{id:btn.dataset.subremove});await loadSubadmins();}catch(e){toast(e.message,true);}};});
+      $('subAdminList').querySelectorAll('[data-subedit]').forEach(function(btn){btn.onclick=async function(){var row=rows.find(function(x){return x.id===btn.dataset.subedit;});if(!row)return;var selected=prompt('Enter permission IDs separated by commas:\n'+SUBADMIN_OPTIONS.map(function(o){return o[0]+' = '+o[1];}).join('\n'),(row.permissions||[]).join(','));if(selected===null)return;try{await api('subadmin_update',{id:row.id,permissions:selected.split(',').map(function(x){return x.trim();}).filter(Boolean)});await loadSubadmins();}catch(e){toast(e.message,true);}};});
+    } catch(e) { $('subAdminList').textContent = e.message; }
+  }
+
+  async function renderInviteFlow(token) {
+    $('lockTitle').textContent = 'Accept PRIME CBT invitation';
+    setSub('Verify your registered email to activate your sub-admin access.');
+    $('pinwrap').hidden = true; $('subLoginOpen').hidden = true;
+    $('inviteFlow').hidden = false;
+    $('inviteFlow').innerHTML = '<div class="field"><label>Invited email</label><input class="input" id="inviteEmail" readonly></div><button class="btn" id="inviteSendCode" style="width:100%">Send verification code</button><div class="field" style="margin-top:12px"><label for="inviteCode">6-digit email code</label><input class="input" id="inviteCode" inputmode="numeric" maxlength="6" placeholder="Enter code"></div><button class="btn" id="inviteVerifyCode" style="width:100%">Verify email</button><div id="invitePinFields" hidden><div class="field"><label for="invitePin">Create 6-digit PIN</label><input class="input" id="invitePin" type="password" inputmode="numeric" maxlength="6"></div><div class="field"><label for="invitePinConfirm">Confirm PIN</label><input class="input" id="invitePinConfirm" type="password" inputmode="numeric" maxlength="6"></div><button class="btn primary" id="inviteActivate" style="width:100%">Activate and sign in</button></div><p id="inviteStatus" class="muted" style="margin-top:10px"></p>';
+    try {
+      var info=await api('subadmin_invite_info',{token:token});
+      $('inviteEmail').value=info.email;
+    } catch(e) { $('inviteStatus').textContent=e.message; $('inviteSendCode').disabled=true; $('inviteVerifyCode').disabled=true; return; }
+    $('inviteSendCode').onclick=async function(){try{await api('subadmin_send_otp',{token:token});$('inviteStatus').textContent='A code has been sent to '+$('inviteEmail').value+'.';}catch(e){$('inviteStatus').textContent=e.message;}};
+    $('inviteVerifyCode').onclick=async function(){try{await api('subadmin_verify_otp',{token:token,code:$('inviteCode').value});$('invitePinFields').hidden=false;$('inviteStatus').textContent='Email verified. Create your personal PIN.';}catch(e){$('inviteStatus').textContent=e.message;}};
+    $('inviteActivate').onclick=async function(){try{await api('subadmin_set_pin',{token:token,pin:$('invitePin').value,confirm_pin:$('invitePinConfirm').value});actorRole='subadmin';var s=await api('status');actorPermissions=s.permissions||[];history.replaceState({},'',location.pathname);enterApp();}catch(e){$('inviteStatus').textContent=e.message;}};
+  }
+
+  function initSubadminLogin() {
+    if ($('subLoginOpen')) $('subLoginOpen').onclick=function(){
+      $('pinwrap').hidden=true;$('subLoginOpen').hidden=true;$('subLogin').hidden=false;
+      $('lockTitle').textContent='Sub-admin sign in';setSub('Use the email address invited by the main administrator and your personal PIN.');
+    };
+    if ($('subLoginBack')) $('subLoginBack').onclick=function(){
+      $('subLogin').hidden=true;$('pinwrap').hidden=false;$('subLoginOpen').hidden=false;
+      $('lockTitle').textContent='PRIME-CBT Admin';setSub('Enter your PIN to continue.');
+    };
+    if ($('subLoginBtn')) $('subLoginBtn').onclick=async function(){
+      try{var d=await api('subadmin_login',{email:$('subLoginEmail').value.trim(),pin:$('subLoginPin').value});actorRole='subadmin';actorPermissions=d.permissions||[];enterApp();}
+      catch(e){setSub(e.message,true);}
+    };
   }
 
   /* ================= data lookups ================= */
@@ -2111,6 +2212,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   var DIFFS = ['easy', 'medium', 'hard'];
   var materialTopicSources = {};
   var SECTIONS = [
+    { id: 'subadmins', label: 'Sub-admin Management', group: 'System', kind: 'subadmins', icon: 'shield' },
     { id: 'dashboard', label: 'Dashboard', group: 'Overview', kind: 'dashboard', icon: 'home', tab: 'Home' },
     { id: 'students', label: 'Students', group: 'People', kind: 'students', icon: 'users', tab: 'Students' },
     {
@@ -4124,6 +4226,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   
   /* ================= navigation ================= */
   var current = '';
+  var actorRole = 'main', actorPermissions = [];
 
   function adminDepartmentFor(id) {
     var groups = [
@@ -4136,7 +4239,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       { id:'communication', label:'Communication & Engagement', icon:'bell', ids:['notifications'] },
       { id:'analytics', label:'Analytics & Reports', icon:'chart', ids:['results'] },
       { id:'staff', label:'Staff & Platform Rollout', icon:'shield', ids:['staffroles','themerollout'] },
-      { id:'system', label:'System Administration', icon:'shield', ids:['security','supabaseusage','maintenance','apikeys'] }
+      { id:'system', label:'System Administration', icon:'shield', ids:['security','supabaseusage','maintenance','apikeys','subadmins'] }
     ];
     for (var i=0;i<groups.length;i++) if (groups[i].ids.indexOf(id)!==-1) return groups[i].id;
     return 'system';
@@ -4158,7 +4261,13 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var h = '<div class="drawer-brand"><img class="mark" src="/prime-cbt-mark.svg" alt="PRIME CBT"><div><b>PRIME CBT</b><small>Administration Centre</small></div><button class="drawer-close" id="drawerClose" aria-label="Close navigation">' + icon('x') + '</button></div>';
     h += '<div class="drawer-scroll" id="drawerScroll"><div class="drawer-caption">WORKSPACE NAVIGATION</div>';
     groups.forEach(function (g) {
-      var items = SECTIONS.filter(function (s) { return adminDepartmentFor(s.id) === g.id; });
+      var items = SECTIONS.filter(function (s) {
+        if (actorRole === 'subadmin') {
+          if (s.id === 'subadmins' || s.id === 'security' || s.id === 'maintenance' || s.id === 'apikeys') return false;
+          return actorPermissions.indexOf(s.id) >= 0 || (s.id === 'materials' && actorPermissions.indexOf('materials_add') >= 0);
+        }
+        return adminDepartmentFor(s.id) === g.id;
+      }).filter(function (s) { return adminDepartmentFor(s.id) === g.id; });
       if (!items.length) return;
       var open = g.id === 'staff' || items.some(function (s) { return s.id === current; });
       h += '<section class="drawer-department' + (open ? ' expanded' : '') + '" data-department="' + g.id + '">';
@@ -4197,6 +4306,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   async function go(id) {
     var sec = SECTIONS.filter(function (s) { return s.id === id; })[0];
     if (!sec) return;
+    if (actorRole === 'subadmin' && actorPermissions.indexOf(id) < 0 && !(id === 'materials' && actorPermissions.indexOf('materials_add') >= 0)) {
+      toast('You do not have access to this section.', true); return;
+    }
     current = id;
     try { localStorage.setItem('pc-section', id); } catch (e) {}
     setTask(null);
@@ -4211,7 +4323,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     markActive();
     window.scrollTo(0, 0);
     try {
-      if (sec.kind === 'primecommand') renderPrimeCommand();
+      if (sec.kind === 'subadmins') await renderSubadmins();
+      else if (sec.id === 'materials' && actorRole === 'subadmin') await renderAddMaterialOnly();
+      else if (sec.kind === 'primecommand') renderPrimeCommand();
       else if (sec.kind === 'learningstudio') await renderLearningStudio();
       else if (sec.kind === 'studentlessons') await renderStudentLessons();
       else if (sec.kind === 'dashboard') await renderDashboard();
@@ -4243,7 +4357,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     try { history.pushState({ primeAdminPanel: true }, '', window.location.href); } catch (e) {}
     var saved = '', y = 0;
     try { saved = localStorage.getItem('pc-section') || ''; y = +sessionStorage.getItem('pc-scroll') || 0; } catch (e) {}
-    if (!SECTIONS.some(function (s) { return s.id === saved; })) saved = 'dashboard';
+    if (actorRole === 'subadmin' && actorPermissions.indexOf(saved) < 0 && !(saved === 'materials' && actorPermissions.indexOf('materials_add') >= 0)) saved = actorPermissions.indexOf('materials_add') >= 0 ? 'materials' : (actorPermissions[0] || '');
+    if (!SECTIONS.some(function (s) { return s.id === saved; })) saved = actorRole === 'main' ? 'dashboard' : (actorPermissions[0] || '');
     var dr = null;
     try { dr = JSON.parse(sessionStorage.getItem('pc-draft') || 'null'); } catch (e) {}
     go(saved).then(function () {
@@ -4306,7 +4421,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     $('pinIn').addEventListener('input', onPin);
     setMode('login');
     if (hint()) enterApp();   // was signed in: go straight to the panel, no PIN flash
-    checkStatus();
+    initSubadminLogin();
+  checkStatus();
     setTimeout(function () { try { $('pinIn').focus(); } catch (e) {} }, 60);
   }
 
