@@ -488,7 +488,7 @@ test('Add Material combines topic import and PDF scanning, and similarity outage
   assert.match(admin, /course_syllabus_topics/);
   assert.match(admin, /background\(processUploadedMaterial\(savedId\)\)/);
   assert.match(admin, /An explicit admin selection is authoritative/);
-  assert.match(admin, /source_text: text.slice\\(0, 100000\\)/);
+  assert.match(admin, /source_text: text.slice\(0, 100000\)/);
   assert.match(adminHtml, /Bulk Topic Import/);
   assert.match(adminHtml, /Course \(optional\)/);
   assert.match(adminHtml, /Select the course this material belongs to before saving/);
