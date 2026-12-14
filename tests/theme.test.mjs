@@ -55,7 +55,7 @@ test('WhatsApp support retains its specified official green in both themes', () 
 });
 
 test('service worker cache is refreshed for the dark-only deployment', () => {
-  assert.match(serviceWorker, /const VERSION = 'v12-home-light-cards-hero-20261213'/);
+  assert.match(serviceWorker, /const VERSION = 'v13-remove-connect-20261214'/);
 });
 
 
