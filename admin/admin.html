@@ -491,7 +491,7 @@ body { background:#0B0B0F !important; color:#F5F1EA !important; }
       <img class="mark" src="/prime-cbt-mark.svg" alt="PRIME CBT" style="object-fit:contain;background:transparent;border:0">
       <h1 id="lockTitle">PRIME-CBT Admin</h1>
       <p class="sub" id="lockSub"></p>
-      <label class="pinwrap" for="pinIn">
+      <label class="pinwrap" id="pinwrap" for="pinIn">
         <div class="dots" id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
         <input id="pinIn" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your 4-digit PIN">
       </label>
@@ -877,7 +877,7 @@ async function sendReviewRequest() {
       try {
         var d = await api('subadmin_invite_create',{email:found.email,permissions:permissions});
         $('subAdminInviteResult').innerHTML = '<div class="card"><b>Invitation link created</b><p class="muted">This link expires in 72 hours and can be used once.</p><input class="input" readonly id="subAdminInviteUrl" value="'+esc(d.invite_url)+'"><button class="btn" id="copySubAdminInvite" style="margin-top:8px">Copy invite link</button></div>';
-        $('copySubAdminInvite').onclick = function(){ GenUI.copy ? GenUI.copy(d.invite_url) : navigator.clipboard.writeText(d.invite_url); };
+        $('copySubAdminInvite').onclick = function(){ navigator.clipboard.writeText(d.invite_url).then(function(){toast('Invite link copied');}).catch(function(){prompt('Copy this invitation link:',d.invite_url);}); };
         await loadSubadmins();
       } catch(e) { toast(e.message,true); }
     };
