@@ -148,11 +148,6 @@ test('My Courses reuses saved department-course selections and supports removal'
   assert.match(myCourses, /home\.html\?manageCourses=1/);
 });
 
-test('CONNECT does not expose its own notification center', () => {
-  assert.doesNotMatch(connect, /notifications|activityShortcut|panel-activity|notificationDot/);
-  assert.match(connect, /id="panel-classes"/);
-});
-
 test('assistant limits oversized requests before expensive work', () => {
   assert.match(assistant, /contentLength > 3000000/);
   assert.match(assistant, /\}, 413\)/);
@@ -403,7 +398,7 @@ test('home dashboard session restoration has a hard timeout and does not stay bl
 
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /const VERSION = 'v12-home-light-cards-hero-20261213'/);
+  assert.match(serviceWorker, /const VERSION = 'v13-remove-connect-20261214'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
