@@ -2886,9 +2886,9 @@ const actions = {
     for(const raw of source.split(/\r?\n/)){
       const line=raw.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim();if(!line)continue;
       const m=line.match(inline),head=line.match(code),titleMatches=byTitle[normText(line)]||[];
-      if(m){current={code:m[1].trim().replace(/\\s+/g,' '),topics:[],course:null};groups.push(current);current.topics.push(m[2].trim());continue;}
+      if(m){current={code:m[1].trim().replace(/\s+/g,' '),topics:[],course:null};groups.push(current);current.topics.push(m[2].trim());continue;}
       if(titleMatches.length){current={code:titleMatches[0].code||titleMatches[0].title,topics:[],course:titleMatches.length===1?titleMatches[0]:null,titleMatches:titleMatches};groups.push(current);continue;}
-      if(head){current={code:head[1].trim().replace(/\\s+/g,' '),topics:[],course:null};groups.push(current);continue;}
+      if(head){current={code:head[1].trim().replace(/\s+/g,' '),topics:[],course:null};groups.push(current);continue;}
       if(current)current.topics.push(line);else unmatched.push(line);
     }
     const output=[];
