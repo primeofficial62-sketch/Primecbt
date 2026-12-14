@@ -6,7 +6,7 @@
   <link rel="icon" type="image/svg+xml" href="/prime-cbt-mark.svg">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#0B0B0F">
+  <meta name="theme-color" content="#0D0D0D">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -26,7 +26,7 @@
   <script>
     // Apply the saved theme before first paint so there is no flash.
     (function () {
-      // PRIME-CBT admin uses the same dark navy + emerald palette as the dashboard prototype.
+      // PRIME-CBT admin follows the site's black and burnt-orange brand palette.
       document.documentElement.setAttribute('data-theme', 'dark');
       try { localStorage.setItem('pc-theme', 'dark'); } catch (e) {}
     })();
@@ -49,13 +49,13 @@
   </script>
   <style>
     :root {
-      --bg: #0B0B0F; --surface: #1E1A17; --surface-2: #1E1A17; --line: #38312B; --line-2: #38312B;
+      --bg: #0D0D0D; --surface: #1A1715; --surface-2: #1A1715; --line: #38312B; --line-2: #38312B;
       --text: #F5F1EA; --muted: #A8A29E; --faint: #A8A29E;
-      --accent: #FF6A00; --accent-2: #FF6A00; --accent-soft: rgba(255,106,0,.14); --on-accent: #0B0B0F;
-      --live: #FF6A00; --live-soft: rgba(255,106,0,.14);
+      --accent: #C65D1E; --accent-2: #C65D1E; --accent-soft: rgba(198,93,30,.16); --on-accent: #0D0D0D;
+      --live: #C65D1E; --live-soft: rgba(198,93,30,.16);
       --warn: #D99A45; --warn-soft: rgba(217,154,69,.15);
       --danger: #D99A45; --danger-soft: rgba(217,154,69,.12);
-      --side: #0B0B0F; --side-2: #1E1A17; --side-text: #F5F1EA; --side-faint: #A8A29E;
+      --side: #0D0D0D; --side-2: #1A1715; --side-text: #F5F1EA; --side-faint: #A8A29E;
       --shadow-lg: 0 24px 60px -20px rgba(0,0,0,.68);
       --r: 14px;
       --side-w: 268px;
@@ -63,13 +63,13 @@
       --display: 'Bricolage Grotesque', 'Manrope', system-ui, sans-serif;
     }
     [data-theme="dark"] {
-      --bg: #0B0B0F; --surface: #1E1A17; --surface-2: #1E1A17; --line: #38312B; --line-2: #38312B;
+      --bg: #0D0D0D; --surface: #1A1715; --surface-2: #1A1715; --line: #38312B; --line-2: #38312B;
       --text: #F5F1EA; --muted: #A8A29E; --faint: #A8A29E;
-      --accent: #FF6A00; --accent-2: #FF6A00; --accent-soft: rgba(255,106,0,.14); --on-accent: #0B0B0F;
-      --live: #FF6A00; --live-soft: rgba(255,106,0,.14);
+      --accent: #C65D1E; --accent-2: #C65D1E; --accent-soft: rgba(198,93,30,.16); --on-accent: #0D0D0D;
+      --live: #C65D1E; --live-soft: rgba(198,93,30,.16);
       --warn: #D99A45; --warn-soft: rgba(217,154,69,.15);
       --danger: #D99A45; --danger-soft: rgba(217,154,69,.12);
-      --side: #0B0B0F; --side-2: #1E1A17; --side-text: #F5F1EA; --side-faint: #A8A29E;
+      --side: #0D0D0D; --side-2: #1A1715; --side-text: #F5F1EA; --side-faint: #A8A29E;
       --shadow-lg: 0 24px 60px -20px rgba(0,0,0,.8);
     }
 
@@ -131,7 +131,7 @@
     .nav.active { background: var(--side-2); color: #F5F1EA; font-weight: 600; }
     .nav.active::before { content: ""; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
     .side-foot { margin-top: auto; padding-top: 14px; }
-    .scrim { position: fixed; inset: 0; background: rgba(11,11,15,.55); z-index: 45; opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .scrim { position: fixed; inset: 0; background: rgba(13,13,13,.55); z-index: 45; opacity: 0; pointer-events: none; transition: opacity .2s; }
 
     .main { min-width: 0; display: flex; flex-direction: column; }
     .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px clamp(12px, 3vw, 28px); padding-top: calc(8px + env(safe-area-inset-top)); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
@@ -245,8 +245,8 @@
     /* PRIME-CBT navy + emerald admin palette. */
     :root { color-scheme: dark; }
     html, body, .shell, .main { background: var(--bg); }
-    .side { background: #0B0B0F; }
-    .topbar { background: rgba(11,11,15,.92); }
+    .side { background: #0D0D0D; }
+    .topbar { background: rgba(13,13,13,.92); }
     /* ---------- dashboard ---------- */
     .dash-top { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
     @media (min-width: 900px) { .dash-top { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); } }
@@ -298,7 +298,7 @@
     .summary span { color: var(--muted); font-size: .78rem; }
 
     /* ---------- forms and sheets ---------- */
-    .layer { position: fixed; inset: 0; background: rgba(11,11,15,.58); z-index: 70; display: flex; align-items: flex-end; justify-content: center; animation: fade .15s; }
+    .layer { position: fixed; inset: 0; background: rgba(13,13,13,.58); z-index: 70; display: flex; align-items: flex-end; justify-content: center; animation: fade .15s; }
     @keyframes fade { from { opacity: 0; } }
     .sheet { width: 100%; max-width: 640px; max-height: 92dvh; background: var(--surface); border-radius: 20px 20px 0 0; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); animation: up .2s ease-out; }
     @keyframes up { from { transform: translateY(24px); opacity: .6; } }
@@ -335,7 +335,7 @@
     .stack { display: flex; flex-direction: column; gap: 12px; }
     .preview { border: 1px dashed var(--line-2); border-radius: 12px; padding: 12px 14px; background: var(--surface-2); }
 
-    .pal-root { position: fixed; inset: 0; z-index: 90; display: flex; justify-content: center; align-items: flex-start; padding: 8vh 14px 14px; background: rgba(11,11,15,.55); }
+    .pal-root { position: fixed; inset: 0; z-index: 90; display: flex; justify-content: center; align-items: flex-start; padding: 8vh 14px 14px; background: rgba(13,13,13,.55); }
     .pal { width: 100%; max-width: 560px; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow-lg); overflow: hidden; }
     .pal input { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 16px; font-size: 1rem; }
     .pal input:focus { outline: none; }
@@ -394,7 +394,7 @@
       position:fixed; inset:0 auto 0 0; width:min(360px,88vw); height:100vh; height:100dvh;
       transform:translateX(-105%); transition:transform .24s ease;
       display:flex; flex-direction:column; overflow:hidden; overscroll-behavior:contain;
-      background:linear-gradient(180deg,#0B0B0F 0%,#0B0B0F 100%); color:#F5F1EA;
+      background:linear-gradient(180deg,#0D0D0D 0%,#0D0D0D 100%); color:#F5F1EA;
       border-right:1px solid rgba(168,162,158,.16); padding:18px 14px calc(18px + env(safe-area-inset-bottom));
       z-index:70; box-shadow:0 24px 80px rgba(0,0,0,.36);
     }
@@ -418,7 +418,7 @@
     .drawer-department.expanded { background:rgba(255,255,255,.035); border-color:rgba(168,162,158,.10); }
     .department-trigger { width:100%; display:flex; align-items:center; gap:10px; padding:11px 10px; color:#F5F1EA; text-align:left; border-radius:11px; font-size:.85rem; font-weight:700; }
     .department-trigger:hover { background:rgba(255,255,255,.06); color:#F5F1EA; }
-    .department-icon { width:30px; height:30px; display:grid; place-items:center; border-radius:9px; background:rgba(255,106,0,.10); color:#FF6A00; flex:none; }
+    .department-icon { width:30px; height:30px; display:grid; place-items:center; border-radius:9px; background:rgba(198,93,30,.10); color:#C65D1E; flex:none; }
     .department-icon svg { width:17px; height:17px; }
     .department-label { flex:1; min-width:0; }
     .department-count { color:#A8A29E; font-size:.7rem; font-weight:700; background:rgba(168,162,158,.10); border-radius:20px; padding:2px 7px; }
@@ -429,7 +429,7 @@
     .nav { display:flex; align-items:center; gap:9px; width:100%; padding:9px 10px; border-radius:9px; color:#A8A29E; text-align:left; font-size:.81rem; font-weight:550; }
     .nav svg { width:16px; height:16px; opacity:.85; }
     .nav:hover { color:#F5F1EA; background:rgba(255,255,255,.07); }
-    .nav.active { color:#FF6A00; background:rgba(255,106,0,.13); font-weight:750; }
+    .nav.active { color:#C65D1E; background:rgba(198,93,30,.13); font-weight:750; }
     .nav.active::before { content:none; }
     .side-foot { margin-top:18px; padding-top:13px; border-top:1px solid rgba(168,162,158,.14); }
     .lock-nav { color:#A8A29E; }
@@ -441,7 +441,7 @@
     .main { width:100%; min-height:100dvh; }
     .content { max-width:1480px; width:100%; padding:clamp(18px,3.2vw,42px); gap:20px; }
     .card { border-radius:18px; box-shadow:0 8px 26px rgba(2,8,23,.035); }
-    .hero { border:1px solid rgba(255,106,0,.18); }
+    .hero { border:1px solid rgba(198,93,30,.18); }
     .stats { gap:12px; }
     .stat { border-radius:16px; min-height:132px; }
     .panels { gap:16px; }
@@ -462,19 +462,19 @@
   
 /* PRIME CBT official orange/charcoal admin palette */
 :root,[data-theme="dark"] {
-  --bg:#0B0B0F; --surface:#1E1A17; --surface-2:#1E1A17; --line:#38312B; --line-2:#38312B;
+  --bg:#0D0D0D; --surface:#1E1A17; --surface-2:#1E1A17; --line:#38312B; --line-2:#38312B;
   --text:#F5F1EA; --muted:#A8A29E; --faint:#A8A29E;
-  --accent:#FF6A00; --accent-2:#FF6A00; --accent-soft:rgba(255,106,0,.14); --on-accent:#0B0B0F;
-  --live:#FF6A00; --live-soft:rgba(255,106,0,.14);
+  --accent:#C65D1E; --accent-2:#C65D1E; --accent-soft:rgba(198,93,30,.14); --on-accent:#0D0D0D;
+  --live:#C65D1E; --live-soft:rgba(198,93,30,.14);
   --warn:#D99A45; --warn-soft:rgba(217,154,69,.15);
   --danger:#D99A45; --danger-soft:rgba(217,154,69,.12);
-  --side:#0B0B0F; --side-2:#1E1A17; --side-text:#F5F1EA; --side-faint:#A8A29E;
+  --side:#0D0D0D; --side-2:#1E1A17; --side-text:#F5F1EA; --side-faint:#A8A29E;
 }
-body { background:#0B0B0F !important; color:#F5F1EA !important; }
+body { background:#0D0D0D !important; color:#F5F1EA !important; }
 :where(.card,.panel,.modal,.dialog,.dropdown,.menu,.popover,.table-wrap,.stat-card,.admin-card,.form-card,.settings-card) { background-color:#1E1A17 !important; border-color:#38312B !important; }
 :where(input,select,textarea) { background-color:#1E1A17 !important; color:#F5F1EA !important; border-color:#38312B !important; }
-:where(button.primary,.btn-primary,.button-primary,[data-primary="true"],.theme-mode-buttons .btn[aria-pressed="true"]) { background:#FF6A00 !important; border-color:#FF6A00 !important; color:#0B0B0F !important; }
-:where(a,.active,.selected,.nav-item.active,.sidebar-nav .active) { --accent:#FF6A00; }
+:where(button.primary,.btn-primary,.button-primary,[data-primary="true"],.theme-mode-buttons .btn[aria-pressed="true"]) { background:#C65D1E !important; border-color:#C65D1E !important; color:#0D0D0D !important; }
+:where(a,.active,.selected,.nav-item.active,.sidebar-nav .active) { --accent:#C65D1E; }
 :where(.muted,.subtle,.hint,.help-text,.description) { color:#A8A29E; }
 </style>
 <link rel="stylesheet" href="../prime-motion.css?v=1">
@@ -492,8 +492,8 @@ body { background:#0B0B0F !important; color:#F5F1EA !important; }
       <h1 id="lockTitle">PRIME-CBT Admin</h1>
       <p class="sub" id="lockSub"></p>
       <label class="pinwrap" id="pinwrap" for="pinIn">
-        <div class="dots" id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
-        <input id="pinIn" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your 4-digit PIN">
+        <div class="dots" id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <input id="pinIn" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your 6-digit PIN">
       </label>
       <button class="btn" id="subLoginOpen" type="button" style="margin-top:14px">Sub-admin sign in</button>
       <div id="subLogin" hidden style="width:100%;margin-top:14px">
@@ -693,7 +693,7 @@ async function sendReviewRequest() {
     var dark = document.documentElement.getAttribute('data-theme') === 'dark';
     $('themeBtn').innerHTML = icon(dark ? 'sun' : 'moon');
     var m = document.querySelector('meta[name=theme-color]');
-    if (m) m.setAttribute('content', dark ? '#0B0B0F' : '#0B0B0F');
+    if (m) m.setAttribute('content', dark ? '#0D0D0D' : '#0D0D0D');
   }
   function toggleTheme() {
     var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
@@ -762,16 +762,27 @@ async function sendReviewRequest() {
   window.addEventListener('offline', updatePill);
 
   /* ================= PIN screen ================= */
-  var mode = 'login', pin = '', firstPin = '', pinBusy = false;
+  var mode = 'login', pin = '', firstPin = '', pinBusy = false, loginPinLength = 4;
   var lockCopy = {
     login: ['Enter your PIN', 'PRIME-CBT admin'],
-    create: ['Create your PIN', 'Choose 4 digits. You only do this once.'],
-    confirm: ['Confirm your PIN', 'Enter the same 4 digits again.']
+    create: ['Create your six-digit PIN', 'Choose a new 6-digit PIN. You only do this once.'],
+    confirm: ['Confirm your six-digit PIN', 'Enter the same 6 digits again.'],
+    upgrade: ['Secure your admin account', 'Your current PIN is accepted. Now create a new 6-digit PIN.'],
+    'upgrade-confirm': ['Confirm your new PIN', 'Enter the same 6 digits again to finish the security upgrade.']
   };
 
-  function drawDots() { var d = $('dots').children; for (var i = 0; i < 4; i++) d[i].classList.toggle('on', i < pin.length); }
+  function activePinLength() { return mode === 'login' ? loginPinLength : 6; }
+  function drawDots() {
+    var count = activePinLength(), root = $('dots');
+    if (root.children.length !== count) root.innerHTML = Array(count).fill('<span class="dot"></span>').join('');
+    var d = root.children; for (var i = 0; i < count; i++) d[i].classList.toggle('on', i < pin.length);
+  }
   function setSub(text, isErr) { $('lockSub').textContent = text; $('lockSub').className = 'sub' + (isErr ? ' err' : ''); }
-  function setMode(m, note, isErr) { mode = m; pin = ''; $('pinIn').value = ''; $('lockTitle').textContent = lockCopy[m][0]; setSub(note || lockCopy[m][1], isErr); drawDots(); }
+  function setMode(m, note, isErr) {
+    mode = m; pin = ''; $('pinIn').value = '';
+    var count = activePinLength(); $('pinIn').maxLength = count; $('pinIn').setAttribute('aria-label', 'Your ' + count + '-digit PIN');
+    $('lockTitle').textContent = lockCopy[m][0]; setSub(note || lockCopy[m][1], isErr); drawDots();
+  }
   function shake() { var d = $('dots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); }
   function hint(v) {
     try { if (v === undefined) return localStorage.getItem('pc-in') === '1'; if (v) localStorage.setItem('pc-in', '1'); else localStorage.removeItem('pc-in'); } catch (e) {}
@@ -798,8 +809,13 @@ async function sendReviewRequest() {
         var s = await api('status');
         statusKnown = true; statusErr = '';
         actorRole = s.role || 'main'; actorPermissions = Array.isArray(s.permissions) ? s.permissions : [];
-        if (s.authed) { enterApp(); return; }
+        loginPinLength = Number(s.pin_length) === 6 ? 6 : 4;
+        if (s.authed) {
+          if (s.role === 'main' && s.pin_upgrade_required) { showLock(); firstPin = ''; setMode('upgrade'); return; }
+          enterApp(); return;
+        }
         var want = s.setup ? 'login' : 'create';
+        if (!s.setup) loginPinLength = 6;
         showLock();
         setMode(want);
       } catch (e) {
@@ -813,9 +829,10 @@ async function sendReviewRequest() {
 
   async function onPin() {
     if (pinBusy) return;
-    var typed = $('pinIn').value.replace(/\D/g, '').slice(0, 4);
+    var required = activePinLength();
+    var typed = $('pinIn').value.replace(/\D/g, '').slice(0, required);
     $('pinIn').value = typed; pin = typed; drawDots();
-    if (typed.length < 4) return;
+    if (typed.length < required) return;
     pinBusy = true;
     try {
       if (!statusKnown) {
@@ -829,13 +846,29 @@ async function sendReviewRequest() {
         setTimeout(function () { setMode('create', 'Those did not match. Choose your PIN again.', true); }, 350);
         return;
       }
+      if (mode === 'upgrade') { firstPin = typed; setMode('upgrade-confirm'); return; }
+      if (mode === 'upgrade-confirm' && typed !== firstPin) {
+        shake(); firstPin = '';
+        setTimeout(function () { setMode('upgrade', 'Those PINs did not match. Choose your new PIN again.', true); }, 350);
+        return;
+      }
+      if (mode === 'upgrade-confirm') {
+        await api('upgrade_pin', { pin: typed });
+        actorRole = 'main'; actorPermissions = [];
+        enterApp(); return;
+      }
       await api(mode === 'login' ? 'login' : 'setup', { pin: typed });
       actorRole = 'main'; actorPermissions = [];
+      if (mode === 'login' && loginPinLength < 6) {
+        firstPin = ''; showLock(); setMode('upgrade');
+        return;
+      }
       enterApp();
     } catch (e) {
       shake();
       var again = mode;
       if (mode === 'confirm' && e.status === 409) again = 'login';
+      if (mode === 'upgrade-confirm') again = 'upgrade';
       setTimeout(function () { setMode(again === 'confirm' ? 'create' : again, e.message, true); }, 350);
     } finally { pinBusy = false; }
   }
@@ -1860,7 +1893,7 @@ async function openDriveImporter(done) {
       $('pqRows').innerHTML=jobs.length?jobs.map(function(j){
         var pct=Math.min(100,Math.round((Number(j.saved)||0)/Math.max(1,Number(j.target)||500)*100));
         var ids=Array.isArray(j.material_ids)?j.material_ids.length:0;
-        return '<div class="row has-acts"><div class="row-main"><div class="row-title">'+esc(j.course_title||'Course material')+' <span class="tag '+(j.status==='done'?'green':j.status==='failed'?'red':'amber')+'">'+esc(j.status)+'</span></div><div class="row-sub">'+Number(j.saved||0)+' / '+Number(j.target||500)+' questions · '+ids+' document(s) · '+pct+'%</div><div style="height:6px;background:rgba(127,127,127,.2);border-radius:6px;margin-top:7px"><div style="height:100%;width:'+pct+'%;background:var(--emerald,#FF6A00);border-radius:6px"></div></div>'+(j.error?'<div class="row-sub">'+esc(j.error)+'</div>':'')+'</div>'+(j.status==='failed'?'<button class="btn small" data-pq-retry="'+esc(j.id)+'">Retry</button>':'')+'</div>';
+        return '<div class="row has-acts"><div class="row-main"><div class="row-title">'+esc(j.course_title||'Course material')+' <span class="tag '+(j.status==='done'?'green':j.status==='failed'?'red':'amber')+'">'+esc(j.status)+'</span></div><div class="row-sub">'+Number(j.saved||0)+' / '+Number(j.target||500)+' questions · '+ids+' document(s) · '+pct+'%</div><div style="height:6px;background:rgba(127,127,127,.2);border-radius:6px;margin-top:7px"><div style="height:100%;width:'+pct+'%;background:var(--emerald,#C65D1E);border-radius:6px"></div></div>'+(j.error?'<div class="row-sub">'+esc(j.error)+'</div>':'')+'</div>'+(j.status==='failed'?'<button class="btn small" data-pq-retry="'+esc(j.id)+'">Retry</button>':'')+'</div>';
       }).join(''):'<div class="row-sub">No document jobs found yet.</div>';
     }
     $('pqRefresh').onclick=function(){pull().catch(function(e){toast(e.message,true);});};
@@ -2174,7 +2207,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   async function renderLearningStudio() {
     freshView();
     $('pageTitle').textContent = 'Admin Content Studio';
-    $('view').innerHTML = '<div class="bar"><div class="grow"><div class="row-title">Course topics and native lessons</div><div class="row-sub">Create and manage student learning content inside this admin panel. AI-created lessons and questions publish automatically.</div></div><button class="btn" id="lsRefresh">Refresh</button></div><div class="panel" style="margin-top:14px;border:1px solid rgba(255,106,0,.35)"><div class="row-title">Global course outline import</div><div class="row-sub">Imports the seven courses with topic lists from the Agric non-major first-semester outline. Department and course selection are not used for this operation.</div><div class="bar" style="margin-top:10px"><button class="btn primary" id="lsImportOutline">Import 7 course outlines</button><span id="lsImportState" class="row-sub">Ready to import 76 topics across 7 courses.</span></div></div><div class="panel" style="margin-top:14px"><div class="row-title">Duplicate topic checker</div><div class="row-sub">Scan all course topics for repeated titles within the same course. Cleanup keeps the copy with the most lessons and moves lessons from duplicate topics before deleting them.</div><div class="bar" style="margin-top:10px"><button class="btn" id="lsScanDuplicates">Find duplicate topics</button><button class="btn" id="lsRemoveDuplicates" disabled>Remove duplicates</button><span id="lsDuplicateState" class="row-sub">Not scanned yet.</span></div><div id="lsDuplicateResults" class="rows" style="margin-top:10px"></div></div><div class="panel" style="margin-top:14px"><div class="row-title">All courses</div><div class="row-sub">Courses are arranged alphabetically. Select a course to view and manage its topics.</div><div id="lsCourseList" class="rows" style="margin-top:10px"><div class="loading">Loading courses…</div></div></div><div class="panel" id="lsCourseWorkspace" hidden><div class="bar"><div class="grow"><div class="row-title" id="lsSelectedCourse">Course topics</div><div class="row-sub" id="lsSelectedCourseMeta"></div></div><button class="btn" id="lsBackCourses">All courses</button></div><div id="lsMapping" class="row-sub"></div><div class="bar"><input id="lsTopicName" class="grow" placeholder="New topic / chapter title"><button class="btn primary" id="lsAddTopic">Add topic</button></div><div id="lsTopics" class="rows"><div class="loading">Loading…</div></div></div><div id="lsLessonsPanel" class="panel" hidden><div class="bar"><h3 class="grow" id="lsLessonHeading">Lessons</h3><button class="btn primary" id="lsNewLesson">New lesson</button></div><div id="lsLessons" class="rows"></div></div><div id="lsEditor" class="panel" hidden><div class="bar"><h3 class="grow">Lesson editor</h3><span class="tag green" id="lsStatus"></span></div><div class="fld"><label>Lesson title</label><input id="lsTitle"></div><div class="fld"><label>Summary</label><textarea id="lsSummary" rows="2"></textarea></div><div class="fld"><label>Lesson content · Markdown supported</label><textarea id="lsBody" rows="16"></textarea></div><div class="bar"><button class="btn" id="lsSave">Save lesson</button><button class="btn" id="lsStructure">Structure with AI</button><button class="btn" id="lsGenerate">Generate topic questions</button><button class="btn primary" id="lsPublish">Publish lesson</button></div><div class="fld"><label>Ask AI to review this lesson</label><div class="bar"><input id="lsPrompt" class="grow" placeholder="Ask about gaps, clarity or explanations"><button class="btn" id="lsAsk">Ask</button></div><div id="lsReply" class="row-sub"></div></div><div id="lsMessage" class="row-sub"></div><h3 style="margin-top:14px">Generated questions (automatically approved)</h3><div id="lsQuestions" class="rows"></div></div>';
+    $('view').innerHTML = '<div class="bar"><div class="grow"><div class="row-title">Course topics and native lessons</div><div class="row-sub">Create and manage student learning content inside this admin panel. AI-created lessons and questions publish automatically.</div></div><button class="btn" id="lsRefresh">Refresh</button></div><div class="panel" style="margin-top:14px;border:1px solid rgba(198,93,30,.35)"><div class="row-title">Global course outline import</div><div class="row-sub">Imports the seven courses with topic lists from the Agric non-major first-semester outline. Department and course selection are not used for this operation.</div><div class="bar" style="margin-top:10px"><button class="btn primary" id="lsImportOutline">Import 7 course outlines</button><span id="lsImportState" class="row-sub">Ready to import 76 topics across 7 courses.</span></div></div><div class="panel" style="margin-top:14px"><div class="row-title">Duplicate topic checker</div><div class="row-sub">Scan all course topics for repeated titles within the same course. Cleanup keeps the copy with the most lessons and moves lessons from duplicate topics before deleting them.</div><div class="bar" style="margin-top:10px"><button class="btn" id="lsScanDuplicates">Find duplicate topics</button><button class="btn" id="lsRemoveDuplicates" disabled>Remove duplicates</button><span id="lsDuplicateState" class="row-sub">Not scanned yet.</span></div><div id="lsDuplicateResults" class="rows" style="margin-top:10px"></div></div><div class="panel" style="margin-top:14px"><div class="row-title">All courses</div><div class="row-sub">Courses are arranged alphabetically. Select a course to view and manage its topics.</div><div id="lsCourseList" class="rows" style="margin-top:10px"><div class="loading">Loading courses…</div></div></div><div class="panel" id="lsCourseWorkspace" hidden><div class="bar"><div class="grow"><div class="row-title" id="lsSelectedCourse">Course topics</div><div class="row-sub" id="lsSelectedCourseMeta"></div></div><button class="btn" id="lsBackCourses">All courses</button></div><div id="lsMapping" class="row-sub"></div><div class="bar"><input id="lsTopicName" class="grow" placeholder="New topic / chapter title"><button class="btn primary" id="lsAddTopic">Add topic</button></div><div id="lsTopics" class="rows"><div class="loading">Loading…</div></div></div><div id="lsLessonsPanel" class="panel" hidden><div class="bar"><h3 class="grow" id="lsLessonHeading">Lessons</h3><button class="btn primary" id="lsNewLesson">New lesson</button></div><div id="lsLessons" class="rows"></div></div><div id="lsEditor" class="panel" hidden><div class="bar"><h3 class="grow">Lesson editor</h3><span class="tag green" id="lsStatus"></span></div><div class="fld"><label>Lesson title</label><input id="lsTitle"></div><div class="fld"><label>Summary</label><textarea id="lsSummary" rows="2"></textarea></div><div class="fld"><label>Lesson content · Markdown supported</label><textarea id="lsBody" rows="16"></textarea></div><div class="bar"><button class="btn" id="lsSave">Save lesson</button><button class="btn" id="lsStructure">Structure with AI</button><button class="btn" id="lsGenerate">Generate topic questions</button><button class="btn primary" id="lsPublish">Publish lesson</button></div><div class="fld"><label>Ask AI to review this lesson</label><div class="bar"><input id="lsPrompt" class="grow" placeholder="Ask about gaps, clarity or explanations"><button class="btn" id="lsAsk">Ask</button></div><div id="lsReply" class="row-sub"></div></div><div id="lsMessage" class="row-sub"></div><h3 style="margin-top:14px">Generated questions (automatically approved)</h3><div id="lsQuestions" class="rows"></div></div>';
     var courses=[], topics=[], lessons=[], courseId='', topicId='', lesson=null, bankCourses=[];
     var say=function(s){if($('lsMessage'))$('lsMessage').textContent=s;};
     async function loadLibrary(){
@@ -3127,9 +3160,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       return;
     }
     $('view').innerHTML = '<div class="split"><div class="card stack"><div class="h3">Change your PIN</div>' +
-      ['pCur:Current PIN', 'pNew:New PIN', 'pNew2:Repeat new PIN'].map(function (s) {
+      ['pCur:Current 6-digit PIN', 'pNew:New 6-digit PIN', 'pNew2:Repeat new 6-digit PIN'].map(function (s) {
         var p = s.split(':');
-        return '<div class="fld"><label for="' + p[0] + '">' + p[1] + '</label><input id="' + p[0] + '" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off"></div>';
+        return '<div class="fld"><label for="' + p[0] + '">' + p[1] + '</label><input id="' + p[0] + '" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]*" autocomplete="off"></div>';
       }).join('') + '<button class="btn primary" id="pSave">Save new PIN</button>' +
       '<div class="count">Changing your PIN signs out every other device.</div></div>' +
       '<div class="stack"><div class="card stack"><div class="h3">This device</div><div class="count">You stay signed in here for 7 days.</div><div class="bar"><button class="btn" id="pLock">' + icon('lock') + 'Lock now</button><button class="btn" id="pTheme">Switch light or dark theme</button></div></div>' +
@@ -3138,7 +3171,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     $('pTheme').onclick = toggleTheme;
     $('pSave').onclick = async function () {
       var cur = $('pCur').value, n1 = $('pNew').value, n2 = $('pNew2').value;
-      if (!/^\d{4}$/.test(cur) || !/^\d{4}$/.test(n1)) { toast('PINs must be exactly 4 digits.', true); return; }
+      if (!/^\d{6}$/.test(cur) || !/^\d{6}$/.test(n1)) { toast('PINs must be exactly 6 digits.', true); return; }
       if (n1 !== n2) { toast('The new PINs do not match.', true); return; }
       try { await api('change_pin', { current: cur, pin: n1 }); toast('PIN changed'); $('pCur').value = $('pNew').value = $('pNew2').value = ''; } catch (e) { toast(e.message, true); }
     };
@@ -3684,7 +3717,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var label = (course.code ? course.code + ' — ' : '') + course.title;
     if (!autoContinue) {
       openSheet('Background generation · ' + label,
-        '<div class="count" id="gqMessage">Saving your generation job…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">' + existingCount.toLocaleString() + '</span> / ' + target.toLocaleString() + '</div><div class="row-sub" style="margin-top:4px"><span id="gqAdded">0</span> confirmed questions added</div><div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:' + Math.min(100, Math.round(existingCount / Math.max(1,target) * 100)) + '%;background:var(--emerald,#FF6A00);transition:width .3s"></div></div><div class="row-sub" id="gqLog">This job continues on the server if you refresh or leave this page.</div>',
+        '<div class="count" id="gqMessage">Saving your generation job…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">' + existingCount.toLocaleString() + '</span> / ' + target.toLocaleString() + '</div><div class="row-sub" style="margin-top:4px"><span id="gqAdded">0</span> confirmed questions added</div><div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:' + Math.min(100, Math.round(existingCount / Math.max(1,target) * 100)) + '%;background:var(--emerald,#C65D1E);transition:width .3s"></div></div><div class="row-sub" id="gqLog">This job continues on the server if you refresh or leave this page.</div>',
         '<button class="btn" id="gqClose">Close panel — keep running</button>');
       $('gqClose').onclick = function(){ closeSheet(); };
     }
@@ -3763,7 +3796,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       if ($('sheetRoot').innerHTML) return;
       var job = active[0], targetTotal = (Number(job.total_before)||0) + (Number(job.target)||0);
       openSheet(job.job_kind === 'pdf' ? 'Resuming document question generation' : 'Resuming background generation',
-        '<div class="count" id="gqMessage">Reconnecting to the server job…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">0</span> / ' + targetTotal.toLocaleString() + '</div><div class="row-sub"><span id="gqAdded">0</span> confirmed questions added</div><div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:0;background:var(--emerald,#FF6A00);transition:width .3s"></div></div><div class="row-sub" id="gqLog">The server is continuing this job. You can close this panel safely.</div>',
+        '<div class="count" id="gqMessage">Reconnecting to the server job…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">0</span> / ' + targetTotal.toLocaleString() + '</div><div class="row-sub"><span id="gqAdded">0</span> confirmed questions added</div><div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:0;background:var(--emerald,#C65D1E);transition:width .3s"></div></div><div class="row-sub" id="gqLog">The server is continuing this job. You can close this panel safely.</div>',
         '<button class="btn" id="gqClose">Close panel — keep running</button>');
       $('gqClose').onclick = function(){closeSheet();};
       var finished = false;
