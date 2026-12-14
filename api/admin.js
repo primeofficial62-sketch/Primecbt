@@ -2860,6 +2860,55 @@ const actions = {
     return {saved:saved,skipped:skipped,preview:preview};
   },
 
+  // Reconcile all saved topic sources for one course. The PDF/material rows remain linked
+  // to their real material IDs; the published syllabus and lesson catalogue are kept aligned.
+  async sync_course_topics(req,res,b){
+    await requireAuth(req);
+    const departmentCourseId=String(b.department_course_id||'');
+    if(!isId(departmentCourseId))throw new HttpError(400,'Choose a valid department course.');
+    const departmentCourse=((await sb('/rest/v1/department_courses?id=eq.'+enc(departmentCourseId)+'&select=id,course_id,course_code,course_title&limit=1')).data||[])[0];
+    if(!departmentCourse)throw new HttpError(404,'Department course not found.');
+    const courseCode=String(departmentCourse.course_code||'').trim();
+    const codeKey=courseCode.toLowerCase().replace(/[^a-z0-9]/g,'');
+    if(!codeKey)throw new HttpError(400,'This department course has no course code.');
+    let bankCourseId=String(departmentCourse.course_id||'');
+    if(!bankCourseId){
+      const bankCourses=(await sb('/rest/v1/courses?select=id,code,title&limit=3000')).data||[];
+      const matches=bankCourses.filter(function(c){return String(c.code||'').toLowerCase().replace(/[^a-z0-9]/g,'')===codeKey;});
+      if(matches.length===1)bankCourseId=String(matches[0].id);
+      else if(matches.length>1)throw new HttpError(409,'More than one question-bank course matches '+courseCode+'. Resolve the course mapping first.');
+    }
+    const [syllabusRows,lessonRows,materialRows]=await Promise.all([
+      bankCourseId?sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(bankCourseId)+'&select=id,title,description,sort_order,status&limit=10000'):Promise.resolve({data:[]}),
+      sb('/rest/v1/learning_topics?department_course_id=eq.'+enc(departmentCourseId)+'&select=id,title,description,sort_order,status&limit=10000'),
+      sb('/rest/v1/material_topics?course_key=eq.'+enc(codeKey)+'&select=topic,topic_key,material_id&limit=10000')
+    ]);
+    const syllabus=syllabusRows.data||[],lessons=lessonRows.data||[],materialTopics=materialRows.data||[];
+    const topics=[],seen=new Set();
+    function collect(title,description){
+      const clean=String(title||'').replace(/\\s+/g,' ').trim().slice(0,180),key=normQ(clean);
+      if(clean.length<4||!key||seen.has(key))return;
+      seen.add(key);topics.push({title:clean,description:String(description||'').trim().slice(0,500)});
+    }
+    syllabus.forEach(function(t){collect(t.title,t.description);});
+    lessons.forEach(function(t){collect(t.title,t.description);});
+    materialTopics.forEach(function(t){collect(t.topic,'');});
+    let syllabusAdded=0,lessonTopicsAdded=0;
+    if(bankCourseId){
+      const known=new Set(syllabus.map(function(t){return normQ(t.title);}));
+      let order=syllabus.reduce(function(n,t){return Math.max(n,Number(t.sort_order)||0);},-1)+1;
+      const rows=[];
+      topics.forEach(function(t){const key=normQ(t.title);if(known.has(key))return;known.add(key);rows.push({course_id:bankCourseId,title:t.title,description:t.description,sort_order:order++,status:'published'});});
+      for(let i=0;i<rows.length;i+=100){const saved=(await sb('/rest/v1/course_syllabus_topics',{method:'POST',headers:{Prefer:'return=representation'},body:rows.slice(i,i+100)})).data||[];syllabusAdded+=saved.length;}
+    }
+    const knownLessons=new Set(lessons.map(function(t){return normQ(t.title);}));
+    let lessonOrder=lessons.reduce(function(n,t){return Math.max(n,Number(t.sort_order)||0);},-1)+1;
+    const lessonInserts=[];
+    topics.forEach(function(t){const key=normQ(t.title);if(knownLessons.has(key))return;knownLessons.add(key);lessonInserts.push({department_course_id:departmentCourseId,title:t.title,description:t.description,sort_order:lessonOrder++,status:'published',published_at:new Date().toISOString()});});
+    for(let i=0;i<lessonInserts.length;i+=100){const saved=(await sb('/rest/v1/learning_topics',{method:'POST',headers:{Prefer:'return=representation'},body:lessonInserts.slice(i,i+100)})).data||[];lessonTopicsAdded+=saved.length;}
+    return {course_code:courseCode,total_unique_topics:topics.length,syllabus_sources:syllabus.length,lesson_sources:lessons.length,material_sources:materialTopics.length,syllabus_added:syllabusAdded,lesson_topics_added:lessonTopicsAdded,department_course_id:departmentCourseId,course_id:bankCourseId||null};
+  },
+
   async document_similarity_check(req,res,b){
     await requireAuth(req);
     const fileUrl=String(b.file_url||'');if(!fileUrl||!/\/api\/material-pdf\//.test(fileUrl))throw new HttpError(400,'Upload the document before checking for similar materials.');
