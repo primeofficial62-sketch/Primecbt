@@ -51,7 +51,12 @@ test('all homepage reviews and support complaints continue through WhatsApp, not
   assert.doesNotMatch(home, /Email: ' \+ email/);
 });
 
-test('PRIME Connect is retired and its route returns students to the home dashboard', () => {\n  assert.match(connectRoute, /location\\.replace\\("home\\.html"\\)/);\n  assert.doesNotMatch(home, /connect\\.html|>Connect</);\n});\n\ntest('authentication and staff profile inline scripts parse without duplicate declarations', async () => {
+test('PRIME Connect is retired and its route returns students to the home dashboard', () => {
+  assert.match(connectRoute, /location\.replace\("home\.html"\)/);
+  assert.doesNotMatch(home, /connect\.html|>Connect</);
+});
+
+test('authentication and staff profile inline scripts parse without duplicate declarations', async () => {
   const staffRegister = await readFile(new URL('../staff-register.html', import.meta.url), 'utf8');
   const pages = [auth, staffRegister, adminHtml];
   for (const page of pages) {
