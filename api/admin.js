@@ -3035,17 +3035,29 @@ const actions = {
     const practice = await getPracticeCourseTopics(course);
     const topics = practice.topics;
     const topicSource = practice.source;
-    const topicIds = topicSource === 'lessons' ? topics.map(function (t) { return String(t.id); }).filter(isId) : [];
-    const lessons = topicIds.length
-      ? ((await sb('/rest/v1/learning_lessons?topic_id=in.(' + topicIds.map(enc).join(',') + ')&status=eq.published&select=id,topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000')).data || [])
+    // A course may combine syllabus topics and department lesson topics. Include lesson
+    // records whenever the merged source contains them, not only when lessons are the
+    // sole source. Topic loading must also survive an unavailable lesson table/count query.
+    const topicIds = String(topicSource || '').split('+').indexOf('lessons') >= 0
+      ? topics.map(function (t) { return String(t.id); }).filter(isId)
       : [];
+    let lessons = [];
+    if (topicIds.length) {
+      try {
+        lessons = (await sb('/rest/v1/learning_lessons?topic_id=in.(' + topicIds.map(enc).join(',') + ')&status=eq.published&select=id,topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000')).data || [];
+      } catch (lessonError) {
+        console.warn('Question generator could not load optional lesson support:', lessonError && lessonError.message || String(lessonError));
+      }
+    }
     const byTopic = {};
     lessons.forEach(function (l) {
       const k = String(l.topic_id);
       if (!byTopic[k]) byTopic[k] = [];
       byTopic[k].push(l);
     });
-    const existingQuestionCount = await count('questions', '&course_id=eq.' + enc(course.id));
+    // Question totals are supplementary UI metadata. A count failure must never
+    // prevent the actual course topics from being returned to the generator.
+    const existingQuestionCount = await safeCount('questions', '&course_id=eq.' + enc(course.id));
     return {
       course: course,
       existing_question_count: existingQuestionCount,
