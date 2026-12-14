@@ -489,10 +489,12 @@ test('Add Material combines topic import and PDF scanning, and similarity outage
   assert.match(admin, /background\(processUploadedMaterial\(savedId\)\)/);
   assert.match(admin, /An explicit admin selection is authoritative/);
   assert.match(admin, /source_text: text.slice\(0, 100000\)/);
-  assert.match(adminHtml, /Bulk Topic Import/);
-  assert.match(adminHtml, /Course \(optional\)/);
-  assert.match(adminHtml, /Select the course this material belongs to before saving/);
-  assert.match(adminHtml, /starts generating up to 100 source-checked questions in the background/);
+  assert.match(adminHtml, /Course \\(optional/);
+  assert.match(adminHtml, /materialTopicText/);
+  assert.match(adminHtml, /Scan uploaded PDF & Extract Topics/);
+  assert.match(adminHtml, /materialAddTopics/);
+  assert.match(adminHtml, /generated in the background/);
+  assert.match(adminHtml, /Similarity check is temporarily unavailable/);
   assert.match(adminHtml, /bulk_topic_preview/);
   assert.match(adminHtml, /bulk_topic_import/);
 });
