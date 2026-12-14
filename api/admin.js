@@ -395,11 +395,11 @@ async function authorizeSubadmin(actor, b) {
   if (['subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','subadmin_activity_list','setup','change_pin','storage_usage_snapshot'].includes(action)) throw new HttpError(403,'This action is available to the main administrator only.');
   const allowed = actor.permissions || [];
   const has = (key) => allowed.includes(key) || allowed.includes(key.replace(/_(view|add|edit|delete)$/,'_manage'));
-  const tableSections = {support_tickets:'support',reviews:'reviews',courses:'courses',materials:'materials',material_topics:'topics',questions:'questions',achievements:'achievements',discussion_posts:'posts',discussion_replies:'posts',connect_live_classes:'connect-classes',connect_campus_posts:'campus-feed',connect_campus_events:'campus-events',test_results:'results',schools:'schools',colleges:'colleges',departments:'departments',faculties:'universities',levels:'levels',app_settings:'security',material_levels:'security',api_keys:'apikeys',pro_packages:'pro',learning_topics:'learningstudio',learning_lessons:'learningstudio',learning_question_drafts:'learningstudio'};
+  const tableSections = {support_tickets:'support',reviews:'reviews',courses:'courses',materials:'materials',material_topics:'topics',questions:'questions',achievements:'achievements',discussion_posts:'posts',discussion_replies:'posts',connect_live_classes:'connect-classes',connect_campus_posts:'campus-feed',connect_campus_events:'campus-events',test_results:'results',schools:'schools',colleges:'colleges',departments:'departments',faculties:'universities',levels:'levels',app_settings:'security',material_levels:'levels',api_keys:'apikeys',pro_packages:'pro',learning_topics:'learningstudio',learning_lessons:'learningstudio',learning_question_drafts:'learningstudio'};
   let permission = null;
   if (['list','save','remove'].includes(action)) {
     const table=String(b.table||''), section=tableSections[table];
-    if (table==='app_settings' && ((b.filters&&String(b.filters.id||'')==='exam_prep')||String(b.id||'')==='exam_prep')) permission='examprep_manage';
+    if (table==='app_settings' && ((b.filters&&String(b.filters.id||'')==='exam_prep')||String(b.id||'')==='exam_prep')) permission=action==='list'?'examprep_view':'examprep_manage';
     else if (section) permission=section+'_'+(action==='list'?'view':action==='remove'?'delete':(b.id?'edit':'add'));
     if (table==='courses' && action==='list' && (has('materials_add') || has('materials_view') || has('materials_bulk_import') || has('materials_drive_import') || has('courses_merge_duplicates') || has('questions_generate'))) return;
     if (['schools','departments','faculties'].includes(table) && action==='list' && has('universities_view')) return;
@@ -2163,6 +2163,8 @@ const actions = {
     const actor = await requireAuth(req); requireMain(actor);
     const user = await findAuthUserByEmail(b.email);
     if (!user) throw new HttpError(404, 'No existing PRIME CBT account was found with that email.');
+    const existing = ((await sb('/rest/v1/admin_subadmins?user_id=eq.' + enc(user.id) + '&select=id,status&limit=1')).data || [])[0];
+    if (existing) throw new HttpError(409, 'This user already has a sub-admin account (' + existing.status + '). Manage or reactivate the existing account from the Staff Directory instead of sending another invitation.');
     const permissions = validPermissions(b.permissions);
     const raw = crypto.randomBytes(32).toString('hex');
     const digest = crypto.createHash('sha256').update(raw).digest('hex');
@@ -2267,9 +2269,7 @@ const actions = {
     if(ids.length) profiles = (await sb('/rest/v1/profiles?select=id,full_name,student_id,staff_id&id=in.('+ids.join(',')+')')).data || [];
     const byId = Object.fromEntries(profiles.map(p=>[p.id,p]));
     const rows = active.map(x=>{const p=byId[x.user_id]||{};return Object.assign({},x,{name:p.full_name||'',student_id:p.student_id||'',staff_id:p.staff_id||'',record_type:'account'});});
-    const activeIds = new Set(active.map(x=>x.user_id));
     invites.forEach(x=>{
-      if(activeIds.has(x.user_id)) return;
       const p=byId[x.user_id]||{};
       const expired = !x.used_at && new Date(x.expires_at).getTime() < Date.now();
       rows.push(Object.assign({},x,{name:p.full_name||'',student_id:p.student_id||'',staff_id:p.staff_id||'',status:x.used_at?'accepted':expired?'expired':'invited',record_type:'invite'}));
@@ -4488,7 +4488,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       }
       const out = await actions[b.action](req, res, b);
       const actor=req.adminActor;
-      const writeActions=new Set(['save','remove','queue_pdf_generation','convert_pdf','convert_legacy_doc','bulk_topic_import','bulk_topic_import_selected','drive_import','retry_material_index_jobs','retry_material_job','generate_questions','generate_course_questions','queue_generation','cancel_jobs','notify','del_notifs','publish_lesson','review_lesson_question','import_course_outlines','remove_learning_topic_duplicates','maintenance_set','premium_set','quiz_challenge_create','quiz_challenge_publish','quiz_challenge_cancel','quiz_challenge_announce','quiz_challenge_visibility_set','quiz_challenge_test_accounts_set','storage_quota_update','staff_application_review','build_rollout_set','theme_rollout_set']);
+      const writeActions=new Set(['save','remove','queue_pdf_generation','convert_pdf','convert_legacy_doc','bulk_topic_import','bulk_topic_import_selected','drive_import','retry_material_index_jobs','retry_material_job','generate_questions','generate_course_questions','queue_generation','cancel_jobs','notify','del_notifs','publish_lesson','review_lesson_question','import_course_outlines','remove_learning_topic_duplicates','maintenance_set','premium_set','quiz_challenge_create','quiz_challenge_publish','quiz_challenge_cancel','quiz_challenge_announce','quiz_challenge_visibility_set','quiz_challenge_test_accounts_set','storage_quota_update','staff_application_review','build_rollout_set','theme_rollout_set','sync_course_topics','import_scanned_material_topics','quality_review_process','fix_math','refile_questions','move_material_questions','normalize_material_courses','import_questions','pc_create_approval','pc_decide_approval','prime_command','pro_set_semester','pro_extend_subscription','pro_set_mode','pro_notify_waitlist','lesson_ai']);
       if(actor&&actor.role==='subadmin'&&writeActions.has(b.action)){
         try{
           const resource=String(b.table||(/material|drive|bulk_topic/.test(b.action)?'materials':b.action.split('_')[0])).slice(0,80);
