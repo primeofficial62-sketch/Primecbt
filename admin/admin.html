@@ -1045,16 +1045,14 @@ async function sendReviewRequest() {
       navStyle.textContent='.subadmin-section-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 16px}.subadmin-nav-card{display:flex;align-items:center;gap:11px;text-align:left;min-width:0;min-height:76px;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--text);transition:border-color .15s,background .15s}.subadmin-nav-card:hover,.subadmin-nav-card.active{border-color:var(--accent);background:var(--accent-soft)}.subadmin-nav-icon{width:36px;height:36px;display:grid;place-items:center;flex:none;border-radius:11px;background:var(--surface-2);color:var(--accent);font-size:21px;font-weight:700}.subadmin-nav-card b,.subadmin-nav-card small{display:block}.subadmin-nav-card b{font-size:.86rem;line-height:1.25}.subadmin-nav-card small{margin-top:3px;color:var(--muted);font-size:.71rem;line-height:1.3}.subadmin-nav-arrow{margin-left:auto;color:var(--muted);font-size:22px;flex:none}.subadmin-section-nav+.panel{margin-top:0!important}@media(max-width:1050px){.subadmin-section-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:620px){.subadmin-section-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.subadmin-nav-card{min-height:72px;padding:10px;gap:8px}.subadmin-nav-icon{width:32px;height:32px;font-size:19px}.subadmin-nav-card b{font-size:.8rem}.subadmin-nav-card small{font-size:.67rem}.subadmin-nav-arrow{font-size:18px}}';
       $('view').appendChild(navStyle);
       function showSubadminPanel(key){
-        var target=key==='permissions'?'staff':key==='history'?'staff':key;
+        var target=key==='permissions'||key==='history'?'staff':key;
+        var list=$('subAdminList');
+        if(list) list.setAttribute('data-view-mode',key==='history'?'invites':key==='invite'?'all':'accounts');
         subadminPanels.forEach(function(panel){panel.hidden=panel.getAttribute('data-subadmin-panel')!==target;});
         $('view').querySelectorAll('[data-subadmin-nav]').forEach(function(btn){btn.classList.toggle('active',btn.getAttribute('data-subadmin-nav')===key);});
-        if(key==='permissions'){
+        if(key==='permissions'||key==='history'||key==='staff'){
           var search=$('subAdminListSearch');if(search)search.value='';
           var filter=$('subAdminStatusFilter');if(filter)filter.value='all';
-          filterSubadminCards();
-          var heading=$('subAdminList');if(heading)heading.scrollIntoView({behavior:'smooth',block:'start'});
-        } else if(key==='history'){
-          var filter=$('subAdminStatusFilter');if(filter)filter.value='invited';
           filterSubadminCards();
           var heading=$('subAdminList');if(heading)heading.scrollIntoView({behavior:'smooth',block:'start'});
         }
@@ -1070,7 +1068,15 @@ async function sendReviewRequest() {
       $('subAdminUser').innerHTML='<p class="muted">Looking up this PRIME CBT account…</p>';
       $('subAdminOptions').innerHTML='';$('subAdminInviteResult').innerHTML='';$('subAdminInvite').disabled=true;found=null;
       try{
-        var d=await api('subadmin_lookup',{email:email});found=d.user;
+        var d=await api('subadmin_lookup',{email:email});
+        if(d.existing){
+          found=null;picker=null;
+          $('subAdminUser').innerHTML='<div class="card"><div class="row-title">'+esc(d.user.name||'PRIME CBT user')+'</div><div>'+esc(d.user.email)+'</div><span class="tag '+(d.existing.status==='active'?'green':'amber')+'">Existing access: '+esc(d.existing.status)+'</span><p class="muted small" style="margin-top:8px">This user already has a sub-admin account. Use Staff Directory to edit permissions, suspend access or reactivate the account.</p></div>';
+          $('subAdminOptions').innerHTML='<div class="subadmin-empty">A second invitation cannot be created for an existing sub-admin account.</div>';
+          $('subAdminInviteHint').textContent='Manage the existing account from Staff Directory.';
+          return;
+        }
+        found=d.user;
         $('subAdminUser').innerHTML='<div class="card"><div class="row-title">'+esc(found.name||'PRIME CBT user')+'</div><div>'+esc(found.email)+'</div><div class="subadmin-meta">User ID: '+esc(found.id)+'</div>'+(found.student_id?'<div class="subadmin-meta">Student ID: '+esc(found.student_id)+'</div>':'')+'</div>';
         $('subAdminOptions').innerHTML='<h3 style="margin-bottom:6px">Assign individual permissions</h3><p class="muted small">Each checkbox grants only that feature. Materials permissions are independent: Add Material does not grant list access, bulk import, Drive import or queue access.</p>'+subadminPermissionPicker([],'invite');
         picker=wireSubadminPermissionPicker('invite');picker.setUser(found);
@@ -1101,11 +1107,18 @@ async function sendReviewRequest() {
   function filterSubadminCards(){
     var q=String($('subAdminListSearch')&&$('subAdminListSearch').value||'').toLowerCase().trim();
     var status=$('subAdminStatusFilter')&&$('subAdminStatusFilter').value||'all';
+    var mode=$('subAdminList')&&$('subAdminList').getAttribute('data-view-mode')||'accounts';
+    var visible=0;
     Array.from(($('subAdminList')||document).querySelectorAll('[data-subadmin-card]')).forEach(function(card){
       var matchText=card.textContent.toLowerCase().indexOf(q)>=0;
+      var type=card.getAttribute('data-record-type');
+      var matchType=mode==='all'||(mode==='invites'&&type==='invite')||(mode==='accounts'&&type==='account');
       var matchStatus=status==='all'||card.getAttribute('data-status')===status;
-      card.hidden=!(matchText&&matchStatus);
+      card.hidden=!(matchText&&matchStatus&&matchType);
+      if(!card.hidden)visible++;
     });
+    var empty=$('subAdminList')&&$('subAdminList').querySelector('[data-subadmin-empty]');
+    if(empty){empty.hidden=visible>0;empty.textContent=mode==='invites'?'No invitation history is available yet.':'No sub-admin accounts match this view.';}
   }
   async function loadSubadminActivity(){
     try{
@@ -1118,16 +1131,21 @@ async function sendReviewRequest() {
   async function loadSubadmins(){
     try{
       var d=await api('subadmin_list'),rows=d.rows||[];
-      $('subAdminList').innerHTML=rows.length?rows.map(function(r){
+      $('subAdminList').innerHTML=(rows.length?rows.map(function(r){
         var perms=(r.permissions||[]).map(function(p){var x=SUBADMIN_OPTIONS.find(function(o){return o[0]===p;});return x?x[1]:p;});
         var state=String(r.status||'').toLowerCase(),active=r.record_type==='account';
-        var actions='<button class="btn small" data-subedit="'+esc(r.id)+'">Edit permissions</button>';
-        if(active&&state==='active')actions+='<button class="btn small" data-subtoggle="'+esc(r.id)+'" data-status="suspended">Suspend</button>';
-        else if(active&&state==='suspended')actions+='<button class="btn small" data-subtoggle="'+esc(r.id)+'" data-status="active">Reactivate</button>';
-        actions+='<button class="btn small danger" data-subremove="'+esc(r.id)+'">'+(active?'Remove access':'Revoke invitation')+'</button>';
+        var actions='';
+        if(active){
+          actions='<button class="btn small" data-subedit="'+esc(r.id)+'">Edit permissions</button>';
+          if(state==='active')actions+='<button class="btn small" data-subtoggle="'+esc(r.id)+'" data-status="suspended">Suspend</button>';
+          else if(state==='suspended')actions+='<button class="btn small" data-subtoggle="'+esc(r.id)+'" data-status="active">Reactivate</button>';
+          actions+='<button class="btn small danger" data-subremove="'+esc(r.id)+'">Remove access</button>';
+        } else if(state==='invited'){
+          actions='<button class="btn small" data-subedit="'+esc(r.id)+'">Edit permissions</button><button class="btn small danger" data-subremove="'+esc(r.id)+'">Revoke invitation</button>';
+        } else actions='<span class="muted small">Invitation history record</span>';
         var when=r.created_at||r.invited_at||r.updated_at;
-        return '<div class="card subadmin-card" data-subadmin-card data-status="'+esc(state)+'" style="margin:9px 0"><div class="bar" style="justify-content:space-between"><b>'+esc(r.name||'PRIME CBT user')+'</b><span class="tag '+(state==='active'?'green':state==='suspended'?'red':'amber')+'">'+esc(state||'unknown')+'</span></div><div>'+esc(r.email||'')+'</div><div class="subadmin-meta">User ID: '+esc(r.user_id||r.id||'—')+(r.student_id?' · Student ID: '+esc(r.student_id):'')+(r.staff_id?' · Staff ID: '+esc(r.staff_id):'')+'</div>'+(when?'<div class="subadmin-meta">Invited/created: '+esc(new Date(when).toLocaleString())+'</div>':'')+'<div class="subadmin-perms">'+(perms.length?perms.map(function(p){return '<span class="tag">'+esc(p)+'</span>';}).join(''):'<span class="muted small">No permissions listed</span>')+'</div><div class="subadmin-actions">'+actions+'</div></div>';
-      }).join(''):'<p class="muted">No sub-admins or invitations yet. Find an existing user above to send the first invitation.</p>';
+        return '<div class="card subadmin-card" data-subadmin-card data-record-type="'+(active?'account':'invite')+'" data-status="'+esc(state)+'" style="margin:9px 0"><div class="bar" style="justify-content:space-between"><b>'+esc(r.name||'PRIME CBT user')+'</b><span class="tag '+(state==='active'?'green':state==='suspended'?'red':'amber')+'">'+esc(state||'unknown')+'</span></div><div>'+esc(r.email||'')+'</div><div class="subadmin-meta">User ID: '+esc(r.user_id||r.id||'—')+(r.student_id?' · Student ID: '+esc(r.student_id):'')+(r.staff_id?' · Staff ID: '+esc(r.staff_id):'')+'</div>'+(when?'<div class="subadmin-meta">Invited/created: '+esc(new Date(when).toLocaleString())+'</div>':'')+'<div class="subadmin-perms">'+(perms.length?perms.map(function(p){return '<span class="tag">'+esc(p)+'</span>';}).join(''):'<span class="muted small">No permissions listed</span>')+'</div><div class="subadmin-actions">'+actions+'</div></div>';
+      }).join(''):'')+'<p class="muted" data-subadmin-empty hidden>No matching staff or invitation records.</p>';
       $('subAdminList').querySelectorAll('[data-subtoggle]').forEach(function(btn){btn.onclick=async function(){var next=btn.dataset.status;if(!confirm((next==='suspended'?'Suspend':'Reactivate')+' this sub-admin?'))return;btn.disabled=true;try{await api('subadmin_suspend',{id:btn.dataset.subtoggle,status:next});await loadSubadmins();toast(next==='suspended'?'Sub-admin suspended.':'Sub-admin reactivated.');}catch(e){toast(e.message,true);}finally{btn.disabled=false;}};});
       $('subAdminList').querySelectorAll('[data-subremove]').forEach(function(btn){btn.onclick=async function(){if(!confirm('Remove this sub-admin or revoke this invitation? Their access will be invalidated.'))return;btn.disabled=true;try{await api('subadmin_remove',{id:btn.dataset.subremove});await loadSubadmins();toast('Access removed or invitation revoked.');}catch(e){toast(e.message,true);}finally{btn.disabled=false;}};});
       $('subAdminList').querySelectorAll('[data-subedit]').forEach(function(btn){btn.onclick=function(){
