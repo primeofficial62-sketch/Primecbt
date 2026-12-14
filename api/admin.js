@@ -2884,7 +2884,7 @@ const actions = {
     const code=/^([A-Za-z][A-Za-z0-9&/ ]{0,18}?\s*\d{2,4}[A-Za-z]?)\s*$/;
     const inline=/^([A-Za-z][A-Za-z0-9&/ ]{0,18}?\s*\d{2,4}[A-Za-z]?)\s*[:|—–-]\s*(.+)$/;
     for(const raw of source.split(/\r?\n/)){
-      const line=raw.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim();if(!line)continue;
+      const line=raw.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim();if(!line||/^course\s*title\s*:/i.test(line))continue;
       const m=line.match(inline),head=line.match(code),titleMatches=byTitle[normText(line)]||[];
       if(m){current={code:m[1].trim().replace(/\s+/g,' '),topics:[],course:null};groups.push(current);current.topics.push(m[2].trim());continue;}
       if(titleMatches.length){current={code:titleMatches[0].code||titleMatches[0].title,topics:[],course:titleMatches.length===1?titleMatches[0]:null,titleMatches:titleMatches};groups.push(current);continue;}
