@@ -401,7 +401,8 @@ async function authorizeSubadmin(actor, b) {
     const table=String(b.table||''), section=tableSections[table];
     if (table==='app_settings' && ((b.filters&&String(b.filters.id||'')==='exam_prep')||String(b.id||'')==='exam_prep')) permission='examprep_manage';
     else if (section) permission=section+'_'+(action==='list'?'view':action==='remove'?'delete':(b.id?'edit':'add'));
-    if (table==='courses' && action==='list' && (has('materials_add') || has('materials_view'))) return;
+    if (table==='courses' && action==='list' && (has('materials_add') || has('materials_view') || has('materials_bulk_import') || has('materials_drive_import') || has('courses_merge_duplicates'))) return;
+    if (table==='test_results' && action==='list' && has('results_export')) return;
     if (!permission || !has(permission)) throw new HttpError(403,'You do not have permission to '+action+' '+(section||'this data')+'.');
     return;
   }
