@@ -2256,18 +2256,36 @@ const actions = {
 
   async subadmin_list(req, res) {
     const actor = await requireAuth(req); requireMain(actor);
-    const rows = (await sb('/rest/v1/admin_subadmins?select=id,user_id,email,permissions,status,created_at,pin_set_at,session_version&order=created_at.desc')).data || [];
+    const active = (await sb('/rest/v1/admin_subadmins?select=id,user_id,email,permissions,status,created_at,pin_set_at,session_version&order=created_at.desc')).data || [];
+    const invites = (await sb('/rest/v1/admin_subadmin_invites?select=id,user_id,email,permissions,created_at,expires_at,used_at&order=created_at.desc')).data || [];
+    const ids = [...new Set(active.concat(invites).map(x=>x.user_id).filter(Boolean))];
+    let profiles = [];
+    if(ids.length) profiles = (await sb('/rest/v1/profiles?select=id,full_name,student_id,staff_id&id=in.('+ids.join(',')+')')).data || [];
+    const byId = Object.fromEntries(profiles.map(p=>[p.id,p]));
+    const rows = active.map(x=>{const p=byId[x.user_id]||{};return Object.assign({},x,{name:p.full_name||'',student_id:p.student_id||'',staff_id:p.staff_id||'',record_type:'account'});});
+    const activeIds = new Set(active.map(x=>x.user_id));
+    invites.forEach(x=>{
+      if(activeIds.has(x.user_id)) return;
+      const p=byId[x.user_id]||{};
+      const expired = !x.used_at && new Date(x.expires_at).getTime() < Date.now();
+      rows.push(Object.assign({},x,{name:p.full_name||'',student_id:p.student_id||'',staff_id:p.staff_id||'',status:x.used_at?'accepted':expired?'expired':'invited',record_type:'invite'}));
+    });
+    rows.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
     return {rows:rows};
   },
 
   async subadmin_update(req, res, b) {
     const actor = await requireAuth(req); requireMain(actor);
-    const id = String(b.id || '');
+    const id = String(b.id || ''), permissions = validPermissions(b.permissions);
     const row = ((await sb('/rest/v1/admin_subadmins?id=eq.' + enc(id) + '&select=id,session_version&limit=1')).data || [])[0];
-    if (!row) throw new HttpError(404,'Sub-admin not found.');
-    const permissions = validPermissions(b.permissions);
-    await sb('/rest/v1/admin_subadmins?id=eq.' + enc(id),{method:'PATCH',body:{permissions:permissions,session_version:Number(row.session_version||1)+1,updated_at:new Date().toISOString()}});
-    return {ok:true};
+    if (row) {
+      await sb('/rest/v1/admin_subadmins?id=eq.' + enc(id),{method:'PATCH',body:{permissions:permissions,session_version:Number(row.session_version||1)+1,updated_at:new Date().toISOString()}});
+      return {ok:true,record_type:'account'};
+    }
+    const invite = ((await sb('/rest/v1/admin_subadmin_invites?id=eq.' + enc(id) + '&select=id,used_at,expires_at&limit=1')).data || [])[0];
+    if (!invite || invite.used_at || new Date(invite.expires_at).getTime()<Date.now()) throw new HttpError(404,'Pending invitation not found or expired.');
+    await sb('/rest/v1/admin_subadmin_invites?id=eq.' + enc(id),{method:'PATCH',body:{permissions:permissions}});
+    return {ok:true,record_type:'invite'};
   },
 
   async subadmin_suspend(req, res, b) {
