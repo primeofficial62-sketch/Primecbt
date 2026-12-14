@@ -841,6 +841,17 @@ async function sendReviewRequest() {
   }
 
 
+  async function renderMaterialsRestricted() {
+    freshView(); $('pageTitle').textContent = 'Materials workspace';
+    var items=[];
+    if(subadminHas('materials','add')) items.push({key:'add',label:'Add Material',desc:'Upload a PDF to an assigned course.'});
+    if(actorPermissions.indexOf('materials_bulk_import')>=0) items.push({key:'bulk',label:'Bulk Import',desc:'Import topics from course outlines.'});
+    if(actorPermissions.indexOf('materials_drive_import')>=0) items.push({key:'drive',label:'Google Drive Import',desc:'Browse and import course PDFs from Drive.'});
+    if(actorPermissions.indexOf('materials_processing_queue')>=0) items.push({key:'queue',label:'Processing Queue',desc:'View document processing jobs.'});
+    if(actorPermissions.indexOf('materials_retry_failed_index')>=0) items.push({key:'retry',label:'Retry Failed Index',desc:'Retry failed material indexing jobs.'});
+    $('view').innerHTML='<div class="panel"><h2>Your assigned Materials tools</h2><p class="muted">Only the tools assigned by the main administrator are available here.</p><div class="rows">'+items.map(function(x){return '<div class="row"><div class="row-main"><div class="row-title">'+esc(x.label)+'</div><div class="row-sub">'+esc(x.desc)+'</div></div><button class="btn primary" data-mat-tool="'+x.key+'">Open</button></div>';}).join('')+'</div></div>';
+    $('view').querySelectorAll('[data-mat-tool]').forEach(function(btn){btn.onclick=async function(){var k=btn.getAttribute('data-mat-tool');if(k==='add')await renderAddMaterialOnly();else if(k==='bulk')openBulkTopicImporter(function(){});else if(k==='drive')openDriveImporter(function(){});else if(k==='queue')openProcessingQueue(function(){});else if(k==='retry'){try{var x=await api('retry_material_index_jobs',{});toast((x.retried||0)+' failed index(es) retried.');}catch(e){toast(e.message,true);}}};});
+  }
   async function renderAddMaterialOnly() {
     var sec = SECTIONS.filter(function (s) { return s.id === 'materials'; })[0];
     $('view').innerHTML = '<div class="panel"><h2>Add course material</h2><p class="muted">Upload a PDF or supported course document and assign it to a course. Your access is limited to adding materials.</p><button class="btn primary" id="subAddMaterial">Add Material</button></div>';
@@ -1965,8 +1976,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     $('pageTitle').textContent = actorRole === 'subadmin' && id === 'materials' ? 'Add Material' : sec.label;
     var data = null;
     var top = '<div class="bar"><span class="count grow" id="gCount" style="text-align:right"></span>';
-    (sec.tools || []).forEach(function (t, i) { top += '<button class="btn" data-tool="' + i + '">' + icon(t.icon || 'upload') + esc(t.label) + '</button>'; });
-    if (sec.add !== false) top += '<button class="btn primary" id="lAdd">' + icon('plus') + 'Add ' + esc(sec.noun) + '</button>';
+    (sec.tools || []).forEach(function (t, i) { var permitted=actorRole!=='subadmin'||(sec.id==='materials'&&((t.label==='Bulk Import'&&actorPermissions.indexOf('materials_bulk_import')>=0)||(t.label==='Google Drive Import'&&actorPermissions.indexOf('materials_drive_import')>=0)||(t.label==='Processing Queue'&&actorPermissions.indexOf('materials_processing_queue')>=0))); if(permitted) top += '<button class="btn" data-tool="' + i + '">' + icon(t.icon || 'upload') + esc(t.label) + '</button>'; });
+    if (sec.add !== false && (actorRole !== 'subadmin' || subadminHas(sec.id,'add'))) top += '<button class="btn primary" id="lAdd">' + icon('plus') + 'Add ' + esc(sec.noun) + '</button>';
     top += '</div><div class="rows" id="gRows"><div class="loading">Loading\u2026</div></div>';
     $('view').innerHTML = top;
 
@@ -2200,8 +2211,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     if (sec.search !== false) top += '<label class="search">' + icon('search') + '<input type="search" id="lq" placeholder="Search ' + esc(sec.label.toLowerCase()) + '" aria-label="Search"></label>';
     if (filterOpts) top += '<select id="lf" aria-label="' + esc(sec.filter.label) + '"><option value="">' + esc(sec.filter.label) + '</option>' + filterOpts.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('') + '</select>';
     top += '<span class="count grow" id="lCount" style="text-align:right"></span>';
-    (sec.tools || []).forEach(function (t, i) { top += '<button class="btn" data-tool="' + i + '">' + icon(t.icon || 'upload') + esc(t.label) + '</button>'; });
-    if (sec.add !== false) top += '<button class="btn primary" id="lAdd">' + icon('plus') + 'Add ' + esc(sec.noun) + '</button>';
+    (sec.tools || []).forEach(function (t, i) { var permitted=actorRole!=='subadmin'||(sec.id==='materials'&&((t.label==='Bulk Import'&&actorPermissions.indexOf('materials_bulk_import')>=0)||(t.label==='Google Drive Import'&&actorPermissions.indexOf('materials_drive_import')>=0)||(t.label==='Processing Queue'&&actorPermissions.indexOf('materials_processing_queue')>=0))); if(permitted) top += '<button class="btn" data-tool="' + i + '">' + icon(t.icon || 'upload') + esc(t.label) + '</button>'; });
+    if (sec.add !== false && (actorRole !== 'subadmin' || subadminHas(sec.id,'add'))) top += '<button class="btn primary" id="lAdd">' + icon('plus') + 'Add ' + esc(sec.noun) + '</button>';
     top += '</div><div class="rows" id="lRows"></div><div class="more" id="lMore"></div>';
     $('view').innerHTML = top;
     if (opts && opts.course && $('lf')) {
@@ -2215,10 +2226,10 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
 
     function rowHtml(r, i, fresh) {
       var d = sec.row(r), acts = '';
-      (sec.actions || []).forEach(function (a, ai) { acts += '<button class="btn small" data-act="' + ai + '" data-i="' + i + '">' + esc(typeof a.label === 'function' ? a.label(r) : a.label) + '</button>'; });
-      if (sec.editBtn && sec.edit !== false) acts += '<button class="btn small" data-edit="' + i + '">Edit</button>';
-      if (sec.del !== false) acts += '<button class="btn small danger" data-del="' + i + '">Delete</button>';
-      var tap = sec.edit !== false || sec.view;
+      (sec.actions || []).forEach(function (a, ai) { if(actorRole!=='subadmin'||subadminHas(sec.id,'manage')) acts += '<button class="btn small" data-act="' + ai + '" data-i="' + i + '">' + esc(typeof a.label === 'function' ? a.label(r) : a.label) + '</button>'; });
+      if (sec.editBtn && sec.edit !== false && (actorRole!=='subadmin'||subadminHas(sec.id,'edit'))) acts += '<button class="btn small" data-edit="' + i + '">Edit</button>';
+      if (sec.del !== false && (actorRole!=='subadmin'||subadminHas(sec.id,'delete'))) acts += '<button class="btn small danger" data-del="' + i + '">Delete</button>';
+      var tap = actorRole!=='subadmin' ? (sec.edit !== false || sec.view) : (subadminHas(sec.id,'edit') || subadminHas(sec.id,'view'));
       return '<div class="row' + (tap ? ' tap' : '') + (acts ? ' has-acts' : '') + (fresh && fresh[r.id] ? ' fresh' : '') + '" data-i="' + i + '"><div class="row-main"><div class="row-title">' + esc(d.title) +
         (d.tag ? '<span class="tag ' + (d.tagClass || '') + '">' + esc(d.tag) + '</span>' : '') + '</div>' +
         (d.sub ? '<div class="row-sub">' + esc(d.sub) + '</div>' : '') + (d.sub2 ? '<div class="row-sub">' + esc(d.sub2) + '</div>' : '') + '</div>' +
@@ -4449,7 +4460,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     window.scrollTo(0, 0);
     try {
       if (sec.kind === 'subadmins') await renderSubadmins();
-      else if (sec.id === 'materials' && actorRole === 'subadmin') await renderAddMaterialOnly();
+      else if (sec.id === 'materials' && actorRole === 'subadmin' && !subadminHas('materials','view')) await renderMaterialsRestricted();
       else if (sec.kind === 'primecommand') renderPrimeCommand();
       else if (sec.kind === 'learningstudio') await renderLearningStudio();
       else if (sec.kind === 'studentlessons') await renderStudentLessons();
