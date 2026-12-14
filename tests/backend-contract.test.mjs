@@ -478,7 +478,7 @@ test('Admin supports Google Drive folder browsing and idempotent PDF imports', a
   assert.match(adminHtml, /data-drive-file/);
 });
 
-test('Bulk Topic Import remains separate and Add Material imports topics automatically without course selection', async () => {
+test('Bulk Topic Import is course-optional while Add Material requires a selected course and starts background processing', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(admin, /async import_scanned_material_topics/);
@@ -487,14 +487,14 @@ test('Bulk Topic Import remains separate and Add Material imports topics automat
   assert.match(admin, /extractMaterialTopicCandidates\(text\)/);
   assert.match(admin, /course_syllabus_topics/);
   assert.match(admin, /background\(processUploadedMaterial\(savedId\)\)/);
+  assert.match(admin, /An explicit admin selection is authoritative/);
   assert.match(adminHtml, /Bulk Topic Import/);
   assert.match(adminHtml, /Course \(optional\)/);
-  assert.match(adminHtml, /Auto-detect courses from document/);
+  assert.match(adminHtml, /Select the course this material belongs to before saving/);
+  assert.match(adminHtml, /starts generating up to 100 source-checked questions in the background/);
   assert.match(adminHtml, /bulk_topic_preview/);
   assert.match(adminHtml, /bulk_topic_import/);
-  assert.doesNotMatch(adminHtml, /Select the course before extracting a PDF/);
-  assert.doesNotMatch(adminHtml, /Scan PDF &amp; Extract Topics|Scan PDF & Extract Topics/);
-  assert.doesNotMatch(adminHtml, /Assign its course to start question generation/);
+  assert.doesNotMatch(adminHtml, /Auto-detect courses from document/);
 });
 
 test('Bulk Topic Import allows PDF extraction without selecting a course and supports multi-course detection', async () => {
