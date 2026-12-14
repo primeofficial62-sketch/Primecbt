@@ -218,7 +218,7 @@ svg{display:block}
 .sec-head h3{font-size:1.02rem;font-weight:600}
 
 /* Quick Actions */
-.quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .quick-action{min-width:0;min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:13px 5px;background:var(--glass);border:1px solid var(--bd);border-radius:16px;color:var(--tx);font-size:.72rem;font-weight:600;text-align:center;transition:background .2s,transform .15s}
 .quick-action:active{transform:scale(.97);background:var(--em-soft)}
 .quick-action svg{width:24px;height:24px;color:var(--em);flex-shrink:0}
@@ -565,7 +565,6 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
 
 </style>
 
-<!-- Connect stays visible to everyone; access is enforced by connect_access_status on connect.html. -->
 <link rel="stylesheet" href="prime-motion.css?v=1">
 
 
@@ -727,10 +726,6 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v17H6.5A2.5 2.5 0 014 17.5z"/><path d="M4 17.5A2.5 2.5 0 016.5 15H20M8 7h8M8 10h6"/></svg>
             <span>My Courses</span>
           </a>
-          <a class="quick-action" href="connect.html#classes" aria-label="Open Live Classes">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3zM8 2v3M16 2v3"/></svg>
-            <span>Live Classes</span>
-          </a>
           <a class="quick-action" href="ai-assistant.html" aria-label="Ask AI Assistant">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4H8M2 14h2M20 14h2M9 13v2M15 13v2"/></svg>
             <span>Ask AI Assistant</span>
@@ -747,16 +742,6 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
         <div class="pc-challenge-heading"><div><h3>Quiz Challenges</h3><p>Compete with students in official PRIME-CBT CBT sessions</p></div></div>
         <div class="pc-challenge-list" id="homeChallenges" data-prime-challenges>
           <div class="pc-challenge-empty">Loading official challenges…</div>
-        </div>
-      </section>
-
-      <!-- Upcoming online live classes -->
-      <section aria-labelledby="upcomingClassesTitle">
-        <div class="sec-head"><h3 id="upcomingClassesTitle">Upcoming Classes</h3><a href="connect.html#classes" class="link-btn">View all <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
-        <div class="card upcoming-empty">
-          <span class="upcoming-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M10 14l5 3-5 3z"/></svg></span>
-          <div class="upcoming-copy"><b>No upcoming live classes</b><span>Online classes scheduled for you will appear here with their joining details.</span></div>
-          <a class="upcoming-link" href="connect.html#classes">Open</a>
         </div>
       </section>
 
@@ -786,7 +771,6 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
 <a href="home.html" class="nav-item active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-8 9 8v9a1 1 0 01-1-1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
 <a href="practice.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 14l2 2 4-4"/></svg><span>Practice</span></a>
 <a href="materials.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5a1 1 0 011-1h5a4 4 0 014 4v12a3 3 0 00-3-3H3a1 1 0 01-1-1zM22 5a1 1 0 00-1-1h-5a4 4 0 00-4 4v12a3 3 0 013-3h6a1 1 0 001-1z"/></svg><span>Materials</span></a>
-<a href="connect.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a4 4 0 01-4 4H8l-5 3V7a4 4 0 014-4h10a4 4 0 014 4z"/><path d="M8 10h8M8 14h5"/></svg><span>Connect</span></a>
 <a href="profile.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span>Profile</span></a>
 <button type="button" id="moreBtn" aria-hidden="true" tabindex="-1" style="display:none"></button>
 </nav>
@@ -808,7 +792,6 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
       <li><a href="home.html" class="menu-link active">Home</a></li>
       <li><a href="practice.html" class="menu-link">Practice</a></li>
       <li><a href="my-courses.html" class="menu-link">My Courses</a></li>
-      <li><a href="connect.html" class="menu-link">Connect</a></li>
       <li><a href="profile.html" class="menu-link">Profile</a></li>
       <li><a href="materials.html" class="menu-link">Learn</a></li>
       <li><a href="my-study-plan.html" class="menu-link">Study Plan</a></li>
@@ -825,8 +808,6 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
       <div class="more-grid">
         <a href="profile.html" class="more-tile">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>Profile</a>
-        <a href="connect.html" class="more-tile">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>Connect</a>
         <a href="ai-assistant.html" class="more-tile">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4H8M2 14h2M20 14h2M9 13v2M15 13v2"/></svg>AI Assistant</a>
         <button type="button" class="more-tile" id="moreSupport">
