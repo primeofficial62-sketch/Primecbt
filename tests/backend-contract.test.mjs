@@ -478,7 +478,7 @@ test('Admin supports Google Drive folder browsing and idempotent PDF imports', a
   assert.match(adminHtml, /data-drive-file/);
 });
 
-test('Bulk Topic Import is course-optional while Add Material requires a selected course and starts background processing', async () => {
+test('Add Material combines topic import and PDF scanning, and similarity outages do not block saving', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(admin, /async import_scanned_material_topics/);
@@ -488,6 +488,7 @@ test('Bulk Topic Import is course-optional while Add Material requires a selecte
   assert.match(admin, /course_syllabus_topics/);
   assert.match(admin, /background\(processUploadedMaterial\(savedId\)\)/);
   assert.match(admin, /An explicit admin selection is authoritative/);
+  assert.match(admin, /source_text: text.slice\\(0, 100000\\)/);
   assert.match(adminHtml, /Bulk Topic Import/);
   assert.match(adminHtml, /Course \(optional\)/);
   assert.match(adminHtml, /Select the course this material belongs to before saving/);
