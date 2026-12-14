@@ -841,6 +841,11 @@ async function sendReviewRequest() {
   }
 
 
+  async function renderQuestionsRestricted() {
+    freshView(); $('pageTitle').textContent='Question generation';
+    $('view').innerHTML='<div class="panel"><h2>Generate Questions</h2><p class="muted">Your access allows question generation only. Existing question banks and question lists are not available.</p><button class="btn primary" id="restrictedGenerateQuestions">Open question generator</button></div>';
+    $('restrictedGenerateQuestions').onclick=function(){openGenerateQuestions(function(){});};
+  }
   async function renderMaterialsRestricted() {
     freshView(); $('pageTitle').textContent = 'Materials workspace';
     var items=[];
@@ -979,7 +984,9 @@ async function sendReviewRequest() {
   }
   function subadminHasSection(section) {
     if (actorRole !== 'subadmin') return true;
-    return ['view','add','edit','delete','manage'].some(function(a){return subadminHas(section,a);});
+    if(['view','add','edit','delete','manage'].some(function(a){return subadminHas(section,a);})) return true;
+    var sec=SECTIONS.filter(function(x){return x.id===section;})[0];
+    return !!(sec&&(sec.tools||[]).some(function(t){return subadminToolAllowed(section,t.label);}));
   }
 
   async function renderSubadmins() {
@@ -4482,6 +4489,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     try {
       if (sec.kind === 'subadmins') await renderSubadmins();
       else if (sec.id === 'materials' && actorRole === 'subadmin' && !subadminHas('materials','view')) await renderMaterialsRestricted();
+      else if (sec.id === 'questions' && actorRole === 'subadmin' && actorPermissions.indexOf('questions_generate')>=0 && !subadminHas('questions','view')) await renderQuestionsRestricted();
       else if (sec.kind === 'primecommand') renderPrimeCommand();
       else if (sec.kind === 'learningstudio') await renderLearningStudio();
       else if (sec.kind === 'studentlessons') await renderStudentLessons();
