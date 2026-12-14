@@ -925,8 +925,8 @@ async function extractAndSaveMaterialTopics(mat, course, text) {
   return clean;
 }
 
-// Identify the course from the uploaded document itself. An explicitly supplied course
-// is respected, but new material uploads do not require the admin to choose one.
+// Identify the course from the uploaded document itself when no explicit course was selected.
+// An explicit admin selection is authoritative.
 async function inferMaterialCourse(mat, documentText, courses) {
   const body = normText(String(documentText || '').slice(0, 120000));
   const title = normText(mat && mat.title || '');
@@ -2223,7 +2223,7 @@ const actions = {
       // Some Supabase projects may not yet have every newer metadata migration applied.
       if (b.table === 'materials' && /schema cache|column .* does not exist|could not find .* column/i.test(message)) {
         const rest = Object.assign({}, data);
-        const optional = ['category','content_fingerprint','drive_file_id','source_url','file_type','duplicate_flag','duplicate_candidates','page_count','size_bytes'];
+        const optional = ['category','material_type','content_fingerprint','drive_file_id','source_url','file_type','duplicate_flag','duplicate_candidates','page_count','size_bytes','file_hash'];
         let retryError = e, saved = false;
         // Retry one missing optional metadata field at a time, in case several migrations are pending.
         for (let attempt = 0; attempt < optional.length; attempt++) {
@@ -2261,9 +2261,8 @@ const actions = {
         throw new HttpError(400, 'A package with this name and length already exists.');
       } else throw e;
     }
-    // Every new uploaded material is processed in the background. Course matching,
-    // topic extraction/import and the 100-question job are automatic; no course/topic
-    // selection is required in the upload form.
+    // Every new uploaded material is processed in the background. An explicit course
+    // selection is honoured; otherwise course inference uses the document content.
     if (b.table === 'materials' && !b.id && savedId && isPdfUrl(String(data.file_url || ''))) {
       background(processUploadedMaterial(savedId));
     }
@@ -2550,22 +2549,15 @@ const actions = {
     const fileUrl = String(b.file_url || '').trim();
     const courseValue = String(b.course || '').trim();
     if (!fileUrl || !/\/api\/material-pdf\//.test(fileUrl)) throw new HttpError(400, 'Upload a PDF before scanning it.');
-    if (!courseValue) throw new HttpError(400, 'Choose the course for this material first.');
+    const text = await loadMaterialText({ file_url: fileUrl });
+    if (!courseValue) return { course: null, topics: [], source_text: text.slice(0, 100000), extracted_characters: text.length, preview: text.slice(0, 1200) };
     const courses = (await sb('/rest/v1/courses?select=id,title,code&limit=2000')).data || [];
-    const matches = courses.filter(function (course) {
-      return normText(course.code || course.title) === normText(courseValue);
-    });
+    const matches = courses.filter(function (course) { return normText(course.code || course.title) === normText(courseValue); });
     if (!matches.length) throw new HttpError(404, 'The selected course could not be found. Refresh the course list and try again.');
     if (matches.length > 1) throw new HttpError(409, 'More than one course uses this course code. Resolve the course mapping before scanning this material.');
-    const text = await loadMaterialText({ file_url: fileUrl });
     const topics = await extractMaterialTopicCandidates(text);
     if (!topics.length) throw new HttpError(422, 'The PDF was readable, but no reliable academic topics could be identified. Check that it contains course content and try again.');
-    return {
-      course: matches[0],
-      topics: topics,
-      extracted_characters: text.length,
-      preview: text.slice(0, 1200)
-    };
+    return { course: matches[0], topics: topics, source_text: '', extracted_characters: text.length, preview: text.slice(0, 1200) };
   },
 
   // Gives the admin page a one-time link to upload a file straight to Supabase Storage,
