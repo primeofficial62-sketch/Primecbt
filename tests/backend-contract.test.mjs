@@ -488,9 +488,27 @@ test('Bulk Topic Import remains separate and Add Material imports topics automat
   assert.match(admin, /course_syllabus_topics/);
   assert.match(admin, /background\(processUploadedMaterial\(savedId\)\)/);
   assert.match(adminHtml, /Bulk Topic Import/);
-  assert.match(adminHtml, /Course is inferred from the uploaded document/);
+  assert.match(adminHtml, /Course \(optional\)/);
+  assert.match(adminHtml, /Auto-detect courses from document/);
+  assert.match(adminHtml, /bulk_topic_preview/);
+  assert.match(adminHtml, /bulk_topic_import/);
+  assert.doesNotMatch(adminHtml, /Select the course before extracting a PDF/);
   assert.doesNotMatch(adminHtml, /Scan PDF &amp; Extract Topics|Scan PDF & Extract Topics/);
   assert.doesNotMatch(adminHtml, /Assign its course to start question generation/);
+});
+
+test('Bulk Topic Import allows PDF extraction without selecting a course and supports multi-course detection', async () => {
+  const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
+  const start = adminHtml.indexOf('async function openBulkTopicImporter(done)');
+  const end = adminHtml.indexOf('function wireUpload()', start);
+  const importer = adminHtml.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(importer, /Course \(optional\)/);
+  assert.match(importer, /PDF without selecting a course/);
+  assert.doesNotMatch(importer, /if\s*\(!courseSelect\.value\)\s*throw new Error\('Select the course before extracting a PDF/);
+  assert.match(importer, /bulk_topic_preview/);
+  assert.match(importer, /bulk_topic_import/);
+  assert.match(importer, /bulk_topic_import_selected/);
 });
 
 test('Material save distinguishes missing metadata columns from true duplicate PDFs and starts processing after save', async () => {
