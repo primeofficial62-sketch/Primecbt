@@ -435,7 +435,7 @@ test('home dashboard session restoration has a hard timeout and does not stay bl
 
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /const VERSION = 'v13-remove-connect-20261214'/);
+  assert.match(serviceWorker, /const VERSION = 'v14-admin-network-only-20261214'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
