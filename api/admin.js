@@ -939,7 +939,11 @@ async function inferMaterialCourse(mat, documentText, courses) {
         return { course: course, score: titleScore(course, ' ' + title + ' ' + body + ' ') };
       }).sort(function (a,b) { return b.score-a.score; });
       if (ranked[0] && ranked[0].score >= 0.35 && (!ranked[1] || ranked[0].score > ranked[1].score)) return ranked[0].course;
+      return null;
     }
+    // An explicit admin selection is authoritative. Never silently replace it
+    // with an automatically inferred course if the selected course cannot be resolved.
+    return null;
   }
   let candidates = courses.filter(function (course) {
     const code = normText(course.code);
