@@ -414,7 +414,7 @@ async function authorizeSubadmin(actor, b) {
   if (!actor || actor.role !== 'subadmin') return;
   const action = String(b.action || '');
   if (['status','logout','subadmin_login','subadmin_invite_info','subadmin_send_otp','subadmin_verify_otp','subadmin_set_pin'].includes(action)) return;
-  if (['subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','setup','change_pin','maintenance_get','maintenance_set','storage_quota_update','storage_usage_snapshot','api_keys'].includes(action)) {
+  if (['subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','setup','change_pin','maintenance_get','maintenance_set','storage_usage_snapshot','api_keys'].includes(action)) {
     throw new HttpError(403, 'This action is available to the main administrator only.');
   }
   let permission = null;
@@ -460,7 +460,7 @@ async function authorizeSubadmin(actor, b) {
       lesson_ai:'learningstudio', publish_lesson:'learningstudio', review_lesson_question:'learningstudio',
       lesson_library:'learningstudio', scan_learning_topic_duplicates:'learningstudio',
       remove_learning_topic_duplicates:'learningstudio', import_course_outlines:'learningstudio',
-      storage_usage:'supabaseusage', storage_usage_snapshot:'supabaseusage',
+      storage_usage:'supabaseusage', storage_quota_update:'supabaseusage', storage_usage_snapshot:'supabaseusage',
       maintenance_get:'maintenance', maintenance_set:'maintenance'
     };
     permission = map[action] || null;
