@@ -424,7 +424,7 @@ async function authorizeSubadmin(actor, b) {
       pro_extend_subscription:'pro', pro_set_mode:'pro', premium_get:'pro', premium_set:'pro',
       theme_rollout_get:'themerollout', theme_rollout_set:'themerollout',
       staff_applications_list:'staffroles', staff_application_review:'staffroles', pro_notify_waitlist:'pro',
-      scan_material_topics:'topics', upload_url:'materials_add', document_similarity_check:'materials_add', convert_legacy_doc:'materials_add',
+      scan_material_topics:'topics', upload_url:'materials_add', convert_pdf:'materials_add', document_similarity_check:'materials_add', convert_legacy_doc:'materials_add',
       sync_course_topics:'topics', retry_material_index_jobs:'topics', retry_material_job:'topics',
       import_scanned_material_topics:'topics',
       bulk_topic_course_topics:'topics', bulk_topic_import_selected:'topics', bulk_topic_preview:'topics',
