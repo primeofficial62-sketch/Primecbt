@@ -876,7 +876,7 @@ async function sendReviewRequest() {
     ["courses_edit","Edit Courses"],
     ["courses_delete","Delete Courses"],
     ["materials_view","View Materials"],
-    ["materials_add","Add Materials"],
+    ["materials_add","Add Material"],
     ["materials_edit","Edit Materials"],
     ["materials_delete","Delete Materials"],
     ["topics_view","View Topics"],
@@ -955,12 +955,10 @@ async function sendReviewRequest() {
     ["staffroles_manage","Manage Staff Roles & Rollout"],
     ["themerollout_view","View Theme Rollout"],
     ["themerollout_manage","Manage Theme Rollout"],
-    ["materials_add","Materials — Add Material"],
     ["materials_bulk_import","Materials — Bulk Import"],
     ["materials_drive_import","Materials — Google Drive Import"],
     ["materials_processing_queue","Materials — Processing Queue"],
     ["materials_retry_failed_index","Materials — Retry Failed Index"],
-    ["topics_retry_failed_index","Topics — Retry Failed Index"]
   ];
 
 
@@ -969,6 +967,14 @@ async function sendReviewRequest() {
     var key = section + '_' + action;
     if (actorPermissions.indexOf(key) >= 0) return true;
     if (actorPermissions.indexOf(section + '_manage') >= 0) return true;
+    return false;
+  }
+  function subadminToolAllowed(section,label) {
+    if(actorRole!=='subadmin') return true;
+    if(section==='materials') return (label==='Bulk Import'&&actorPermissions.indexOf('materials_bulk_import')>=0)||(label==='Google Drive Import'&&actorPermissions.indexOf('materials_drive_import')>=0)||(label==='Processing Queue'&&actorPermissions.indexOf('materials_processing_queue')>=0);
+    if(section==='courses'&&label==='Merge duplicates') return actorPermissions.indexOf('courses_merge_duplicates')>=0;
+    if(section==='questions'&&label==='Generate questions') return actorPermissions.indexOf('questions_generate')>=0;
+    if(section==='results'&&label==='Export CSV') return actorPermissions.indexOf('results_export')>=0;
     return false;
   }
   function subadminHasSection(section) {
@@ -1732,6 +1738,7 @@ async function openDriveImporter(done) {
     openSheet('Document Processing Queue',
       '<div id="pqSummary" class="row-sub">Loading processing jobs…</div><div id="pqRows" class="rows"></div>',
       '<button class="btn" id="pqClose">Close</button><button class="btn" id="pqRetryIndex">Retry failed indexing</button><button class="btn primary" id="pqRefresh">Refresh</button>');
+    if(actorRole==='subadmin'&&actorPermissions.indexOf('materials_retry_failed_index')<0) $('pqRetryIndex').hidden=true;
     $('pqClose').onclick=closeSheet;
     async function pull(){
       var data=await api('job_status',{},30000), jobs=(data.jobs||[]).filter(function(j){return j.job_kind==='pdf';});
@@ -1989,7 +1996,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     $('pageTitle').textContent = actorRole === 'subadmin' && id === 'materials' ? 'Add Material' : sec.label;
     var data = null;
     var top = '<div class="bar"><span class="count grow" id="gCount" style="text-align:right"></span>';
-    (sec.tools || []).forEach(function (t, i) { var permitted=actorRole!=='subadmin'||(sec.id==='materials'&&((t.label==='Bulk Import'&&actorPermissions.indexOf('materials_bulk_import')>=0)||(t.label==='Google Drive Import'&&actorPermissions.indexOf('materials_drive_import')>=0)||(t.label==='Processing Queue'&&actorPermissions.indexOf('materials_processing_queue')>=0))); if(permitted) top += '<button class="btn" data-tool="' + i + '">' + icon(t.icon || 'upload') + esc(t.label) + '</button>'; });
+    (sec.tools || []).forEach(function (t, i) { if(subadminToolAllowed(sec.id,t.label)) top += '<button class="btn" data-tool="' + i + '">' + icon(t.icon || 'upload') + esc(t.label) + '</button>'; });
     if (sec.add !== false && (actorRole !== 'subadmin' || subadminHas(sec.id,'add'))) top += '<button class="btn primary" id="lAdd">' + icon('plus') + 'Add ' + esc(sec.noun) + '</button>';
     top += '</div><div class="rows" id="gRows"><div class="loading">Loading\u2026</div></div>';
     $('view').innerHTML = top;
@@ -2224,7 +2231,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     if (sec.search !== false) top += '<label class="search">' + icon('search') + '<input type="search" id="lq" placeholder="Search ' + esc(sec.label.toLowerCase()) + '" aria-label="Search"></label>';
     if (filterOpts) top += '<select id="lf" aria-label="' + esc(sec.filter.label) + '"><option value="">' + esc(sec.filter.label) + '</option>' + filterOpts.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('') + '</select>';
     top += '<span class="count grow" id="lCount" style="text-align:right"></span>';
-    (sec.tools || []).forEach(function (t, i) { var permitted=actorRole!=='subadmin'||(sec.id==='materials'&&((t.label==='Bulk Import'&&actorPermissions.indexOf('materials_bulk_import')>=0)||(t.label==='Google Drive Import'&&actorPermissions.indexOf('materials_drive_import')>=0)||(t.label==='Processing Queue'&&actorPermissions.indexOf('materials_processing_queue')>=0))); if(permitted) top += '<button class="btn" data-tool="' + i + '">' + icon(t.icon || 'upload') + esc(t.label) + '</button>'; });
+    (sec.tools || []).forEach(function (t, i) { if(subadminToolAllowed(sec.id,t.label)) top += '<button class="btn" data-tool="' + i + '">' + icon(t.icon || 'upload') + esc(t.label) + '</button>'; });
     if (sec.add !== false && (actorRole !== 'subadmin' || subadminHas(sec.id,'add'))) top += '<button class="btn primary" id="lAdd">' + icon('plus') + 'Add ' + esc(sec.noun) + '</button>';
     top += '</div><div class="rows" id="lRows"></div><div class="more" id="lMore"></div>';
     $('view').innerHTML = top;
@@ -2239,7 +2246,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
 
     function rowHtml(r, i, fresh) {
       var d = sec.row(r), acts = '';
-      (sec.actions || []).forEach(function (a, ai) { if(actorRole!=='subadmin'||subadminHas(sec.id,'manage')) acts += '<button class="btn small" data-act="' + ai + '" data-i="' + i + '">' + esc(typeof a.label === 'function' ? a.label(r) : a.label) + '</button>'; });
+      (sec.actions || []).forEach(function (a, ai) { if(actorRole!=='subadmin'||subadminHas(sec.id,'edit')||subadminHas(sec.id,'delete')||subadminHas(sec.id,'manage')) acts += '<button class="btn small" data-act="' + ai + '" data-i="' + i + '">' + esc(typeof a.label === 'function' ? a.label(r) : a.label) + '</button>'; });
       if (sec.editBtn && sec.edit !== false && (actorRole!=='subadmin'||subadminHas(sec.id,'edit'))) acts += '<button class="btn small" data-edit="' + i + '">Edit</button>';
       if (sec.del !== false && (actorRole!=='subadmin'||subadminHas(sec.id,'delete'))) acts += '<button class="btn small danger" data-del="' + i + '">Delete</button>';
       var tap = actorRole!=='subadmin' ? (sec.edit !== false || sec.view) : (subadminHas(sec.id,'edit') || subadminHas(sec.id,'view'));
