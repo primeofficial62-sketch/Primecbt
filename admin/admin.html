@@ -1852,7 +1852,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   // Course overview: each course with its question count. Tap one to open its questions.
   async function renderGroups(sec) {
     freshView();
-    $('pageTitle').textContent = sec.label;
+    $('pageTitle').textContent = actorRole === 'subadmin' && id === 'materials' ? 'Add Material' : sec.label;
     var data = null;
     var top = '<div class="bar"><span class="count grow" id="gCount" style="text-align:right"></span>';
     (sec.tools || []).forEach(function (t, i) { top += '<button class="btn" data-tool="' + i + '">' + icon(t.icon || 'upload') + esc(t.label) + '</button>'; });
@@ -4289,7 +4289,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         '<span class="department-icon">' + icon(g.icon) + '</span><span class="department-label">' + esc(g.label) + '</span><span class="department-count">' + items.length + '</span><span class="department-chevron">⌄</span></button>';
       h += '<div class="department-items">';
       items.forEach(function (s) {
-        h += '<button class="nav" type="button" data-go="' + esc(s.id) + '" data-nav="' + esc(s.id) + '">' + icon(s.icon) + '<span>' + esc(s.label) + '</span></button>';
+        var navLabel = actorRole === 'subadmin' && s.id === 'materials' ? 'Add Material' : s.label;
+        h += '<button class="nav" type="button" data-go="' + esc(s.id) + '" data-nav="' + esc(s.id) + '">' + icon(s.icon) + '<span>' + esc(navLabel) + '</span></button>';
       });
       h += '</div></section>';
     });
