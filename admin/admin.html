@@ -991,7 +991,7 @@ async function sendReviewRequest() {
       '<div class="subperm-groups">'+Object.keys(groups).sort().map(function(g,i){return '<details class="subperm-group" '+(g==='Materials'?'open':'')+'><summary><b>'+esc(g)+'</b><span class="muted small">'+groups[g].length+' permissions</span></summary><div class="subperm-grid">'+groups[g].map(function(o){return '<label class="subperm-option"><input type="checkbox" data-'+attr+'perm="'+esc(o[0])+'" '+(selected.indexOf(o[0])>=0?'checked':'')+'><span>'+esc(o[1])+'</span></label>';}).join('')+'</div></details>';}).join('')+'</div>';
   }
   function wireSubadminPermissionPicker(attr) {
-    var root=$('view').querySelector('.subperm-groups')||$('sheetBody');
+    var root=attr==='edit'?$('sheetBody'):($('view').querySelector('.subperm-groups')||$('sheetBody'));
     var search=$(attr+'Search'), count=$(attr+'Count');
     function boxes(){return Array.from(root.querySelectorAll('[data-'+attr+'perm]'));}
     function update(){
