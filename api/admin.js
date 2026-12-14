@@ -391,8 +391,8 @@ async function getInvite(token) {
 async function authorizeSubadmin(actor, b) {
   if (!actor || actor.role !== 'subadmin') return;
   const action = String(b.action || '');
-  if (['status','logout','subadmin_login','subadmin_invite_info','subadmin_send_otp','subadmin_verify_otp','subadmin_set_pin'].includes(action)) return;
-  if (['subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','setup','change_pin','storage_usage_snapshot'].includes(action)) throw new HttpError(403,'This action is available to the main administrator only.');
+  if (['status','logout','subadmin_login','subadmin_invite_info','subadmin_send_otp','subadmin_verify_otp','subadmin_set_pin','subadmin_activity_mine'].includes(action)) return;
+  if (['subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','subadmin_activity_list','setup','change_pin','storage_usage_snapshot'].includes(action)) throw new HttpError(403,'This action is available to the main administrator only.');
   const allowed = actor.permissions || [];
   const has = (key) => allowed.includes(key) || allowed.includes(key.replace(/_(view|add|edit|delete)$/,'_manage'));
   const tableSections = {support_tickets:'support',reviews:'reviews',courses:'courses',materials:'materials',material_topics:'topics',questions:'questions',achievements:'achievements',discussion_posts:'posts',discussion_replies:'posts',connect_live_classes:'connect-classes',connect_campus_posts:'campus-feed',connect_campus_events:'campus-events',test_results:'results',schools:'schools',colleges:'colleges',departments:'departments',faculties:'universities',levels:'levels',app_settings:'security',material_levels:'security',api_keys:'apikeys',pro_packages:'pro',learning_topics:'learningstudio',learning_lessons:'learningstudio',learning_question_drafts:'learningstudio'};
@@ -2271,6 +2271,20 @@ const actions = {
       rows.push(Object.assign({},x,{name:p.full_name||'',student_id:p.student_id||'',staff_id:p.staff_id||'',status:x.used_at?'accepted':expired?'expired':'invited',record_type:'invite'}));
     });
     rows.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+    return {rows:rows};
+  },
+
+  async subadmin_activity_list(req, res, b) {
+    const actor=await requireAuth(req); requireMain(actor);
+    const limit=Math.min(500,Math.max(1,Number(b.limit)||250));
+    const rows=(await sb('/rest/v1/admin_subadmin_activity?select=id,actor_user_id,actor_email,action,resource,resource_id,details,created_at&order=created_at.desc&limit='+limit)).data||[];
+    return {rows:rows};
+  },
+
+  async subadmin_activity_mine(req, res) {
+    const actor=await requireAuth(req);
+    if(actor.role!=='subadmin') throw new HttpError(403,'This activity view is for sub-admin accounts.');
+    const rows=(await sb('/rest/v1/admin_subadmin_activity?actor_user_id=eq.'+enc(actor.user_id)+'&select=id,actor_email,action,resource,resource_id,created_at&order=created_at.desc&limit=100')).data||[];
     return {rows:rows};
   },
 
@@ -4465,6 +4479,14 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
         await authorizeSubadmin(actor,b);
       }
       const out = await actions[b.action](req, res, b);
+      const actor=req.adminActor;
+      const writeActions=new Set(['save','remove','convert_pdf','convert_legacy_doc','bulk_topic_import','bulk_topic_import_selected','drive_import','retry_material_index_jobs','retry_material_job','generate_questions','generate_course_questions','queue_generation','cancel_jobs','notify','del_notifs','publish_lesson','review_lesson_question','import_course_outlines','remove_learning_topic_duplicates','maintenance_set','premium_set','quiz_challenge_create','quiz_challenge_publish','quiz_challenge_cancel','quiz_challenge_announce','quiz_challenge_visibility_set','quiz_challenge_test_accounts_set','storage_quota_update','staff_application_review','build_rollout_set','theme_rollout_set']);
+      if(actor&&actor.role==='subadmin'&&writeActions.has(b.action)){
+        try{
+          const resource=String(b.table||(/material|drive|bulk_topic/.test(b.action)?'materials':b.action.split('_')[0])).slice(0,80);
+          await sb('/rest/v1/admin_subadmin_activity',{method:'POST',body:{actor_user_id:actor.user_id,actor_email:actor.email,action:String(b.action).slice(0,100),resource:resource,resource_id:String(b.id||out&&out.id||'').slice(0,120),details:{}}});
+        }catch(auditError){console.warn('Sub-admin activity audit could not be saved:',auditError.message||auditError);}
+      }
       res.status(200).json(out);
     } catch (e) {
       if (e instanceof HttpError) res.status(e.status).json({ error: e.message });
