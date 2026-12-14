@@ -6,6 +6,21 @@
 <meta name="theme-color" content="#000000">
 <meta name="robots" content="noindex, nofollow">
 <script>document.documentElement.classList.add('session-checking');</script>
+<script>
+/* PRIME CBT boot watchdog: never leave students on an invisible dashboard. */
+(function () {
+  window.setTimeout(function () {
+    var root = document.getElementById('appRoot');
+    if (!root || root.classList.contains('ready')) return;
+    document.documentElement.classList.remove('session-checking');
+    root.classList.add('ready');
+    root.innerHTML = '<main role="alert" style="min-height:100%;display:grid;place-items:center;padding:28px;background:#070D1C;color:#F4F6FC;text-align:center"><section style="width:min(100%,390px)"><div style="width:46px;height:46px;margin:0 auto 18px;border:3px solid rgba(49,211,162,.2);border-top-color:#31D3A2;border-radius:50%;animation:primeBootSpin .8s linear infinite"></div><h1 style="font-size:22px;margin:0 0 10px">PRIME CBT is having trouble starting</h1><p style="color:#AAB6CA;line-height:1.65;margin:0 0 22px">The app could not finish connecting. Your account and academic records are safe. Check your internet connection, then retry. If the problem continues, sign in again.</p><button type="button" id="primeBootRetry" style="width:100%;background:#31D3A2;color:#07131B;border:0;border-radius:12px;padding:14px 18px;font-weight:800;margin-bottom:10px">Retry app</button><a href="/auth.html?mode=login" style="display:block;padding:13px 18px;border:1px solid #34435B;border-radius:12px;color:#F4F6FC;text-decoration:none;font-weight:700">Go to sign in</a></section><style>@keyframes primeBootSpin{to{transform:rotate(360deg)}}</style></main>';
+    var retry = document.getElementById('primeBootRetry');
+    if (retry) retry.addEventListener('click', function () { window.location.reload(); });
+    console.error('[home] Boot watchdog displayed recovery UI: dashboard did not become ready within 15 seconds.');
+  }, 15000);
+})();
+</script>
 <meta name="google-site-verification" content="JhUWa8OWMPojyUfMPBcqxzCSVcRMIDOvpIbyF8BVPa0" />
 <title>PRIME-CBT — Home</title>
 <link rel="icon" type="image/png" href="/prime-cbt-mark.svg?v=20261130">
@@ -852,6 +867,12 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+/* Use a second pinned CDN if jsDelivr is unavailable on a student's network. */
+if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+  document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\\/script>');
+}
+</script>
 <script src="profile-gate.js"></script>
 <script>
 if (location.search.indexOf('payment_ref=') > -1) location.replace('home.html' + location.search);
