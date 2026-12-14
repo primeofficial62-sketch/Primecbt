@@ -2878,12 +2878,21 @@ const actions = {
       if(matches.length===1)bankCourseId=String(matches[0].id);
       else if(matches.length>1)throw new HttpError(409,'More than one question-bank course matches '+courseCode+'. Resolve the course mapping first.');
     }
-    const [syllabusRows,lessonRows,materialRows]=await Promise.all([
+    const [syllabusRows,lessonRows,materialRows,courseMaterials]=await Promise.all([
       bankCourseId?sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(bankCourseId)+'&select=id,title,description,sort_order,status&limit=10000'):Promise.resolve({data:[]}),
       sb('/rest/v1/learning_topics?department_course_id=eq.'+enc(departmentCourseId)+'&select=id,title,description,sort_order,status&limit=10000'),
-      sb('/rest/v1/material_topics?course_key=eq.'+enc(codeKey)+'&select=topic,topic_key,material_id&limit=10000')
+      sb('/rest/v1/material_topics?course_key=eq.'+enc(codeKey)+'&select=topic,topic_key,material_id&limit=10000'),
+      sb('/rest/v1/materials?course=eq.'+enc(courseCode)+'&select=id,title&limit=1000')
     ]);
-    const syllabus=syllabusRows.data||[],lessons=lessonRows.data||[],materialTopics=materialRows.data||[];
+    const syllabus=syllabusRows.data||[],lessons=lessonRows.data||[];
+    const courseWords=normText(departmentCourse.course_title).split(' ').filter(function(w){return w.length>3&&['introductory','introduction','course'].indexOf(w)<0;});
+    const eligibleMaterialIds=new Set((courseMaterials.data||[]).filter(function(m){
+      const title=String(m.title||''),codes=title.match(/[A-Za-z]{2,5}\\s*\\d{2,4}[A-Za-z]?/g)||[];
+      if(codes.length)return codes.some(function(code){return code.toLowerCase().replace(/[^a-z0-9]/g,'')===codeKey;});
+      const titleWords=normText(title).split(' ');
+      return courseWords.some(function(word){return titleWords.indexOf(word)>=0;})||/lecture[\\s_-]*note|lecture[\\s_-]*material|course[\\s_-]*material|course[\\s_-]*notes|past[\\s_-]*questions/i.test(title);
+    }).map(function(m){return String(m.id);}));
+    const materialTopics=(materialRows.data||[]).filter(function(t){return eligibleMaterialIds.has(String(t.material_id));});
     const topics=[],seen=new Set();
     function collect(title,description){
       const clean=String(title||'').replace(/\\s+/g,' ').trim().slice(0,180),key=normQ(clean);
