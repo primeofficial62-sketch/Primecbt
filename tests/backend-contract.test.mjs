@@ -199,6 +199,17 @@ test('Material and bulk topic workflows use exact course IDs and mirror topics t
   assert.match(block, /course_syllabus_topics/);
 });
 
+test('bulk topic preview parses PDF text into course-code groups', () => {
+  const start = admin.indexOf('async bulk_topic_preview(req,res,b){');
+  const end = admin.indexOf('\n  },', start);
+  const block = admin.slice(start, end);
+  assert.ok(start >= 0 && end > start, 'bulk_topic_preview handler should exist');
+  assert.match(block, /const code=/);
+  assert.match(block, /const inline=/);
+  assert.match(block, /source\.split\(/);
+  assert.doesNotMatch(block, /\\\\[srdn]/);
+});
+
 test('admin Supabase requests have a bounded timeout', () => {
   assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
 });
