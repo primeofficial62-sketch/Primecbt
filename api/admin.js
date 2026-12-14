@@ -4488,7 +4488,8 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       if(actor&&actor.role==='subadmin'&&writeActions.has(b.action)){
         try{
           const resource=String(b.table||(/material|drive|bulk_topic/.test(b.action)?'materials':b.action.split('_')[0])).slice(0,80);
-          await sb('/rest/v1/admin_subadmin_activity',{method:'POST',body:{actor_user_id:actor.user_id,actor_email:actor.email,action:String(b.action).slice(0,100),resource:resource,resource_id:String(b.id||out&&out.id||'').slice(0,120),details:{}}});
+          const loggedAction=b.action==='save'?(b.table==='materials'?(b.id?'material_edit':'material_upload'):(b.id?'record_edit':'record_create')):b.action==='remove'?'record_delete':b.action;
+          await sb('/rest/v1/admin_subadmin_activity',{method:'POST',body:{actor_user_id:actor.user_id,actor_email:actor.email,action:String(loggedAction).slice(0,100),resource:resource,resource_id:String(b.id||out&&out.id||'').slice(0,120),details:{}}});
         }catch(auditError){console.warn('Sub-admin activity audit could not be saved:',auditError.message||auditError);}
       }
       res.status(200).json(out);
