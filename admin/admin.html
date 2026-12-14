@@ -844,7 +844,7 @@ async function sendReviewRequest() {
   async function renderAddMaterialOnly() {
     var sec = SECTIONS.filter(function (s) { return s.id === 'materials'; })[0];
     $('view').innerHTML = '<div class="panel"><h2>Add course material</h2><p class="muted">Upload a PDF or supported course document and assign it to a course. Your access is limited to adding materials.</p><button class="btn primary" id="subAddMaterial">Add Material</button></div>';
-    $('subAddMaterial').onclick = function () { openForm(sec, null, function () { go('materials'); }); };
+    $('subAddMaterial').onclick = function () { openForm(sec, null, function () { renderAddMaterialOnly(); }); };
   }
 
   var SUBADMIN_OPTIONS = [
@@ -867,7 +867,9 @@ async function sendReviewRequest() {
         var d = await api('subadmin_lookup',{email:$('subAdminEmail').value.trim()});
         found = d.user;
         $('subAdminUser').innerHTML = '<div class="card"><b>'+esc(found.name || 'PRIME CBT user')+'</b><div>'+esc(found.email)+'</div><small>User ID: '+esc(found.id)+'</small>'+(found.student_id?'<div>Student ID: '+esc(found.student_id)+'</div>':'')+'</div>';
-        $('subAdminOptions').innerHTML = '<h3>Select access</h3><div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">'+SUBADMIN_OPTIONS.map(function(o){return '<label class="card" style="display:flex;gap:10px;align-items:center;padding:10px"><input type="checkbox" data-subperm="'+esc(o[0])+'"><span>'+esc(o[1])+'</span></label>';}).join('')+'</div>';
+        $('subAdminOptions').innerHTML = '<div class="bar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Select access</h3><div style="display:flex;gap:8px"><button type="button" class="btn small" id="subAdminSelectAll">Select all</button><button type="button" class="btn small" id="subAdminClearAll">Clear all</button></div></div><p class="muted">Each option grants only that feature. Materials — Add Material only does not include the materials list, bulk import, Drive import or processing queue.</p><div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">'+SUBADMIN_OPTIONS.map(function(o){return '<label class="card" style="display:flex;gap:10px;align-items:center;padding:10px"><input type="checkbox" data-subperm="'+esc(o[0])+'"><span>'+esc(o[1])+'</span></label>';}).join('')+'</div>';
+        $('subAdminSelectAll').onclick=function(){document.querySelectorAll('[data-subperm]').forEach(function(x){x.checked=true;});};
+        $('subAdminClearAll').onclick=function(){document.querySelectorAll('[data-subperm]').forEach(function(x){x.checked=false;});};
         $('subAdminInvite').disabled = false;
       } catch(e) { toast(e.message,true); found=null; $('subAdminInvite').disabled=true; }
     };
