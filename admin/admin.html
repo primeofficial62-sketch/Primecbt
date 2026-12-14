@@ -1010,10 +1010,15 @@ async function sendReviewRequest() {
       var rows = d.rows || [];
       $('subAdminList').innerHTML = rows.length ? rows.map(function(r){
         var perms = (r.permissions||[]).map(function(p){var x=SUBADMIN_OPTIONS.find(function(o){return o[0]===p;});return x?x[1]:p;});
-        return '<div class="card" style="margin:8px 0"><b>'+esc(r.name || r.email)+'</b><div>'+esc(r.email)+'</div><div class="muted">User ID: '+esc(r.user_id || r.id)+' · '+esc(r.status)+' · '+esc(perms.join(', '))+'</div><div class="bar" style="margin-top:8px;gap:8px"><button class="btn" data-subedit="'+esc(r.id)+'">Edit access</button><button class="btn" data-subtoggle="'+esc(r.id)+'" data-status="'+(r.status==='active'?'suspended':'active')+'">'+(r.status==='active'?'Suspend':'Reactivate')+'</button><button class="btn" data-subremove="'+esc(r.id)+'">Remove</button></div></div>';
+        var state=String(r.status||'').toLowerCase(), activeRecord=r.record_type==='account';
+        var actions='<button class="btn" data-subedit="'+esc(r.id)+'">Edit access</button>';
+        if(activeRecord && state==='active') actions+='<button class="btn" data-subtoggle="'+esc(r.id)+'" data-status="suspended">Suspend</button>';
+        else if(activeRecord && state==='suspended') actions+='<button class="btn" data-subtoggle="'+esc(r.id)+'" data-status="active">Reactivate</button>';
+        actions+='<button class="btn danger" data-subremove="'+esc(r.id)+'">'+(activeRecord?'Remove access':'Revoke invitation')+'</button>';
+        return '<div class="card" style="margin:8px 0"><div class="bar" style="justify-content:space-between"><b>'+esc(r.name||'PRIME CBT user')+'</b><span class="tag '+(state==='active'?'green':state==='suspended'?'red':'amber')+'">'+esc(state)+'</span></div><div>'+esc(r.email)+'</div><div class="muted">User ID: '+esc(r.user_id||'—')+(r.student_id?' · Student ID: '+esc(r.student_id):'')+(r.staff_id?' · Staff ID: '+esc(r.staff_id):'')+'</div><div class="muted" style="margin-top:6px">'+esc(perms.join(', '))+'</div><div class="bar" style="margin-top:8px;gap:8px">'+actions+'</div></div>';
       }).join('') : '<p class="muted">No sub-admins yet.</p>';
       $('subAdminList').querySelectorAll('[data-subtoggle]').forEach(function(btn){btn.onclick=async function(){try{await api('subadmin_suspend',{id:btn.dataset.subtoggle,status:btn.dataset.status});await loadSubadmins();}catch(e){toast(e.message,true);}};});
-      $('subAdminList').querySelectorAll('[data-subremove]').forEach(function(btn){btn.onclick=async function(){if(!confirm('Remove this sub-admin account?'))return;try{await api('subadmin_remove',{id:btn.dataset.subremove});await loadSubadmins();}catch(e){toast(e.message,true);}};});
+      $('subAdminList').querySelectorAll('[data-subremove]').forEach(function(btn){btn.onclick=async function(){if(!confirm('Remove this sub-admin account or revoke its invitation?'))return;try{await api('subadmin_remove',{id:btn.dataset.subremove});await loadSubadmins();}catch(e){toast(e.message,true);}};});
       $('subAdminList').querySelectorAll('[data-subedit]').forEach(function(btn){btn.onclick=function(){
         var row=rows.find(function(x){return x.id===btn.dataset.subedit;});if(!row)return;
         var chosen=row.permissions||[];
