@@ -15,9 +15,8 @@ const practiceHtml = await readFile(new URL('../practice.html', import.meta.url)
 const home = await readFile(new URL('../home.html', import.meta.url), 'utf8');
 const myCourses = await readFile(new URL('../my-courses.html', import.meta.url), 'utf8');
 const staffRegisterSource = await readFile(new URL('../staff-register.html', import.meta.url), 'utf8');
-const connect = await readFile(new URL('../connect.html', import.meta.url), 'utf8');
 const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-const connectApp = await readFile(new URL('../connect-v2.js', import.meta.url), 'utf8');
+const connectRoute = await readFile(new URL('../connect.html', import.meta.url), 'utf8');
 
 test('AI assistant features are available to all signed-in students without a daily quota gate', () => {
   assert.ok(assistant.includes('const effectiveProAccess = true;'));
@@ -52,14 +51,7 @@ test('all homepage reviews and support complaints continue through WhatsApp, not
   assert.doesNotMatch(home, /Email: ' \+ email/);
 });
 
-test('PRIME CONNECT opens without a blocking access-check screen while retaining access enforcement', () => {
-  assert.doesNotMatch(connect, /connect-private-preview-guard|connect-checking body|Checking PRIME CONNECT access/);
-  assert.match(connectApp, /rpc\('connect_access_status'\)/);
-  assert.match(connectApp, /if\(access\.error\|\|!access\.data\|\|access\.data\.can_access!==true\)\{location\.replace\('home\.html\?feature=connect-unavailable'\)/);
-  assert.doesNotMatch(connectApp, /falsedocument/);
-});
-
-test('authentication and staff profile inline scripts parse without duplicate declarations', async () => {
+test('PRIME Connect is retired and its route returns students to the home dashboard', () => {\n  assert.match(connectRoute, /location\\.replace\\("home\\.html"\\)/);\n  assert.doesNotMatch(home, /connect\\.html|>Connect</);\n});\n\ntest('authentication and staff profile inline scripts parse without duplicate declarations', async () => {
   const staffRegister = await readFile(new URL('../staff-register.html', import.meta.url), 'utf8');
   const pages = [auth, staffRegister, adminHtml];
   for (const page of pages) {
