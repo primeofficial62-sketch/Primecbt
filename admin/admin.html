@@ -918,7 +918,7 @@ async function sendReviewRequest() {
       if (info.verified) { $('invitePinFields').hidden=false; $('inviteSendCode').hidden=true; $('inviteCode').parentNode.hidden=true; $('inviteVerifyCode').hidden=true; $('inviteStatus').textContent='Your email is already verified. Create your personal PIN.'; }
     } catch(e) { $('inviteStatus').textContent=e.message; $('inviteSendCode').disabled=true; $('inviteVerifyCode').disabled=true; return; }
     $('inviteSendCode').onclick=async function(){try{await api('subadmin_send_otp',{token:token});$('inviteStatus').textContent='A code has been sent to '+$('inviteEmail').value+'.';}catch(e){$('inviteStatus').textContent=e.message;}};
-    $('inviteVerifyCode').onclick=async function(){try{await api('subadmin_verify_otp',{token:token,code:$('inviteCode').value});$('invitePinFields').hidden=false;$('inviteStatus').textContent='Email verified. Create your personal PIN.';}catch(e){$('inviteStatus').textContent=e.message;}};
+    $('inviteVerifyCode').onclick=async function(){try{await api('subadmin_verify_otp',{token:token,code:$('inviteCode').value});$('invitePinFields').hidden=false;$('inviteSendCode').hidden=true;$('inviteCode').parentNode.hidden=true;$('inviteVerifyCode').hidden=true;$('inviteStatus').textContent='Email verified. Create your personal PIN.';}catch(e){$('inviteStatus').textContent=e.message;}};
     $('inviteActivate').onclick=async function(){try{await api('subadmin_set_pin',{token:token,pin:$('invitePin').value,confirm_pin:$('invitePinConfirm').value});actorRole='subadmin';var s=await api('status');actorPermissions=s.permissions||[];history.replaceState({},'',location.pathname);enterApp();}catch(e){$('inviteStatus').textContent=e.message;}};
   }
 
