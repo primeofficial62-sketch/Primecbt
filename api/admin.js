@@ -416,6 +416,7 @@ async function authorizeSubadmin(actor, b) {
     if (action === 'list' && table === 'courses' && actor.permissions.includes('materials_add')) return;
     if (Array.isArray(permission)) { if (permission.some(function (p) { return actor.permissions.includes(p); })) return; permission = null; }
     if (table === 'materials' && action === 'list') throw new HttpError(403, 'Sub-admins can add materials only; the materials list is not available.');
+    if (table === 'materials' && action === 'save' && b.id) throw new HttpError(403, 'Sub-admins can add new materials but cannot edit existing materials.');
     if (table === 'materials' && action === 'remove') throw new HttpError(403, 'Sub-admins cannot remove materials.');
   } else {
     const map = {
@@ -4446,7 +4447,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
         if (got.length === want.length && crypto.timingSafeEqual(got, want)) req.cronOk = true;
       }
       const publicAdminActions = ['status','setup','login','logout','subadmin_login','subadmin_invite_info','subadmin_send_otp','subadmin_verify_otp','subadmin_set_pin'];
-      if (publicAdminActions.indexOf(b.action) < 0 && !(b.action === 'run_jobs' && req.cronOk)) {
+      if (publicAdminActions.indexOf(b.action) < 0 && !(b.action === 'run_jobs' && req.cronOk) && !(b.action === 'storage_usage_snapshot' && req.internalCron === true)) {
         const actor = await requireAuth(req);
         await authorizeSubadmin(actor,b);
       }
