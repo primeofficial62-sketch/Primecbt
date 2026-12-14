@@ -26,7 +26,14 @@ export async function handleAdmin(request, env, executionContext) {
   let responseBody = null;
   const responseHeaders = new Headers({ "cache-control": "no-store" });
   const res = {
-    setHeader(name, value) { responseHeaders.set(name, String(value)); return this; },
+    setHeader(name, value) {
+      if (name.toLowerCase() === "set-cookie" && Array.isArray(value)) {
+        for (const cookie of value) responseHeaders.append(name, String(cookie));
+      } else {
+        responseHeaders.set(name, String(value));
+      }
+      return this;
+    },
     status(code) { status = Number(code) || 500; return this; },
     json(value) { responseBody = JSON.stringify(value); return this; }
   };
