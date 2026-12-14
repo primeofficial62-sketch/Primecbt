@@ -1538,9 +1538,14 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   
   async function openForm(sec, row, after, draft) {
     var isEdit = !!row, optsMap = {};
+    // Course is inferred from the uploaded document during background processing.
+    // Keep the optional field available when editing an existing material for corrections.
+    var formFields = sec.id === 'materials' && !isEdit
+      ? sec.fields.filter(function (field) { return field.key !== 'course'; })
+      : sec.fields;
     try {
-      for (var i = 0; i < sec.fields.length; i++) {
-        var f = sec.fields[i];
+      for (var i = 0; i < formFields.length; i++) {
+        var f = formFields[i];
         if (f.type === 'select') {
           if (f.courseText) {
             var co = await courseOptions();
@@ -1554,65 +1559,17 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         }
       }
     } catch (e) { toast(e.message, true); return; }
-    var body = sec.fields.map(function (f) { return fieldHtml(f, row, optsMap); }).join('');
-    var editable = sec.fields.some(function (f) { return f.type !== 'static'; });
+    var body = formFields.map(function (f) { return fieldHtml(f, row, optsMap); }).join('');
+    var editable = formFields.some(function (f) { return f.type !== 'static'; });
     openSheet((isEdit ? 'Edit ' : 'Add ') + sec.noun, body,
       '<button class="btn" id="fCancel">' + (editable ? 'Cancel' : 'Close') + '</button>' + (editable ? '<button class="btn primary" id="fSave">Save changes</button>' : ''));
     $('fCancel').onclick = function () { closeSheet(); };
     wireUpload();
-    if (sec.id === 'materials') {
-      var scanPanel = document.createElement('div');
-      scanPanel.className = 'fld';
-      scanPanel.innerHTML = '<div class="bar"><button type="button" class="btn" id="scanMaterialTopicsBtn">' + icon('scan-text') + 'Scan PDF & Extract Topics</button><span class="hint" id="scanMaterialTopicsStatus">Upload a PDF and choose its course to preview the topics found inside.</span></div><div id="scanMaterialTopicsResults" hidden style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)"></div>';
-      $('sheetBody').appendChild(scanPanel);
-      $('scanMaterialTopicsBtn').onclick = async function () {
-        var scanBtn = $('scanMaterialTopicsBtn'), status = $('scanMaterialTopicsStatus'), results = $('scanMaterialTopicsResults');
-        var fileUrl = $('f_file_url') ? $('f_file_url').value.trim() : '';
-        var courseValue = $('f_course') ? $('f_course').value.trim() : '';
-        if (!fileUrl) { status.textContent = 'Upload the PDF first.'; return; }
-        if (!courseValue) { status.textContent = 'Choose the course before scanning.'; return; }
-        scanBtn.disabled = true;
-        scanBtn.textContent = 'Scanning PDF…';
-        status.textContent = 'Reading the PDF and identifying its academic topics. Scanned PDFs may take longer.';
-        results.hidden = true;
-        try {
-          var scan = await api('scan_material_topics', { file_url: fileUrl, course: courseValue }, 180000);
-          var topicRows = scan.topics || [];
-          var topicHtml = topicRows.map(function (topic, index) {
-            return '<div class="scan-topic-row" data-topic-index="' + index + '" style="padding:10px 0;border-bottom:1px solid var(--line)"><label style="display:block;font-weight:700;margin-bottom:5px">Topic ' + (index + 1) + '</label><input class="scan-topic-title" type="text" maxlength="180" value="' + esc(topic.topic) + '" style="width:100%;margin-bottom:6px"><textarea class="scan-topic-description" rows="2" maxlength="500" placeholder="Short topic description (optional)" style="width:100%">' + esc(topic.description || '') + '</textarea></div>';
-          }).join('');
-          results.innerHTML = '<div style="font-weight:700;margin-bottom:8px">' + topicRows.length + ' topic(s) identified for ' + esc(scan.course && (scan.course.code || scan.course.title) || courseValue) + '</div><div class="hint" style="margin-bottom:10px">Review or edit the topic names and descriptions before adding them. Existing topics in this course will be skipped.</div><div id="scanTopicEditor">' + topicHtml + '</div><div class="bar" style="margin-top:12px;gap:8px"><button type="button" class="btn primary" id="addScannedTopicsBtn">Add New Topics</button><span class="hint" id="addScannedTopicsStatus"></span></div><div class="hint" style="margin-top:10px">Extracted ' + Number(scan.extracted_characters || 0).toLocaleString() + ' characters. New topics will be published to this course syllabus and become available to students in Practice.</div>';
-          results.hidden = false;
-          results.dataset.courseId = scan.course.id;
-          $('addScannedTopicsBtn').onclick = async function () {
-            var addBtn = $('addScannedTopicsBtn'), addStatus = $('addScannedTopicsStatus');
-            var topicItems = Array.prototype.map.call(results.querySelectorAll('.scan-topic-row'), function (row) {
-              return { title: row.querySelector('.scan-topic-title').value.trim(), description: row.querySelector('.scan-topic-description').value.trim() };
-            }).filter(function (item) { return item.title.length >= 4; });
-            if (!topicItems.length) { addStatus.textContent = 'Enter at least one valid topic title.'; return; }
-            addBtn.disabled = true;
-            addBtn.textContent = 'Checking existing topics…';
-            addStatus.textContent = 'Comparing every topic against the selected course.';
-            try {
-              var imported = await api('import_scanned_material_topics', { course_id: results.dataset.courseId, topics: topicItems }, 120000);
-              var addedNames = (imported.added || []).map(function (name) { return '<li>' + esc(name) + '</li>'; }).join('');
-              var skippedNames = (imported.skippedTitles || []).map(function (name) { return '<li>' + esc(name) + '</li>'; }).join('');
-              results.innerHTML = '<div style="font-weight:700;margin-bottom:10px">Topic import complete — ' + esc(imported.course.code || imported.course.title) + '</div><div class="bar" style="gap:8px;margin-bottom:10px"><span class="pill green">' + Number(imported.saved || 0) + ' added</span><span class="pill amber">' + Number(imported.skipped || 0) + ' existing/duplicate skipped</span></div>' + (addedNames ? '<b>New topics added</b><ul>' + addedNames + '</ul>' : '<div class="hint">No new topics were needed.</div>') + (skippedNames ? '<details style="margin-top:10px"><summary>View skipped existing topics</summary><ul>' + skippedNames + '</ul></details>' : '') + '<div class="hint" style="margin-top:10px">The new published topics are now part of this course syllabus and can appear in Practice. No questions have been generated in this phase.</div>';
-              status.textContent = 'Topic management completed successfully.';
-            } catch (e) {
-              addStatus.textContent = e.message || 'Could not add topics. Your PDF scan is still available; try again.';
-              addBtn.disabled = false;
-              addBtn.textContent = 'Retry Add New Topics';
-            }
-          };
-          status.textContent = 'Scan complete. Review and edit the extracted topics, then add them to the selected course.';
-        } catch (e) {
-          status.textContent = e.message || 'The PDF could not be scanned.';
-        } finally {
-          scanBtn.disabled = false;
-          scanBtn.innerHTML = icon('scan-text') + 'Scan PDF & Extract Topics';
-        }
-      };
+    if (sec.id === 'materials' && !isEdit) {
+      var autoPanel = document.createElement('div');
+      autoPanel.className = 'fld';
+      autoPanel.innerHTML = '<div class="hint" style="padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)">After upload, PRIME CBT automatically reads the document, identifies its course, extracts and imports new topics, skips duplicates, and starts generating up to 100 source-checked questions. You do not need to select a course or topics.</div>';
+      $('sheetBody').appendChild(autoPanel);
     }
     if (!isEdit && sec.id === 'materials') {
       var bodyEl = $('sheetBody');
@@ -1646,7 +1603,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       var btn = $('fSave');
       if (upBusy) { toast('Wait for the upload to finish.', true); return; }
       try {
-        var data = collect(sec.fields);
+        var data = collect(formFields);
         if (sec.id === 'materials' && data.file_url) { var materialPath = String(data.file_url).split('?')[0]; data.file_type = (materialPath.match(/\.([^.]+)$/) || [,'pdf'])[1].toLowerCase(); }
         if (sec.id === 'materials' && !data.title) {
           var fn = String(data.file_url || '').split('?')[0].split('/').pop();
@@ -2968,23 +2925,10 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     } catch (e) { toast(e.message, true); }
   }
   async function autoGenerateForUpload(d) {
-    try {
-      if (!isPdfMaterial(d)) return;
-      chip('Preparing the 100-question background job…');
-      var rows = [];
-      try { rows = (await api('list', { table: 'materials', filters: { file_url: d.file_url }, limit: 1 })).rows; } catch (e) {}
-      if (!rows.length) rows = (await allMaterials()).filter(function (x) { return x.file_url === d.file_url; });
-      if (!rows.length) { chip(''); toast('File saved, but its background job could not be found. Use the Processing Queue to check it.', true); return; }
-      if (!String(d.course || '').trim()) { chip(''); toast('Material saved without a course. Assign its course to start question generation.', false, 7000); return; }
-      var resolved = await resolveCourseForMaterial(d);
-      if (!resolved) { chip(''); return; }
-      var queued = await api('queue_pdf_generation', { material_id: rows[0].id, course_id: resolved.course.id, chosen: !!resolved.chosen });
-      chip('');
-      if (queued.queued || queued.already_queued) {
-        toast(queued.already_queued ? 'The 100-question background job is already queued.' : '100-question background job queued. It will continue after you leave.', false, 7000);
-        await resumeQuestionGenerationJobs();
-      } else if (queued.already) toast('This material already has its 100 questions.', false, 6000);
-    } catch (e) { chip(''); toast(e.message, true); }
+    if (!isPdfMaterial(d)) return;
+    // The save API already starts the durable background workflow. The browser must
+    // not ask for a course or topics, or attempt to create a second question job.
+    toast('Material saved. PRIME CBT is identifying the course, importing topics and preparing up to 100 questions automatically.', false, 8000);
   }
 
   /* ---------- reading files the server could not read ---------- */
