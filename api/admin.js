@@ -402,6 +402,8 @@ async function authorizeSubadmin(actor, b) {
     if (table==='app_settings' && ((b.filters&&String(b.filters.id||'')==='exam_prep')||String(b.id||'')==='exam_prep')) permission='examprep_manage';
     else if (section) permission=section+'_'+(action==='list'?'view':action==='remove'?'delete':(b.id?'edit':'add'));
     if (table==='courses' && action==='list' && (has('materials_add') || has('materials_view') || has('materials_bulk_import') || has('materials_drive_import') || has('courses_merge_duplicates') || has('questions_generate'))) return;
+    if (['schools','departments','faculties'].includes(table) && action==='list' && has('universities_view')) return;
+    if (['schools','departments','faculties'].includes(table) && action!=='list' && has('universities_manage')) return;
     if (table==='test_results' && action==='list' && has('results_export')) return;
     if (!permission || !has(permission)) throw new HttpError(403,'You do not have permission to '+action+' '+(section||'this data')+'.');
     return;
@@ -4482,7 +4484,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       }
       const out = await actions[b.action](req, res, b);
       const actor=req.adminActor;
-      const writeActions=new Set(['save','remove','convert_pdf','convert_legacy_doc','bulk_topic_import','bulk_topic_import_selected','drive_import','retry_material_index_jobs','retry_material_job','generate_questions','generate_course_questions','queue_generation','cancel_jobs','notify','del_notifs','publish_lesson','review_lesson_question','import_course_outlines','remove_learning_topic_duplicates','maintenance_set','premium_set','quiz_challenge_create','quiz_challenge_publish','quiz_challenge_cancel','quiz_challenge_announce','quiz_challenge_visibility_set','quiz_challenge_test_accounts_set','storage_quota_update','staff_application_review','build_rollout_set','theme_rollout_set']);
+      const writeActions=new Set(['save','remove','queue_pdf_generation','convert_pdf','convert_legacy_doc','bulk_topic_import','bulk_topic_import_selected','drive_import','retry_material_index_jobs','retry_material_job','generate_questions','generate_course_questions','queue_generation','cancel_jobs','notify','del_notifs','publish_lesson','review_lesson_question','import_course_outlines','remove_learning_topic_duplicates','maintenance_set','premium_set','quiz_challenge_create','quiz_challenge_publish','quiz_challenge_cancel','quiz_challenge_announce','quiz_challenge_visibility_set','quiz_challenge_test_accounts_set','storage_quota_update','staff_application_review','build_rollout_set','theme_rollout_set']);
       if(actor&&actor.role==='subadmin'&&writeActions.has(b.action)){
         try{
           const resource=String(b.table||(/material|drive|bulk_topic/.test(b.action)?'materials':b.action.split('_')[0])).slice(0,80);
