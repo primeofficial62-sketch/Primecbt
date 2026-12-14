@@ -408,7 +408,7 @@ async function authorizeSubadmin(actor, b) {
       support_tickets:'support', reviews:'reviews', courses:'courses', materials:'materials_add', department_courses:'learningstudio',
       material_topics:'topics', questions:'questions', achievements:'achievements', discussion_posts:'posts', discussion_replies:'posts',
       connect_live_classes:'connect-classes', connect_campus_posts:'campus-feed', connect_campus_events:'campus-events',
-      test_results:'results', schools:'schools', colleges:'colleges', departments:'departments', faculties:'schools',
+      test_results:'results', schools:['schools','universities'], colleges:'colleges', departments:['departments','universities'], faculties:'universities',
       levels:'levels', app_settings:'security', material_levels:'security', api_keys:'apikeys', pro_packages:'pro',
       learning_topics:'learningstudio', learning_lessons:'learningstudio', learning_question_drafts:'learningstudio'
     };
