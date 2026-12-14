@@ -2300,8 +2300,13 @@ const actions = {
 
   async subadmin_remove(req, res, b) {
     const actor = await requireAuth(req); requireMain(actor);
-    await sb('/rest/v1/admin_subadmins?id=eq.' + enc(String(b.id||'')),{method:'DELETE'});
-    return {ok:true};
+    const id=String(b.id||'');
+    const row=((await sb('/rest/v1/admin_subadmins?id=eq.'+enc(id)+'&select=id&limit=1')).data||[])[0];
+    if(row){await sb('/rest/v1/admin_subadmins?id=eq.'+enc(id),{method:'DELETE'});return {ok:true,record_type:'account'};}
+    const invite=((await sb('/rest/v1/admin_subadmin_invites?id=eq.'+enc(id)+'&select=id&limit=1')).data||[])[0];
+    if(!invite)throw new HttpError(404,'Sub-admin or invitation not found.');
+    await sb('/rest/v1/admin_subadmin_invites?id=eq.'+enc(id),{method:'DELETE'});
+    return {ok:true,record_type:'invite'};
   },
 
   async status(req) {
