@@ -1002,6 +1002,14 @@ async function sendReviewRequest() {
       } catch(e) { toast(e.message,true); }
     };
     await loadSubadmins();
+    await loadSubadminActivity();
+  }
+
+  async function loadSubadminActivity() {
+    try {
+      var d=await api('subadmin_activity_list',{limit:250}), rows=d.rows||[];
+      $('subAdminActivity').innerHTML=rows.length?rows.map(function(r){return '<div class="row"><div class="row-main"><div class="row-title">'+esc(r.actor_email)+' · '+esc(r.action)+'</div><div class="row-sub">'+esc(r.resource||'')+(r.resource_id?' · '+esc(r.resource_id):'')+' · '+esc(new Date(r.created_at).toLocaleString())+'</div></div></div>';}).join(''):'<p class="muted">No recorded staff activity yet. Successful changes made by sub-admins will appear here.</p>';
+    } catch(e) { $('subAdminActivity').textContent=e.message; }
   }
 
   async function loadSubadmins() {
@@ -2992,8 +3000,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   /* ================= settings ================= */
   function renderSecurity() {
     if (actorRole === 'subadmin') {
-      $('view').innerHTML = '<div class="split"><div class="stack"><div class="card stack"><div class="h3">This device</div><div class="count">Your sub-admin session stays signed in here for up to 7 days.</div><div class="bar"><button class="btn" id="pLock">' + icon('lock') + 'Lock now</button><button class="btn" id="pTheme">Switch light or dark theme</button></div></div><div class="card stack"><div class="h3">Shortcuts</div><div class="count">Press / or Ctrl+K to search the panel and jump to an assigned section.</div></div></div></div>';
+      $('view').innerHTML = '<div class="split"><div class="stack"><div class="card stack"><div class="h3">This device</div><div class="count">Your sub-admin session stays signed in here for up to 7 days.</div><div class="bar"><button class="btn" id="pLock">' + icon('lock') + 'Lock now</button><button class="btn" id="pTheme">Switch light or dark theme</button></div></div><div class="card stack"><div class="h3">Shortcuts</div><div class="count">Press / or Ctrl+K to search the panel and jump to an assigned section.</div></div></div><div class="card stack"><div class="h3">My activity</div><div id="mySubadminActivity" class="rows">Loading activity…</div></div></div>';
       $('pLock').onclick = lockNow; $('pTheme').onclick = toggleTheme;
+      api('subadmin_activity_mine').then(function(d){var rows=d.rows||[];$('mySubadminActivity').innerHTML=rows.length?rows.map(function(r){return '<div class="row"><div class="row-main"><div class="row-title">'+esc(r.action)+' · '+esc(r.resource||'')+'</div><div class="row-sub">'+esc(new Date(r.created_at).toLocaleString())+'</div></div></div>';}).join(''):'<p class="muted">No activity recorded yet.</p>';}).catch(function(e){$('mySubadminActivity').textContent=e.message;});
       return;
     }
     $('view').innerHTML = '<div class="split"><div class="card stack"><div class="h3">Change your PIN</div>' +
