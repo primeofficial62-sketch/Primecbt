@@ -2205,7 +2205,7 @@ const actions = {
     await sb('/rest/v1/admin_subadmin_invites?user_id=eq.' + enc(user.id) + '&used_at=is.null', {method:'DELETE'});
     await sb('/rest/v1/admin_subadmin_invites', {method:'POST',body:{user_id:user.id,email:String(user.email).toLowerCase(),token_hash:digest,permissions:permissions,created_by:'main-admin'}});
     const origin = String(req.headers.origin || 'https://prime-cbt.name.ng').replace(/\/$/,'');
-    return {ok:true,invite_url:origin + '/admin/?invite=' + raw,expires_in_hours:72,email:user.email,permissions:permissions};
+    return {ok:true,invite_url:origin + '/admin/admin.html?invite=' + raw,expires_in_hours:72,email:user.email,permissions:permissions};
   },
 
   async subadmin_invite_info(req, res, b) {
