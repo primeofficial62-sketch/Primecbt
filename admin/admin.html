@@ -848,16 +848,122 @@ async function sendReviewRequest() {
   }
 
   var SUBADMIN_OPTIONS = [
-    ['dashboard','Dashboard'],['students','Students'],['support','Support tickets'],['reviews','Reviews'],
-    ['courses','Courses'],['materials_add','Materials — Add Material only'],['topics','Topics'],['questions','Questions'],
-    ['achievements','Achievements'],['notifications','Notifications'],['posts','Discussions'],
-    ['connect-classes','Live Classes'],['campus-feed','Campus Feed Posts'],['campus-events','Campus Events'],
-    ['results','Test results'],['schools','Schools'],['colleges','Registration Colleges'],['departments','Departments by College'],
-    ['levels','Levels'],['primecommand','PRIME COMMAND'],['security','Settings'],['maintenance','Maintenance'],['apikeys','API Keys'],['examprep','Exam preparation'],
-    ['learningstudio','Course Topics / Learning Studio'],['pro','PRIME Premium Management'],['universities','Universities'],
-    ['quizchallenges','Quiz Challenges'],['staffroles','Staff Roles & Rollout'],['themerollout','Theme Rollout'],
-    ['supabaseusage','Supabase Usage']
+    ["dashboard_view","View Dashboard"],
+    ["dashboard_manage","Manage Dashboard"],
+    ["students_view","View Students"],
+    ["students_manage","Manage Students"],
+    ["support_view","View Support tickets"],
+    ["support_add","Add Support tickets"],
+    ["support_edit","Edit Support tickets"],
+    ["support_delete","Delete Support tickets"],
+    ["reviews_view","View Reviews"],
+    ["reviews_add","Add Reviews"],
+    ["reviews_edit","Edit Reviews"],
+    ["reviews_delete","Delete Reviews"],
+    ["courses_view","View Courses"],
+    ["courses_add","Add Courses"],
+    ["courses_edit","Edit Courses"],
+    ["courses_delete","Delete Courses"],
+    ["materials_view","View Materials"],
+    ["materials_add","Add Materials"],
+    ["materials_edit","Edit Materials"],
+    ["materials_delete","Delete Materials"],
+    ["topics_view","View Topics"],
+    ["topics_add","Add Topics"],
+    ["topics_edit","Edit Topics"],
+    ["topics_delete","Delete Topics"],
+    ["questions_view","View Questions"],
+    ["questions_add","Add Questions"],
+    ["questions_edit","Edit Questions"],
+    ["questions_delete","Delete Questions"],
+    ["achievements_view","View Achievements"],
+    ["achievements_add","Add Achievements"],
+    ["achievements_edit","Edit Achievements"],
+    ["achievements_delete","Delete Achievements"],
+    ["notifications_view","View Notifications"],
+    ["notifications_manage","Manage Notifications"],
+    ["posts_view","View Discussions"],
+    ["posts_add","Add Discussions"],
+    ["posts_edit","Edit Discussions"],
+    ["posts_delete","Delete Discussions"],
+    ["connect-classes_view","View Live Classes"],
+    ["connect-classes_add","Add Live Classes"],
+    ["connect-classes_edit","Edit Live Classes"],
+    ["connect-classes_delete","Delete Live Classes"],
+    ["campus-feed_view","View Campus Feed Posts"],
+    ["campus-feed_add","Add Campus Feed Posts"],
+    ["campus-feed_edit","Edit Campus Feed Posts"],
+    ["campus-feed_delete","Delete Campus Feed Posts"],
+    ["campus-events_view","View Campus Events"],
+    ["campus-events_add","Add Campus Events"],
+    ["campus-events_edit","Edit Campus Events"],
+    ["campus-events_delete","Delete Campus Events"],
+    ["results_view","View Test results"],
+    ["results_add","Add Test results"],
+    ["results_edit","Edit Test results"],
+    ["results_delete","Delete Test results"],
+    ["schools_view","View Schools"],
+    ["schools_add","Add Schools"],
+    ["schools_edit","Edit Schools"],
+    ["schools_delete","Delete Schools"],
+    ["colleges_view","View Registration Colleges"],
+    ["colleges_add","Add Registration Colleges"],
+    ["colleges_edit","Edit Registration Colleges"],
+    ["colleges_delete","Delete Registration Colleges"],
+    ["departments_view","View Departments by College"],
+    ["departments_add","Add Departments by College"],
+    ["departments_edit","Edit Departments by College"],
+    ["departments_delete","Delete Departments by College"],
+    ["levels_view","View Levels"],
+    ["levels_add","Add Levels"],
+    ["levels_edit","Edit Levels"],
+    ["levels_delete","Delete Levels"],
+    ["primecommand_view","View PRIME COMMAND"],
+    ["primecommand_manage","Manage PRIME COMMAND"],
+    ["security_view","View Settings"],
+    ["security_manage","Manage Settings"],
+    ["learningstudio_view","View Course Topics / Learning Studio"],
+    ["learningstudio_manage","Manage Course Topics / Learning Studio"],
+    ["supabaseusage_view","View Supabase Usage"],
+    ["supabaseusage_manage","Manage Supabase Usage"],
+    ["maintenance_view","View Maintenance"],
+    ["maintenance_manage","Manage Maintenance"],
+    ["apikeys_view","View API Keys"],
+    ["apikeys_add","Add API Keys"],
+    ["apikeys_edit","Edit API Keys"],
+    ["apikeys_delete","Delete API Keys"],
+    ["pro_view","View PRIME Premium Management"],
+    ["pro_manage","Manage PRIME Premium Management"],
+    ["examprep_view","View Exam preparation"],
+    ["examprep_manage","Manage Exam preparation"],
+    ["universities_view","View Universities"],
+    ["universities_manage","Manage Universities"],
+    ["quizchallenges_view","View Quiz Challenges"],
+    ["quizchallenges_manage","Manage Quiz Challenges"],
+    ["staffroles_view","View Staff Roles & Rollout"],
+    ["staffroles_manage","Manage Staff Roles & Rollout"],
+    ["themerollout_view","View Theme Rollout"],
+    ["themerollout_manage","Manage Theme Rollout"],
+    ["materials_add","Materials — Add Material"],
+    ["materials_bulk_import","Materials — Bulk Import"],
+    ["materials_drive_import","Materials — Google Drive Import"],
+    ["materials_processing_queue","Materials — Processing Queue"],
+    ["materials_retry_failed_index","Materials — Retry Failed Index"],
+    ["topics_retry_failed_index","Topics — Retry Failed Index"]
   ];
+
+
+  function subadminHas(section, action) {
+    if (actorRole !== 'subadmin') return true;
+    var key = section + '_' + action;
+    if (actorPermissions.indexOf(key) >= 0) return true;
+    if (actorPermissions.indexOf(section + '_manage') >= 0) return true;
+    return false;
+  }
+  function subadminHasSection(section) {
+    if (actorRole !== 'subadmin') return true;
+    return ['view','add','edit','delete','manage'].some(function(a){return subadminHas(section,a);});
+  }
 
   async function renderSubadmins() {
     $('view').innerHTML = '<div class="panel"><h2>Invite a sub-admin</h2><p class="muted">Only existing PRIME CBT accounts can be invited. Select exactly what this person is allowed to manage.</p><div class="field"><label for="subAdminEmail">Registered user email</label><input class="input" id="subAdminEmail" type="email" placeholder="Enter the user email"></div><button class="btn" id="subAdminLookup">Find user</button><div id="subAdminUser" style="margin-top:14px"></div><div id="subAdminOptions" style="margin-top:14px"></div><button class="btn primary" id="subAdminInvite" style="margin-top:14px" disabled>Create invite link</button><div id="subAdminInviteResult" style="margin-top:12px"></div></div><div class="panel" style="margin-top:16px"><h2>Current sub-admins</h2><div id="subAdminList">Loading…</div></div>';
@@ -893,16 +999,18 @@ async function sendReviewRequest() {
       var rows = d.rows || [];
       $('subAdminList').innerHTML = rows.length ? rows.map(function(r){
         var perms = (r.permissions||[]).map(function(p){var x=SUBADMIN_OPTIONS.find(function(o){return o[0]===p;});return x?x[1]:p;});
-        return '<div class="card" style="margin:8px 0"><b>'+esc(r.email)+'</b><div class="muted">'+esc(r.status)+' · '+esc(perms.join(', '))+'</div><div class="bar" style="margin-top:8px;gap:8px"><button class="btn" data-subedit="'+esc(r.id)+'">Edit access</button><button class="btn" data-subtoggle="'+esc(r.id)+'" data-status="'+(r.status==='active'?'suspended':'active')+'">'+(r.status==='active'?'Suspend':'Reactivate')+'</button><button class="btn" data-subremove="'+esc(r.id)+'">Remove</button></div></div>';
+        return '<div class="card" style="margin:8px 0"><b>'+esc(r.name || r.email)+'</b><div>'+esc(r.email)+'</div><div class="muted">User ID: '+esc(r.user_id || r.id)+' · '+esc(r.status)+' · '+esc(perms.join(', '))+'</div><div class="bar" style="margin-top:8px;gap:8px"><button class="btn" data-subedit="'+esc(r.id)+'">Edit access</button><button class="btn" data-subtoggle="'+esc(r.id)+'" data-status="'+(r.status==='active'?'suspended':'active')+'">'+(r.status==='active'?'Suspend':'Reactivate')+'</button><button class="btn" data-subremove="'+esc(r.id)+'">Remove</button></div></div>';
       }).join('') : '<p class="muted">No sub-admins yet.</p>';
       $('subAdminList').querySelectorAll('[data-subtoggle]').forEach(function(btn){btn.onclick=async function(){try{await api('subadmin_suspend',{id:btn.dataset.subtoggle,status:btn.dataset.status});await loadSubadmins();}catch(e){toast(e.message,true);}};});
       $('subAdminList').querySelectorAll('[data-subremove]').forEach(function(btn){btn.onclick=async function(){if(!confirm('Remove this sub-admin account?'))return;try{await api('subadmin_remove',{id:btn.dataset.subremove});await loadSubadmins();}catch(e){toast(e.message,true);}};});
       $('subAdminList').querySelectorAll('[data-subedit]').forEach(function(btn){btn.onclick=function(){
         var row=rows.find(function(x){return x.id===btn.dataset.subedit;});if(!row)return;
         var chosen=row.permissions||[];
-        var body='<p class="muted">Select the exact features this sub-admin can access.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px">'+SUBADMIN_OPTIONS.map(function(o){return '<label class="card" style="display:flex;gap:10px;align-items:center;padding:10px"><input type="checkbox" data-editperm="'+esc(o[0])+'" '+(chosen.indexOf(o[0])>=0?'checked':'')+'><span>'+esc(o[1])+'</span></label>';}).join('')+'</div>';
+        var body='<p class="muted">Select the exact features this sub-admin can access.</p><div class="bar"><button class="btn small" id="editSelectAll">Select all</button><button class="btn small" id="editClearAll">Clear all</button></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px">'+SUBADMIN_OPTIONS.map(function(o){return '<label class="card" style="display:flex;gap:10px;align-items:center;padding:10px"><input type="checkbox" data-editperm="'+esc(o[0])+'" '+(chosen.indexOf(o[0])>=0?'checked':'')+'><span>'+esc(o[1])+'</span></label>';}).join('')+'</div>';
         openSheet('Edit sub-admin access',body,'<button class="btn" id="cancelSubPerm">Cancel</button><button class="btn primary" id="saveSubPerm">Save access</button>');
         $('cancelSubPerm').onclick=closeSheet;
+        $('editSelectAll').onclick=function(){document.querySelectorAll('[data-editperm]').forEach(function(x){x.checked=true;});};
+        $('editClearAll').onclick=function(){document.querySelectorAll('[data-editperm]').forEach(function(x){x.checked=false;});};
         $('saveSubPerm').onclick=async function(){var permissions=Array.from(document.querySelectorAll('[data-editperm]:checked')).map(function(x){return x.getAttribute('data-editperm');});if(!permissions.length){toast('Select at least one access option.',true);return;}try{await api('subadmin_update',{id:row.id,permissions:permissions});closeSheet(true);await loadSubadmins();toast('Access updated. Their current session has been signed out.');}catch(e){toast(e.message,true);}};
       };});
     } catch(e) { $('subAdminList').textContent = e.message; }
@@ -4280,7 +4388,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       var items = SECTIONS.filter(function (s) {
         if (actorRole === 'subadmin') {
           if (s.id === 'subadmins') return false;
-          return actorPermissions.indexOf(s.id) >= 0 || (s.id === 'materials' && actorPermissions.indexOf('materials_add') >= 0);
+          return subadminHasSection(s.id) || (s.id === 'materials' && actorPermissions.some(function(p){return p.indexOf('materials_')===0;}));
         }
         return adminDepartmentFor(s.id) === g.id;
       }).filter(function (s) { return adminDepartmentFor(s.id) === g.id; });
@@ -4323,7 +4431,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   async function go(id) {
     var sec = SECTIONS.filter(function (s) { return s.id === id; })[0];
     if (!sec) return;
-    if (actorRole === 'subadmin' && actorPermissions.indexOf(id) < 0 && !(id === 'materials' && actorPermissions.indexOf('materials_add') >= 0)) {
+    if (actorRole === 'subadmin' && !subadminHasSection(id) && !(id === 'materials' && actorPermissions.some(function(p){return p.indexOf('materials_')===0;}))) {
       toast('You do not have access to this section.', true); return;
     }
     current = id;
@@ -4374,7 +4482,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     try { history.pushState({ primeAdminPanel: true }, '', window.location.href); } catch (e) {}
     var saved = '', y = 0;
     try { saved = localStorage.getItem('pc-section') || ''; y = +sessionStorage.getItem('pc-scroll') || 0; } catch (e) {}
-    if (actorRole === 'subadmin' && actorPermissions.indexOf(saved) < 0 && !(saved === 'materials' && actorPermissions.indexOf('materials_add') >= 0)) saved = actorPermissions.indexOf('materials_add') >= 0 ? 'materials' : (actorPermissions[0] || '');
+    if (actorRole === 'subadmin' && !subadminHasSection(saved) && !(saved === 'materials' && actorPermissions.some(function(p){return p.indexOf('materials_')===0;}))) saved = actorPermissions.find(function(p){return p.indexOf('_')>0;}) ? actorPermissions.find(function(p){return p.indexOf('_')>0;}).replace(/_(view|add|edit|delete|manage|bulk_import|drive_import|processing_queue|retry_failed_index)$/,'') : (actorPermissions[0] || '');
     if (!SECTIONS.some(function (s) { return s.id === saved; })) saved = actorRole === 'main' ? 'dashboard' : (actorPermissions[0] || '');
     var dr = null;
     try { dr = JSON.parse(sessionStorage.getItem('pc-draft') || 'null'); } catch (e) {}
