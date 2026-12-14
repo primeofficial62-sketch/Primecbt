@@ -318,7 +318,7 @@ const SUBADMIN_COOKIE = 'admin_subadmin_session';
 const ADMIN_PERMISSION_OPTIONS = [
   'dashboard','students','support','reviews','courses','materials_add','topics','questions','achievements',
   'notifications','posts','connect-classes','campus-feed','campus-events','results','schools','colleges',
-  'departments','levels','primecommand','exam_prep','learningstudio','supabaseusage',
+  'departments','levels','primecommand','learningstudio','supabaseusage',
   'pro','examprep','universities','quizchallenges','staffroles','themerollout'
 ];
 function readCookie(req, name) {
@@ -391,13 +391,13 @@ async function authorizeSubadmin(actor, b) {
   if (!actor || actor.role !== 'subadmin') return;
   const action = String(b.action || '');
   if (['status','logout','subadmin_login','subadmin_invite_info','subadmin_send_otp','subadmin_verify_otp','subadmin_set_pin'].includes(action)) return;
-  if (['subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','setup','change_pin','maintenance_get','maintenance_set','storage_quota_update','storage_usage','storage_usage_snapshot','quiz_challenge_test_accounts_set','quiz_challenge_visibility_set','api_keys'].includes(action)) {
+  if (['subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','setup','change_pin','maintenance_get','maintenance_set','storage_quota_update','storage_usage_snapshot','api_keys'].includes(action)) {
     throw new HttpError(403, 'This action is available to the main administrator only.');
   }
   let permission = null;
   if (['list','save','remove'].includes(action)) {
     const table = String(b.table || '');
-    if (table === 'app_settings' && b.filters && String(b.filters.id || '') === 'exam_prep') permission = 'examprep';
+    if (table === 'app_settings' && ((b.filters && String(b.filters.id || '') === 'exam_prep') || String(b.id || '') === 'exam_prep')) permission = 'examprep';
     const tableMap = {
       support_tickets:'support', reviews:'reviews', courses:'courses', materials:'materials_add',
       material_topics:'topics', questions:'questions', achievements:'achievements', discussion_posts:'posts',
@@ -408,6 +408,7 @@ async function authorizeSubadmin(actor, b) {
     };
     permission = permission || tableMap[table] || null;
     if (action === 'list' && table === 'courses' && actor.permissions.includes('materials_add')) return;
+    if (Array.isArray(permission)) { if (permission.some(function (p) { return actor.permissions.includes(p); })) return; permission = null; }
     if (table === 'materials' && action === 'list') throw new HttpError(403, 'Sub-admins can add materials only; the materials list is not available.');
     if (table === 'materials' && action === 'remove') throw new HttpError(403, 'Sub-admins cannot remove materials.');
   } else {
@@ -416,7 +417,7 @@ async function authorizeSubadmin(actor, b) {
       pro_extend_subscription:'pro', pro_set_mode:'pro', premium_get:'pro', premium_set:'pro',
       theme_rollout_get:'themerollout', theme_rollout_set:'themerollout',
       staff_applications_list:'staffroles', staff_application_review:'staffroles', pro_notify_waitlist:'pro',
-      scan_material_topics:'topics', upload_url:'materials_add', document_similarity_check:'materials_add',
+      scan_material_topics:'topics', upload_url:'materials_add', document_similarity_check:'materials_add', convert_legacy_doc:'materials_add',
       sync_course_topics:'topics', retry_material_index_jobs:'topics', retry_material_job:'topics',
       import_scanned_material_topics:'topics',
       bulk_topic_course_topics:'topics', bulk_topic_import_selected:'topics', bulk_topic_preview:'topics',
@@ -430,7 +431,7 @@ async function authorizeSubadmin(actor, b) {
       quiz_challenge_visibility_get:'quizchallenges', quiz_challenges_list:'quizchallenges',
       quiz_challenge_control_room:'quizchallenges', quiz_challenge_announce:'quizchallenges',
       quiz_challenge_courses:'quizchallenges', quiz_challenge_create:'quizchallenges',
-      quiz_challenge_publish:'quizchallenges', quiz_challenge_cancel:'quizchallenges',
+      quiz_challenge_publish:'quizchallenges', quiz_challenge_cancel:'quizchallenges', quiz_challenge_test_accounts_set:'quizchallenges', quiz_challenge_visibility_set:'quizchallenges',
       build_rollout_get:'staffroles', build_rollout_set:'staffroles',
       lesson_ai:'learningstudio', publish_lesson:'learningstudio', review_lesson_question:'learningstudio',
       lesson_library:'learningstudio', scan_learning_topic_duplicates:'learningstudio',
