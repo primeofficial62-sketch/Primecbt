@@ -2342,11 +2342,9 @@ const actions = {
   },
 
   async setup(req, res, b) {
-    if (await getConfig()) throw new HttpError(409, 'A PIN already exists. Enter it to sign in.');
-    if (!/^\d{6}$/.test(String(b.pin))) throw new HttpError(400, 'PIN must be exactly 6 digits.');
-    await sb('/rest/v1/admin_config', { method: 'POST', body: { id: 1, pin_hash: hashPin(String(b.pin)), pin_version: 1, pin_length: 6 } });
-    setCookie(res, makeToken(1), WEEK);
-    return { ok: true };
+    // Main-admin self-service PIN creation is permanently disabled.
+    // The administrator must already have a provisioned credential to sign in.
+    throw new HttpError(403, 'Main administrator PIN setup is disabled. Contact the system owner.');
   },
 
   async login(req, res, b) {
