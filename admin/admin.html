@@ -830,6 +830,7 @@ async function sendReviewRequest() {
         return;
       }
       await api(mode === 'login' ? 'login' : 'setup', { pin: typed });
+      actorRole = 'main'; actorPermissions = [];
       enterApp();
     } catch (e) {
       shake();
