@@ -1403,41 +1403,20 @@ async function compressPdf(file, onProgress) {
 
   async function openBulkTopicImporter(done) {
     openSheet('Bulk Topic Import',
-      '<div class="field"><label for="bulkTopicCourse">Select course</label><select id="bulkTopicCourse" class="input"><option value="">Loading courses…</option></select><small>Select the course you want to manage. Its existing topics will appear below.</small></div><div class="field"><label>Upload course PDF (optional)</label><input id="bulkTopicPdf" class="input" type="file" accept="application/pdf,.pdf"><small>Text-based PDFs can be extracted. Scanned/image-only PDFs require OCR.</small></div><div class="field"><label for="bulkTopicText">Add topics</label><textarea id="bulkTopicText" class="input" rows="8" placeholder="Enter one topic per line…"></textarea><small>You can type topics manually or extract them from a PDF. One topic per line.</small></div><div class="row"><div class="row-main"><div class="row-title">Topics already in this course</div><div class="row-sub" id="bulkTopicCount">Select a course to view its topics.</div></div></div><div id="bulkTopicExisting" class="rows"></div><div id="bulkTopicStatus" class="row-sub"></div>',
-      '<button class="btn" id="bulkTopicClose">Close</button><button class="btn primary" id="bulkTopicSave" disabled>Add Topics</button>');
+      '<div class="field"><label for="bulkTopicCourse">Course (optional)</label><select id="bulkTopicCourse" class="input"><option value="">Auto-detect from course headings in the document</option></select><small>Leave this blank to import topics for multiple courses. Include course codes as headings (for example, BIO 101) or use “BIO 101: Cell Structure”. Select one course only when all imported topics belong to that course.</small></div><div class="field"><label>Upload course PDF (optional)</label><input id="bulkTopicPdf" class="input" type="file" accept="application/pdf,.pdf"><small>You can upload and extract a PDF without selecting a course. Text-based PDFs are supported; scanned/image-only PDFs require OCR.</small></div><div class="field"><label for="bulkTopicText">Topics / course outline</label><textarea id="bulkTopicText" class="input" rows="9" placeholder="BIO 101\nCell Structure\nCell Division\n\nCHM 102: Atomic Structure\nChemical Bonding"></textarea><small>One topic per line. For automatic multi-course import, put the course code on its own line or before a topic.</small></div><div class="row"><div class="row-main"><div class="row-title">Import status</div><div class="row-sub" id="bulkTopicCount">No course selection is required to upload or extract a document.</div></div></div><div id="bulkTopicExisting" class="rows"></div><div id="bulkTopicStatus" class="row-sub"></div>',
+      '<button class="btn" id="bulkTopicClose">Close</button><button class="btn primary" id="bulkTopicSave">Import Topics</button>');
     $('bulkTopicClose').onclick=closeSheet;
-    var selectedCourse='',courseRows=[],existingTopics=[];
-    var courseSelect=$('bulkTopicCourse'),saveBtn=$('bulkTopicSave');
-    function renderExisting(){
-      var host=$('bulkTopicExisting');
-      $('bulkTopicCount').textContent=existingTopics.length+' topic(s) currently registered';
-      host.innerHTML=existingTopics.length?existingTopics.map(function(t){return '<div class="row"><div class="row-main"><div class="row-title">'+esc(t.title)+'</div></div></div>';}).join(''):'<div class="row-sub">No topics have been added to this course yet.</div>';
-    }
-    async function loadCourseTopics(){
-      selectedCourse=courseSelect.value;
-      existingTopics=[];renderExisting();
-      saveBtn.disabled=!selectedCourse;
-      if(!selectedCourse)return;
-      $('bulkTopicStatus').textContent='Loading topics for the selected course…';
-      try{
-        var result=await api('bulk_topic_course_topics',{course_id:selectedCourse});
-        existingTopics=result.topics||[];renderExisting();
-        $('bulkTopicStatus').textContent='Selected: '+(result.course.code||'')+' '+(result.course.title||'');
-        saveBtn.disabled=false;
-      }catch(e){$('bulkTopicStatus').textContent=e.message;toast(e.message,true);}
-    }
+    var courseRows=[],courseSelect=$('bulkTopicCourse'),saveBtn=$('bulkTopicSave');
     try{
       courseRows=(await fetchAllRows('courses')).rows||[];
       courseRows.sort(function(a,b){return azCompare((a.code||'')+' '+(a.title||''),(b.code||'')+' '+(b.title||''));});
-      courseSelect.innerHTML='<option value="">Choose a course…</option>'+courseRows.map(function(c){return '<option value="'+esc(c.id)+'">'+esc([c.code,c.title].filter(Boolean).join(' · '))+'</option>';}).join('');
-      courseSelect.onchange=loadCourseTopics;
-    }catch(e){courseSelect.innerHTML='<option value="">Could not load courses</option>';$('bulkTopicStatus').textContent=e.message;}
+      courseSelect.innerHTML='<option value="">Auto-detect courses from document</option>'+courseRows.map(function(c){return '<option value="'+esc(c.id)+'">'+esc([c.code,c.title].filter(Boolean).join(' · '))+'</option>';}).join('');
+    }catch(e){$('bulkTopicStatus').textContent='Course list could not load. You can still upload/extract; automatic import will match course codes in the text.';}
     var pdfInput=$('bulkTopicPdf');
     if(pdfInput)pdfInput.onchange=async function(){
       var file=pdfInput.files&&pdfInput.files[0];if(!file)return;
       $('bulkTopicStatus').textContent='Reading PDF and extracting text…';
       try{
-        if(!courseSelect.value)throw new Error('Select the course before extracting a PDF.');
         if(file.size>30*1024*1024)throw new Error('PDF is over 30 MB. Split it into smaller files and retry.');
         if(!window.pdfjsLib)throw new Error('PDF reader is not available. Reload the admin page and try again.');
         pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -1455,22 +1434,40 @@ async function compressPdf(file, onProgress) {
         var extracted=lines.join('\n').trim();
         if(extracted.length<40)throw new Error('No selectable text was found. This appears to be a scanned/image-only PDF; OCR is needed before importing it.');
         $('bulkTopicText').value=extracted;
-        $('bulkTopicStatus').textContent='Extracted text from '+pdf.numPages+' page(s). Review the text and remove headings or unrelated lines before adding topics.';
+        $('bulkTopicStatus').textContent='Extracted text from '+pdf.numPages+' page(s). Review the course headings and topics. You can import without selecting a course.';
+        $('bulkTopicCount').textContent='PDF extracted. Course selection is optional.';
       }catch(e){$('bulkTopicStatus').textContent=e.message;toast(e.message,true);}
     };
     saveBtn.onclick=async function(){
-      if(!courseSelect.value){toast('Select a course first.',true);return;}
-      if(!$('bulkTopicText').value.trim()){toast('Enter or extract topics first.',true);return;}
-      saveBtn.disabled=true;saveBtn.textContent='Adding…';
+      var source=$('bulkTopicText').value.trim();
+      if(!source){toast('Enter or extract topics first.',true);return;}
+      saveBtn.disabled=true;saveBtn.textContent='Importing…';
       try{
-        var result=await api('bulk_topic_import_selected',{course_id:courseSelect.value,text:$('bulkTopicText').value});
-        existingTopics=result.topics||[];renderExisting();
-        $('bulkTopicText').value='';
-        $('bulkTopicStatus').textContent=result.saved+' new topic(s) added. '+result.skipped+' existing/duplicate topic(s) skipped.'+(result.skippedTitles&&result.skippedTitles.length?' Already exists: '+result.skippedTitles.join(', '):'');
-        toast(result.saved+' topic(s) added; '+result.skipped+' skipped.');
+        var result,report=[];
+        if(courseSelect.value){
+          result=await api('bulk_topic_import_selected',{course_id:courseSelect.value,text:source});
+          report.push(result.saved+' new topic(s) added to '+((result.course&&[result.course.code,result.course.title].filter(Boolean).join(' · '))||'selected course')+'. '+result.skipped+' existing/duplicate topic(s) skipped.');
+          if(result.skippedTitles&&result.skippedTitles.length)report.push('Already exists: '+result.skippedTitles.join(', '));
+          $('bulkTopicCount').textContent=(result.topics||[]).length+' topics currently registered in the selected course.';
+        }else{
+          var preview=await api('bulk_topic_preview',{text:source});
+          if(!preview.groups||!preview.groups.length)throw new Error('No course headings or course codes were detected. Add course codes (for example, BIO 101) above their topics, or optionally select one course for a single-course import.');
+          result=await api('bulk_topic_import',{text:source});
+          report.push(result.saved+' new topic(s) imported across '+(preview.groups||[]).filter(function(g){return !!g.course;}).length+' matched course(s).');
+          var unmatched=(preview.groups||[]).filter(function(g){return g.unknown||g.ambiguous&&g.ambiguous.length;});
+          if(unmatched.length)report.push('Not imported because course matching was unclear: '+unmatched.map(function(g){return g.code+(g.ambiguous&&g.ambiguous.length?' (ambiguous)':' (not found)');}).join(', '));
+          if(preview.unmatched&&preview.unmatched.length)report.push(preview.unmatched.length+' line(s) had no course heading and were not imported.');
+          $('bulkTopicCount').textContent=(preview.groups||[]).length+' course group(s) detected · '+(preview.total_topics||0)+' topic(s) reviewed.';
+          $('bulkTopicExisting').innerHTML=(preview.groups||[]).map(function(g){
+            var status=g.course?'Matched: '+(g.course.title||g.course.id):(g.ambiguous&&g.ambiguous.length?'Ambiguous course match':'Course code not found');
+            return '<div class="row"><div class="row-main"><div class="row-title">'+esc(g.code)+'</div><div class="row-sub">'+esc(status)+' · '+(g.topics||[]).length+' topic(s)</div></div></div>';
+          }).join('');
+        }
+        $('bulkTopicStatus').textContent=report.join(' ');
+        toast(result.saved+' topic(s) imported.');
         if(done)done();
       }catch(e){$('bulkTopicStatus').textContent=e.message;toast(e.message,true);}
-      finally{saveBtn.disabled=!courseSelect.value;saveBtn.textContent='Add Topics';}
+      finally{saveBtn.disabled=false;saveBtn.textContent='Import Topics';}
     };
   }
 
