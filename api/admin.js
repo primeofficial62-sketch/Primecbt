@@ -318,8 +318,8 @@ const SUBADMIN_COOKIE = 'admin_subadmin_session';
 const ADMIN_PERMISSION_OPTIONS = [
   'dashboard','students','support','reviews','courses','materials_add','topics','questions','achievements',
   'notifications','posts','connect-classes','campus-feed','campus-events','results','schools','colleges',
-  'departments','levels','primecommand','security','exam_prep','learningstudio','supabaseusage','maintenance',
-  'pro','examprep','universities','quizchallenges','staffroles','themerollout','apikeys'
+  'departments','levels','primecommand','exam_prep','learningstudio','supabaseusage',
+  'pro','examprep','universities','quizchallenges','staffroles','themerollout'
 ];
 function readCookie(req, name) {
   const m = (req.headers.cookie || '').split(';').map(function (s) { return s.trim(); }).filter(function (s) { return s.indexOf(name + '=') === 0; })[0];
@@ -391,7 +391,7 @@ async function authorizeSubadmin(actor, b) {
   if (!actor || actor.role !== 'subadmin') return;
   const action = String(b.action || '');
   if (['status','logout','subadmin_login','subadmin_invite_info','subadmin_send_otp','subadmin_verify_otp','subadmin_set_pin'].includes(action)) return;
-  if (['subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','setup','change_pin','maintenance_set','storage_quota_update','quiz_challenge_test_accounts_set','quiz_challenge_visibility_set'].includes(action)) {
+  if (['subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','setup','change_pin','maintenance_get','maintenance_set','storage_quota_update','storage_usage','storage_usage_snapshot','quiz_challenge_test_accounts_set','quiz_challenge_visibility_set','api_keys'].includes(action)) {
     throw new HttpError(403, 'This action is available to the main administrator only.');
   }
   let permission = null;
@@ -2226,9 +2226,10 @@ const actions = {
     if (!invite.verified_at) throw new HttpError(403,'Verify your email before creating your PIN.');
     const pin = String(b.pin || ''), confirm = String(b.confirm_pin || '');
     if (!/^\d{6}$/.test(pin) || pin !== confirm) throw new HttpError(400,'Your PIN and confirmation must match and contain six digits.');
+    const prior = ((await sb('/rest/v1/admin_subadmins?user_id=eq.' + enc(invite.user_id) + '&select=session_version&limit=1')).data || [])[0];
     const row = {
       user_id:invite.user_id,email:invite.email,permissions:invite.permissions,pin_hash:hashPin(pin),
-      status:'active',failed_attempts:0,locked_until:null,session_version:1,email_verified_at:invite.verified_at,
+      status:'active',failed_attempts:0,locked_until:null,session_version:Number(prior && prior.session_version || 0)+1,email_verified_at:invite.verified_at,
       pin_set_at:new Date().toISOString(),updated_at:new Date().toISOString()
     };
     await sb('/rest/v1/admin_subadmins?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:row});
@@ -4428,11 +4429,6 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
       b = b || {};
       if (!Object.prototype.hasOwnProperty.call(actions, b.action)) throw new HttpError(400, 'Unknown action.');
-      const publicAdminActions = ['status','setup','login','logout','subadmin_login','subadmin_invite_info','subadmin_send_otp','subadmin_verify_otp','subadmin_set_pin'];
-      if (publicAdminActions.indexOf(b.action) < 0 && !(b.action === 'run_jobs' && req.internalCron === true)) {
-        const actor = await requireAuth(req);
-        await authorizeSubadmin(actor,b);
-      }
       // Only the Worker adapter can mark its private scheduled invocation as internal.
       // Public requests still need a valid admin session; optional CRON_SECRET remains
       // supported for a separately configured trusted scheduler.
@@ -4440,6 +4436,11 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       else if (b.action === 'run_jobs' && cronSecret()) {
         const got = Buffer.from(String(req.headers['x-cron-secret'] || '')), want = Buffer.from(cronSecret());
         if (got.length === want.length && crypto.timingSafeEqual(got, want)) req.cronOk = true;
+      }
+      const publicAdminActions = ['status','setup','login','logout','subadmin_login','subadmin_invite_info','subadmin_send_otp','subadmin_verify_otp','subadmin_set_pin'];
+      if (publicAdminActions.indexOf(b.action) < 0 && !(b.action === 'run_jobs' && req.cronOk)) {
+        const actor = await requireAuth(req);
+        await authorizeSubadmin(actor,b);
       }
       const out = await actions[b.action](req, res, b);
       res.status(200).json(out);
