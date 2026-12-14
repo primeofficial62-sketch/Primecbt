@@ -2730,8 +2730,8 @@ const actions = {
     if(b.topics.length>100)throw new HttpError(400,'A single scan can add up to 100 topics.');
     const input=[],inputSeen=new Set(),inputDuplicates=[];
     b.topics.forEach(function(item){
-      const title=String(item&&item.title||'').replace(/\\s+/g,' ').trim().slice(0,180);
-      const description=String(item&&item.description||'').replace(/\\s+/g,' ').trim().slice(0,500);
+      const title=String(item&&item.title||'').replace(/\s+/g,' ').trim().slice(0,180);
+      const description=String(item&&item.description||'').replace(/\s+/g,' ').trim().slice(0,500);
       if(title.length<4)return;
       const key=normQ(title);
       if(!key)return;
@@ -2887,15 +2887,15 @@ const actions = {
     const syllabus=syllabusRows.data||[],lessons=lessonRows.data||[];
     const courseWords=normText(departmentCourse.course_title).split(' ').filter(function(w){return w.length>3&&['introductory','introduction','course'].indexOf(w)<0;});
     const eligibleMaterialIds=new Set((courseMaterials.data||[]).filter(function(m){
-      const title=String(m.title||''),codes=title.match(/[A-Za-z]{2,5}\\s*\\d{2,4}[A-Za-z]?/g)||[];
+      const title=String(m.title||''),codes=title.match(/[A-Za-z]{2,5}\s*\d{2,4}[A-Za-z]?/g)||[];
       if(codes.length)return codes.some(function(code){return code.toLowerCase().replace(/[^a-z0-9]/g,'')===codeKey;});
       const titleWords=normText(title).split(' ');
-      return courseWords.some(function(word){return titleWords.indexOf(word)>=0;})||/lecture[\\s_-]*note|lecture[\\s_-]*material|course[\\s_-]*material|course[\\s_-]*notes|past[\\s_-]*questions/i.test(title);
+      return courseWords.some(function(word){return titleWords.indexOf(word)>=0;})||/lecture[\s_-]*note|lecture[\s_-]*material|course[\s_-]*material|course[\s_-]*notes|past[\s_-]*questions/i.test(title);
     }).map(function(m){return String(m.id);}));
     const materialTopics=(materialRows.data||[]).filter(function(t){return eligibleMaterialIds.has(String(t.material_id));});
     const topics=[],seen=new Set();
     function collect(title,description){
-      const clean=String(title||'').replace(/\\s+/g,' ').trim().slice(0,180),key=normQ(clean);
+      const clean=String(title||'').replace(/\s+/g,' ').trim().slice(0,180),key=normQ(clean);
       if(clean.length<4||!key||seen.has(key))return;
       seen.add(key);topics.push({title:clean,description:String(description||'').trim().slice(0,500)});
     }
