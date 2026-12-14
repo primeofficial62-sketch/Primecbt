@@ -399,8 +399,8 @@ async function authorizeSubadmin(actor, b) {
     const table = String(b.table || '');
     if (table === 'app_settings' && ((b.filters && String(b.filters.id || '') === 'exam_prep') || String(b.id || '') === 'exam_prep')) permission = 'examprep';
     const tableMap = {
-      support_tickets:'support', reviews:'reviews', courses:'courses', materials:'materials_add',
-      material_topics:'topics', questions:'questions', achievements:'achievements', discussion_posts:'posts',
+      support_tickets:'support', reviews:'reviews', courses:'courses', materials:'materials_add', department_courses:'learningstudio',
+      material_topics:'topics', questions:'questions', achievements:'achievements', discussion_posts:'posts', discussion_replies:'posts',
       connect_live_classes:'connect-classes', connect_campus_posts:'campus-feed', connect_campus_events:'campus-events',
       test_results:'results', schools:'schools', colleges:'colleges', departments:'departments', faculties:'schools',
       levels:'levels', app_settings:'security', material_levels:'security', api_keys:'apikeys', pro_packages:'pro',
