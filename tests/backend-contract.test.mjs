@@ -183,6 +183,20 @@ test('question generator topic loading survives optional lesson and count failur
   assert.match(block, /safeCount\('questions'/);
 });
 
+test('Add Material topic import uses course IDs and mirrors topics to mapped Admin Content Studio courses', () => {
+  assert.match(adminHtml, /Use the real database ID as the option value/);
+  assert.match(adminHtml, /course_id: selectedCourse, text: source/);
+  assert.match(adminHtml, /data\.course = selectedCourseRow\.code \|\| selectedCourseRow\.title/);
+  const start = admin.indexOf('async bulk_topic_import_selected(req,res,b){');
+  const end = admin.indexOf('\n  },', start);
+  const block = admin.slice(start, end);
+  assert.ok(start >= 0 && end > start, 'bulk_topic_import_selected handler should exist');
+  assert.match(block, /courses\?id=eq\./);
+  assert.match(block, /department_courses\?course_id=eq\./);
+  assert.match(block, /learning_topics/);
+  assert.match(block, /course_syllabus_topics/);
+});
+
 test('admin Supabase requests have a bounded timeout', () => {
   assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
 });
