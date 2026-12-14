@@ -392,7 +392,7 @@ async function authorizeSubadmin(actor, b) {
   if (!actor || actor.role !== 'subadmin') return;
   const action = String(b.action || '');
   if (['status','logout','subadmin_login','subadmin_invite_info','subadmin_send_otp','subadmin_verify_otp','subadmin_set_pin','subadmin_activity_mine'].includes(action)) return;
-  if (['subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','subadmin_activity_list','setup','change_pin','storage_usage_snapshot'].includes(action)) throw new HttpError(403,'This action is available to the main administrator only.');
+  if (['subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','subadmin_activity_list','setup','change_pin','upgrade_pin','storage_usage_snapshot'].includes(action)) throw new HttpError(403,'This action is available to the main administrator only.');
   const allowed = actor.permissions || [];
   const has = (key) => allowed.includes(key) || allowed.includes(key.replace(/_(view|add|edit|delete)$/,'_manage'));
   const tableSections = {support_tickets:'support',reviews:'reviews',courses:'courses',materials:'materials',material_topics:'topics',questions:'questions',achievements:'achievements',discussion_posts:'posts',discussion_replies:'posts',connect_live_classes:'connect-classes',connect_campus_posts:'campus-feed',connect_campus_events:'campus-events',test_results:'results',schools:'schools',colleges:'colleges',departments:'departments',faculties:'universities',levels:'levels',app_settings:'security',material_levels:'levels',api_keys:'apikeys',pro_packages:'pro',learning_topics:'learningstudio',learning_lessons:'learningstudio',learning_question_drafts:'learningstudio'};
@@ -2335,16 +2335,16 @@ const actions = {
   async status(req) {
     const cfg = await getConfig();
     const tok = readToken(req);
-    if (cfg && tok && tok.v === cfg.pin_version) return { setup:true, authed:true, role:'main', permissions:ADMIN_PERMISSION_OPTIONS };
+    if (cfg && tok && tok.v === cfg.pin_version) return { setup:true, authed:true, role:'main', permissions:ADMIN_PERMISSION_OPTIONS, pin_length:Number(cfg.pin_length||4), pin_upgrade_required:Number(cfg.pin_length||4)<6 };
     const sub = await getSubadminFromToken(req);
     if (sub) return { setup:!!cfg, authed:true, role:'subadmin', permissions:sub.permissions, email:sub.email };
-    return { setup:!!cfg, authed:false, role:'guest', permissions:[] };
+    return { setup:!!cfg, authed:false, role:'guest', permissions:[], pin_length:cfg?Number(cfg.pin_length||4):6 };
   },
 
   async setup(req, res, b) {
     if (await getConfig()) throw new HttpError(409, 'A PIN already exists. Enter it to sign in.');
-    if (!/^\d{4}$/.test(String(b.pin))) throw new HttpError(400, 'PIN must be exactly 4 digits.');
-    await sb('/rest/v1/admin_config', { method: 'POST', body: { id: 1, pin_hash: hashPin(String(b.pin)), pin_version: 1 } });
+    if (!/^\d{6}$/.test(String(b.pin))) throw new HttpError(400, 'PIN must be exactly 6 digits.');
+    await sb('/rest/v1/admin_config', { method: 'POST', body: { id: 1, pin_hash: hashPin(String(b.pin)), pin_version: 1, pin_length: 6 } });
     setCookie(res, makeToken(1), WEEK);
     return { ok: true };
   },
@@ -2353,7 +2353,8 @@ const actions = {
     const cfg = await getConfig();
     if (!cfg) throw new HttpError(409, 'No PIN yet.');
     if (cfg.locked_until && new Date(cfg.locked_until) > new Date()) throw new HttpError(429, 'Too many wrong tries. Wait 15 minutes.');
-    if (!/^\d{4}$/.test(String(b.pin)) || !checkPin(String(b.pin), cfg.pin_hash)) {
+    const pinLength = Number(cfg.pin_length || 4);
+    if (String(b.pin).length !== pinLength || !/^\d+$/.test(String(b.pin)) || !checkPin(String(b.pin), cfg.pin_hash)) {
       const fails = (cfg.failed_attempts || 0) + 1;
       const patch = fails >= 5 ? { failed_attempts: 0, locked_until: new Date(Date.now() + 15 * 60000).toISOString() } : { failed_attempts: fails };
       await sb('/rest/v1/admin_config?id=eq.1', { method: 'PATCH', body: patch });
@@ -2362,6 +2363,19 @@ const actions = {
     await sb('/rest/v1/admin_config?id=eq.1', { method: 'PATCH', body: { failed_attempts: 0, locked_until: null } });
     setCookie(res, makeToken(cfg.pin_version), WEEK);
     return { ok: true };
+  },
+
+  async upgrade_pin(req, res, b) {
+    const actor = await requireAuth(req);
+    requireMain(actor);
+    const cfg = await getConfig();
+    if (!cfg) throw new HttpError(409, 'Admin PIN setup is missing.');
+    if (Number(cfg.pin_length || 4) >= 6) throw new HttpError(409, 'Your six-digit admin PIN is already active.');
+    if (!/^\d{6}$/.test(String(b.pin))) throw new HttpError(400, 'Choose exactly 6 digits.');
+    const v = Number(cfg.pin_version || 1) + 1;
+    await sb('/rest/v1/admin_config?id=eq.1', { method: 'PATCH', body: { pin_hash: hashPin(String(b.pin)), pin_length: 6, pin_version: v, failed_attempts: 0, locked_until: null } });
+    setCookie(res, makeToken(v), WEEK);
+    return { ok:true, pin_length:6 };
   },
 
   async logout(req, res) {
@@ -2375,9 +2389,9 @@ const actions = {
   async change_pin(req, res, b) {
     const cfg = await requireAuth(req);
     if (!checkPin(String(b.current), cfg.pin_hash)) throw new HttpError(400, 'Current PIN is wrong.');
-    if (!/^\d{4}$/.test(String(b.pin))) throw new HttpError(400, 'PIN must be exactly 4 digits.');
+    if (!/^\d{6}$/.test(String(b.pin))) throw new HttpError(400, 'PIN must be exactly 6 digits.');
     const v = cfg.pin_version + 1;
-    await sb('/rest/v1/admin_config?id=eq.1', { method: 'PATCH', body: { pin_hash: hashPin(String(b.pin)), pin_version: v } });
+    await sb('/rest/v1/admin_config?id=eq.1', { method: 'PATCH', body: { pin_hash: hashPin(String(b.pin)), pin_version: v, pin_length: 6 } });
     setCookie(res, makeToken(v), WEEK);
     return { ok: true };
   },
