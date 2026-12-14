@@ -1448,16 +1448,17 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   }
 
   async function courseOptions() {
-    delete lookups.courses;   // never reuse an old copy: the list must always match the Courses page
-    var rows = (await fetchAllRows('courses')).rows, seen = {}, out = [];
-    // Materials are filed by COURSE CODE only. Courses that share a code (e.g. three CHM 101 topics) appear once.
+    delete lookups.courses;
+    var rows = (await fetchAllRows('courses')).rows, out = [];
+    // Use the real database ID as the option value. Course codes are labels only;
+    // several semesters may legitimately contain the same code.
     rows.forEach(function (c) {
-      var value = c.code || c.title, k = normName(value);
-      if (seen[k]) return;
-      seen[k] = 1;
+      if (!c.id) return;
+      var value = c.code || c.title || '';
       var levelMatch = String(value).match(/(?:^|\D)([1-6])\d{2}/);
       var levelLabel = levelMatch ? (Number(levelMatch[1]) * 100) + ' Level' : 'Level not detected';
-      out.push([value, (c.code ? c.code : c.title) + ' · ' + levelLabel]);
+      var label = [c.code, c.title && c.title !== c.code ? c.title : '', c.semester, c.session, levelLabel].filter(Boolean).join(' · ');
+      out.push([String(c.id), label || String(c.id)]);
     });
     out.sort(function (a, b) { return azCompare(a[1], b[1]); });
     return out;
@@ -1507,7 +1508,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         scanTopicsBtn.disabled = true; scanTopicsBtn.textContent = 'Scanning PDF…';
         try {
           var selectedCourse = $('f_course') ? $('f_course').value : '';
-          var scan = await api('scan_material_topics', { file_url: fileUrl, course: selectedCourse }, 180000);
+          if (!selectedCourse) throw new Error('Select a course before scanning this PDF.');
+          var scan = await api('scan_material_topics', { file_url: fileUrl, course_id: selectedCourse }, 180000);
           var topicLines = scan.topics && scan.topics.length
             ? scan.topics.map(function (item) { return item.topic || item.title || ''; }).filter(Boolean).join('\\n')
             : String(scan.source_text || '');
@@ -1578,6 +1580,13 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       if (upBusy) { toast('Wait for the upload to finish.', true); return; }
       try {
         var data = collect(formFields);
+        if (sec.id === 'materials' && data.course) {
+          // The form stores the selected course ID; materials.course remains the course code for legacy readers.
+          var selectedCourseRows = (await fetchAllRows('courses')).rows || [];
+          var selectedCourseRow = selectedCourseRows.find(function (c) { return String(c.id) === String(data.course); });
+          if (!selectedCourseRow) throw new Error('The selected course is no longer available. Refresh the course list and select it again.');
+          data.course = selectedCourseRow.code || selectedCourseRow.title;
+        }
         if (sec.id === 'materials' && data.file_url) { var materialPath = String(data.file_url).split('?')[0]; data.file_type = (materialPath.match(/\.([^.]+)$/) || [,'pdf'])[1].toLowerCase(); }
         if (sec.id === 'materials' && !data.title) {
           var fn = String(data.file_url || '').split('?')[0].split('/').pop();
