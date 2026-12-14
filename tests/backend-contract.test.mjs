@@ -173,6 +173,16 @@ test('PRIME COMMAND routes common admin requests instead of falling through to G
   assert.equal(questionBankIntent.test('Show latest questions'), false);
 });
 
+test('question generator topic loading survives optional lesson and count failures', () => {
+  const start = admin.indexOf('async generation_sources(req, res, b) {');
+  const end = admin.indexOf('\n  },', start);
+  const block = admin.slice(start, end);
+  assert.ok(start >= 0 && end > start, 'generation_sources handler should exist');
+  assert.match(block, /split\('\+'\)\.indexOf\('lessons'\)/);
+  assert.match(block, /catch \(lessonError\)/);
+  assert.match(block, /safeCount\('questions'/);
+});
+
 test('admin Supabase requests have a bounded timeout', () => {
   assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
 });
