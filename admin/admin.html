@@ -810,14 +810,14 @@ async function sendReviewRequest() {
         statusKnown = true; statusErr = '';
         actorRole = s.role || 'main'; actorPermissions = Array.isArray(s.permissions) ? s.permissions : [];
         loginPinLength = Number(s.pin_length) === 6 ? 6 : 4;
-        if (s.authed) {
-          if (s.role === 'main' && s.pin_upgrade_required) { showLock(); firstPin = ''; setMode('upgrade'); return; }
-          enterApp(); return;
-        }
-        var want = s.setup ? 'login' : 'create';
-        if (!s.setup) loginPinLength = 6;
+        if (s.authed) { enterApp(); return; }
         showLock();
-        setMode(want);
+        if (s.setup) {
+          setMode('login');
+        } else {
+          loginPinLength = 4;
+          setMode('login', 'Main admin PIN is not configured. Contact support.', true);
+        }
       } catch (e) {
         statusKnown = false; statusErr = e.message;
         if ($('app').hidden) { $('splash').hidden = true; $('lock').hidden = false; setSub(e.message, true); }
@@ -857,12 +857,9 @@ async function sendReviewRequest() {
         actorRole = 'main'; actorPermissions = [];
         enterApp(); return;
       }
-      await api(mode === 'login' ? 'login' : 'setup', { pin: typed });
+      if (mode !== 'login') throw new Error('PIN setup is disabled for the main admin account.');
+      await api('login', { pin: typed });
       actorRole = 'main'; actorPermissions = [];
-      if (mode === 'login' && loginPinLength < 6) {
-        firstPin = ''; showLock(); setMode('upgrade');
-        return;
-      }
       enterApp();
     } catch (e) {
       shake();
