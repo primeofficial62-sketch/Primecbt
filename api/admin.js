@@ -240,6 +240,23 @@ async function sb(path, opts) {
   }
   return { data: data, res: res };
 }
+async function authApi(path, body) {
+  const key = String(setting('SUPABASE_PUBLISHABLE_KEY', setting('SUPABASE_ANON_KEY', serviceKey())));
+  if (!key) throw new HttpError(503, 'Email verification is not configured on the server.');
+  const res = await fetch(supabaseUrl() + path, {
+    method:'POST',
+    headers:{ apikey:key, 'Content-Type':'application/json' },
+    body:JSON.stringify(body),
+    signal:AbortSignal.timeout(20000)
+  });
+  const raw = await res.text();
+  let data = null; try { data = raw ? JSON.parse(raw) : null; } catch (e) { data = null; }
+  if (!res.ok) {
+    const message = data && (data.msg || data.message || data.error_description || data.error) || 'Email verification failed.';
+    throw new HttpError(res.status >= 500 ? 502 : res.status, message);
+  }
+  return data || {};
+}
 const enc = encodeURIComponent;
 
 // Idempotent in-app challenge notifications. Delivery rows prevent duplicate fan-out
@@ -2216,7 +2233,7 @@ const actions = {
 
   async subadmin_send_otp(req, res, b) {
     const invite = await getInvite(b.token);
-    await sb('/auth/v1/otp', {method:'POST',body:{email:invite.email,create_user:false}});
+    await authApi('/auth/v1/otp', {email:invite.email,create_user:false});
     return {ok:true,message:'A verification code has been sent to the invited email address.'};
   },
 
@@ -2224,7 +2241,7 @@ const actions = {
     const invite = await getInvite(b.token);
     const code = String(b.code || '').replace(/\s/g,'');
     if (!/^\d{6}$/.test(code)) throw new HttpError(400,'Enter the six-digit code sent to your email.');
-    const verified = (await sb('/auth/v1/verify', {method:'POST',body:{email:invite.email,token:code,type:'email'}})).data || {};
+    const verified = await authApi('/auth/v1/verify', {email:invite.email,token:code,type:'email'});
     if (!verified.user || verified.user.id !== invite.user_id) throw new HttpError(403,'The email verification did not match the invited PRIME CBT account.');
     await sb('/rest/v1/admin_subadmin_invites?id=eq.' + enc(invite.id),{method:'PATCH',body:{verified_at:new Date().toISOString()}});
     return {ok:true,verified:true};
