@@ -4511,7 +4511,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     try { history.pushState({ primeAdminPanel: true }, '', window.location.href); } catch (e) {}
     var saved = '', y = 0;
     try { saved = localStorage.getItem('pc-section') || ''; y = +sessionStorage.getItem('pc-scroll') || 0; } catch (e) {}
-    if (actorRole === 'subadmin' && !subadminHasSection(saved) && !(saved === 'materials' && actorPermissions.some(function(p){return p.indexOf('materials_')===0;}))) saved = actorPermissions.find(function(p){return p.indexOf('_')>0;}) ? actorPermissions.find(function(p){return p.indexOf('_')>0;}).replace(/_(view|add|edit|delete|manage|bulk_import|drive_import|processing_queue|retry_failed_index)$/,'') : (actorPermissions[0] || '');
+    if (actorRole === 'subadmin' && !subadminHasSection(saved) && !(saved === 'materials' && actorPermissions.some(function(p){return p.indexOf('materials_')===0;}))) saved = actorPermissions.find(function(p){return p.indexOf('_')>0;}) ? actorPermissions.find(function(p){return p.indexOf('_')>0;}).replace(/_(view|add|edit|delete|manage|bulk_import|drive_import|processing_queue|retry_failed_index|merge_duplicates|generate|export)$/,'') : (actorPermissions[0] || '');
     if (!SECTIONS.some(function (s) { return s.id === saved; })) saved = actorRole === 'main' ? 'dashboard' : (actorPermissions[0] || '');
     var dr = null;
     try { dr = JSON.parse(sessionStorage.getItem('pc-draft') || 'null'); } catch (e) {}
