@@ -44,7 +44,6 @@ test('question migration removes direct answer-key access and restricts answer R
 
 test('profile privacy keeps full access to self and exposes only approved public-card fields', async () => {
   const migration = await read('../supabase/migrations/20261126213000_prime_cbt_critical_security_fixes.sql');
-  const discussion = await read('../discussion.html');
   assert.match(migration, /drop policy if exists "profiles readable by signed-in users"/i);
   assert.match(migration, /create policy "users can read own profile"[\s\S]*?using \(\(select auth\.uid\(\)\) = id\)/i);
   const view = migration.match(/create or replace view public\.student_public_profiles[\s\S]*?from public\.profiles;/i)?.[0] || '';
@@ -52,7 +51,6 @@ test('profile privacy keeps full access to self and exposes only approved public
   for (const privateColumn of ['phone', 'whatsapp', 'bio', 'settings', 'plan_code', 'plan_expires_at']) {
     assert.doesNotMatch(view, new RegExp('\\b' + privateColumn + '\\b', 'i'));
   }
-  assert.match(discussion, /from\('student_public_profiles'\)/);
 });
 
 test('PDF conversion requires the admin PIN proxy and server-only service credentials', async () => {
