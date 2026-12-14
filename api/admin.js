@@ -318,12 +318,7 @@ async function getConfig() {
   return r.data && r.data[0] ? r.data[0] : null;
 }
 const SUBADMIN_COOKIE = 'admin_subadmin_session';
-const ADMIN_PERMISSION_OPTIONS = [
-  'dashboard','students','support','reviews','courses','materials_add','topics','questions','achievements',
-  'notifications','posts','connect-classes','campus-feed','campus-events','results','schools','colleges',
-  'departments','levels','primecommand','security','learningstudio','supabaseusage','maintenance','apikeys',
-  'pro','examprep','universities','quizchallenges','staffroles','themerollout'
-];
+const ADMIN_PERMISSION_OPTIONS = ["dashboard_view","dashboard_manage","students_view","students_manage","support_view","support_add","support_edit","support_delete","reviews_view","reviews_add","reviews_edit","reviews_delete","courses_view","courses_add","courses_edit","courses_delete","materials_view","materials_add","materials_edit","materials_delete","topics_view","topics_add","topics_edit","topics_delete","questions_view","questions_add","questions_edit","questions_delete","achievements_view","achievements_add","achievements_edit","achievements_delete","notifications_view","notifications_manage","posts_view","posts_add","posts_edit","posts_delete","connect-classes_view","connect-classes_add","connect-classes_edit","connect-classes_delete","campus-feed_view","campus-feed_add","campus-feed_edit","campus-feed_delete","campus-events_view","campus-events_add","campus-events_edit","campus-events_delete","results_view","results_add","results_edit","results_delete","schools_view","schools_add","schools_edit","schools_delete","colleges_view","colleges_add","colleges_edit","colleges_delete","departments_view","departments_add","departments_edit","departments_delete","levels_view","levels_add","levels_edit","levels_delete","primecommand_view","primecommand_manage","security_view","security_manage","learningstudio_view","learningstudio_manage","supabaseusage_view","supabaseusage_manage","maintenance_view","maintenance_manage","apikeys_view","apikeys_add","apikeys_edit","apikeys_delete","pro_view","pro_manage","examprep_view","examprep_manage","universities_view","universities_manage","quizchallenges_view","quizchallenges_manage","staffroles_view","staffroles_manage","themerollout_view","themerollout_manage","materials_add","materials_bulk_import","materials_drive_import","materials_processing_queue","materials_retry_failed_index","topics_retry_failed_index"];
 function readCookie(req, name) {
   const m = (req.headers.cookie || '').split(';').map(function (s) { return s.trim(); }).filter(function (s) { return s.indexOf(name + '=') === 0; })[0];
   if (!m) return null;
@@ -397,58 +392,22 @@ async function authorizeSubadmin(actor, b) {
   if (!actor || actor.role !== 'subadmin') return;
   const action = String(b.action || '');
   if (['status','logout','subadmin_login','subadmin_invite_info','subadmin_send_otp','subadmin_verify_otp','subadmin_set_pin'].includes(action)) return;
-  if (['subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','setup','change_pin','storage_usage_snapshot'].includes(action)) {
-    throw new HttpError(403, 'This action is available to the main administrator only.');
-  }
+  if (['subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','setup','change_pin','storage_usage_snapshot'].includes(action)) throw new HttpError(403,'This action is available to the main administrator only.');
+  const allowed = actor.permissions || [];
+  const has = (key) => allowed.includes(key) || allowed.includes(key.replace(/_(view|add|edit|delete)$/,'_manage'));
+  const tableSections = {support_tickets:'support',reviews:'reviews',courses:'courses',materials:'materials',material_topics:'topics',questions:'questions',achievements:'achievements',discussion_posts:'posts',discussion_replies:'posts',connect_live_classes:'connect-classes',connect_campus_posts:'campus-feed',connect_campus_events:'campus-events',test_results:'results',schools:'schools',colleges:'colleges',departments:'departments',faculties:'universities',levels:'levels',app_settings:'security',material_levels:'security',api_keys:'apikeys',pro_packages:'pro',learning_topics:'learningstudio',learning_lessons:'learningstudio',learning_question_drafts:'learningstudio'};
   let permission = null;
   if (['list','save','remove'].includes(action)) {
-    const table = String(b.table || '');
-    if (table === 'app_settings' && ((b.filters && String(b.filters.id || '') === 'exam_prep') || String(b.id || '') === 'exam_prep')) permission = 'examprep';
-    const tableMap = {
-      support_tickets:'support', reviews:'reviews', courses:'courses', materials:'materials_add', department_courses:'learningstudio',
-      material_topics:'topics', questions:'questions', achievements:'achievements', discussion_posts:'posts', discussion_replies:'posts',
-      connect_live_classes:'connect-classes', connect_campus_posts:'campus-feed', connect_campus_events:'campus-events',
-      test_results:'results', schools:['schools','universities'], colleges:'colleges', departments:['departments','universities'], faculties:'universities',
-      levels:'levels', app_settings:'security', material_levels:'security', api_keys:'apikeys', pro_packages:'pro',
-      learning_topics:'learningstudio', learning_lessons:'learningstudio', learning_question_drafts:'learningstudio'
-    };
-    permission = permission || tableMap[table] || null;
-    if (action === 'list' && table === 'courses' && actor.permissions.includes('materials_add')) return;
-    if (Array.isArray(permission)) { if (permission.some(function (p) { return actor.permissions.includes(p); })) return; permission = null; }
-    if (table === 'materials' && action === 'list') throw new HttpError(403, 'Sub-admins can add materials only; the materials list is not available.');
-    if (table === 'materials' && action === 'save' && b.id) throw new HttpError(403, 'Sub-admins can add new materials but cannot edit existing materials.');
-    if (table === 'materials' && action === 'remove') throw new HttpError(403, 'Sub-admins cannot remove materials.');
-  } else {
-    const map = {
-      stats:'dashboard', students:'students', question_counts:'questions', pro_get:'pro', pro_set_semester:'pro',
-      pro_extend_subscription:'pro', pro_set_mode:'pro', premium_get:'pro', premium_set:'pro',
-      theme_rollout_get:'themerollout', theme_rollout_set:'themerollout',
-      staff_applications_list:'staffroles', staff_application_review:'staffroles', pro_notify_waitlist:'pro',
-      scan_material_topics:'topics', upload_url:'materials_add', convert_pdf:'materials_add', document_similarity_check:'materials_add', convert_legacy_doc:'materials_add',
-      sync_course_topics:'topics', retry_material_index_jobs:'topics', retry_material_job:'topics',
-      import_scanned_material_topics:'topics',
-      bulk_topic_course_topics:'topics', bulk_topic_import_selected:'topics', bulk_topic_preview:'topics',
-      bulk_topic_import:'topics', generate_questions:'questions', generation_sources:'questions',
-      generate_course_questions:'questions', queue_generation:'questions', job_status:'questions', cancel_jobs:'questions',
-      quality_review_status:'questions', quality_review_process:'questions', fix_math:'questions', refile_questions:'questions',
-      question_sources:'questions', move_material_questions:'questions', duplicate_courses:'courses', merge_courses:'courses',
-      normalize_material_courses:'courses', notify:'notifications', notif_history:'notifications', del_notifs:'notifications',
-      import_questions:'questions', pc_task_history:'primecommand', pc_approvals:'primecommand', pc_audit_history:'primecommand',
-      pc_questions:'primecommand', pc_create_approval:'primecommand', pc_decide_approval:'primecommand', prime_command:'primecommand',
-      quiz_challenge_visibility_get:'quizchallenges', quiz_challenges_list:'quizchallenges',
-      quiz_challenge_control_room:'quizchallenges', quiz_challenge_announce:'quizchallenges',
-      quiz_challenge_courses:'quizchallenges', quiz_challenge_create:'quizchallenges',
-      quiz_challenge_publish:'quizchallenges', quiz_challenge_cancel:'quizchallenges', quiz_challenge_test_accounts_set:'quizchallenges', quiz_challenge_visibility_set:'quizchallenges',
-      build_rollout_get:'staffroles', build_rollout_set:'staffroles',
-      lesson_ai:'learningstudio', publish_lesson:'learningstudio', review_lesson_question:'learningstudio',
-      lesson_library:'learningstudio', scan_learning_topic_duplicates:'learningstudio',
-      remove_learning_topic_duplicates:'learningstudio', import_course_outlines:'learningstudio',
-      storage_usage:'supabaseusage', storage_quota_update:'supabaseusage', storage_usage_snapshot:'supabaseusage', maintenance_get:'maintenance', maintenance_set:'maintenance',
-      maintenance_get:'maintenance', maintenance_set:'maintenance'
-    };
-    permission = map[action] || null;
+    const table=String(b.table||''), section=tableSections[table];
+    if (table==='app_settings' && ((b.filters&&String(b.filters.id||'')==='exam_prep')||String(b.id||'')==='exam_prep')) permission='examprep_manage';
+    else if (section) permission=section+'_'+(action==='list'?'view':action==='remove'?'delete':(b.id?'edit':'add'));
+    if (table==='courses' && action==='list' && (has('materials_add') || has('materials_view'))) return;
+    if (!permission || !has(permission)) throw new HttpError(403,'You do not have permission to '+action+' '+(section||'this data')+'.');
+    return;
   }
-  if (!permission || !actor.permissions.includes(permission)) throw new HttpError(403, 'You do not have permission to use this feature.');
+  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_set:'pro_manage',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_application_review:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_bulk_import',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'topics_manage',generate_questions:'questions_manage',generation_sources:'questions_view',generate_course_questions:'questions_manage',queue_generation:'questions_manage',job_status:'materials_processing_queue',cancel_jobs:'questions_manage',quality_review_status:'questions_view',quality_review_process:'questions_manage',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_manage',merge_courses:'courses_manage',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_test_accounts_set:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage'};
+  permission=actionMap[action]||null;
+  if (!permission || !has(permission)) throw new HttpError(403,'You do not have permission to use this feature.');
 }
 
 /* ---------- helpers ---------- */
