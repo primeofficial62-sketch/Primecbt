@@ -1241,7 +1241,114 @@ async function compressPdf(file, onProgress) {
   }
   
 
-  async function openDriveImporter(done) {
+  async function openBulkTopicImporter(done) {
+    var options = await courseOptions();
+    var courseHtml = '<option value="">Auto-detect courses from headings</option>' + options.map(function (o) {
+      return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>';
+    }).join('');
+    openSheet('Bulk Import Topics',
+      '<div class="field"><label for="bulkTopicCourse">Course (optional)</label><select id="bulkTopicCourse" class="input">' + courseHtml + '</select><small>Select one course to assign every pasted topic to it, or leave blank to detect course codes/headings and distribute topics automatically.</small></div>' +
+      '<div class="field"><label for="bulkTopicText">Paste topics or course outlines</label><textarea id="bulkTopicText" class="input" rows="10" placeholder="CSC 101&#10;Introduction to Computing&#10;Computer Hardware&#10;&#10;BIO 102&#10;Cell Structure&#10;Cell Division"></textarea><small>One topic per line. For multiple courses, put each course code or course title on its own heading line.</small></div>' +
+      '<div class="field"><label for="bulkTopicPdf">Or upload a PDF course outline</label><input id="bulkTopicPdf" class="input" type="file" accept="application/pdf,.pdf"><small>The PDF is scanned for readable text. Review the extracted outline before importing.</small></div>' +
+      '<div class="bar" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="bulkTopicPreview">Preview Import</button><span class="row-sub" id="bulkTopicStatus">Choose a course or include course headings, then preview.</span></div>' +
+      '<div id="bulkTopicReport" class="panel" style="margin-top:10px;display:none"></div>',
+      '<button class="btn" id="bulkTopicCancel">Cancel</button><button class="btn primary" id="bulkTopicImport">Import Topics</button>');
+    var preview = null, busy = false, uploadedUrl = '';
+    $('bulkTopicCancel').onclick = closeSheet;
+    function status(message, error) {
+      var el = $('bulkTopicStatus');
+      if (el) { el.textContent = message; el.style.color = error ? 'var(--danger)' : ''; }
+    }
+    function report(html) {
+      var el = $('bulkTopicReport');
+      if (!el) return;
+      el.style.display = 'block';
+      el.innerHTML = html;
+    }
+    $('bulkTopicPdf').onchange = async function () {
+      var file = this.files && this.files[0];
+      if (!file) return;
+      if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
+        status('Please choose a PDF course outline.', true); this.value = ''; return;
+      }
+      if (file.size > 95 * 1024 * 1024) {
+        status('This PDF is over 95 MB. Split it into smaller files and retry.', true); this.value = ''; return;
+      }
+      busy = true; status('Checking and uploading PDF to Cloudflare R2…');
+      try {
+        var hash = await hashFile(file);
+        uploadedUrl = await uploadFile(file, function (pct) { status('Uploading PDF… ' + pct + '%'); }, hash);
+        status('Reading the PDF and extracting its course outline…');
+        var selected = $('bulkTopicCourse').value;
+        var scan = await api('scan_material_topics', { file_url: uploadedUrl, course_id: selected || undefined }, 180000);
+        var extracted = selected && scan.topics && scan.topics.length
+          ? scan.topics.map(function (item) { return item.topic || item.title || ''; }).filter(Boolean).join('\n')
+          : String(scan.source_text || '');
+        if (!extracted.trim()) throw new Error('No readable topics or course outline were found in this PDF.');
+        $('bulkTopicText').value = extracted;
+        preview = null;
+        status('PDF scanned. Review the extracted text, then choose Preview Import.');
+      } catch (error) {
+        status(error.message, true); toast(error.message, true);
+      } finally { busy = false; }
+    };
+    $('bulkTopicPreview').onclick = async function () {
+      if (busy) return;
+      var source = $('bulkTopicText').value.trim();
+      if (!source) { status('Paste topics or upload a PDF first.', true); return; }
+      var selected = $('bulkTopicCourse').value;
+      busy = true; $('bulkTopicPreview').disabled = true; status('Checking courses and duplicate topics…');
+      try {
+        if (selected) {
+          var lines = source.split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
+          preview = { selected: true, total_topics: lines.length, groups: [], unmatched: [] };
+          report('<b>Selected course import</b><p>' + lines.length + ' non-empty line(s) will be assigned to the selected course. Existing topics will be skipped automatically.</p>');
+          status('Ready to import into the selected course.');
+        } else {
+          preview = await api('bulk_topic_preview', { text: source }, 120000);
+          if (!preview.groups || !preview.groups.length) throw new Error('No course headings or course codes were detected. Add a course code above each topic group, or select one course.');
+          var html = '<b>Import preview</b><p>' + preview.total_topics + ' topic line(s) found across ' + preview.groups.length + ' course heading(s).</p><ul>';
+          preview.groups.forEach(function (group) {
+            var state = group.ambiguous && group.ambiguous.length ? ' · AMBIGUOUS COURSE' : group.unknown ? ' · COURSE NOT FOUND' : '';
+            var duplicateCount = (group.topics || []).filter(function (topic) { return topic.duplicate; }).length;
+            html += '<li><b>' + esc(group.code) + '</b> — ' + esc(group.course ? group.course.title : 'Unmatched course') + state + '<br><small>' + group.topics.length + ' topic(s), ' + duplicateCount + ' already exist.</small></li>';
+          });
+          html += '</ul>';
+          if (preview.unmatched && preview.unmatched.length) html += '<p>' + preview.unmatched.length + ' line(s) before the first recognized course heading will not be imported.</p>';
+          if (preview.groups.some(function (g) { return g.unknown || (g.ambiguous && g.ambiguous.length); })) html += '<p style="color:var(--warning)">Unrecognized or ambiguous course headings will be skipped. Correct the headings or course records before importing those groups.</p>';
+          report(html);
+          status('Preview ready. Review course matches and duplicates before importing.');
+        }
+      } catch (error) { preview = null; status(error.message, true); toast(error.message, true); }
+      finally { busy = false; $('bulkTopicPreview').disabled = false; }
+    };
+    $('bulkTopicImport').onclick = async function () {
+      if (busy) return;
+      var source = $('bulkTopicText').value.trim(), selected = $('bulkTopicCourse').value;
+      if (!source) { status('Paste topics or upload a PDF first.', true); return; }
+      busy = true; $('bulkTopicImport').disabled = true; status('Saving topics and syncing course records…');
+      try {
+        var result;
+        if (selected) {
+          result = await api('bulk_topic_import_selected', { course_id: selected, text: source }, 180000);
+          status(result.saved + ' new topic(s) saved; ' + (result.admin_topics_added || 0) + ' Admin topics synced; ' + result.skipped + ' duplicate topic(s) skipped.');
+        } else {
+          if (!preview || preview.selected) preview = await api('bulk_topic_preview', { text: source }, 120000);
+          if (!preview.groups || !preview.groups.length) throw new Error('Preview the outline and make sure course headings are included.');
+          result = await api('bulk_topic_import', { text: source }, 180000);
+          var skipped = (result.skipped || []).map(function (item) { return item.code + ': ' + item.reason; });
+          status(result.saved + ' new topic(s) saved; ' + (result.admin_topics_added || 0) + ' Admin topics synced. ' + skipped.length + ' unresolved course heading(s) skipped.');
+          if (skipped.length) report('<b>Import completed with unresolved courses</b><ul>' + skipped.map(function (item) { return '<li>' + esc(item) + '</li>'; }).join('') + '</ul>');
+        }
+        toast('Bulk topic import completed');
+        if (done) done();
+        closeSheet(true);
+      } catch (error) { status(error.message, true); toast(error.message, true); }
+      finally { busy = false; if ($('bulkTopicImport')) $('bulkTopicImport').disabled = false; }
+    };
+  }
+
+async function openDriveImporter(done) {
     openSheet('Import PDFs from Google Drive',
       '<div class="field"><label>Google Drive root-folder link</label><div class="row"><input id="driveFolderLink" class="input" style="flex:1" placeholder="Paste a Google Drive folder link"><button class="btn primary" id="driveLoad">Browse folders</button></div><small>PRIME CBT scans nested folders and matches PDFs to courses automatically.</small></div>' +
       '<div class="bar" style="justify-content:space-between;align-items:center"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="driveSelectAll" style="width:18px;min-height:18px"> <b>Select all PDFs</b></label><span id="driveCount" class="row-sub">No PDFs loaded</span></div>' +
@@ -1466,7 +1573,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   
   async function openForm(sec, row, after, draft) {
     var isEdit = !!row, optsMap = {};
-    // Add Material requires an explicit course selection; edits retain the saved course field.
+    // New materials require a course; edits retain their saved course field.
     var formFields = sec.id === 'materials' && !isEdit
       ? sec.fields.map(function (field) { return field.key === 'course' ? Object.assign({}, field, { required: true }) : field; })
       : sec.fields;
@@ -1492,61 +1599,6 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<button class="btn" id="fCancel">' + (editable ? 'Cancel' : 'Close') + '</button>' + (editable ? '<button class="btn primary" id="fSave">Save changes</button>' : ''));
     $('fCancel').onclick = function () { closeSheet(); };
     wireUpload();
-    if (sec.id === 'materials' && !isEdit) {
-      var materialTools = document.createElement('div');
-      materialTools.className = 'fld';
-      materialTools.innerHTML =
-        '<div class="field"><label for="materialTopicText">Topics / course outline</label><textarea id="materialTopicText" class="input" rows="8" placeholder="Enter one topic per line. For multiple courses, add course codes as headings, e.g. BIO 101\\nCell Structure\\nCell Division\\n\\nCHM 102\\nAtomic Structure"></textarea><small>Choose a course above to assign every topic here to it. Leave the course blank and include course codes as headings to distribute topics to their matching courses.</small></div>' +
-        '<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="materialScanTopics">Scan uploaded PDF & Extract Topics</button><button type="button" class="btn primary" id="materialAddTopics">Add Topics</button></div>' +
-        '<div class="hint" id="materialTopicStatus" style="margin-top:8px">Upload a PDF to scan it, or enter topics manually. Add Topics imports them without starting question generation.</div>' +
-        '<div class="hint" style="margin-top:8px">After topics are added, click Save. The material will be published and up to 100 source-checked questions will be generated in the background.</div>';
-      $('sheetBody').appendChild(materialTools);
-      var scanTopicsBtn = $('materialScanTopics'), addTopicsBtn = $('materialAddTopics');
-      scanTopicsBtn.onclick = async function () {
-        var fileUrl = $('f_file_url') && $('f_file_url').value;
-        if (!fileUrl) { toast('Upload the PDF first.', true); return; }
-        scanTopicsBtn.disabled = true; scanTopicsBtn.textContent = 'Scanning PDF…';
-        try {
-          var selectedCourse = $('f_course') ? $('f_course').value : '';
-          if (!selectedCourse) throw new Error('Select a course before scanning this PDF.');
-          var scan = await api('scan_material_topics', { file_url: fileUrl, course_id: selectedCourse }, 180000);
-          var topicLines = scan.topics && scan.topics.length
-            ? scan.topics.map(function (item) { return item.topic || item.title || ''; }).filter(Boolean).join('\\n')
-            : String(scan.source_text || '');
-          if (!topicLines.trim()) throw new Error('No topics or readable course outline were found in this PDF.');
-          $('materialTopicText').value = topicLines;
-          $('materialTopicStatus').textContent = scan.topics && scan.topics.length
-            ? scan.topics.length + ' topics extracted. Review or edit them, then click Add Topics.'
-            : 'PDF text extracted. Review the course-code headings and topics, then click Add Topics.';
-          toast('PDF scan completed');
-        } catch (error) { $('materialTopicStatus').textContent = error.message; toast(error.message, true); }
-        finally { scanTopicsBtn.disabled = false; scanTopicsBtn.textContent = 'Scan uploaded PDF & Extract Topics'; }
-      };
-      addTopicsBtn.onclick = async function () {
-        var source = $('materialTopicText').value.trim();
-        if (!source) { toast('Enter topics or scan the PDF first.', true); return; }
-        addTopicsBtn.disabled = true; addTopicsBtn.textContent = 'Adding Topics…';
-        try {
-          var selectedCourse = $('f_course') ? $('f_course').value : '';
-          var result, report = [];
-          if (selectedCourse) {
-            result = await api('bulk_topic_import_selected', { course_id: selectedCourse, text: source }, 120000);
-            report.push(result.saved + ' new topic(s) added to Practice; ' + (result.admin_topics_added || 0) + ' topic(s) synced to ' + (result.department_courses_synced || 0) + ' mapped Admin course(s); ' + result.skipped + ' existing/duplicate topic(s) skipped.');
-            if (result.skippedTitles && result.skippedTitles.length) report.push('Already exists: ' + result.skippedTitles.join(', '));
-          } else {
-            var preview = await api('bulk_topic_preview', { text: source }, 120000);
-            if (!preview.groups || !preview.groups.length) throw new Error('No course headings or course codes were detected. Add a course code above each group of topics, or select one course.');
-            result = await api('bulk_topic_import', { text: source }, 120000);
-            report.push(result.saved + ' new topic(s) added across matched courses.');
-            if (result.skipped && result.skipped.length) report.push('Not imported: ' + result.skipped.map(function (item) { return item.code + ' (' + item.reason + ')'; }).join(', '));
-            if (preview.unmatched && preview.unmatched.length) report.push(preview.unmatched.length + ' topic line(s) had no course heading and were not imported.');
-          }
-          $('materialTopicStatus').textContent = report.join(' ');
-          toast('Topic import completed');
-        } catch (error) { $('materialTopicStatus').textContent = error.message; toast(error.message, true); }
-        finally { addTopicsBtn.disabled = false; addTopicsBtn.textContent = 'Add Topics'; }
-      };
-    }
     if (!isEdit && sec.id === 'materials') {
       var bodyEl = $('sheetBody');
       if (draft) Object.keys(draft).forEach(function (k) { var el = $(k); if (el) el.value = draft[k]; });
@@ -1580,6 +1632,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       if (upBusy) { toast('Wait for the upload to finish.', true); return; }
       try {
         var data = collect(formFields);
+        if (sec.id === 'materials' && data.course) data.course_id = data.course;
         if (sec.id === 'materials' && data.course) {
           // The form stores the selected course ID; materials.course remains the course code for legacy readers.
           var selectedCourseRows = (await fetchAllRows('courses')).rows || [];
@@ -2117,12 +2170,14 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       afterEdit: function (oldRow, data) { if (!String(oldRow.course || '').trim() && String(data.course || '').trim() && isPdfMaterial(data)) autoGenerateForUpload(data); },
       hideRows: function (r) { return /supabase\.(co|in)\/storage\//i.test(String(r.file_url || '')); },
       tools: [
+        { label: 'Bulk Import', icon: 'layers', run: function (done) { openBulkTopicImporter(done); } },
         { label: 'Google Drive Import', icon: 'folder', run: function (done) { openDriveImporter(done); } },
         { label: 'Processing Queue', icon: 'activity', run: function (done) { openProcessingQueue(done); } }
       ],
       fields: [
-        { key: 'course', label: 'Course (optional — auto-detect from document/topics if blank)', type: 'select', courseText: true },
-        { key: 'title', label: 'Material title', type: 'text', required: true, ph: 'Filled automatically from the PDF filename' },
+        { key: 'course', label: 'Select Course', type: 'select', courseText: true, required: true },
+        { key: 'course_id', type: 'hidden' },
+        { key: 'title', type: 'hidden', required: true },
         { key: 'file_url', type: 'hidden', required: true },
         { key: 'material_type', type: 'hidden', def: 'PDF' },
         { key: 'size_bytes', type: 'hidden' },

@@ -981,13 +981,14 @@ async function inferMaterialCourse(mat, documentText, courses) {
   }
 }
 
-async function processUploadedMaterial(materialId) {
+async function processUploadedMaterial(materialId, explicitCourseId) {
   try {
     const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=*')).data || [])[0];
     if (!mat || !isPdfUrl(String(mat.file_url || ''))) return;
     const text = await loadMaterialText(mat);
     const courses = (await sb('/rest/v1/courses?select=id,title,code&limit=2000')).data || [];
-    const course = await inferMaterialCourse(mat, text, courses);
+    const explicitCourse = explicitCourseId ? courses.find(function (item) { return String(item.id) === String(explicitCourseId); }) : null;
+    const course = explicitCourse || await inferMaterialCourse(mat, text, courses);
     if (!course) {
       await setStatus(materialId, { qgen_status: 'failed', qgen_error: 'The PDF was saved, but PRIME CBT could not confidently identify its course. Add the course code or title to the PDF filename/content, or assign the course later.' });
       return;
@@ -1023,6 +1024,24 @@ async function processUploadedMaterial(materialId) {
     });
     for (let i = 0; i < newTopics.length; i += 100) {
       await sb('/rest/v1/course_syllabus_topics', { method: 'POST', body: newTopics.slice(i, i + 100) });
+    }
+
+    // Mirror extracted syllabus topics into the Admin Content Studio for mapped courses.
+    const departmentCourses = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(course.id) + '&select=id&limit=1000')).data || [];
+    for (const dc of departmentCourses) {
+      const current = (await sb('/rest/v1/learning_topics?department_course_id=eq.' + enc(dc.id) + '&select=title,sort_order&limit=10000')).data || [];
+      const knownLearning = new Set(current.map(function (row) { return normQ(row.title); }));
+      let learningOrder = current.reduce(function (max, row) { return Math.max(max, Number(row.sort_order) || 0); }, -1) + 1;
+      const learningRows = [];
+      candidates.forEach(function (item) {
+        const key = normQ(item.topic);
+        if (!key || knownLearning.has(key)) return;
+        knownLearning.add(key);
+        learningRows.push({ department_course_id: dc.id, title: item.topic, description: item.description || '', sort_order: learningOrder++, status: 'published', published_at: new Date().toISOString() });
+      });
+      for (let i = 0; i < learningRows.length; i += 100) {
+        await sb('/rest/v1/learning_topics', { method: 'POST', body: learningRows.slice(i, i + 100) });
+      }
     }
 
     const already = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
@@ -2194,6 +2213,7 @@ const actions = {
   async save(req, res, b) {
     await requireAuth(req);
     const t = tableOf(b.table);
+    const explicitMaterialCourseId = b.table === 'materials' && b.data ? String(b.data.course_id || '') : '';
     const data = pick(b.data, t.cols);
     if (!Object.keys(data).length) throw new HttpError(400, 'Nothing to save.');
     // API keys: trim spaces so a pasted key never has hidden characters.
@@ -2272,7 +2292,7 @@ const actions = {
     // Every new uploaded material is processed in the background. An explicit course
     // selection is honoured; otherwise course inference uses the document content.
     if (b.table === 'materials' && !b.id && savedId && isPdfUrl(String(data.file_url || ''))) {
-      background(processUploadedMaterial(savedId));
+      background(processUploadedMaterial(savedId, explicitMaterialCourseId));
     }
     return { ok: true, id: savedId };
   },
@@ -2897,7 +2917,30 @@ const actions = {
       const result=await sb('/rest/v1/course_syllabus_topics',{method:'POST',headers:{Prefer:'return=representation'},body:rows.slice(i,i+100)});
       saved+=(result.data||[]).length;
     }
-    return {saved:saved,skipped:skipped,preview:preview};
+
+    let adminTopicsAdded = 0, departmentCoursesSynced = 0;
+    for (const group of preview.groups) {
+      if (!group.course || group.unknown || group.ambiguous.length) continue;
+      const departmentCourses = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(group.course.id) + '&select=id&limit=1000')).data || [];
+      departmentCoursesSynced += departmentCourses.length;
+      for (const dc of departmentCourses) {
+        const current = (await sb('/rest/v1/learning_topics?department_course_id=eq.' + enc(dc.id) + '&select=title,sort_order&limit=10000')).data || [];
+        const known = new Set(current.map(function (row) { return normQ(row.title); }));
+        let order = current.reduce(function (max, row) { return Math.max(max, Number(row.sort_order) || 0); }, -1) + 1;
+        const mirror = [];
+        for (const topic of group.topics) {
+          const key = normQ(topic.title);
+          if (!key || known.has(key)) continue;
+          known.add(key);
+          mirror.push({ department_course_id: dc.id, title: topic.title, description: '', sort_order: order++, status: 'published', published_at: new Date().toISOString() });
+        }
+        for (let i = 0; i < mirror.length; i += 100) {
+          const inserted = (await sb('/rest/v1/learning_topics', { method: 'POST', headers: { Prefer: 'return=representation' }, body: mirror.slice(i, i + 100) })).data || [];
+          adminTopicsAdded += inserted.length;
+        }
+      }
+    }
+    return {saved:saved,admin_topics_added:adminTopicsAdded,department_courses_synced:departmentCoursesSynced,skipped:skipped,preview:preview};
   },
 
   // Reconcile all saved topic sources for one course. The PDF/material rows remain linked
