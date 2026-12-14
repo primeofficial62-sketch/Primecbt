@@ -397,6 +397,7 @@ async function authorizeSubadmin(actor, b) {
   let permission = null;
   if (['list','save','remove'].includes(action)) {
     const table = String(b.table || '');
+    if (table === 'app_settings' && b.filters && String(b.filters.id || '') === 'exam_prep') permission = 'examprep';
     const tableMap = {
       support_tickets:'support', reviews:'reviews', courses:'courses', materials:'materials_add',
       material_topics:'topics', questions:'questions', achievements:'achievements', discussion_posts:'posts',
@@ -405,7 +406,7 @@ async function authorizeSubadmin(actor, b) {
       levels:'levels', app_settings:'security', material_levels:'security', api_keys:'apikeys', pro_packages:'pro',
       learning_topics:'learningstudio', learning_lessons:'learningstudio', learning_question_drafts:'learningstudio'
     };
-    permission = tableMap[table] || null;
+    permission = permission || tableMap[table] || null;
     if (action === 'list' && table === 'courses' && actor.permissions.includes('materials_add')) return;
     if (table === 'materials' && action === 'list') throw new HttpError(403, 'Sub-admins can add materials only; the materials list is not available.');
     if (table === 'materials' && action === 'remove') throw new HttpError(403, 'Sub-admins cannot remove materials.');
@@ -417,7 +418,7 @@ async function authorizeSubadmin(actor, b) {
       staff_applications_list:'staffroles', staff_application_review:'staffroles', pro_notify_waitlist:'pro',
       scan_material_topics:'topics', upload_url:'materials_add', document_similarity_check:'materials_add',
       sync_course_topics:'topics', retry_material_index_jobs:'topics', retry_material_job:'topics',
-      drive_browse:'materials_add', drive_import:'materials_add', import_scanned_material_topics:'topics',
+      import_scanned_material_topics:'topics',
       bulk_topic_course_topics:'topics', bulk_topic_import_selected:'topics', bulk_topic_preview:'topics',
       bulk_topic_import:'topics', generate_questions:'questions', generation_sources:'questions',
       generate_course_questions:'questions', queue_generation:'questions', job_status:'questions', cancel_jobs:'questions',
@@ -430,6 +431,7 @@ async function authorizeSubadmin(actor, b) {
       quiz_challenge_control_room:'quizchallenges', quiz_challenge_announce:'quizchallenges',
       quiz_challenge_courses:'quizchallenges', quiz_challenge_create:'quizchallenges',
       quiz_challenge_publish:'quizchallenges', quiz_challenge_cancel:'quizchallenges',
+      build_rollout_get:'staffroles', build_rollout_set:'staffroles',
       lesson_ai:'learningstudio', publish_lesson:'learningstudio', review_lesson_question:'learningstudio',
       lesson_library:'learningstudio', scan_learning_topic_duplicates:'learningstudio',
       remove_learning_topic_duplicates:'learningstudio', import_course_outlines:'learningstudio',
@@ -2201,7 +2203,7 @@ const actions = {
 
   async subadmin_invite_info(req, res, b) {
     const invite = await getInvite(b.token);
-    return {ok:true,email:invite.email,expires_at:invite.expires_at};
+    return {ok:true,email:invite.email,expires_at:invite.expires_at,verified:!!invite.verified_at};
   },
 
   async subadmin_send_otp(req, res, b) {
