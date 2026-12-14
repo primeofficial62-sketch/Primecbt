@@ -183,10 +183,12 @@ test('question generator topic loading survives optional lesson and count failur
   assert.match(block, /safeCount\('questions'/);
 });
 
-test('Add Material topic import uses course IDs and mirrors topics to mapped Admin Content Studio courses', () => {
+test('Material and bulk topic workflows use exact course IDs and mirror topics to Admin Content Studio', () => {
   assert.match(adminHtml, /Use the real database ID as the option value/);
-  assert.match(adminHtml, /course_id: selectedCourse, text: source/);
   assert.match(adminHtml, /data\.course = selectedCourseRow\.code \|\| selectedCourseRow\.title/);
+  assert.match(adminHtml, /data\.course_id = data\.course/);
+  assert.match(adminHtml, /course_id: selected, text: source/);
+  assert.match(adminHtml, /openBulkTopicImporter/);
   const start = admin.indexOf('async bulk_topic_import_selected(req,res,b){');
   const end = admin.indexOf('\n  },', start);
   const block = admin.slice(start, end);
@@ -494,25 +496,25 @@ test('Admin supports Google Drive folder browsing and idempotent PDF imports', a
   assert.match(adminHtml, /data-drive-file/);
 });
 
-test('Add Material combines topic import and PDF scanning, and similarity outages do not block saving', async () => {
+test('Add Material is a simple course-and-PDF flow; PDF processing syncs topics and queues 100 questions', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(admin, /async import_scanned_material_topics/);
   assert.match(admin, /async function inferMaterialCourse/);
-  assert.match(admin, /async function processUploadedMaterial/);
+  assert.match(admin, /async function processUploadedMaterial\(materialId, explicitCourseId\)/);
   assert.match(admin, /extractMaterialTopicCandidates\(text\)/);
   assert.match(admin, /course_syllabus_topics/);
-  assert.match(admin, /background\(processUploadedMaterial\(savedId\)\)/);
-  assert.match(admin, /An explicit admin selection is authoritative/);
+  assert.match(admin, /material_topics/);
+  assert.match(admin, /learning_topics/);
+  assert.match(admin, /background\(processUploadedMaterial\(savedId, explicitMaterialCourseId\)\)/);
+  assert.match(admin, /explicitMaterialCourseId/);
   assert.match(admin, /source_text: text.slice\(0, 100000\)/);
-  assert.ok(adminHtml.includes('Course (optional'));
-  assert.match(adminHtml, /materialTopicText/);
-  assert.match(adminHtml, /Scan uploaded PDF & Extract Topics/);
-  assert.match(adminHtml, /materialAddTopics/);
-  assert.match(adminHtml, /generated in the background/);
+  assert.match(admin, /target: 100,/);
+  assert.match(adminHtml, /label: 'Select Course'/);
+  assert.match(adminHtml, /key: 'course_id', type: 'hidden'/);
+  assert.doesNotMatch(adminHtml, /materialTopicText|materialAddTopics/);
+  assert.match(adminHtml, /openBulkTopicImporter/);
   assert.match(adminHtml, /Similarity check is temporarily unavailable/);
-  assert.match(adminHtml, /bulk_topic_preview/);
-  assert.match(adminHtml, /bulk_topic_import/);
 });
 
 test('Course topics reconcile PDF materials, published syllabus and admin lesson topics', async () => {
@@ -526,15 +528,20 @@ test('Course topics reconcile PDF materials, published syllabus and admin lesson
   assert.match(adminHtml, /sync_course_topics/);
 });
 
-test('Standalone Bulk Topic Import UI is removed; its course-matching APIs remain available inside Add Material', async () => {
+test('Bulk Topic Import is a separate tool with optional course selection and PDF outline scanning', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
-  assert.doesNotMatch(adminHtml, /openBulkTopicImporter/);
-  assert.match(adminHtml, /materialTopicText/);
-  assert.match(adminHtml, /materialAddTopics/);
+  assert.match(adminHtml, /openBulkTopicImporter/);
+  assert.match(adminHtml, /Bulk Import/);
+  assert.match(adminHtml, /Auto-detect courses from headings/);
+  assert.match(adminHtml, /bulkTopicPdf/);
+  assert.match(adminHtml, /bulk_topic_preview/);
+  assert.match(adminHtml, /bulk_topic_import/);
+  assert.doesNotMatch(adminHtml, /materialTopicText|materialAddTopics/);
   assert.match(admin, /async bulk_topic_preview/);
   assert.match(admin, /async bulk_topic_import\(/);
   assert.match(admin, /async bulk_topic_import_selected/);
+  assert.match(admin, /adminTopicsAdded/);
 });
 test('Material save distinguishes missing metadata columns from true duplicate PDFs and starts processing after save', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
@@ -545,7 +552,7 @@ test('Material save distinguishes missing metadata columns from true duplicate P
   assert.match(saveBlock, /schema cache\|column .* does not exist\|could not find .* column/i);
   assert.match(saveBlock, /duplicate key value\|unique constraint/i);
   assert.match(saveBlock, /duplicate_candidates/);
-  assert.match(saveBlock, /background\(processUploadedMaterial\(savedId\)\)/);
+  assert.match(saveBlock, /background\(processUploadedMaterial\(savedId, explicitMaterialCourseId\)\)/);
   assert.doesNotMatch(saveBlock, /file_hash\|duplicate\|unique\/i\.test\(e\.message\)/);
 });
 
