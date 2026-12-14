@@ -2555,14 +2555,17 @@ const actions = {
   async scan_material_topics(req, res, b) {
     await requireAuth(req);
     const fileUrl = String(b.file_url || '').trim();
+    const courseId = String(b.course_id || '').trim();
     const courseValue = String(b.course || '').trim();
     if (!fileUrl || !/\/api\/material-pdf\//.test(fileUrl)) throw new HttpError(400, 'Upload a PDF before scanning it.');
     const text = await loadMaterialText({ file_url: fileUrl });
-    if (!courseValue) return { course: null, topics: [], source_text: text.slice(0, 100000), extracted_characters: text.length, preview: text.slice(0, 1200) };
-    const courses = (await sb('/rest/v1/courses?select=id,title,code&limit=2000')).data || [];
-    const matches = courses.filter(function (course) { return normText(course.code || course.title) === normText(courseValue); });
+    if (!courseId && !courseValue) return { course: null, topics: [], source_text: text.slice(0, 100000), extracted_characters: text.length, preview: text.slice(0, 1200) };
+    const courses = (await sb('/rest/v1/courses?select=id,title,code&limit=3000')).data || [];
+    const matches = courseId
+      ? courses.filter(function (course) { return String(course.id) === courseId; })
+      : courses.filter(function (course) { return normText(course.code || course.title) === normText(courseValue); });
     if (!matches.length) throw new HttpError(404, 'The selected course could not be found. Refresh the course list and try again.');
-    if (matches.length > 1) throw new HttpError(409, 'More than one course uses this course code. Resolve the course mapping before scanning this material.');
+    if (matches.length > 1) throw new HttpError(409, 'More than one course matches this selection. Select the exact course record and try again.');
     const topics = await extractMaterialTopicCandidates(text);
     if (!topics.length) throw new HttpError(422, 'The PDF was readable, but no reliable academic topics could be identified. Check that it contains course content and try again.');
     return { course: matches[0], topics: topics, source_text: '', extracted_characters: text.length, preview: text.slice(0, 1200) };
@@ -2785,10 +2788,18 @@ const actions = {
 
   async bulk_topic_import_selected(req,res,b){
     await requireAuth(req);
-    const courseId=String(b.course_id||'');
-    if(!isId(courseId))throw new HttpError(400,'Select a valid course.');
-    const course=((await sb('/rest/v1/courses?id=eq.'+enc(courseId)+'&select=id,code,title&limit=1')).data||[])[0];
-    if(!course)throw new HttpError(404,'The selected course was not found.');
+    const selectedId=String(b.course_id||'').trim();
+    if(!selectedId)throw new HttpError(400,'Select a course before adding topics.');
+    let course=((await sb('/rest/v1/courses?id=eq.'+enc(selectedId)+'&select=id,code,title&limit=1')).data||[])[0];
+    // Backward compatibility for older clients that still send a course code.
+    if(!course){
+      const matches=(await sb('/rest/v1/courses?select=id,code,title&limit=3000')).data||[];
+      const exact=matches.filter(function(row){return normText(row.code||row.title)===normText(selectedId);});
+      if(exact.length>1)throw new HttpError(409,'More than one course uses this code. Refresh the form and select the exact course.');
+      course=exact[0]||null;
+    }
+    if(!course)throw new HttpError(404,'The selected course was not found. Refresh the course list and select it again.');
+    const courseId=String(course.id);
     const source=String(b.text||'').slice(0,100000);
     if(!source.trim())throw new HttpError(400,'Enter or extract at least one topic.');
     const clean=[],seenInput=new Set(),inputDuplicates=[];
@@ -2816,7 +2827,28 @@ const actions = {
       saved+=(result.data||[]).length;
     }
     const updated=(await sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(courseId)+'&select=id,title,description,sort_order,status&order=sort_order.asc&limit=5000')).data||[];
-    return {course:course,saved:saved,skipped:skipped,skippedTitles:skippedTitles,topics:updated};
+    // Mirror imported syllabus topics into every department-course record explicitly
+    // mapped to this exact question-bank course. This keeps Admin Content Studio and
+    // the student Practice syllabus in sync without guessing between duplicate course codes.
+    const departmentCourses=(await sb('/rest/v1/department_courses?course_id=eq.'+enc(courseId)+'&select=id,course_id,course_code,course_title&limit=1000')).data||[];
+    let adminTopicsAdded=0;
+    for(const dc of departmentCourses){
+      const current=(await sb('/rest/v1/learning_topics?department_course_id=eq.'+enc(dc.id)+'&select=title,sort_order&limit=10000')).data||[];
+      const knownAdmin=new Set(current.map(function(row){return normQ(row.title);}));
+      let nextOrder=current.reduce(function(max,row){return Math.max(max,Number(row.sort_order)||0);},-1)+1;
+      const mirror=[];
+      clean.forEach(function(title){
+        const key=normQ(title);
+        if(!key||knownAdmin.has(key))return;
+        knownAdmin.add(key);
+        mirror.push({department_course_id:dc.id,title:title,description:'',sort_order:nextOrder++,status:'published',published_at:new Date().toISOString()});
+      });
+      for(let i=0;i<mirror.length;i+=100){
+        const inserted=(await sb('/rest/v1/learning_topics',{method:'POST',headers:{Prefer:'return=representation'},body:mirror.slice(i,i+100)})).data||[];
+        adminTopicsAdded+=inserted.length;
+      }
+    }
+    return {course:course,saved:saved,admin_topics_added:adminTopicsAdded,department_courses_synced:departmentCourses.length,skipped:skipped,skippedTitles:skippedTitles,topics:updated};
   },
 
   async bulk_topic_preview(req,res,b){
