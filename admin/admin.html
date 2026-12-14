@@ -1562,10 +1562,58 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     $('fCancel').onclick = function () { closeSheet(); };
     wireUpload();
     if (sec.id === 'materials' && !isEdit) {
-      var autoPanel = document.createElement('div');
-      autoPanel.className = 'fld';
-      autoPanel.innerHTML = '<div class="hint" style="padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)">After you select a course and save, PRIME CBT adds the material to the site, extracts topics for that course, skips existing topics, and starts generating up to 100 source-checked questions in the background.</div>';
-      $('sheetBody').appendChild(autoPanel);
+      var materialTools = document.createElement('div');
+      materialTools.className = 'fld';
+      materialTools.innerHTML =
+        '<div class="field"><label for="materialTopicText">Topics / course outline</label><textarea id="materialTopicText" class="input" rows="8" placeholder="Enter one topic per line. For multiple courses, add course codes as headings, e.g. BIO 101\\nCell Structure\\nCell Division\\n\\nCHM 102\\nAtomic Structure"></textarea><small>Choose a course above to assign every topic here to it. Leave the course blank and include course codes as headings to distribute topics to their matching courses.</small></div>' +
+        '<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="materialScanTopics">Scan uploaded PDF & Extract Topics</button><button type="button" class="btn primary" id="materialAddTopics">Add Topics</button></div>' +
+        '<div class="hint" id="materialTopicStatus" style="margin-top:8px">Upload a PDF to scan it, or enter topics manually. Add Topics imports them without starting question generation.</div>' +
+        '<div class="hint" style="margin-top:8px">After topics are added, click Save. The material will be published and up to 100 source-checked questions will be generated in the background.</div>';
+      $('sheetBody').appendChild(materialTools);
+      var scanTopicsBtn = $('materialScanTopics'), addTopicsBtn = $('materialAddTopics');
+      scanTopicsBtn.onclick = async function () {
+        var fileUrl = $('f_file_url') && $('f_file_url').value;
+        if (!fileUrl) { toast('Upload the PDF first.', true); return; }
+        scanTopicsBtn.disabled = true; scanTopicsBtn.textContent = 'Scanning PDF…';
+        try {
+          var selectedCourse = $('f_course') ? $('f_course').value : '';
+          var scan = await api('scan_material_topics', { file_url: fileUrl, course: selectedCourse }, 180000);
+          var topicLines = scan.topics && scan.topics.length
+            ? scan.topics.map(function (item) { return item.topic || item.title || ''; }).filter(Boolean).join('\\n')
+            : String(scan.source_text || '');
+          if (!topicLines.trim()) throw new Error('No topics or readable course outline were found in this PDF.');
+          $('materialTopicText').value = topicLines;
+          $('materialTopicStatus').textContent = scan.topics && scan.topics.length
+            ? scan.topics.length + ' topics extracted. Review or edit them, then click Add Topics.'
+            : 'PDF text extracted. Review the course-code headings and topics, then click Add Topics.';
+          toast('PDF scan completed');
+        } catch (error) { $('materialTopicStatus').textContent = error.message; toast(error.message, true); }
+        finally { scanTopicsBtn.disabled = false; scanTopicsBtn.textContent = 'Scan uploaded PDF & Extract Topics'; }
+      };
+      addTopicsBtn.onclick = async function () {
+        var source = $('materialTopicText').value.trim();
+        if (!source) { toast('Enter topics or scan the PDF first.', true); return; }
+        addTopicsBtn.disabled = true; addTopicsBtn.textContent = 'Adding Topics…';
+        try {
+          var selectedCourse = $('f_course') ? $('f_course').value : '';
+          var result, report = [];
+          if (selectedCourse) {
+            result = await api('bulk_topic_import_selected', { course_id: selectedCourse, text: source }, 120000);
+            report.push(result.saved + ' new topic(s) added to the selected course; ' + result.skipped + ' existing/duplicate topic(s) skipped.');
+            if (result.skippedTitles && result.skippedTitles.length) report.push('Already exists: ' + result.skippedTitles.join(', '));
+          } else {
+            var preview = await api('bulk_topic_preview', { text: source }, 120000);
+            if (!preview.groups || !preview.groups.length) throw new Error('No course headings or course codes were detected. Add a course code above each group of topics, or select one course.');
+            result = await api('bulk_topic_import', { text: source }, 120000);
+            report.push(result.saved + ' new topic(s) added across matched courses.');
+            if (result.skipped && result.skipped.length) report.push('Not imported: ' + result.skipped.map(function (item) { return item.code + ' (' + item.reason + ')'; }).join(', '));
+            if (preview.unmatched && preview.unmatched.length) report.push(preview.unmatched.length + ' topic line(s) had no course heading and were not imported.');
+          }
+          $('materialTopicStatus').textContent = report.join(' ');
+          toast('Topic import completed');
+        } catch (error) { $('materialTopicStatus').textContent = error.message; toast(error.message, true); }
+        finally { addTopicsBtn.disabled = false; addTopicsBtn.textContent = 'Add Topics'; }
+      };
     }
     if (!isEdit && sec.id === 'materials') {
       var bodyEl = $('sheetBody');
@@ -1600,7 +1648,6 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       if (upBusy) { toast('Wait for the upload to finish.', true); return; }
       try {
         var data = collect(formFields);
-        if (sec.id === 'materials' && !isEdit && !String(data.course || '').trim()) throw new Error('Select the course this material belongs to before saving.');
         if (sec.id === 'materials' && data.file_url) { var materialPath = String(data.file_url).split('?')[0]; data.file_type = (materialPath.match(/\.([^.]+)$/) || [,'pdf'])[1].toLowerCase(); }
         if (sec.id === 'materials' && !data.title) {
           var fn = String(data.file_url || '').split('?')[0].split('/').pop();
@@ -1611,7 +1658,12 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         if (sec.beforeSave) await sec.beforeSave(data, isEdit ? row : null);
         if (sec.id === 'materials' && !isEdit && data.file_url && /\/api\/material-pdf\//.test(data.file_url)) {
           btn.disabled = true;
-          var similarity = await api('document_similarity_check', { file_url: data.file_url }, 90000);
+          var similarity;
+          try { similarity = await api('document_similarity_check', { file_url: data.file_url }, 90000); }
+          catch (similarityError) {
+            similarity = { fingerprint: '', similar: [], index_complete: true };
+            toast('Similarity check is temporarily unavailable. Exact duplicate protection remains active; continuing with save.', true);
+          }
           data.content_fingerprint = similarity.fingerprint || '';
           data.duplicate_flag = !!(similarity.similar && similarity.similar.length);
           data.duplicate_candidates = similarity.similar || [];
@@ -2122,11 +2174,10 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       hideRows: function (r) { return /supabase\.(co|in)\/storage\//i.test(String(r.file_url || '')); },
       tools: [
         { label: 'Google Drive Import', icon: 'folder', run: function (done) { openDriveImporter(done); } },
-        { label: 'Bulk Topic Import', icon: 'layers', run: function (done) { openBulkTopicImporter(done); } },
         { label: 'Processing Queue', icon: 'activity', run: function (done) { openProcessingQueue(done); } }
       ],
       fields: [
-        { key: 'course', label: 'Course (optional — assign later)', type: 'select', courseText: true },
+        { key: 'course', label: 'Course (optional — auto-detect from document/topics if blank)', type: 'select', courseText: true },
         { key: 'title', label: 'Material title', type: 'text', required: true, ph: 'Filled automatically from the PDF filename' },
         { key: 'file_url', type: 'hidden', required: true },
         { key: 'material_type', type: 'hidden', def: 'PDF' },
