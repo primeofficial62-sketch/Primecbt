@@ -489,7 +489,7 @@ test('Add Material combines topic import and PDF scanning, and similarity outage
   assert.match(admin, /background\(processUploadedMaterial\(savedId\)\)/);
   assert.match(admin, /An explicit admin selection is authoritative/);
   assert.match(admin, /source_text: text.slice\(0, 100000\)/);
-  assert.match(adminHtml, /Course \\(optional/);
+  assert.ok(adminHtml.includes('Course (optional'));
   assert.match(adminHtml, /materialTopicText/);
   assert.match(adminHtml, /Scan uploaded PDF & Extract Topics/);
   assert.match(adminHtml, /materialAddTopics/);
