@@ -493,6 +493,19 @@ test('Bulk Topic Import remains separate and Add Material imports topics automat
   assert.doesNotMatch(adminHtml, /Assign its course to start question generation/);
 });
 
+test('Material save distinguishes missing metadata columns from true duplicate PDFs and starts processing after save', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const saveStart = admin.indexOf('async save(req, res, b)');
+  const saveEnd = admin.indexOf('\n  async remove(', saveStart);
+  const saveBlock = admin.slice(saveStart, saveEnd);
+  assert.ok(saveStart >= 0 && saveEnd > saveStart);
+  assert.match(saveBlock, /schema cache\|column .* does not exist\|could not find .* column/i);
+  assert.match(saveBlock, /duplicate key value\|unique constraint/i);
+  assert.match(saveBlock, /duplicate_candidates/);
+  assert.match(saveBlock, /background\(processUploadedMaterial\(savedId\)\)/);
+  assert.doesNotMatch(saveBlock, /file_hash\|duplicate\|unique\/i\.test\(e\.message\)/);
+});
+
 test('PDF uploads generate at most 100 source-checked questions total and retry only incomplete runs', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
