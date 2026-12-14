@@ -2218,15 +2218,33 @@ const actions = {
       // A missing optional material column is a schema compatibility issue, not a duplicate PDF.
       // Some Supabase projects may not yet have every newer metadata migration applied.
       if (b.table === 'materials' && /schema cache|column .* does not exist|could not find .* column/i.test(message)) {
-        const match = message.match(/(?:column|field) ["']?([a-z_][a-z0-9_]*)["']?/i) ||
-          message.match(/["']([a-z_][a-z0-9_]*)["']\s+column/i);
+        const rest = Object.assign({}, data);
         const optional = ['category','content_fingerprint','drive_file_id','source_url','file_type','duplicate_flag','duplicate_candidates','page_count','size_bytes'];
-        const missing = match && match[1];
-        if (missing && optional.indexOf(missing) >= 0 && Object.prototype.hasOwnProperty.call(data, missing)) {
-          const rest = Object.assign({}, data);
+        let retryError = e, saved = false;
+        // Retry one missing optional metadata field at a time, in case several migrations are pending.
+        for (let attempt = 0; attempt < optional.length; attempt++) {
+          const detail = String(retryError && retryError.message || '');
+          const match = detail.match(/(?:column|field) ["']?([a-z_][a-z0-9_]*)["']?/i) ||
+            detail.match(/["']([a-z_][a-z0-9_]*)["']\s+column/i);
+          const missing = match && match[1];
+          if (!missing || optional.indexOf(missing) < 0 || !Object.prototype.hasOwnProperty.call(rest, missing)) break;
           delete rest[missing];
-          savedId = await write(rest);
-        } else throw e;
+          try {
+            savedId = await write(rest);
+            saved = true;
+            break;
+          } catch (nextError) {
+            retryError = nextError;
+            if (!/schema cache|column .* does not exist|could not find .* column/i.test(String(nextError && nextError.message || ''))) break;
+          }
+        }
+        if (!saved) {
+          const finalMessage = String(retryError && retryError.message || '');
+          if (/23505|duplicate key value|unique constraint/i.test(finalMessage)) {
+            throw new HttpError(409, 'This exact document already exists on PRIME CBT. No second material or question-generation job was created.');
+          }
+          throw retryError;
+        }
       } else if (b.table === 'materials' && (/23505|duplicate key value|unique constraint/i.test(message))) {
         throw new HttpError(409, 'This exact document already exists on PRIME CBT. No second material or question-generation job was created.');
       } else if (b.table === 'questions' && ('svg' in data || 'image_url' in data) && /svg|image_url|schema cache/i.test(message)) {
