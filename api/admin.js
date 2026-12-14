@@ -314,12 +314,132 @@ async function getConfig() {
   const r = await sb('/rest/v1/admin_config?id=eq.1&select=*');
   return r.data && r.data[0] ? r.data[0] : null;
 }
+const SUBADMIN_COOKIE = 'admin_subadmin_session';
+const ADMIN_PERMISSION_OPTIONS = [
+  'dashboard','students','support','reviews','courses','materials_add','topics','questions','achievements',
+  'notifications','posts','connect-classes','campus-feed','campus-events','results','schools','colleges',
+  'departments','levels','primecommand','security','exam_prep','learningstudio','supabaseusage','maintenance',
+  'pro','examprep','universities','quizchallenges','staffroles','themerollout','apikeys'
+];
+function readCookie(req, name) {
+  const m = (req.headers.cookie || '').split(';').map(function (s) { return s.trim(); }).filter(function (s) { return s.indexOf(name + '=') === 0; })[0];
+  if (!m) return null;
+  const tok = m.slice(name.length + 1), i = tok.indexOf('.');
+  if (i < 1) return null;
+  const payload = tok.slice(0, i), sig = tok.slice(i + 1);
+  const good = Buffer.from(sign(payload)), got = Buffer.from(sig);
+  if (good.length !== got.length || !crypto.timingSafeEqual(good, got)) return null;
+  try { const p = JSON.parse(Buffer.from(payload, 'base64url').toString()); return p.exp > Date.now() / 1000 ? p : null; } catch (e) { return null; }
+}
+function readSubToken(req) { return readCookie(req, SUBADMIN_COOKIE); }
+function makeSubToken(row) {
+  const payload = Buffer.from(JSON.stringify({ role:'subadmin', uid:row.user_id, v:row.session_version, exp:Math.floor(Date.now()/1000)+WEEK })).toString('base64url');
+  return payload + '.' + sign(payload);
+}
+function setSubCookie(res, value, maxAge) {
+  res.setHeader('Set-Cookie', SUBADMIN_COOKIE + '=' + value + '; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=' + maxAge);
+}
+async function getSubadminFromToken(req) {
+  const tok = readSubToken(req);
+  if (!tok || tok.role !== 'subadmin' || !tok.uid) return null;
+  const row = ((await sb('/rest/v1/admin_subadmins?user_id=eq.' + enc(tok.uid) + '&select=*&limit=1')).data || [])[0];
+  if (!row || row.status !== 'active' || Number(row.session_version) !== Number(tok.v)) return null;
+  return { role:'subadmin', user_id:row.user_id, email:row.email, permissions:Array.isArray(row.permissions) ? row.permissions : [], session_version:row.session_version, subadmin_id:row.id };
+}
 async function requireAuth(req) {
-  if (req && req.cronOk) return {};   // the every-minute background schedule (checked with cronSecret() in the handler)
-  const tok = readToken(req);
-  const cfg = await getConfig();
-  if (!tok || !cfg || tok.v !== cfg.pin_version) throw new HttpError(401, 'Please sign in again.');
-  return cfg;
+  if (req && req.cronOk) return { role:'cron' };
+  if (req && req.adminActor) return req.adminActor;
+  const tok = readToken(req), cfg = await getConfig();
+  if (tok && cfg && tok.v === cfg.pin_version) {
+    req.adminActor = Object.assign({role:'main'}, cfg);
+    return req.adminActor;
+  }
+  const sub = await getSubadminFromToken(req);
+  if (sub) { req.adminActor = sub; return sub; }
+  throw new HttpError(401, 'Please sign in again.');
+}
+function requireMain(actor) {
+  if (!actor || actor.role !== 'main') throw new HttpError(403, 'Only the main administrator can manage sub-admin access.');
+}
+function validPermissions(value) {
+  if (!Array.isArray(value)) throw new HttpError(400, 'Choose at least one valid access option.');
+  const out = [...new Set(value.map(String))];
+  if (!out.length || out.some(function (x) { return ADMIN_PERMISSION_OPTIONS.indexOf(x) < 0; })) throw new HttpError(400, 'One or more selected access options are invalid.');
+  return out;
+}
+async function findAuthUserByEmail(email) {
+  const wanted = String(email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(wanted)) throw new HttpError(400, 'Enter a valid email address.');
+  for (let page = 1; page <= 10; page++) {
+    const r = await sb('/auth/v1/admin/users?per_page=1000&page=' + page);
+    const users = r.data && r.data.users || [];
+    const found = users.find(function (u) { return String(u.email || '').toLowerCase() === wanted; });
+    if (found) return found;
+    if (users.length < 1000) break;
+  }
+  return null;
+}
+async function getInvite(token) {
+  const raw = String(token || '');
+  if (!/^[a-f0-9]{48,128}$/i.test(raw)) throw new HttpError(400, 'This invitation link is invalid.');
+  const digest = crypto.createHash('sha256').update(raw).digest('hex');
+  const row = ((await sb('/rest/v1/admin_subadmin_invites?token_hash=eq.' + enc(digest) + '&select=*&limit=1')).data || [])[0];
+  if (!row || row.used_at || new Date(row.expires_at).getTime() < Date.now()) throw new HttpError(410, 'This invitation has expired or has already been used. Ask the main administrator for a new link.');
+  return row;
+}
+async function authorizeSubadmin(actor, b) {
+  if (!actor || actor.role !== 'subadmin') return;
+  const action = String(b.action || '');
+  if (['status','logout','subadmin_login','subadmin_invite_info','subadmin_send_otp','subadmin_verify_otp','subadmin_set_pin'].includes(action)) return;
+  if (['subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','setup','change_pin','maintenance_set','storage_quota_update','quiz_challenge_test_accounts_set','quiz_challenge_visibility_set'].includes(action)) {
+    throw new HttpError(403, 'This action is available to the main administrator only.');
+  }
+  let permission = null;
+  if (['list','save','remove'].includes(action)) {
+    const table = String(b.table || '');
+    const tableMap = {
+      support_tickets:'support', reviews:'reviews', courses:'courses', materials:'materials_add',
+      material_topics:'topics', questions:'questions', achievements:'achievements', discussion_posts:'posts',
+      connect_live_classes:'connect-classes', connect_campus_posts:'campus-feed', connect_campus_events:'campus-events',
+      test_results:'results', schools:'schools', colleges:'colleges', departments:'departments', faculties:'schools',
+      levels:'levels', app_settings:'security', material_levels:'security', api_keys:'apikeys', pro_packages:'pro',
+      learning_topics:'learningstudio', learning_lessons:'learningstudio', learning_question_drafts:'learningstudio'
+    };
+    permission = tableMap[table] || null;
+    if (action === 'list' && table === 'courses' && actor.permissions.includes('materials_add')) return;
+    if (table === 'materials' && action === 'list') throw new HttpError(403, 'Sub-admins can add materials only; the materials list is not available.');
+    if (table === 'materials' && action === 'remove') throw new HttpError(403, 'Sub-admins cannot remove materials.');
+  } else {
+    const map = {
+      stats:'dashboard', students:'students', question_counts:'questions', pro_get:'pro', pro_set_semester:'pro',
+      pro_extend_subscription:'pro', pro_set_mode:'pro', premium_get:'pro', premium_set:'pro',
+      theme_rollout_get:'themerollout', theme_rollout_set:'themerollout',
+      staff_applications_list:'staffroles', staff_application_review:'staffroles', pro_notify_waitlist:'pro',
+      scan_material_topics:'topics', upload_url:'materials_add', document_similarity_check:'materials_add',
+      queue_pdf_generation:'materials_add', convert_pdf:'materials_add', convert_legacy_doc:'materials_add',
+      drive_browse:'materials_add', drive_import:'materials_add', import_scanned_material_topics:'materials_add',
+      bulk_topic_course_topics:'materials_add', bulk_topic_import_selected:'materials_add', bulk_topic_preview:'materials_add',
+      bulk_topic_import:'materials_add', sync_course_topics:'topics', retry_material_index_jobs:'materials_add',
+      retry_material_job:'materials_add', generate_questions:'questions', generation_sources:'questions',
+      generate_course_questions:'questions', queue_generation:'questions', job_status:'questions', cancel_jobs:'questions',
+      quality_review_status:'questions', quality_review_process:'questions', fix_math:'questions', refile_questions:'questions',
+      question_sources:'questions', move_material_questions:'questions', duplicate_courses:'courses', merge_courses:'courses',
+      normalize_material_courses:'courses', notify:'notifications', notif_history:'notifications', del_notifs:'notifications',
+      import_questions:'questions', pc_task_history:'primecommand', pc_approvals:'primecommand', pc_audit_history:'primecommand',
+      pc_questions:'primecommand', pc_create_approval:'primecommand', pc_decide_approval:'primecommand', prime_command:'primecommand',
+      quiz_challenge_visibility_get:'quizchallenges', quiz_challenges_list:'quizchallenges',
+      quiz_challenge_control_room:'quizchallenges', quiz_challenge_announce:'quizchallenges',
+      quiz_challenge_courses:'quizchallenges', quiz_challenge_create:'quizchallenges',
+      quiz_challenge_publish:'quizchallenges', quiz_challenge_cancel:'quizchallenges',
+      lesson_ai:'learningstudio', publish_lesson:'learningstudio', review_lesson_question:'learningstudio',
+      lesson_library:'learningstudio', scan_learning_topic_duplicates:'learningstudio',
+      remove_learning_topic_duplicates:'learningstudio', import_course_outlines:'learningstudio',
+      storage_usage:'supabaseusage', storage_usage_snapshot:'supabaseusage',
+      maintenance_get:'maintenance', maintenance_set:'maintenance'
+    };
+    permission = map[action] || null;
+  }
+  if (!permission || !actor.permissions.includes(permission)) throw new HttpError(403, 'You do not have permission to use this feature.');
 }
 
 /* ---------- helpers ---------- */
@@ -2057,10 +2177,122 @@ const actions = {
     return { ok: true, maintenance_mode: !!rows[0].maintenance_mode };
   },
 
+
+  async subadmin_lookup(req, res, b) {
+    const actor = await requireAuth(req); requireMain(actor);
+    const user = await findAuthUserByEmail(b.email);
+    if (!user) throw new HttpError(404, 'No existing PRIME CBT account was found with that email.');
+    const profile = ((await sb('/rest/v1/profiles?id=eq.' + enc(user.id) + '&select=id,full_name,student_id,staff_id&limit=1')).data || [])[0] || {};
+    const existing = ((await sb('/rest/v1/admin_subadmins?user_id=eq.' + enc(user.id) + '&select=id,status,permissions,email&limit=1')).data || [])[0] || null;
+    return { user:{id:user.id,email:user.email,name:profile.full_name || (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name)) || '',student_id:profile.student_id || '',staff_id:profile.staff_id || ''}, existing:existing };
+  },
+
+  async subadmin_invite_create(req, res, b) {
+    const actor = await requireAuth(req); requireMain(actor);
+    const user = await findAuthUserByEmail(b.email);
+    if (!user) throw new HttpError(404, 'No existing PRIME CBT account was found with that email.');
+    const permissions = validPermissions(b.permissions);
+    const raw = crypto.randomBytes(32).toString('hex');
+    const digest = crypto.createHash('sha256').update(raw).digest('hex');
+    await sb('/rest/v1/admin_subadmin_invites?user_id=eq.' + enc(user.id) + '&used_at=is.null', {method:'DELETE'});
+    await sb('/rest/v1/admin_subadmin_invites', {method:'POST',body:{user_id:user.id,email:String(user.email).toLowerCase(),token_hash:digest,permissions:permissions,created_by:'main-admin'}});
+    const origin = String(req.headers.origin || 'https://prime-cbt.name.ng').replace(/\/$/,'');
+    return {ok:true,invite_url:origin + '/admin/?invite=' + raw,expires_in_hours:72,email:user.email,permissions:permissions};
+  },
+
+  async subadmin_invite_info(req, res, b) {
+    const invite = await getInvite(b.token);
+    return {ok:true,email:invite.email,expires_at:invite.expires_at};
+  },
+
+  async subadmin_send_otp(req, res, b) {
+    const invite = await getInvite(b.token);
+    await sb('/auth/v1/otp', {method:'POST',body:{email:invite.email,create_user:false}});
+    return {ok:true,message:'A verification code has been sent to the invited email address.'};
+  },
+
+  async subadmin_verify_otp(req, res, b) {
+    const invite = await getInvite(b.token);
+    const code = String(b.code || '').replace(/\s/g,'');
+    if (!/^\d{6}$/.test(code)) throw new HttpError(400,'Enter the six-digit code sent to your email.');
+    const verified = (await sb('/auth/v1/verify', {method:'POST',body:{email:invite.email,token:code,type:'email'}})).data || {};
+    if (!verified.user || verified.user.id !== invite.user_id) throw new HttpError(403,'The email verification did not match the invited PRIME CBT account.');
+    await sb('/rest/v1/admin_subadmin_invites?id=eq.' + enc(invite.id),{method:'PATCH',body:{verified_at:new Date().toISOString()}});
+    return {ok:true,verified:true};
+  },
+
+  async subadmin_set_pin(req, res, b) {
+    const invite = await getInvite(b.token);
+    if (!invite.verified_at) throw new HttpError(403,'Verify your email before creating your PIN.');
+    const pin = String(b.pin || ''), confirm = String(b.confirm_pin || '');
+    if (!/^\d{6}$/.test(pin) || pin !== confirm) throw new HttpError(400,'Your PIN and confirmation must match and contain six digits.');
+    const row = {
+      user_id:invite.user_id,email:invite.email,permissions:invite.permissions,pin_hash:hashPin(pin),
+      status:'active',failed_attempts:0,locked_until:null,session_version:1,email_verified_at:invite.verified_at,
+      pin_set_at:new Date().toISOString(),updated_at:new Date().toISOString()
+    };
+    await sb('/rest/v1/admin_subadmins?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:row});
+    await sb('/rest/v1/admin_subadmin_invites?id=eq.' + enc(invite.id),{method:'PATCH',body:{used_at:new Date().toISOString()}});
+    const saved = ((await sb('/rest/v1/admin_subadmins?user_id=eq.' + enc(invite.user_id) + '&select=*&limit=1')).data || [])[0];
+    if (!saved) throw new HttpError(500,'Your access could not be activated. Please ask the main administrator to resend the invite.');
+    setSubCookie(res,makeSubToken(saved),WEEK);
+    return {ok:true,permissions:saved.permissions,role:'subadmin'};
+  },
+
+  async subadmin_login(req, res, b) {
+    const email = String(b.email || '').trim().toLowerCase(), pin = String(b.pin || '');
+    const row = ((await sb('/rest/v1/admin_subadmins?email=eq.' + enc(email) + '&select=*&limit=1')).data || [])[0];
+    if (!row || row.status !== 'active' || !row.pin_hash) throw new HttpError(401,'This account does not have active sub-admin access.');
+    if (row.locked_until && new Date(row.locked_until) > new Date()) throw new HttpError(429,'Too many wrong attempts. Wait 15 minutes.');
+    if (!/^\d{6}$/.test(pin) || !checkPin(pin,row.pin_hash)) {
+      const fails = Number(row.failed_attempts || 0) + 1;
+      await sb('/rest/v1/admin_subadmins?id=eq.' + enc(row.id),{method:'PATCH',body:fails >= 5 ? {failed_attempts:0,locked_until:new Date(Date.now()+15*60000).toISOString()} : {failed_attempts:fails}});
+      throw new HttpError(401,'Email or PIN is incorrect.');
+    }
+    await sb('/rest/v1/admin_subadmins?id=eq.' + enc(row.id),{method:'PATCH',body:{failed_attempts:0,locked_until:null}});
+    setSubCookie(res,makeSubToken(row),WEEK);
+    return {ok:true,role:'subadmin',permissions:row.permissions,email:row.email};
+  },
+
+  async subadmin_list(req, res) {
+    const actor = await requireAuth(req); requireMain(actor);
+    const rows = (await sb('/rest/v1/admin_subadmins?select=id,user_id,email,permissions,status,created_at,pin_set_at,session_version&order=created_at.desc')).data || [];
+    return {rows:rows};
+  },
+
+  async subadmin_update(req, res, b) {
+    const actor = await requireAuth(req); requireMain(actor);
+    const id = String(b.id || '');
+    const row = ((await sb('/rest/v1/admin_subadmins?id=eq.' + enc(id) + '&select=id,session_version&limit=1')).data || [])[0];
+    if (!row) throw new HttpError(404,'Sub-admin not found.');
+    const permissions = validPermissions(b.permissions);
+    await sb('/rest/v1/admin_subadmins?id=eq.' + enc(id),{method:'PATCH',body:{permissions:permissions,session_version:Number(row.session_version||1)+1,updated_at:new Date().toISOString()}});
+    return {ok:true};
+  },
+
+  async subadmin_suspend(req, res, b) {
+    const actor = await requireAuth(req); requireMain(actor);
+    const id = String(b.id || '');
+    const row = ((await sb('/rest/v1/admin_subadmins?id=eq.' + enc(id) + '&select=id,session_version,status&limit=1')).data || [])[0];
+    if (!row) throw new HttpError(404,'Sub-admin not found.');
+    const status = b.status === 'active' ? 'active' : 'suspended';
+    await sb('/rest/v1/admin_subadmins?id=eq.' + enc(id),{method:'PATCH',body:{status:status,session_version:Number(row.session_version||1)+1,updated_at:new Date().toISOString()}});
+    return {ok:true,status:status};
+  },
+
+  async subadmin_remove(req, res, b) {
+    const actor = await requireAuth(req); requireMain(actor);
+    await sb('/rest/v1/admin_subadmins?id=eq.' + enc(String(b.id||'')),{method:'DELETE'});
+    return {ok:true};
+  },
+
   async status(req) {
     const cfg = await getConfig();
     const tok = readToken(req);
-    return { setup: !!cfg, authed: !!(cfg && tok && tok.v === cfg.pin_version) };
+    if (cfg && tok && tok.v === cfg.pin_version) return { setup:true, authed:true, role:'main', permissions:ADMIN_PERMISSION_OPTIONS };
+    const sub = await getSubadminFromToken(req);
+    if (sub) return { setup:!!cfg, authed:true, role:'subadmin', permissions:sub.permissions, email:sub.email };
+    return { setup:!!cfg, authed:false, role:'guest', permissions:[] };
   },
 
   async setup(req, res, b) {
@@ -2086,7 +2318,13 @@ const actions = {
     return { ok: true };
   },
 
-  async logout(req, res) { setCookie(res, '', 0); return { ok: true }; },
+  async logout(req, res) {
+    res.setHeader('Set-Cookie', [
+      COOKIE + '=; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=0',
+      SUBADMIN_COOKIE + '=; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=0'
+    ]);
+    return { ok:true };
+  },
 
   async change_pin(req, res, b) {
     const cfg = await requireAuth(req);
@@ -4190,6 +4428,11 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
       b = b || {};
       if (!Object.prototype.hasOwnProperty.call(actions, b.action)) throw new HttpError(400, 'Unknown action.');
+      const publicAdminActions = ['status','setup','login','logout','subadmin_login','subadmin_invite_info','subadmin_send_otp','subadmin_verify_otp','subadmin_set_pin'];
+      if (publicAdminActions.indexOf(b.action) < 0 && !(b.action === 'run_jobs' && req.internalCron === true)) {
+        const actor = await requireAuth(req);
+        await authorizeSubadmin(actor,b);
+      }
       // Only the Worker adapter can mark its private scheduled invocation as internal.
       // Public requests still need a valid admin session; optional CRON_SECRET remains
       // supported for a separately configured trusted scheduler.
