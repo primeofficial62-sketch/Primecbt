@@ -240,23 +240,6 @@ async function sb(path, opts) {
   }
   return { data: data, res: res };
 }
-async function authApi(path, body) {
-  const key = String(setting('SUPABASE_PUBLISHABLE_KEY', setting('SUPABASE_ANON_KEY', serviceKey())));
-  if (!key) throw new HttpError(503, 'Email verification is not configured on the server.');
-  const res = await fetch(supabaseUrl() + path, {
-    method:'POST',
-    headers:{ apikey:key, 'Content-Type':'application/json' },
-    body:JSON.stringify(body),
-    signal:AbortSignal.timeout(20000)
-  });
-  const raw = await res.text();
-  let data = null; try { data = raw ? JSON.parse(raw) : null; } catch (e) { data = null; }
-  if (!res.ok) {
-    const message = data && (data.msg || data.message || data.error_description || data.error) || 'Email verification failed.';
-    throw new HttpError(res.status >= 500 ? 502 : res.status, message);
-  }
-  return data || {};
-}
 const enc = encodeURIComponent;
 
 // Idempotent in-app challenge notifications. Delivery rows prevent duplicate fan-out
@@ -2233,17 +2216,48 @@ const actions = {
 
   async subadmin_send_otp(req, res, b) {
     const invite = await getInvite(b.token);
-    await authApi('/auth/v1/otp', {email:invite.email,create_user:false});
-    return {ok:true,message:'A verification code has been sent to the invited email address.'};
+    if (invite.verified_at) return {ok:true,verified:true,message:'This email has already been verified.'};
+    const brevoKey = String(setting('BREVO_API_KEY',''));
+    if (!brevoKey) throw new HttpError(503,'Email verification is not configured. Ask the main administrator to check the Brevo email service.');
+    if (invite.otp_sent_at && Date.now() - Date.parse(invite.otp_sent_at) < 60000) throw new HttpError(429,'Please wait one minute before requesting another code.');
+    const code = String(crypto.randomInt(100000,1000000));
+    const otpHash = crypto.createHmac('sha256',adminSecret()).update(invite.id + '|' + code).digest('hex');
+    const sentAt = new Date().toISOString();
+    await sb('/rest/v1/admin_subadmin_invites?id=eq.' + enc(invite.id),{method:'PATCH',body:{otp_hash:otpHash,otp_expires_at:new Date(Date.now()+10*60000).toISOString(),otp_attempts:0,otp_sent_at:sentAt}});
+    const response = await fetch('https://api.brevo.com/v3/smtp/email',{
+      method:'POST',
+      headers:{'api-key':brevoKey,'Content-Type':'application/json','Accept':'application/json'},
+      body:JSON.stringify({
+        sender:{name:'PRIME CBT',email:'primeofficial62@gmail.com'},
+        to:[{email:invite.email}],
+        subject:'Your PRIME CBT sub-admin verification code',
+        htmlContent:'<!doctype html><html><body style="margin:0;background:#070d1c;font-family:Arial,sans-serif;color:#f1f5f9"><div style="max-width:520px;margin:28px auto;padding:28px;background:#10192b;border:1px solid #26364b;border-radius:16px"><div style="color:#31d3a2;font-weight:700;letter-spacing:2px">PRIME CBT</div><h2 style="margin:18px 0 8px">Confirm your email</h2><p style="color:#aab8cc;line-height:1.6">Use this one-time code to accept your PRIME CBT admin invitation and create your personal PIN.</p><div style="margin:22px 0;padding:18px;text-align:center;border-radius:12px;background:#07111f;color:#31d3a2;font-size:32px;font-weight:800;letter-spacing:8px">'+code+'</div><p style="color:#aab8cc">This code expires in 10 minutes. If you did not expect this invitation, you can ignore this email.</p></div></body></html>'
+      })
+    });
+    if (!response.ok) {
+      await sb('/rest/v1/admin_subadmin_invites?id=eq.' + enc(invite.id),{method:'PATCH',body:{otp_hash:null,otp_expires_at:null}});
+      const detail = (await response.text()).slice(0,300);
+      console.error('Brevo sub-admin OTP delivery failed:',response.status,detail);
+      throw new HttpError(502,'We could not send the verification email. Please try again later.');
+    }
+    return {ok:true,message:'A six-digit verification code has been sent to the invited email address.'};
   },
 
   async subadmin_verify_otp(req, res, b) {
     const invite = await getInvite(b.token);
+    if (invite.verified_at) return {ok:true,verified:true};
     const code = String(b.code || '').replace(/\s/g,'');
     if (!/^\d{6}$/.test(code)) throw new HttpError(400,'Enter the six-digit code sent to your email.');
-    const verified = await authApi('/auth/v1/verify', {email:invite.email,token:code,type:'email'});
-    if (!verified.user || verified.user.id !== invite.user_id) throw new HttpError(403,'The email verification did not match the invited PRIME CBT account.');
-    await sb('/rest/v1/admin_subadmin_invites?id=eq.' + enc(invite.id),{method:'PATCH',body:{verified_at:new Date().toISOString()}});
+    if (!invite.otp_hash || !invite.otp_expires_at || Date.parse(invite.otp_expires_at) < Date.now()) throw new HttpError(410,'Your verification code has expired. Request a new one.');
+    if (Number(invite.otp_attempts || 0) >= 5) throw new HttpError(429,'Too many incorrect codes. Request a new verification code.');
+    const expected = crypto.createHmac('sha256',adminSecret()).update(invite.id + '|' + code).digest('hex');
+    const a = Buffer.from(expected,'hex'), z = Buffer.from(String(invite.otp_hash),'hex');
+    if (a.length !== z.length || !crypto.timingSafeEqual(a,z)) {
+      const attempts = Number(invite.otp_attempts || 0) + 1;
+      await sb('/rest/v1/admin_subadmin_invites?id=eq.' + enc(invite.id),{method:'PATCH',body:{otp_attempts:attempts}});
+      throw new HttpError(attempts >= 5 ? 429 : 401,attempts >= 5 ? 'Too many incorrect codes. Request a new verification code.' : 'That verification code is incorrect.');
+    }
+    await sb('/rest/v1/admin_subadmin_invites?id=eq.' + enc(invite.id),{method:'PATCH',body:{verified_at:new Date().toISOString(),otp_hash:null,otp_expires_at:null}});
     return {ok:true,verified:true};
   },
 
