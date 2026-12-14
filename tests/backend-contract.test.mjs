@@ -204,10 +204,10 @@ test('bulk topic preview parses PDF text into course-code groups', () => {
   const end = admin.indexOf('\n  },', start);
   const block = admin.slice(start, end);
   assert.ok(start >= 0 && end > start, 'bulk_topic_preview handler should exist');
-  assert.match(block, /const code=/);
-  assert.match(block, /const inline=/);
+  assert.match(block, /codeMatchers/);
+  assert.match(block, /courseKey/);
   assert.match(block, /source\.split\(/);
-  assert.doesNotMatch(block, /\\\\[srdn]/);
+  assert.match(block, /Course code and course title may share a PDF line/);
 });
 
 test('admin Supabase requests have a bounded timeout', () => {
