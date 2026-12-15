@@ -1938,7 +1938,7 @@ async function openDriveImporter(done) {
 
   async function openProcessingQueue(done) {
     openSheet('Document Processing Queue',
-      '<div id="pqSummary" class="row-sub">Loading processing jobs…</div><h3 style="margin:14px 0 6px">Material progress</h3><div id="pqMaterials" class="rows"></div><h3 style="margin:14px 0 6px">Question jobs</h3><div id="pqRows" class="rows"></div>',
+      '<style>@keyframes primeProgressPulse{0%,100%{opacity:.55}50%{opacity:1}}</style><div id="pqSummary" class="row-sub">Loading processing jobs…</div><h3 style="margin:14px 0 6px">Material progress</h3><div id="pqMaterials" class="rows"></div><h3 style="margin:14px 0 6px">Question jobs</h3><div id="pqRows" class="rows"></div>',
       '<button class="btn" id="pqClose">Close</button><button class="btn" id="pqRetryIndex">Retry all failed work</button><button class="btn primary" id="pqRefresh">Refresh</button>');
     if(actorRole==='subadmin'&&actorPermissions.indexOf('materials_retry_failed_index')<0) $('pqRetryIndex').hidden=true;
     $('pqClose').onclick=closeSheet;
