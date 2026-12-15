@@ -440,7 +440,7 @@ test('home dashboard session restoration has a hard timeout and does not stay bl
 
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /const VERSION = 'v21-whatsapp-support-20261215'/);
+  assert.match(serviceWorker, /const VERSION = 'v22-whatsapp-legal-20261215'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
@@ -459,6 +459,7 @@ test('PRIME CBT support and privacy contact use WhatsApp instead of email', () =
   assert.match(welcomePage, /wa\.me\/2349059538257/);
   assert.match(legalPage, /wa\.me\/2349059538257/);
   assert.doesNotMatch(welcomePage + legalPage, /mailto:support@prime-cbt\.com/);
+  assert.doesNotMatch(legalPage, /email us and we will review it promptly/i);
 });
 
 test('Gemini environment fallbacks cannot bypass persisted database cooldowns', () => {
