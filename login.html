@@ -2913,5 +2913,67 @@ html body .auth-card button.pw-toggle{
  html body .auth-card button.cta{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#063D2E!important}
 }
 </style>
+<style id="prime-auth-photo-first-liquid-glass-final-v2">
+/* The introductory copy sits directly over the photographic background. */
+html body .auth-story,
+html body .mode-headline,
+html body .mode-headline-register,
+html body .mode-headline-login,
+html body .mode-headline .hero-wrap,
+html body .mode-headline .headline,
+html body .mode-headline .hero-sub,
+html body .story-kicker{
+ background:transparent!important;background-color:transparent!important;background-image:none!important;
+ box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html body .auth-story{border:0!important}
+html body .story-kicker{border-color:transparent!important;padding-left:0!important}
+/* Strong glossy liquid-emerald finish for every primary auth action. */
+html body .auth-card button.cta,html body .auth-card .cta{
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ color:#F4FFF9!important;-webkit-text-fill-color:#F4FFF9!important;
+ background:linear-gradient(160deg,#08734F 0%,#07543D 34%,#043B2E 72%,#02291F 100%)!important;
+ background-color:#063D2E!important;background-image:linear-gradient(160deg,#08734F 0%,#07543D 34%,#043B2E 72%,#02291F 100%)!important;
+ border:1px solid rgba(133,225,180,.72)!important;border-top-color:rgba(235,255,245,.88)!important;
+ border-radius:13px!important;
+ box-shadow:inset 0 2px 0 rgba(255,255,255,.34),inset 0 -9px 18px rgba(0,0,0,.34),0 12px 28px rgba(0,0,0,.34),0 0 24px rgba(0,104,70,.30)!important;
+ text-shadow:0 1px 2px rgba(0,0,0,.32)!important;
+ backdrop-filter:blur(18px) saturate(175%)!important;-webkit-backdrop-filter:blur(18px) saturate(175%)!important;
+}
+html body .auth-card button.cta::before,html body .auth-card .cta::before{
+ content:""!important;position:absolute!important;z-index:0!important;pointer-events:none!important;
+ left:3px!important;right:3px!important;top:2px!important;height:48%!important;border-radius:10px 10px 55% 55%!important;
+ background:linear-gradient(180deg,rgba(255,255,255,.40),rgba(255,255,255,.13) 38%,rgba(255,255,255,0) 100%)!important;
+ opacity:.94!important;
+}
+html body .auth-card button.cta::after,html body .auth-card .cta::after{
+ content:""!important;position:absolute!important;z-index:0!important;pointer-events:none!important;
+ width:42%!important;height:180%!important;left:-65%!important;top:-40%!important;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent)!important;
+ transform:skewX(-22deg)!important;transition:left .65s ease!important;
+}
+html body .auth-card button.cta:hover::after,html body .auth-card .cta:hover::after{left:125%!important}
+html body .auth-card button.cta > *,html body .auth-card .cta > *{position:relative!important;z-index:1!important}
+html body .auth-card button.cta:hover,html body .auth-card .cta:hover{
+ background:linear-gradient(160deg,#0A8058 0%,#086347 42%,#034532 100%)!important;
+ border-color:rgba(174,245,207,.9)!important;
+ box-shadow:inset 0 2px 0 rgba(255,255,255,.42),inset 0 -9px 18px rgba(0,0,0,.30),0 15px 32px rgba(0,0,0,.38),0 0 30px rgba(0,130,84,.38)!important;
+ transform:translateY(-2px)!important;
+}
+html body .auth-card button.cta:disabled,html body .auth-card .cta:disabled{
+ filter:saturate(.55) brightness(.78)!important;cursor:not-allowed!important;
+}
+html body .auth-card button.btn-oauth,html body .auth-card .btn-oauth,
+html body .auth-card button.btn-back-step,html body .auth-card .btn-back-step,
+html body .auth-card button.icon-btn,html body .auth-card .icon-btn{
+ background:linear-gradient(145deg,rgba(30,57,88,.82),rgba(8,22,42,.94))!important;
+ border:1px solid rgba(190,218,245,.42)!important;border-top-color:rgba(245,251,255,.52)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -5px 12px rgba(0,0,0,.20),0 8px 20px rgba(0,0,0,.24)!important;
+ backdrop-filter:blur(16px) saturate(165%)!important;-webkit-backdrop-filter:blur(16px) saturate(165%)!important;
+}
+@media(prefers-reduced-motion:reduce){
+ html body .auth-card button.cta::after,html body .auth-card .cta::after{display:none!important}
+}
+</style>
 </body>
 </html>
