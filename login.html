@@ -2814,6 +2814,30 @@ body:before{
 @media(max-width:760px){.auth-card{background:rgba(16,24,43,.82)!important;backdrop-filter:blur(22px) saturate(140%)!important;-webkit-backdrop-filter:blur(22px) saturate(140%)!important}}
 @media(prefers-reduced-transparency:reduce){.auth-card{background:#10182B!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 
+
+/* Google-branded sign-in control: keep Google's original white/grey treatment,
+   independent of PRIME's navy and mint primary action styling. */
+html body .auth-card button.btn-oauth,
+html body .auth-card .btn-oauth{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:12px!important;width:100%!important;min-height:42px!important;height:42px!important;
+  padding:0 16px!important;background:#FFFFFF!important;background-image:none!important;
+  color:#3C4043!important;border:1px solid #DADCE0!important;border-radius:4px!important;
+  box-shadow:none!important;font-family:Arial,sans-serif!important;font-size:14px!important;
+  font-weight:500!important;letter-spacing:.1px!important;text-transform:none!important;
+  transform:none!important;transition:background-color .15s,border-color .15s!important;
+}
+html body .auth-card button.btn-oauth:hover,
+html body .auth-card .btn-oauth:hover{
+  background:#F8F9FA!important;border-color:#DADCE0!important;color:#3C4043!important;
+  box-shadow:none!important;transform:none!important;
+}
+html body .auth-card button.btn-oauth:active,
+html body .auth-card .btn-oauth:active{
+  background:#F1F3F4!important;box-shadow:none!important;transform:none!important;
+}
+html body .auth-card button.btn-oauth svg,
+html body .auth-card .btn-oauth svg{width:18px!important;height:18px!important;flex:0 0 18px!important}
 </style>
 </body>
 </html>
