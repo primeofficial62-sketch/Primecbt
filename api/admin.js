@@ -3429,36 +3429,73 @@ const actions = {
 
   async retry_material_index_jobs(req,res,b){
     await requireAuth(req);
-    const failedRows=(await sb('/rest/v1/material_index_jobs?select=id,material_id,attempts&status=eq.failed&order=created_at.asc&limit=5000')).data||[];
-    const failedQuestionJobs=(await sb('/rest/v1/question_jobs?select=id,material_ids&status=eq.failed&job_kind=eq.pdf&order=created_at.asc&limit=2000')).data||[];
-    const failedMaterials=(await sb('/rest/v1/materials?select=id,file_url,qgen_status&qgen_status=eq.failed&file_url=not.is.null&order=created_at.asc&limit=2000')).data||[];
     const now=new Date().toISOString();
-    for(let i=0;i<failedRows.length;i+=100){
-      const ids=failedRows.slice(i,i+100).map(function(row){return String(row.id);});
-      await sb('/rest/v1/material_index_jobs?id=in.('+ids.map(enc).join(',')+')&status=eq.failed',{method:'PATCH',body:{status:'pending',attempts:0,retry_at:null,locked_until:null,error:null,updated_at:now}});
+    // Keep index recovery independent from question-generation tables. A failure in an
+    // optional question-job query must never prevent the failed similarity indexes retrying.
+    let failedRows=[];
+    try {
+      failedRows=(await sb('/rest/v1/material_index_jobs?select=id,material_id,attempts&status=eq.failed&order=created_at.asc&limit=5000')).data||[];
+    } catch(error) {
+      console.error('Retry index lookup failed:',error&&error.message||error);
+      throw new HttpError(502,'Could not load failed material indexes. Please try again.');
     }
+    let indexesRetried=0;
+    for(let i=0;i<failedRows.length;i+=100){
+      const batch=failedRows.slice(i,i+100),ids=batch.map(function(row){return String(row.id);});
+      try {
+        await sb('/rest/v1/material_index_jobs?id=in.('+ids.map(enc).join(',')+')&status=eq.failed',{
+          method:'PATCH',headers:{Prefer:'return=minimal'},
+          body:{status:'pending',attempts:0,retry_at:null,locked_until:null,error:null,updated_at:now}
+        });
+        indexesRetried+=batch.length;
+      } catch(error) {
+        console.error('Retry index reset failed:',error&&error.message||error);
+        throw new HttpError(502,'The server could not reset failed indexes for retry. Please try again.');
+      }
+    }
+    // Question recovery is best-effort and must not block index recovery.
+    let failedQuestionJobs=[];
+    try {
+      failedQuestionJobs=(await sb('/rest/v1/question_jobs?select=id,material_ids&status=eq.failed&job_kind=eq.pdf&order=created_at.asc&limit=2000')).data||[];
+    } catch(error) { console.warn('Could not list failed PDF question jobs during index retry:',error&&error.message||error); }
+    let questionJobsRetried=0;
     for(const job of failedQuestionJobs){
-      await sb('/rest/v1/question_jobs?id=eq.'+enc(job.id)+'&status=eq.failed',{method:'PATCH',body:{status:'pending',fails:0,error:null,retry_at:null,locked_until:null,updated_at:now}});
+      try {
+        await sb('/rest/v1/question_jobs?id=eq.'+enc(job.id)+'&status=eq.failed',{
+          method:'PATCH',headers:{Prefer:'return=minimal'},
+          body:{status:'pending',error:null,retry_at:null,locked_until:null,updated_at:now}
+        });
+        questionJobsRetried++;
+      } catch(error) { console.warn('Could not reset PDF question job '+job.id+':',error&&error.message||error); }
     }
     const materialIds=new Set();
     failedRows.forEach(function(row){if(row.material_id)materialIds.add(String(row.material_id));});
     failedQuestionJobs.forEach(function(job){(Array.isArray(job.material_ids)?job.material_ids:[]).forEach(function(id){materialIds.add(String(id));});});
+    let failedMaterials=[];
+    try {
+      failedMaterials=(await sb('/rest/v1/materials?select=id,file_url,qgen_status&qgen_status=eq.failed&file_url=not.is.null&order=created_at.asc&limit=2000')).data||[];
+    } catch(error) { console.warn('Could not list failed materials during retry:',error&&error.message||error); }
     failedMaterials.forEach(function(row){if(row.id&&isPdfUrl(row.file_url))materialIds.add(String(row.id));});
-    const activeJobs=(await sb('/rest/v1/question_jobs?select=id,material_ids&status=in.(pending,running)&job_kind=eq.pdf&limit=3000')).data||[];
+    let activeJobs=[];
+    try {
+      activeJobs=(await sb('/rest/v1/question_jobs?select=id,material_ids&status=in.(pending,running)&job_kind=eq.pdf&limit=3000')).data||[];
+    } catch(error) { console.warn('Could not check active PDF jobs during retry:',error&&error.message||error); }
     const activeMaterialIds=new Set();
     activeJobs.forEach(function(job){(Array.isArray(job.material_ids)?job.material_ids:[]).forEach(function(id){activeMaterialIds.add(String(id));});});
     let reprocessed=0,complete=0;
     for(const materialId of materialIds){
-      const material=((await sb('/rest/v1/materials?id=eq.'+enc(materialId)+'&select=*')).data||[])[0];
-      if(!material||!isPdfUrl(material.file_url))continue;
-      const existingCount=await safeCount('questions','&source_material_id=eq.'+enc(materialId));
-      if(existingCount>=100){complete++;await setStatus(materialId,{qgen_status:'done',qgen_count:existingCount,qgen_error:null});continue;}
-      await setStatus(materialId,{qgen_status:'pending',qgen_count:existingCount,qgen_error:null});
-      if(!activeMaterialIds.has(materialId)){background(processUploadedMaterial(materialId));reprocessed++;}
+      try {
+        const material=((await sb('/rest/v1/materials?id=eq.'+enc(materialId)+'&select=*')).data||[])[0];
+        if(!material||!isPdfUrl(material.file_url))continue;
+        const existingCount=await safeCount('questions','&source_material_id=eq.'+enc(materialId));
+        if(existingCount>=100){complete++;await setStatus(materialId,{qgen_status:'done',qgen_count:existingCount,qgen_error:null});continue;}
+        await setStatus(materialId,{qgen_status:'pending',qgen_count:existingCount,qgen_error:null});
+        if(!activeMaterialIds.has(materialId)){background(processUploadedMaterial(materialId));reprocessed++;}
+      } catch(error) { console.warn('Could not restart material '+materialId+':',error&&error.message||error); }
     }
     background(processMaterialIndexJobs());
     background(processJobs({cronOk:true}));
-    return{indexes_retried:failedRows.length,question_jobs_retried:failedQuestionJobs.length,materials_reprocessed:reprocessed,questions_already_complete:complete};
+    return{indexes_retried:indexesRetried,question_jobs_retried:questionJobsRetried,materials_reprocessed:reprocessed,questions_already_complete:complete};
   },
 
   async retry_material_job(req,res,b){
