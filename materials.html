@@ -670,6 +670,81 @@ html body #learnTopicGrid button.learn-topic-card:focus-within {
   box-shadow:inset 0 0 0 1px rgba(0,229,176,.18), 0 8px 24px rgba(0,0,0,.3) !important;
 }
 
+
+/* Clear, unmistakable button treatment for every Materials navigation step. */
+html body #learnLevelGrid .level-card,
+html body #learnCourseGrid button.course-card,
+html body #learnTopicGrid button.learn-topic-card {
+  appearance:none!important;
+  -webkit-appearance:none!important;
+  position:relative!important;
+  width:100%!important;
+  min-height:76px!important;
+  padding:14px 16px!important;
+  border:1.5px solid #526B91!important;
+  border-radius:16px!important;
+  background:#0B1530!important;
+  color:#F1F5FF!important;
+  box-shadow:0 5px 16px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.08)!important;
+  text-align:left!important;
+  cursor:pointer!important;
+  text-decoration:none!important;
+  transition:border-color .16s ease,background-color .16s ease,transform .16s ease,box-shadow .16s ease!important;
+}
+html body #learnLevelGrid .level-card b {
+  display:grid!important;
+  place-items:center!important;
+  background:#14294A!important;
+  background-image:none!important;
+  border:1px solid #526B91!important;
+  color:#F1F5FF!important;
+}
+html body #learnLevelGrid .level-card b svg {width:24px;height:24px;display:block}
+html body #learnLevelGrid .level-card::after {content:none!important}
+html body #learnLevelGrid .level-card .material-arrow,
+html body #learnCourseGrid .course-card .material-arrow,
+html body #learnTopicGrid .learn-topic-card .material-arrow {
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 32px!important;
+  width:32px!important;
+  height:32px!important;
+  border:1px solid #526B91!important;
+  border-radius:10px!important;
+  background:#14294A!important;
+  color:#FFFFFF!important;
+}
+html body #learnLevelGrid .level-card .material-arrow svg,
+html body #learnCourseGrid .course-card .material-arrow svg,
+html body #learnTopicGrid .learn-topic-card .material-arrow svg {width:18px;height:18px}
+html body #learnLevelGrid .level-card:hover,
+html body #learnCourseGrid button.course-card:hover,
+html body #learnTopicGrid button.learn-topic-card:hover {
+  border-color:#91A9CE!important;
+  background:#102144!important;
+  box-shadow:0 8px 20px rgba(0,0,0,.3)!important;
+}
+html body #learnLevelGrid .level-card:active,
+html body #learnCourseGrid button.course-card:active,
+html body #learnTopicGrid button.learn-topic-card:active {transform:scale(.985)!important}
+html body #learnLevelGrid .level-card:focus-visible,
+html body #learnCourseGrid button.course-card:focus-visible,
+html body #learnTopicGrid button.learn-topic-card:focus-visible {
+  outline:2px solid #00E5B0!important;outline-offset:3px!important;
+}
+/* Back navigation is a real button, not an unframed text link. */
+html body .head-left .learn-nav-button {
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  gap:7px!important;min-height:38px!important;padding:8px 12px!important;
+  border:1px solid #526B91!important;border-radius:10px!important;
+  background:#0B1530!important;color:#F1F5FF!important;
+  font:600 12px Inter,system-ui,sans-serif!important;white-space:nowrap!important;
+  cursor:pointer!important;text-decoration:none!important;
+}
+html body .head-left .learn-nav-button:hover {background:#14294A!important;border-color:#91A9CE!important}
+html body .head-left .learn-nav-button:focus-visible {outline:2px solid #00E5B0!important;outline-offset:2px!important}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=2">
 </head>
@@ -706,9 +781,9 @@ html body #learnTopicGrid button.learn-topic-card:focus-within {
 
     <main class="content">
 <section class="section" id="learnLevels"><div class="section-header"><h2>Choose your level</h2><span class="count">100L – 600L</span></div><div class="level-grid" id="learnLevelGrid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div></section>
-<section class="section" id="learnCourses" hidden><div class="section-header"><div class="head-left"><button class="clear-btn" id="learnBackLevels" type="button">← Levels</button><h2 id="learnCourseHeading">Courses</h2></div><span class="count" id="learnCourseCount"></span></div><div class="grid" id="learnCourseGrid"></div></section>
-<section class="section" id="learnTopics" hidden><div class="section-header"><div class="head-left"><button class="clear-btn" id="learnBackCourses" type="button">← Courses</button><h2 id="learnTopicHeading">Topics</h2></div><span class="count" id="learnTopicCount"></span></div><p class="course-library-intro" id="learnTopicIntro"></p><div id="learnPdfMaterials" class="learn-pdf-materials"></div><div class="grid" id="learnTopicGrid"></div></section>
-<section class="section" id="learnReaderSection" hidden><div class="section-header"><div class="head-left"><button class="clear-btn" id="learnBackTopics" type="button">← Topics</button><h2 id="learnReaderHeading">Lesson</h2></div><span class="count" id="learnReaderMeta"></span></div>
+<section class="section" id="learnCourses" hidden><div class="section-header"><div class="head-left"><button class="clear-btn learn-nav-button" id="learnBackLevels" type="button">← Levels</button><h2 id="learnCourseHeading">Courses</h2></div><span class="count" id="learnCourseCount"></span></div><div class="grid" id="learnCourseGrid"></div></section>
+<section class="section" id="learnTopics" hidden><div class="section-header"><div class="head-left"><button class="clear-btn learn-nav-button" id="learnBackCourses" type="button">← Courses</button><h2 id="learnTopicHeading">Topics</h2></div><span class="count" id="learnTopicCount"></span></div><p class="course-library-intro" id="learnTopicIntro"></p><div id="learnPdfMaterials" class="learn-pdf-materials"></div><div class="grid" id="learnTopicGrid"></div></section>
+<section class="section" id="learnReaderSection" hidden><div class="section-header"><div class="head-left"><button class="clear-btn learn-nav-button" id="learnBackTopics" type="button">← Topics</button><h2 id="learnReaderHeading">Lesson</h2></div><span class="count" id="learnReaderMeta"></span></div>
 <div class="learn-reader-tools"><button class="course-library-tab" id="learnListen">▶ Listen to lesson</button><button class="course-library-tab" id="learnPause">Ⅱ Pause</button><button class="course-library-tab" id="learnStop">■ Stop</button><button class="course-library-tab" id="learnBookmark">☆ Bookmark</button><button class="course-library-tab" id="learnDone">Mark complete</button></div>
 <p class="course-library-intro" id="learnSummary"></p><div class="learn-generation-status" id="learnGenerationStatus" role="status" aria-live="polite" hidden><span class="learn-generation-orbit" aria-hidden="true"><span></span><span></span><span></span></span><span><span class="learn-generation-label">PRIME AI is building your detailed lesson</span><small class="learn-generation-caption">Preparing your lesson sections. This can take a little while.</small></span></div><article class="learn-reader" id="learnReader"><div class="state">Choose a topic to begin learning.</div></article>
 <div class="learn-progress-line"><span id="learnProgressLabel">Your reading progress is saved as you study.</span><span id="learnProgressPercent">0%</span></div>
