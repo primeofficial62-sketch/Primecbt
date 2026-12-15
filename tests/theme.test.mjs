@@ -13,6 +13,9 @@ test('Worker injects the unified theme after legacy styles on every HTML route',
   assert.match(worker, /prime-unified-theme\.css\?v=2/);
   assert.match(worker, /const themeStyles = '<link/);
   assert.doesNotMatch(worker, /isWelcomeOrAuth \? ""/);
+  assert.match(worker, /meta\\[name="theme-color"\\]/);
+  assert.match(worker, /setAttribute\("content", "#050B1A"\)/);
+  assert.match(worker, /meta\\[name="color-scheme"\\]/);
 });
 
 test('all routes are locked to dark mode and cannot restore a light palette', () => {
