@@ -2847,18 +2847,15 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var newWeek = studs ? studs.filter(function (x) { return x.joined && new Date(x.joined).getTime() > wk; }).length : null;
     var activeWeek = studs ? studs.filter(function (x) { return x.last_seen && new Date(x.last_seen).getTime() > wk; }).length : null;
     var testsWeek = D.results ? D.results.rows.filter(function (r) { return new Date(r.created_at).getTime() > wk; }).length : null;
-    var today = new Date(); today.setHours(0, 0, 0, 0);
-    var quizzesToday = D.results ? D.results.rows.filter(function (r) {
-      var created = new Date(r.created_at);
-      return !isNaN(created.getTime()) && created >= today;
-    }).length : null;
-    var scoredResults = D.results ? D.results.rows.filter(function (r) {
-      var score = Number(r.score), total = Number(r.total_questions);
-      return Number.isFinite(score) && Number.isFinite(total) && total > 0 && score >= 0;
-    }) : [];
-    var scoreTotal = scoredResults.reduce(function (sum, r) { return sum + Number(r.total_questions); }, 0);
-    var scoreEarned = scoredResults.reduce(function (sum, r) { return sum + Math.min(Number(r.score), Number(r.total_questions)); }, 0);
-    var averageScore = scoreTotal ? (scoreEarned / scoreTotal * 100).toFixed(1) + '%' : '—';
+    var analytics = s.quiz_analytics || null;
+    var quizAttempts = analytics ? analytics.quiz_attempts : s.tests;
+    var studentReach = analytics ? analytics.active_users : null;
+    var quizzesToday = analytics ? analytics.quizzes_today : null;
+    var highestScore = analytics && analytics.highest ? analytics.highest.percentage.toFixed(1) + '%' : '—';
+    var highestCourse = analytics && analytics.highest ? analytics.highest.course : 'No scored attempts yet';
+    var lowestScore = analytics && analytics.lowest ? analytics.lowest.percentage.toFixed(1) + '%' : '—';
+    var lowestCourse = analytics && analytics.lowest ? analytics.lowest.course : 'No scored attempts yet';
+    var averageScore = analytics && analytics.average_percentage != null ? analytics.average_percentage.toFixed(1) + '%' : '—';
     var openTickets = D.tickets ? D.tickets.rows.filter(function (t) { return !isClosed(t.status); }) : null;
 
     // hero: who is online right now
@@ -2878,18 +2875,19 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       return '<button class="stat" data-go="' + goId + '"><span class="ic">' + icon(ic) + '</span><b>' + (display == null ? num(val) : esc(display)) + '</b><span>' + esc(label) + '</span>' + (note ? '<em' + (warn ? ' class="warn"' : '') + '>' + esc(note) + '</em>' : '') + '</button>';
     };
     var stats = '<div class="stats">' +
-      stat(s.students, 'Students', 'users', 'students', newWeek ? '+' + newWeek + ' this week' : '') +
-      stat(activeWeek, 'Active this week', 'activity', 'students', '') +
-      stat(s.tests, 'Tests taken', 'chart', 'results', testsWeek ? '+' + testsWeek + ' this week' : '') +
-      stat(s.questions, 'Questions', 'help', 'questions', '') +
+      stat(quizAttempts, 'Quiz Attempts', 'chart', 'results', 'All completed quizzes since launch') +
+      stat(highestScore, 'Top Score', 'trophy', 'results', highestCourse, false, highestScore) +
+      stat(lowestScore, 'Lowest Score', 'trending-down', 'results', lowestCourse, false, lowestScore) +
+      stat(averageScore, 'Average Score', 'chart', 'results', analytics ? num(analytics.scored_attempts) + ' scored attempts · average percentage' : 'Analytics unavailable', false, averageScore) +
+      stat(s.questions, 'Question Library', 'help', 'questions', 'Questions available across PRIME CBT') +
+      stat(studentReach, 'Student Reach', 'users', 'students', analytics ? 'Unique students active since launch' : 'Activity data unavailable') +
+      stat(quizzesToday, 'Quizzes Today', 'calendar-check', 'results', 'Since midnight · Nigeria time') +
       stat(s.courses, 'Courses', 'book', 'courses', '') +
       stat(s.course_students, 'Students who added courses', 'book', 'students', num(s.course_selections) + ' course selections') +
       stat(s.materials, 'Materials', 'file', 'materials', '') +
       stat(s.posts, 'Discussion posts', 'chat', 'posts', '') +
       stat(s.tickets, 'Support tickets', 'life', 'support', openTickets && openTickets.length ? openTickets.length + ' open' : '', true) +
-      stat(s.reviews, 'Reviews', 'star', 'reviews', s.reviews ? s.reviews + ' new' : '', true) +
-      stat(averageScore, 'Average Score', 'chart', 'results', scoredResults.length ? scoredResults.length + ' scored attempts' : 'No scored attempts', false, averageScore) +
-      stat(quizzesToday, 'Quizzes Taken Today', 'activity', 'results', 'Since midnight today') + '</div>';
+      stat(s.reviews, 'Reviews', 'star', 'reviews', s.reviews ? s.reviews + ' new' : '', true) + '</div>';
 
     var none = function (msg) { return '<div class="empty" style="padding:16px">' + msg + '</div>'; };
     var ticketsBody = !D.tickets ? none('Could not load tickets.')
