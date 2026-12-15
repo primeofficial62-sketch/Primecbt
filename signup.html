@@ -1847,10 +1847,34 @@ switcher.dataset.mode = mode;
   }
 
   function go(name) {
+    const previousStep = stepName;
     stepName = name;
     updateSteps();
     saveProgress({ step: name, pathway });
+    try {
+      if (previousStep !== name) history.pushState({ primeSignupStep: name, primeSignupPathway: pathway }, '', location.href);
+    } catch (_) {}
   }
+
+  // Keep the Create Account flow inside its own browser-history sequence.
+  // Refresh starts at the first registration screen, while Back between steps
+  // restores the previous registration screen without navigating to Welcome.
+  (function bindSignupStepHistory() {
+    try {
+      history.replaceState({ primeSignupStep: stepName, primeSignupPathway: pathway }, '', location.href);
+      window.addEventListener('popstate', function (event) {
+        const state = event.state || {};
+        if (!state.primeSignupStep) return;
+        const allowed = ['path'].concat(flow());
+        if (!allowed.includes(state.primeSignupStep)) return;
+        pathway = state.primeSignupPathway === 'inst' ? 'inst' : pathway;
+        stepName = state.primeSignupStep;
+        markPath();
+        updateSteps();
+        saveProgress({ step: stepName, pathway });
+      });
+    } catch (_) {}
+  })();
 
   document.getElementById('roleContinue').addEventListener('click', () => {
     const role = requestedRoleInput.value || 'student';
@@ -2567,10 +2591,10 @@ resendResetLink.addEventListener('click', async (e) => {
   // (Authentication → Providers → Google) before this will work.
   document.querySelectorAll('.btn-oauth').forEach(btn => {
     btn.addEventListener('click', async () => {
-      if (window.PrimeAnalytics) PrimeAnalytics.track('cta_clicked', { cta_id: 'google_auth', cta_location: '/auth.html' });
+      if (window.PrimeAnalytics) PrimeAnalytics.track('cta_clicked', { cta_id: 'google_auth', cta_location: '/signup.html' });
       const { error } = await supabaseClient.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: 'https://prime-cbt.name.ng/auth.html' }
+        options: { redirectTo: 'https://prime-cbt.name.ng/signup.html?oauth=1' }
       });
       if (error) {
         showToast(friendlyError(error.message), 'error');
@@ -2580,18 +2604,7 @@ resendResetLink.addEventListener('click', async (e) => {
 </script>
 
 <script>
-/* Back button returns to the welcome account-choice screen. */
-(function () {
-  try {
-    // Leave OAuth callback navigation untouched.
-    if (/access_token|refresh_token|code=|error|type=/.test(location.hash + location.search)) return;
-    history.replaceState({ pcGuard: true }, '');
-    history.pushState({ pcPage: true }, '');
-    window.addEventListener('popstate', function (e) {
-      if (e.state && e.state.pcGuard) location.replace('/?auth=choices');
-    });
-  } catch (e) {}
-})();
+/* Browser Back is handled by the registration-step history above. */
 </script>
 <script src="prime-motion.js?v=1" defer></script>
 
@@ -2907,6 +2920,44 @@ html body .auth-card .dd-list::-webkit-scrollbar-thumb{background:rgba(0,229,176
   html body .auth-card .dd-opt,
   html body .auth-card .dd-list{transition:none!important;animation:none!important}
 }
+
+/* FINAL AUTH VISUAL LAYER — restore the photo and make every auth surface true glass. */
+html,body{background:#050B1A!important;background-image:none!important}
+body:before{
+  content:""!important;display:block!important;position:fixed!important;inset:0!important;z-index:0!important;
+  pointer-events:none!important;opacity:1!important;mask-image:none!important;
+  background-image:linear-gradient(90deg,rgba(5,11,26,.70),rgba(5,11,26,.52) 48%,rgba(5,11,26,.72)),
+    linear-gradient(0deg,rgba(5,11,26,.52),rgba(5,11,26,.12)),
+    url("https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=2200&q=82")!important;
+  background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important;
+}
+.stage{position:relative!important;z-index:1!important;background:transparent!important}
+.auth-layout,.auth-story,.content,.card-body{background:transparent!important}
+.auth-card{
+  background:linear-gradient(145deg,rgba(16,24,43,.78),rgba(8,18,34,.70))!important;
+  border:1px solid rgba(220,235,255,.20)!important;border-radius:24px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 24px 70px rgba(0,0,0,.38)!important;
+  backdrop-filter:blur(26px) saturate(145%)!important;-webkit-backdrop-filter:blur(26px) saturate(145%)!important;
+}
+.auth-card .switcher,.auth-card .info-card,.auth-card .path-card,.auth-card .dd-btn,
+.auth-card .dd-list,.auth-card .dd-search,.auth-card .btn-back-step,.auth-card .icon-btn,
+.auth-card .field input,.auth-card .field select,.auth-card .otp-row input{
+  background:rgba(13,29,50,.58)!important;
+  border-color:rgba(220,235,255,.16)!important;
+  backdrop-filter:blur(16px) saturate(140%)!important;-webkit-backdrop-filter:blur(16px) saturate(140%)!important;
+}
+.auth-card .dd-list{background:rgba(13,29,50,.92)!important}
+.auth-card .btn-oauth{
+  background:rgba(255,255,255,.92)!important;color:#202124!important;
+  border:1px solid rgba(255,255,255,.72)!important;box-shadow:none!important;
+}
+.auth-card .btn-oauth:hover{background:#fff!important;border-color:#DADCE0!important;transform:translateY(-1px)}
+.auth-card .btn-oauth svg{flex:0 0 18px}
+.auth-card .btn-oauth svg path{fill:initial}
+.auth-card .btn-oauth:focus-visible{outline:2px solid #4285F4!important;outline-offset:3px!important}
+@media(max-width:760px){.auth-card{background:rgba(16,24,43,.82)!important;backdrop-filter:blur(22px) saturate(140%)!important;-webkit-backdrop-filter:blur(22px) saturate(140%)!important}}
+@media(prefers-reduced-transparency:reduce){.auth-card{background:#10182B!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+
 </style>
 </body>
 </html>
