@@ -445,9 +445,11 @@ test('service worker invalidates old static assets after dashboard recovery depl
 });
 
 test('worker serves versioned PRIME theme assets after brand rollout', () => {
-  assert.ok(workerEntry.includes('/theme-rollout.css?v=23'));
-  assert.ok(workerEntry.includes('/theme-rollout.js?v=22'));
-  assert.ok(workerEntry.includes('/prime-unified-theme.css?v=2'));
+  assert.ok(workerEntry.includes('/prime-unified-theme.css?v=3'));
+  assert.ok(!workerEntry.includes('prime-theme.css'));
+  assert.ok(!workerEntry.includes('theme-rollout.css'));
+  assert.ok(!workerEntry.includes('theme-rollout.js'));
+  assert.ok(!workerEntry.includes('/api/theme-rollout'));
 });
 
 test('student lessons have no hidden Premium upsell or client-side entitlement gate', () => {
