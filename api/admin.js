@@ -394,7 +394,7 @@ async function authorizeSubadmin(actor, b) {
   if (['status','logout','subadmin_login','subadmin_invite_info','subadmin_send_otp','subadmin_verify_otp','subadmin_set_pin','subadmin_activity_mine'].includes(action)) return;
   if (['subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','subadmin_activity_list','setup','change_pin','upgrade_pin','storage_usage_snapshot'].includes(action)) throw new HttpError(403,'This action is available to the main administrator only.');
   const allowed = actor.permissions || [];
-  const has = (key) => allowed.includes(key) || allowed.includes(key.replace(/_(view|add|edit|delete)$/,'_manage'));
+  const has = (key) => allowed.includes(key) || allowed.includes(key.replace(/_(view|add|edit|delete)$/,'_manage')) || (key === 'pro_view' && allowed.includes('pro_unlimited_grant'));
   const tableSections = {support_tickets:'support',reviews:'reviews',courses:'courses',materials:'materials',material_topics:'topics',questions:'questions',achievements:'achievements',discussion_posts:'posts',discussion_replies:'posts',connect_live_classes:'connect-classes',connect_campus_posts:'campus-feed',connect_campus_events:'campus-events',test_results:'results',schools:'schools',colleges:'colleges',departments:'departments',faculties:'universities',levels:'levels',app_settings:'security',material_levels:'levels',api_keys:'apikeys',pro_packages:'pro',learning_topics:'learningstudio',learning_lessons:'learningstudio',learning_question_drafts:'learningstudio'};
   let permission = null;
   if (['list','save','remove'].includes(action)) {
@@ -2864,10 +2864,12 @@ const actions = {
     // so the admin screen and effective student access cannot disagree.
     if (b.launch_mode === 'off') PREMIUM_FEATURE_KEYS.forEach(function (key) { flags[key] = true; });
     const now = new Date().toISOString();
+    // Save dependent settings before the master switch so students never see a
+    // partially-applied rollout if one of the settings writes fails.
     for (const row of [
-      { key: 'premium_launch_mode', value: b.launch_mode },
       { key: 'premium_preview_emails', value: Array.from(new Set(cleanEmails)) },
-      { key: 'premium_feature_flags', value: flags }
+      { key: 'premium_feature_flags', value: flags },
+      { key: 'premium_launch_mode', value: b.launch_mode }
     ]) {
       await sb('/rest/v1/admin_settings?on_conflict=key', {
         method: 'POST',
