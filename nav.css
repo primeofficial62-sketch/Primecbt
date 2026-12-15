@@ -174,3 +174,85 @@ html body .pn-item:active,html body .nav-item:active{transform:scale(.92)}
     animation: none !important;
   }
 }
+
+
+/* === PRIME CBT: canonical bottom navigation, shared across every mobile page === */
+:root{--pn-h:72px!important;--nav-h:72px!important}
+@media(max-width:1023.98px){
+  html body nav.pn-bottom,
+  html body nav.bottom-nav{
+    box-sizing:border-box!important;
+    position:fixed!important;
+    left:50%!important;right:auto!important;
+    top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)!important;
+    transform:translateX(-50%)!important;
+    width:max-content!important;max-width:calc(100% - 24px)!important;
+    min-width:0!important;height:72px!important;min-height:72px!important;max-height:72px!important;
+    margin:0!important;padding:6px!important;gap:3px!important;
+    display:flex!important;flex-flow:row nowrap!important;
+    align-items:stretch!important;justify-content:center!important;
+    overflow-x:auto!important;overflow-y:hidden!important;
+    scrollbar-width:none!important;
+    border:1px solid rgba(0,229,176,.28)!important;border-radius:26px!important;
+    background:linear-gradient(145deg,rgba(20,39,68,.78),rgba(5,15,35,.84))!important;
+    -webkit-backdrop-filter:blur(24px) saturate(175%)!important;
+    backdrop-filter:blur(24px) saturate(175%)!important;
+    box-shadow:0 16px 38px rgba(0,0,0,.36),0 0 22px rgba(0,229,176,.11),inset 0 1px 0 rgba(255,255,255,.15)!important;
+    isolation:isolate;z-index:9999!important;
+  }
+  html body nav.pn-bottom::-webkit-scrollbar,
+  html body nav.bottom-nav::-webkit-scrollbar{display:none!important}
+  html body nav.pn-bottom .pn-item,
+  html body nav.bottom-nav .nav-item{
+    box-sizing:border-box!important;
+    flex:0 0 clamp(54px,15vw,76px)!important;
+    width:clamp(54px,15vw,76px)!important;
+    min-width:54px!important;max-width:76px!important;
+    height:100%!important;min-height:0!important;
+    margin:0!important;padding:4px 2px!important;
+    display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:center!important;
+    gap:4px!important;border:1px solid transparent!important;border-radius:19px!important;
+    background:transparent!important;color:#AAB7CC!important;
+    font:500 .68rem/1 Inter,system-ui,sans-serif!important;
+    text-decoration:none!important;white-space:nowrap!important;
+    -webkit-tap-highlight-color:transparent!important;
+    transition:color .22s ease,background .22s ease,border-color .22s ease,box-shadow .22s ease,transform .22s ease!important;
+  }
+  html body nav.pn-bottom .pn-item svg,
+  html body nav.bottom-nav .nav-item svg{
+    display:block!important;width:24px!important;height:24px!important;
+    min-width:24px!important;max-width:24px!important;
+    flex:0 0 24px!important;fill:none!important;stroke:currentColor!important;
+    stroke-width:1.8!important;
+  }
+  html body nav.pn-bottom .pn-item.is-active,
+  html body nav.pn-bottom .pn-item[aria-current="page"],
+  html body nav.bottom-nav .nav-item.active,
+  html body nav.bottom-nav .nav-item[aria-current="page"]{
+    color:#00E5B0!important;
+    border-color:rgba(0,229,176,.28)!important;
+    background:linear-gradient(145deg,rgba(0,229,176,.20),rgba(0,201,155,.07))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 16px rgba(0,229,176,.13)!important;
+  }
+  html body nav.pn-bottom .pn-item:active,
+  html body nav.bottom-nav .nav-item:active{
+    color:#00E5B0!important;
+    background:linear-gradient(145deg,rgba(0,229,176,.25),rgba(0,201,155,.10))!important;
+    border-color:rgba(0,229,176,.34)!important;
+    transform:scale(.94)!important;
+  }
+  html body.pn-has-bottom main,
+  html body .content{
+    padding-bottom:calc(72px + 44px + env(safe-area-inset-bottom,0px))!important;
+  }
+}
+@media(min-width:1024px){
+  html body nav.pn-bottom,html body nav.bottom-nav{display:none!important}
+}
+html body nav.pn-bottom::after,html body nav.bottom-nav::after{
+  pointer-events:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+  html body nav.pn-bottom .pn-item,html body nav.bottom-nav .nav-item{transition:none!important}
+}
