@@ -122,11 +122,9 @@ export default {
     if (contentType.includes("text/html")) {
       try {
         const isDedicatedAuthPage = incomingUrl.pathname === "/login.html" || incomingUrl.pathname === "/signup.html";
-        const isWelcomeOrAuth = incomingUrl.pathname === "/" || incomingUrl.pathname === "/index.html" || incomingUrl.pathname === "/auth.html" || incomingUrl.pathname === "/auth" || isDedicatedAuthPage;
         return new HTMLRewriter().on("head", {
           element(element) {
-            // Welcome and authentication pages now own a dedicated navy/mint palette.
-            // Do not append the legacy global black/copper stylesheets over those pages.
+            // Apply the unified deep-navy and emerald-teal theme after page-specific styles on every HTML route.
             const themeStyles = '<link rel="stylesheet" href="/prime-theme.css?v=7"><link rel="stylesheet" href="/theme-rollout.css?v=23"><link rel="stylesheet" href="/prime-unified-theme.css?v=2">';
             const themeScripts = isDedicatedAuthPage ? "" : '<script src="/prime-theme.js?v=6" defer></script><script src="/theme-rollout.js?v=22" defer></script>';
             element.append('<script>(function(){document.documentElement.setAttribute("data-prime-theme","dark");try{localStorage.setItem("prime-cbt-theme","dark");}catch(e){}})();</script>' + themeStyles + themeScripts, { html: true });
