@@ -78,7 +78,7 @@ test('welcome and study planner routes receive the persistent PRIME theme', asyn
   const planner = await readFile(new URL('../my-study-plan.html', import.meta.url), 'utf8');
   const createPlan = await readFile(new URL('../create-plan.html', import.meta.url), 'utf8');
   assert.ok(rolloutJs.includes("'/','/index.html','/create-plan.html','/my-study-plan.html'"));
-  assert.match(landing, /meta name="theme-color" content="#000000"/);
+  assert.match(landing, /meta name="theme-color" content="#050B1A"/);
   assert.match(landing, /imageEls\[next\]\.loading='eager'/);
   assert.doesNotMatch(landing, /imageEls\.forEach\(function\(img\)\{\s*img\.loading='eager'/);
   assert.match(planner, /meta name="theme-color" content="#000000"/);
