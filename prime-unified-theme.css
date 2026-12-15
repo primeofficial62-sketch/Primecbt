@@ -332,7 +332,7 @@ body .wa-fab svg,body .wa-btn svg,body .wa-fab svg path,body .wa-btn svg path {
   }
 }
 @media(min-width:1024px){
-  html body nav.pn-bottom,html body nav.bottom-nav{display:none!important}
+  html body:not([data-nav="bottom-only"]) nav.pn-bottom,html body:not([data-nav="bottom-only"]) nav.bottom-nav{display:none!important}
 }
 html body nav.pn-bottom::after,html body nav.bottom-nav::after{
   pointer-events:none!important;
