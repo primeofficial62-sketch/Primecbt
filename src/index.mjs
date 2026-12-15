@@ -119,7 +119,7 @@ export default {
 
     const contentType = assetResponse.headers.get("content-type") || "";
     // Keep the shared PRIME brand, open student lessons, WhatsApp-only support links, and route-specific theme assets current across student and public pages.
-    if (contentType.includes("text/html") && !incomingUrl.pathname.startsWith("/admin/")) {
+    if (contentType.includes("text/html")) {
       try {
         const isDedicatedAuthPage = incomingUrl.pathname === "/login.html" || incomingUrl.pathname === "/signup.html";
         const isWelcomeOrAuth = incomingUrl.pathname === "/" || incomingUrl.pathname === "/index.html" || incomingUrl.pathname === "/auth.html" || incomingUrl.pathname === "/auth" || isDedicatedAuthPage;
@@ -127,8 +127,8 @@ export default {
           element(element) {
             // Welcome and authentication pages now own a dedicated navy/mint palette.
             // Do not append the legacy global black/copper stylesheets over those pages.
-            const themeStyles = isWelcomeOrAuth ? "" : '<link rel="stylesheet" href="/prime-theme.css?v=5"><link rel="stylesheet" href="/theme-rollout.css?v=20">';
-            const themeScripts = isDedicatedAuthPage ? "" : '<script src="/prime-theme.js?v=5" defer></script><script src="/theme-rollout.js?v=20" defer></script>';
+            const themeStyles = isWelcomeOrAuth ? "" : '<link rel="stylesheet" href="/prime-theme.css?v=6"><link rel="stylesheet" href="/theme-rollout.css?v=21">';
+            const themeScripts = isDedicatedAuthPage ? "" : '<script src="/prime-theme.js?v=6" defer></script><script src="/theme-rollout.js?v=21" defer></script>';
             element.append('<script>(function(){var m="dark";try{m=localStorage.getItem("prime-cbt-theme")==="light"?"light":"dark";}catch(e){}document.documentElement.setAttribute("data-prime-theme",m);})();</script>' + themeStyles + themeScripts, { html: true });
           }
         }).transform(assetResponse.clone());
