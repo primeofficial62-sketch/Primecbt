@@ -90,8 +90,11 @@ body :where(.progress-fill,.progress-bar>span,.pn-progress,.progress-indicator) 
 body :where(.badge-premium,.tag-premium,.is-premium,.badge,.tag) {
   background:#142038 !important; border-color:#20304E !important; color:#00E5B0 !important;
 }
-body :where(.wa-fab,.wa-btn) { background:#142038 !important; border-color:#20304E !important; color:#00E5B0 !important; }
-body :where(.wa-fab svg,.wa-btn svg) { color:#00E5B0 !important; fill:none !important; stroke:currentColor !important; }
+/* WhatsApp controls use the authentic brand green and solid white WhatsApp glyph. */
+body :where(.wa-fab,.wa-btn) { background:#25D366 !important; background-color:#25D366 !important; border-color:#25D366 !important; color:#FFFFFF !important; }
+body :where(.wa-fab svg,.wa-btn svg) { color:#FFFFFF !important; fill:#FFFFFF !important; stroke:none !important; }
+body .whatsapp-brand-icon { color:#25D366 !important; }
+body .whatsapp-brand-icon svg { color:#25D366 !important; fill:#25D366 !important; stroke:none !important; }
 body :where(.theme-toggle) { display:none !important; }
 body :where(.divider,hr,.border,.separator) { border-color:#20304E !important; }
 body :where(.glass,.glass-card,.glass-panel,.glass-surface) {
