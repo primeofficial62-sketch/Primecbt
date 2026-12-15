@@ -121,13 +121,15 @@ export default {
     // Keep the shared PRIME brand, open student lessons, WhatsApp-only support links, and route-specific theme assets current across student and public pages.
     if (contentType.includes("text/html") && !incomingUrl.pathname.startsWith("/admin/")) {
       try {
-        const isWelcomeOrAuth = incomingUrl.pathname === "/" || incomingUrl.pathname === "/index.html" || incomingUrl.pathname === "/auth.html" || incomingUrl.pathname === "/auth";
+        const isDedicatedAuthPage = incomingUrl.pathname === "/login.html" || incomingUrl.pathname === "/signup.html";
+        const isWelcomeOrAuth = incomingUrl.pathname === "/" || incomingUrl.pathname === "/index.html" || incomingUrl.pathname === "/auth.html" || incomingUrl.pathname === "/auth" || isDedicatedAuthPage;
         return new HTMLRewriter().on("head", {
           element(element) {
             // Welcome and authentication pages now own a dedicated navy/mint palette.
             // Do not append the legacy global black/copper stylesheets over those pages.
             const themeStyles = isWelcomeOrAuth ? "" : '<link rel="stylesheet" href="/prime-theme.css?v=5"><link rel="stylesheet" href="/theme-rollout.css?v=20">';
-            element.append('<script>(function(){var m="dark";try{m=localStorage.getItem("prime-cbt-theme")==="light"?"light":"dark";}catch(e){}document.documentElement.setAttribute("data-prime-theme",m);})();</script>' + themeStyles + '<script src="/prime-theme.js?v=5" defer></script><script src="/theme-rollout.js?v=20" defer></script>', { html: true });
+            const themeScripts = isDedicatedAuthPage ? "" : '<script src="/prime-theme.js?v=5" defer></script><script src="/theme-rollout.js?v=20" defer></script>';
+            element.append('<script>(function(){var m="dark";try{m=localStorage.getItem("prime-cbt-theme")==="light"?"light":"dark";}catch(e){}document.documentElement.setAttribute("data-prime-theme",m);})();</script>' + themeStyles + themeScripts, { html: true });
           }
         }).transform(assetResponse.clone());
       } catch (error) {
