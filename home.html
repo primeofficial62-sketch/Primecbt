@@ -40,10 +40,11 @@
 <script src="course-collection-prompt.js" defer></script>
 
 <style>
-html.session-checking #appRoot{visibility:hidden!important}
+/* Never hide the complete dashboard while authentication or startup scripts run. */
+html.session-checking #appRoot{visibility:visible!important;opacity:1!important}
 html.session-checking #appRoot *{animation:none!important;transition:none!important}
-#appRoot:not(.ready){visibility:hidden!important}
-#appRoot.ready{visibility:visible!important}
+#appRoot{visibility:visible!important;opacity:1!important}
+#appRoot.ready{visibility:visible!important;opacity:1!important}
 :root{
   --bg:#050B1A;--card:#10182B;--surf:#0B1530;--dim:#050B1A;
   --em:#00E5B0;--em2:#00C99B;--em-soft:rgba(0,229,176,.14);
