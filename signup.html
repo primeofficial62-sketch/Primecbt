@@ -2417,24 +2417,18 @@ resendResetLink.addEventListener('click', async (e) => {
     if (v.level)      f3.level.value = v.level;
     if (v.matric)     f3.matric.value = v.matric;
 
-    // Resume the actual registration step after refresh. The role chooser is
-    // only an entry step: once a role has been selected, never send the user
-    // back to it just because the saved step still says "path".
-    if (p.pathway === 'inst') pathway = p.pathway;
-    const hasSavedRole = !!savedRole;
-    if (p.step && p.step !== 'path' && flow().includes(p.step)) {
-      stepName = p.step;
-    } else if (p.step === 'path' && !hasSavedRole) {
-      stepName = 'path';
-    } else {
-      stepName = requestedRoleInput.value === 'student' ? 'inst' : 'account';
-    }
+    // A page refresh must always restart registration at the first screen
+    // (account-role chooser). Keep non-sensitive typed details, but never
+    // restore a later registration step from localStorage.
+    pathway = 'inst';
+    stepName = 'path';
     markPath();
-
     updateSteps();
 
     if (modeParam === 'login') return;
 
+    // The email-verification screen is a separate post-submission state;
+    // preserve it so a user who already created an account can enter the code.
     if (p.verifyEmail) {
       // They had already signed up and were on the "enter code" screen
       pendingVerifyEmail = p.verifyEmail;
@@ -2784,23 +2778,33 @@ html body .auth-card .auth-card-brand::after{
   box-shadow:none!important;
   border:0!important;
 }
-/* Dropdown surfaces remain deep navy; option labels use the mint accent. */
-html body .auth-card .dd-btn{background:#142038!important;background-color:#142038!important;color:#FFFFFF!important}
+/* Dropdown surfaces stay deep navy; every dropdown label/value is mint. */
+html body .auth-card .dd-btn,
+html body .auth-card .dd-btn .dd-value,
 html body .auth-card .dd-list,
+html body .auth-card .dd-list *,
 html body .auth-card .dd-opt,
+html body .auth-card .dd-meta,
 html body .auth-card .dd-search,
 html body .auth-card .dd-search input,
+html body .auth-card .dd-empty,
 html body .auth-card select,
 html body .auth-card select option,
 html body .auth-card #requestedRole,
 html body .auth-card #requestedRole option{
-  background:#142038!important;background-color:#142038!important;color:#00E5B0!important;
+  background-color:#142038!important;
+  color:#00E5B0!important;
   border-color:#1E2A44!important;
+  -webkit-text-fill-color:#00E5B0!important;
 }
+html body .auth-card .dd-btn{background:#142038!important}
+html body .auth-card .dd-list{background:#142038!important}
 html body .auth-card .dd-opt:hover,
 html body .auth-card .dd-opt[aria-selected="true"],
 html body .auth-card select option:checked{
-  background:#142038!important;background-color:#142038!important;color:#00E5B0!important;
+  background:#142038!important;
+  color:#00E5B0!important;
+  -webkit-text-fill-color:#00E5B0!important;
 }
 </style>
 </body>
