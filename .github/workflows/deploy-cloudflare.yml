@@ -24,7 +24,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22.19.0
 
       - name: Validate required deployment secrets
         env:
@@ -44,7 +44,9 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Install Wrangler
-        run: npm install --global wrangler@4
+        run: |
+          npm install --global wrangler@4.173.1
+          wrangler --version
 
       - name: Preserve existing Cloudflare Worker secrets
         env:
@@ -66,7 +68,7 @@ jobs:
           set +e
           for attempt in 1 2 3; do
             log_file="$(mktemp)"
-            wrangler deploy 2>&1 | tee "$log_file"
+            wrangler deploy --log-level debug 2>&1 | tee "$log_file"
             deploy_status=${PIPESTATUS[0]}
             if [ "$deploy_status" -eq 0 ]; then
               rm -f "$log_file"
@@ -74,10 +76,16 @@ jobs:
             fi
 
             if ! grep -q "code: 10013" "$log_file"; then
+              echo "::group::Cloudflare deployment diagnostics (secrets are masked by GitHub Actions)"
+              tail -n 160 "$log_file"
+              echo "::endgroup::"
               rm -f "$log_file"
               exit "$deploy_status"
             fi
 
+            echo "::group::Cloudflare error 10013 diagnostics (attempt $attempt)"
+            tail -n 160 "$log_file"
+            echo "::endgroup::"
             rm -f "$log_file"
             if [ "$attempt" -lt 3 ]; then
               delay=$((attempt * 20))
