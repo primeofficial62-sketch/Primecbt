@@ -123,7 +123,7 @@ export default {
       try {
         return new HTMLRewriter().on("head", {
           element(element) {
-            element.append('<script>(function(){var m="dark";try{m=localStorage.getItem("prime-cbt-theme")==="light"?"light":"dark";}catch(e){}document.documentElement.setAttribute("data-prime-theme",m);})();</script><link rel="stylesheet" href="/prime-theme.css?v=5"><link rel="stylesheet" href="/theme-rollout.css?v=19"><script src="/prime-theme.js?v=5" defer></script><script src="/theme-rollout.js?v=19" defer></script>', { html: true });
+            element.append('<script>(function(){var m="dark";try{m=localStorage.getItem("prime-cbt-theme")==="light"?"light":"dark";}catch(e){}document.documentElement.setAttribute("data-prime-theme",m);})();</script><link rel="stylesheet" href="/prime-theme.css?v=5"><link rel="stylesheet" href="/theme-rollout.css?v=20"><script src="/prime-theme.js?v=5" defer></script><script src="/theme-rollout.js?v=20" defer></script>', { html: true });
           }
         }).transform(assetResponse.clone());
       } catch (error) {
