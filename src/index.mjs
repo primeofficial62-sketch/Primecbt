@@ -121,7 +121,7 @@ export default {
     // Keep the shared PRIME brand, open student lessons, WhatsApp-only support links, and route-specific theme assets current across student and public pages.
     if (contentType.includes("text/html") && !incomingUrl.pathname.startsWith("/admin/")) {
       try {
-        const isWelcomeOrAuth = incomingUrl.pathname === "/" || incomingUrl.pathname === "/index.html" || incomingUrl.pathname === "/auth.html";
+        const isWelcomeOrAuth = incomingUrl.pathname === "/" || incomingUrl.pathname === "/index.html" || incomingUrl.pathname === "/auth.html" || incomingUrl.pathname === "/auth";
         return new HTMLRewriter().on("head", {
           element(element) {
             // Welcome and authentication pages now own a dedicated navy/mint palette.
