@@ -534,31 +534,46 @@ async function loadTopics(course) {
     rows.push(Object.assign({}, row, { topic: title, topic_key: key, source: source || row.source || 'syllabus' }));
   };
   const ids = (course.ids || []).filter(Boolean);
+
+  // Fetch independent topic sources together. Previously syllabus, department
+  // courses and PDF topics were requested one after another, multiplying delay
+  // on mobile data. Each source is bounded and optional.
+  const jobs = [];
   if (ids.length) {
-    try {
-      const syllabusResult = await sb.from('course_syllabus_topics').select('id,course_id,title,description,sort_order').in('course_id', ids).eq('status', 'published').order('sort_order', { ascending: true });
-      if (syllabusResult.error) throw syllabusResult.error;
-      (syllabusResult.data || []).forEach(t => add({ topic:t.title, description:t.description||'', topic_key:t.id, question_count:0, focused_count:0, syllabus_topic_id:t.id }, 'syllabus'));
-    } catch (e) { console.warn('Could not load course syllabus topics.', e); }
-    try {
-      const dcResult = await sb.from('department_courses').select('id,course_id,course_code,course_title').in('course_id', ids);
-      if (dcResult.error) throw dcResult.error;
-      const departments = dcResult.data || [];
-      if (departments.length) {
-        const topicResult = await sb.from('learning_topics').select('id,department_course_id,title,description,sort_order').in('department_course_id', departments.map(x=>x.id)).eq('status','published').order('sort_order',{ascending:true});
+    jobs.push(sb.from('course_syllabus_topics')
+      .select('id,course_id,title,description,sort_order').in('course_id', ids)
+      .eq('status', 'published').order('sort_order', { ascending: true })
+      .abortSignal(AbortSignal.timeout(7000))
+      .then(result => {
+        if (result.error) throw result.error;
+        (result.data || []).forEach(t => add({ topic:t.title, description:t.description||'', topic_key:t.id, question_count:0, focused_count:0, syllabus_topic_id:t.id }, 'syllabus'));
+      }).catch(e => console.warn('Could not load course syllabus topics.', e)));
+
+    jobs.push(sb.from('department_courses')
+      .select('id,course_id,course_code,course_title').in('course_id', ids)
+      .abortSignal(AbortSignal.timeout(7000))
+      .then(async result => {
+        if (result.error) throw result.error;
+        const departments = result.data || [];
+        if (!departments.length) return;
+        const topicResult = await sb.from('learning_topics')
+          .select('id,department_course_id,title,description,sort_order')
+          .in('department_course_id', departments.map(x=>x.id))
+          .eq('status','published').order('sort_order',{ascending:true})
+          .abortSignal(AbortSignal.timeout(7000));
         if (topicResult.error) throw topicResult.error;
         const dcById = new Map(departments.map(x=>[String(x.id),x]));
         (topicResult.data||[]).forEach(t=>add({topic:t.title,description:t.description||'',topic_key:t.id,question_count:0,focused_count:0,lesson_topic_id:t.id,department_course_id:t.department_course_id,department_course:dcById.get(String(t.department_course_id))},'lessons'));
-      }
-    } catch(e) { console.warn('Could not load native learning topics.',e); }
+      }).catch(e => console.warn('Could not load native learning topics.', e)));
   }
   if (code) {
-    try {
-      const { data, error } = await sb.rpc('get_course_topics', { p_code: code });
-      if (error) throw error;
-      (data || []).forEach(t => add(t, 'pdf'));
-    } catch (e) { console.warn('Could not load PDF-derived course topics.',e); }
+    jobs.push(sb.rpc('get_course_topics', { p_code: code })
+      .then(({ data, error }) => {
+        if (error) throw error;
+        (data || []).forEach(t => add(t, 'pdf'));
+      }).catch(e => console.warn('Could not load PDF-derived course topics.', e)));
   }
+  await Promise.allSettled(jobs);
   topicCache[cacheKey] = { state: rows.length ? 'ready' : 'error', rows: rows, source: rows.map(x=>x.source).filter((x,i,a)=>a.indexOf(x)===i).join('+') || 'none', error: rows.length ? '' : 'No topics or readable course PDF topics are available yet.' };
   render();
 }
