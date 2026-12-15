@@ -2664,5 +2664,61 @@ html body .auth-card select option:checked{
   background:#142038!important;background-color:#142038!important;color:#00E5B0!important;
 }
 </style>
+
+<style id="prime-auth-liquid-glass-live-route-v3">
+/* The live /auth.html route: real translucent glass, not opaque navy surfaces. */
+html body .stage .auth-card,
+html body main .auth-card,
+html body .content .auth-card,
+html body .auth-card{
+  background:linear-gradient(145deg,rgba(27,67,91,.58),rgba(8,31,55,.48) 52%,rgba(7,43,54,.52))!important;
+  background-color:rgba(12,42,62,.52)!important;
+  background-image:linear-gradient(145deg,rgba(74,173,207,.17),rgba(11,55,83,.10) 48%,rgba(0,210,170,.12))!important;
+  border:1px solid rgba(180,235,255,.38)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,229,176,.10),0 22px 65px rgba(0,0,0,.28)!important;
+  -webkit-backdrop-filter:blur(30px) saturate(185%)!important;
+  backdrop-filter:blur(30px) saturate(185%)!important;
+  isolation:isolate;
+}
+html body .auth-card :is(.switcher,.dd-list,.dd-search,.info-card,.btn-oauth,.btn-back-step,.icon-btn,.path-card,.story-point,.story-art){
+  background:linear-gradient(145deg,rgba(63,128,159,.34),rgba(10,43,67,.40))!important;
+  background-color:rgba(16,57,79,.38)!important;
+  border:1px solid rgba(190,235,255,.25)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 8px 22px rgba(0,0,0,.12)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(175%)!important;
+  backdrop-filter:blur(18px) saturate(175%)!important;
+  color:#F5FCFF!important;
+}
+html body .auth-card :is(input,select,textarea,.dd-btn,.dd-search input,.otp-row input){
+  background:linear-gradient(135deg,rgba(54,111,140,.30),rgba(8,35,57,.42))!important;
+  background-color:rgba(10,43,65,.40)!important;
+  border:1px solid rgba(184,230,248,.30)!important;
+  color:#FFFFFF!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(165%)!important;
+  backdrop-filter:blur(14px) saturate(165%)!important;
+}
+html body .auth-card :is(.dd-opt,select option,#requestedRole option){
+  background:#10334B!important;color:#E8FBFF!important;
+}
+html body .auth-card :is(.field-label,label,.card-head h2,.headline,.subtext,.card-head p){color:#F7FCFF!important}
+html body .auth-card :is(.field-hint,.path-desc,.field input::placeholder,.dd-search input::placeholder){color:#C5DFEA!important}
+html body .auth-card .switch-thumb{
+  background:linear-gradient(135deg,rgba(0,235,190,.96),rgba(0,168,156,.94))!important;
+  border:1px solid rgba(210,255,247,.65)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 18px rgba(0,220,180,.20)!important;
+}
+html body .auth-card button.cta,html body .auth-card .cta{
+  background:linear-gradient(135deg,#00E5B0,#00BFA6)!important;color:#03221F!important;
+  border:1px solid rgba(210,255,247,.55)!important;
+}
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+ html body .auth-card{background:rgba(12,42,62,.94)!important}
+}
+@media(max-width:700px){
+ html body .auth-card{border-radius:22px!important}
+}
+</style>
+
 </body>
 </html>
