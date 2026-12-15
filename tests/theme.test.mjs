@@ -19,15 +19,15 @@ const [home, profile, account, settings, nav, worker, serviceWorker, rolloutJs, 
 test('home exposes the shared dark/light theme switch and worker loads persistent theme assets', () => {
   assert.match(home, /id="themeToggle"/);
   assert.match(home, /class="icon-btn theme-toggle"/);
-  assert.match(worker, /prime-theme\.css\?v=5/);
-  assert.match(worker, /prime-theme\.js\?v=5/);
+  assert.match(worker, /prime-theme\.css\?v=6/);
+  assert.match(worker, /prime-theme\.js\?v=6/);
   assert.match(worker, /localStorage\.getItem\("prime-cbt-theme"\)/);
   assert.doesNotMatch(worker, /removeItem\("prime-cbt-theme"\)/);
   assert.doesNotMatch(worker, /setAttribute\("data-prime-theme","dark"\)/);
 });
 
 test('light mode uses the approved PRIME CBT palette and dark mode remains available', () => {
-  for (const token of ['#F7F7F7','#FFFFFF','#F1F1F1','#111111','#555555','#6B7280','#C65D1E','#FDE8D7','#C65D1E','#C65D1E','#EAEAEA','#E5E5E5','#FFF7ED','#25D366','#A94B16']) {
+  for (const token of ['#050B1A','#10182B','#FFFFFF','#F1F1F1','#555555','#6B7280','#00E5B0','#00C99B','#EAEAEA','#E5E5E5','#FFF7ED','#25D366']) {
     assert.ok(themeCss.includes(token), 'missing light theme token '+token);
   }
   assert.match(themeCss, /html\[data-prime-theme="dark"\]/);
@@ -55,7 +55,7 @@ test('WhatsApp support retains its specified official green in both themes', () 
 });
 
 test('service worker cache is refreshed for the dark-only deployment', () => {
-  assert.match(serviceWorker, /const VERSION = 'v62-auth-primary-button-resting-glass-20261215'/);
+  assert.match(serviceWorker, /const VERSION = 'v64-sitewide-navy-emerald-20261215'/);
 });
 
 
@@ -89,7 +89,7 @@ test('legacy student pages use the burnt-orange theme overrides', () => {
   assert.ok(rolloutJs.includes("'/create-plan.html'"));
   assert.ok(rolloutJs.includes("'/my-study-plan.html'"));
   assert.match(rolloutCss, /\.ai-input-form:focus-within/);
-  assert.match(rolloutCss, /#C65D1E/);
+  assert.match(rolloutCss, /#00E5B0/);
 });
 
 
