@@ -11,9 +11,9 @@
 <link rel="stylesheet" href="responsive.css">
 <link rel="stylesheet" href="nav.css">
 <style>
-:root{--bg:#060b1a;--card:#0f172a;--card-hover:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--submuted:#64748b;--primary:#C65D1E;--teal:#C65D1E;--blue:#60a5fa;--purple:#a78bfa;--amber:#fbbf24;--red:#f87171;--border:#334155;--radius:16px;--pad:clamp(14px,4vw,32px)}
+:root{--bg:#060b1a;--card:#0f172a;--card-hover:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--submuted:#64748b;--primary:#00E5B0;--teal:#00E5B0;--blue:#60a5fa;--purple:#a78bfa;--amber:#fbbf24;--red:#f87171;--border:#334155;--radius:16px;--pad:clamp(14px,4vw,32px)}
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-body{background:radial-gradient(120% 60% at 100% 0,rgba(198,93,30,.10),transparent 60%),var(--bg);color:var(--text);min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(120% 60% at 100% 0,rgba(0,229,176,.10),transparent 60%),var(--bg);color:var(--text);min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}button{cursor:pointer;color:inherit;background:none;border:0}
 svg{width:20px;height:20px;flex:none}
 .wrap{max-width:720px;margin:0 auto;padding:0 var(--pad) calc(72px + 44px + env(safe-area-inset-bottom,0px))}
@@ -32,27 +32,27 @@ svg{width:20px;height:20px;flex:none}
 .course-scope-tabs[hidden]{display:none!important}
 .course-scope-tab{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 10px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--muted);font-size:12px;font-weight:700}
 .course-scope-tab span{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:rgba(148,163,184,.12);font-size:10px}
-.course-scope-tab.active{border-color:rgba(198,93,30,.32);background:rgba(198,93,30,.10);color:var(--primary)}
-.course-scope-tab.active span{background:rgba(198,93,30,.18);color:var(--primary)}
+.course-scope-tab.active{border-color:rgba(0,229,176,.32);background:rgba(0,229,176,.10);color:var(--primary)}
+.course-scope-tab.active span{background:rgba(0,229,176,.18);color:var(--primary)}
 @media(max-width:360px){.course-scope-tab{font-size:11px;gap:5px;padding-inline:6px}}
 
-.card{display:flex;align-items:center;gap:14px;padding:14px;border-radius:var(--radius);background:linear-gradient(145deg,rgba(198,93,30,.07),var(--card) 55%);border:1px solid rgba(198,93,30,.16);transition:.15s}
-.card:active,.card:hover{background:var(--card-hover);border-color:rgba(198,93,30,.4)}
-.ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(198,93,30,.12);color:var(--primary);flex:none}
-.ico.blue{background:rgba(96,165,250,.12);color:var(--blue)}.ico.purple{background:rgba(167,139,250,.12);color:var(--purple)}.ico.teal{background:rgba(198,93,30,.12);color:var(--teal)}.ico.red{background:rgba(248,113,113,.12);color:var(--red)}.ico.amber{background:rgba(251,191,36,.12);color:var(--amber)}
+.card{display:flex;align-items:center;gap:14px;padding:14px;border-radius:var(--radius);background:linear-gradient(145deg,rgba(0,229,176,.07),var(--card) 55%);border:1px solid rgba(0,229,176,.16);transition:.15s}
+.card:active,.card:hover{background:var(--card-hover);border-color:rgba(0,229,176,.4)}
+.ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(0,229,176,.12);color:var(--primary);flex:none}
+.ico.blue{background:rgba(96,165,250,.12);color:var(--blue)}.ico.purple{background:rgba(167,139,250,.12);color:var(--purple)}.ico.teal{background:rgba(0,229,176,.12);color:var(--teal)}.ico.red{background:rgba(248,113,113,.12);color:var(--red)}.ico.amber{background:rgba(251,191,36,.12);color:var(--amber)}
 .bd{flex:1;min-width:0}.bd b{display:block;font-size:15px;font-weight:600;line-height:1.3}
 .bd span{display:block;font-size:12.5px;color:var(--muted);margin-top:3px}
 .ar{color:var(--submuted)}
-.hero{padding:18px;border-radius:20px;background:linear-gradient(135deg,rgba(198,93,30,.18),rgba(15,23,42,.9) 70%);border:1px solid rgba(198,93,30,.3)}
+.hero{padding:18px;border-radius:20px;background:linear-gradient(135deg,rgba(0,229,176,.18),rgba(15,23,42,.9) 70%);border:1px solid rgba(0,229,176,.3)}
 .hero h2{font-size:18px}.hero p{font-size:13px;color:var(--muted);margin:4px 0 14px}
-.welcome{padding:20px;margin-bottom:16px;background:radial-gradient(100% 120% at 100% 0,rgba(198,93,30,.17),transparent 65%),linear-gradient(145deg,#13243a,#0d1729 72%);border:1px solid rgba(198,93,30,.22);border-radius:20px}
+.welcome{padding:20px;margin-bottom:16px;background:radial-gradient(100% 120% at 100% 0,rgba(0,229,176,.17),transparent 65%),linear-gradient(145deg,#13243a,#0d1729 72%);border:1px solid rgba(0,229,176,.22);border-radius:20px}
 .welcome-kicker{font-size:11px;color:var(--primary);font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 .welcome h2{font-size:23px;letter-spacing:-.6px;margin:7px 0 5px}
 .welcome p{font-size:13px;line-height:1.55;color:var(--muted)}
 .welcome-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .meta-chip{padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);font-size:11px;color:#cbd5e1}
 .section-note{font-size:12px;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0}
-.course-banner{padding:20px;margin-bottom:14px;border-radius:20px;background:radial-gradient(90% 130% at 100% 0,rgba(198,93,30,.16),transparent 65%),linear-gradient(145deg,#15263c,#0d1729 72%);border:1px solid rgba(198,93,30,.24)}
+.course-banner{padding:20px;margin-bottom:14px;border-radius:20px;background:radial-gradient(90% 130% at 100% 0,rgba(0,229,176,.16),transparent 65%),linear-gradient(145deg,#15263c,#0d1729 72%);border:1px solid rgba(0,229,176,.24)}
 .course-kicker{font-size:10px;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--primary)}
 .course-banner h2{font-size:23px;letter-spacing:-.55px;margin:7px 0 5px;overflow-wrap:anywhere}
 .course-banner p{font-size:13px;line-height:1.55;color:var(--muted)}
@@ -72,7 +72,7 @@ svg{width:20px;height:20px;flex:none}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .modes .card{flex-direction:column;align-items:flex-start;gap:10px}
 .num{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--primary);color:var(--primary);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
-.play{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(198,93,30,.15);color:var(--primary);flex:none}
+.play{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(0,229,176,.15);color:var(--primary);flex:none}
 .star{color:var(--amber)}
 .state{text-align:center;color:var(--muted);padding:34px 10px;font-size:14px}
 .state button{margin-top:12px;padding:10px 18px;border-radius:12px;border:1px solid var(--primary);color:var(--primary);font-weight:600}
@@ -109,9 +109,9 @@ svg{width:20px;height:20px;flex:none}
   font-size:.68rem;font-weight:500;border-radius:20px;position:relative;text-decoration:none;
 }
 .nav-item svg{width:24px;height:24px}
-.nav-item.active{color:#C65D1E;font-weight:600;background:radial-gradient(70% 90% at 50% 0%,rgba(198,93,30,.16),rgba(198,93,30,.03))}
-.nav-item.active::before{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;border-radius:0 0 4px 4px;background:#C65D1E;box-shadow:0 0 12px rgba(198,93,30,.5)}
-.nav-item.active svg{filter:drop-shadow(0 0 6px rgba(198,93,30,.5))}
+.nav-item.active{color:#00E5B0;font-weight:600;background:radial-gradient(70% 90% at 50% 0%,rgba(0,229,176,.16),rgba(0,229,176,.03))}
+.nav-item.active::before{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;border-radius:0 0 4px 4px;background:#00E5B0;box-shadow:0 0 12px rgba(0,229,176,.5)}
+.nav-item.active svg{filter:drop-shadow(0 0 6px rgba(0,229,176,.5))}
 
 /* "More" sheet */
 .sheet-backdrop{position:fixed;inset:0;z-index:100;background:rgba(3,7,16,.82);display:none;align-items:flex-end;justify-content:center}
@@ -119,10 +119,10 @@ svg{width:20px;height:20px;flex:none}
 .sheet{width:100%;max-width:720px;background:#10182B;border:1px solid #273852;border-radius:24px 24px 0 0;padding:20px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .sheet-head b{font-size:1.1rem}
-.sheet-close{color:#C65D1E;font-size:13px;font-weight:600;padding:4px 0}
+.sheet-close{color:#00E5B0;font-size:13px;font-weight:600;padding:4px 0}
 .more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .more-tile{display:flex;align-items:center;gap:10px;padding:14px;background:#0D1424;border:1px solid #273852;border-radius:16px;color:var(--text);font-size:.9rem;font-weight:600}
-.more-tile svg{width:22px;height:22px;color:#C65D1E}
+.more-tile svg{width:22px;height:22px;color:#00E5B0}
 
   /* ===== Laptop fix ===== */
 @media (min-width: 1024px){
@@ -137,14 +137,14 @@ svg{width:20px;height:20px;flex:none}
   
 
 
-/* PRIME CBT Practice — dedicated glass polish (visual-only) */
-.card{position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(48,29,20,.58),rgba(10,23,34,.74) 72%)!important;border:1px solid rgba(235,170,130,.15)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.065),0 12px 30px rgba(0,0,0,.19)!important;-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);transition:transform .28s cubic-bezier(.22,.8,.24,1),border-color .28s ease,background .28s ease,box-shadow .28s ease!important}
-.card:hover{transform:translateY(-2px);border-color:rgba(198,93,30,.34)!important;background:linear-gradient(145deg,rgba(58,35,23,.7),rgba(12,28,38,.82) 72%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.085),0 18px 38px rgba(0,0,0,.26),0 0 22px rgba(198,93,30,.055)!important}
+/* PRIME CBT Practice — deep navy and emerald liquid-glass polish. */
+.card{position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(16,32,56,.58),rgba(10,23,34,.74) 72%)!important;border:1px solid rgba(0,229,176,.15)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.065),0 12px 30px rgba(0,0,0,.19)!important;-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);transition:transform .28s cubic-bezier(.22,.8,.24,1),border-color .28s ease,background .28s ease,box-shadow .28s ease!important}
+.card:hover{transform:translateY(-2px);border-color:rgba(0,229,176,.34)!important;background:linear-gradient(145deg,rgba(16,32,56,.7),rgba(12,28,38,.82) 72%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.085),0 18px 38px rgba(0,0,0,.26),0 0 22px rgba(0,229,176,.055)!important}
 .card:active{transform:scale(.985)}
-.hero,.welcome,.course-banner{background:linear-gradient(135deg,rgba(58,35,23,.62),rgba(10,24,36,.82) 72%)!important;border-color:rgba(235,150,95,.24)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.075),0 20px 44px rgba(0,0,0,.22)!important;-webkit-backdrop-filter:blur(22px) saturate(145%);backdrop-filter:blur(22px) saturate(145%)}
-.course-stat,.course-scope-tabs,.ib{background:rgba(14,30,39,.72)!important;border-color:rgba(235,170,130,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 10px 24px rgba(0,0,0,.16);-webkit-backdrop-filter:blur(16px) saturate(135%);backdrop-filter:blur(16px) saturate(135%)}
+.hero,.welcome,.course-banner{background:linear-gradient(135deg,rgba(16,32,56,.62),rgba(10,24,36,.82) 72%)!important;border-color:rgba(0,229,176,.24)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.075),0 20px 44px rgba(0,0,0,.22)!important;-webkit-backdrop-filter:blur(22px) saturate(145%);backdrop-filter:blur(22px) saturate(145%)}
+.course-stat,.course-scope-tabs,.ib{background:rgba(14,30,39,.72)!important;border-color:rgba(0,229,176,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 10px 24px rgba(0,0,0,.16);-webkit-backdrop-filter:blur(16px) saturate(135%);backdrop-filter:blur(16px) saturate(135%)}
 .ico{box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
-.search input{background:rgba(11,25,34,.78)!important;border-color:rgba(235,170,130,.17)!important}
+.search input{background:rgba(11,25,34,.78)!important;border-color:rgba(0,229,176,.17)!important}
 .course-scope-tab{transition:background .22s ease,color .22s ease,border-color .22s ease,transform .22s ease}
 .course-scope-tab:active{transform:scale(.97)}
 @media(hover:none){.card:hover{transform:none}}
@@ -154,19 +154,19 @@ svg{width:20px;height:20px;flex:none}
   .syllabus-subtopics { margin:8px 0 0; padding-left:18px; display:grid; gap:6px; color:var(--muted); font-size:13px; line-height:1.55; }
   .syllabus-subtopics li { padding-left:2px; }
 
-/* Practice navigation: match the approved black and burnt-orange home palette. */
+/* Practice navigation: deep navy surfaces with emerald active state. */
 html body nav.bottom-nav{
-  background:#0A0A0A!important;
-  border-color:#292929!important;
+  background:#0B1530!important;
+  border-color:#263A58!important;
   box-shadow:0 14px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.04)!important;
 }
 html body nav.bottom-nav .nav-item.active{
-  color:#B84E16!important;
-  background:rgba(184,78,22,.10)!important;
+  color:#00C99B!important;
+  background:rgba(0,201,155,.10)!important;
   box-shadow:none!important;
 }
 html body nav.bottom-nav .nav-item.active::before{
-  background:#B84E16!important;
+  background:#00C99B!important;
   box-shadow:none!important;
 }
 html body nav.bottom-nav .nav-item.active svg{
@@ -175,33 +175,33 @@ html body nav.bottom-nav .nav-item.active svg{
 
 
 /* Approved Practice page hero and controls colour corrections. */
-/* Force the Practice landing hero to remain solid black in every theme. */
+/* Keep the Practice landing hero deep navy in every theme. */
 html body main.wrap #home > .welcome{
-  background:#0A0A0A!important;
-  background-color:#0A0A0A!important;
+  background:#0B1530!important;
+  background-color:#0B1530!important;
   background-image:none!important;
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
-  border:1px solid #292929!important;
+  border:1px solid #263A58!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 18px 38px rgba(0,0,0,.28)!important;
 }
 html body main.wrap #home > .welcome::before,
 html body main.wrap #home > .welcome::after{content:none!important;display:none!important}
-html body main.wrap #home > .welcome .welcome-kicker{color:#C65D1E!important}
+html body main.wrap #home > .welcome .welcome-kicker{color:#00E5B0!important}
 html body main.wrap #home > .welcome h2,
 html body main.wrap #home > .welcome p,
 html body main.wrap #home > .welcome .meta-chip{color:#FFFFFF!important}
 
-/* Global Practice theme: every hero stays dark in both light and dark mode. */
+/* Global Practice theme: every hero uses deep navy in both light and dark mode. */
 html body main.wrap .hero,
 html body main.wrap .welcome,
 html body main.wrap .course-banner{
-  background:#0A0A0A!important;
-  background-color:#0A0A0A!important;
+  background:#0B1530!important;
+  background-color:#0B1530!important;
   background-image:none!important;
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
-  border:1px solid #292929!important;
+  border:1px solid #263A58!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 18px 38px rgba(0,0,0,.28)!important;
 }
 html body main.wrap .hero::before,
@@ -219,14 +219,14 @@ html body main.wrap .welcome .meta-chip,
 html body main.wrap .course-banner h2,
 html body main.wrap .course-banner p{color:#FFFFFF!important}
 html body main.wrap .welcome .welcome-kicker,
-html body main.wrap .course-banner .course-kicker{color:#C65D1E!important}
+html body main.wrap .course-banner .course-kicker{color:#00E5B0!important}
 
 /* Question and topic summary cards use the same dark treatment. */
 html body main.wrap #course > .course-stats .course-stat{
-  background:#0A0A0A!important;
-  background-color:#0A0A0A!important;
+  background:#0B1530!important;
+  background-color:#0B1530!important;
   background-image:none!important;
-  border:1px solid #292929!important;
+  border:1px solid #263A58!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 12px 26px rgba(0,0,0,.22)!important;
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
@@ -234,27 +234,27 @@ html body main.wrap #course > .course-stats .course-stat{
 html body main.wrap #course > .course-stats .course-stat strong,
 html body main.wrap #course > .course-stats .course-stat span{color:#FFFFFF!important}
 
-/* The two overview labels on the level-selection hero stay orange. */
+/* The two overview labels on the level-selection hero use emerald. */
 html body main.wrap #home > .welcome #courseScopeLabel,
-html body main.wrap #home > .welcome #courseTotalLabel{color:#C65D1E!important}
+html body main.wrap #home > .welcome #courseTotalLabel{color:#00E5B0!important}
 
-/* PRIME palette correction: search/back controls stay black with white icons and orange focus. */
+/* PRIME palette correction: search/back controls use navy with white icons and emerald focus. */
 html body .top .ib{
-  background:#0A0A0A!important;color:#FFFFFF!important;
-  border:1px solid #C65D1E!important;box-shadow:none!important;
+  background:#0B1530!important;color:#FFFFFF!important;
+  border:1px solid #00E5B0!important;box-shadow:none!important;
 }
 html body .top .ib svg{color:#FFFFFF!important;stroke:#FFFFFF!important}
-html body .top .ib:active{background:#17100C!important;border-color:#C65D1E!important}
-/* Keep the Practice landing and course heroes black with clear white copy. */
+html body .top .ib:active{background:#10213B!important;border-color:#00E5B0!important}
+/* Keep the Practice landing and course heroes navy with clear white copy. */
 html body main.wrap .hero,html body main.wrap .welcome,html body main.wrap .course-banner{
-  background:#0A0A0A!important;background-image:none!important;color:#FFFFFF!important;
-  border:1px solid #292929!important;box-shadow:none!important;
+  background:#0B1530!important;background-image:none!important;color:#FFFFFF!important;
+  border:1px solid #263A58!important;box-shadow:none!important;
 }
 html body main.wrap .hero h2,html body main.wrap .hero h3,html body main.wrap .hero p,
 html body main.wrap .welcome h2,html body main.wrap .welcome p,
 html body main.wrap .course-banner h2,html body main.wrap .course-banner p{color:#FFFFFF!important}
 html body main.wrap .hero .btn,html body main.wrap .btn{
-  background:#C65D1E!important;color:#FFFFFF!important;border:1px solid #C65D1E!important;
+  background:#00E5B0!important;color:#FFFFFF!important;border:1px solid #00E5B0!important;
 }
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=2">
