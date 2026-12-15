@@ -37,5 +37,5 @@ test('unified theme uses deep navy surfaces and emerald-teal accents only', () =
 });
 
 test('service worker cache is refreshed for the unified theme deployment', () => {
-  assert.ok(serviceWorker.includes("const VERSION = 'v70-weak-network-section-prewarm-20261215'"));
+  assert.ok(serviceWorker.includes("const VERSION = 'v71-home-startup-cdn-fallback-20261215'"));
 });
