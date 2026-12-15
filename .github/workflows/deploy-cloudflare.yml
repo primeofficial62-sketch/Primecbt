@@ -45,7 +45,7 @@ jobs:
 
       - name: Install Wrangler
         run: |
-          npm install --global wrangler@4.173.1
+          npm install --global wrangler@4.173.1.173.1
           wrangler --version
 
       - name: Preserve existing Cloudflare Worker secrets
