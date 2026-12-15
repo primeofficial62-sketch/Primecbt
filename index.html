@@ -2464,6 +2464,86 @@ html body #primeWelcome .prime-welcome-actions{margin-top:16px!important}
  html body #primeWelcome .prime-welcome-actions{margin-top:13px!important}
 }
 </style>
+
+<style id="prime-welcome-choice-buttons-moderate-v1">
+/* Account-choice stage: no panel surface, compact buttons, and safe bottom spacing. */
+html body #primeWelcome.is-choice-stage > .prime-welcome-sheet,
+html body #primeWelcome.is-choice-stage .prime-welcome-sheet{
+ background:transparent!important;
+ background-color:transparent!important;
+ background-image:none!important;
+ box-shadow:none!important;
+ border:0!important;
+ border-radius:0!important;
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+ bottom:clamp(58px,9vh,88px)!important;
+ min-height:0!important;
+ height:auto!important;
+ padding:0 22px!important;
+}
+html body #primeWelcome.is-choice-stage .prime-welcome-choice,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions{
+ background:transparent!important;
+ background-color:transparent!important;
+ background-image:none!important;
+ box-shadow:none!important;
+ border:0!important;
+}
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions{
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:center!important;
+ justify-content:center!important;
+ gap:12px!important;
+ width:100%!important;
+ margin:18px auto 0!important;
+}
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-link,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-link.is-primary,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-link.is-secondary{
+ display:inline-flex!important;
+ flex:0 0 auto!important;
+ width:min(220px,78vw)!important;
+ min-width:0!important;
+ max-width:220px!important;
+ min-height:50px!important;
+ height:50px!important;
+ padding:0 20px!important;
+ margin:0 auto!important;
+ box-sizing:border-box!important;
+ justify-content:center!important;
+ border-radius:12px!important;
+}
+html body #primeWelcome.is-choice-stage .prime-welcome-choice::before,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice::after,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions::before,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions::after,
+html body #primeWelcome.is-choice-stage .prime-welcome-sheet::before,
+html body #primeWelcome.is-choice-stage .prime-welcome-sheet::after{
+ content:none!important;
+ display:none!important;
+ background:none!important;
+ box-shadow:none!important;
+}
+@media(max-width:700px){
+ html body #primeWelcome.is-choice-stage .prime-welcome-sheet{
+  bottom:clamp(62px,10vh,82px)!important;
+  padding-left:20px!important;
+  padding-right:20px!important;
+ }
+ html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions{
+  margin-top:14px!important;
+  gap:10px!important;
+ }
+ html body #primeWelcome.is-choice-stage .prime-welcome-choice-link{
+  width:min(210px,76vw)!important;
+  max-width:210px!important;
+  min-height:48px!important;
+  height:48px!important;
+ }
+}
+</style>
 </head>
 
 <body>
