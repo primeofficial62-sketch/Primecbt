@@ -2675,3 +2675,49 @@ resendResetLink.addEventListener('click', async (e) => {
 <script src="prime-motion.js?v=1" defer></script>
 </body>
 </html>
+
+
+/* PRIME CBT registration role screen — final navy and mint corrections */
+#panel-register [data-step="path"] > .headline,
+#panel-register [data-step="path"] > .subtext {
+  display: none !important;
+}
+#panel-register [data-step="path"] .field,
+#panel-register [data-step="path"] .form,
+#panel-register [data-step="path"] .field-label {
+  background: transparent !important;
+}
+#panel-register [data-step="path"] .field-label {
+  color: #00E5B0 !important;
+}
+#panel-register [data-step="path"] select#requestedRole {
+  appearance: auto !important;
+  -webkit-appearance: menulist !important;
+  background: #0F1B2E !important;
+  background-color: #0F1B2E !important;
+  color: #FFFFFF !important;
+  border: 1px solid #1E2A44 !important;
+  color-scheme: dark;
+  box-shadow: none !important;
+}
+#panel-register [data-step="path"] select#requestedRole option {
+  background: #142038 !important;
+  color: #FFFFFF !important;
+}
+#panel-register [data-step="path"] .field-hint {
+  color: #CBD5E1 !important;
+}
+#panel-register #roleContinue,
+#panel-register #regActions .cta {
+  background: #00E5B0 !important;
+  background-image: none !important;
+  border: 1px solid #00E5B0 !important;
+  color: #04121A !important;
+  box-shadow: none !important;
+}
+#panel-register #roleContinue:hover,
+#panel-register #regActions .cta:hover {
+  background: #00C99B !important;
+  border-color: #00C99B !important;
+  color: #04121A !important;
+}
