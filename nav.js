@@ -176,6 +176,28 @@
     if (a) prefetchDestination(a);
   });
 
+  /* ---------- background-warm the four main sections ---------- */
+  // Warm only the lightweight HTML shells after first paint, and only on
+  // connections that are not marked as constrained. The service worker stores
+  // these shells so a later section tap can be answered from local cache.
+  function warmMainSections() {
+    if (!canPrefetch || !('serviceWorker' in navigator)) return;
+    const urls = BOTTOM.map(([href]) => new URL(href, location.href).href)
+      .filter((url) => new URL(url).pathname !== location.pathname);
+    const send = () => {
+      const controller = navigator.serviceWorker.controller;
+      if (controller) controller.postMessage({ type: 'PRIME_PREWARM', urls });
+    };
+    if (navigator.serviceWorker.controller) send();
+    else navigator.serviceWorker.addEventListener('controllerchange', send, { once: true });
+  }
+  const scheduleWarm = () => {
+    if ('requestIdleCallback' in window) requestIdleCallback(warmMainSections, { timeout: 3500 });
+    else window.setTimeout(warmMainSections, 1800);
+  };
+  if (document.readyState === 'complete') scheduleWarm();
+  else window.addEventListener('load', scheduleWarm, { once: true });
+
   /* ---------- support + logout ---------- */
   function support() {
     setDrawer(false);
