@@ -649,7 +649,7 @@ test('admin dashboard shows all seven unified platform metrics with all-time ana
   assert.match(admin, /async function quizDashboardAnalytics\(\)/);
   assert.match(admin, /order=created_at\.asc,id\.asc&limit=1000&offset=/);
   assert.match(admin, /timeZone: 'Africa\/Lagos'/);
-  assert.match(admin, /collectDistinctUserIds\('test_results'/);
+  assert.match(admin, /\['test_results', 'user_id'\]/);
   assert.match(admin, /quiz_analytics: r\[11\]/);
   assert.match(adminHtml, /'Quiz Attempts'/);
   assert.match(adminHtml, /'Top Score'/);
