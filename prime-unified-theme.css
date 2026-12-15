@@ -545,3 +545,14 @@ html body .topic-fill.red{background:#F87171!important}
 html body .topic-fill.amber{background:#FBBF24!important}
 html body .bottom-actions{background:linear-gradient(to top,#050B1A 82%,rgba(5,11,26,0))!important}
 @media(max-width:1023.98px){html body .bottom-actions{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}}
+
+/* Preserve the CBT's secondary controls and the result filter's neutral state. */
+html body .flag,html body .tracker-toggle,html body .jump-unanswered,
+html body .tab:not([aria-pressed="true"]),html body .btn-retake{
+  background:#142038!important;background-color:#142038!important;
+  background-image:none!important;color:#FFFFFF!important;border:1px solid #405477!important;
+  box-shadow:none!important;
+}
+html body .btn-retake{color:#00E5B0!important;border-color:#00E5B0!important;background:rgba(0,229,176,.10)!important}
+html body .tab[aria-pressed="true"]{background:#00E5B0!important;color:#04121A!important;border-color:#00E5B0!important}
+html body .jump-unanswered{color:#FBBF24!important;border-color:rgba(251,191,36,.4)!important}
