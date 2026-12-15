@@ -2798,5 +2798,35 @@ html body .stage .auth-card button.btn-oauth:hover,html body .auth-card button.b
  html body .stage .auth-card button.btn-oauth,html body .auth-card button.btn-oauth{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#101D35!important}
 }
 </style>
+<style id="prime-auth-emerald-and-mobile-speed-v1">
+/* Auth primary actions use exactly the same emerald as the main app. */
+html body .auth-card button.cta:not(.btn-oauth),
+html body .auth-card .cta:not(.btn-oauth),
+html body .auth-card button.btn-back-step{
+  background:#00E5B0!important;background-color:#00E5B0!important;background-image:none!important;
+  border-color:#00E5B0!important;color:#04121A!important;-webkit-text-fill-color:#04121A!important;
+  box-shadow:0 5px 16px rgba(0,229,176,.16)!important;text-shadow:none!important;
+}
+html body .auth-card button.cta:not(.btn-oauth):hover,
+html body .auth-card .cta:not(.btn-oauth):hover,
+html body .auth-card button.btn-back-step:hover{
+  background:#00C99B!important;background-color:#00C99B!important;background-image:none!important;
+  border-color:#00C99B!important;color:#04121A!important;-webkit-text-fill-color:#04121A!important;
+  box-shadow:0 6px 18px rgba(0,229,176,.18)!important;transform:translateY(-1px)!important;
+}
+@media (hover:none) and (pointer:coarse), (max-width:767px){
+  html body .auth-card,
+  html body .auth-card :is(.switcher,.dd-list,.dd-search,.info-card,.btn-oauth,.btn-back-step,.icon-btn,.path-card,.story-point,.story-art,.field){
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+    transition:none!important;
+  }
+  html body .auth-card{box-shadow:0 8px 24px rgba(0,0,0,.22)!important}
+  html body .auth-card :is(button,a,[role="button"]){transition:none!important;animation:none!important}
+  html body .auth-card button.cta:not(.btn-oauth):active{transform:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+  html body .auth-card *,html body .auth-card *::before,html body .auth-card *::after{animation:none!important;transition:none!important}
+}
+</style>
 </body>
 </html>
