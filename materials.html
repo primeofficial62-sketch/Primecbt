@@ -494,20 +494,33 @@
 
     /* Strong, visible course tiles across every Materials step.
        Keep these borders above the global theme's generic card reset. */
-    #learnLevelGrid > .level-card,
-    #learnCourseGrid > .course-card,
-    #learnTopicGrid > .material-card,
-    #learnPdfMaterials > .learn-pdf-card {
+    /* Apply frames to every rendered card, including nested/dynamically
+       generated course tiles and PDF cards (not just direct children). */
+    #learnLevelGrid .level-card,
+    #learnCourseGrid .course-card,
+    #learnTopicGrid .material-card,
+    #learnPdfMaterials .learn-pdf-card,
+    #learnCourseGrid .material-card,
+    #learnTopicGrid .course-card {
       border: 1px solid #405477 !important;
       border-color: #405477 !important;
-      background-color: #0B1530 !important;
+      background: #0B1530 !important;
       border-radius: 16px !important;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 20px rgba(0,0,0,.18) !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 8px 20px rgba(0,0,0,.22) !important;
+      outline: none;
     }
-    #learnLevelGrid > .level-card:hover,
-    #learnCourseGrid > .course-card:hover,
-    #learnTopicGrid > .material-card:hover {
-      border-color: #00E5B0 !important;
+    #learnLevelGrid .level-card:hover,
+    #learnCourseGrid .course-card:hover,
+    #learnTopicGrid .material-card:hover,
+    #learnPdfMaterials .learn-pdf-card:hover {
+      border-color: #60799F !important;
+    }
+    #learnLevelGrid .level-card:focus-visible,
+    #learnCourseGrid .course-card:focus-visible,
+    #learnTopicGrid .material-card:focus-visible,
+    #learnPdfMaterials .learn-pdf-card:focus-visible {
+      outline: 2px solid #00E5B0 !important;
+      outline-offset: 2px;
     }
     /* Avoid creating a separate compositor layer for every course tile. */
     .material-card, .level-card, .course-card { will-change: auto; }
