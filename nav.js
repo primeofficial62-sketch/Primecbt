@@ -181,7 +181,11 @@
   // connections that are not marked as constrained. The service worker stores
   // these shells so a later section tap can be answered from local cache.
   function warmMainSections() {
-    if (!canPrefetch || !('serviceWorker' in navigator)) return;
+    // Cache the four lightweight section shells even on 2G/3G. The worker
+    // downloads them one at a time in the background, after the current page
+    // has settled, so this does not compete with the first dashboard requests.
+    if (navigator.connection && navigator.connection.saveData) return;
+    if (!('serviceWorker' in navigator)) return;
     const urls = BOTTOM.map(([href]) => new URL(href, location.href).href)
       .filter((url) => new URL(url).pathname !== location.pathname);
     const send = () => {
@@ -192,8 +196,8 @@
     else navigator.serviceWorker.addEventListener('controllerchange', send, { once: true });
   }
   const scheduleWarm = () => {
-    if ('requestIdleCallback' in window) requestIdleCallback(warmMainSections, { timeout: 3500 });
-    else window.setTimeout(warmMainSections, 1800);
+    if ('requestIdleCallback' in window) requestIdleCallback(warmMainSections, { timeout: 6000 });
+    else window.setTimeout(warmMainSections, 3000);
   };
   if (document.readyState === 'complete') scheduleWarm();
   else window.addEventListener('load', scheduleWarm, { once: true });
