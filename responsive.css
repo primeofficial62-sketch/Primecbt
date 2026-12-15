@@ -108,7 +108,7 @@ html body .content {
 
 /* ===== FINAL: one nav size on every page (keep this LAST) ===== */
 @media (max-width: 1023.98px) {
-  html:root { --pn-h: 84px !important; --nav-h: 84px !important; }
+  html:root { --pn-h: 72px !important; --nav-h: 72px !important; }
 
   html body nav.pn-bottom,
   html body nav.bottom-nav {
@@ -119,11 +119,12 @@ html body .content {
     transform: none !important;
     width: calc(100% - 24px) !important;
     max-width: 760px !important;
-    height: 84px !important;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
-    padding: 8px !important;
+    height: 72px !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 10px) !important;
+    padding: 6px !important;
     gap: 4px !important;
-    border-radius: 30px !important;
+    border-radius: 24px !important;
+    max-width: 520px !important;
     display: grid !important;
     align-items: center !important;
     -webkit-backdrop-filter: none !important;
@@ -131,7 +132,7 @@ html body .content {
   }
 
   html body nav.bottom-nav { grid-template-columns: repeat(5, minmax(0,1fr)) !important; }
-  html body nav.pn-bottom { grid-template-columns: repeat(6, minmax(0,1fr)) !important; grid-auto-flow: row !important; }
+  html body nav.pn-bottom { grid-template-columns: repeat(4, minmax(0,1fr)) !important; grid-auto-flow: row !important; }
 
   html body nav.pn-bottom .pn-item,
   html body nav.bottom-nav .nav-item {
