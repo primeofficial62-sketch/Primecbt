@@ -340,3 +340,49 @@ html body nav.pn-bottom::after,html body nav.bottom-nav::after{
 @media(prefers-reduced-motion:reduce){
   html body nav.pn-bottom .pn-item,html body nav.bottom-nav .nav-item{transition:none!important}
 }
+
+/* === FINAL CANONICAL NAVY PASS: one navy palette across every app section ===
+   Base canvas: #050B1A. Every card, panel, hero and navigation surface: #0B1530.
+   Emerald remains the only UI accent; photographic hero assets stay untouched. */
+:root,html,body{
+  --bg:#050B1A!important;--bg-1:#050B1A!important;--background:#050B1A!important;
+  --page-bg:#050B1A!important;--card:#0B1530!important;--surface:#0B1530!important;
+  --surface-1:#0B1530!important;--surface-2:#0B1530!important;--surface-muted:#0B1530!important;
+  --surf:#0B1530!important;--dim:#0B1530!important;--field:#0B1530!important;
+  --panel:#0B1530!important;--panel2:#0B1530!important;--border:rgba(255,255,255,.10)!important;
+  --bd:rgba(255,255,255,.10)!important;--line:rgba(255,255,255,.10)!important;
+}
+html,body,body #appRoot,body .app,body main,body .content,body .page,body .page-shell,
+body .page-content,body .stage,body .wrap,body .container{background-color:#050B1A!important}
+body :where(
+  header,.header,.top,.topbar,.top-bar,.app-header,.sidebar,.site-menu,.side,
+  .nav-shell,.nav-container,.pn-drawer,nav.bottom-nav,nav.pn-bottom,.bottom-nav,
+  .footer,.site-footer,.mobile-nav,.desktop-nav,
+  .card,.panel,.surface,.glass-card,.glass-panel,.glass-surface,.modal,.modal-box,
+  .sheet,.drawer,.dropdown-menu,.menu-panel,.question-card,.stat-card,.feature-card,
+  .action-card,.material-card,.topic-card,.course-card,.level-card,.dashboard-card,
+  .section-card,.profile-card,.settings-card,.activity-card,.rank-card,.announcement-card,
+  .exam-card,.menu-card,.academic-card,.content-card,.stat,.dash-panel,.metric,.post,
+  .class-card,.list-item,.welcome-card,.snapshot-card,.auth-card,.search-box,.field-wrap,
+  .hero,.welcome,.course-banner,.course-stat,.course-scope-tabs,.ib,.more-tile,.toast,.sk,
+  .profile-dropdown,.profile-dropdown-head,
+  [class*="card"],[class*="panel"],[class*="tile"],[class*="widget"],[class*="modal"]
+){
+  background-color:#0B1530!important;background-image:none!important;
+  border-color:rgba(255,255,255,.10)!important;
+}
+body :where(.hero,.welcome,.course-banner,.course-start .hero){
+  background:#0B1530!important;border-color:rgba(0,229,176,.22)!important;
+}
+body :where(.bottom-nav,nav.bottom-nav,nav.pn-bottom){
+  background:rgba(11,21,48,.97)!important;background-color:#0B1530!important;
+  border-color:rgba(255,255,255,.12)!important;
+}
+body :where(.nav-item,.pn-item,.ib,.more-tile,.sheet-close,.icon-btn){background-color:transparent!important}
+body :where(.sheet){background:#0B1530!important}
+body :where(.sheet-backdrop){background:rgba(5,11,26,.88)!important}
+/* Remove leftover bright-blue/purple feature accents; emerald is the app accent. */
+body :where(.ico.blue,.ico.purple,.blue-accent,.text-blue,.text-primary-blue){
+  background:rgba(0,229,176,.12)!important;color:#00E5B0!important;
+}
+body :where(.ico.blue,.ico.purple) svg{color:#00E5B0!important;stroke:currentColor!important}
