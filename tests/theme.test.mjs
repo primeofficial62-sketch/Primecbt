@@ -55,7 +55,7 @@ test('WhatsApp support retains its specified official green in both themes', () 
 });
 
 test('service worker cache is refreshed for the dark-only deployment', () => {
-  assert.match(serviceWorker, /const VERSION = 'v22-whatsapp-legal-20261215'/);
+  assert.match(serviceWorker, /const VERSION = 'v23-welcome-cleanup-20261215'/);
 });
 
 
