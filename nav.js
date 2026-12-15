@@ -13,7 +13,8 @@
   const b = document.body;
   if (!b) return;
   if (!document.querySelector('.prime-motion-orb')) { const orb=document.createElement('div'); orb.className='prime-motion-orb'; orb.setAttribute('aria-hidden','true'); const motionHost=b.querySelector('.app')||b; motionHost.prepend(orb); b.classList.add('prime-motion-ready'); }
-  if (b.dataset.nav === 'off' || document.getElementById('pnDrawer')) return;
+  if (b.dataset.nav === 'off' || b.dataset.sharedNavInitialized === 'true') return;
+  b.dataset.sharedNavInitialized = 'true';
 
   const SUPABASE_URL = 'https://ibuqvaqlkpcqqreybiec.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
