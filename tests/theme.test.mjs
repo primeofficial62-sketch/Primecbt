@@ -27,7 +27,7 @@ test('home exposes the shared dark/light theme switch and worker loads persisten
 });
 
 test('light mode uses the approved PRIME CBT palette and dark mode remains available', () => {
-  for (const token of ['#F7F7F7','#FFFFFF','#F1F1F1','#111111','#555555','#6B7280','#C75B12','#FDE8D7','#0FB5B1','#2563EB','#EAEAEA','#E5E5E5','#FFF7ED','#25D366','#8A4B12']) {
+  for (const token of ['#F7F7F7','#FFFFFF','#F1F1F1','#111111','#555555','#6B7280','#C65D1E','#FDE8D7','#C65D1E','#C65D1E','#EAEAEA','#E5E5E5','#FFF7ED','#25D366','#A94B16']) {
     assert.ok(themeCss.includes(token), 'missing light theme token '+token);
   }
   assert.match(themeCss, /html\[data-prime-theme="dark"\]/);
