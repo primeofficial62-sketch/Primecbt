@@ -2344,7 +2344,7 @@ html body > #explainSheet .ex-all-complete{
     $('exMore').addEventListener('click', () => runExplain('more'));
     $('exSimpler').addEventListener('click', () => runExplain('simpler'));
     $('exExample').addEventListener('click', () => runExplain('example'));
-    $('exRetry').addEventListener('click', () => runExplain(exMode || 'explain'));
+    $('exRetry').addEventListener('click', () => exMode === 'all' ? runExplainAll() : runExplain(exMode || 'explain'));
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('explainSheet').hidden) closeExplain(); });
 
     /* ================= In-page download (saves to the Downloads section) ================= */
