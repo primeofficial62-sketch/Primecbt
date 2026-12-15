@@ -98,9 +98,24 @@ async function loadCoursePdfMaterials(){
   normalizeMaterialCourse(m.course)===courseKey &&
   m.file_url && /\.pdf(\?|#|$)/i.test(m.file_url)
  ).sort((a,b)=>{
-  // Natural, case-insensitive title order keeps numbered PDFs in sequence
-  // (e.g. 4, 5, 6, 7, 9, 10) instead of lexicographic order.
-  const byTitle=String(a.title||'').trim().localeCompare(String(b.title||'').trim(),undefined,{numeric:true,sensitivity:'base'});
+  // Compare numbered Part / Module / Unit / Chapter labels by their actual
+  // numbers first, then use a natural title comparison for the remaining text.
+  const titleA=String(a.title||'').trim(),titleB=String(b.title||'').trim();
+  const markers=/\\b(part|module|unit|chapter|section|volume|vol)\\s*[-.#:]?\\s*(\\d+)\\b/ig;
+  const partsA=[...titleA.matchAll(markers)],partsB=[...titleB.matchAll(markers)];
+  if(partsA.length&&partsB.length){
+   const count=Math.min(partsA.length,partsB.length);
+   for(let i=0;i<count;i++){
+    const typeA=partsA[i][1].toLowerCase(),typeB=partsB[i][1].toLowerCase();
+    const rank={module:0,part:1,unit:2,chapter:3,section:4,volume:5,vol:5};
+    const typeDiff=(rank[typeA]??9)-(rank[typeB]??9);
+    if(typeDiff)return typeDiff;
+    const numberDiff=Number(partsA[i][2])-Number(partsB[i][2]);
+    if(numberDiff)return numberDiff;
+   }
+   if(partsA.length!==partsB.length)return partsA.length-partsB.length;
+  }
+  const byTitle=titleA.localeCompare(titleB,undefined,{numeric:true,sensitivity:'base'});
   if(byTitle)return byTitle;
   return String(a.created_at||'').localeCompare(String(b.created_at||''));
  });
