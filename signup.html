@@ -2678,5 +2678,19 @@ body:before{
 /* Keep the form surface translucent. */
 </style>
 
+
+<style id="prime-auth-buttons-only-green-v1">
+/* Auth colour rule: green is reserved for primary action buttons only. */
+.auth-card{--mint:#CBD5E1!important;--mint2:#94A3B8!important;--ring:rgba(203,213,225,.18)!important}
+.auth-card :where(.switcher,.switch-thumb,.step-dot,.step-dot.active,.step-dot.done,.step-line,.step-line.done,.story-kicker,.story-kicker:before,.story-point svg,.story-art,.art-book,.art-chart i,.art-caption b,.info-card,.path-card:hover,.path-card.is-selected,.path-card[aria-pressed=true],.checkbox input:checked+.box,.pw-strength-bars.strong span){background:#142038!important;background-color:#142038!important;border-color:#1E2A44!important;color:#FFFFFF!important;box-shadow:none!important}
+.auth-card .headline .accent,.auth-card .link-sm,.auth-card .switch-line a,.auth-card .pw-toggle:hover,.auth-card .pw-toggle.showing,.auth-card .dd-opt:hover,.auth-card .dd-opt[aria-selected=true]{color:#FFFFFF!important}
+.auth-card :focus-visible,.auth-card input:focus,.auth-card select:focus,.auth-card .dd-btn:focus,.auth-card .otp-row input:focus{outline-color:#CBD5E1!important;border-color:#CBD5E1!important;box-shadow:0 0 0 2px rgba(203,213,225,.12)!important}
+.auth-card .cta,.auth-card button.cta{background:#00E5B0!important;background-image:none!important;color:#04121A!important;border-color:#00E5B0!important;box-shadow:none!important}
+.auth-card .cta:hover,.auth-card button.cta:hover{background:#00C99B!important;color:#04121A!important}
+.auth-card button:not(.cta){background-color:#142038!important;color:#FFFFFF!important;border-color:#1E2A44!important;box-shadow:none!important}
+.auth-card .switch-btn.active{color:#FFFFFF!important}
+.auth-card .checkbox input:checked+.box{background:#142038!important;border-color:#1E2A44!important}
+</style>
+
 </body>
 </html>
