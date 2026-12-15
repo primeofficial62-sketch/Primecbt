@@ -174,7 +174,7 @@ const kind = P.get('kind') || '';
 let wantCount = Math.max(1, parseInt(P.get('count'), 10) || 10);
 const difficulty = ['easy','medium','hard','mixed'].includes(P.get('difficulty')) ? P.get('difficulty') : 'mixed';
 const mode = P.get('mode') === 'timed' ? 'timed' : 'practice';
-const instant = false; // PRIME-CBT reveals correctness and explanations only after submission.
+const instant = true; // Show green correct / red incorrect feedback immediately in both Practice and Mock CBT.
 const randomize = P.get('randomize') !== 'false';
 const nonce = P.get('s') || '';
 const retakeId = (P.get('retake') || '').trim();   // id of the finished session to retake (same questions, new order)
@@ -231,7 +231,7 @@ async function resolveCourse() {
 const valid = (r) => Array.isArray(r.options) && r.options.length >= 2;
 
 // Normal question reads never contain correct_index or explanation. Answer feedback is fetched
-// separately and only for practice mode; timed sessions keep the key on the server until submit.
+// separately for every CBT mode so Practice and Mock sessions share the same immediate feedback.
 async function fetchByIds(ids) {
   const rows = [];
   for (let i = 0; i < ids.length; i += 100) {
