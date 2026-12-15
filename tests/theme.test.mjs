@@ -10,18 +10,19 @@ const [worker, themeJs, unifiedCss, serviceWorker] = await Promise.all([
 ]);
 
 test('Worker injects the unified theme after legacy styles on every HTML route', () => {
-  assert.match(worker, /prime-unified-theme\\.css\\?v=2/);
-  assert.match(worker, /const themeStyles = '<link/);
+  assert.ok(worker.includes('prime-unified-theme.css?v=2'));
+  assert.ok(worker.includes("const themeStyles = '<link"));
   assert.ok(worker.includes(".on('meta[name=\\"theme-color\\"]'"));
   assert.ok(worker.includes(".on('meta[name=\\"color-scheme\\"]'"));
-  assert.match(worker, /setAttribute\\("content", "#050B1A"\\)/);
+  assert.ok(worker.includes('setAttribute("content", "#050B1A")'));
 });
 
 test('all routes are locked to dark mode and cannot restore a light palette', () => {
-  assert.match(worker, /setAttribute\\("data-prime-theme","dark"\\)/);
-  assert.match(themeJs, /setAttribute\\('data-prime-theme','dark'\\)/);
-  assert.match(themeJs, /localStorage\\.setItem\\(KEY,'dark'\\)/);
-  assert.doesNotMatch(themeJs, /Switch to light mode|Switch to dark mode/);
+  assert.ok(worker.includes('setAttribute("data-prime-theme","dark")'));
+  assert.ok(themeJs.includes("setAttribute('data-prime-theme','dark')"));
+  assert.ok(themeJs.includes("localStorage.setItem(KEY,'dark')"));
+  assert.equal(themeJs.includes('Switch to light mode'), false);
+  assert.equal(themeJs.includes('Switch to dark mode'), false);
 });
 
 test('unified theme uses deep navy surfaces and emerald-teal accents only', () => {
@@ -31,10 +32,10 @@ test('unified theme uses deep navy surfaces and emerald-teal accents only', () =
   for (const legacy of ['#C65D1E','#A94B16','#E07839','#E58A50','#0D0D0D','#000000']) {
     assert.equal(unifiedCss.includes(legacy), false, 'legacy colour remains: '+legacy);
   }
-  assert.match(unifiedCss, /body \\* \\{ color:#FFFFFF !important; background-color:transparent !important; \\}/);
-  assert.match(unifiedCss, /\\.theme-toggle\\) \\{ display:none/);
+  assert.ok(unifiedCss.includes('body * { color:#FFFFFF !important; background-color:transparent !important; }'));
+  assert.ok(unifiedCss.includes('body :where(.theme-toggle) { display:none !important; }'));
 });
 
 test('service worker cache is refreshed for the unified theme deployment', () => {
-  assert.match(serviceWorker, /const VERSION = 'v66-sitewide-navy-emerald-20261215'/);
+  assert.ok(serviceWorker.includes("const VERSION = 'v66-sitewide-navy-emerald-20261215'"));
 });
