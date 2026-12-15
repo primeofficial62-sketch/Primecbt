@@ -3059,11 +3059,29 @@ html body section#primeWelcome.prime-welcome .prime-welcome-choice-actions{displ
 html body section#primeWelcome.prime-welcome .prime-welcome-start,
 html body section#primeWelcome.prime-welcome .prime-welcome-choice-link{box-sizing:border-box!important;width:100%!important;max-width:none!important;min-height:52px!important;margin:0!important;justify-content:center!important}
 html body section#primeWelcome.prime-welcome .prime-welcome-sheet{padding-bottom:max(28px,env(safe-area-inset-bottom))!important}
+
 /* "Let's get you started" stage */
 html body section#primeWelcome.prime-welcome #primeWelcomeChoices h2{margin:0 0 14px!important;text-transform:none!important}
 html body section#primeWelcome.prime-welcome #primeWelcomeChoices .prime-welcome-sheet-description{margin:0!important}
 html body section#primeWelcome.prime-welcome #primeWelcomeChoices .prime-welcome-choice-actions{margin-top:24px!important;gap:12px!important}
-html body section#primeWelcome.prime-welcome #primeWelcomeChoices .prime-welcome-choice-link span{margin-left:10px!important}
+
+/* 4. ARROW FIX: label + arrow as one centred group, identical spacing on every button */
+html body section#primeWelcome.prime-welcome .prime-welcome-start,
+html body section#primeWelcome.prime-welcome .prime-welcome-choice-link{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:10px!important;
+  text-align:center!important;
+  white-space:nowrap!important;
+}
+html body section#primeWelcome.prime-welcome .prime-welcome-start span,
+html body section#primeWelcome.prime-welcome .prime-welcome-choice-link span{
+  margin:0!important;
+  display:inline-block!important;
+  line-height:1!important;
+  transform:none!important;
+}
 </style>
 </head>
 
