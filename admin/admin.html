@@ -268,14 +268,17 @@
     .stat span { color: var(--muted); font-size: .82rem; }
     .stat em { font-style: normal; color: var(--live); font-size: .76rem; font-weight: 600; margin-top: 2px; }
     .stat em.warn { color: var(--warn); }
-    .chart { display: flex; align-items: flex-end; gap: clamp(2px, .8vw, 8px); height: 200px; }
-    .col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; }
-    .col .bw { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; }
-    .col .val { font-size: .7rem; font-weight: 700; color: var(--muted); line-height: 1; font-variant-numeric: tabular-nums; }
-    .col i { display: block; width: 100%; max-width: 34px; background: var(--accent); border-radius: 6px 6px 2px 2px; min-height: 3px; }
-    .col i.zero { background: var(--line-2); }
-    .col em { font-style: normal; font-size: .68rem; color: var(--faint); height: 1em; line-height: 1; white-space: nowrap; }
-    .col.today em { color: var(--accent); font-weight: 700; }
+    /* Activity chart: isolated class names prevent generic .col/i rules from collapsing the bars. */
+    #chart.activity-chart { display:flex; align-items:stretch; gap:clamp(3px,.8vw,8px); height:200px; min-height:200px; width:100%; overflow:hidden; }
+    #chart .activity-bar-item { flex:1 1 0; min-width:0; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:7px; }
+    #chart .activity-bar-track { flex:1 1 auto; width:100%; min-height:0; display:flex; align-items:flex-end; justify-content:center; }
+    #chart .activity-bar-fill { display:block; width:min(100%,34px); min-height:9px; border-radius:7px 7px 2px 2px; background:#00E5B0; box-shadow:0 0 10px rgba(0,229,176,.18); }
+    #chart .activity-bar-fill.is-zero { min-height:8px; background:#20365E; box-shadow:none; }
+    #chart .activity-bar-value { min-height:12px; color:#F5F1EA; font-size:.7rem; line-height:1; font-weight:800; font-variant-numeric:tabular-nums; }
+    #chart .activity-bar-label { display:block; height:1em; color:#A8B4C8; font-size:.68rem; line-height:1; white-space:nowrap; font-style:normal; }
+    #chart .activity-bar-item.is-today .activity-bar-label { color:#00E5B0; font-weight:800; }
+    @media(max-width:480px){#chart.activity-chart{gap:2px;height:176px;min-height:176px}#chart .activity-bar-label{font-size:.62rem}}
+
     .panels { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
     .mini { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 9px 0; border-top: 1px solid var(--line); min-width: 0; }
     .mini:first-of-type { border-top: 0; padding-top: 0; }
@@ -2957,11 +2960,12 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     src.forEach(function (iso) { if (!iso) return; var b = map[dayKey(iso)]; if (b) { b.v++; inRange++; } });
     var max = Math.max(1, Math.max.apply(null, buckets.map(function (b) { return b.v; })));
     var step = dash.days > 14 ? 5 : dash.days > 7 ? 2 : 1;
+    el.classList.add('activity-chart');
     el.innerHTML = buckets.map(function (b, i) {
-      var h = b.v ? Math.max(6, Math.round(b.v / max * 140)) : 3;
+      var h = b.v ? Math.max(9, Math.round(b.v / max * 142)) : 8;
       var lbl = (i % step === 0 || i === buckets.length - 1) ? b.date.getDate() : '';
       var tip = b.date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + ': ' + b.v;
-      return '<div class="col' + (i === buckets.length - 1 ? ' today' : '') + '" title="' + esc(tip) + '"><div class="bw">' + (dash.days <= 14 && b.v ? '<span class="val">' + b.v + '</span>' : '') + '<i class="' + (b.v ? '' : 'zero') + '" style="height:' + h + 'px"></i></div><em>' + lbl + '</em></div>';
+      return '<div class="activity-bar-item' + (i === buckets.length - 1 ? ' is-today' : '') + '" title="' + esc(tip) + '"><span class="activity-bar-value">' + (dash.days <= 14 && b.v ? b.v : '&nbsp;') + '</span><div class="activity-bar-track"><span class="activity-bar-fill' + (b.v ? '' : ' is-zero') + '" style="height:' + h + 'px"></span></div><em class="activity-bar-label">' + lbl + '</em></div>';
     }).join('');
     var what = dash.metric === 'tests' ? 'tests taken' : 'new students';
     var trunc = dash.metric === 'tests' && D.results && D.results.rows.length < D.results.total;
