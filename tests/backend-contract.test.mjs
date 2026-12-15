@@ -19,6 +19,8 @@ const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8
 const workerEntry = await readFile(new URL('../src/index.mjs', import.meta.url), 'utf8');
 const materialsHtml = await readFile(new URL('../materials.html', import.meta.url), 'utf8');
 const learnClient = await readFile(new URL('../learn.js', import.meta.url), 'utf8');
+const welcomePage = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const legalPage = await readFile(new URL('../legal.html', import.meta.url), 'utf8');
 const connectRoute = await readFile(new URL('../connect.html', import.meta.url), 'utf8');
 
 test('AI assistant features are available to all signed-in students without a daily quota gate', () => {
@@ -438,7 +440,7 @@ test('home dashboard session restoration has a hard timeout and does not stay bl
 
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /const VERSION = 'v20-open-lessons-20261215'/);
+  assert.match(serviceWorker, /const VERSION = 'v21-whatsapp-support-20261215'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
@@ -451,6 +453,12 @@ test('student lessons have no hidden Premium upsell or client-side entitlement g
   assert.doesNotMatch(materialsHtml, /learnPremiumLock|PRIME PREMIUM|Explore PRIME Premium/);
   assert.doesNotMatch(learnClient, /premium_access_status|learnPremiumLock|generateLessonPreview/);
   assert.match(learnClient, /Full AI-generated lessons are available to every signed-in student/);
+});
+
+test('PRIME CBT support and privacy contact use WhatsApp instead of email', () => {
+  assert.match(welcomePage, /wa\.me\/2349059538257/);
+  assert.match(legalPage, /wa\.me\/2349059538257/);
+  assert.doesNotMatch(welcomePage + legalPage, /mailto:support@prime-cbt\.com/);
 });
 
 test('Gemini environment fallbacks cannot bypass persisted database cooldowns', () => {
