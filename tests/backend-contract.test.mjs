@@ -643,3 +643,21 @@ test('R2 materials accept supported office and text formats with server-verified
   assert.match(adminHtml, /'docx'/);
   assert.match(adminHtml, /'txt'/);
 });
+
+
+test('admin dashboard shows all seven unified platform metrics with all-time analytics', () => {
+  assert.match(admin, /async function quizDashboardAnalytics\(\)/);
+  assert.match(admin, /order=created_at\.asc,id\.asc&limit=1000&offset=/);
+  assert.match(admin, /timeZone: 'Africa\/Lagos'/);
+  assert.match(admin, /collectDistinctUserIds\('test_results'/);
+  assert.match(admin, /quiz_analytics: r\[11\]/);
+  assert.match(adminHtml, /'Quiz Attempts'/);
+  assert.match(adminHtml, /'Top Score'/);
+  assert.match(adminHtml, /'Lowest Score'/);
+  assert.match(adminHtml, /'Average Score'/);
+  assert.match(adminHtml, /'Question Library'/);
+  assert.match(adminHtml, /'Student Reach'/);
+  assert.match(adminHtml, /'Quizzes Today'/);
+  assert.match(adminHtml, /Unique students active since launch/);
+  assert.match(adminHtml, /Since midnight · Nigeria time/);
+});
