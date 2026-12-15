@@ -229,8 +229,9 @@ html[data-prime-theme="light"] body :where(.progress-fill,.progress-bar>span,.pn
 }
 
 
-/* PRIME CBT site-wide palette lock — matches the welcome page. */
-:root,html[data-prime-theme="dark"],html[data-prime-theme="light"]{
+
+/* PRIME CBT site-wide dark palette lock — matches the welcome page. */
+:root,html[data-prime-theme="dark"]{
  color-scheme:dark!important;
  --bg:#050B1A!important;--background:#050B1A!important;--page-bg:#050B1A!important;
  --card:#10182B!important;--surface:#10182B!important;--surface-1:#10182B!important;
@@ -247,29 +248,31 @@ html[data-prime-theme="light"] body :where(.progress-fill,.progress-bar>span,.pn
  --mint:#00E5B0!important;--green:#00E5B0!important;--green-hover:#00C99B!important;
  --teal:#00E5B0!important;--ring:rgba(0,229,176,.22)!important;
 }
-html,html[data-prime-theme="light"],html[data-prime-theme="dark"],
-html body,html body #appRoot,html body .app,html body .page,html body main,
-html body .content,html body .stage,html body .page-shell,html body .page-content{
+html[data-prime-theme="dark"],html[data-prime-theme="dark"] body,
+html[data-prime-theme="dark"] body #appRoot,html[data-prime-theme="dark"] body .app,
+html[data-prime-theme="dark"] body .page,html[data-prime-theme="dark"] body main,
+html[data-prime-theme="dark"] body .content,html[data-prime-theme="dark"] body .stage,
+html[data-prime-theme="dark"] body .page-shell,html[data-prime-theme="dark"] body .page-content{
  background-color:#050B1A!important;
  background-image:linear-gradient(145deg,#050B1A 0%,#060C1C 56%,#050B1A 100%)!important;
  color:#FFFFFF!important;
 }
-html body :where(header,.header,.topbar,.top-bar,.app-header,.sidebar,.site-menu,.pn-drawer,.nav-shell,.nav-container){
+html[data-prime-theme="dark"] body :where(header,.header,.topbar,.top-bar,.app-header,.sidebar,.site-menu,.pn-drawer,.nav-shell,.nav-container){
  background:#060C1C!important;background-image:none!important;border-color:#1E2A44!important;color:#FFFFFF!important;
 }
-html body :where(.card,.panel,.surface,.glass-card,.question-card,.stat-card,.feature-card,.action-card,.material-card,.topic-card,.course-card,.level-card,.dashboard-card,.section-card,.profile-card,.settings-card,.activity-card,.rank-card,.announcement-card,.exam-card,.menu-card,.profile-header,.academic-card,.content-card,.stat,.dash-panel,.metric,.post,.class-card,.list-item,.chat-panel,.chat-empty-state,.chat-active-panel,.community-card,.group-card,.event-card,.modal-box,.notice,.welcome){
+html[data-prime-theme="dark"] body :where(.card,.panel,.surface,.glass-card,.question-card,.stat-card,.feature-card,.action-card,.material-card,.topic-card,.course-card,.level-card,.dashboard-card,.section-card,.profile-card,.settings-card,.activity-card,.rank-card,.announcement-card,.exam-card,.menu-card,.profile-header,.academic-card,.content-card,.stat,.dash-panel,.metric,.post,.class-card,.list-item,.chat-panel,.chat-empty-state,.chat-active-panel,.community-card,.group-card,.event-card,.modal-box,.notice,.welcome){
  background:#10182B!important;background-image:none!important;border-color:#1E2A44!important;color:#FFFFFF!important;box-shadow:none!important;
 }
-html body :where(input,select,textarea,.form-control,.field,.chat-search){
+html[data-prime-theme="dark"] body :where(input,select,textarea,.form-control,.field,.chat-search){
  background:#0F1B2E!important;background-image:none!important;border-color:#1E2A44!important;color:#FFFFFF!important;accent-color:#00E5B0!important;
 }
-html body :where(button,.btn,.btn-primary,.btn-solid,.primary,.primary-btn,.cta,.cta-btn,.submit-btn,.action-btn,[type="submit"]):not(.secondary):not(.ghost){
+html[data-prime-theme="dark"] body :where(button,.btn,.btn-primary,.btn-solid,.primary,.primary-btn,.cta,.cta-btn,.submit-btn,.action-btn,[type="submit"]):not(.secondary):not(.ghost){
  background:#00E5B0!important;background-image:none!important;border-color:#00E5B0!important;color:#04121A!important;box-shadow:none!important;
 }
-html body :where(.btn-outline,.secondary-btn,.btn-secondary,.secondary,.ghost){
+html[data-prime-theme="dark"] body :where(.btn-outline,.secondary-btn,.btn-secondary,.secondary,.ghost){
  background:#142038!important;background-image:none!important;border-color:#1E2A44!important;color:#FFFFFF!important;box-shadow:none!important;
 }
-html body :where(.text-accent,.accent,.highlight,.eyebrow,.kicker,.premium-kicker,.welcome-mark,.student-id-value,.icon-accent,.metric-icon,.list-icon,.brand-mark,.side-link.active,.pn-item.is-active,.nav-item.active,[aria-current="page"]){
+html[data-prime-theme="dark"] body :where(.text-accent,.accent,.highlight,.eyebrow,.kicker,.premium-kicker,.welcome-mark,.student-id-value,.icon-accent,.metric-icon,.list-icon,.brand-mark,.side-link.active,.pn-item.is-active,.nav-item.active,[aria-current="page"]){
  color:#00E5B0!important;
 }
-html body :where(p,small,.muted,.text-muted,.helper-text,.subtitle,.description,.empty){color:#CBD5E1!important}
+html[data-prime-theme="dark"] body :where(p,small,.muted,.text-muted,.helper-text,.subtitle,.description,.empty){color:#CBD5E1!important}
