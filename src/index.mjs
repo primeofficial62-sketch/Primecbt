@@ -6,7 +6,6 @@ import { handleExplain } from "./handlers/explain.mjs";
 import { handleStudyTools } from "./handlers/study-tools.mjs";
 import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
 import { handleAdmin } from "./handlers/admin.mjs";
-import { handleThemeRollout } from "./handlers/theme-rollout.mjs";
 import { handleR2Upload, handleR2Pdf } from "./handlers/r2-materials.mjs";
 
 export default {
@@ -88,7 +87,6 @@ export default {
     if (incomingUrl.pathname === "/api/study-tools") return handleStudyTools(request, env);
     if (incomingUrl.pathname === "/api/challenges") return handleChallenges(request, env);
     if (incomingUrl.pathname === "/api/admin") return handleAdmin(request, env, ctx);
-    if (incomingUrl.pathname === "/api/theme-rollout") return handleThemeRollout(request, env);
     if (incomingUrl.pathname.startsWith("/api/r2-upload/")) return handleR2Upload(request, env);
     if (incomingUrl.pathname.startsWith("/api/material-pdf/")) return handleR2Pdf(request, env);
 
@@ -125,8 +123,8 @@ export default {
         return new HTMLRewriter().on("head", {
           element(element) {
             // Apply the unified deep-navy and emerald-teal theme after page-specific styles on every HTML route.
-            const themeStyles = '<link rel="stylesheet" href="/prime-theme.css?v=7"><link rel="stylesheet" href="/theme-rollout.css?v=23"><link rel="stylesheet" href="/prime-unified-theme.css?v=2">';
-            const themeScripts = isDedicatedAuthPage ? "" : '<script src="/prime-theme.js?v=6" defer></script><script src="/theme-rollout.js?v=22" defer></script>';
+            const themeStyles = '<link rel="stylesheet" href="/prime-unified-theme.css?v=3">';
+            const themeScripts = isDedicatedAuthPage ? "" : '<script src="/prime-theme.js?v=7" defer></script>';
             element.append('<script>(function(){document.documentElement.setAttribute("data-prime-theme","dark");try{localStorage.setItem("prime-cbt-theme","dark");}catch(e){}})();</script>' + themeStyles + themeScripts, { html: true });
           }
         })
