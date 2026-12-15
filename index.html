@@ -3084,47 +3084,43 @@ html body section#primeWelcome.prime-welcome .prime-welcome-choice-link span{
 }
 </style>
 <style id="prime-welcome-all-actions-same-size-v1">
-/* Match Get Started to the Create Account and Sign In controls. */
-html body #primeWelcome .prime-welcome-start,
-html body #primeWelcome .prime-welcome-choice-link,
-html body #primeWelcome .prime-welcome-choice-link.is-primary,
-html body #primeWelcome .prime-welcome-choice-link.is-secondary{
+/* Final sizing rule: override the earlier full-width welcome button rule. */
+html body section#primeWelcome.prime-welcome .prime-welcome-start,
+html body section#primeWelcome.prime-welcome .prime-welcome-choice-link,
+html body section#primeWelcome.prime-welcome .prime-welcome-choice-link.is-primary,
+html body section#primeWelcome.prime-welcome .prime-welcome-choice-link.is-secondary{
   box-sizing:border-box!important;
   display:inline-flex!important;
   align-items:center!important;
   justify-content:center!important;
-  width:min(210px,76vw)!important;
+  width:min(190px,76vw)!important;
   min-width:0!important;
-  max-width:210px!important;
-  height:48px!important;
-  min-height:48px!important;
-  padding:0 20px!important;
+  max-width:190px!important;
+  height:46px!important;
+  min-height:46px!important;
+  padding:0 16px!important;
   margin-left:auto!important;
   margin-right:auto!important;
-  flex:0 0 auto!important;
+  flex:0 0 190px!important;
   border-radius:12px!important;
 }
-html body #primeWelcome .prime-welcome-actions{
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:center!important;
-  justify-content:center!important;
-}
-html body #primeWelcome .prime-welcome-choice-actions{
+html body section#primeWelcome.prime-welcome .prime-welcome-actions,
+html body section#primeWelcome.prime-welcome .prime-welcome-choice-actions{
   display:flex!important;
   flex-direction:column!important;
   align-items:center!important;
   justify-content:center!important;
 }
 @media(min-width:701px){
-  html body #primeWelcome .prime-welcome-start,
-  html body #primeWelcome .prime-welcome-choice-link,
-  html body #primeWelcome .prime-welcome-choice-link.is-primary,
-  html body #primeWelcome .prime-welcome-choice-link.is-secondary{
-    width:220px!important;
-    max-width:220px!important;
-    height:50px!important;
-    min-height:50px!important;
+  html body section#primeWelcome.prime-welcome .prime-welcome-start,
+  html body section#primeWelcome.prime-welcome .prime-welcome-choice-link,
+  html body section#primeWelcome.prime-welcome .prime-welcome-choice-link.is-primary,
+  html body section#primeWelcome.prime-welcome .prime-welcome-choice-link.is-secondary{
+    width:200px!important;
+    max-width:200px!important;
+    height:48px!important;
+    min-height:48px!important;
+    flex-basis:200px!important;
   }
 }
 </style>
