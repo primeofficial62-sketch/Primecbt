@@ -3217,7 +3217,7 @@ html body #primeWelcome .prime-welcome-choice-actions{
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
     // Bump this number each time you upload a new design so visitors get the fresh page once.
-    var PAGE_VERSION = "2026-12-15-a";
+    var PAGE_VERSION = "2026-12-15-b";
     var seen = null;
     try { seen = localStorage.getItem("primePageVersion"); } catch (e) {}
 
@@ -3348,7 +3348,16 @@ if ("serviceWorker" in navigator) {
       if(firstChoice)firstChoice.focus({preventScroll:true});
     }
   }
-    getStartedButton.addEventListener('click',function(){
+
+  // Restore the selected welcome stage after refresh using the URL state.
+  try {
+    const initialParams = new URLSearchParams(window.location.search);
+    if (initialParams.get('auth') === 'choices') {
+      showAccountChoices(false);
+    }
+  } catch(e) {}
+
+  getStartedButton.addEventListener('click',function(){
     showAccountChoices(true);
     try{
       const url=new URL(window.location.href);
