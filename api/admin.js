@@ -1879,7 +1879,10 @@ async function getPracticeCourseTopics(course) {
 
   // All-time quiz analytics are calculated server-side from every completed test result.
   // Results are paged in stable order so the dashboard never mistakes the latest 500 rows for lifetime data.
-  async function quizDashboardAnalytics() {
+  let quizDashboardAnalyticsCache = { at: 0, value: null };
+
+async function quizDashboardAnalytics() {
+    if (quizDashboardAnalyticsCache.value && Date.now() - quizDashboardAnalyticsCache.at < 60000) return quizDashboardAnalyticsCache.value;
     const attempts = [];
     let offset = 0;
     while (offset < 100000) {
@@ -1930,7 +1933,7 @@ async function getPracticeCourseTopics(course) {
     }));
     const activeUsers = new Set();
     activeSets.forEach(function (ids) { ids.forEach(function (id) { activeUsers.add(id); }); });
-    return {
+    const result = {
       quiz_attempts: attempts.length,
       active_users: activeUsers.size,
       quizzes_today: quizzesToday,
@@ -1939,6 +1942,8 @@ async function getPracticeCourseTopics(course) {
       average_percentage: scored.length ? sum / scored.length : null,
       scored_attempts: scored.length
     };
+    quizDashboardAnalyticsCache = { at: Date.now(), value: result };
+    return result;
   }
 
 const actions = {
