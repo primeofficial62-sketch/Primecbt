@@ -161,6 +161,34 @@
       '.pp-preview-note{margin-bottom:9px;padding:7px 9px;font-size:.68rem}' +
       '@media(max-width:360px){.pp-plan-sheet{padding:13px 12px;max-height:78vh}.pp-plan-sheet .pp-plans{grid-template-columns:repeat(2,minmax(0,1fr))}.pp-plan-sheet .pp-opt{padding:9px 8px}}' +
       '@media(min-width:600px){.pp-plan-sheet{max-height:76vh;border-radius:22px}}';
+    /* PRIME CBT Pro: one complete, static plans page (no split bottom sheet or motion). */
+    s.textContent +=
+      '.pp-sc{position:fixed!important;inset:0!important;z-index:3050!important;display:block!important;overflow-y:auto!important;overflow-x:hidden!important;padding:0!important;background:#050B1A!important;animation:none!important}' +
+      '.pp-plan-sheet{box-sizing:border-box;width:100%!important;max-width:900px!important;min-height:100%!important;max-height:none!important;overflow:visible!important;overscroll-behavior:auto!important;margin:0 auto!important;padding:calc(env(safe-area-inset-top,0px) + 22px) 18px calc(env(safe-area-inset-bottom,0px) + 28px)!important;border:0!important;border-radius:0!important;background:#050B1A!important;box-shadow:none!important}' +
+      '.pp-plan-head{max-width:860px;margin:0 auto 20px!important;padding-bottom:14px;border-bottom:1px solid #20304E}' +
+      '.pp-plan-head .pp-sc-h{font-size:clamp(1.3rem,4vw,1.8rem)!important;font-weight:850!important;letter-spacing:0!important;text-transform:none!important;color:#FFFFFF!important}' +
+      '.pp-plan-head p{font-size:.92rem!important;color:#CBD5E1!important}' +
+      '.pp-plan-head .pp-x{width:40px;height:40px;border-radius:12px;background:#0B1530!important;color:#FFFFFF!important;border:1px solid #315486!important}' +
+      '.pp-preview-note{max-width:860px;margin:0 auto 14px!important}' +
+      '.pp-plan-sheet .pp-bcard{box-sizing:border-box;width:100%;max-width:860px!important;margin:0 auto!important;padding:18px!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:18px 14px!important;border-radius:18px!important;background:#0B1530!important;border:1px solid #20304E!important;box-shadow:none!important}' +
+      '.pp-plan-sheet .pp-bcard .pp-bc{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;padding:8px;min-width:0}' +
+      '.pp-plan-sheet .pp-bcard .pp-bc svg{width:30px!important;height:30px!important;color:#00E5B0!important;margin-bottom:3px}' +
+      '.pp-plan-sheet .pp-bcard .pp-bc b{font-size:.88rem!important;color:#FFFFFF!important;margin:0!important}' +
+      '.pp-plan-sheet .pp-bcard .pp-bc span{font-size:.76rem!important;color:#CBD5E1!important;line-height:1.45!important}' +
+      '.pp-plan-label{max-width:860px;margin:24px auto 0!important;font-size:1rem!important;color:#FFFFFF!important}' +
+      '.pp-plan-sheet .pp-plans{max-width:860px;margin:0 auto!important;padding:14px 0 6px!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}' +
+      '.pp-plan-sheet .pp-opt{min-height:138px!important;padding:16px!important;border-radius:16px!important;background:#0B1530!important;border:1px solid #315486!important}' +
+      '.pp-plan-sheet .pp-opt.pp-sel{padding:15px!important;border:2px solid #00E5B0!important;background:#142038!important}' +
+      '.pp-plan-sheet .pp-opt .pp-radio{width:19px!important;height:19px!important;margin:0 0 10px!important}' +
+      '.pp-plan-sheet .pp-opt .pp-oname{font-size:.9rem!important}' +
+      '.pp-plan-sheet .pp-opt .pp-oprice{font-size:1.45rem!important}' +
+      '.pp-plan-sheet .pp-opt .pp-odur{font-size:.78rem!important}' +
+      '.pp-plan-sheet .pp-opt .pp-obadge{margin-top:8px!important}' +
+      '.pp-plan-sheet .pp-subbtn{display:block;width:100%;max-width:860px;min-height:54px!important;margin:18px auto 0!important;border-radius:14px!important;background:#00E5B0!important;color:#04121A!important;font-size:1rem!important;font-weight:850!important;box-shadow:none!important}' +
+      '.pp-plan-sheet .pp-note{max-width:860px;margin:10px auto 0!important;text-align:center;font-size:.76rem!important;line-height:1.5!important;color:#9AADC0!important}' +
+      '@media(min-width:700px){.pp-plan-sheet{padding-left:28px!important;padding-right:28px!important}.pp-plan-sheet .pp-bcard{grid-template-columns:repeat(3,minmax(0,1fr))!important}.pp-plan-sheet .pp-plans{grid-template-columns:repeat(3,minmax(0,1fr))!important}}' +
+      '@media(max-width:360px){.pp-plan-sheet{padding-left:12px!important;padding-right:12px!important}.pp-plan-sheet .pp-bcard{gap:12px 8px!important;padding:12px!important}.pp-plan-sheet .pp-opt{min-height:120px!important;padding:11px!important}}' +
+      '@media(prefers-reduced-motion:reduce){.pp-sc,.pp-plan-sheet,.pp-plan-sheet *{animation:none!important;transition:none!important}}';
     document.head.appendChild(s);
   }
 
@@ -310,7 +338,11 @@
         var on = b.getAttribute('data-code') === sel;
         b.classList.toggle('pp-sel', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
       });
-      o.querySelector('#ppPlanBenefits').innerHTML = planBenefitHtml(plan);
+      // Keep the complete feature list visible on the same page, independent of plan selection.
+      o.querySelector('#ppPlanBenefits').innerHTML = benefitList().map(function (b, i) {
+        var feature = splitBenefit(b);
+        return '<div class="pp-bc">' + benefitIcon(i) + '<b>' + esc(feature.t) + '</b>' + (feature.d ? '<span>' + esc(feature.d) + '</span>' : '') + '</div>';
+      }).join('');
       subBtn.textContent = 'Subscribe with ' + naira(plan.price) + ' for ' + durationTxt(plan);
     }
     o.querySelectorAll('.pp-opt').forEach(function (b) { b.onclick = function () { sel = b.getAttribute('data-code'); paint(); }; });
