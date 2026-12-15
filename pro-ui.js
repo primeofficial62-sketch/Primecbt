@@ -149,7 +149,18 @@
       '.pp-plans .pp-opt .pp-obadge{background:#142038!important;background-color:#142038!important;border-color:#20304E!important;color:#00E5B0!important}' +
       '.pp-subbtn{background:#00E5B0!important;background-color:#00E5B0!important;background-image:none!important;color:#04121A!important}' +
       '.pp-sc,.pp-sc *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}' +
-      '@media(max-width:360px){.pp-plans{grid-template-columns:1fr}.pp-opt{min-height:130px}}';
+      '@media(max-width:360px){.pp-plans{grid-template-columns:1fr}.pp-opt{min-height:130px}}' +
+      /* Single compact plan picker: all details, packages and checkout in one panel. */
+      '.pp-sc{position:fixed!important;inset:0!important;z-index:3050!important;display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:row!important;padding:12px!important;background:rgba(2,6,23,.76)!important;overflow:hidden!important;animation:none!important}' +
+      '.pp-plan-sheet{box-sizing:border-box;width:min(100%,540px);max-height:min(76vh,680px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:auto;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px);border:1px solid #20304E;border-radius:22px;background:#050B1A;color:#FFFFFF;box-shadow:0 20px 60px rgba(0,0,0,.42)}' +
+      '.pp-plan-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}.pp-plan-head .pp-sc-h{margin:0;text-align:left;font-size:1.12rem;letter-spacing:0;color:#FFFFFF!important;text-transform:none}.pp-plan-head p{margin:3px 0 0;color:#CBD5E1;font-size:.82rem}.pp-plan-head .pp-x{position:static;flex:none;background:#0B1530;color:#FFFFFF;border:1px solid #20304E}' +
+      '.pp-plan-label{margin:14px 0 0;color:#CBD5E1;font-size:.78rem;font-weight:700;letter-spacing:.02em}' +
+      '.pp-plan-sheet .pp-bcard{padding:11px 10px;gap:11px 9px;border-radius:14px;box-shadow:none}.pp-plan-sheet .pp-bcard .pp-bc svg{width:23px;height:23px;color:#00E5B0}.pp-plan-sheet .pp-bcard .pp-bc b{font-size:.78rem;margin-top:3px}.pp-plan-sheet .pp-bcard .pp-bc span{font-size:.68rem;line-height:1.3}' +
+      '.pp-plan-sheet .pp-plans{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px 0 4px}.pp-plan-sheet .pp-opt{min-height:0;padding:11px 10px 12px;border-radius:13px}.pp-plan-sheet .pp-opt.pp-sel{padding:10px 9px 11px}.pp-plan-sheet .pp-radio{width:15px;height:15px;margin:0 0 7px}.pp-plan-sheet .pp-oname{font-size:.78rem}.pp-plan-sheet .pp-oprice{font-size:1.18rem;margin-top:3px}.pp-plan-sheet .pp-odur{font-size:.68rem}.pp-plan-sheet .pp-owas{font-size:.67rem;margin-top:5px}.pp-plan-sheet .pp-obadge{font-size:.63rem;padding:3px 7px;margin-top:6px}' +
+      '.pp-plan-sheet .pp-subbtn{min-height:46px;margin-top:10px;border-radius:12px;font-size:.9rem;box-shadow:none}.pp-plan-sheet .pp-note{margin-top:7px;font-size:.68rem;line-height:1.35;color:#94A3B8}' +
+      '.pp-preview-note{margin-bottom:9px;padding:7px 9px;font-size:.68rem}' +
+      '@media(max-width:360px){.pp-plan-sheet{padding:13px 12px;max-height:78vh}.pp-plan-sheet .pp-plans{grid-template-columns:repeat(2,minmax(0,1fr))}.pp-plan-sheet .pp-opt{padding:9px 8px}}' +
+      '@media(min-width:600px){.pp-plan-sheet{max-height:76vh;border-radius:22px}}';
     document.head.appendChild(s);
   }
 
@@ -243,23 +254,8 @@
   }
 
   /* ---------- 1) intro sheet: shows when a student enters the site ---------- */
-  function openIntro() {
-    if (!st || !(st.plans || []).length) { toast('Pro plans are not available right now.'); return; }
-    var o = overlay('pp-intro', 'pp-intro');
-    var items = benefitList().map(function (b, i) {
-      var s = splitBenefit(b);
-      return '<div class="pp-bi">' + benefitIcon(i) + '<div><b>' + esc(s.t) + '</b>' + (s.d ? '<span>' + esc(s.d) + '</span>' : '') + '</div></div>';
-    }).join('');
-    o.innerHTML = '<div class="pp-isheet" role="dialog" aria-modal="true" aria-label="Prime CBT Pro">' +
-      '<button type="button" class="pp-x" id="ppIClose" aria-label="Close">&#10005;</button>' +
-      '<div class="pp-gem">' + GEM + '</div>' +
-      '<h2 class="pp-ititle">Study smart, get better grades with Prime CBT Pro</h2>' +
-      '<div class="pp-grid">' + items + '</div>' +
-      '<button type="button" class="pp-btn pp-full" id="ppITry">Try Prime CBT Pro Now</button></div>';
-    o.addEventListener('click', function (e) { if (e.target === o) o.remove(); });
-    o.querySelector('#ppIClose').onclick = function () { o.remove(); };
-    o.querySelector('#ppITry').onclick = function () { o.remove(); openPlans(); };
-  }
+  // Legacy entry point now opens the single compact plan panel.
+  function openIntro() { openPlans(); }
 
   /* show the intro once per browser session, only when Pro is live for this student */
   function autoIntro() {
@@ -268,7 +264,7 @@
     setTimeout(function () {
       if (document.querySelector('.pp-ov, .pp-sc')) return;   // payment check or another sheet is open
       try { sessionStorage.setItem(INTRO_KEY, '1'); } catch (e) { /* ignore */ }
-      openIntro();
+      openPlans();
     }, 900);
   }
 
@@ -297,15 +293,14 @@
 
     var o = document.createElement('div'); o.id = 'pp-plans'; o.className = 'pp-sc';
     o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Choose a PRIME subscription');
-    o.innerHTML = '<div class="pp-sc-top"><button type="button" class="pp-x" id="ppSClose" aria-label="Close">&#10005;</button>' +
-      '<div class="pp-sc-gem">' + GEM + '</div>' +
-      '<h2 class="pp-sc-h">Choose your plan<span>Study further. Achieve more.</span></h2>' +
-      '<div class="pp-bcard" id="ppPlanBenefits"></div></div>' +
-      '<div class="pp-buy"><div class="pp-buy-in">' +
+    o.innerHTML = '<section class="pp-plan-sheet" role="document">' +
+      '<header class="pp-plan-head"><div><h2 class="pp-sc-h">Choose your plan</h2><p>Study further. Achieve more.</p></div><button type="button" class="pp-x" id="ppSClose" aria-label="Close">&#10005;</button></header>' +
       (test ? '<div class="pp-preview-note">Private preview · Available only to authorised accounts</div>' : '') +
+      '<div class="pp-bcard" id="ppPlanBenefits"></div>' +
+      '<div class="pp-plan-label">Select a package</div>' +
       '<div class="pp-plans" role="radiogroup" aria-label="Choose a plan">' + opts + '</div>' +
       '<button type="button" class="pp-subbtn" id="ppSub"></button>' +
-      '<div class="pp-note">Secure checkout with Paystack. Pay by card, bank transfer or USSD. Your subscription activates after payment is confirmed.</div></div></div>';
+      '<div class="pp-note">Secure checkout with Paystack. Pay by card, bank transfer or USSD. Your subscription activates after payment is confirmed.</div></section>';
     document.body.appendChild(o);
 
     var subBtn = o.querySelector('#ppSub');
