@@ -1604,6 +1604,9 @@ switcher.dataset.mode = mode;
   }, true);
 
   function makeDropdown(select) {
+    // Prevent duplicate custom controls if this initializer is ever run again.
+    if (select.dataset.ddEnhanced === 'true') return;
+    select.dataset.ddEnhanced = 'true';
     const field = select.closest('.field');
     const label = field && field.querySelector('.field-label');
     const id = 'dd' + (++ddCounter);
