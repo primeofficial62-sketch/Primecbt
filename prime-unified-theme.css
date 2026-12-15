@@ -442,3 +442,30 @@ html body .app .content #academicCard .academic-field{
  html body .app .content #academicCard .academic-grid{gap:7px!important}
  html body .app .content #academicCard .academic-field{padding:8px!important}
 }
+
+
+/* === PERSISTENT ACTIVE STATE: whichever main section is open stays emerald === */
+html body nav.bottom-nav .nav-item.active,
+html body nav.bottom-nav .nav-item[aria-current="page"],
+html body nav.pn-bottom .pn-item.is-active,
+html body nav.pn-bottom .pn-item.active,
+html body nav.pn-bottom .pn-item[aria-current="page"]{
+  color:#00E5B0!important;
+  background:linear-gradient(145deg,rgba(0,229,176,.28),rgba(0,229,176,.11))!important;
+  background-color:rgba(0,229,176,.16)!important;
+  border:1px solid rgba(0,229,176,.48)!important;
+  border-radius:18px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1px rgba(0,229,176,.08),0 4px 16px rgba(0,229,176,.18)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(145%)!important;
+  backdrop-filter:blur(12px) saturate(145%)!important;
+}
+html body nav.bottom-nav .nav-item.active svg,
+html body nav.bottom-nav .nav-item[aria-current="page"] svg,
+html body nav.pn-bottom .pn-item.is-active svg,
+html body nav.pn-bottom .pn-item.active svg,
+html body nav.pn-bottom .pn-item[aria-current="page"] svg{
+  color:#00E5B0!important;stroke:#00E5B0!important;filter:drop-shadow(0 0 5px rgba(0,229,176,.32))!important;
+}
+html body nav.bottom-nav .nav-item.active span,
+html body nav.pn-bottom .pn-item.is-active span,
+html body nav.pn-bottom .pn-item.active span{color:#00E5B0!important;font-weight:650!important}
