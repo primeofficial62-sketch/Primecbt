@@ -101,7 +101,7 @@ async function loadCoursePdfMaterials(){
   // Compare numbered Part / Module / Unit / Chapter labels by their actual
   // numbers first, then use a natural title comparison for the remaining text.
   const titleA=String(a.title||'').trim(),titleB=String(b.title||'').trim();
-  const markers=/\\b(part|module|unit|chapter|section|volume|vol)\\s*[-.#:]?\\s*(\\d+)\\b/ig;
+  const markers=/\b(part|module|unit|chapter|section|volume|vol)\s*[-.#:]?\s*(\d+)\b/ig;
   const partsA=[...titleA.matchAll(markers)],partsB=[...titleB.matchAll(markers)];
   if(partsA.length&&partsB.length){
    const count=Math.min(partsA.length,partsB.length);
