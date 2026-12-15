@@ -188,7 +188,8 @@
       '.pp-plan-sheet .pp-note{max-width:860px;margin:10px auto 0!important;text-align:center;font-size:.76rem!important;line-height:1.5!important;color:#9AADC0!important}' +
       '@media(min-width:700px){.pp-plan-sheet{padding-left:28px!important;padding-right:28px!important}.pp-plan-sheet .pp-bcard{grid-template-columns:repeat(3,minmax(0,1fr))!important}.pp-plan-sheet .pp-plans{grid-template-columns:repeat(3,minmax(0,1fr))!important}}' +
       '@media(max-width:360px){.pp-plan-sheet{padding-left:12px!important;padding-right:12px!important}.pp-plan-sheet .pp-bcard{gap:12px 8px!important;padding:12px!important}.pp-plan-sheet .pp-opt{min-height:120px!important;padding:11px!important}}' +
-      '@media(prefers-reduced-motion:reduce){.pp-sc,.pp-plan-sheet,.pp-plan-sheet *{animation:none!important;transition:none!important}}';
+      '@media(prefers-reduced-motion:reduce){.pp-sc,.pp-plan-sheet,.pp-plan-sheet *{animation:none!important;transition:none!important}}' +
+      '.pp-plan-sheet,.pp-plan-sheet *{animation:none!important;transition:none!important}.pp-plan-sheet .pp-opt:active{transform:none!important}';
     document.head.appendChild(s);
   }
 
