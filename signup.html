@@ -1803,8 +1803,14 @@ switcher.dataset.mode = mode;
     if (!isLecturer) staffPhoneInput.value = '';
   }
   requestedRoleInput.addEventListener('change', () => {
-    try { localStorage.setItem('prime_signup_role', requestedRoleInput.value); } catch (_) {}
-    saveProgress({ requestedRole: requestedRoleInput.value });
+    const selectedRole = requestedRoleInput.value;
+    try { localStorage.setItem('prime_signup_role', selectedRole); } catch (_) {}
+    // Persist the selected role in the same fields object that restoreProgress reads.
+    const previous = loadProgress() || {};
+    saveProgress({
+      requestedRole: selectedRole,
+      fields: Object.assign({}, previous.fields || {}, { requestedRole: selectedRole })
+    });
     syncStaffPhoneField();
   });
   syncStaffPhoneField();
@@ -2394,7 +2400,10 @@ resendResetLink.addEventListener('click', async (e) => {
     if (v.fullname)   f1.fullname.value = v.fullname;
     if (v.email)      f1.email.value = v.email;
     if (v.staffPhone) f1.staff_phone.value = v.staffPhone;
-    if (v.requestedRole && ['student','lecturer','hoc','ahoc'].includes(v.requestedRole)) requestedRoleInput.value = v.requestedRole;
+    const savedRole = v.requestedRole || p.requestedRole;
+    if (savedRole && ['student','lecturer','hoc','ahoc'].includes(savedRole)) {
+      requestedRoleInput.value = savedRole;
+    }
     syncStaffPhoneField();
     if (v.instType && [...f2.inst_type.options].some(o => o.value === v.instType)) f2.inst_type.value = v.instType;
     fillSchools(v.school);
@@ -2408,10 +2417,18 @@ resendResetLink.addEventListener('click', async (e) => {
     if (v.level)      f3.level.value = v.level;
     if (v.matric)     f3.matric.value = v.matric;
 
-    // Put them back on the screen they were on (University registration progress)
+    // Resume the actual registration step after refresh. The role chooser is
+    // only an entry step: once a role has been selected, never send the user
+    // back to it just because the saved step still says "path".
     if (p.pathway === 'inst') pathway = p.pathway;
-    if (p.step === 'path' || flow().includes(p.step)) stepName = p.step;
-    else stepName = requestedRoleInput.value === 'student' ? 'path' : 'account';
+    const hasSavedRole = !!savedRole;
+    if (p.step && p.step !== 'path' && flow().includes(p.step)) {
+      stepName = p.step;
+    } else if (p.step === 'path' && !hasSavedRole) {
+      stepName = 'path';
+    } else {
+      stepName = requestedRoleInput.value === 'student' ? 'inst' : 'account';
+    }
     markPath();
 
     updateSteps();
