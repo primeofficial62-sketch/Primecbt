@@ -500,17 +500,63 @@
     .voice-panel #voiceStop:disabled { opacity:.58; cursor:not-allowed; }
 
   
-/* Ensure the PDF AI explainer stays visible above the reader and its controls. */
+/* Keep the PDF AI explainer anchored at the bottom, never mid-page.
+   The explanation text scrolls independently; its action buttons remain visible. */
 html body > #explainFab.explain-fab{
-  position:fixed!important;top:50%!important;right:max(12px,env(safe-area-inset-right))!important;
-  bottom:auto!important;left:auto!important;z-index:2147483000!important;
+  position:fixed!important;
+  top:auto!important;
+  bottom:calc(78px + env(safe-area-inset-bottom) + 10px)!important;
+  right:max(12px,env(safe-area-inset-right))!important;
+  left:auto!important;
+  z-index:2147483000!important;
   display:flex!important;visibility:visible!important;pointer-events:auto!important;
-  transform:translateZ(0);max-width:min(160px,calc(100vw - 24px))!important;
+  transform:translateZ(0);max-width:min(180px,calc(100vw - 24px))!important;
 }
 html body > #explainFab.explain-fab[hidden]{display:none!important}
-html body > #explainSheet.explain-sheet{z-index:2147483001!important}
-@media(max-width:520px){
-  html body > #explainFab.explain-fab{right:max(10px,env(safe-area-inset-right))!important;top:48%!important}
+html body > #explainSheet.explain-sheet{
+  position:fixed!important;
+  top:auto!important;
+  bottom:calc(74px + env(safe-area-inset-bottom) + 8px)!important;
+  left:10px!important;right:10px!important;
+  width:auto!important;
+  height:min(68dvh,620px)!important;
+  max-height:calc(100dvh - 112px - env(safe-area-inset-bottom))!important;
+  min-height:260px!important;
+  display:flex!important;flex-direction:column!important;
+  overflow:hidden!important;
+  z-index:2147483001!important;
+  padding-bottom:0!important;
+}
+html body > #explainSheet.explain-sheet[hidden]{display:none!important}
+html body > #explainSheet .explain-head{flex:0 0 auto!important}
+html body > #explainSheet .explain-body{
+  flex:1 1 0!important;min-height:0!important;
+  overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;
+}
+html body > #explainSheet #exQuota{flex:0 0 auto!important}
+html body > #explainSheet .explain-actions{
+  flex:0 0 auto!important;
+  display:flex!important;flex-wrap:wrap!important;
+  gap:8px!important;
+  padding:10px 12px calc(12px + env(safe-area-inset-bottom))!important;
+  background:var(--surface)!important;
+  border-top:1px solid var(--border)!important;
+  position:relative!important;
+}
+html body > #explainSheet .explain-actions button{
+  flex:1 1 auto!important;min-height:40px!important;
+  white-space:nowrap!important;
+}
+@media(min-width:900px){
+  html body > #explainFab.explain-fab{
+    bottom:24px!important;right:24px!important;
+  }
+  html body > #explainSheet.explain-sheet{
+    left:auto!important;right:18px!important;bottom:18px!important;
+    width:min(460px,calc(100vw - 36px))!important;
+    height:min(72vh,680px)!important;max-height:calc(100vh - 36px)!important;
+  }
+  html body > #explainSheet .explain-actions{padding-bottom:12px!important}
 }
 
 </style>
