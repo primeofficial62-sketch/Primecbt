@@ -499,7 +499,21 @@
     .voice-panel #voicePause:disabled,
     .voice-panel #voiceStop:disabled { opacity:.58; cursor:not-allowed; }
 
-  </style>
+  
+/* Ensure the PDF AI explainer stays visible above the reader and its controls. */
+html body > #explainFab.explain-fab{
+  position:fixed!important;top:50%!important;right:max(12px,env(safe-area-inset-right))!important;
+  bottom:auto!important;left:auto!important;z-index:2147483000!important;
+  display:flex!important;visibility:visible!important;pointer-events:auto!important;
+  transform:translateZ(0);max-width:min(160px,calc(100vw - 24px))!important;
+}
+html body > #explainFab.explain-fab[hidden]{display:none!important}
+html body > #explainSheet.explain-sheet{z-index:2147483001!important}
+@media(max-width:520px){
+  html body > #explainFab.explain-fab{right:max(10px,env(safe-area-inset-right))!important;top:48%!important}
+}
+
+</style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
 <body>
@@ -1770,6 +1784,9 @@
         if (fileChanged) loadMaterial(true);
       } catch {}
     });
+
+    /* Keep the AI explainer outside transformed/overflow-clipped app containers. */
+    document.body.append($('explainFab'), $('explainSheet'));
 
     /* ================= AI "Explain this page" ================= */
     const exKey = (page, mode) =>
