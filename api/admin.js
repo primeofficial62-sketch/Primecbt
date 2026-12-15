@@ -1480,7 +1480,10 @@ async function runJob(req, job, t0) {
             return;
           }
           if (state.qgen_status === 'failed') {
-            await release({ status: 'failed', saved: countNow, error: state.qgen_error || 'Question generation failed.' });
+            const retryFails = (Number(job.fails)||0)+1;
+            const retryMinutes = Math.min(360,Math.max(2,Math.pow(2,Math.min(retryFails,8))));
+            await setStatus(materialId,{qgen_status:'pending',qgen_count:countNow,qgen_error:state.qgen_error||'Temporary generation issue; retrying automatically.'});
+            await release({status:'pending',saved:countNow,fails:retryFails,error:state.qgen_error||'Question generation failed; automatically retrying.',retry_at:new Date(Date.now()+retryMinutes*60000).toISOString()});
             return;
           }
           await release({ status: 'done', saved: countNow, error: state.qgen_error || ('The PDF supported ' + countNow + ' valid questions; no more could be generated without weakening quality.') });
@@ -1503,8 +1506,10 @@ async function runJob(req, job, t0) {
       } catch (e) {
         const msg = (e && e.message) || 'Question writing failed.';
         if (/Ran out of time/i.test(msg)) { await release({ saved: saved, batch_no: batchNo, empty_batches: empty }); return; }
-        fails++; const hard = /No Gemini API key|not valid or missing/i.test(msg) || fails >= 6;
-        await release(hard ? { status: 'failed', error: msg, saved: saved, batch_no: batchNo, empty_batches: empty, fails: fails } : { error: msg, saved: saved, batch_no: batchNo, empty_batches: empty, fails: fails, retry_at: new Date(Date.now() + Math.min(30, fails * fails * 2) * 60000).toISOString() });
+        fails++;
+        // Provider outages and missing keys remain recoverable; retry automatically with capped backoff.
+        const retryMinutes = Math.min(360,Math.max(2,Math.pow(2,Math.min(fails,8))));
+        await release({status:'pending',error:msg,saved:saved,batch_no:batchNo,empty_batches:empty,fails:fails,retry_at:new Date(Date.now()+retryMinutes*60000).toISOString()});
         return;
       }
     }
@@ -1574,10 +1579,11 @@ async function processMaterialIndexJobs() {
       await sb('/rest/v1/material_index_jobs?id=eq.' + enc(job.id), { method:'PATCH', body:{status:'done',error:null,locked_until:null,updated_at:new Date().toISOString()} });
       completed++;
     } catch (error) {
-      const attempts = (Number(job.attempts)||0)+1, hard = attempts >= 4;
+      const attempts = (Number(job.attempts)||0)+1;
+      // Retry transient indexing failures indefinitely with a capped backoff instead of abandoning them.
       await sb('/rest/v1/material_index_jobs?id=eq.' + enc(job.id), { method:'PATCH', body:{
-        status:hard?'failed':'pending',attempts:attempts,error:String(error&&error.message||error).slice(0,300),
-        retry_at:hard?null:new Date(Date.now()+Math.min(60,attempts*10)*60000).toISOString(),
+        status:'pending',attempts:attempts,error:String(error&&error.message||error).slice(0,300),
+        retry_at:new Date(Date.now()+Math.min(360,Math.max(2,Math.pow(2,Math.min(attempts,8))))*60000).toISOString(),
         locked_until:null,updated_at:new Date().toISOString()
       }});
       failed++;
@@ -3413,46 +3419,36 @@ const actions = {
 
   async retry_material_index_jobs(req,res,b){
     await requireAuth(req);
-    const failedRows=(await sb('/rest/v1/material_index_jobs?select=id,material_id,attempts&status=eq.failed&order=created_at.asc&limit=1000')).data||[];
-    if(!failedRows.length)return{retried:0,question_jobs_queued:0,questions_already_complete:0};
-
+    const failedRows=(await sb('/rest/v1/material_index_jobs?select=id,material_id,attempts&status=eq.failed&order=created_at.asc&limit=5000')).data||[];
+    const failedQuestionJobs=(await sb('/rest/v1/question_jobs?select=id,material_ids&status=eq.failed&job_kind=eq.pdf&order=created_at.asc&limit=2000')).data||[];
+    const failedMaterials=(await sb('/rest/v1/materials?select=id,file_url,qgen_status&qgen_status=eq.failed&file_url=not.is.null&order=created_at.asc&limit=2000')).data||[];
     const now=new Date().toISOString();
-    // Reset every failed similarity-index job, not just the first page.
     for(let i=0;i<failedRows.length;i+=100){
       const ids=failedRows.slice(i,i+100).map(function(row){return String(row.id);});
       await sb('/rest/v1/material_index_jobs?id=in.('+ids.map(enc).join(',')+')&status=eq.failed',{method:'PATCH',body:{status:'pending',attempts:0,retry_at:null,locked_until:null,error:null,updated_at:now}});
     }
-
-    // A successful index retry must also restore the material's 100-question PDF job.
-    // The PDF worker counts source_material_id before inserting, so retries only fill the
-    // missing questions and never duplicate the questions already saved.
-    let queued=0,complete=0;
-    const existingJobs=(await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,status,job_kind,material_ids,saved,batch_no&job_kind=eq.pdf&order=created_at.desc&limit=1000')).data||[];
-    for(const row of failedRows){
-      const material=((await sb('/rest/v1/materials?id=eq.'+enc(row.material_id)+'&select=*')).data||[])[0];
+    for(const job of failedQuestionJobs){
+      await sb('/rest/v1/question_jobs?id=eq.'+enc(job.id)+'&status=eq.failed',{method:'PATCH',body:{status:'pending',fails:0,error:null,retry_at:null,locked_until:null,updated_at:now}});
+    }
+    const materialIds=new Set();
+    failedRows.forEach(function(row){if(row.material_id)materialIds.add(String(row.material_id));});
+    failedQuestionJobs.forEach(function(job){(Array.isArray(job.material_ids)?job.material_ids:[]).forEach(function(id){materialIds.add(String(id));});});
+    failedMaterials.forEach(function(row){if(row.id&&isPdfUrl(row.file_url))materialIds.add(String(row.id));});
+    const activeJobs=(await sb('/rest/v1/question_jobs?select=id,material_ids&status=in.(pending,running)&job_kind=eq.pdf&limit=3000')).data||[];
+    const activeMaterialIds=new Set();
+    activeJobs.forEach(function(job){(Array.isArray(job.material_ids)?job.material_ids:[]).forEach(function(id){activeMaterialIds.add(String(id));});});
+    let reprocessed=0,complete=0;
+    for(const materialId of materialIds){
+      const material=((await sb('/rest/v1/materials?id=eq.'+enc(materialId)+'&select=*')).data||[])[0];
       if(!material||!isPdfUrl(material.file_url))continue;
-      const existingCount=await safeCount('questions','&source_material_id=eq.'+enc(material.id));
-      if(existingCount>=100){complete++;continue;}
-      const picked=await courseForMaterial(material);
-      if(!picked.course){
-        await setStatus(material.id,{qgen_status:'failed',qgen_error:picked.ambiguous?'Several courses share this course code. Select the exact course before generating questions.':'No matching course was found for this material.'});
-        continue;
-      }
-      const course=picked.course;
-      const linked=existingJobs.find(function(job){return Array.isArray(job.material_ids)&&job.material_ids.map(String).indexOf(String(material.id))>=0;});
-      const payload={course_id:course.id,course_title:course.title,target:100,job_kind:'pdf',material_ids:[String(material.id)],saved:existingCount,batch_no:0,status:'pending',error:null,retry_at:null,locked_until:null,updated_at:now};
-      if(linked){
-        await sb('/rest/v1/question_jobs?id=eq.'+enc(linked.id),{method:'PATCH',body:payload});
-      }else{
-        const created=(await sb('/rest/v1/question_jobs?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:payload})).data||[];
-        if(created[0])existingJobs.unshift(Object.assign({id:created[0].id},payload));
-      }
-      queued++;
-      await setStatus(material.id,{qgen_status:existingCount?'partial':'pending',qgen_count:existingCount,qgen_error:null});
+      const existingCount=await safeCount('questions','&source_material_id=eq.'+enc(materialId));
+      if(existingCount>=100){complete++;await setStatus(materialId,{qgen_status:'done',qgen_count:existingCount,qgen_error:null});continue;}
+      await setStatus(materialId,{qgen_status:'pending',qgen_count:existingCount,qgen_error:null});
+      if(!activeMaterialIds.has(materialId)){background(processUploadedMaterial(materialId));reprocessed++;}
     }
     background(processMaterialIndexJobs());
     background(processJobs({cronOk:true}));
-    return{retried:failedRows.length,question_jobs_queued:queued,questions_already_complete:complete};
+    return{indexes_retried:failedRows.length,question_jobs_retried:failedQuestionJobs.length,materials_reprocessed:reprocessed,questions_already_complete:complete};
   },
 
   async retry_material_job(req,res,b){
@@ -3745,11 +3741,46 @@ const actions = {
   // Progress of the background jobs, for the admin page to show.
   async job_status(req) {
     await requireAuth(req);
-    const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,total_before,saved,batch_no,status,error,job_kind,material_ids,created_at,updated_at&order=created_at.desc&limit=300')).data || [];
+    const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,total_before,saved,batch_no,status,error,job_kind,material_ids,created_at,updated_at,retry_at&order=created_at.desc&limit=300')).data || [];
     const summary = { pending: 0, running: 0, done: 0, failed: 0, cancelled: 0 };
     rows.forEach(function (j) { summary[j.status] = (summary[j.status] || 0) + 1; });
     const indexing = { pending: await safeCount('material_index_jobs', '&status=eq.pending'), running: await safeCount('material_index_jobs', '&status=eq.running'), failed: await safeCount('material_index_jobs', '&status=eq.failed') };
-    return { jobs: rows, summary: summary, indexing: indexing };
+    const materials = (await sb('/rest/v1/materials?select=id,title,course,qgen_status,qgen_count,qgen_error,created_at,file_url&order=created_at.desc&limit=50')).data || [];
+    const ids = materials.map(function(m){return String(m.id);});
+    let topicRows = [], questionRows = [], indexRows = [];
+    if (ids.length) {
+      const idList = 'in.(' + ids.map(enc).join(',') + ')';
+      const results = await Promise.all([
+        sb('/rest/v1/material_topics?select=material_id,topic&material_id=' + idList + '&limit=10000'),
+        sb('/rest/v1/questions?select=source_material_id&source_material_id=' + idList + '&limit=10000'),
+        sb('/rest/v1/material_index_jobs?select=material_id,status,error,attempts&material_id=' + idList + '&order=created_at.desc&limit=10000')
+      ]);
+      topicRows = results[0].data || [];
+      questionRows = results[1].data || [];
+      indexRows = results[2].data || [];
+    }
+    const topicCounts = {}, questionCounts = {}, latestIndex = {};
+    topicRows.forEach(function(r){const k=String(r.material_id);topicCounts[k]=(topicCounts[k]||0)+1;});
+    questionRows.forEach(function(r){const k=String(r.source_material_id);questionCounts[k]=(questionCounts[k]||0)+1;});
+    indexRows.forEach(function(r){const k=String(r.material_id);if(!latestIndex[k])latestIndex[k]=r;});
+    const jobByMaterial = {};
+    rows.filter(function(j){return j.job_kind==='pdf'&&Array.isArray(j.material_ids);}).forEach(function(j){
+      j.material_ids.forEach(function(id){if(!jobByMaterial[String(id)])jobByMaterial[String(id)]=j;});
+    });
+    const material_progress = materials.map(function(m){
+      const id=String(m.id), job=jobByMaterial[id]||null, questions=questionCounts[id]||0;
+      const topics=topicCounts[id]||0, index=latestIndex[id]||null;
+      return {
+        id:id,title:m.title||'Untitled material',course:m.course||'Course not assigned',
+        qgen_status:m.qgen_status||'pending',qgen_count:Number(m.qgen_count)||0,qgen_error:m.qgen_error||null,
+        questions:questions,target:100,topics:topics,
+        index_status:index?index.status:(m.content_fingerprint?'done':'pending'),
+        index_error:index&&index.error||null,index_attempts:index?Number(index.attempts)||0:0,
+        job_status:job?job.status:null,updated_at:job&&job.updated_at||m.created_at||null,
+        question_job_id:job&&job.id||null
+      };
+    });
+    return { jobs: rows, summary: summary, indexing: indexing, material_progress: material_progress };
   },
 
   // Stops every job that is waiting or running.
