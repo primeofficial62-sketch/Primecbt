@@ -471,9 +471,7 @@ body:before{background-image:linear-gradient(rgba(203,213,225,.025) 1px,transpar
 
       <!-- Screen 1: Choose role before any university details -->
       <div class="reg-step active" data-step="path" data-index="0">
-        <h2 class="headline sm">Choose your<br><span class="accent">account type.</span></h2>
-        <p class="subtext">Select the role that describes how you will use PRIME CBT.</p>
-        <div class="form" style="margin-top:22px">
+        <div class="form" style="margin-top:0">
           <div class="field">
             <label class="field-label" for="requestedRole">Account role</label>
             <select id="requestedRole" name="requested_role" required>
@@ -2673,6 +2671,52 @@ resendResetLink.addEventListener('click', async (e) => {
 })();
 </script>
 <script src="prime-motion.js?v=1" defer></script>
+
+<style id="prime-account-role-final-fix">
+/* Account-role step: remove the unwanted dark slab and enforce the approved palette. */
+#panel-register [data-step="path"],
+#panel-register [data-step="path"] .form,
+#panel-register [data-step="path"] .field {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+#panel-register [data-step="path"] .field-label { color: #00E5B0 !important; }
+#panel-register [data-step="path"] select#requestedRole {
+  appearance: auto !important;
+  -webkit-appearance: menulist !important;
+  background: #0F1B2E !important;
+  background-color: #0F1B2E !important;
+  color: #FFFFFF !important;
+  border: 1px solid #1E2A44 !important;
+  color-scheme: dark !important;
+  box-shadow: none !important;
+}
+#panel-register [data-step="path"] select#requestedRole option {
+  background: #142038 !important;
+  color: #FFFFFF !important;
+}
+#panel-register [data-step="path"] .field-hint { color: #CBD5E1 !important; }
+#panel-register #roleContinue,
+#panel-register #regActions .cta {
+  background: #00E5B0 !important;
+  background-image: none !important;
+  border: 1px solid #00E5B0 !important;
+  color: #04121A !important;
+  box-shadow: none !important;
+}
+#panel-register #roleContinue:hover,
+#panel-register #regActions .cta:hover {
+  background: #00C99B !important;
+  background-image: none !important;
+  border-color: #00C99B !important;
+  color: #04121A !important;
+  box-shadow: none !important;
+}
+#panel-register #roleContinue .cta-text,
+#panel-register #regActions .cta .cta-text { color: #04121A !important; }
+</style>
+
 </body>
 </html>
 
