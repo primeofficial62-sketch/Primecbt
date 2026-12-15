@@ -2476,11 +2476,23 @@ body:before{
 }
 .stage{position:relative!important;z-index:1!important;background:transparent!important;background-image:none!important}
 .auth-layout,.auth-story,.content,.card-body{background:transparent!important;background-image:none!important}
-.auth-card,.auth-card .card-body,.auth-card .panel,.auth-card .panel.active,
+/* Keep the page photograph visible through the form surface. */
+.auth-card{
+ background:rgba(16,24,43,.76)!important;
+ background-image:none!important;
+ color:#FFFFFF!important;
+ border:1px solid rgba(255,255,255,.20)!important;
+ box-shadow:none!important;
+ backdrop-filter:blur(12px)!important;
+ -webkit-backdrop-filter:blur(12px)!important;
+}
+.auth-card .card-body,.auth-card .panel,.auth-card .panel.active,
 .auth-card #panel-register,.auth-card #panel-login,.auth-card .reg-step,
-.auth-card .card-head,.auth-card .steps,.auth-card .form{
- background:#10182B!important;background-image:none!important;color:#FFFFFF!important;
- border-color:#1E2A44!important;box-shadow:none!important;backdrop-filter:none!important;
+.auth-card .card-head,.auth-card .steps,.auth-card .form,.auth-card .field{
+ background:transparent!important;
+ background-image:none!important;
+ color:#FFFFFF!important;
+ box-shadow:none!important;
 }
 .auth-card{border:1px solid #1E2A44!important;border-radius:26px!important}
 .auth-card .switcher,.auth-card .dd-list,.auth-card .info-card,
@@ -2518,7 +2530,7 @@ body:before{
 .auth-card :where(.panel,.reg-step,.card-body,.form,.field,.steps,.card-head){
  background-color:transparent!important;
 }
-.auth-card{background-color:#10182B!important}
+/* Keep the form surface translucent. */
 </style>
 
 </body>
