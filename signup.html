@@ -2741,5 +2741,35 @@ html body .auth-card button.cta:hover{background:#00C99B!important;background-co
 html body .auth-card button:not(.cta){background-color:#142038!important;color:#FFFFFF!important;border-color:#1E2A44!important;box-shadow:none!important}
 </style>
 
+
+<style id="prime-auth-dropdowns-and-controls-navy-v1">
+/* Only primary action buttons may use mint/teal. Every dropdown and control stays navy. */
+html body .auth-card :is(.dd-btn,.dd-list,.dd-opt,.dd-search,.dd-search input,.dd-opt:hover,.dd-opt[aria-selected="true"],select,select option,#requestedRole,#requestedRole option){
+  background:#142038!important;background-color:#142038!important;background-image:none!important;
+  color:#FFFFFF!important;border-color:#1E2A44!important;accent-color:#142038!important;
+}
+html body .auth-card :is(.dd-btn:hover,.dd-btn:focus,.dd-btn[aria-expanded="true"],.dd-opt:hover,.dd-opt[aria-selected="true"]){
+  background:#142038!important;background-color:#142038!important;color:#FFFFFF!important;
+  border-color:#1E2A44!important;box-shadow:none!important;
+}
+html body .auth-card :is(.switch-thumb,.step-dot,.step-dot.active,.step-dot.done,.step-line,.step-line.done,.checkbox input:checked+.box,.pw-strength-bars.strong span,.path-card:hover,.path-card.is-selected,.path-card[aria-pressed="true"]){
+  background:#142038!important;background-color:#142038!important;background-image:none!important;
+  color:#FFFFFF!important;border-color:#1E2A44!important;box-shadow:none!important;
+}
+html body .auth-card :is(input,select,textarea,.dd-btn,.dd-search input,.checkbox input){accent-color:#142038!important}
+html body .auth-card :is(.headline .accent,.link-sm,.switch-line a,.pw-toggle:hover,.pw-toggle.showing,.dd-opt:hover,.dd-opt[aria-selected="true"]){color:#FFFFFF!important}
+html body .auth-card button:not(.cta),html body .auth-card :is(.btn-oauth,.btn-back-step,.icon-btn){
+  background:#142038!important;background-color:#142038!important;color:#FFFFFF!important;
+  border-color:#1E2A44!important;box-shadow:none!important;
+}
+/* Mint/teal is intentionally limited to primary CTA buttons. */
+html body .auth-card button.cta,html body .auth-card .cta{
+  background:#00E5B0!important;background-color:#00E5B0!important;color:#04121A!important;border-color:#00E5B0!important;
+}
+html body .auth-card button.cta:hover,html body .auth-card .cta:hover{
+  background:#00C99B!important;background-color:#00C99B!important;color:#04121A!important;
+}
+</style>
+
 </body>
 </html>
