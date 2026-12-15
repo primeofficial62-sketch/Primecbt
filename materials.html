@@ -494,7 +494,7 @@
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=2">
 </head>
-<body>
+<body data-nav="bottom-only">
   <div class="app">
     <header class="topbar">
       <a href="home.html" class="back-btn" aria-label="Back to Home">
@@ -537,15 +537,6 @@
 <div class="learn-chat" id="learnChat"><p class="course-library-intro">Your tutor is ready.</p></div><form class="learn-ask-form" id="learnAskForm"><textarea id="learnQuestion" rows="2" placeholder="Ask PRIME AI to explain a concept, solve an example, or clarify something…" required></textarea><button class="more-btn" id="learnAskButton" type="submit">Ask PRIME AI</button></form><div class="learn-ai-actions"><button class="course-library-tab" id="learnSpeakAnswer">▶ Listen to answer</button><button class="course-library-tab" id="learnClearChat">Clear conversation</button></div></section></section>
 <div class="state" id="learnState" hidden></div></main>
 
-    <!-- Floating bottom navigation -->
-    <nav class="bottom-nav" aria-label="Main">
-<a href="home.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-8 9 8v9a1 1 0 01-1-1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
-<a href="practice.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 14l2 2 4-4"/></svg><span>Practice</span></a>
-<a href="materials.html" class="nav-item active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5a1 1 0 011-1h5a4 4 0 014 4v12a3 3 0 00-3-3H3a1 1 0 01-1-1zM22 5a1 1 0 00-1-1h-5a4 4 0 00-4 4v12a3 3 0 013-3h6a1 1 0 001-1z"/></svg><span>Materials</span></a>
-<a href="profile.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span>Profile</span></a>
-<button type="button" id="moreBtnNav" aria-hidden="true" tabindex="-1" style="display:none"></button>
-</nav>
-
     <div class="sheet-backdrop" id="moreSheet">
       <div class="sheet" role="dialog" aria-modal="true" aria-label="More">
         <div class="sheet-head"><b>More</b><button type="button" class="clear-btn" id="moreClose">Close</button></div>
@@ -566,19 +557,11 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js" defer></script>
   <!-- PDF.js is loaded on demand by learn.js only when PDF topic extraction is used. -->
   <script src="learn.js" defer></script>
-  <script>
-    (function () {
-      var sheet = document.getElementById('moreSheet');
-      document.getElementById('moreBtnNav').addEventListener('click', function () { sheet.classList.add('open'); });
-      document.getElementById('moreClose').addEventListener('click', function () { sheet.classList.remove('open'); });
-      sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.classList.remove('open'); });
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') sheet.classList.remove('open'); });
-    })();
-  </script>
   <script src="perf.js"></script>
   <script src="sidebar.js?v=20261206r4"></script>
 <script src="prime-motion.js?v=1" defer></script>
 
 
+  <script src="nav.js?v=20261215-unified" defer></script>
 </body>
 </html>
