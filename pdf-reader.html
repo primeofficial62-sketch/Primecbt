@@ -730,6 +730,8 @@ html body > #explainSheet.explain-sheet{z-index:2147483001!important}
     let readerTools = { bookmarks: [], notes: {}, highlights: [] };
     let drawerTab = 'pages';
     let thumbCache = new Map();
+    let thumbJobs = new Map();
+    let thumbJobs = new Map();
     let thumbIO = null;
 
     const params = new URLSearchParams(location.search);
@@ -916,7 +918,7 @@ html body > #explainSheet.explain-sheet{z-index:2147483001!important}
           const b=document.createElement('button');b.type='button';b.className='thumb-item'+(n===currentPage?' active':'');
           const label=document.createElement('span');label.textContent='Page '+n;b.appendChild(label);
           const cached=thumbCache.get(n);
-          if(cached)b.insertBefore(cached.cloneNode(true),label);
+          if(cached)b.insertBefore(cloneThumbnailCanvas(cached),label);
           else{const placeholder=document.createElement('div');placeholder.dataset.thumbPage=String(n);placeholder.style.cssText='height:120px;background:#fff;border-radius:4px;margin-bottom:6px';b.insertBefore(placeholder,label);}
           b.dataset.pageNo=String(n);
           b.addEventListener('click',()=>{goToPage(n);$('readerDrawer').hidden=true;});box.appendChild(b);
@@ -945,14 +947,44 @@ html body > #explainSheet.explain-sheet{z-index:2147483001!important}
         });
       }
     }
+    function cloneThumbnailCanvas(source){
+      const copy=document.createElement('canvas');
+      copy.width=source.width;copy.height=source.height;
+      const ctx=copy.getContext('2d',{alpha:false});
+      ctx.fillStyle='#FFFFFF';ctx.fillRect(0,0,copy.width,copy.height);
+      ctx.drawImage(source,0,0);
+      return copy;
+    }
     async function renderThumbnail(n,button){
-      if(!pdfDoc||thumbCache.has(n))return;
-      try{const page=await pdfDoc.getPage(n),base=page.getViewport({scale:1}),vp=page.getViewport({scale:Math.min(120/base.width,150/base.height)});
-        const c=document.createElement('canvas');c.width=Math.max(1,Math.floor(vp.width));c.height=Math.max(1,Math.floor(vp.height));
-        const ctx=c.getContext('2d',{alpha:false});ctx.fillStyle='#FFFFFF';ctx.fillRect(0,0,c.width,c.height);
-        await page.render({canvasContext:ctx,viewport:vp,background:'rgb(255,255,255)'}).promise;thumbCache.set(n,c);
-        if(button.isConnected){const placeholder=button.querySelector('[data-thumb-page]');if(placeholder)placeholder.replaceWith(c.cloneNode(true));}
-      }catch(_){}
+      if(!pdfDoc||!button)return;
+      const cached=thumbCache.get(n);
+      if(cached){const ph=button.querySelector('[data-thumb-page]');if(ph)ph.replaceWith(cloneThumbnailCanvas(cached));return;}
+      if(thumbJobs.has(n)){await thumbJobs.get(n);const ph=button.querySelector('[data-thumb-page]'),ready=thumbCache.get(n);if(ph&&ready)ph.replaceWith(cloneThumbnailCanvas(ready));return;}
+      const doc=pdfDoc;
+      const job=(async()=>{
+        try{
+          const page=await doc.getPage(n),base=page.getViewport({scale:1});
+          const vp=page.getViewport({scale:Math.min(120/base.width,150/base.height)});
+          const canvas=document.createElement('canvas');
+          canvas.width=Math.max(1,Math.floor(vp.width));canvas.height=Math.max(1,Math.floor(vp.height));
+          const ctx=canvas.getContext('2d',{alpha:false});
+          if(!ctx)throw new Error('Canvas is unavailable');
+          ctx.fillStyle='#FFFFFF';ctx.fillRect(0,0,canvas.width,canvas.height);
+          await page.render({canvasContext:ctx,viewport:vp,background:'rgb(255,255,255)'}).promise;
+          if(doc!==pdfDoc)return;
+          thumbCache.set(n,canvas);
+          document.querySelectorAll('.thumb-item[data-page-no="'+n+'"]').forEach(item=>{
+            const ph=item.querySelector('[data-thumb-page]');
+            if(ph)ph.replaceWith(cloneThumbnailCanvas(canvas));
+          });
+        }catch(error){
+          console.warn('[PDF thumbnail] Page '+n+' preview failed:',error);
+          const ph=button.querySelector('[data-thumb-page]');
+          if(ph){ph.textContent='Preview unavailable';ph.style.display='grid';ph.style.placeItems='center';ph.style.color='#64748b';}
+        }finally{thumbJobs.delete(n);}
+      })();
+      thumbJobs.set(n,job);
+      await job;
     }
 
     function titleFromUrl(url) {
