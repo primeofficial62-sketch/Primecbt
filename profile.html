@@ -776,15 +776,12 @@ main.content,
       if (refreshInFlight) { refreshQueued = true; return; }
       refreshInFlight = true;
       try {
-        // Keep the authenticated session copy if a background refresh is temporarily offline.
-        try {
-          const { data: u, error: userError } = await sb.auth.getUser();
-          if (!userError && u && u.user) authUser = u.user;
-        } catch (e) { /* keep the session copy */ }
-
+        // getSession() already supplied the authenticated user during init.
+        // Avoid a second auth network round-trip on every profile refresh.
         const { data: pData, error: profileError } = await sb.from(T.profiles)
           .select('*')
-          .eq('id', uid).maybeSingle();
+          .eq('id', uid).maybeSingle()
+          .abortSignal(AbortSignal.timeout(8000));
         if (profileError) {
           console.error('[profile] profile query failed:', profileError);
           showStatus('Your profile details could not be loaded. Please retry.');
@@ -795,15 +792,8 @@ main.content,
         const name = p.full_name || p.name || p.display_name || meta.full_name || meta.name ||
           ((authUser && authUser.email) || '').split('@')[0] || 'Student';
 
-        // Role lookup is optional: a temporary RPC failure must not break the profile.
-        try {
-          const { data: roleData, error: roleError } = await sb.rpc('role_system_access_status');
-          if (!roleError && roleData && roleData.primary_role) {
-            primaryRole = String(roleData.primary_role).toLowerCase();
-          }
-        } catch (roleErr) {
-          console.warn('[profile] role status unavailable:', roleErr);
-        }
+        // Paint the profile as soon as its own record arrives. Role status is
+        // supplementary and must never delay the visible profile.
         $('roleChip').textContent = primaryRole.replace(/_/g, ' ');
         setAvatar(name, pickAvatar(p, meta));
         $('profileName').textContent = name;
@@ -811,6 +801,16 @@ main.content,
         renderAcademicInfo(p);
         $('profileHeader').classList.remove('is-loading');
         clearStatus();
+
+        sb.rpc('role_system_access_status')
+          .then(({ data: roleData, error: roleError }) => {
+            if (!roleError && roleData && roleData.primary_role) {
+              primaryRole = String(roleData.primary_role).toLowerCase();
+              $('roleChip').textContent = primaryRole.replace(/_/g, ' ');
+              renderAcademicInfo(p);
+            }
+          })
+          .catch(roleErr => console.warn('[profile] role status unavailable:', roleErr));
       } catch (err) {
         console.error('[profile] load failed:', err);
         showStatus('Your profile could not be refreshed. Please try again.');
