@@ -2546,8 +2546,6 @@ body:before{
 .auth-card :where(.switcher,.switch-thumb,.step-dot,.step-dot.active,.step-dot.done,.step-line,.step-line.done,.story-kicker,.story-kicker:before,.story-point svg,.story-art,.art-book,.art-chart i,.art-caption b,.info-card,.path-card:hover,.path-card.is-selected,.path-card[aria-pressed=true],.checkbox input:checked+.box,.pw-strength-bars.strong span){background:#142038!important;background-color:#142038!important;border-color:#1E2A44!important;color:#FFFFFF!important;box-shadow:none!important}
 .auth-card .headline .accent,.auth-card .link-sm,.auth-card .switch-line a,.auth-card .pw-toggle:hover,.auth-card .pw-toggle.showing,.auth-card .dd-opt:hover,.auth-card .dd-opt[aria-selected=true]{color:#FFFFFF!important}
 .auth-card :focus-visible,.auth-card input:focus,.auth-card select:focus,.auth-card .dd-btn:focus,.auth-card .otp-row input:focus{outline-color:#CBD5E1!important;border-color:#CBD5E1!important;box-shadow:0 0 0 2px rgba(203,213,225,.12)!important}
-.auth-card .cta,.auth-card button.cta{background:#00E5B0!important;background-image:none!important;color:#04121A!important;border-color:#00E5B0!important;box-shadow:none!important}
-.auth-card .cta:hover,.auth-card button.cta:hover{background:#00C99B!important;color:#04121A!important}
 .auth-card button:not(.cta){background-color:#142038!important;color:#FFFFFF!important;border-color:#1E2A44!important;box-shadow:none!important}
 .auth-card .switch-btn.active{color:#FFFFFF!important}
 .auth-card .checkbox input:checked+.box{background:#142038!important;border-color:#1E2A44!important}
@@ -2719,90 +2717,9 @@ html body .auth-card button.cta,html body .auth-card .cta{
  html body .auth-card{border-radius:22px!important}
 }
 </style>
-<style id="prime-auth-glass-buttons-v2">
-/* Primary CTA: keep the teal glass colour visible in its normal state.
-   Interaction states only add subtle feedback; they do not introduce the colour. */
-html body .stage .auth-card .cta,
-html body .stage .auth-card button.cta,
-html body .stage .auth-card button.cta:not(:hover):not(:active):not(:focus-visible){
-  background:#00D8AE!important;
-  background-color:#00D8AE!important;
-  background-image:linear-gradient(135deg,#00E5B0 0%,#00BFA6 100%)!important;
-  color:#04121A!important;
-  border:1px solid rgba(255,255,255,.48)!important;
-  border-radius:14px!important;
-  font-weight:800!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.52),inset 0 -1px 0 rgba(0,60,55,.12),0 1px 2px rgba(0,0,0,.10)!important;
-  opacity:1;
-  filter:none;
-  transition:filter .22s ease,transform .22s ease,border-color .22s ease,box-shadow .22s ease!important;
-}
-html body .stage .auth-card .cta::before,
-html body .stage .auth-card button.cta::before{
-  content:"";position:absolute;inset:0 0 48% 0;z-index:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.04));
-  border-radius:inherit;
-}
-html body .stage .auth-card .cta .cta-text,
-html body .stage .auth-card button.cta .cta-text,
-html body .stage .auth-card button.cta .spinner{position:relative;z-index:1}
-html body .stage .auth-card .cta:hover,
-html body .stage .auth-card button.cta:hover{
-  background:#00D8AE!important;
-  background-image:linear-gradient(135deg,#12F0BD 0%,#00C9AD 100%)!important;
-  color:#04121A!important;
-  filter:brightness(1.035) saturate(1.04);
-  border-color:rgba(255,255,255,.65)!important;
-}
-html body .stage .auth-card .cta:active,
-html body .stage .auth-card button.cta:active{transform:scale(.985)!important;filter:brightness(.98)}
-html body .stage .auth-card .cta:focus-visible,
-html body .stage .auth-card button.cta:focus-visible{outline:2px solid rgba(255,255,255,.78)!important;outline-offset:2px}
-html body .stage .auth-card .cta:disabled:not(.loading),
-html body .stage .auth-card button.cta:disabled:not(.loading){
-  background:#00D8AE!important;
-  background-image:linear-gradient(135deg,#00E5B0 0%,#00BFA6 100%)!important;
-  color:#04121A!important;
-  opacity:.72!important;
-  filter:none!important;
-  cursor:not-allowed;
-}
-/* Secondary actions remain frosted blue glass. */
-html body .stage .auth-card button.btn-oauth,
-html body .stage .auth-card button.btn-back-step{
-  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 55%),rgba(25,75,105,.38)!important;
-  background-color:rgba(25,75,105,.38)!important;
-  color:#FFFFFF!important;
-  border:1px solid rgba(190,230,255,.28)!important;
-  border-radius:14px!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.18)!important;
-  -webkit-backdrop-filter:blur(14px) saturate(160%)!important;
-  backdrop-filter:blur(14px) saturate(160%)!important;
-}
-html body .stage .auth-card button.btn-oauth:hover,
-html body .stage .auth-card button.btn-back-step:hover{
-  background-color:rgba(32,95,130,.50)!important;
-  border-color:rgba(215,240,255,.52)!important;
-  color:#FFFFFF!important;
-}
-@media(prefers-reduced-motion:reduce){
-  html body .stage .auth-card :is(.cta,button.cta,button.btn-oauth,button.btn-back-step){transition:none!important}
-}
-</style>
 
-<style id="prime-auth-liquid-glass-actions-v1">
-/* Auth primary actions match the welcome Get Started liquid-glass button. */
-html body .auth-card .cta,html body .auth-card .btn-back-step{position:relative!important;isolation:isolate!important;overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;color:#F4FFF9!important;-webkit-text-fill-color:#F4FFF9!important;background:linear-gradient(160deg,#08734F 0%,#07543D 34%,#043B2E 72%,#02291F 100%)!important;background-color:#063D2E!important;border:1px solid rgba(133,225,180,.72)!important;border-top-color:rgba(235,255,245,.88)!important;border-radius:14px!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.34),inset 0 -9px 18px rgba(0,0,0,.34),0 12px 28px rgba(0,0,0,.34),0 0 24px rgba(0,104,70,.30)!important;text-shadow:0 1px 2px rgba(0,0,0,.32)!important;backdrop-filter:blur(18px) saturate(175%)!important;-webkit-backdrop-filter:blur(18px) saturate(175%)!important;transition:background .22s ease,border-color .22s ease,box-shadow .22s ease,transform .22s ease!important}
-html body .auth-card .cta::before,html body .auth-card .btn-back-step::before{content:""!important;position:absolute!important;z-index:0!important;pointer-events:none!important;left:3px!important;right:3px!important;top:2px!important;height:48%!important;border-radius:11px 11px 55% 55%!important;background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.12) 38%,rgba(255,255,255,0) 100%)!important;opacity:.92!important;transform:none!important}
-html body .auth-card .cta>*{position:relative;z-index:1}
-html body .auth-card .cta:hover,html body .auth-card .btn-back-step:hover{background:linear-gradient(160deg,#0B805A 0%,#086449 42%,#044333 100%)!important;border-color:rgba(160,245,198,.86)!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.40),inset 0 -9px 18px rgba(0,0,0,.28),0 14px 30px rgba(0,0,0,.36),0 0 28px rgba(0,130,88,.34)!important;transform:translateY(-1px)!important;filter:none!important}
-html body .auth-card .cta:active,html body .auth-card .btn-back-step:active{transform:translateY(1px)!important}
-html body .auth-card .cta:disabled:not(.loading){opacity:.58!important;filter:saturate(.65)!important;cursor:not-allowed!important}
-/* Google OAuth is intentionally the only deep-navy action button. */
-html body .auth-card .btn-oauth{color:#F3F8FF!important;-webkit-text-fill-color:#F3F8FF!important;background:linear-gradient(145deg,#1A3150 0%,#101D35 58%,#09162A 100%)!important;border:1px solid rgba(177,207,238,.32)!important;border-top-color:rgba(235,246,255,.42)!important;border-radius:13px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -5px 12px rgba(0,0,0,.24),0 7px 18px rgba(0,0,0,.22)!important;backdrop-filter:blur(16px) saturate(150%)!important;-webkit-backdrop-filter:blur(16px) saturate(150%)!important}
-html body .auth-card .btn-oauth:hover{background:linear-gradient(145deg,#244267 0%,#152A48 58%,#0C1D35 100%)!important;border-color:rgba(177,207,238,.48)!important;color:#FFFFFF!important}
-@media(prefers-reduced-transparency:reduce){html body .auth-card .cta,html body .auth-card .btn-back-step{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#063D2E!important}html body .auth-card .btn-oauth{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#101D35!important}}
-</style>
+
+
 
 <style id="prime-auth-get-started-match-final-v2">
 /* Match the welcome Get Started button in its RESTING state, not only on hover. */
@@ -2863,6 +2780,9 @@ html body .auth-card button.cta:not(.btn-oauth):disabled{opacity:.72!important;f
 /* Google authentication stays deep navy; it is deliberately excluded above. */
 html body .stage .auth-card button.btn-oauth,
 html body .auth-card button.btn-oauth{
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:12px!important;
+  width:100%!important;min-height:44px!important;height:44px!important;padding:0 16px!important;
+  font-family:inherit!important;font-size:14px!important;font-weight:650!important;letter-spacing:0!important;text-transform:none!important;
   color:#F3F8FF!important;-webkit-text-fill-color:#F3F8FF!important;
   background:linear-gradient(145deg,#1A3150 0%,#101D35 58%,#09162A 100%)!important;
   background-color:#101D35!important;border:1px solid rgba(177,207,238,.32)!important;
