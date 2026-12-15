@@ -2893,6 +2893,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       return '<button class="stat" data-go="' + goId + '"><span class="ic">' + icon(ic) + '</span><b>' + (display == null ? num(val) : esc(display)) + '</b><span>' + esc(label) + '</span>' + (note ? '<em' + (warn ? ' class="warn"' : '') + '>' + esc(note) + '</em>' : '') + '</button>';
     };
     var stats = '<div class="stats">' +
+      stat(s.students, 'Total Users', 'users', 'students', 'Registered users on PRIME CBT') +
       stat(quizAttempts, 'Quiz Attempts', 'chart', 'results', 'All completed quizzes since launch') +
       stat(highestScore, 'Top Score', 'trophy', 'results', highestCourse, false, highestScore) +
       stat(lowestScore, 'Lowest Score', 'trending-down', 'results', lowestCourse, false, lowestScore) +
