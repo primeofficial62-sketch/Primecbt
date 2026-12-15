@@ -403,9 +403,9 @@ button.nav-item{background:none;border:none;font-family:inherit}
 .weak-pct{width:38px;text-align:right;font-size:.8rem;color:var(--mut);font-variant-numeric:tabular-nums}
 
 /* WhatsApp support: floating button */
-.wa-fab{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + var(--nav-h) + 28px);z-index:25;width:56px;height:56px;border-radius:50%;border:none;background:#25D366;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(5,11,26,.5)}
-.wa-fab svg{width:30px;height:30px;fill:#fff}
-.wa-fab:active{transform:scale(.94)}
+.wa-fab{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + var(--nav-h) + 28px);z-index:25;width:56px;height:56px;border-radius:50%;border:0!important;background:#25D366!important;background-image:none!important;display:flex;align-items:center;justify-content:center;box-shadow:none!important;filter:none!important;outline:0!important}
+.wa-fab svg{display:block;width:30px;height:30px;fill:#FFFFFF!important;stroke:none!important;filter:none!important}
+.wa-fab:active{transform:none}
 .wa-btn{background:#25D366;box-shadow:none;color:#fff}
 
 @media (max-width:360px){
