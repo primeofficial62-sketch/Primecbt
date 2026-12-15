@@ -2778,33 +2778,134 @@ html body .auth-card .auth-card-brand::after{
   box-shadow:none!important;
   border:0!important;
 }
-/* Dropdown surfaces stay deep navy; every dropdown label/value is mint. */
-html body .auth-card .dd-btn,
-html body .auth-card .dd-btn .dd-value,
-html body .auth-card .dd-list,
-html body .auth-card .dd-list *,
-html body .auth-card .dd-opt,
-html body .auth-card .dd-meta,
-html body .auth-card .dd-search,
-html body .auth-card .dd-search input,
-html body .auth-card .dd-empty,
+/* Premium glass dropdown system: translucent navy, mint typography and responsive hover/focus states. */
+html body .auth-card .dd-btn{
+  position:relative!important;
+  isolation:isolate!important;
+  background:linear-gradient(135deg,rgba(20,32,56,.88),rgba(10,24,43,.78))!important;
+  color:#00E5B0!important;
+  -webkit-text-fill-color:#00E5B0!important;
+  border:1px solid rgba(0,229,176,.28)!important;
+  border-radius:14px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 5px 16px rgba(0,0,0,.16)!important;
+  backdrop-filter:blur(16px) saturate(145%)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(145%)!important;
+  transition:background .22s ease,border-color .22s ease,box-shadow .22s ease,transform .22s ease!important;
+}
+html body .auth-card .dd-btn:hover,
+html body .auth-card .dd.open .dd-btn{
+  background:linear-gradient(135deg,rgba(24,48,69,.94),rgba(12,31,48,.91))!important;
+  border-color:rgba(0,229,176,.78)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 0 0 3px rgba(0,229,176,.09),0 10px 24px rgba(0,0,0,.24)!important;
+  transform:translateY(-1px)!important;
+}
+html body .auth-card .dd-btn:focus-visible{
+  outline:2px solid rgba(0,229,176,.9)!important;
+  outline-offset:3px!important;
+}
+html body .auth-card .dd-btn:after{
+  border-color:#00E5B0!important;
+  filter:drop-shadow(0 0 4px rgba(0,229,176,.35))!important;
+}
+html body .auth-card .dd-list{
+  background:linear-gradient(145deg,rgba(20,32,56,.88),rgba(8,22,39,.84))!important;
+  background-color:rgba(16,30,51,.86)!important;
+  color:#00E5B0!important;
+  border:1px solid rgba(0,229,176,.32)!important;
+  border-radius:16px!important;
+  padding:8px!important;
+  box-shadow:0 22px 52px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.11),0 0 24px rgba(0,229,176,.07)!important;
+  backdrop-filter:blur(22px) saturate(155%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(155%)!important;
+  scrollbar-color:rgba(0,229,176,.45) rgba(20,32,56,.45)!important;
+  animation:primeGlassDropdownIn .22s cubic-bezier(.2,.8,.2,1) both!important;
+}
+html body .auth-card .dd-list *{
+  background-color:transparent!important;
+  color:#00E5B0!important;
+  -webkit-text-fill-color:#00E5B0!important;
+}
+html body .auth-card .dd-opt{
+  position:relative!important;
+  display:flex!important;
+  align-items:center!important;
+  min-height:42px!important;
+  padding:11px 13px 11px 16px!important;
+  margin:2px 0!important;
+  border:1px solid transparent!important;
+  border-radius:11px!important;
+  background:transparent!important;
+  color:#00E5B0!important;
+  -webkit-text-fill-color:#00E5B0!important;
+  font-size:13px!important;
+  font-weight:600!important;
+  letter-spacing:.01em!important;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease!important;
+}
+html body .auth-card .dd-opt:hover,
+html body .auth-card .dd-opt:focus-visible{
+  background:linear-gradient(100deg,rgba(0,229,176,.19),rgba(0,229,176,.07))!important;
+  border-color:rgba(0,229,176,.3)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 5px 14px rgba(0,0,0,.12)!important;
+  transform:translateX(3px)!important;
+  outline:none!important;
+}
+html body .auth-card .dd-opt[aria-selected="true"]{
+  background:linear-gradient(100deg,rgba(0,229,176,.22),rgba(0,229,176,.09))!important;
+  border-color:rgba(0,229,176,.42)!important;
+  box-shadow:inset 3px 0 0 #00E5B0!important;
+}
+html body .auth-card .dd-meta{
+  color:rgba(0,229,176,.72)!important;
+  -webkit-text-fill-color:rgba(0,229,176,.72)!important;
+  font-size:11px!important;
+}
+html body .auth-card .dd-search{
+  background:rgba(10,24,42,.52)!important;
+  border-radius:11px!important;
+  padding:7px!important;
+  backdrop-filter:blur(12px)!important;
+  -webkit-backdrop-filter:blur(12px)!important;
+}
+html body .auth-card .dd-search input{
+  background:rgba(8,22,39,.68)!important;
+  color:#00E5B0!important;
+  -webkit-text-fill-color:#00E5B0!important;
+  border:1px solid rgba(0,229,176,.25)!important;
+  border-radius:10px!important;
+  transition:border-color .2s ease,box-shadow .2s ease!important;
+}
+html body .auth-card .dd-search input:focus{
+  border-color:rgba(0,229,176,.78)!important;
+  box-shadow:0 0 0 3px rgba(0,229,176,.1)!important;
+  outline:none!important;
+}
 html body .auth-card select,
 html body .auth-card select option,
 html body .auth-card #requestedRole,
 html body .auth-card #requestedRole option{
   background-color:#142038!important;
   color:#00E5B0!important;
-  border-color:#1E2A44!important;
   -webkit-text-fill-color:#00E5B0!important;
 }
-html body .auth-card .dd-btn{background:#142038!important}
-html body .auth-card .dd-list{background:#142038!important}
-html body .auth-card .dd-opt:hover,
-html body .auth-card .dd-opt[aria-selected="true"],
-html body .auth-card select option:checked{
-  background:#142038!important;
-  color:#00E5B0!important;
-  -webkit-text-fill-color:#00E5B0!important;
+html body .auth-card .dd-list::-webkit-scrollbar{width:6px!important}
+html body .auth-card .dd-list::-webkit-scrollbar-track{background:rgba(20,32,56,.35)!important;border-radius:9px!important}
+html body .auth-card .dd-list::-webkit-scrollbar-thumb{background:rgba(0,229,176,.38)!important;border-radius:9px!important}
+@keyframes primeGlassDropdownIn{
+  from{opacity:0;transform:translateY(-7px) scale(.985);filter:blur(3px)}
+  to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+}
+@media(hover:none){
+  html body .auth-card .dd-opt:active{
+    background:rgba(0,229,176,.2)!important;
+    border-color:rgba(0,229,176,.38)!important;
+    transform:scale(.99)!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html body .auth-card .dd-btn,
+  html body .auth-card .dd-opt,
+  html body .auth-card .dd-list{transition:none!important;animation:none!important}
 }
 </style>
 </body>
