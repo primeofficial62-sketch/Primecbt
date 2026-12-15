@@ -247,7 +247,7 @@ html body main.wrap #home > .welcome{margin-top:0!important}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=2">
 </head>
-<body data-nav="bottom-only">
+<body class="pn-has-bottom pn-shared-nav-ready" data-nav="bottom-only">
 <header class="top">
   <div class="row">
     <a href="home.html" class="ib" id="backBtn" data-keep-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></a>
@@ -711,6 +711,14 @@ loadCourses();
 <script src="challenges-widget.js"></script>
 <script src="sidebar.js?v=20261206r4"></script>
 <script src="prime-motion.js?v=1" defer></script>
-  <script src="nav.js?v=20261215-unified" defer></script>
+  
+<nav class="pn-bottom" aria-label="Main navigation">
+  <a href="home.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+  <a href="practice.html" class="pn-item is-active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 14l2 2 4-4"/></svg><span>Practice</span></a>
+  <a href="materials.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14M12 7c-1.2-2-3.1-3-6-3H3v13h4c2.2 0 3.8.7 5 2M12 7c1.2-2 3.1-3 6-3h3v13h-4c-2.2 0-3.8.7-5 2"/></svg><span>Materials</span></a>
+  <a href="profile.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></a>
+</nav>
+
+<script src="nav.js?v=20261216-static-nav" defer></script>
 </body>
 </html>
