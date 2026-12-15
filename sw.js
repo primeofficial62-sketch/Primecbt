@@ -54,8 +54,29 @@ async function staleWhileRevalidate(req, cacheName, maxItems) {
 
 // Return a previously visited page immediately, then refresh it in the
 // background. On a first visit, use navigation preload when available.
+async function refreshNavigation(req, cache) {
+  try {
+    const res = await fetch(req, { cache: 'no-store' });
+    if (res && res.ok) {
+      await cache.put(req, res.clone());
+      await trimCache(PAGES_CACHE, MAX_PAGES);
+    }
+  } catch (_) {
+    // Keep serving the last good cached page when the network is unavailable.
+  }
+}
+
+// Previously visited pages are returned from cache immediately. The network
+// refresh happens after the response, so slow mobile data cannot delay a tap.
 async function fastNavigation(e) {
   const cache = await caches.open(PAGES_CACHE);
+  const cached = await cache.match(e.request);
+
+  if (cached) {
+    e.waitUntil(refreshNavigation(e.request, cache));
+    return cached;
+  }
+
   let res = null;
   try {
     res = e.preloadResponse ? await e.preloadResponse : null;
@@ -87,11 +108,9 @@ async function fastNavigation(e) {
     return res;
   }
 
-  const cached = await cache.match(e.request) || await cache.match('/');
-  if (cached) return cached;
+  const fallback = await cache.match('/') || await cache.match('/home.html');
+  if (fallback) return fallback;
 
-  // Return a useful HTTP response instead of Response.error(), which the
-  // browser displays as a generic ERR_FAILED navigation.
   return new Response(
     '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PRIME CBT — Connection problem</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#050B1A;color:#FFFFFF;font:16px system-ui,sans-serif"><main style="max-width:420px;padding:28px;text-align:center"><h1>Connection problem</h1><p style="color:#aaa;line-height:1.6">PRIME CBT could not load this page. Your account and progress are safe. Check your connection and try again.</p><button onclick="location.reload()" style="border:0;border-radius:10px;padding:12px 20px;background:#00E5B0;color:#04121A;font-weight:700">Try again</button></main></body></html>',
     { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '5' } }
