@@ -1862,6 +1862,85 @@ async function getPracticeCourseTopics(course) {
   return { source: nativeSource, topics: nativeTopics };
 }
 
+  // Count unique accounts with a recorded app activity, not just profiles that happen to have last_seen populated.
+  async function collectDistinctUserIds(table, column, filter) {
+    const ids = new Set();
+    let offset = 0;
+    while (offset < 50000) {
+      const page = await sb('/rest/v1/' + table + '?select=' + column + (filter || '') +
+        '&' + column + '=not.is.null&order=' + column + '.asc&limit=1000&offset=' + offset);
+      const rows = page.data || [];
+      rows.forEach(function (row) { if (row[column]) ids.add(String(row[column])); });
+      if (rows.length < 1000) break;
+      offset += rows.length;
+    }
+    return ids;
+  }
+
+  // All-time quiz analytics are calculated server-side from every completed test result.
+  // Results are paged in stable order so the dashboard never mistakes the latest 500 rows for lifetime data.
+  async function quizDashboardAnalytics() {
+    const attempts = [];
+    let offset = 0;
+    while (offset < 100000) {
+      const page = await sb('/rest/v1/test_results?select=id,user_id,course_code,course_title,score,total_questions,created_at&order=created_at.asc,id.asc&limit=1000&offset=' + offset);
+      const rows = page.data || [];
+      attempts.push.apply(attempts, rows);
+      if (rows.length < 1000) break;
+      offset += rows.length;
+    }
+    const scored = [];
+    attempts.forEach(function (row) {
+      if (row.score == null || row.total_questions == null) return;
+      const score = Number(row.score), total = Number(row.total_questions);
+      if (!Number.isFinite(score) || !Number.isFinite(total) || total <= 0 || score < 0) return;
+      scored.push({
+        percentage: Math.max(0, Math.min(100, score / total * 100)),
+        course: String(row.course_code || row.course_title || 'Unspecified course'),
+        user_id: row.user_id || null,
+        created_at: row.created_at || null
+      });
+    });
+    let highest = null, lowest = null, sum = 0;
+    scored.forEach(function (row) {
+      sum += row.percentage;
+      if (!highest || row.percentage > highest.percentage) highest = row;
+      if (!lowest || row.percentage < lowest.percentage) lowest = row;
+    });
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(now);
+    const part = function (name) { return parts.filter(function (x) { return x.type === name; })[0].value; };
+    const lagosMidnight = new Date(part('year') + '-' + part('month') + '-' + part('day') + 'T00:00:00+01:00');
+    const quizzesToday = attempts.filter(function (row) {
+      const created = Date.parse(row.created_at || '');
+      return Number.isFinite(created) && created >= lagosMidnight.getTime();
+    }).length;
+    const activitySources = [
+      ['test_results', 'user_id'], ['exam_attempts', 'user_id'], ['practice_results', 'user_id'],
+      ['material_reading_progress', 'user_id'], ['ai_messages', 'user_id'], ['learning_progress', 'user_id'],
+      ['study_tasks', 'user_id'], ['discussion_posts', 'author_id'], ['discussion_replies', 'author_id'],
+      ['external_exam_attempts', 'user_id'], ['external_exam_chat_messages', 'user_id'],
+      ['quiz_challenge_attempts', 'user_id'], ['quiz_challenge_participants', 'user_id'],
+      ['profiles', 'id', '&last_seen=not.is.null']
+    ];
+    const activeSets = await Promise.all(activitySources.map(function (source) {
+      return collectDistinctUserIds(source[0], source[1], source[2] || '');
+    }));
+    const activeUsers = new Set();
+    activeSets.forEach(function (ids) { ids.forEach(function (id) { activeUsers.add(id); }); });
+    return {
+      quiz_attempts: attempts.length,
+      active_users: activeUsers.size,
+      quizzes_today: quizzesToday,
+      highest: highest,
+      lowest: lowest,
+      average_percentage: scored.length ? sum / scored.length : null,
+      scored_attempts: scored.length
+    };
+  }
+
 const actions = {
 
   async lesson_ai(req,res,b) {
@@ -2393,85 +2472,6 @@ const actions = {
     setCookie(res, makeToken(v), WEEK);
     return { ok: true };
   },
-
-  // Count unique accounts with a recorded app activity, not just profiles that happen to have last_seen populated.
-  async function collectDistinctUserIds(table, column, filter) {
-    const ids = new Set();
-    let offset = 0;
-    while (offset < 50000) {
-      const page = await sb('/rest/v1/' + table + '?select=' + column + (filter || '') +
-        '&' + column + '=not.is.null&order=' + column + '.asc&limit=1000&offset=' + offset);
-      const rows = page.data || [];
-      rows.forEach(function (row) { if (row[column]) ids.add(String(row[column])); });
-      if (rows.length < 1000) break;
-      offset += rows.length;
-    }
-    return ids;
-  }
-
-  // All-time quiz analytics are calculated server-side from every completed test result.
-  // Results are paged in stable order so the dashboard never mistakes the latest 500 rows for lifetime data.
-  async function quizDashboardAnalytics() {
-    const attempts = [];
-    let offset = 0;
-    while (offset < 100000) {
-      const page = await sb('/rest/v1/test_results?select=id,user_id,course_code,course_title,score,total_questions,created_at&order=created_at.asc,id.asc&limit=1000&offset=' + offset);
-      const rows = page.data || [];
-      attempts.push.apply(attempts, rows);
-      if (rows.length < 1000) break;
-      offset += rows.length;
-    }
-    const scored = [];
-    attempts.forEach(function (row) {
-      if (row.score == null || row.total_questions == null) return;
-      const score = Number(row.score), total = Number(row.total_questions);
-      if (!Number.isFinite(score) || !Number.isFinite(total) || total <= 0 || score < 0) return;
-      scored.push({
-        percentage: Math.max(0, Math.min(100, score / total * 100)),
-        course: String(row.course_code || row.course_title || 'Unspecified course'),
-        user_id: row.user_id || null,
-        created_at: row.created_at || null
-      });
-    });
-    let highest = null, lowest = null, sum = 0;
-    scored.forEach(function (row) {
-      sum += row.percentage;
-      if (!highest || row.percentage > highest.percentage) highest = row;
-      if (!lowest || row.percentage < lowest.percentage) lowest = row;
-    });
-    const now = new Date();
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit'
-    }).formatToParts(now);
-    const part = function (name) { return parts.filter(function (x) { return x.type === name; })[0].value; };
-    const lagosMidnight = new Date(part('year') + '-' + part('month') + '-' + part('day') + 'T00:00:00+01:00');
-    const quizzesToday = attempts.filter(function (row) {
-      const created = Date.parse(row.created_at || '');
-      return Number.isFinite(created) && created >= lagosMidnight.getTime();
-    }).length;
-    const activitySources = [
-      ['test_results', 'user_id'], ['exam_attempts', 'user_id'], ['practice_results', 'user_id'],
-      ['material_reading_progress', 'user_id'], ['ai_messages', 'user_id'], ['learning_progress', 'user_id'],
-      ['study_tasks', 'user_id'], ['discussion_posts', 'author_id'], ['discussion_replies', 'author_id'],
-      ['external_exam_attempts', 'user_id'], ['external_exam_chat_messages', 'user_id'],
-      ['quiz_challenge_attempts', 'user_id'], ['quiz_challenge_participants', 'user_id'],
-      ['profiles', 'id', '&last_seen=not.is.null']
-    ];
-    const activeSets = await Promise.all(activitySources.map(function (source) {
-      return collectDistinctUserIds(source[0], source[1], source[2] || '');
-    }));
-    const activeUsers = new Set();
-    activeSets.forEach(function (ids) { ids.forEach(function (id) { activeUsers.add(id); }); });
-    return {
-      quiz_attempts: attempts.length,
-      active_users: activeUsers.size,
-      quizzes_today: quizzesToday,
-      highest: highest,
-      lowest: lowest,
-      average_percentage: scored.length ? sum / scored.length : null,
-      scored_attempts: scored.length
-    };
-  }
 
   async stats(req) {
     await requireAuth(req);
