@@ -128,7 +128,7 @@ export default {
             // Welcome and authentication pages now own a dedicated navy/mint palette.
             // Do not append the legacy global black/copper stylesheets over those pages.
             const themeStyles = isWelcomeOrAuth ? "" : '<link rel="stylesheet" href="/prime-theme.css?v=6"><link rel="stylesheet" href="/theme-rollout.css?v=21">';
-            const themeScripts = isDedicatedAuthPage ? "" : '<script src="/prime-theme.js?v=6" defer></script><script src="/theme-rollout.js?v=21" defer></script>';
+            const themeScripts = isDedicatedAuthPage ? "" : '<script src="/prime-theme.js?v=6" defer></script><script src="/theme-rollout.js?v=22" defer></script>';
             element.append('<script>(function(){var m="dark";try{m=localStorage.getItem("prime-cbt-theme")==="light"?"light":"dark";}catch(e){}document.documentElement.setAttribute("data-prime-theme",m);})();</script>' + themeStyles + themeScripts, { html: true });
           }
         }).transform(assetResponse.clone());
