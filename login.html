@@ -2867,5 +2867,51 @@ html body .auth-card button.btn-oauth:not(.cta):active,html body .auth-card .btn
 }
 html body .auth-card button.btn-oauth svg,html body .auth-card .btn-oauth svg{width:18px!important;height:18px!important;flex:0 0 18px!important}
 </style>
+
+<style id="prime-liquid-glass-auth-buttons-v1">
+/* Primary actions use deep liquid emerald; secondary actions use deep navy glass. */
+html body .auth-card button.cta,html body .auth-card .cta{
+ color:#F4FFF9!important;-webkit-text-fill-color:#F4FFF9!important;
+ background:linear-gradient(155deg,rgba(10,91,64,.99),rgba(5,61,45,1) 52%,rgba(3,43,34,1))!important;
+ background-color:#063D2E!important;background-image:linear-gradient(155deg,rgba(10,91,64,.99),rgba(5,61,45,1) 52%,rgba(3,43,34,1))!important;
+ border:1px solid rgba(91,180,142,.48)!important;border-top-color:rgba(214,255,235,.42)!important;
+ border-radius:12px!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -7px 15px rgba(0,0,0,.22),0 8px 22px rgba(0,0,0,.24),0 0 18px rgba(0,93,65,.15)!important;
+ text-shadow:0 1px 1px rgba(0,0,0,.24)!important;
+ backdrop-filter:blur(16px) saturate(155%)!important;-webkit-backdrop-filter:blur(16px) saturate(155%)!important;
+ transition:background .22s ease,border-color .22s ease,box-shadow .22s ease,transform .22s ease!important;
+}
+html body .auth-card button.cta:hover,html body .auth-card .cta:hover{
+ background:linear-gradient(155deg,#0B694B,#07543D 52%,#043C30)!important;background-color:#07543D!important;
+ border-color:rgba(119,213,169,.62)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.27),inset 0 -7px 15px rgba(0,0,0,.20),0 11px 25px rgba(0,0,0,.28),0 0 22px rgba(0,110,76,.22)!important;
+ transform:translateY(-1px);
+}
+html body .auth-card button.btn-oauth,html body .auth-card .btn-oauth,
+html body .auth-card button.btn-back-step,html body .auth-card .btn-back-step,
+html body .auth-card button.icon-btn,html body .auth-card .icon-btn{
+ color:#F3F8FF!important;-webkit-text-fill-color:#F3F8FF!important;
+ background:linear-gradient(145deg,rgba(26,49,80,.88),rgba(10,24,45,.94))!important;
+ background-color:#142038!important;border:1px solid rgba(177,207,238,.30)!important;
+ border-top-color:rgba(235,246,255,.34)!important;border-radius:11px!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -5px 12px rgba(0,0,0,.18),0 7px 18px rgba(0,0,0,.20)!important;
+ backdrop-filter:blur(16px) saturate(150%)!important;-webkit-backdrop-filter:blur(16px) saturate(150%)!important;
+}
+html body .auth-card button.btn-oauth:hover,html body .auth-card .btn-oauth:hover,
+html body .auth-card button.btn-back-step:hover,html body .auth-card .btn-back-step:hover,
+html body .auth-card button.icon-btn:hover,html body .auth-card .icon-btn:hover{
+ background:linear-gradient(145deg,rgba(34,64,101,.94),rgba(13,31,55,.98))!important;
+ border-color:rgba(0,229,176,.38)!important;
+}
+html body .auth-card button.pw-toggle{
+ background:linear-gradient(145deg,rgba(26,49,80,.72),rgba(10,24,45,.82))!important;
+ color:#EAF4FF!important;border:1px solid rgba(177,207,238,.22)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.13)!important;
+}
+@media(prefers-reduced-motion:reduce){html body .auth-card button{transition:none!important}}
+@media(prefers-reduced-transparency:reduce){
+ html body .auth-card button.cta{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#063D2E!important}
+}
+</style>
 </body>
 </html>
