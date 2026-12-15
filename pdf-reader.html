@@ -28,7 +28,7 @@
       --border: #334155;
       --text: #f1f5f9;
       --muted: #94a3b8;
-      --emerald: #10b981;
+      --emerald: #173B70;
       --amber: #fbbf24;
       --pad: clamp(10px, 3vw, 24px);
       --bar-h: 64px;
@@ -369,6 +369,69 @@
       .topbar, .bottom-bar { padding-left: 32px; padding-right: 32px; }
     }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  
+    /* PRIME CBT PDF reader: deep-navy controls and usable mobile toolbars. */
+    :root { --emerald:#173B70; --surface:#0B1530; --surface-2:#14264A; --border:#31496F; }
+    .app, .topbar, .bottom-bar, .voice-panel, .reader-drawer, .explain-sheet, .note-card { background:#071329 !important; }
+    .topbar { gap:8px; min-width:0; }
+    .top-left { flex:1 1 120px; min-width:0; }
+    .top-actions { flex:0 1 auto; min-width:0; max-width:62vw; overflow-x:auto; overflow-y:hidden; white-space:nowrap; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+    .top-actions::-webkit-scrollbar,.voice-panel::-webkit-scrollbar,.explain-actions::-webkit-scrollbar { display:none; }
+    .icon-btn,.nav-btn,.reader-tool-btn,.zoom-controls,.zoom-btn,.drawer-tab,.thumb-item,
+    .note-actions button,.state button,.state a.btn,.explain-actions button,.voice-panel button,
+    .voice-panel select {
+      background:#12315E !important; background-color:#12315E !important;
+      color:#F5F8FF !important; border:1px solid #315486 !important;
+      box-shadow:0 2px 8px rgba(0,0,0,.18);
+    }
+    .icon-btn:hover,.nav-btn:hover,.reader-tool-btn:hover,.zoom-btn:hover,
+    .drawer-tab:hover,.thumb-item:hover,.explain-actions button:hover,.voice-panel button:hover {
+      background:#1A427A !important; border-color:#5276A8 !important;
+    }
+    .icon-btn.done,.reader-tool-btn.saved,.reader-tool-btn.active,.thumb-item.active,
+    .drawer-tab.active,.explain-actions button.active {
+      background:#1B477F !important; color:#FFFFFF !important; border-color:#6D91C2 !important;
+      outline-color:#6D91C2 !important;
+    }
+    .explain-fab,.explain-actions button.primary,.voice-panel button.primary,.note-actions .primary,
+    .state button {
+      background:#173B70 !important; background-image:none !important; color:#FFFFFF !important;
+      border:1px solid #5276A8 !important; box-shadow:0 4px 14px rgba(0,0,0,.24) !important;
+    }
+    .explain-title,.explain-body .ex-h,.voice-status,.drawer-empty,.doc-title { color:#F1F5FF; }
+    .explain-body th { background:#173B70 !important; }
+    .explain-body .ex-error { color:#FCA5A5 !important; }
+    .page-info input,.zoom-label,.note-card textarea { background:#0B1530 !important; color:#F5F8FF !important; border-color:#315486 !important; }
+    .voice-panel {
+      flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; max-width:100%;
+      min-height:58px; gap:8px; scrollbar-width:none; -webkit-overflow-scrolling:touch;
+    }
+    .voice-panel button,.voice-panel select { flex:0 0 auto; min-height:40px; white-space:nowrap; }
+    .voice-status { flex:0 0 150px; max-width:180px; white-space:normal; line-height:1.25; }
+    .thumb-item { min-height:145px; display:flex; flex-direction:column; justify-content:flex-start; gap:7px; }
+    .thumb-item canvas { width:100%; max-height:150px; object-fit:contain; background:#FFFFFF !important; opacity:1 !important; }
+    .thumb-item [data-thumb-page] { width:100%; height:120px; background:#FFFFFF !important; border:1px solid #D5DCE8; }
+    .drawer-content { background:#071329; }
+    .explain-actions { flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; justify-content:flex-start; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+    .explain-actions button { flex:0 0 auto; min-height:40px; white-space:nowrap; }
+    .explain-sheet { background:#071329 !important; color:#F5F8FF !important; }
+    .explain-body { color:#EAF0FA; }
+    .topbar .icon-btn,.topbar .reader-tool-btn { flex:0 0 38px; width:38px; height:38px; }
+    .bottom-bar { flex-wrap:nowrap; gap:8px; }
+    .bottom-bar .tools,.bottom-bar .page-controls { flex:0 0 auto; }
+    .state button,.state a.btn,.note-actions button { min-height:42px; }
+    @media(max-width:520px) {
+      .topbar { padding-left:10px; padding-right:10px; gap:6px; }
+      .top-actions { max-width:58vw; gap:6px; }
+      .topbar .icon-btn,.topbar .reader-tool-btn { flex-basis:36px; width:36px; height:36px; }
+      .voice-panel { padding:8px 10px; }
+      .voice-status { flex-basis:130px; }
+      .bottom-bar { justify-content:space-between !important; padding-left:10px; padding-right:10px; }
+      .page-info input { width:44px; }
+      .zoom-btn { width:32px; }
+      .explain-fab { right:10px; max-width:none; }
+    }
+
   </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
@@ -403,9 +466,7 @@
         <button type="button" class="reader-tool-btn" id="highlightBtn" aria-label="Highlight this page" title="Highlight page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M2 20h20"/><path d="M5 20 3 9l6-6 8 8-6 6"/></svg>
         </button>
-        <button class="icon-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
-        </button>
+        <button type="button" class="icon-btn" id="refreshBtn" aria-label="Refresh PDF reader" title="Refresh reader">↻</button>
       </div>
     </header>
     <section class="voice-panel" id="voicePanel" hidden aria-label="Voice reading controls">
@@ -478,6 +539,7 @@
         <button type="button" id="exMore" class="primary">More details</button>
         <button type="button" id="exSimpler">Simpler</button>
         <button type="button" id="exExample">Give an example</button>
+        <button type="button" id="exRetry">Retry</button>
       </div>
     </div>
 
@@ -582,7 +644,6 @@
     /* ================= Elements & storage keys ================= */
     const $ = id => document.getElementById(id);
     const app = $('app'), viewer = $('viewer'), pagesEl = $('pages');
-    const THEME_KEY = 'primecbt_reader_theme';
     const progressKey = id => 'primecbt_progress_' + id;
     const readerToolsKey = () => 'primecbt_reader_tools_v1_' + String((material && material.id) || matId || fileParam || 'document');
     let readerTools = { bookmarks: [], notes: {}, highlights: [] };
@@ -797,8 +858,9 @@
       if(!pdfDoc||thumbCache.has(n))return;
       try{const page=await pdfDoc.getPage(n),base=page.getViewport({scale:1}),vp=page.getViewport({scale:Math.min(120/base.width,150/base.height)});
         const c=document.createElement('canvas');c.width=Math.max(1,Math.floor(vp.width));c.height=Math.max(1,Math.floor(vp.height));
-        await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;thumbCache.set(n,c);
-        if(button.isConnected){const old=button.querySelector('div');if(old)old.replaceWith(c.cloneNode(true));}
+        const ctx=c.getContext('2d',{alpha:false});ctx.fillStyle='#FFFFFF';ctx.fillRect(0,0,c.width,c.height);
+        await page.render({canvasContext:ctx,viewport:vp,background:'rgb(255,255,255)'}).promise;thumbCache.set(n,c);
+        if(button.isConnected){const placeholder=button.querySelector('[data-thumb-page]');if(placeholder)placeholder.replaceWith(c.cloneNode(true));}
       }catch(_){}
     }
 
@@ -1580,11 +1642,10 @@
       }, 200);
     });
 
-    /* ================= Theme / close ================= */
-    if (storeGet(THEME_KEY, 'dark') === 'light') app.classList.add('light-mode');
-    $('themeBtn').addEventListener('click', () => {
-      app.classList.toggle('light-mode');
-      storeSet(THEME_KEY, app.classList.contains('light-mode') ? 'light' : 'dark');
+    /* ================= Reader controls ================= */
+    $('refreshBtn').addEventListener('click', () => {
+      $('refreshBtn').disabled = true;
+      window.location.reload();
     });
 
     $('closeBtn').addEventListener('click', () => {
@@ -2004,6 +2065,7 @@
     $('exMore').addEventListener('click', () => runExplain('more'));
     $('exSimpler').addEventListener('click', () => runExplain('simpler'));
     $('exExample').addEventListener('click', () => runExplain('example'));
+    $('exRetry').addEventListener('click', () => runExplain(exMode || 'explain'));
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('explainSheet').hidden) closeExplain(); });
 
     /* ================= In-page download (saves to the Downloads section) ================= */
