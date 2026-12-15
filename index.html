@@ -2193,6 +2193,20 @@ input::placeholder,textarea::placeholder{color:#94A3B8!important}
 .prime-welcome-choice-link.is-secondary{background:rgba(8,20,37,.48)!important}
 @media(prefers-reduced-transparency:reduce){.prime-welcome-choice,.prime-welcome-menu,.prime-welcome-choice-link{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#10182B!important}}
 
+/* FINAL WELCOME COLOUR CLEANUP: remove legacy black/burnt-orange styling. */
+.prime-welcome{--prime-welcome-orange:#00E5B0!important;--p-bg:#050B1A!important;--p-black:#060C1C!important;--p-card:#10182B!important;--p-slate:#142038!important;--p-field:#0F1B2E!important;--p-mint:#00E5B0!important;background:#050B1A!important;color:#FFFFFF!important}
+.prime-welcome :is(.prime-welcome-highlight,.prime-welcome-eyebrow,.prime-welcome-sheet-eyebrow,.prime-welcome-categories span,.prime-welcome-proof-points i,.prime-welcome-drawer-link span,.prime-welcome-drawer-foot){color:#00E5B0!important}
+.prime-welcome .prime-welcome-proof-points i{background:#00E5B0!important;box-shadow:0 0 12px rgba(0,229,176,.3)!important}
+.prime-welcome .prime-welcome-start,.prime-welcome .prime-welcome-choice-link,.prime-welcome .prime-welcome-choice-link.is-primary,.prime-welcome .prime-welcome-sheet .prime-welcome-start{background:#142038!important;background-color:#142038!important;background-image:none!important;border:1px solid #263957!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;box-shadow:none!important}
+.prime-welcome .prime-welcome-start:hover,.prime-welcome .prime-welcome-choice-link:hover,.prime-welcome .prime-welcome-choice-link.is-primary:hover{background:#1B2B49!important;background-color:#1B2B49!important;border-color:#344B6D!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+.prime-welcome .prime-welcome-menu{background:rgba(9,22,40,.88)!important;border-color:#263957!important}
+.prime-welcome .prime-welcome-menu:hover{background:#142038!important;border-color:#344B6D!important}
+.prime-welcome .prime-welcome-drawer{background:rgba(6,12,28,.97)!important;border-color:#263957!important}
+.prime-welcome .prime-welcome-drawer-link:hover{background:rgba(0,229,176,.10)!important;color:#00E5B0!important}
+.prime-welcome .prime-welcome-indicators span.is-active,.prime-welcome .prime-welcome-signin-link{color:#00E5B0!important;background-color:#00E5B0!important}
+.prime-welcome .prime-welcome-signin-link:focus-visible{outline-color:#00E5B0!important}
+.prime-welcome .prime-welcome-sheet,.prime-welcome .prime-welcome-info,.prime-welcome .prime-welcome-choice{background-color:rgba(10,22,40,.78)!important;border-color:rgba(220,235,255,.18)!important}
+
 </style>
 </head>
 
