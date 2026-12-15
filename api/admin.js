@@ -3745,7 +3745,7 @@ const actions = {
     const summary = { pending: 0, running: 0, done: 0, failed: 0, cancelled: 0 };
     rows.forEach(function (j) { summary[j.status] = (summary[j.status] || 0) + 1; });
     const indexing = { pending: await safeCount('material_index_jobs', '&status=eq.pending'), running: await safeCount('material_index_jobs', '&status=eq.running'), failed: await safeCount('material_index_jobs', '&status=eq.failed') };
-    const materials = (await sb('/rest/v1/materials?select=id,title,course,qgen_status,qgen_count,qgen_error,created_at,file_url&order=created_at.desc&limit=50')).data || [];
+    const materials = (await sb('/rest/v1/materials?select=id,title,course,qgen_status,qgen_count,qgen_error,created_at,file_url,content_fingerprint&order=created_at.desc&limit=50')).data || [];
     const ids = materials.map(function(m){return String(m.id);});
     let topicRows = [], questionRows = [], indexRows = [];
     if (ids.length) {
