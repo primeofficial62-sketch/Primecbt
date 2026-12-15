@@ -1079,9 +1079,14 @@ html body .app nav.bottom-nav .nav-item span{font-size:.70rem!important;line-hei
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-/* Use a second pinned CDN if jsDelivr is unavailable on a student's network. */
+/* Use independent pinned CDNs so a blocked CDN cannot stop dashboard startup. */
 if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-  document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>');
+  document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\\/script>');
+}
+</script>
+<script>
+if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+  document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/supabase-js/2.45.4/umd/supabase.js"><\\/script>');
 }
 </script>
 <script src="profile-gate.js"></script>
@@ -1089,7 +1094,19 @@ if (!window.supabase || typeof window.supabase.createClient !== 'function') {
 if (location.search.indexOf('payment_ref=') > -1) location.replace('home.html' + location.search);
 const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
 const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+  console.error('[home] Supabase client failed to load from all configured CDNs.');
+  document.addEventListener('DOMContentLoaded', function () {
+    const root = document.getElementById('appRoot');
+    if (!root) return;
+    root.classList.add('ready');
+    root.innerHTML = '<main role="alert" style="min-height:100%;display:grid;place-items:center;padding:28px;background:#050B1A;color:#FFFFFF;text-align:center"><section style="width:min(100%,390px)"><h1 style="font-size:22px;margin:0 0 10px">Connection is taking longer than expected</h1><p style="color:#B8B8B8;line-height:1.65;margin:0 0 22px">PRIME CBT could not load its secure connection library. Your account and academic records are safe. Please retry, or sign in again.</p><button type="button" onclick="location.reload()" style="width:100%;background:#00E5B0;color:#050B1A;border:0;border-radius:12px;padding:14px 18px;font-weight:800;margin-bottom:10px">Retry app</button><a href="/auth.html?mode=login" style="display:block;padding:13px 18px;border:1px solid #20304E;border-radius:12px;color:#FFFFFF;text-decoration:none;font-weight:700">Go to sign in</a></section></main>';
+    document.documentElement.classList.remove('session-checking');
+  }, { once: true });
+} else {
+  window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+}
+const supabaseClient = window.supabaseClient || null;
 const setAppH = () => document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px');
 setAppH(); window.addEventListener('resize', setAppH);
 
