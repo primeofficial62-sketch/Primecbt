@@ -25,7 +25,7 @@ Identify likely examinable facts or common points of confusion that are directly
 ## Quick recap
 End with 3-5 concise bullets and one "Remember this" sentence.
 
-Keep the explanation clear and structured, normally 250-450 words depending on page complexity. Do not pad a sparse page. Use **bold** for important terms, bullets for lists, numbered steps for sequences, and LaTeX for mathematics. If the page contains only a title or image with no legible content, say what can and cannot be read instead of guessing.`;
+Write a genuinely detailed teaching explanation, normally 600-850 words for a content-rich page. Do not give a brief summary when the page contains substantial material. Explain every meaningful paragraph, heading, bullet, definition, process, formula and example in the order shown. Unpack difficult ideas in plain language, explain why each point matters, and connect related ideas without introducing unsupported facts. For calculations, show the method step by step and explain each symbol and unit. For diagrams and tables, walk through the visible labels, parts, comparisons and relationships. Add a second clarifying example where it materially improves understanding. Include common student misunderstandings and likely exam angles only when grounded in the page. Do not pad a sparse page: explain honestly what is visible and what is missing. Use **bold** for important terms, bullets for lists, numbered steps for sequences, and LaTeX for mathematics. End with a useful recap and a clear "Remember this" takeaway.`;
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -144,7 +144,7 @@ async function openAiExplanation(env, prompt, image) {
   try {
     const content = [{ type: "text", text: prompt }];
     if (image) content.push({ type: "image_url", image_url: { url: /^data:image\\//i.test(image) ? image : "data:image/jpeg;base64," + image } });
-    const response = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ model: env.OPENAI_ASSISTANT_MODEL || "gpt-4o-mini", messages: [{ role: "system", content: SYSTEM }, { role: "user", content: image ? content : prompt }], max_tokens: 900 }), signal: AbortSignal.timeout(20000) });
+    const response = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ model: env.OPENAI_ASSISTANT_MODEL || "gpt-4o-mini", messages: [{ role: "system", content: SYSTEM }, { role: "user", content: image ? content : prompt }], max_tokens: 2600 }), signal: AbortSignal.timeout(20000) });
     if (!response.ok) { console.error("OpenAI page explanation fallback:", response.status); return ""; }
     const data = await response.json(), answer = data.choices?.[0]?.message?.content;
     return typeof answer === "string" ? answer.trim() : "";
@@ -236,12 +236,12 @@ export async function handleExplain(request, env) {
     if (imageData) geminiParts.push({ inline_data: { mime_type: "image/jpeg", data: imageData } });
     const geminiBody = JSON.stringify({
       contents: [{ role: "user", parts: geminiParts }],
-      generationConfig: { temperature: 0.35, maxOutputTokens: 1800 }
+      generationConfig: { temperature: 0.35, maxOutputTokens: 3200 }
     });
 
     // Use the configured non-Gemini providers first. Gemini is reserved for the final fallback.
     let explanation = "";
-    if (!image) explanation = await groqText(env, cfg.url, SYSTEM, prompt, { maxTokens: 1200, timeoutMs: 25000 });
+    if (!image) explanation = await groqText(env, cfg.url, SYSTEM, prompt, { maxTokens: 2400, timeoutMs: 35000 });
     if (!explanation) explanation = await openAiExplanation(env, prompt, image);
     if (!explanation && !image) explanation = await cloudflareExplanation(env, prompt);
     let usedKey = null;
