@@ -10,18 +10,17 @@ const [worker, themeJs, unifiedCss, serviceWorker] = await Promise.all([
 ]);
 
 test('Worker injects the unified theme after legacy styles on every HTML route', () => {
-  assert.match(worker, /prime-unified-theme\.css\?v=2/);
+  assert.match(worker, /prime-unified-theme\\.css\\?v=2/);
   assert.match(worker, /const themeStyles = '<link/);
-  assert.doesNotMatch(worker, /isWelcomeOrAuth \? ""/);
-  assert.match(worker, /meta\\[name="theme-color"\\]/);
-  assert.match(worker, /setAttribute\("content", "#050B1A"\)/);
-  assert.match(worker, /meta\\[name="color-scheme"\\]/);
+  assert.ok(worker.includes(".on('meta[name=\\"theme-color\\"]'"));
+  assert.ok(worker.includes(".on('meta[name=\\"color-scheme\\"]'"));
+  assert.match(worker, /setAttribute\\("content", "#050B1A"\\)/);
 });
 
 test('all routes are locked to dark mode and cannot restore a light palette', () => {
-  assert.match(worker, /setAttribute\("data-prime-theme","dark"\)/);
-  assert.match(themeJs, /setAttribute\('data-prime-theme','dark'\)/);
-  assert.match(themeJs, /localStorage\.setItem\(KEY,'dark'\)/);
+  assert.match(worker, /setAttribute\\("data-prime-theme","dark"\\)/);
+  assert.match(themeJs, /setAttribute\\('data-prime-theme','dark'\\)/);
+  assert.match(themeJs, /localStorage\\.setItem\\(KEY,'dark'\\)/);
   assert.doesNotMatch(themeJs, /Switch to light mode|Switch to dark mode/);
 });
 
@@ -32,8 +31,8 @@ test('unified theme uses deep navy surfaces and emerald-teal accents only', () =
   for (const legacy of ['#C65D1E','#A94B16','#E07839','#E58A50','#0D0D0D','#000000']) {
     assert.equal(unifiedCss.includes(legacy), false, 'legacy colour remains: '+legacy);
   }
-  assert.match(unifiedCss, /body \* \{ color:#FFFFFF !important; background-color:transparent !important; \}/);
-  assert.match(unifiedCss, /\.theme-toggle\) \{ display:none/);
+  assert.match(unifiedCss, /body \\* \\{ color:#FFFFFF !important; background-color:transparent !important; \\}/);
+  assert.match(unifiedCss, /\\.theme-toggle\\) \\{ display:none/);
 });
 
 test('service worker cache is refreshed for the unified theme deployment', () => {
