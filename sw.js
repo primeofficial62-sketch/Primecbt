@@ -1,6 +1,6 @@
 // ---- Version: bump this on every deploy so old caches get cleared ----
 // v4 clears previously cached HTML that can briefly expose the legacy palette.
-const VERSION = 'v66-sitewide-navy-emerald-20261215';
+const VERSION = 'v67-performance-cache-first-20261215';
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGES_CACHE = `pages-${VERSION}`;
 const IMAGE_CACHE = `images-${VERSION}`;
@@ -37,19 +37,24 @@ async function trimCache(name, max) {
   }
 }
 
-// Serve cached copy instantly, refresh it in the background
-async function staleWhileRevalidate(req, cacheName, maxItems) {
+// Static assets and images use cache-first delivery. Their URLs are versioned
+// when the app changes, so repeat visits do not waste mobile data re-downloading
+// files that are already available locally.
+async function cacheFirst(req, cacheName, maxItems) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(req);
-  const network = fetch(req)
-    .then((res) => {
-      if (res && (res.ok || res.type === 'opaque')) {
-        cache.put(req, res.clone()).then(() => maxItems && trimCache(cacheName, maxItems));
-      }
-      return res;
-    })
-    .catch(() => null);
-  return cached || (await network) || Response.error();
+  if (cached) return cached;
+
+  const response = await fetch(req);
+  if (response && (response.ok || response.type === 'opaque')) {
+    try {
+      await cache.put(req, response.clone());
+      if (maxItems) await trimCache(cacheName, maxItems);
+    } catch (_) {
+      // Storage pressure must never block a successful network response.
+    }
+  }
+  return response;
 }
 
 // Return a previously visited page immediately, then refresh it in the
@@ -135,7 +140,7 @@ self.addEventListener('fetch', (e) => {
     const isPublicImage =
       url.pathname.includes('/storage/v1/object/public/') ||
       url.pathname.includes('/storage/v1/render/image/');
-    if (isPublicImage) e.respondWith(staleWhileRevalidate(req, IMAGE_CACHE, MAX_IMAGES));
+    if (isPublicImage) e.respondWith(cacheFirst(req, IMAGE_CACHE, MAX_IMAGES));
     return;
   }
 
@@ -156,7 +161,7 @@ self.addEventListener('fetch', (e) => {
 
   // Scripts, styles, fonts (same origin or common font/CDN hosts)
   if (['script', 'style', 'font', 'worker'].includes(req.destination)) {
-    e.respondWith(staleWhileRevalidate(req, STATIC_CACHE));
+    e.respondWith(cacheFirst(req, STATIC_CACHE));
     return;
   }
 });
