@@ -45,7 +45,7 @@ jobs:
 
       - name: Install Wrangler
         run: |
-          npm install --global wrangler@4.173.1.173.1
+          npm install --global wrangler@4.173.1
           wrangler --version
 
       - name: Preserve existing Cloudflare Worker secrets
@@ -68,7 +68,7 @@ jobs:
           set +e
           for attempt in 1 2 3; do
             log_file="$(mktemp)"
-            wrangler deploy --log-level debug 2>&1 | tee "$log_file"
+            wrangler deploy 2>&1 | tee "$log_file"
             deploy_status=${PIPESTATUS[0]}
             if [ "$deploy_status" -eq 0 ]; then
               rm -f "$log_file"
