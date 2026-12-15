@@ -3057,31 +3057,31 @@ html body section#primeWelcome.prime-welcome .prime-welcome-choice-link span{
 <section class="prime-welcome" id="primeWelcome" aria-label="Welcome to PRIME CBT">
   <div class="prime-welcome-slides" aria-hidden="true">
     <div class="prime-welcome-slide is-active" data-kicker="PREPARE. PRACTISE. PASS." data-line-one="WELCOME TO" data-line-two="PRIME CBT" data-description="Your journey to better academic performance starts here.">
-      <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" fetchpriority="high">
+      <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&amp;fit=crop&amp;w=1400&amp;q=72" alt="" fetchpriority="high">
     </div>
     <div class="prime-welcome-slide" data-kicker="PRACTISE WITH PURPOSE." data-line-one="PRACTISE WITH" data-line-two="CONFIDENCE" data-description="Build exam confidence through focused practice and consistent preparation.">
-      <img src="https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" loading="lazy">
+      <img data-src="https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&amp;fit=crop&amp;w=1400&amp;q=72" alt="">
     </div>
     <div class="prime-welcome-slide" data-kicker="YOUR LEARNING SPACE." data-line-one="LEARN. PRACTISE." data-line-two="ACHIEVE." data-description="Bring your learning resources and exam preparation together in one place.">
-      <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" loading="lazy">
+      <img data-src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&amp;fit=crop&amp;w=1400&amp;q=72" alt="">
     </div>
     <div class="prime-welcome-slide" data-kicker="STAY CONSISTENT." data-line-one="MAKE EVERY" data-line-two="STUDY SESSION COUNT" data-description="Turn the time you spend studying into measurable academic progress.">
-      <img src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" loading="lazy">
+      <img data-src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&amp;fit=crop&amp;w=1400&amp;q=72" alt="">
     </div>
     <div class="prime-welcome-slide" data-kicker="YOUR NEXT STEP." data-line-one="PREPARE FOR" data-line-two="WHAT'S NEXT" data-description="Strengthen your understanding with practice that keeps you moving forward.">
-      <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" loading="lazy">
+      <img data-src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&amp;fit=crop&amp;w=1400&amp;q=72" alt="">
     </div>
     <div class="prime-welcome-slide" data-kicker="A FUTURE WORTH WORKING FOR." data-line-one="YOUR HARD WORK" data-line-two="CAN PAY OFF" data-description="Stay committed to your goals and celebrate every academic milestone.">
-      <img src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" loading="lazy">
+      <img data-src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&amp;fit=crop&amp;w=1400&amp;q=72" alt="">
     </div>
     <div class="prime-welcome-slide" data-kicker="LEARN TOGETHER. GROW EVERY DAY." data-line-one="GROW THROUGH" data-line-two="EVERY QUESTION" data-description="Learn from each attempt, recognise your gaps and keep improving.">
-      <img src="https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" loading="lazy">
+      <img data-src="https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&amp;fit=crop&amp;w=1400&amp;q=72" alt="">
     </div>
     <div class="prime-welcome-slide" data-kicker="SMALL STEPS. REAL PROGRESS." data-line-one="TURN PREPARATION" data-line-two="INTO PROGRESS" data-description="Build better study habits and approach every examination with confidence.">
-      <img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" loading="lazy">
+      <img data-src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&amp;fit=crop&amp;w=1400&amp;q=72" alt="">
     </div>
     <div class="prime-welcome-slide" data-kicker="PREPARE. PRACTISE. PASS." data-line-one="READY TO" data-line-two="MAKE YOUR MARK?" data-description="Start preparing with purpose and take your next step with PRIME CBT.">
-      <img src="https://images.unsplash.com/photo-1529390079861-591de354faf5?auto=format&amp;fit=crop&amp;w=2200&amp;q=82" alt="" loading="lazy">
+      <img data-src="https://images.unsplash.com/photo-1529390079861-591de354faf5?auto=format&amp;fit=crop&amp;w=1400&amp;q=72" alt="">
     </div>
   </div>
   <div class="prime-welcome-overlay" aria-hidden="true"></div>
@@ -3181,6 +3181,9 @@ if ("serviceWorker" in navigator) {
   function prepareImage(img){
     if(!img)return Promise.resolve();
     if(preparedImages.has(img))return preparedImages.get(img);
+    // Fetch only the current and next slide image; do not request all nine
+    // full-screen photos during the initial welcome-page load.
+    if(!img.getAttribute('src') && img.dataset.src) img.src=img.dataset.src;
     const ready=new Promise(function(resolve){
       function finish(){
         if(typeof img.decode==='function'){
