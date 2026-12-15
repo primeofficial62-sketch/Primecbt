@@ -1897,6 +1897,12 @@ switcher.dataset.mode = mode;
   });
 
   stepBack.addEventListener('click', () => {
+    // The browser-history entry already represents the previous registration
+    // screen. Use it so the visible Back button and device Back stay in sync.
+    if (history.state && history.state.primeSignupStep) {
+      history.back();
+      return;
+    }
     if (stepName === 'account' && requestedRoleInput.value !== 'student') { go('path'); return; }
     if (stepName === 'inst') { go('path'); return; }
     const fl = flow();
@@ -2947,14 +2953,14 @@ body:before{
   backdrop-filter:blur(16px) saturate(140%)!important;-webkit-backdrop-filter:blur(16px) saturate(140%)!important;
 }
 .auth-card .dd-list{background:rgba(13,29,50,.92)!important}
-.auth-card .btn-oauth{
+.auth-card .btn-oauth,html body .auth-card button.btn-oauth{
   background:rgba(255,255,255,.92)!important;color:#202124!important;
   border:1px solid rgba(255,255,255,.72)!important;box-shadow:none!important;
 }
-.auth-card .btn-oauth:hover{background:#fff!important;border-color:#DADCE0!important;transform:translateY(-1px)}
-.auth-card .btn-oauth svg{flex:0 0 18px}
-.auth-card .btn-oauth svg path{fill:initial}
-.auth-card .btn-oauth:focus-visible{outline:2px solid #4285F4!important;outline-offset:3px!important}
+.auth-card .btn-oauth:hover,html body .auth-card button.btn-oauth:hover{background:#fff!important;border-color:#DADCE0!important;transform:translateY(-1px)}
+.auth-card .btn-oauth svg,html body .auth-card button.btn-oauth svg{flex:0 0 18px}
+
+.auth-card .btn-oauth:focus-visible,html body .auth-card button.btn-oauth:focus-visible{outline:2px solid #4285F4!important;outline-offset:3px!important}
 @media(max-width:760px){.auth-card{background:rgba(16,24,43,.82)!important;backdrop-filter:blur(22px) saturate(140%)!important;-webkit-backdrop-filter:blur(22px) saturate(140%)!important}}
 @media(prefers-reduced-transparency:reduce){.auth-card{background:#10182B!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 
