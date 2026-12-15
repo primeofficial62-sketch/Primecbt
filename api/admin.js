@@ -2394,6 +2394,57 @@ const actions = {
     return { ok: true };
   },
 
+  // All-time quiz analytics are calculated server-side from every completed test result.
+  // Results are paged in stable order so the dashboard never mistakes the latest 500 rows for lifetime data.
+  async function quizDashboardAnalytics() {
+    const attempts = [];
+    let offset = 0;
+    while (offset < 100000) {
+      const page = await sb('/rest/v1/test_results?select=id,user_id,course_code,course_title,score,total_questions,created_at&order=created_at.asc,id.asc&limit=1000&offset=' + offset);
+      const rows = page.data || [];
+      attempts.push.apply(attempts, rows);
+      if (rows.length < 1000) break;
+      offset += rows.length;
+    }
+    const scored = [];
+    attempts.forEach(function (row) {
+      const score = Number(row.score), total = Number(row.total_questions);
+      if (!Number.isFinite(score) || !Number.isFinite(total) || total <= 0 || score < 0) return;
+      scored.push({
+        percentage: Math.max(0, Math.min(100, score / total * 100)),
+        course: String(row.course_code || row.course_title || 'Unspecified course'),
+        user_id: row.user_id || null,
+        created_at: row.created_at || null
+      });
+    });
+    let highest = null, lowest = null, sum = 0;
+    scored.forEach(function (row) {
+      sum += row.percentage;
+      if (!highest || row.percentage > highest.percentage) highest = row;
+      if (!lowest || row.percentage < lowest.percentage) lowest = row;
+    });
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(now);
+    const part = function (name) { return parts.filter(function (x) { return x.type === name; })[0].value; };
+    const lagosMidnight = new Date(part('year') + '-' + part('month') + '-' + part('day') + 'T00:00:00+01:00');
+    const quizzesToday = attempts.filter(function (row) {
+      const created = Date.parse(row.created_at || '');
+      return Number.isFinite(created) && created >= lagosMidnight.getTime();
+    }).length;
+    const activeUsers = await countBy('profiles', 'id', '&last_seen=not.is.null');
+    return {
+      quiz_attempts: attempts.length,
+      active_users: activeUsers,
+      quizzes_today: quizzesToday,
+      highest: highest,
+      lowest: lowest,
+      average_percentage: scored.length ? sum / scored.length : null,
+      scored_attempts: scored.length
+    };
+  }
+
   async stats(req) {
     await requireAuth(req);
     // Question generation is explicit-only. Dashboard refreshes must never start AI jobs.
@@ -2403,10 +2454,14 @@ const actions = {
       safeCount('courses'), safeCount('materials'), safeCount('discussion_posts'), safeCount('support_tickets'),
       safeCount('reviews', '&status=eq.new'),
       distinctCountBy('student_department_courses', 'user_id').catch(function () { return 0; }),
-      safeCount('student_department_courses')
+      safeCount('student_department_courses'),
+      quizDashboardAnalytics().catch(function (e) {
+        console.error('Dashboard quiz analytics unavailable:', e && e.message);
+        return null;
+      })
     ]);
     return { online: r[0], students: r[1], tests: r[2], questions: r[3], courses: r[4], materials: r[5], posts: r[6], tickets: r[7], reviews: r[8],
-      course_students: r[9], course_selections: r[10] };
+      course_students: r[9], course_selections: r[10], quiz_analytics: r[11] };
   },
 
   async storage_usage(req) {
