@@ -3051,5 +3051,28 @@ body:before{
 @media(prefers-reduced-transparency:reduce){.auth-card{background:#10182B!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 
 </style>
+
+<style id="prime-signup-final-cascade">
+/* Last cascade layer: wins over legacy inline styles at the end of signup.html. */
+html,body{background:#050B1A!important}
+body:before{content:""!important;display:block!important;position:fixed!important;inset:0!important;z-index:0!important;opacity:1!important;pointer-events:none!important;mask-image:none!important;background:linear-gradient(90deg,rgba(5,11,26,.70),rgba(5,11,26,.52) 48%,rgba(5,11,26,.72)),linear-gradient(0deg,rgba(5,11,26,.52),rgba(5,11,26,.12)),url("https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=2200&q=82") center/cover no-repeat!important}
+.stage{position:relative!important;z-index:1!important;background:transparent!important}
+.auth-card{position:relative!important;isolation:isolate!important;overflow:visible!important;background:linear-gradient(145deg,rgba(16,24,43,.76),rgba(8,18,34,.68))!important;border:1px solid rgba(220,235,255,.22)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 24px 70px rgba(0,0,0,.38)!important;backdrop-filter:blur(26px) saturate(145%)!important;-webkit-backdrop-filter:blur(26px) saturate(145%)!important}
+.auth-card .field input,.auth-card .field select,.auth-card .dd-btn,.auth-card .otp-row input,.auth-card .dd-search input{background:rgba(13,29,50,.58)!important;border:1px solid rgba(220,235,255,.19)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important}
+.auth-card .dd{z-index:2}.auth-card .dd.open{z-index:90}
+html body .auth-card .dd-list{z-index:100!important;overflow-y:auto!important;padding:8px!important;border:1px solid rgba(0,229,176,.32)!important;border-radius:15px!important;background:linear-gradient(145deg,rgba(20,32,56,.91),rgba(8,22,39,.89))!important;box-shadow:0 22px 52px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.11)!important;backdrop-filter:blur(22px) saturate(155%)!important;-webkit-backdrop-filter:blur(22px) saturate(155%)!important}
+html body .auth-card .dd-search{position:sticky!important;top:-8px!important;background:rgba(10,24,42,.96)!important;backdrop-filter:blur(14px)!important}
+html body .auth-card .dd-opt{position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px;min-height:43px!important;width:100%!important;margin:3px 0!important;padding:10px 13px!important;border:1px solid transparent!important;border-radius:11px!important;background:rgba(255,255,255,.035)!important;color:#F1F5F9!important;transform:none!important;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease!important}
+html body .auth-card .dd-opt:hover,html body .auth-card .dd-opt.is-active{background:linear-gradient(100deg,rgba(0,229,176,.15),rgba(0,229,176,.07))!important;border-color:rgba(0,229,176,.35)!important;color:#00E5B0!important;box-shadow:0 5px 15px rgba(0,0,0,.12)!important;transform:none!important}
+html body .auth-card .dd-opt[aria-selected="true"]{border-color:rgba(0,229,176,.42)!important;background:rgba(0,229,176,.12)!important}
+html body .auth-card .dd-opt:after{content:"›";flex:none;margin-left:auto;font-size:19px;line-height:1;color:#00E5B0;opacity:.7}
+html body .auth-card .dd-opt[aria-selected="true"]:after{content:"✓";font-size:13px;font-weight:800;opacity:1}
+html body .auth-card .dd-opt:has(.dd-meta){display:block!important;text-align:left}
+html body .auth-card .dd-meta{display:block;margin-top:3px;color:#A9B8CC!important}
+html body .auth-card .panel.active,html body .auth-card .reg-step.active,html body .mode-headline.active{animation:primeAuthFinalIn .32s cubic-bezier(.2,.8,.2,1) both!important}
+@keyframes primeAuthFinalIn{from{opacity:0;transform:translateY(9px);filter:blur(2px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){html body .auth-card .panel.active,html body .auth-card .reg-step.active,html body .mode-headline.active{animation:none!important}}
+</style>
+
 </body>
 </html>
