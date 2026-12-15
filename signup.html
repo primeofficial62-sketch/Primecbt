@@ -1724,11 +1724,13 @@ switcher.dataset.mode = mode;
       const gap = 7;
       const below = cardRect ? Math.max(0, cardRect.bottom - btnRect.bottom - inset - gap) : Math.max(0, window.innerHeight - btnRect.bottom - 16);
       const above = cardRect ? Math.max(0, btnRect.top - cardRect.top - inset - gap) : Math.max(0, btnRect.top - 16);
-      const openBelow = below >= Math.min(150, above) || below >= 190;
-      const available = Math.max(88, Math.min(280, openBelow ? below : above));
+      // All signup dropdowns open DOWN. Never flip a menu above its field.
+      // The list itself scrolls; the surrounding form/page can scroll normally.
+      const openBelow = true;
+      const available = Math.max(120, Math.min(280, below || (window.innerHeight - btnRect.bottom - 20)));
       list.style.position = 'absolute';
-      list.style.top = openBelow ? 'calc(100% + 7px)' : 'auto';
-      list.style.bottom = openBelow ? 'auto' : 'calc(100% + 7px)';
+      list.style.top = 'calc(100% + 7px)';
+      list.style.bottom = 'auto';
       list.style.left = '0';
       list.style.right = '0';
       list.style.width = '100%';
@@ -3072,6 +3074,23 @@ html body .auth-card .dd-meta{display:block;margin-top:3px;color:#A9B8CC!importa
 html body .auth-card .panel.active,html body .auth-card .reg-step.active,html body .mode-headline.active{animation:primeAuthFinalIn .32s cubic-bezier(.2,.8,.2,1) both!important}
 @keyframes primeAuthFinalIn{from{opacity:0;transform:translateY(9px);filter:blur(2px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
 @media(prefers-reduced-motion:reduce){html body .auth-card .panel.active,html body .auth-card .reg-step.active,html body .mode-headline.active{animation:none!important}}
+</style>
+
+
+<style id="prime-signup-role-dropdown-down">
+/* The first account-role control is a native select: preserve the browser's
+   native downward-opening picker and give it a visible, consistent surface. */
+#requestedRole{
+  position:relative!important;z-index:3!important;display:block!important;
+  width:100%!important;height:48px!important;opacity:1!important;
+  clip:auto!important;clip-path:none!important;pointer-events:auto!important;
+  appearance:auto!important;-webkit-appearance:menulist!important;
+  background:#142038!important;color:#00E5B0!important;
+  border:1px solid rgba(0,229,176,.28)!important;border-radius:11px!important;
+  padding:0 13px!important;
+}
+#requestedRole option{background:#142038!important;color:#00E5B0!important}
+#requestedRole:focus{outline:2px solid rgba(0,229,176,.48)!important;outline-offset:2px!important}
 </style>
 
 </body>
