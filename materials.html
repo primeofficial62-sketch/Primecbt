@@ -525,6 +525,56 @@
     /* Avoid creating a separate compositor layer for every course tile. */
     .material-card, .level-card, .course-card { will-change: auto; }
 
+
+    /* FINAL Materials card-frame enforcement.
+       learn.js renders course and topic tiles as buttons with BOTH
+       .material-card and .course-card classes. Keep this page-scoped rule
+       stronger than shared responsive/theme button resets. */
+    html body #learnCourseGrid > button.material-card.course-card,
+    html body #learnCourseGrid button.course-card,
+    html body #learnCourseGrid .material-card,
+    html body #learnTopicGrid > button.material-card,
+    html body #learnTopicGrid button.material-card,
+    html body #learnTopicGrid .material-card,
+    html body #learnPdfMaterials .learn-pdf-card,
+    html body #learnPdfMaterials > .learn-pdf-card {
+      display: flex !important;
+      background: #0B1530 !important;
+      background-color: #0B1530 !important;
+      border: 1px solid #60799F !important;
+      border-style: solid !important;
+      border-width: 1px !important;
+      border-radius: 16px !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 8px 22px rgba(0,0,0,.28) !important;
+      outline: none;
+    }
+    html body #learnCourseGrid button.course-card:hover,
+    html body #learnTopicGrid button.material-card:hover,
+    html body #learnPdfMaterials .learn-pdf-card:hover {
+      border-color: #8AA4CC !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 12px 26px rgba(0,0,0,.32) !important;
+    }
+    html body #learnCourseGrid button.course-card:focus-visible,
+    html body #learnTopicGrid button.material-card:focus-visible,
+    html body #learnPdfMaterials .learn-pdf-card:focus-visible {
+      outline: 2px solid #00E5B0 !important;
+      outline-offset: 3px !important;
+    }
+    html body #learnCourseGrid .course-thumb,
+    html body #learnTopicGrid .course-thumb {
+      border: 1px solid rgba(0,229,176,.38) !important;
+      background-color: #122443 !important;
+      border-radius: 13px !important;
+    }
+    html body #learnCourseGrid .material-body,
+    html body #learnTopicGrid .material-body,
+    html body #learnCourseGrid .material-title,
+    html body #learnTopicGrid .material-title,
+    html body #learnCourseGrid .material-meta,
+    html body #learnTopicGrid .material-meta {
+      color: #F1F5FF;
+    }
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=2">
 </head>
