@@ -171,7 +171,7 @@ html body .content {
 /* Desktop navigation starts at the same 1024px breakpoint as the shared drawer. */
 @media (min-width: 1024px) {
   html body nav.bottom-nav,
-  html body nav.pn-bottom { display: none !important; }
+  html body:not([data-nav="bottom-only"]) nav.pn-bottom { display: none !important; }
 }
 @media (min-width: 1024px) {
   html body .app { width: 100% !important; max-width: none !important; }
@@ -367,7 +367,7 @@ body.prime-motion-ready nav.pn-bottom,body.prime-motion-ready nav.pn-drawer,body
   }
 }
 @media(min-width:1024px){
-  html body nav.pn-bottom,html body nav.bottom-nav{display:none!important}
+  html body:not([data-nav="bottom-only"]) nav.pn-bottom,html body nav.bottom-nav{display:none!important}
 }
 html body nav.pn-bottom::after,html body nav.bottom-nav::after{
   pointer-events:none!important;
