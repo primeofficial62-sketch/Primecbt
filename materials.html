@@ -644,6 +644,32 @@ html body #learnPdfMaterials .learn-pdf-topics{
   display:none!important;
 }
 
+
+/* FINAL topic-card frame enforcement: keep a visible frame in every state. */
+html body #learnTopicGrid button.learn-topic-card,
+html body #learnTopicGrid button.material-card.learn-topic-card,
+html body #learnTopicGrid .learn-topic-card {
+  display:flex !important;
+  width:100% !important;
+  box-sizing:border-box !important;
+  border:1.5px solid #60799F !important;
+  border-style:solid !important;
+  border-radius:16px !important;
+  background:#0B1530 !important;
+  box-shadow:inset 0 0 0 1px rgba(138,164,204,.12), 0 8px 22px rgba(0,0,0,.28) !important;
+}
+html body #learnTopicGrid button.learn-topic-card:hover,
+html body #learnTopicGrid button.learn-topic-card:focus,
+html body #learnTopicGrid button.learn-topic-card:focus-visible,
+html body #learnTopicGrid button.learn-topic-card:active,
+html body #learnTopicGrid button.learn-topic-card:focus-within {
+  border:1.5px solid #00E5B0 !important;
+  border-style:solid !important;
+  outline:2px solid rgba(0,229,176,.28) !important;
+  outline-offset:2px !important;
+  box-shadow:inset 0 0 0 1px rgba(0,229,176,.18), 0 8px 24px rgba(0,0,0,.3) !important;
+}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=2">
 </head>
