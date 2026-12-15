@@ -566,7 +566,12 @@ main.content,
   .academic-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   .academic-field{padding:10px!important;overflow-wrap:anywhere}
   @media(max-width:360px){.academic-grid{gap:7px!important}.academic-field{padding:8px!important}.academic-field strong{font-size:.76rem!important}}
-\n  .academic-field:has(.copy-id-btn){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}\n  .academic-field:has(.copy-id-btn) small{grid-column:1/-1}\n  .academic-field:has(.copy-id-btn) strong{min-width:0;overflow-wrap:anywhere}\n  .copy-id-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:7px 11px;border:1px solid #00E5B0;border-radius:10px;background:#00E5B0;color:#04121A;font:600 .76rem Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}\n  .copy-id-btn i{color:#04121A}\n\n</style>
+
+  .academic-field:has(.copy-id-btn){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}
+  .academic-field:has(.copy-id-btn) small{grid-column:1/-1}
+  .academic-field:has(.copy-id-btn) strong{min-width:0;overflow-wrap:anywhere}
+  .copy-id-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:7px 11px;border:1px solid #00E5B0;border-radius:10px;background:#00E5B0;color:#04121A;font:600 .76rem Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+\n</style>
 <link rel="stylesheet" href="prime-motion.css?v=20261206r6">
 
 </head>
@@ -765,7 +770,7 @@ main.content,
           copy.type = 'button';
           copy.className = 'copy-id-btn';
           copy.setAttribute('aria-label', 'Copy ' + label);
-          copy.innerHTML = '<i class="fas fa-copy" aria-hidden="true"></i><span>Copy</span>';
+          copy.innerHTML = '<span>Copy ID</span>';
           copy.addEventListener('click', async () => {
             const textToCopy = String(value);
             let copied = false;
@@ -789,7 +794,7 @@ main.content,
             }
             const labelNode = copy.querySelector('span');
             labelNode.textContent = copied ? 'Copied' : 'Try again';
-            if (copied) setTimeout(() => { labelNode.textContent = 'Copy'; }, 1800);
+            if (copied) setTimeout(() => { labelNode.textContent = 'Copy ID'; }, 1800);
           });
           item.appendChild(copy);
         }
