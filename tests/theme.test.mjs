@@ -10,7 +10,7 @@ const [worker, themeJs, unifiedCss, serviceWorker] = await Promise.all([
 ]);
 
 test('Worker injects the unified theme after legacy styles on every HTML route', () => {
-  assert.match(worker, /prime-unified-theme\.css\?v=1/);
+  assert.match(worker, /prime-unified-theme\.css\?v=2/);
   assert.match(worker, /const themeStyles = '<link/);
   assert.doesNotMatch(worker, /isWelcomeOrAuth \? ""/);
 });
@@ -33,5 +33,5 @@ test('unified theme uses deep navy surfaces and emerald-teal accents only', () =
 });
 
 test('service worker cache is refreshed for the unified theme deployment', () => {
-  assert.match(serviceWorker, /const VERSION = 'v65-sitewide-navy-emerald-20261215'/);
+  assert.match(serviceWorker, /const VERSION = 'v66-sitewide-navy-emerald-20261215'/);
 });
