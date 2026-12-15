@@ -55,7 +55,7 @@ test('WhatsApp support retains its specified official green in both themes', () 
 });
 
 test('service worker cache is refreshed for the dark-only deployment', () => {
-  assert.match(serviceWorker, /const VERSION = 'v33-auth-glass-history-20261215'/);
+  assert.match(serviceWorker, /const VERSION = 'v62-auth-primary-button-resting-glass-20261215'/);
 });
 
 
