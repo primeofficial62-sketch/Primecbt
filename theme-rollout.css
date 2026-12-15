@@ -1156,3 +1156,30 @@ html.prime-theme-preview body :where(.message.user,.act-btn.selected,.aix-card.b
   color:#FFFFFF!important;
 }
 html.prime-theme-preview body :where(.online:before,.typing span) { box-shadow:none!important; }
+
+
+/* Alias bridge for legacy page-local tokens; keeps every student page on one palette. */
+html.prime-theme-preview {
+  --mint:#C65D1E!important; --green:#C65D1E!important; --green-hover:#A94B16!important;
+  --panel:#101010!important; --panel2:#171717!important; --line:#303030!important;
+  --emerald-400:#C65D1E!important; --emerald-500:#C65D1E!important;
+  --emerald-hover:#A94B16!important; --emerald-press:#8F3E13!important;
+  --on-emerald:#FFFFFF!important; --teal-400:#C65D1E!important;
+  --ring:rgba(198,93,30,.24)!important;
+}
+html.prime-theme-preview body :where(.course,.course-item,.course-row,.course-tile) {
+  background:#101010!important; background-image:none!important;
+  border-color:#303030!important; color:#FFFFFF!important;
+}
+html.prime-theme-preview body :where(.course .chip,.course .eyebrow,.course .meta,.course .empty-icon) {
+  color:#C65D1E!important; border-color:rgba(198,93,30,.35)!important;
+}
+html.prime-theme-preview body :where(.course .btn,.course .btn-primary,.course .action) {
+  background:#C65D1E!important; border-color:#C65D1E!important; color:#FFFFFF!important;
+}
+html.prime-theme-preview body :where(.message.user,.user-message) {
+  background:rgba(198,93,30,.14)!important; border-color:rgba(198,93,30,.3)!important;
+}
+html.prime-theme-preview body :where(.ai-input-form:focus-within,.aix-card,.aix-panel,.attach-menu) {
+  border-color:rgba(198,93,30,.38)!important;
+}
