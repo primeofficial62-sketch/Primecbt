@@ -19,8 +19,8 @@ const [home, profile, account, settings, nav, worker, serviceWorker, rolloutJs, 
 test('home exposes the shared dark/light theme switch and worker loads persistent theme assets', () => {
   assert.match(home, /id="themeToggle"/);
   assert.match(home, /class="icon-btn theme-toggle"/);
-  assert.match(worker, /prime-theme\.css\?v=4/);
-  assert.match(worker, /prime-theme\.js\?v=4/);
+  assert.match(worker, /prime-theme\.css\?v=5/);
+  assert.match(worker, /prime-theme\.js\?v=5/);
   assert.match(worker, /localStorage\.getItem\("prime-cbt-theme"\)/);
   assert.doesNotMatch(worker, /removeItem\("prime-cbt-theme"\)/);
   assert.doesNotMatch(worker, /setAttribute\("data-prime-theme","dark"\)/);
@@ -55,7 +55,7 @@ test('WhatsApp support retains its specified official green in both themes', () 
 });
 
 test('service worker cache is refreshed for the dark-only deployment', () => {
-  assert.match(serviceWorker, /const VERSION = 'v17-full-theme-route-coverage-20261215'/);
+  assert.match(serviceWorker, /const VERSION = 'v18-final-student-theme-20261215'/);
 });
 
 
