@@ -43,7 +43,8 @@
   const wantBottom = b.dataset.bottomNav !== 'off';
 
   /* ---------- build markup ---------- */
-  const bottom = !wantBottom ? '' : `
+  const existingBottom = b.querySelector('nav.pn-bottom');
+  const bottom = (!wantBottom || existingBottom) ? '' : `
     <nav class="pn-bottom" aria-label="Main">
       ${BOTTOM.map(([h, t, ic]) => `<a href="${h}" class="pn-item${act(h)}"${cp(h)}>${ic}<span>${t}</span></a>`).join('')}
     </nav>`;
