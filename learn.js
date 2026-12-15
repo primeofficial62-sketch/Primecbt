@@ -74,7 +74,7 @@ function renderCoursePdfMaterials(){
   courseMaterials.forEach(m=>{
    const card=document.createElement('article');card.className='learn-pdf-card';
    const head=document.createElement('div');head.className='learn-pdf-head';
-   const title=document.createElement('b');title.className='learn-pdf-title';title.textContent=courseCode+' · PDF';
+   const title=document.createElement('b');title.className='learn-pdf-title';title.textContent=String(m.title||'PDF material').trim();
    const open=document.createElement('a');open.className='learn-pdf-open';open.href='pdf-reader.html?id='+encodeURIComponent(m.id);open.textContent='Open PDF';open.setAttribute('aria-label','Open '+courseCode+' PDF');
    head.append(title,open);card.append(head);box.append(card);
   });
