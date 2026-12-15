@@ -439,6 +439,13 @@ test('home dashboard session restoration has a hard timeout and does not stay bl
 });
 
 
+test('home startup tolerates removed optional More and AI card controls', () => {
+  assert.match(home, /const moreButton = \$\('moreBtn'\);\s*if \(moreButton && moreSheet\)/);
+  assert.match(home, /const aiCard = \$\('aiCard'\);\s*if \(aiCard\)/);
+  assert.doesNotMatch(home, /\$\('moreBtn'\)\.addEventListener/);
+  assert.doesNotMatch(home, /\$\('aiCard'\)\.href/);
+});
+
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
   assert.match(serviceWorker, /const VERSION = 'v71-home-startup-cdn-fallback-20261215'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
