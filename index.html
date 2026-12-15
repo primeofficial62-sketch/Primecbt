@@ -2841,6 +2841,48 @@ html body #primeWelcome .prime-welcome-choice-actions{
 }
 </style>
 
+
+<style id="prime-welcome-left-copy-and-fuller-intro-v1">
+/* Keep the accepted vertical placement; make welcome copy editorial and left-aligned. */
+html body #primeWelcome .prime-welcome-sheet,
+html body #primeWelcome .prime-welcome-intro,
+html body #primeWelcome .prime-welcome-choice{
+ text-align:left!important;
+}
+html body #primeWelcome .prime-welcome-sheet-eyebrow,
+html body #primeWelcome .prime-welcome-sheet h2,
+html body #primeWelcome .prime-welcome-choice h2,
+html body #primeWelcome .prime-welcome-sheet-description,
+html body #primeWelcome .prime-welcome-categories{
+ text-align:left!important;
+ margin-left:0!important;
+ margin-right:0!important;
+}
+html body #primeWelcome .prime-welcome-sheet-description{
+ max-width:100%!important;
+ font-size:clamp(12px,3.3vw,14px)!important;
+ line-height:1.55!important;
+}
+html body #primeWelcome .prime-welcome-categories{
+ max-width:100%!important;
+ line-height:1.7!important;
+}
+html body #primeWelcome .prime-welcome-actions,
+html body #primeWelcome .prime-welcome-choice-actions{
+ align-items:center!important;
+}
+@media(max-width:700px){
+ html body #primeWelcome .prime-welcome-sheet-description{
+  font-size:12px!important;
+  line-height:1.52!important;
+ }
+ html body #primeWelcome .prime-welcome-categories{
+  font-size:8px!important;
+  line-height:1.65!important;
+ }
+}
+</style>
+
 </head>
 
 <body>
@@ -2903,8 +2945,8 @@ html body #primeWelcome .prime-welcome-choice-actions{
     <div class="prime-welcome-intro" id="primeWelcomeIntro">
       <p class="prime-welcome-sheet-eyebrow">WELCOME TO PRIME CBT</p>
       <h2>Make every study session count.</h2>
-      <p class="prime-welcome-sheet-description">Your preparation deserves more than ordinary practice. Learn, practise and track your progress in one place.</p>
-      <p class="prime-welcome-categories">CBT PRACTICE <span>•</span> STUDY MATERIALS <span>•</span> PERFORMANCE TRACKING</p>
+      <p class="prime-welcome-sheet-description">Your preparation deserves more than ordinary practice. PRIME CBT brings your course-based CBT practice, study materials and learning progress together in one convenient space. Practise at your own pace, revisit topics that need more attention, learn from every attempt and build the confidence to perform at your best. Whether you are preparing for a test or strengthening what you learn in class, take each session one step closer to your academic goals.</p>
+      <p class="prime-welcome-categories">COURSE-BASED CBT PRACTICE <span>•</span> STUDY MATERIALS <span>•</span> TOPIC REVISION <span>•</span> PERFORMANCE TRACKING</p>
       <div class="prime-welcome-actions" id="primeWelcomeIntroActions">
         <button class="prime-welcome-start" id="primeWelcomeGetStarted" type="button">Get Started <span aria-hidden="true">→</span></button>
         
@@ -2913,7 +2955,7 @@ html body #primeWelcome .prime-welcome-choice-actions{
     <div class="prime-welcome-choice" id="primeWelcomeChoices" hidden aria-live="polite">
       <p class="prime-welcome-sheet-eyebrow">WELCOME TO PRIME CBT</p>
       <h2>LET'S GET YOU STARTED</h2>
-      <p class="prime-welcome-sheet-description">Create an account or sign in to continue your journey with PRIME CBT.</p>
+      <p class="prime-welcome-sheet-description">Join PRIME CBT to practise with your courses, explore helpful study materials and keep your preparation organised. If you already have an account, sign in to pick up where you left off and continue building your confidence, one practice session at a time.</p>
       <div class="prime-welcome-choice-actions">
         <a class="prime-welcome-choice-link is-primary" href="/signup.html">Create Account <span aria-hidden="true">→</span></a>
         <a class="prime-welcome-choice-link is-secondary" href="/login.html">Sign In <span aria-hidden="true">→</span></a>
