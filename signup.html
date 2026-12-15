@@ -321,6 +321,76 @@ body:before{display:none!important;content:none!important}
 .pw-toggle{color:#94A3B8!important}.pw-toggle:hover,.pw-toggle.showing{color:#00E5B0!important}
 @media(max-width:760px){.auth-card{background:#10182B!important}}
 </style>
+
+<style id="prime-signup-glass-dropdown-fix">
+/* PRIME CBT signup visual correction — final authoritative layer */
+html{background:#050B1A!important}
+body{background:#050B1A!important;isolation:isolate}
+body:before{
+  display:block!important;content:""!important;position:fixed!important;inset:0!important;z-index:-1!important;
+  opacity:1!important;pointer-events:none!important;
+  background:linear-gradient(135deg,rgba(5,11,26,.78),rgba(5,11,26,.66)),url("https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=2200&q=82") center/cover no-repeat!important;
+  mask-image:none!important;
+}
+.stage{position:relative;z-index:1}
+.auth-card{
+  position:relative!important;isolation:isolate!important;overflow:visible!important;
+  background:linear-gradient(135deg,rgba(16,24,43,.76),rgba(10,20,38,.66))!important;
+  border:1px solid rgba(255,255,255,.22)!important;
+  box-shadow:0 24px 70px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.13)!important;
+  backdrop-filter:blur(24px) saturate(135%)!important;-webkit-backdrop-filter:blur(24px) saturate(135%)!important;
+}
+.auth-card:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:linear-gradient(125deg,rgba(255,255,255,.07),transparent 38%,rgba(0,229,176,.035))}
+.field input,.field select,.dd-btn,.otp-row input,.dd-search input{
+  background:rgba(15,27,46,.62)!important;border:1px solid rgba(255,255,255,.19)!important;
+  backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;
+}
+.dd{z-index:2}
+.dd.open{z-index:90}
+.dd-list{
+  z-index:100!important;max-height:280px;overflow-y:auto!important;overscroll-behavior:contain;
+  padding:8px!important;border:1px solid rgba(255,255,255,.24)!important;border-radius:15px!important;
+  background:linear-gradient(145deg,rgba(20,32,56,.94),rgba(10,23,42,.91))!important;
+  box-shadow:0 16px 42px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12)!important;
+  backdrop-filter:blur(22px) saturate(145%)!important;-webkit-backdrop-filter:blur(22px) saturate(145%)!important;
+  scrollbar-width:thin;scrollbar-color:rgba(0,229,176,.48) rgba(255,255,255,.04);
+}
+.dd-search{position:sticky!important;top:-8px!important;background:rgba(17,31,52,.96)!important;backdrop-filter:blur(14px)!important}
+.dd-opt{
+  position:relative;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;
+  gap:12px;min-height:43px;width:100%;margin:3px 0;padding:10px 12px!important;
+  border:1px solid transparent!important;border-radius:11px!important;
+  background:rgba(255,255,255,.035)!important;color:#F1F5F9!important;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease!important;
+}
+.dd-opt:after{content:"";flex:none;width:7px;height:7px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg);opacity:.42;transition:opacity .18s ease,transform .18s ease}
+.dd-opt:hover,.dd-opt.is-active{
+  background:linear-gradient(100deg,rgba(0,229,176,.15),rgba(0,229,176,.07))!important;
+  border-color:rgba(0,229,176,.35)!important;color:#00E5B0!important;
+  box-shadow:inset 0 0 0 1px rgba(0,229,176,.04),0 5px 15px rgba(0,0,0,.12)!important;
+  transform:translateX(0)!important;
+}
+.dd-opt:hover:after,.dd-opt.is-active:after{opacity:.9;transform:translateX(2px) rotate(45deg)}
+.dd-opt[aria-selected="true"]{border-color:rgba(0,229,176,.42)!important;background:rgba(0,229,176,.12)!important}
+.dd-opt[aria-selected="true"]:after{content:"✓";width:auto;height:auto;border:0;transform:none;font-weight:800;font-size:13px;opacity:1}
+.dd-opt .dd-meta{margin:3px auto 0 0;color:#A9B8CC!important}
+.dd-opt:has(.dd-meta){align-items:flex-start!important;flex-direction:column!important}
+.dd-opt:has(.dd-meta):after{position:absolute;right:13px;top:16px}
+.dd-btn{background:rgba(15,27,46,.66)!important;border-color:rgba(255,255,255,.20)!important}
+.dd.open .dd-btn{border-color:rgba(0,229,176,.58)!important;box-shadow:0 0 0 3px rgba(0,229,176,.10)!important}
+.panel.active,.reg-step.active,.mode-headline.active{animation:primeAuthEnter .32s cubic-bezier(.2,.8,.2,1) both!important}
+.auth-card{animation:primeAuthCardIn .48s cubic-bezier(.2,.8,.2,1) both}
+@keyframes primeAuthEnter{from{opacity:0;transform:translateY(9px) scale(.995);filter:blur(3px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes primeAuthCardIn{from{opacity:.55;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){
+  .auth-card{background:linear-gradient(145deg,rgba(16,24,43,.80),rgba(10,20,38,.72))!important;backdrop-filter:blur(20px) saturate(130%)!important;-webkit-backdrop-filter:blur(20px) saturate(130%)!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .panel.active,.reg-step.active,.mode-headline.active,.auth-card{animation:none!important}
+  .dd-opt{transition:none!important}
+}
+</style>
+
 </head>
 <body>
 
@@ -1514,11 +1584,17 @@ switcher.dataset.mode = mode;
   });
     let lastW = window.innerWidth;
   window.addEventListener('resize', () => {
-    // the phone keyboard only changes the height, so ignore that
-    if (window.innerWidth === lastW) return;
-    lastW = window.innerWidth;
-    openDropdowns.forEach(d => d.close());
+    if (window.innerWidth !== lastW) {
+      lastW = window.innerWidth;
+      openDropdowns.forEach(d => d.close());
+    } else {
+      openDropdowns.forEach(d => d.close());
+    }
   });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => openDropdowns.forEach(d => d.close()));
+    window.visualViewport.addEventListener('scroll', () => openDropdowns.forEach(d => d.close()));
+  }
   document.addEventListener('scroll', (e) => {
     openDropdowns.forEach(d => {
       // don't close while the user is typing in this dropdown's search box
@@ -1639,15 +1715,25 @@ switcher.dataset.mode = mode;
       openDropdowns.add(api);
       api.openedAt = Date.now();
 
-      // The list stays anchored directly beneath its own trigger on every screen.
-      // Its max-height and internal scrolling keep long option lists contained.
+      // Constrain the menu to the visible interior of the form card.
+      // Long institution/college/department lists scroll inside this boundary.
+      const card = wrap.closest('.auth-card');
+      const cardRect = card ? card.getBoundingClientRect() : null;
+      const btnRect = btn.getBoundingClientRect();
+      const inset = 18;
+      const gap = 7;
+      const below = cardRect ? Math.max(0, cardRect.bottom - btnRect.bottom - inset - gap) : Math.max(0, window.innerHeight - btnRect.bottom - 16);
+      const above = cardRect ? Math.max(0, btnRect.top - cardRect.top - inset - gap) : Math.max(0, btnRect.top - 16);
+      const openBelow = below >= Math.min(150, above) || below >= 190;
+      const available = Math.max(88, Math.min(280, openBelow ? below : above));
       list.style.position = 'absolute';
-      list.style.top = 'calc(100% + 7px)';
-      list.style.bottom = 'auto';
+      list.style.top = openBelow ? 'calc(100% + 7px)' : 'auto';
+      list.style.bottom = openBelow ? 'auto' : 'calc(100% + 7px)';
       list.style.left = '0';
       list.style.right = '0';
       list.style.width = '100%';
-      list.style.maxHeight = 'min(280px, 42vh)';
+      list.style.maxHeight = available + 'px';
+      list.style.overflowY = 'auto';
 
       const els = items();
       const sel = els.findIndex(el => el.getAttribute('aria-selected') === 'true');
