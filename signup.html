@@ -3093,5 +3093,20 @@ html body .auth-card .panel.active,html body .auth-card .reg-step.active,html bo
 #requestedRole:focus{outline:2px solid rgba(0,229,176,.48)!important;outline-offset:2px!important}
 </style>
 
+
+<style id="prime-role-picker-down-final">
+/* Account-role is also a custom dropdown. Keep its popup below the field. */
+#panel-register .reg-step[data-step="path"],
+#panel-register .reg-step[data-step="path"] .form,
+#panel-register .reg-step[data-step="path"] .field{overflow:visible!important}
+#panel-register .reg-step[data-step="path"] .field:has(#requestedRole){position:relative!important;z-index:120!important}
+#panel-register .reg-step[data-step="path"] .field:has(#requestedRole) .dd{position:relative!important;z-index:120!important}
+#panel-register .reg-step[data-step="path"] .field:has(#requestedRole) .dd.open{z-index:121!important}
+#panel-register .reg-step[data-step="path"] .field:has(#requestedRole) .dd-list{
+ top:calc(100% + 7px)!important;bottom:auto!important;left:0!important;right:0!important;
+ max-height:min(210px,40vh)!important;overflow-y:auto!important;z-index:122!important;
+}
+</style>
+
 </body>
 </html>
