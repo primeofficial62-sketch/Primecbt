@@ -440,13 +440,13 @@ test('home dashboard session restoration has a hard timeout and does not stay bl
 
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /const VERSION = 'v62-auth-primary-button-resting-glass-20261215'/);
+  assert.match(serviceWorker, /const VERSION = 'v64-sitewide-navy-emerald-20261215'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
 test('worker serves versioned PRIME theme assets after brand rollout', () => {
-  assert.ok(workerEntry.includes('/theme-rollout.css?v=20'));
-  assert.ok(workerEntry.includes('/theme-rollout.js?v=20'));
+  assert.ok(workerEntry.includes('/theme-rollout.css?v=21'));
+  assert.ok(workerEntry.includes('/theme-rollout.js?v=22'));
 });
 
 test('student lessons have no hidden Premium upsell or client-side entitlement gate', () => {
