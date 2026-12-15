@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
-<link rel="stylesheet" href="responsive.css?v=20261215-deep-navy">
-<link rel="stylesheet" href="nav.css?v=20261215-deep-navy">
+<link rel="stylesheet" href="responsive.css?v=20261215-home-nav-match">
+<link rel="stylesheet" href="nav.css?v=20261215-home-nav-match">
 <style>
 :root{--bg:#060b1a;--card:#0f172a;--card-hover:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--submuted:#64748b;--primary:#00E5B0;--teal:#00E5B0;--blue:#60a5fa;--purple:#a78bfa;--amber:#fbbf24;--red:#f87171;--border:#334155;--radius:16px;--pad:clamp(14px,4vw,32px)}
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -688,6 +688,66 @@ loadCourses();
 <a href="profile.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span>Profile</span></a>
 <button type="button" id="moreBtnNav" aria-hidden="true" tabindex="-1" style="display:none"></button>
 </nav>
+
+<style id="practice-home-identical-bottom-nav">
+/* Match the Home page bottom navigation exactly. */
+html body nav.bottom-nav{
+  position:fixed!important;
+  left:50%!important;right:auto!important;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 10px)!important;
+  transform:translateX(-50%)!important;
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
+  grid-auto-columns:unset!important;
+  width:calc(100vw - 28px)!important;
+  max-width:520px!important;
+  height:72px!important;min-height:72px!important;max-height:72px!important;
+  padding:6px!important;gap:4px!important;
+  align-items:stretch!important;overflow:hidden!important;
+  border:1px solid rgba(190,215,245,.22)!important;
+  border-radius:24px!important;
+  background:linear-gradient(145deg,rgba(11,21,48,.96),rgba(5,11,26,.98))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),
+             inset 0 -1px 0 rgba(3,10,25,.35),
+             0 12px 32px rgba(2,8,22,.38)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(145%)!important;
+  backdrop-filter:blur(24px) saturate(145%)!important;
+}
+html body nav.bottom-nav .nav-item{
+  display:flex!important;flex:1 1 0!important;
+  min-width:0!important;width:100%!important;height:100%!important;
+  padding:7px 4px!important;margin:0!important;gap:5px!important;
+  align-items:center!important;justify-content:center!important;
+  flex-direction:column!important;
+  border:1px solid transparent!important;border-radius:18px!important;
+  background:transparent!important;color:#A3B1C7!important;
+  font-size:.70rem!important;line-height:1.15!important;
+  transition:background .2s ease,border-color .2s ease,box-shadow .2s ease,color .2s ease!important;
+}
+html body nav.bottom-nav .nav-item.active,
+html body nav.bottom-nav .nav-item:active{
+  color:#00E5B0!important;
+  background:linear-gradient(145deg,rgba(0,229,176,.27),rgba(0,229,176,.10))!important;
+  border-color:rgba(0,229,176,.42)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),
+             inset 0 -1px 0 rgba(0,90,68,.22),
+             0 3px 12px rgba(0,229,176,.16)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(140%)!important;
+  backdrop-filter:blur(12px) saturate(140%)!important;
+}
+html body nav.bottom-nav .nav-item.active::before{display:none!important;content:none!important}
+html body nav.bottom-nav .nav-item svg{width:24px!important;height:24px!important;flex-shrink:0!important}
+html body nav.bottom-nav .nav-item span{font-size:.70rem!important;line-height:1.15!important;white-space:nowrap!important}
+@media(max-width:360px){
+ html body nav.bottom-nav{width:calc(100vw - 20px)!important}
+ html body nav.bottom-nav .nav-item span{font-size:.64rem!important}
+}
+@media(prefers-reduced-transparency:reduce){
+ html body nav.bottom-nav{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#0B1530!important}
+}
+</style>
+
 
 <div class="sheet-backdrop" id="moreSheet">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="More">
