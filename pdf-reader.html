@@ -466,6 +466,39 @@
       .bottom-bar > .tools { flex-basis:100% !important; }
     }
 
+  
+    /* Voice controls: distinct action colours for clear recognition. */
+    #voicePlay,
+    .voice-panel button#voicePlay,
+    .voice-panel button#voicePlay:disabled {
+      background:#16A34A !important;
+      background-color:#16A34A !important;
+      color:#FFFFFF !important;
+      border:1px solid #15803D !important;
+      font-weight:750 !important;
+    }
+    #voicePause,
+    .voice-panel button#voicePause,
+    .voice-panel button#voicePause:disabled {
+      background:#2563EB !important;
+      background-color:#2563EB !important;
+      color:#FFFFFF !important;
+      border:1px solid #1D4ED8 !important;
+      font-weight:750 !important;
+    }
+    #voiceStop,
+    .voice-panel button#voiceStop,
+    .voice-panel button#voiceStop:disabled {
+      background:#DC2626 !important;
+      background-color:#DC2626 !important;
+      color:#FFFFFF !important;
+      border:1px solid #B91C1C !important;
+      font-weight:750 !important;
+    }
+    .voice-panel #voicePlay:disabled,
+    .voice-panel #voicePause:disabled,
+    .voice-panel #voiceStop:disabled { opacity:.58; cursor:not-allowed; }
+
   </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
