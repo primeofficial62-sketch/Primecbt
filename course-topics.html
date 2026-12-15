@@ -202,6 +202,22 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   /* ═════════ Load what is already saved, show it at once ═════════ */
+  function comparePdfTitles(a, b) {
+    const titleA = String(a.title || '').trim(), titleB = String(b.title || '').trim();
+    const markers = /\b(part|module|unit|chapter|section|volume|vol)\s*[-.#:]?\s*(\d+)\b/ig;
+    const partsA = [...titleA.matchAll(markers)], partsB = [...titleB.matchAll(markers)];
+    if (partsA.length && partsB.length) {
+      const count = Math.min(partsA.length, partsB.length);
+      const rank = { module: 0, part: 1, unit: 2, chapter: 3, section: 4, volume: 5, vol: 5 };
+      for (let i = 0; i < count; i++) {
+        const typeDiff = (rank[partsA[i][1].toLowerCase()] ?? 9) - (rank[partsB[i][1].toLowerCase()] ?? 9);
+        if (typeDiff) return typeDiff;
+        const numberDiff = Number(partsA[i][2]) - Number(partsB[i][2]);
+        if (numberDiff) return numberDiff;
+      }
+    }
+    return titleA.localeCompare(titleB, undefined, { numeric: true, sensitivity: 'base' });
+  }
   let mats = [], done = new Set(), materialTopics = new Map();
   try {
     const [t, m] = await Promise.all([
@@ -210,7 +226,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     ]);
     if (t.error || m.error) throw (t.error || m.error);
     (t.data || []).forEach((x) => addTopic(x.topic, x.material_count || 1));
-    mats = m.data || []; pdfs = mats.length;
+    mats = (m.data || []).slice().sort(comparePdfTitles); pdfs = mats.length;
     const have = await fetchAll(() => sb.from('material_topics').select('material_id,topic').eq('course_key', key));
     done = new Set(have.map((r) => String(r.material_id)));
     have.forEach((r) => { const id = String(r.material_id); if (!materialTopics.has(id)) materialTopics.set(id, []); if (r.topic && !materialTopics.get(id).includes(r.topic)) materialTopics.get(id).push(r.topic); });
