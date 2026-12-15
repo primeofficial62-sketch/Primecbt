@@ -3265,11 +3265,15 @@ if ("serviceWorker" in navigator) {
       if(firstChoice)firstChoice.focus({preventScroll:true});
     }
   }
-  getStartedButton.addEventListener('click',function(){showAccountChoices(true)});
-  // Auth-page Back navigation returns here with the account choices already open.
-  if(new URLSearchParams(window.location.search).get('auth')==='choices'){
-    showAccountChoices(false);
-  }
+    getStartedButton.addEventListener('click',function(){
+    showAccountChoices(true);
+    try{
+      const url=new URL(window.location.href);
+      url.searchParams.set('auth','choices');
+      window.history.replaceState(null,'',url.toString());
+    }catch(e){}
+  });
+  
   menuButton.addEventListener('click',function(){setMenu(menuButton.getAttribute('aria-expanded')!=='true')});
   document.addEventListener('pointerdown',function(event){
     if(menuButton.getAttribute('aria-expanded')==='true'&&!drawer.contains(event.target)&&!menuButton.contains(event.target)){
