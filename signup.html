@@ -3388,5 +3388,80 @@ html body .auth-card .btn-oauth{color:#F3F8FF!important;-webkit-text-fill-color:
 html body .auth-card .btn-oauth:hover{background:linear-gradient(145deg,#244267 0%,#152A48 58%,#0C1D35 100%)!important;border-color:rgba(177,207,238,.48)!important;color:#FFFFFF!important}
 @media(prefers-reduced-transparency:reduce){html body .auth-card .cta,html body .auth-card .btn-back-step{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#063D2E!important}html body .auth-card .btn-oauth{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#101D35!important}}
 </style>
+
+<style id="prime-auth-get-started-match-final-v2">
+/* Match the welcome Get Started button in its RESTING state, not only on hover. */
+html body .stage .auth-card button.cta:not(.btn-oauth),
+html body .auth-card button.cta:not(.btn-oauth),
+html body .stage .auth-card button.btn-back-step,
+html body .auth-card button.btn-back-step{
+  position:relative!important;isolation:isolate!important;overflow:hidden!important;
+  color:#F5FFF9!important;-webkit-text-fill-color:#F5FFF9!important;
+  background:linear-gradient(145deg,#08764F 0%,#066044 38%,#03432F 72%,#022B20 100%)!important;
+  background-color:#03432F!important;
+  background-image:linear-gradient(145deg,#08764F 0%,#066044 38%,#03432F 72%,#022B20 100%)!important;
+  border:1px solid rgba(190,255,222,.88)!important;border-top:2px solid rgba(245,255,249,.96)!important;
+  border-radius:14px!important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.48),inset 0 -8px 16px rgba(0,0,0,.38),0 9px 25px rgba(0,0,0,.34),0 0 22px rgba(0,110,70,.42)!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.32)!important;
+  backdrop-filter:blur(20px) saturate(190%)!important;-webkit-backdrop-filter:blur(20px) saturate(190%)!important;
+  opacity:1!important;filter:none!important;
+}
+html body .stage .auth-card button.cta:not(.btn-oauth)::before,
+html body .auth-card button.cta:not(.btn-oauth)::before,
+html body .stage .auth-card button.btn-back-step::before,
+html body .auth-card button.btn-back-step::before{
+  content:""!important;position:absolute!important;inset:1px 1px 54% 1px!important;
+  border-radius:inherit!important;pointer-events:none!important;z-index:0!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.08) 55%,transparent)!important;
+  opacity:1!important;transform:none!important;
+}
+html body .stage .auth-card button.cta:not(.btn-oauth)::after,
+html body .auth-card button.cta:not(.btn-oauth)::after{
+  content:""!important;position:absolute!important;z-index:0!important;pointer-events:none!important;
+  width:42%!important;height:180%!important;left:-65%!important;top:-40%!important;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.24),transparent)!important;
+  transform:skewX(-22deg)!important;transition:left .65s ease!important;
+}
+html body .stage .auth-card button.cta:not(.btn-oauth)>*,
+html body .auth-card button.cta:not(.btn-oauth)>*,
+html body .stage .auth-card button.btn-back-step>* ,
+html body .auth-card button.btn-back-step>*{position:relative!important;z-index:1!important}
+html body .stage .auth-card button.cta:not(.btn-oauth):hover,
+html body .auth-card button.cta:not(.btn-oauth):hover,
+html body .stage .auth-card button.btn-back-step:hover,
+html body .auth-card button.btn-back-step:hover{
+  background:linear-gradient(160deg,#0A8058 0%,#086347 42%,#034532 100%)!important;
+  background-image:linear-gradient(160deg,#0A8058 0%,#086347 42%,#034532 100%)!important;
+  border-color:rgba(174,245,207,.9)!important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.42),inset 0 -9px 18px rgba(0,0,0,.30),0 15px 32px rgba(0,0,0,.38),0 0 30px rgba(0,130,84,.38)!important;
+  transform:translateY(-2px)!important;filter:none!important;
+}
+html body .stage .auth-card button.cta:not(.btn-oauth):hover::after,
+html body .auth-card button.cta:not(.btn-oauth):hover::after{left:125%!important}
+html body .stage .auth-card button.cta:not(.btn-oauth):active,
+html body .auth-card button.cta:not(.btn-oauth):active,
+html body .stage .auth-card button.btn-back-step:active,
+html body .auth-card button.btn-back-step:active{transform:translateY(0)!important;filter:brightness(.98)!important}
+html body .stage .auth-card button.cta:not(.btn-oauth):disabled,
+html body .auth-card button.cta:not(.btn-oauth):disabled{opacity:.72!important;filter:saturate(.8)!important}
+/* Google authentication stays deep navy; it is deliberately excluded above. */
+html body .stage .auth-card button.btn-oauth,
+html body .auth-card button.btn-oauth{
+  color:#F3F8FF!important;-webkit-text-fill-color:#F3F8FF!important;
+  background:linear-gradient(145deg,#1A3150 0%,#101D35 58%,#09162A 100%)!important;
+  background-color:#101D35!important;border:1px solid rgba(177,207,238,.32)!important;
+  border-top-color:rgba(235,246,255,.42)!important;border-radius:13px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -5px 12px rgba(0,0,0,.24),0 7px 18px rgba(0,0,0,.22)!important;
+  backdrop-filter:blur(16px) saturate(150%)!important;-webkit-backdrop-filter:blur(16px) saturate(150%)!important;
+}
+html body .stage .auth-card button.btn-oauth:hover,html body .auth-card button.btn-oauth:hover{
+  background:linear-gradient(145deg,#244267 0%,#152A48 58%,#0C1D35 100%)!important;
+}
+@media(prefers-reduced-transparency:reduce){
+ html body .stage .auth-card button.cta:not(.btn-oauth),html body .auth-card button.cta:not(.btn-oauth),html body .stage .auth-card button.btn-back-step,html body .auth-card button.btn-back-step{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#03432F!important}
+ html body .stage .auth-card button.btn-oauth,html body .auth-card button.btn-oauth{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#101D35!important}
+}
+</style>
 </body>
 </html>
