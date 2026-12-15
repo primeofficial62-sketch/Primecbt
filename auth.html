@@ -2719,39 +2719,55 @@ html body .auth-card button.cta,html body .auth-card .cta{
  html body .auth-card{border-radius:22px!important}
 }
 </style>
-<style id="prime-auth-glass-buttons">
-/* ===== PRIME CBT: single source of truth for auth button styling ===== */
-
-/* Primary (.cta): Continue, Next, Create Account, Sign In, Submit, Reset */
-html body .stage .auth-card button.cta{
-  position:relative!important;
-  isolation:isolate;
-  overflow:hidden;
-  background:linear-gradient(135deg,#00E5B0 0%,#00BFA6 100%)!important;
-  background-color:#00E5B0!important;
+<style id="prime-auth-glass-buttons-v2">
+/* Primary CTA: keep the teal glass colour visible in its normal state.
+   Interaction states only add subtle feedback; they do not introduce the colour. */
+html body .stage .auth-card .cta,
+html body .stage .auth-card button.cta,
+html body .stage .auth-card button.cta:not(:hover):not(:active):not(:focus-visible){
+  background:#00D8AE!important;
+  background-color:#00D8AE!important;
+  background-image:linear-gradient(135deg,#00E5B0 0%,#00BFA6 100%)!important;
   color:#04121A!important;
-  font-weight:800!important;
-  border:1px solid rgba(255,255,255,.38)!important;
+  border:1px solid rgba(255,255,255,.48)!important;
   border-radius:14px!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,60,55,.12),0 1px 2px rgba(0,0,0,.10)!important;
-  transition:filter .22s ease,transform .22s ease,border-color .22s ease,box-shadow .22s ease,opacity .22s ease!important;
+  font-weight:800!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.52),inset 0 -1px 0 rgba(0,60,55,.12),0 1px 2px rgba(0,0,0,.10)!important;
+  opacity:1;
+  filter:none;
+  transition:filter .22s ease,transform .22s ease,border-color .22s ease,box-shadow .22s ease!important;
 }
-/* soft glass sheen across the top half */
+html body .stage .auth-card .cta::before,
 html body .stage .auth-card button.cta::before{
-  content:"";position:absolute;inset:0 0 48% 0;z-index:-1;pointer-events:none;
+  content:"";position:absolute;inset:0 0 48% 0;z-index:0;pointer-events:none;
   background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.04));
   border-radius:inherit;
 }
+html body .stage .auth-card .cta .cta-text,
+html body .stage .auth-card button.cta .cta-text,
+html body .stage .auth-card button.cta .spinner{position:relative;z-index:1}
+html body .stage .auth-card .cta:hover,
 html body .stage .auth-card button.cta:hover{
-  filter:brightness(1.07) saturate(1.05);
-  border-color:rgba(255,255,255,.62)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,60,55,.12),0 1px 3px rgba(0,0,0,.12)!important;
+  background:#00D8AE!important;
+  background-image:linear-gradient(135deg,#12F0BD 0%,#00C9AD 100%)!important;
+  color:#04121A!important;
+  filter:brightness(1.035) saturate(1.04);
+  border-color:rgba(255,255,255,.65)!important;
 }
-html body .stage .auth-card button.cta:active{transform:scale(.98)!important;filter:brightness(.98)}
-html body .stage .auth-card button.cta:focus-visible{outline:2px solid rgba(255,255,255,.75);outline-offset:2px}
-html body .stage .auth-card button.cta:disabled:not(.loading){opacity:.55;filter:saturate(.7);transform:none!important;cursor:not-allowed}
-
-/* Secondary (.btn-oauth, .btn-back-step): frosted blue-teal glass */
+html body .stage .auth-card .cta:active,
+html body .stage .auth-card button.cta:active{transform:scale(.985)!important;filter:brightness(.98)}
+html body .stage .auth-card .cta:focus-visible,
+html body .stage .auth-card button.cta:focus-visible{outline:2px solid rgba(255,255,255,.78)!important;outline-offset:2px}
+html body .stage .auth-card .cta:disabled:not(.loading),
+html body .stage .auth-card button.cta:disabled:not(.loading){
+  background:#00D8AE!important;
+  background-image:linear-gradient(135deg,#00E5B0 0%,#00BFA6 100%)!important;
+  color:#04121A!important;
+  opacity:.72!important;
+  filter:none!important;
+  cursor:not-allowed;
+}
+/* Secondary actions remain frosted blue glass. */
 html body .stage .auth-card button.btn-oauth,
 html body .stage .auth-card button.btn-back-step{
   background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 55%),rgba(25,75,105,.38)!important;
@@ -2762,7 +2778,6 @@ html body .stage .auth-card button.btn-back-step{
   box-shadow:inset 0 1px 0 rgba(255,255,255,.18)!important;
   -webkit-backdrop-filter:blur(14px) saturate(160%)!important;
   backdrop-filter:blur(14px) saturate(160%)!important;
-  transition:background-color .22s ease,border-color .22s ease,transform .22s ease,box-shadow .22s ease!important;
 }
 html body .stage .auth-card button.btn-oauth:hover,
 html body .stage .auth-card button.btn-back-step:hover{
@@ -2770,16 +2785,8 @@ html body .stage .auth-card button.btn-back-step:hover{
   border-color:rgba(215,240,255,.52)!important;
   color:#FFFFFF!important;
 }
-html body .stage .auth-card button.btn-oauth:active,
-html body .stage .auth-card button.btn-back-step:active{transform:scale(.98)}
-html body .stage .auth-card button.btn-oauth:focus-visible,
-html body .stage .auth-card button.btn-back-step:focus-visible{outline:2px solid rgba(215,240,255,.7);outline-offset:2px}
-
-@media (prefers-reduced-motion:reduce){
-  html body .stage .auth-card :is(button.cta,button.btn-oauth,button.btn-back-step){transition:none!important}
-}
-@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
-  html body .stage .auth-card :is(button.btn-oauth,button.btn-back-step){background-color:rgba(20,58,84,.9)!important}
+@media(prefers-reduced-motion:reduce){
+  html body .stage .auth-card :is(.cta,button.cta,button.btn-oauth,button.btn-back-step){transition:none!important}
 }
 </style>
 </body>
