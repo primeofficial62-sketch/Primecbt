@@ -118,7 +118,7 @@ export default {
     }
 
     const contentType = assetResponse.headers.get("content-type") || "";
-    // Keep the shared PRIME brand, open student lessons, and route-specific theme assets current across student and public pages.
+    // Keep the shared PRIME brand, open student lessons, WhatsApp support links, and route-specific theme assets current across student and public pages.
     if (contentType.includes("text/html") && !incomingUrl.pathname.startsWith("/admin/")) {
       try {
         return new HTMLRewriter().on("head", {
