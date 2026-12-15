@@ -235,65 +235,16 @@
     @media (max-height: 480px) and (orientation: landscape) { .bottom-actions { position: static; } }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   
-/* PRIME light-mode action buttons: orange fill, black text, across the results page. */
-html[data-theme="light"] .btn,
-html.light-mode .btn,
-body.light-mode .btn,
-[data-theme="light"] .btn,
-html[data-theme="light"] .tab[aria-pressed="true"],
-html.light-mode .tab[aria-pressed="true"],
-body.light-mode .tab[aria-pressed="true"],
-[data-theme="light"] .tab[aria-pressed="true"],
-html[data-theme="light"] .status button,
-html.light-mode .status button,
-body.light-mode .status button,
-[data-theme="light"] .status button{
- background:#C65D1E!important;background-image:none!important;
- color:#0A0A0A!important;border:1px solid #C65D1E!important;
- box-shadow:0 5px 16px rgba(198,93,30,.18)!important;
-}
-html[data-theme="light"] .btn-secondary,
-html.light-mode .btn-secondary,
-body.light-mode .btn-secondary,
-[data-theme="light"] .btn-secondary,
-html[data-theme="light"] .btn-retake,
-html.light-mode .btn-retake,
-body.light-mode .btn-retake,
-[data-theme="light"] .btn-retake{
- background:#C65D1E!important;color:#0A0A0A!important;border-color:#C65D1E!important;
-}
-html[data-theme="light"] .tab,
-html.light-mode .tab,
-body.light-mode .tab,
-[data-theme="light"] .tab{color:#0A0A0A!important}
-html[data-theme="light"] .tab[aria-pressed="true"],
-html.light-mode .tab[aria-pressed="true"],
-body.light-mode .tab[aria-pressed="true"],
-[data-theme="light"] .tab[aria-pressed="true"]{font-weight:700!important}
-
-  
-/* PRIME-CBT actual theme attribute uses data-prime-theme. */
-html[data-prime-theme="light"] .btn,
-html[data-prime-theme="light"] .tab,
-html[data-prime-theme="light"] .status button,
-html[data-prime-theme="light"] .btn-primary,
-html[data-prime-theme="light"] .btn-retake,
-html[data-prime-theme="light"] .btn-secondary{
-  background:#C65D1E!important;background-image:none!important;
-  color:#0A0A0A!important;border:1px solid #C65D1E!important;
-  box-shadow:0 5px 16px rgba(198,93,30,.18)!important;
-}
-html[data-prime-theme="light"] .btn-secondary[href="home.html"]{
-  background:#0A0A0A!important;color:#FFFFFF!important;border-color:#0A0A0A!important;
-  box-shadow:none!important;
-}
-html[data-prime-theme="light"] .tab[aria-pressed="true"]{
-  background:#C65D1E!important;color:#0A0A0A!important;border-color:#C65D1E!important;
-}
-html[data-prime-theme="light"] .stat-value.blue{
-  color:#C65D1E!important;
-}
-
+/* PRIME CBT results — consistent deep-navy and emerald theme in every mode. */
+:root{color-scheme:dark;--bg:#050B1A;--surface:#0B1530;--surface-2:#142038;--border:#20304E;--text:#FFFFFF;--muted:#CBD5E1;--emerald:#00E5B0;--emerald-bright:#00E5B0;--em-soft:rgba(0,229,176,.12);--on-em:#04121A}
+html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme:dark!important}.content,.bottom-actions{color:#FFFFFF!important}
+.card,.stat-card,.review-card,.tab,.status{background:#0B1530!important;border-color:#20304E!important;color:#FFFFFF!important}
+.btn-primary{background:#00E5B0!important;background-image:none!important;color:#04121A!important;border:1px solid #00E5B0!important;box-shadow:none!important}
+.btn-secondary{background:#142038!important;color:#FFFFFF!important;border:1px solid #20304E!important}
+.btn-retake{background:rgba(0,229,176,.12)!important;color:#00E5B0!important;border:1px solid #00E5B0!important}
+.tab{background:#142038!important;color:#FFFFFF!important;border:1px solid #20304E!important}.tab[aria-pressed="true"]{background:#00E5B0!important;color:#04121A!important;border-color:#00E5B0!important;font-weight:700!important}
+.status button{background:#00E5B0!important;color:#04121A!important;border:1px solid #00E5B0!important}.stat-value.blue{color:#00E5B0!important}
+.btn:focus-visible,.tab:focus-visible,.status button:focus-visible{outline:2px solid #00E5B0!important;outline-offset:2px}.bottom-actions{background:linear-gradient(to top,#050B1A 75%,rgba(5,11,26,0))!important}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
