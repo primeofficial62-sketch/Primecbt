@@ -1,0 +1,2458 @@
+<!DOCTYPE html>
+<html lang="en" data-prime-theme="dark" class="dark-mode">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#050B1A">
+<meta name="robots" content="noindex, nofollow">
+  <title>PRIME CBT — Sign Up / Sign In</title>
+  <link rel="icon" type="image/svg+xml" href="/prime-cbt-mark.svg?v=20261130">
+<link rel="apple-touch-icon" href="/prime-cbt-mark.svg?v=20261130">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://ibuqvaqlkpcqqreybiec.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"></noscript>
+  <style>
+:root{color-scheme:dark;--bg:#050B1A;--bg2:#060C1C;--surface:#10182B;--surface2:#142038;--field:#0F1B2E;--line:#1E2A44;--text:#FFFFFF;--muted:#CBD5E1;--soft:#94A3B8;--mint:#00E5B0;--mint2:#00C99B;--danger:#F87171;--amber:#94A3B8;--ring:rgba(0,229,176,.24)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{min-height:100%;-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{min-height:100vh;min-height:100svh;background:#050B1A;color:var(--text);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body:before{display:none}
+[hidden]{display:none!important}
+button,input,select{font:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.stage{position:relative;z-index:1;width:min(100%,1360px);min-height:100vh;min-height:100svh;margin:0 auto;padding:20px clamp(18px,4.5vw,64px) 22px;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;min-height:52px}
+.topbrand{display:inline-flex;align-items:center;text-decoration:none}
+.topbrand img{display:block;width:clamp(140px,15vw,176px);height:auto;max-height:72px;object-fit:contain;object-position:left center}
+.icon-btn{width:42px;height:42px;border:1px solid var(--line);border-radius:14px;background:#10182B;display:grid;place-items:center;color:#CBD5E1;text-decoration:none;transition:.2s ease}
+.icon-btn:hover{border-color:rgba(0,229,176,.48);color:var(--mint);background:rgba(0,229,176,.08)}
+.icon-btn svg{width:19px;height:19px}
+.auth-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(440px,.94fr);gap:clamp(36px,7vw,112px);align-items:center;flex:1;padding:clamp(28px,5vh,62px) 0}
+.auth-story{position:relative;max-width:570px;padding:16px 0 26px}
+.story-kicker{display:inline-flex;align-items:center;gap:9px;padding:8px 12px;border:1px solid rgba(0,229,176,.22);border-radius:999px;background:rgba(0,229,176,.08);color:#00E5B0;font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;margin-bottom:28px}
+.story-kicker:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mint)}
+.mode-headline{display:none;max-width:560px;margin-bottom:28px}
+.mode-headline.active{display:block;animation:fadeUp .35s ease both}
+.hero-wrap{display:none!important}
+.headline{font-family:'Plus Jakarta Sans','Inter',sans-serif;font-size:clamp(40px,5.2vw,66px);font-weight:800;line-height:1.08;letter-spacing:-.055em;color:var(--text);overflow-wrap:anywhere}
+.headline .accent{color:var(--mint)}
+ .mode-headline-register .headline{max-width:440px;font-size:clamp(27px,3.1vw,36px);line-height:1.18;letter-spacing:-.035em}
+ .mode-headline-register .hero-sub{max-width:420px;font-size:14px;line-height:1.6;margin-top:9px}
+ body[data-auth-mode="register"] .story-points,body[data-auth-mode="register"] .story-art{display:none}
+ body[data-auth-mode="register"] #panel-register .card-head{display:none}
+ body[data-auth-mode="register"] #panel-register [data-step="path"]>.headline,body[data-auth-mode="register"] #panel-register [data-step="path"]>.subtext{display:none}
+.headline.sm{font-size:clamp(25px,3vw,34px);line-height:1.16;letter-spacing:-.035em;margin-bottom:8px}
+.subtext{font-size:15px;line-height:1.7;color:var(--muted);margin-top:12px}
+.hero-sub{max-width:445px;font-size:16px;line-height:1.75}
+.story-points{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:38px;max-width:530px}
+.story-point{min-height:90px;padding:15px 14px;border:1px solid #1E2A44;border-radius:17px;background:#10182B}
+.story-point svg{width:20px;height:20px;color:var(--mint);margin-bottom:10px}
+.story-point strong{display:block;font-size:12px;font-weight:700;color:#FFFFFF}
+.story-point span{display:block;margin-top:4px;color:var(--soft);font-size:11px;line-height:1.45}
+.story-art{position:relative;width:min(100%,470px);height:170px;margin-top:34px;border:1px solid #1E2A44;border-radius:22px;overflow:hidden;background:#10182B;}
+.story-art:before,.story-art:after{content:"";position:absolute;border:1px solid rgba(0,229,176,.12);border-radius:50%;width:220px;height:220px;right:28px;top:-90px}
+.story-art:after{width:290px;height:290px;right:-8px;top:-124px}
+.art-book{position:absolute;left:48px;bottom:24px;width:92px;height:104px;transform:rotate(-8deg);border-radius:8px 12px 12px 8px;background:#00E5B0;padding:15px 12px;color:#04121A}
+.art-book:before{content:"";position:absolute;left:9px;top:0;bottom:0;width:2px;background:rgba(0,0,0,.35)}
+.art-book b{display:block;font-family:'Plus Jakarta Sans',sans-serif;font-size:10px;line-height:1.3;letter-spacing:.04em}
+.art-book span{display:block;width:36px;height:3px;margin-top:10px;background:rgba(0,0,0,.42);border-radius:4px}
+.art-chart{position:absolute;left:174px;bottom:24px;width:148px;height:94px;padding:15px;border:1px solid #1E2A44;border-radius:15px;background:#0F1B2E;display:flex;align-items:flex-end;gap:9px}
+.art-chart i{display:block;flex:1;border-radius:5px 5px 2px 2px;background:#00E5B0}
+.art-chart i:nth-child(1){height:34%}.art-chart i:nth-child(2){height:54%}.art-chart i:nth-child(3){height:43%}.art-chart i:nth-child(4){height:78%}.art-chart i:nth-child(5){height:100%}
+.art-caption{position:absolute;right:20px;top:26px;color:#CBD5E1;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.art-caption b{display:block;margin-top:7px;color:var(--mint);font-family:'Plus Jakarta Sans',sans-serif;font-size:20px;letter-spacing:-.03em;text-transform:none}
+.content{width:100%;max-width:590px;min-width:0;margin:0 auto;display:flex;align-items:center;justify-content:center}
+.auth-card{width:100%;padding:clamp(22px,3.2vw,38px);border:1px solid #1E2A44;border-radius:26px;background:#10182B}
+.switcher{position:relative;display:flex;gap:4px;padding:4px;margin-bottom:25px;border:1px solid #1E2A44;border-radius:14px;background:#0F1B2E}
+.switch-btn{position:relative;z-index:2;flex:1;min-height:43px;border:0;border-radius:10px;background:transparent;color:#CBD5E1;font-size:14px;font-weight:700;cursor:pointer;transition:color .2s ease}
+.switch-btn.active{color:#04121A}
+.switch-thumb{position:absolute;z-index:1;top:4px;left:4px;width:calc(50% - 4px);height:43px;border-radius:10px;background:#00E5B0;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.switcher[data-mode="login"] .switch-thumb{transform:translateX(100%)}
+.card-head{margin-bottom:20px}
+.card-head h2{font-family:'Plus Jakarta Sans',sans-serif;font-size:21px;line-height:1.25;letter-spacing:-.035em;font-weight:800}
+.card-head p{margin-top:7px;color:var(--muted);font-size:13px;line-height:1.55}
+.panel,.reg-step{display:none}
+.panel.active{display:block;animation:fadeUp .25s ease both}
+.reg-step.active{position:relative;z-index:5;display:block;animation:fadeUp .25s ease both}
+.reg-actions{position:relative;z-index:1}
+@keyframes fadeUp{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.steps{display:flex;align-items:center;justify-content:center;margin:0 0 22px}
+.step-dot{width:27px;height:27px;border:1.5px solid #1E2A44;border-radius:50%;display:grid;place-items:center;background:#0F1B2E;color:#CBD5E1;font-size:11px;font-weight:700}
+.step-dot.active{background:var(--mint);border-color:var(--mint);color:#04121A}
+.step-dot.done{border-color:var(--mint);background:rgba(0,229,176,.12);color:var(--mint)}
+.step-line{width:48px;height:2px;margin:0 7px;border-radius:4px;background:#1E2A44}
+.step-line.done{background:var(--mint)}
+.form{display:flex;flex-direction:column;gap:15px}
+.field{position:relative;display:flex;flex-direction:column;gap:7px;min-width:0}
+.field-label{font-size:13px;font-weight:650;color:#FFFFFF}
+.field input,.field select,.dd-btn{width:100%;min-width:0;height:49px;border:1px solid #1E2A44;border-radius:12px;background:#0F1B2E;color:var(--text);padding:0 14px;font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s}
+.field input::placeholder,.dd-search input::placeholder{color:#94A3B8}
+.field input:focus,.field select:focus,.dd-btn:focus{border-color:#00E5B0;box-shadow:0 0 0 1px #00E5B0}
+.field select{appearance:none;-webkit-appearance:none;padding-right:42px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%239BA8BE' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center}
+.field select option{background:#142038;color:#FFFFFF}
+.field select:disabled{opacity:.55;cursor:not-allowed}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.field-hint{font-size:11px;color:var(--soft);line-height:1.5}
+.field-error{display:none;font-size:12px;line-height:1.4;color:var(--danger)}
+.field.error .field-error{display:block}
+.field.error input,.field.error select,.field.error .dd-btn{border-color:var(--danger)}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:50px}
+.pw-toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;border-radius:9px;background:transparent;color:#94A3B8;display:grid;place-items:center;cursor:pointer}
+.pw-toggle:hover,.pw-toggle.showing{color:var(--mint)}
+.pw-toggle svg{width:19px;height:19px}.pw-toggle .slash{display:none}.pw-toggle.showing .slash{display:block}
+.pw-strength{display:flex;align-items:center;gap:9px}
+.pw-strength-bars{display:flex;gap:4px;flex:1}.pw-strength-bars span{height:4px;flex:1;border-radius:5px;background:#1E2A44}
+.pw-strength-bars.weak span:nth-child(1){background:var(--danger)}.pw-strength-bars.medium span:nth-child(-n+2){background:var(--amber)}.pw-strength-bars.strong span{background:var(--mint)}
+.pw-strength-text{min-width:82px;text-align:right;color:var(--soft);font-size:11px}
+.checkbox{position:relative;display:flex;align-items:flex-start;gap:9px;min-height:24px;color:var(--muted);font-size:12px;line-height:1.5;cursor:pointer}
+.checkbox input{position:absolute;width:19px;height:19px;opacity:0;cursor:pointer}
+.checkbox .box{position:relative;flex:none;width:18px;height:18px;margin-top:1px;border:1px solid #1E2A44;border-radius:5px;background:#0F1B2E}
+.checkbox input:focus-visible+.box{outline:2px solid var(--mint);outline-offset:2px}
+.checkbox input:checked+.box{border-color:var(--mint);background:var(--mint)}
+.checkbox input:checked+.box:after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #04121A;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.link-sm,.switch-line a{color:var(--mint);font-weight:650;text-decoration:none}.link-sm:hover,.switch-line a:hover{text-decoration:underline}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 2px}
+.cta{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:49px;padding:0 18px;border:0;border-radius:12px;background:#00E5B0;color:#04121A;font-size:14px;font-weight:800;cursor:pointer;transition:background .2s,transform .15s}
+.cta:hover{background:#00C99B}.cta:active{transform:translateY(1px)}.cta:disabled{cursor:not-allowed}.cta:disabled:not(.loading){background:#142038;color:#94A3B8}
+.cta .spinner{display:none;width:18px;height:18px;border:2px solid rgba(4,18,26,.25);border-top-color:#04121A;border-radius:50%;animation:spin .7s linear infinite}.cta.loading .spinner{display:block;position:absolute}.cta.loading .cta-text{opacity:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn-oauth{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:48px;border:1px solid #1E2A44;border-radius:12px;background:#142038;color:#CBD5E1;font-size:13px;font-weight:650;cursor:pointer;transition:border-color .2s,background .2s}
+.btn-oauth:hover{border-color:rgba(0,229,176,.42);background:rgba(0,229,176,.06)}
+.divider{display:flex;align-items:center;gap:13px;margin:18px 0;color:#94A3B8;font-size:11px}.divider:before,.divider:after{content:"";height:1px;flex:1;background:#1E2A44}
+.switch-line{text-align:center;margin-top:20px;color:var(--muted);font-size:12px;line-height:1.6}
+.info-card{margin-top:17px;padding:13px 14px;border:1px solid rgba(0,229,176,.18);border-radius:12px;background:rgba(0,229,176,.055)}
+.info-card .subtext{margin:0;font-size:12px}
+.reg-actions{display:flex;align-items:center;gap:12px;margin-top:22px}.reg-actions .cta{flex:1}
+.btn-back-step{min-width:76px;height:48px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--muted);font-size:13px;font-weight:650;cursor:pointer}
+.btn-back-step:hover{border-color:rgba(0,229,176,.42);color:var(--text)}
+.divider{margin:18px 0}
+.otp-row{display:flex;justify-content:center;gap:9px}.otp-row input{width:100%;max-width:52px;height:56px;border:1px solid #1E2A44;border-radius:11px;background:#0F1B2E;color:var(--text);text-align:center;font-size:22px;font-weight:750;outline:none}
+.otp-row input:focus{border-color:#00E5B0;box-shadow:0 0 0 1px #00E5B0}.otp-row.error input{border-color:var(--danger)}
+.hint{margin-top:13px;color:var(--soft);font-size:11px;line-height:1.55;text-align:center}
+.toast-container{position:fixed;z-index:100;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92%,390px)}
+.toast{margin-bottom:9px;padding:13px 16px;border:1px solid var(--line);border-radius:12px;background:#142038;color:var(--text);font-size:13px;line-height:1.5;animation:toastIn .25s ease both}
+.toast.success{border-color:rgba(0,229,176,.6)}.toast.error{border-color:rgba(248,113,113,.65)}
+@keyframes toastIn{to{opacity:1;transform:translateY(0)}}
+.trust{display:flex;justify-content:center;align-items:center;gap:13px;flex-wrap:wrap;padding:12px 0 0;color:#94A3B8;font-size:11px}
+.trust-item{display:inline-flex;align-items:center;gap:7px}.trust-item svg{width:17px;height:17px;color:var(--mint)}.trust-sep{width:1px;height:18px;background:#1E2A44}
+.dd{position:relative;width:100%;min-width:0;z-index:1}.dd.open{z-index:60}.field select.dd-native{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none}
+.dd-btn{display:flex;align-items:center;justify-content:space-between;text-align:left;cursor:pointer;background-color:#0F1B2E}
+.dd-btn:after{content:"";width:8px;height:8px;border-right:1.5px solid #CBD5E1;border-bottom:1.5px solid #CBD5E1;transform:rotate(45deg);margin-top:-4px;transition:transform .18s ease}
+.dd.open .dd-btn:after{transform:rotate(225deg);margin-top:4px}
+.dd.is-placeholder .dd-btn{color:#94A3B8}
+.dd-list{position:absolute;z-index:70;top:calc(100% + 7px);right:0;left:0;width:100%;max-height:min(280px,42vh);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:7px;border:1px solid #1E2A44;border-radius:13px;background:#142038;color:#FFFFFF;list-style:none;scrollbar-width:thin;scrollbar-color:#1E2A44 #142038;transform-origin:top center;animation:ddReveal .18s ease-out both}
+@keyframes ddReveal{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.dd-list[hidden]{display:none!important}
+.dd-list::-webkit-scrollbar{width:7px}.dd-list::-webkit-scrollbar-track{background:#142038;border-radius:8px}.dd-list::-webkit-scrollbar-thumb{background:#1E2A44;border-radius:8px}
+.dd-opt{display:flex;flex-direction:column;align-items:flex-start;width:100%;padding:10px 11px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;font-size:13px;cursor:pointer}
+.dd-opt:hover,.dd-opt.is-active{background:#0F1B2E;color:#FFFFFF}.dd-opt[aria-selected="true"]{background:rgba(0,229,176,.12);color:#00E5B0}
+.dd-meta{margin-top:2px;color:var(--soft);font-size:11px}
+.dd-search{position:sticky;top:-7px;z-index:2;padding:5px 0 8px;background:#142038;list-style:none}
+.dd-search input{width:100%;height:40px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:#0F1B2E;color:var(--text);font-size:13px}
+.dd-empty{padding:12px;color:var(--muted);font-size:12px}
+.path-list{display:flex;flex-direction:column;gap:10px}.path-card{display:flex;align-items:center;gap:12px;width:100%;padding:13px;border:1px solid var(--line);border-radius:13px;background:#0F1B2E;color:var(--text);text-align:left;cursor:pointer}.path-card:hover,.path-card.is-selected{border-color:#00E5B0;background:rgba(0,229,176,.07)}
+.path-title{font-size:14px;font-weight:750}.path-desc{margin-top:3px;color:var(--muted);font-size:12px;line-height:1.45}
+.field.error .dd-btn{border-color:var(--danger)}
+#panel-register .card-head{margin-bottom:18px}
+#panel-login .form{gap:14px}
+#panel-login .divider{margin:17px 0}
+#regSocial{margin-top:2px}
+@media(max-width:980px){.auth-layout{grid-template-columns:minmax(0,1fr) minmax(390px,.95fr);gap:34px}.headline{font-size:clamp(38px,5vw,54px)}.story-art{height:145px}.story-points{gap:8px}.story-point{padding:12px 10px}}
+@media(max-width:760px){.stage{padding:15px 18px 18px}.topbar{min-height:44px}.topbrand img{width:148px;max-height:66px}.auth-layout{display:flex;flex-direction:column;gap:0;align-items:stretch;padding:24px 0 18px}.auth-story{max-width:590px;width:100%;padding:0 2px 16px;margin:0 auto}.story-kicker{margin-bottom:13px;padding:7px 10px;font-size:9px}.mode-headline{margin:0 0 15px}.headline{font-size:clamp(31px,8vw,42px)}.hero-sub{font-size:13px;line-height:1.55;margin-top:8px;max-width:560px}.story-points,.story-art{display:none}.content{max-width:590px}.auth-card{padding:21px 19px;border-radius:20px}.switcher{margin-bottom:20px}.card-head{margin-bottom:17px}.card-head h2{font-size:19px}.trust{padding-top:8px}}
+@media(max-width:420px){.stage{padding-left:14px;padding-right:14px}.auth-layout{padding-top:18px}.auth-story{padding-bottom:11px}.headline{font-size:32px}.hero-sub{font-size:12px}.auth-card{padding:18px 15px;border-radius:18px}.switch-btn{min-height:41px}.switch-thumb{height:41px}.field-grid{grid-template-columns:1fr;gap:13px}.form{gap:13px}.field input,.field select,.dd-btn{height:47px}.cta{min-height:47px}.btn-oauth{height:46px}.row-between{align-items:center}.checkbox{font-size:11px}.otp-row{gap:6px}.otp-row input{height:49px;max-width:46px;font-size:19px}.trust{font-size:10px}}
+@media(max-height:700px) and (min-width:761px){.stage{padding-top:14px;padding-bottom:14px}.auth-layout{padding:18px 0}.story-art{height:130px}.story-points{margin-top:22px}.auth-card{padding:22px 28px}.content{align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){*,*::before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(prefers-reduced-transparency:reduce){.auth-card,.story-point,.story-art{backdrop-filter:none;-webkit-backdrop-filter:none;background:#10182B}}
+  
+/* Keep every password reveal control anchored inside its own input. */
+.pw-wrap{position:relative!important;display:block!important;width:100%!important;min-width:0!important;flex:0 0 auto!important}
+.pw-wrap>input{display:block!important;width:100%!important;max-width:100%!important;padding-right:54px!important}
+.pw-wrap>.pw-toggle{position:absolute!important;top:50%!important;right:6px!important;left:auto!important;bottom:auto!important;z-index:3!important;transform:translateY(-50%)!important;width:40px!important;height:40px!important;margin:0!important;padding:0!important;flex:none!important;box-sizing:border-box!important}
+
+
+
+
+</style>
+  <link rel="stylesheet" href="prime-motion.css?v=1">
+  <!-- Session restoration and role-aware routing are handled by Supabase below. -->
+  
+
+</head>
+<body>
+
+<div class="stage">
+
+  <div class="toast-container" id="toastContainer" role="status" aria-live="polite"></div>
+
+  <header class="topbar">
+    <a href="index.html" class="icon-btn" aria-label="Back to home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+    </a>
+  </header>
+
+  <div class="auth-layout">
+    <aside class="auth-story" aria-label="PRIME CBT introduction">
+      
+      <div class="mode-headline mode-headline-register active" id="headlineRegister">
+      <div class="hero-wrap">
+        <img class="hero-cap" src="cap.svg" alt="" width="156" height="123">
+        <svg class="hero-spark" viewBox="0 0 34 30" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M9 3l-6 12"/><path d="M31 15l-13 6"/></svg>
+      </div>
+      <h1 class="headline">Create your PRIME CBT account</h1>
+      <p class="subtext hero-sub">Set up your university learning profile to get started.</p>
+    </div>
+
+    <div class="mode-headline mode-headline-login" id="headlineLogin">
+      <div class="hero-wrap">
+        <img class="hero-cap" src="cap.svg" alt="" width="156" height="123">
+        <svg class="hero-spark" viewBox="0 0 34 30" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M9 3l-6 12"/><path d="M31 15l-13 6"/></svg>
+      </div>
+      <h1 class="headline">Welcome<br><span class="accent">back.</span></h1>
+      <p class="subtext hero-sub">Log in to pick up your learning journey right where you left off.</p>
+    </div>
+
+      <div class="story-points" aria-label="PRIME CBT benefits">
+        <div class="story-point"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5C7 5 10 5.5 12 7v13c-2-1.5-5-2-8-1.5z"/><path d="M20 5.5C17 5 14 5.5 12 7v13c2-1.5 5-2 8-1.5z"/></svg><strong>Practice</strong><span>Build confidence through learning</span></div>
+        <div class="story-point"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><strong>Track progress</strong><span>See how your effort adds up</span></div>
+        <div class="story-point"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5"/><path d="M12 9v3l2 1"/></svg><strong>Improve</strong><span>Keep moving towards your goals</span></div>
+      </div>
+      <div class="story-art" aria-hidden="true"><div class="art-book"><b>PRIME<br>LEARNING</b><span></span><span style="width:49px"></span><span style="width:30px"></span></div><div class="art-chart"><i></i><i></i><i></i><i></i><i></i></div><div class="art-caption">Your next chapter<b>Starts here.</b></div></div>
+    </aside>
+    <main class="content">
+    <div class="auth-card">
+    <a href="index.html" class="auth-card-brand" aria-label="PRIME CBT home">
+      <img src="/auth-prime-cbt-logo.svg" alt="PRIME CBT" onerror="this.onerror=function(){this.style.display='none'};this.src='/prime-cbt-mark.svg'">
+    </a>
+
+    <!-- Switcher -->
+    <div class="switcher" id="switcher" data-mode="register" role="tablist" aria-label="Sign up or sign in">
+      <button class="switch-btn active" data-mode="register" type="button" role="tab" aria-selected="true" aria-controls="panel-register">Sign Up</button>
+      <button class="switch-btn" data-mode="login" type="button" role="tab" aria-selected="false" aria-controls="panel-login">Sign In</button>
+      <span class="switch-thumb" aria-hidden="true"></span>
+    </div>
+
+    <div class="card-body">
+
+    <!-- ==================== REGISTER ==================== -->
+    <div class="panel active" id="panel-register">
+
+      <div class="card-head">
+        <h2>Create your PRIME CBT account</h2>
+        <p>Set up your university learning profile to get started.</p>
+      </div>
+
+      <div class="steps" id="steps" role="group" aria-label="Registration progress" hidden></div>
+
+      <!-- Screen 1: Choose role before any university details -->
+      <div class="reg-step active" data-step="path" data-index="0">
+        <div class="form" style="margin-top:0">
+          <div class="field">
+            <label class="field-label" for="requestedRole">Account role</label>
+            <select id="requestedRole" name="requested_role" required>
+              <option value="student" selected>Student</option>
+              <option value="lecturer">Lecturer</option>
+              <option value="hoc">HOC — Head of Class</option>
+              <option value="ahoc">AHOC — Assistant Head of Class</option>
+            </select>
+            <span class="field-hint">Each role has its own profile setup. Staff access is activated only after administrator approval.</span>
+          </div>
+          <button type="button" class="cta" id="roleContinue"><span class="cta-text">Continue →</span></button>
+        </div>
+        <div id="pathList" hidden></div>
+      </div>
+
+      <div class="reg-step" data-step="inst" data-index="1">
+        <h2 class="headline sm">PRIME CAMPUS<br><span class="accent">Your university</span></h2>
+        <p class="subtext">Select your university or tertiary institution to access its academic environment.</p>
+
+        <form class="form" id="regForm2" style="margin-top:22px" novalidate>
+          <div class="field">
+            <label class="field-label" for="regInstType">Institution type</label>
+            <select id="regInstType" name="inst_type">
+              <option value="all">All types</option>
+              <option value="university">University</option>
+              <option value="polytechnic">Polytechnic</option>
+              <option value="college">College</option>
+              <option value="other">Other approved institution</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="regSchool">Institution</label>
+            <select id="regSchool" name="school" data-search>
+              <option value="">Select your institution</option>
+            </select>
+            <span class="field-error" role="alert">Please select your institution</span>
+          </div>
+
+          <div class="field" id="fieldSchoolOther" hidden>
+            <label class="field-label" for="regSchoolOther">Institution name</label>
+            <input type="text" id="regSchoolOther" name="school_other" placeholder="Type your institution's full name" autocomplete="off">
+            <span class="field-error" role="alert">Please enter your institution name</span>
+          </div>
+
+          <!-- FUNAAB: pick from the list -->
+          <div class="field" id="fieldCollege">
+            <label class="field-label" for="regCollege">College</label>
+            <select id="regCollege" name="college">
+              <option value="">Loading colleges…</option>
+            </select>
+            <span class="field-error" role="alert">Please select your college</span>
+          </div>
+
+          <div class="field" id="fieldDept">
+            <label class="field-label" for="regDept">Department</label>
+            <select id="regDept" name="department" disabled>
+              <option value="">Select your college first</option>
+            </select>
+            <span class="field-error" role="alert">Please select your department</span>
+          </div>
+
+          <!-- Other institution: type it in -->
+          <div class="field" id="fieldCollegeOther" hidden>
+            <label class="field-label" for="regCollegeOther">Faculty / School</label>
+            <input type="text" id="regCollegeOther" name="college_other" placeholder="e.g. Faculty of Science" autocomplete="off">
+            <span class="field-error" role="alert">Please enter your faculty or college</span>
+          </div>
+
+          <div class="field" id="fieldDeptOther" hidden>
+            <label class="field-label" for="regDeptOther">Department</label>
+            <input type="text" id="regDeptOther" name="department_other" placeholder="e.g. Computer Science" autocomplete="off">
+            <span class="field-error" role="alert">Please enter your department</span>
+          </div>
+
+        </form>
+        <div class="info-card"><p class="subtext">Can't find your institution? Open the list and choose &ldquo;My institution isn't listed&rdquo; at the bottom, then type its name.</p></div>
+      </div>
+
+      <!-- Institutional pathway: academic details -->
+      <div class="reg-step" data-step="acad" data-index="2">
+        <h2 class="headline sm">Academic<br><span class="accent">details.</span></h2>
+        <p class="subtext">Tell us where you are in your studies.</p>
+
+        <form class="form" id="regForm3" style="margin-top:22px" novalidate>
+          <div class="field">
+            <label class="field-label" for="regWhatsapp">WhatsApp number</label>
+            <input type="tel" id="regWhatsapp" name="whatsapp" inputmode="tel" placeholder="e.g. 08012345678" autocomplete="tel" required>
+            <span class="field-hint">Outside Nigeria? Start with your country code, e.g. +44.</span>
+            <span class="field-error" role="alert">Enter a valid WhatsApp number</span>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label class="field-label" for="regLevel">Level</label>
+              <select id="regLevel" name="level">
+                <option>100L</option>
+                <option>200L</option>
+                <option>300L</option>
+                <option>400L</option>
+                <option>500L</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="regMatric">Matric number</label>
+              <input type="text" id="regMatric" name="matric" placeholder="Optional" autocomplete="off">
+            </div>
+          </div>
+          <p class="field-hint">Automated matric verification isn't available yet, so your number is saved as unverified for now.</p>
+        </form>
+      </div>
+
+      <!-- Final screen (both pathways): account -->
+      <div class="reg-step" data-step="account" data-index="3">
+        <h2 class="headline sm">Create your<br><span class="accent">PRIME-CBT account</span></h2>
+        <p class="subtext" id="accountPathHint">Create your login details.</p>
+
+        <form class="form" id="regForm1" style="margin-top:22px" novalidate>
+          <div class="field">
+            <label class="field-label" for="regName">Full name</label>
+            <input type="text" id="regName" name="fullname" placeholder="e.g. Aliu Micheal Imodu" required autocomplete="name">
+            <span class="field-error" role="alert">Please enter your full name</span>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="regEmail">Email address</label>
+            <input type="email" id="regEmail" name="email" placeholder="you@example.com" required autocomplete="email">
+            <span class="field-error" role="alert">Enter a valid email address</span>
+          </div>
+          <div class="field" id="staffPhoneField" hidden>
+            <label class="field-label" for="regStaffPhone">Phone number</label>
+            <input type="tel" id="regStaffPhone" name="staff_phone" placeholder="Enter your phone number" autocomplete="tel">
+            <span class="field-error" role="alert">Enter a valid phone number</span>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="regPw">Password</label>
+            <div class="pw-wrap">
+              <input type="password" name="password" placeholder="Create a strong password" required id="regPw" minlength="6" autocomplete="new-password">
+              <button type="button" class="pw-toggle" data-target="regPw" aria-label="Show password" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/>
+                </svg>
+              </button>
+            </div>
+            <div class="pw-strength">
+              <div class="pw-strength-bars" id="pwBars"><span></span><span></span><span></span></div>
+              <span class="pw-strength-text" id="pwText">6+ characters</span>
+            </div>
+            <span class="field-error" role="alert">Password must be at least 6 characters</span>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="regPw2">Confirm password</label>
+            <div class="pw-wrap">
+              <input type="password" name="confirm" placeholder="Re-enter your password" required id="regPw2" autocomplete="new-password">
+              <button type="button" class="pw-toggle" data-target="regPw2" aria-label="Show password" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/>
+                </svg>
+              </button>
+            </div>
+            <span class="field-error" role="alert">Passwords do not match</span>
+          </div>
+        </form>
+
+        <label class="checkbox terms" style="margin-top:22px">
+          <input type="checkbox" name="terms" id="termsCheck">
+          <span class="box"></span>
+          <span>I agree to the <a href="legal.html#terms" class="link-sm" target="_blank" rel="noopener">Terms and Conditions</a> and acknowledge the <a href="legal.html#privacy" class="link-sm" target="_blank" rel="noopener">Privacy Policy</a></span>
+        </label>
+        <span class="field-error" id="termsError" role="alert" style="display:none;margin-top:8px">You must accept the terms to continue</span>
+      </div>
+
+      <div class="reg-actions" id="regActions" hidden>
+        <button type="button" class="btn-back-step" id="stepBack">← Back</button>
+        <button type="button" class="cta" id="stepNext">
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="cta-text">Continue →</span>
+        </button>
+      </div>
+
+      <!-- Social sign-in (final screen only) -->
+      <div id="regSocial" hidden>
+        <div class="divider"><span>or</span></div>
+
+        
+        <button type="button" class="btn-oauth" id="googleReg">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.28 1.48-1.13 2.73-2.4 3.57v3h3.88c2.27-2.09 3.54-5.17 3.54-8.81z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.88-3c-1.08.72-2.45 1.16-4.05 1.16-3.11 0-5.75-2.1-6.69-4.92H1.3v3.09C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.31 14.33A7.2 7.2 0 015 12c0-.82.14-1.6.31-2.33V6.58H1.3A11.98 11.98 0 000 12c0 1.94.46 3.77 1.3 5.42l4.01-3.09z"/>
+            <path fill="#EA4335" d="M12 4.76c1.77 0 3.36.61 4.61 1.8l3.44-3.44C17.94 1.19 15.23 0 12 0 7.31 0 3.26 2.7 1.3 6.58l4.01 3.09C6.25 6.85 8.89 4.76 12 4.76z"/>
+          </svg>
+          Continue with Google
+        </button>
+      </div>
+
+    </div>
+
+    <!-- ==================== VERIFY CODE ==================== -->
+    <div class="panel" id="panel-verify">
+      <h2 class="headline sm">Enter your<br><span class="accent">code.</span></h2>
+      <p class="subtext" id="verifySubtext">We sent a verification code to your email.</p>
+
+      <form id="verifyForm" novalidate style="margin-top:26px">
+        <div class="otp-row" id="otpRow" role="group" aria-label="Verification code"></div>
+        <span class="field-error" id="otpError" role="alert" style="display:none;margin-top:10px">That code is incorrect or expired</span>
+
+        <button type="submit" class="cta" id="verifyBtn" style="margin-top:22px">
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="cta-text">Verify account</span>
+        </button>
+      </form>
+
+      <p class="switch-line" style="margin-top:18px">
+        Didn't get it? <a href="#" id="resendCodeLink">Resend code</a>
+      </p>
+      <p class="hint">Can't find the email? Check your spam or promotions folder. It can take a minute to arrive.</p>
+
+      <p class="switch-line" style="margin-top:12px">
+        <a href="#" data-switch="login">Back to Sign In</a>
+      </p>
+    </div>
+
+    <div class="panel" id="panel-forgot">
+  <h2 class="headline sm">Reset your<br><span class="accent">password.</span></h2>
+  <p class="subtext">Enter the email you signed up with and we'll send you a 6-digit code.</p>
+  <form class="form" id="forgotForm" style="margin-top:22px" novalidate>
+    <div class="field">
+      <label class="field-label" for="forgotEmail">Email</label>
+      <input type="email" id="forgotEmail" name="email" placeholder="you@example.com" required autocomplete="email">
+      <span class="field-error" role="alert">Enter a valid email address</span>
+    </div>
+    <button type="submit" class="cta" id="forgotBtn">
+      <span class="spinner" aria-hidden="true"></span>
+      <span class="cta-text">Send code →</span>
+    </button>
+  </form>
+  <p class="switch-line"><a href="#" data-switch="login">Back to Sign In</a></p>
+</div>
+
+<div class="panel" id="panel-reset">
+  <h2 class="headline sm">Create a new<br><span class="accent">password.</span></h2>
+  <p class="subtext" id="resetSubtext">Enter the 6-digit code we sent to your email, then choose a new password.</p>
+  <form class="form" id="resetForm" style="margin-top:22px" novalidate>
+    <div class="otp-wrap">
+      <div class="otp-row" id="resetOtpRow" role="group" aria-label="Reset code"></div>
+      <span class="field-error" id="resetOtpError" role="alert" style="display:none;margin-top:10px">That code is incorrect or expired</span>
+    </div>
+    <div class="field">
+      <label class="field-label" for="resetPw">New password</label>
+      <div class="pw-wrap">
+        <input type="password" name="password" placeholder="At least 6 characters" required id="resetPw" minlength="6" autocomplete="new-password">
+        <button type="button" class="pw-toggle" data-target="resetPw" aria-label="Show password" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/>
+          </svg>
+        </button>
+      </div>
+      <span class="field-error" role="alert">Password must be at least 6 characters</span>
+    </div>
+    <button type="submit" class="cta" id="resetBtn">
+      <span class="spinner" aria-hidden="true"></span>
+      <span class="cta-text">Reset password</span>
+    </button>
+  </form>
+  <p class="switch-line" style="margin-top:18px">Didn't get it? <a href="#" id="resendResetLink">Resend code</a></p>
+  <p class="hint">Can't find the email? Check your spam or promotions folder.</p>
+  <p class="switch-line" style="margin-top:12px"><a href="#" data-switch="login">Back to Sign In</a></p>
+</div>
+    
+    <!-- ==================== LOGIN ==================== -->
+    <div class="panel" id="panel-login">
+      <form class="form" id="loginForm" novalidate>
+        <div class="field">
+          <label class="field-label" for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" name="email" placeholder="you@example.com" required autocomplete="email">
+          <span class="field-error" role="alert">Enter your email address</span>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="loginPw">Password</label>
+          <div class="pw-wrap">
+            <input type="password" name="password" placeholder="Enter your password" required id="loginPw" autocomplete="current-password">
+            <button type="button" class="pw-toggle" data-target="loginPw" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/>
+              </svg>
+            </button>
+          </div>
+          <span class="field-error" role="alert">Password is required</span>
+        </div>
+
+        <div class="row-between">
+          <label class="checkbox">
+            <input type="checkbox" name="remember">
+            <span class="box"></span>
+            Remember me
+          </label>
+          <a href="#" class="link-sm" id="forgotLink">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="cta" id="loginBtn" style="margin-top:6px">
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="cta-text">Sign In →</span>
+        </button>
+      </form>
+
+      <div class="divider"><span>or</span></div>
+
+      <button type="button" class="btn-oauth">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.28 1.48-1.13 2.73-2.4 3.57v3h3.88c2.27-2.09 3.54-5.17 3.54-8.81z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.88-3c-1.08.72-2.45 1.16-4.05 1.16-3.11 0-5.75-2.1-6.69-4.92H1.3v3.09C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.31 14.33A7.2 7.2 0 015 12c0-.82.14-1.6.31-2.33V6.58H1.3A11.98 11.98 0 000 12c0 1.94.46 3.77 1.3 5.42l4.01-3.09z"/>
+          <path fill="#EA4335" d="M12 4.76c1.77 0 3.36.61 4.61 1.8l3.44-3.44C17.94 1.19 15.23 0 12 0 7.31 0 3.26 2.7 1.3 6.58l4.01 3.09C6.25 6.85 8.89 4.76 12 4.76z"/>
+        </svg>
+        Continue with Google
+      </button>
+
+      <p class="switch-line">
+        Don't have an account? <a href="#" data-switch="register">Sign Up</a>
+      </p>
+    </div>
+
+    </div><!-- /card-body -->
+
+    </div><!-- /auth-card -->
+
+    </main>
+  </div><!-- /auth-layout -->
+
+  <footer class="trust">
+    <span class="trust-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+      Secure &amp; Trusted
+    </span>
+    <span class="trust-sep" aria-hidden="true"></span>
+    <span>Powered by PRIME CBT</span>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="analytics.js" defer></script>
+<script src="profile-gate.js"></script>
+<script src="academics.js?v=4"></script>
+<script>
+/* Nigerian institutions (universities, polytechnics, colleges). Compiled from public NUC / NBTE / NCCE lists.
+   NOT an official register. Row format: [name, ownership F|S|P, state]. Edit this file to add or fix entries. */
+window.PRIME_INSTITUTIONS = { data: {"university":[["Abdulkadir Kure University, Minna","S","Niger"],
+["Abia State University, Uturu","S","Abia"],
+["Abubakar Tafawa Balewa University, Bauchi","F","Bauchi"],
+["Achievers University, Owo","P","Ondo"],
+["Adamawa State University, Mubi","S","Adamawa"],
+["Adekunle Ajasin University, Akungba-Akoko","S","Ondo"],
+["Adeleke University, Ede","P","Osun"],
+["Adeyemi Federal University of Education, Ondo","F","Ondo"],
+["Admiralty University of Nigeria, Ibusa","P","Delta"],
+["Afe Babalola University, Ado-Ekiti","P","Ekiti"],
+["African University of Science and Technology, Abuja","P","FCT"],
+["Ahmadu Bello University, Zaria","F","Kaduna"],
+["Ahman Pategi University, Patigi","P","Kwara"],
+["Ajayi Crowther University, Oyo","P","Oyo"],
+["Akwa Ibom State University, Ikot Akpaden","S","Akwa Ibom"],
+["Al-Hikmah University, Ilorin","P","Kwara"],
+["Al-Istiqamah University, Sumaila","P","Kano"],
+["Al-Qalam University, Katsina","P","Katsina"],
+["Alex Ekwueme Federal University, Ndufu-Alike","F","Ebonyi"],
+["Aliko Dangote University of Science and Technology, Wudil","S","Kano"],
+["Alvan Ikoku Federal University of Education, Owerri","F","Imo"],
+["Ambrose Alli University, Ekpoma","S","Edo"],
+["American University of Nigeria, Yola","P","Adamawa"],
+["Anan University, Kwall","P","Plateau"],
+["Anchor University, Lagos","P","Lagos"],
+["Arthur Jarvis University, Akpabuyo","P","Cross River"],
+["Atiba University, Oyo","P","Oyo"],
+["Augustine University, Ilara-Epe","P","Lagos"],
+["Ave Maria University, Piyanko","P","Nasarawa"],
+["Baba Ahmed University, Kano","P","Kano"],
+["Babcock University, Ilishan-Remo","P","Ogun"],
+["Bamidele Olumilua University of Education, Science and Technology, Ikere-Ekiti","S","Ekiti"],
+["Bauchi State University, Gadau","S","Bauchi"],
+["Bayelsa Medical University, Yenagoa","S","Bayelsa"],
+["Bayero University, Kano","F","Kano"],
+["Baze University, Abuja","P","FCT"],
+["Bells University of Technology, Ota","P","Ogun"],
+["Benson Idahosa University, Benin City","P","Edo"],
+["Benue State University, Makurdi","S","Benue"],
+["Bingham University, Karu","P","Nasarawa"],
+["Borno State University, Maiduguri","S","Borno"],
+["Bowen University, Iwo","P","Osun"],
+["Caleb University, Imota","P","Lagos"],
+["Capital City University, Kano","S","Kano"],
+["Chrisland University, Abeokuta","P","Ogun"],
+["Christopher University, Mowe","P","Ogun"],
+["Chukwuemeka Odumegwu Ojukwu University, Uli","S","Anambra"],
+["Clifford University, Owerrinta","P","Abia"],
+["Coal City University, Enugu","P","Enugu"],
+["Confluence University of Science and Technology, Osara","S","Kogi"],
+["Covenant University, Ota","P","Ogun"],
+["Crawford University, Igbesa","P","Ogun"],
+["Crescent University, Abeokuta","P","Ogun"],
+["Cross River University of Technology, Calabar","S","Cross River"],
+["Crown-Hill University, Eiyenkorin","P","Kwara"],
+["Delta State University of Science and Technology, Ozoro","S","Delta"],
+["Delta State University, Abraka","S","Delta"],
+["Dennis Osadebay University, Asaba","S","Delta"],
+["Dominican University, Ibadan","P","Oyo"],
+["Dominion University, Ibadan","P","Oyo"],
+["Eastern Palm University, Ogboko","P","Imo"],
+["Ebonyi State University, Abakaliki","S","Ebonyi"],
+["Edo State University, Uzairue","S","Edo"],
+["Edwin Clark University, Kiagbodo","P","Delta"],
+["Ekiti State University, Ado-Ekiti","S","Ekiti"],
+["Eko University of Medical and Health Sciences, Ijanikin","P","Lagos"],
+["El-Amin University, Minna","P","Niger"],
+["Elizade University, Ilara-Mokin","P","Ondo"],
+["Emmanuel Alayande University of Education, Oyo","S","Oyo"],
+["Enugu State University of Science and Technology, Enugu","S","Enugu"],
+["Evangel University, Akaeze","P","Ebonyi"],
+["Federal University of Agriculture and Development Studies, Iragbiji","F","Osun"],
+["Federal University of Agriculture, Abeokuta","F","Ogun"],
+["Federal University of Agriculture, Zuru","F","Kebbi"],
+["Federal University of Applied Sciences, Kachia","F","Kaduna"],
+["Federal University of Education, Kontagora","F","Niger"],
+["Federal University of Education, Pankshin","F","Plateau"],
+["Federal University of Education, Zaria","F","Kaduna"],
+["Federal University of Environment and Technology, Ogoni","F","Rivers"],
+["Federal University of Health Sciences, Azare","F","Bauchi"],
+["Federal University of Health Sciences, Ila-Orangun","F","Osun"],
+["Federal University of Health Sciences, Otukpo","F","Benue"],
+["Federal University of Petroleum Resources, Effurun","F","Delta"],
+["Federal University of Technology, Akure","F","Ondo"],
+["Federal University of Technology, Babura","F","Jigawa"],
+["Federal University of Technology, Ikot Abasi","F","Akwa Ibom"],
+["Federal University of Technology, Minna","F","Niger"],
+["Federal University of Technology, Owerri","F","Imo"],
+["Federal University of Transportation, Daura","F","Katsina"],
+["Federal University, Birnin Kebbi","F","Kebbi"],
+["Federal University, Dutse","F","Jigawa"],
+["Federal University, Dutsin-Ma","F","Katsina"],
+["Federal University, Gashua","F","Yobe"],
+["Federal University, Gusau","F","Zamfara"],
+["Federal University, Kashere","F","Gombe"],
+["Federal University, Lafia","F","Nasarawa"],
+["Federal University, Lokoja","F","Kogi"],
+["Federal University, Otuoke","F","Bayelsa"],
+["Federal University, Oye-Ekiti","F","Ekiti"],
+["Federal University, Wukari","F","Taraba"],
+["First Technical University, Ibadan","S","Oyo"],
+["Fountain University, Osogbo","P","Osun"],
+["Glorious Vision University, Ogwa","P","Edo"],
+["Godfrey Okoye University, Enugu","P","Enugu"],
+["Gombe State University of Science and Technology, Kumo","S","Gombe"],
+["Gombe State University, Gombe","S","Gombe"],
+["Greenfield University, Kasarami","P","Kaduna"],
+["Gregory University, Uturu","P","Abia"],
+["Hallmark University, Ijebu-Itele","P","Ogun"],
+["Hezekiah University, Umudi","P","Imo"],
+["Ibrahim Badamasi Babangida University, Lapai","S","Niger"],
+["Igbinedion University, Okada","P","Edo"],
+["Ignatius Ajuru University of Education, Port Harcourt","S","Rivers"],
+["Imo State University, Owerri","S","Imo"],
+["James Hope University, Lagos","P","Lagos"],
+["Joseph Ayo Babalola University, Ikeji-Arakeji","P","Osun"],
+["Joseph Sarwuan Tarka University, Makurdi","F","Benue"],
+["Kaduna State University, Kaduna","S","Kaduna"],
+["Karl-Kumm University, Vom","P","Plateau"],
+["Kebbi State University of Science and Technology, Aliero","S","Kebbi"],
+["Khadija University, Majia","P","Jigawa"],
+["Kings University, Odeomu","P","Osun"],
+["Kola Daisi University, Ibadan","P","Oyo"],
+["Kwara State University, Malete","S","Kwara"],
+["Kwararafa University, Wukari","P","Taraba"],
+["Ladoke Akintola University of Technology, Ogbomoso","S","Oyo"],
+["Lagos State University of Education, Oto-Ijanikin","S","Lagos"],
+["Lagos State University of Science and Technology, Ikorodu","S","Lagos"],
+["Lagos State University, Ojo","S","Lagos"],
+["Landmark University, Omu-Aran","P","Kwara"],
+["Lead City University, Ibadan","P","Oyo"],
+["Legacy University, Okija","P","Anambra"],
+["Lux Mundi University, Umuahia","P","Abia"],
+["Madonna University, Okija","P","Anambra"],
+["Maranatha University, Lagos","P","Lagos"],
+["Margaret Lawrence University, Umunya","P","Delta"],
+["McPherson University, Seriki Sotayo","P","Ogun"],
+["Michael Okpara University of Agriculture, Umudike","F","Abia"],
+["Micheal and Cecilia Ibru University, Agbarha-Otor","P","Delta"],
+["Modibbo Adama University, Yola","F","Adamawa"],
+["Moshood Abiola University of Science and Technology, Abeokuta","S","Ogun"],
+["Mountain Top University, Prayer City","P","Ogun"],
+["Mudiame University, Irrua","P","Edo"],
+["Muhammad Kamalud-Deen University, Ilorin","P","Kwara"],
+["Nasarawa State University, Keffi","S","Nasarawa"],
+["National Open University of Nigeria","F","FCT"],
+["Newgate University, Minna","P","Niger"],
+["Niger Delta University, Wilberforce Island","S","Bayelsa"],
+["Nigeria Police Academy, Wudil","F","Kano"],
+["Nigerian Army University, Biu","F","Borno"],
+["Nigerian British University, Asa","P","Abia"],
+["Nigerian Defence Academy, Kaduna","F","Kaduna"],
+["Nigerian Maritime University, Okerenkoko","F","Delta"],
+["Nigerian Turkish Nile University, Abuja","P","FCT"],
+["Nile University of Nigeria, Abuja","P","FCT"],
+["Nnamdi Azikiwe University, Awka","F","Anambra"],
+["Nok University, Kachia","P","Kaduna"],
+["Novena University, Ogume","P","Delta"],
+["Obafemi Awolowo University, Ile-Ife","F","Osun"],
+["Obong University, Obong Ntak","P","Akwa Ibom"],
+["Oduduwa University, Ipetumodu","P","Osun"],
+["Ojaja University, Eiyenkorin","P","Kwara"],
+["Olabisi Onabanjo University, Ago-Iwoye","S","Ogun"],
+["Olusegun Agagu University of Science and Technology, Okitipupa","S","Ondo"],
+["Osun State University, Osogbo","S","Osun"],
+["Oyo State Technical University, Ibadan","S","Oyo"],
+["Pan-Atlantic University, Lagos","P","Lagos"],
+["Paul University, Awka","P","Anambra"],
+["Pen Resource University, Gombe","P","Gombe"],
+["Peter University, Achina-Onneh","P","Anambra"],
+["Phoenix University, Agwada","P","Nasarawa"],
+["Plateau State University, Bokkos","S","Plateau"],
+["Precious Cornerstone University, Ibadan","P","Oyo"],
+["Prince Abubakar Audu University, Anyigba","S","Kogi"],
+["Redeemer's University, Ede","P","Osun"],
+["Renaissance University, Ugbawka","P","Enugu"],
+["Rhema University, Obeama-Asa","P","Abia"],
+["Ritman University, Ikot Ekpene","P","Akwa Ibom"],
+["Rivers State University, Port Harcourt","S","Rivers"],
+["Sa'adatu Rimi University of Education, Kumbotso","S","Kano"],
+["Salem University, Lokoja","P","Kogi"],
+["Samuel Adegboyega University, Ogwa","P","Edo"],
+["Skyline University Nigeria, Kano","P","Kano"],
+["Sokoto State University, Sokoto","S","Sokoto"],
+["Southwestern University, Okun-Owa","P","Ogun"],
+["Spiritan University, Nneochi","P","Abia"],
+["Sule Lamido University, Kafin Hausa","S","Jigawa"],
+["Summit University, Offa","P","Kwara"],
+["Tai Solarin Federal University of Education, Ijebu-Ode","F","Ogun"],
+["Tai Solarin University of Education, Ijagun","S","Ogun"],
+["Tansian University, Umunya","P","Anambra"],
+["Taraba State University, Jalingo","S","Taraba"],
+["Thomas Adewumi University, Oko-Irese","P","Kwara"],
+["Topfaith University, Mkpatak","P","Akwa Ibom"],
+["Trinity University, Yaba","P","Lagos"],
+["Umaru Musa Yar'adua University, Katsina","S","Katsina"],
+["University of Abuja","F","FCT"],
+["University of Africa, Toru-Orua","S","Bayelsa"],
+["University of Agriculture and Environmental Sciences, Umuagwo","F","Imo"],
+["University of Benin","F","Edo"],
+["University of Calabar","F","Cross River"],
+["University of Cross River State, Calabar","S","Cross River"],
+["University of Delta, Agbor","S","Delta"],
+["University of Ibadan","F","Oyo"],
+["University of Ilorin","F","Kwara"],
+["University of Jos","F","Plateau"],
+["University of Lagos","F","Lagos"],
+["University of Maiduguri","F","Borno"],
+["University of Medical Sciences, Ondo","S","Ondo"],
+["University of Mkar, Mkar","P","Benue"],
+["University of Nigeria, Nsukka","F","Enugu"],
+["University of Port Harcourt","F","Rivers"],
+["University of Uyo","F","Akwa Ibom"],
+["Usmanu Danfodiyo University, Sokoto","F","Sokoto"],
+["Venite University, Iloro-Ekiti","P","Ekiti"],
+["Veritas University, Abuja","P","FCT"],
+["Wellspring University, Evbuobanosa","P","Edo"],
+["Wesley University, Ondo","P","Ondo"],
+["Western Delta University, Oghara","P","Delta"],
+["Westland University, Iwo","P","Osun"],
+["Wigwe University, Isiokpo","P","Rivers"],
+["Yobe State University, Damaturu","S","Yobe"],
+["Yusuf Maitama Sule Federal University of Education, Kano","F","Kano"],
+["Yusuf Maitama Sule University, Kano","S","Kano"]],"polytechnic":[["Abdu Gusau Polytechnic, Talata Mafara","S","Zamfara"],
+["Abia State Polytechnic, Aba","S","Abia"],
+["Abubakar Tatari Ali Polytechnic, Bauchi","S","Bauchi"],
+["Adamawa State Polytechnic, Yola","S","Adamawa"],
+["Akanu Ibiam Federal Polytechnic, Unwana","F","Ebonyi"],
+["Akwa Ibom State Polytechnic, Ikot Osurua","S","Akwa Ibom"],
+["Allover Central Polytechnic, Sango-Otta","P","Ogun"],
+["Anambra State Polytechnic, Mgbakwu","S","Anambra"],
+["Benue State Polytechnic, Ugbokolo","S","Benue"],
+["Binyaminu Usman Polytechnic, Hadejia","S","Jigawa"],
+["Bolmor Polytechnic, Ibadan","P","Oyo"],
+["Captain Elechi Amadi Polytechnic, Port Harcourt","S","Rivers"],
+["Citi Polytechnic, Abuja","P","FCT"],
+["Covenant Polytechnic, Aba","P","Abia"],
+["Crown Polytechnic, Ado-Ekiti","P","Ekiti"],
+["Delta State Polytechnic, Ogwashi-Uku","S","Delta"],
+["Delta State Polytechnic, Otefe-Oghara","S","Delta"],
+["Delta State Polytechnic, Ozoro","S","Delta"],
+["Dorben Polytechnic, Abuja","P","FCT"],
+["Edo State Polytechnic, Usen","S","Edo"],
+["Enugu State Polytechnic, Iwollo","S","Enugu"],
+["Federal Polytechnic of Oil and Gas, Bonny","F","Rivers"],
+["Federal Polytechnic, Ado-Ekiti","F","Ekiti"],
+["Federal Polytechnic, Auchi","F","Edo"],
+["Federal Polytechnic, Ayede","F","Oyo"],
+["Federal Polytechnic, Bali","F","Taraba"],
+["Federal Polytechnic, Bauchi","F","Bauchi"],
+["Federal Polytechnic, Bida","F","Niger"],
+["Federal Polytechnic, Damaturu","F","Yobe"],
+["Federal Polytechnic, Daura","F","Katsina"],
+["Federal Polytechnic, Ede","F","Osun"],
+["Federal Polytechnic, Ekowe","F","Bayelsa"],
+["Federal Polytechnic, Gwandu","F","Kebbi"],
+["Federal Polytechnic, Idah","F","Kogi"],
+["Federal Polytechnic, Ilaro","F","Ogun"],
+["Federal Polytechnic, Ile-Oluji","F","Ondo"],
+["Federal Polytechnic, Kabo","F","Kano"],
+["Federal Polytechnic, Kaltungo","F","Gombe"],
+["Federal Polytechnic, Kaura Namoda","F","Zamfara"],
+["Federal Polytechnic, Monguno","F","Borno"],
+["Federal Polytechnic, Mubi","F","Adamawa"],
+["Federal Polytechnic, Nasarawa","F","Nasarawa"],
+["Federal Polytechnic, Nekede, Owerri","F","Imo"],
+["Federal Polytechnic, Nyak, Shendam","F","Plateau"],
+["Federal Polytechnic, Offa","F","Kwara"],
+["Federal Polytechnic, Oko","F","Anambra"],
+["Federal Polytechnic, Orogun","F","Delta"],
+["Federal Polytechnic, Ugep","F","Cross River"],
+["Federal Polytechnic, Ugwuolawo","F","Enugu"],
+["Federal Polytechnic, Ukana","F","Akwa Ibom"],
+["Federal Polytechnic, Wannune","F","Benue"],
+["Fidei Polytechnic, Gboko","P","Benue"],
+["Gateway ICT Polytechnic, Saapade","S","Ogun"],
+["Gombe State Polytechnic, Bajoga","S","Gombe"],
+["Hassan Usman Katsina Polytechnic, Katsina","S","Katsina"],
+["Heritage Polytechnic, Ikot Udota","P","Akwa Ibom"],
+["Ibadan City Polytechnic, Ibadan","P","Oyo"],
+["Igbajo Polytechnic, Igbajo","P","Osun"],
+["Imo State Polytechnic, Umuagwo","S","Imo"],
+["Institute of Management and Technology, Enugu","S","Enugu"],
+["Interlink Polytechnic, Ijebu-Jesa","P","Osun"],
+["Isa Mustapha Agwai I Polytechnic, Lafia","S","Nasarawa"],
+["Kaduna Polytechnic, Kaduna","F","Kaduna"],
+["Kano State Polytechnic, Kano","S","Kano"],
+["Kenule Beeson Saro-Wiwa Polytechnic, Bori","S","Rivers"],
+["Kings Polytechnic, Ubiaja","P","Edo"],
+["Kogi State Polytechnic, Lokoja","S","Kogi"],
+["Kwara State Polytechnic, Ilorin","S","Kwara"],
+["Lagos City Polytechnic, Ikeja","P","Lagos"],
+["Lagos State Polytechnic, Ikorodu","S","Lagos"],
+["Lens Polytechnic, Offa","P","Kwara"],
+["Mai Idris Alooma Polytechnic, Geidam","S","Yobe"],
+["Mohammed Abdullahi Wase Polytechnic, Wase","S","Plateau"],
+["Moshood Abiola Polytechnic, Abeokuta","S","Ogun"],
+["Niger State Polytechnic, Zungeru","S","Niger"],
+["Nigerian Institute of Leather and Science Technology, Zaria","F","Kaduna"],
+["Nuhu Bamalli Polytechnic, Zaria","S","Kaduna"],
+["Oke-Ogun Polytechnic, Saki","S","Oyo"],
+["Osun State College of Technology, Esa-Oke","S","Osun"],
+["Osun State Polytechnic, Iree","S","Osun"],
+["Petroleum Training Institute, Effurun","F","Delta"],
+["Plateau State Polytechnic, Barkin Ladi","S","Plateau"],
+["Ramat Polytechnic, Maiduguri","S","Borno"],
+["Rufus Giwa Polytechnic, Owo","S","Ondo"],
+["Shaka Polytechnic, Benin City","P","Edo"],
+["Taraba State Polytechnic, Suntai","S","Taraba"],
+["Temple Gate Polytechnic, Aba","P","Abia"],
+["The Polytechnic, Ibadan","S","Oyo"],
+["Umaru Ali Shinkafi Polytechnic, Sokoto","S","Sokoto"],
+["Waziri Umaru Federal Polytechnic, Birnin Kebbi","F","Kebbi"],
+["Yaba College of Technology, Lagos","F","Lagos"]],"college":[["Adamawa State College of Education, Hong","S","Adamawa"],
+["Adamu Augie College of Education, Argungu","S","Kebbi"],
+["Adeniran Ogunsanya College of Education, Ijanikin","S","Lagos"],
+["Akwa Ibom State College of Education, Afaha Nsit","S","Akwa Ibom"],
+["Aminu Saleh College of Education, Azare","S","Bauchi"],
+["Bayelsa State College of Education, Sagbama","S","Bayelsa"],
+["College of Education, Akwanga","S","Nasarawa"],
+["College of Education, Gindiri","S","Plateau"],
+["College of Education, Katsina-Ala","S","Benue"],
+["College of Education, Langtang","S","Plateau"],
+["College of Education, Oju","S","Benue"],
+["College of Education, Waka-Biu","S","Borno"],
+["Cross River State College of Education, Akamkpa","S","Cross River"],
+["Delta State College of Education, Mosogar","S","Delta"],
+["Delta State College of Education, Warri","S","Delta"],
+["Ebonyi State College of Education, Ikwo","S","Ebonyi"],
+["Edo State College of Education, Igueben","S","Edo"],
+["Enugu State College of Education (Technical), Enugu","S","Enugu"],
+["FCT College of Education, Zuba","S","FCT"],
+["Federal College of Agriculture, Akure","F","Ondo"],
+["Federal College of Agriculture, Ibadan","F","Oyo"],
+["Federal College of Agriculture, Ishiagu","F","Ebonyi"],
+["Federal College of Animal Health and Production Technology, Ibadan","F","Oyo"],
+["Federal College of Education (Special), Oyo","F","Oyo"],
+["Federal College of Education (Technical), Akoka","F","Lagos"],
+["Federal College of Education (Technical), Asaba","F","Delta"],
+["Federal College of Education (Technical), Bichi","F","Kano"],
+["Federal College of Education (Technical), Gombe","F","Gombe"],
+["Federal College of Education (Technical), Gusau","F","Zamfara"],
+["Federal College of Education (Technical), Potiskum","F","Yobe"],
+["Federal College of Education (Technical), Umunze","F","Anambra"],
+["Federal College of Education, Abeokuta","F","Ogun"],
+["Federal College of Education, Eha-Amufu","F","Enugu"],
+["Federal College of Education, Katsina","F","Katsina"],
+["Federal College of Education, Obudu","F","Cross River"],
+["Federal College of Education, Odugbo","F","Benue"],
+["Federal College of Education, Okene","F","Kogi"],
+["Federal College of Education, Omoku","F","Rivers"],
+["Federal College of Education, Osiele, Abeokuta","F","Ogun"],
+["Federal College of Education, Yola","F","Adamawa"],
+["Federal College of Fisheries and Marine Technology, Lagos","F","Lagos"],
+["Federal College of Forestry, Ibadan","F","Oyo"],
+["Gombe State College of Education, Billiri","S","Gombe"],
+["Havard Wilson College of Education, Aba","P","Abia"],
+["Isa Kaita College of Education, Dutsin-Ma","S","Katsina"],
+["Jigawa State College of Education, Gumel","S","Jigawa"],
+["Kaduna State College of Education, Gidan Waya","S","Kaduna"],
+["Kogi State College of Education (Technical), Kabba","S","Kogi"],
+["Kogi State College of Education, Ankpa","S","Kogi"],
+["Kwara State College of Education, Ilorin","S","Kwara"],
+["Kwara State College of Education, Oro","S","Kwara"],
+["Michael Otedola College of Primary Education, Noforija-Epe","S","Lagos"],
+["Niger State College of Education, Minna","S","Niger"],
+["Nwafor Orizu College of Education, Nsugbe","S","Anambra"],
+["Osun State College of Education, Ila-Orangun","S","Osun"],
+["Osun State College of Education, Ilesa","S","Osun"],
+["Oyo State College of Education, Lanlate","S","Oyo"],
+["Peaceland College of Education, Enugu","P","Enugu"],
+["Shehu Shagari College of Education, Sokoto","S","Sokoto"],
+["Taraba State College of Education, Zing","S","Taraba"],
+["Umar Suleiman College of Education, Gashua","S","Yobe"],
+["Zamfara State College of Education, Maru","S","Zamfara"]],"other":[]} };
+</script>
+<script>
+  // ========== SUPABASE CLIENT ==========
+  const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
+const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  const supabaseClient = (window.supabase && window.supabase.createClient)
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+    : (function () {
+        const fail = () => Promise.resolve({ data: null, error: { message: 'Failed to fetch' } });
+        const q = { select: () => q, eq: () => q, then: (ok) => fail().then(ok) };
+        return { from: () => q, auth: new Proxy({ onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), getSession: () => Promise.resolve({ data: { session: null } }) }, { get: (t, k) => k in t ? t[k] : fail }) };
+      })();
+
+  async function authRequest(run) {
+    try {
+      return await run();
+    } catch (error) {
+      return { data: null, error: { message: error && error.message ? error.message : 'Network request failed' } };
+    }
+  }
+
+  // ========== FRIENDLY ERRORS ==========
+  function friendlyError(msg) {
+    const m = String(msg || '').toLowerCase();
+    if (m.includes('535') || m.includes('authentication failed')) return 'Email delivery is temporarily unavailable. Your account may have been created, but verification or recovery email could not be sent. Please try again after the email service is repaired.';
+    if (m.includes('invalid login')) return 'Wrong email or password. Check both, or tap "Forgot password?".';
+    if (m.includes('already registered') || m.includes('already been registered')) return 'This email already has an account. Please sign in instead.';
+    if (m.includes('not confirmed')) return "Your email isn't verified yet. We'll send you a new code.";
+    if (m.includes('rate limit') || m.includes('too many') || m.includes('security purposes')) return 'Too many attempts. Please wait a minute and try again.';
+    if (m.includes('failed to fetch') || m.includes('network')) return 'No internet connection. Check your network and try again.';
+    if (m.includes('same password') || m.includes('different from the old')) return 'Choose a password that is different from your old one.';
+    if (m.includes('password') && m.includes('characters')) return 'Your password must be at least 6 characters.';
+    if (m.includes('expired') || (m.includes('token') && m.includes('invalid'))) return 'That code is incorrect or expired.';
+    return msg || 'Something went wrong. Please try again.';
+  }
+
+  // ========== RESEND COUNTDOWN ==========
+  function isCooling(link) { return link.getAttribute('aria-disabled') === 'true'; }
+  function stopCooldown(link, idleText) {
+    clearInterval(link._t);
+    link.textContent = idleText;
+    link.removeAttribute('aria-disabled');
+    link.classList.remove('is-disabled');
+  }
+  function runCooldown(link, secs, idleText) {
+    clearInterval(link._t);
+    let left = secs;
+    link.setAttribute('aria-disabled', 'true');
+    link.classList.add('is-disabled');
+    const tick = () => {
+      if (left <= 0) { stopCooldown(link, idleText); return; }
+      link.textContent = 'Resend in ' + left + 's';
+      left--;
+    };
+    tick();
+    link._t = setInterval(tick, 1000);
+  }
+
+  // ========== RETURNING USER FLAG ==========
+  // Retains a local returning-user marker for compatibility. Sign Up remains
+  // the default unless the URL explicitly requests mode=login.
+  const RETURNING_KEY = 'prime_returning_user';
+  function markReturningUser() {
+    try { localStorage.setItem(RETURNING_KEY, '1'); } catch (e) {}
+  }
+  function isReturningUser() {
+    try { return localStorage.getItem(RETURNING_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  // ========== READ URL MODE ==========
+  const urlParams = new URLSearchParams(window.location.search);
+  const modeParam = urlParams.get('mode');
+
+  // ========== SAFE "NEXT" DESTINATION ==========
+  // Only same-site .html pages are allowed (no other sites, no javascript: links).
+  const NEXT_KEY = 'auth_next';
+  function safeNext(v) {
+    if (!v) return null;
+    v = String(v).trim();
+    if (!/^\/?[A-Za-z0-9_\-\/]+\.html(\?[A-Za-z0-9_\-=&%.]*)?$/.test(v)) return null;
+    if (v.indexOf('//') >= 0 || /^\/?auth\.html/.test(v)) return null;
+    return v;
+  }
+  const nextFromUrl = safeNext(urlParams.get('next'));
+  if (nextFromUrl) { try { sessionStorage.setItem(NEXT_KEY, nextFromUrl); } catch (e) {} }
+  function nextUrl() {
+    let n = nextFromUrl;
+    if (!n) { try { n = safeNext(sessionStorage.getItem(NEXT_KEY)); } catch (e) {} }
+    return n || 'home.html';
+  }
+  async function goNext(replace) {
+    let dest = nextUrl();
+    // This application serves University Learning only.
+    if (dest.startsWith('/external/')) dest = 'home.html';
+    try { sessionStorage.removeItem(NEXT_KEY); } catch (e) {}
+    if (replace) window.location.replace(dest); else window.location.href = dest;
+  }
+  // An explicit ?mode= always wins. Otherwise returning users land on Log In.
+  // New visitors and returning visitors both see Sign Up first unless the
+  // landing page explicitly requests the Sign In view.
+  const initialMode = modeParam === 'login' ? 'login' : 'register';
+  
+  // ========== MODE SWITCHING ==========
+  let pendingVerifyEmail = null;
+  const switcher = document.getElementById('switcher');
+  const switchBtns = document.querySelectorAll('.switch-btn');
+  const panelRegister = document.getElementById('panel-register');
+  const panelLogin = document.getElementById('panel-login');
+  const panelVerify = document.getElementById('panel-verify');
+  const panelForgot = document.getElementById('panel-forgot');
+  const panelReset = document.getElementById('panel-reset');
+  const headlineRegister = document.getElementById('headlineRegister');
+  const headlineLogin = document.getElementById('headlineLogin');
+  
+  function setMode(mode) {
+    document.body.dataset.authMode = mode;
+    // The verify panel has no headline/switcher tab of its own — it just
+    // replaces whichever panel is showing, keeping the switcher on
+    // whatever it was last set to.
+    const special = { verify: panelVerify, forgot: panelForgot, reset: panelReset };
+if (special[mode]) {
+  panelRegister.classList.remove('active');
+  panelLogin.classList.remove('active');
+  Object.values(special).forEach(p => p.classList.toggle('active', p === special[mode]));
+  return;
+}
+
+Object.values(special).forEach(p => p.classList.remove('active'));
+switcher.dataset.mode = mode;
+    
+    switchBtns.forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === mode);
+      btn.setAttribute('aria-selected', String(btn.dataset.mode === mode));
+    });
+    
+    panelRegister.classList.toggle('active', mode === 'register');
+    panelLogin.classList.toggle('active', mode === 'login');
+    
+    headlineRegister.classList.toggle('active', mode === 'register');
+    headlineLogin.classList.toggle('active', mode === 'login');
+  }
+  
+  // Set initial mode from URL
+  setMode(initialMode);
+  
+  switchBtns.forEach(btn => {
+    btn.addEventListener('click', () => setMode(btn.dataset.mode));
+  });
+  
+  document.querySelectorAll('[data-switch]').forEach(link => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      setMode(link.dataset.switch);
+    });
+  });
+  
+  // ========== MULTI-STEP REGISTER ==========
+  // ========== SAVE PROGRESS ==========
+  // Saves name, email, school etc. (never the password) plus the "enter code"
+  // screen, so a refresh or accidental close doesn't lose the user's place.
+  const PROGRESS_KEY = 'auth_progress_v1';
+  const PROGRESS_TTL = 60 * 60 * 1000; // 1 hour, same as the default code expiry
+
+  function loadProgress() {
+    try {
+      const p = JSON.parse(localStorage.getItem(PROGRESS_KEY));
+      if (p && Date.now() - p.t < PROGRESS_TTL) return p;
+    } catch {}
+    return null;
+  }
+  function saveProgress(patch) {
+    try {
+      const p = Object.assign(loadProgress() || {}, patch, { t: Date.now() });
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
+    } catch {}
+  }
+  function clearProgress() {
+    try { localStorage.removeItem(PROGRESS_KEY); } catch {}
+  }
+  function saveFormFields() {
+    const f1 = document.getElementById('regForm1');
+    const f2 = document.getElementById('regForm2');
+    const f3 = document.getElementById('regForm3');
+    saveProgress({ fields: {
+      fullname: f1.fullname.value, email: f1.email.value, staffPhone: f1.staff_phone.value,
+      requestedRole: document.getElementById('requestedRole').value,
+      instType: f2.inst_type.value, school: f2.school.value, schoolOther: f2.school_other.value,
+      college: f2.college.value, department: f2.department.value,
+      collegeOther: f2.college_other.value, departmentOther: f2.department_other.value,
+      whatsapp: f3.whatsapp.value, level: f3.level.value, matric: f3.matric.value
+    }});
+  }
+  ['regForm1', 'regForm2', 'regForm3'].forEach(id => {
+    const f = document.getElementById(id);
+    f.addEventListener('input', saveFormFields);
+    f.addEventListener('change', saveFormFields);
+  });
+
+  // ========== COLLEGE & DEPARTMENT DROPDOWNS ==========
+  // Read from the public `colleges` and `departments` tables in Supabase, so
+  // future changes are just a database edit. If the request fails (offline,
+  // slow network) the built-in copy below is used so sign-up never breaks.
+  const FUNAAB_SCHOOL = 'Federal University of Agriculture, Abeokuta';
+  // Official FUNAAB college acronyms; keep the stored option value as the full name.
+  const FUNAAB_COLLEGE_ACRONYMS = {
+    'College of Agricultural Management and Rural Development': 'COLAMRUD',
+    'College of Animal Science and Livestock Production': 'COLANIM',
+    'College of Biosciences': 'COLBIOS',
+    'College of Computing Sciences': 'COLCOMPS',
+    'College of Engineering': 'COLENG',
+    'College of Entrepreneurial and Development Studies': 'COLENDS',
+    'College of Environmental Resources Management': 'COLERM',
+    'College of Food Science and Human Ecology': 'COLFHEC',
+    'College of Physical Sciences': 'COLPHYS',
+    'College of Plant Science and Crop Production': 'COLPLANT',
+    'College of Veterinary Medicine': 'COLVET'
+  };
+  const FALLBACK_ACADEMICS = [
+    ['College of Agricultural Management and Rural Development', ['Agricultural Administration', 'Agricultural Economics and Farm Management', 'Agricultural Extension and Rural Development']],
+    ['College of Animal Science and Livestock Production', ['Animal Breeding and Genetics', 'Animal Nutrition', 'Animal Physiology', 'Animal Production and Health', 'Pasture and Range Management']],
+    ['College of Biosciences', ['Biochemistry', 'Microbiology', 'Public Health', 'Pure and Applied Botany', 'Pure and Applied Zoology']],
+    ['College of Computing Sciences', ['Computer Science', 'Software Engineering and Information Systems', 'Information Technology and Information Communication Technology', 'Cyber Security and Data Science']],
+    ['College of Engineering', ['Agricultural and Bio-Resources Engineering', 'Civil Engineering', 'Electrical Electronics Engineering', 'Mechanical Engineering', 'Mechatronics Engineering']],
+    ['College of Entrepreneurial and Development Studies', ['Accounting', 'Banking and finance', 'Entrepreneurial Studies', 'Library and Information Science']],
+    ['College of Environmental Resources Management', ['Aquaculture and Fisheries Management', 'Environmental Management and Toxicology', 'Forestry and Wildlife Management', 'Water Resources Management and Agricultural Meteorology', 'Geology']],
+    ['College of Food Science and Human Ecology', ['Food Science and Technology', 'Home Science and Management', 'Hospitality and Tourism Management', 'Nutrition and Dietetics']],
+    ['College of Physical Sciences', ['Chemistry', 'Mathematics', 'Physics', 'Statistics']],
+    ['College of Plant Science and Crop Production', ['Crop Protection', 'Horticulture', 'Plant Breeding and Seed Technology', 'Plant Physiology and Crop Production', 'Soil Science and Land Management']],
+    ['College of Veterinary Medicine', ['Veterinary Anatomy', 'Veterinary Medicine', 'Veterinary Microbiology', 'Veterinary Parasitology and Entomology', 'Veterinary Pathology', 'Veterinary Pharmacology and Toxicology', 'Veterinary Physiology and Biochemistry', 'Veterinary Public Health and Preventive Medicine', 'Veterinary Surgery and Theriogenology']]
+  ];
+
+
+  
+  // Institution-specific academic lists are defined once in academics.js.
+  // Do not redeclare SCHOOL_ACADEMICS here: both scripts share the page's
+  // classic-script global scope.
+  let lastAcadSchool = null;
+  function schoolCfg() { return (typeof SCHOOL_ACADEMICS !== 'undefined' && SCHOOL_ACADEMICS[regSchool.value]) || null; }
+  function currentAcademics() {
+    const c = schoolCfg();
+    // FUNAAB's registration colleges/departments are managed in Supabase Admin.
+    // Always prefer the live database list; static data is only a fallback.
+    if (regSchool.value === FUNAAB_SCHOOL) return academics || (c && c.list) || FALLBACK_ACADEMICS.map(([name, departments]) => ({ name, departments }));
+    return c ? c.list : academics;
+  }
+  
+  const regSchool = document.getElementById('regSchool');
+  const regCollege = document.getElementById('regCollege');
+  const regDept = document.getElementById('regDept');
+  const regCollegeOther = document.getElementById('regCollegeOther');
+  const regDeptOther = document.getElementById('regDeptOther');
+  const fieldCollege = document.getElementById('fieldCollege');
+  const fieldDept = document.getElementById('fieldDept');
+  const fieldCollegeOther = document.getElementById('fieldCollegeOther');
+  const fieldDeptOther = document.getElementById('fieldDeptOther');
+
+  let academics = null;     // [{ name, departments: [name, ...] }]
+  let pendingAcad = null;   // saved college/department waiting for the lists to load
+
+  // ========== INSTITUTION LIST (from institutions.js) ==========
+  // Compiled from public NUC / NBTE / NCCE lists. Not an official register.
+  const regInstType = document.getElementById('regInstType');
+  const regSchoolOther = document.getElementById('regSchoolOther');
+  const fieldSchoolOther = document.getElementById('fieldSchoolOther');
+  const NOT_LISTED = 'Other institution';
+  const INST_DATA = (window.PRIME_INSTITUTIONS && window.PRIME_INSTITUTIONS.data) || {};
+  const OWN_LABEL = { F: 'Federal', S: 'State', P: 'Private', X: 'Other' };
+
+  const TYPE_LABEL = { university: 'University', polytechnic: 'Polytechnic', college: 'College' };
+  const REAL_TYPES = ['university', 'polytechnic', 'college'];
+
+  // every institution as [name, ownership, state, type]
+  function rowsFor(type) {
+    const types = type === 'all' ? REAL_TYPES : [type];
+    return types.flatMap(t => (INST_DATA[t] || []).map(r => [r[0], r[1], r[2], t]));
+  }
+  function typeOf(name) {
+    const hit = rowsFor('all').find(r => r[0] === name);
+    return hit ? hit[3] : '';
+  }
+  function ownershipOf(type, name) {
+    const hit = rowsFor(type).find(r => r[0] === name);
+    return hit ? (OWN_LABEL[hit[1]] || '') : '';
+  }
+
+  function fillSchools(selected) {
+    const t = regInstType.value;
+    regSchool.innerHTML = '';
+    regSchool.add(new Option('Select your institution', ''));
+    const list = rowsFor(t).sort((a, b) => a[0].localeCompare(b[0], 'en', { sensitivity: 'base' }));   // A to Z
+    list.forEach(r => {
+      const o = new Option(r[0], r[0]);
+      const meta = [t === 'all' ? TYPE_LABEL[r[3]] : '', OWN_LABEL[r[1]], r[2]].filter(Boolean).join(' · ');
+      if (meta) o.dataset.meta = meta;
+      regSchool.add(o);
+    });
+    regSchool.add(new Option(t === 'other' ? 'Enter my institution name' : "My institution isn't listed", NOT_LISTED));
+    regSchool.value = (selected && [...regSchool.options].some(o => o.value === selected)) ? selected : '';
+    applySchoolMode();
+  }
+
+    function isFunaab() { return regSchool.value === FUNAAB_SCHOOL || (typeof SCHOOL_ACADEMICS !== 'undefined' && !!SCHOOL_ACADEMICS[regSchool.value]); }
+
+    function applySchoolMode() {
+    const none = !regSchool.value;
+    const funaab = isFunaab();
+    fieldCollege.hidden = none || !funaab;
+    fieldDept.hidden = none || !funaab;
+    fieldCollegeOther.hidden = none || funaab;
+    fieldDeptOther.hidden = none || funaab;
+    fieldSchoolOther.hidden = regSchool.value !== NOT_LISTED;
+    // rebuild the faculty/college list whenever the school changes
+    if (lastAcadSchool !== regSchool.value) {
+      lastAcadSchool = regSchool.value;
+      regCollege.value = '';
+      fillColleges();
+    }
+    syncDropdowns();
+  }
+
+    function fillDepartments(collegeName, selected) {
+    regDept.innerHTML = '';
+    const col = (currentAcademics() || []).find(c => c.name === collegeName);
+    if (!col) {
+      const w = ((schoolCfg() && schoolCfg().label) || 'College').toLowerCase();
+      regDept.add(new Option('Select your ' + w + ' first', ''));
+      regDept.disabled = true;
+      return;
+    }
+    regDept.add(new Option('Select your department', ''));
+    col.departments.forEach(n => regDept.add(new Option(n, n)));
+    regDept.disabled = false;
+    if (selected && col.departments.includes(selected)) regDept.value = selected;
+  }
+
+  function applyPendingAcad() {
+    const list = currentAcademics();
+    if (!pendingAcad || !list) return;
+    const { college, department } = pendingAcad;
+    pendingAcad = null;
+    if (college && list.some(c => c.name === college)) {
+      regCollege.value = college;
+      fillDepartments(college, department);
+    }
+    syncDropdowns();
+  }
+
+  function fillColleges(selected) {
+    const previousCollege = selected || regCollege.value;
+    const previousDepartment = regDept.value;
+    const word = (schoolCfg() && schoolCfg().label) || 'College';
+        const lbl = fieldCollege.querySelector('.field-label');
+    if (lbl) lbl.textContent = word;
+    const errEl = fieldCollege.querySelector('.field-error');
+    if (errEl) errEl.textContent = 'Please select your ' + word.toLowerCase();
+    regCollege.innerHTML = '';
+    regCollege.add(new Option('Select your ' + word.toLowerCase(), ''));
+    (currentAcademics() || []).forEach(c => {
+      const acronym = schoolCfg() && schoolCfg().label === 'College' ? FUNAAB_COLLEGE_ACRONYMS[c.name] : '';
+      regCollege.add(new Option(acronym ? `${c.name} (${acronym})` : c.name, c.name));
+    });
+    if (previousCollege && Array.from(regCollege.options).some(o => o.value === previousCollege)) regCollege.value = previousCollege;
+    fillDepartments(regCollege.value, previousDepartment);
+    applyPendingAcad();
+  }
+
+  async function loadAcademics() {
+    try {
+      const [c, d] = await Promise.all([
+        supabaseClient.from('colleges').select('id,name,sort_order').eq('is_active', true),
+        supabaseClient.from('departments').select('name,college_id,sort_order').eq('is_active', true)
+      ]);
+      if (c.error || d.error || !c.data || !c.data.length) throw (c.error || d.error || new Error('empty'));
+      const bySort = (a, b) => ((a.sort_order ?? 999) - (b.sort_order ?? 999)) || a.name.localeCompare(b.name);
+      academics = c.data.slice().sort(bySort)
+        .map(col => ({
+          name: col.name,
+          departments: d.data.filter(x => x.college_id === col.id).sort(bySort).map(x => x.name)
+        }));
+      if (!academics.length) throw new Error('no colleges');
+    } catch (e) {
+      academics = FALLBACK_ACADEMICS.map(([name, departments]) => ({ name, departments }));
+    }
+    fillColleges();
+  }
+
+  // ========== DROPDOWNS THAT ALWAYS OPEN DOWNWARD ==========
+  // Phone browsers decide for themselves whether a native <select> list opens
+  // up or down. These keep the real <select> (so all the logic below still
+  // works) and show our own list, which always opens below the field and scrolls.
+  let ddCounter = 0;
+  const openDropdowns = new Set();
+  document.addEventListener('click', (e) => {
+    openDropdowns.forEach(d => { if (!d.wrap.contains(e.target)) d.close(); });
+  });
+    let lastW = window.innerWidth;
+  window.addEventListener('resize', () => {
+    // the phone keyboard only changes the height, so ignore that
+    if (window.innerWidth === lastW) return;
+    lastW = window.innerWidth;
+    openDropdowns.forEach(d => d.close());
+  });
+  document.addEventListener('scroll', (e) => {
+    openDropdowns.forEach(d => {
+      // don't close while the user is typing in this dropdown's search box
+      if (d.wrap.contains(document.activeElement)) return;
+      if (Date.now() - d.openedAt > 350 && !d.wrap.contains(e.target)) d.close();
+    });
+  }, true);
+
+  function makeDropdown(select) {
+    const field = select.closest('.field');
+    const label = field && field.querySelector('.field-label');
+    const id = 'dd' + (++ddCounter);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'dd';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'dd-btn';
+    btn.id = id + '-btn';
+    btn.setAttribute('role', 'combobox');
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', id + '-list');
+    const txt = document.createElement('span');
+    txt.className = 'dd-text';
+    btn.appendChild(txt);
+    const list = document.createElement('ul');
+    list.className = 'dd-list';
+    list.id = id + '-list';
+    list.setAttribute('role', 'listbox');
+    list.hidden = true;
+    wrap.append(btn, list);
+
+    select.classList.add('dd-native');
+    select.tabIndex = -1;
+    select.setAttribute('aria-hidden', 'true');
+    select.insertAdjacentElement('afterend', wrap);
+    if (label) label.htmlFor = btn.id;
+
+    let active = -1;
+    const items = () => Array.from(list.querySelectorAll('.dd-opt')).filter(el => !el.hidden);
+    const isOpen = () => !list.hidden;
+
+    // Long lists (institutions) get a search box
+    const searchable = select.hasAttribute('data-search');
+    const searchLi = document.createElement('li');
+    searchLi.className = 'dd-search';
+    searchLi.setAttribute('role', 'presentation');
+    const search = document.createElement('input');
+    search.type = 'text';
+    search.placeholder = 'Search…';
+    search.autocomplete = 'off';
+    search.spellcheck = false;
+    search.setAttribute('autocapitalize', 'off');
+    search.setAttribute('aria-label', 'Search');
+    searchLi.appendChild(search);
+
+    function filter(q) {
+      q = q.trim().toLowerCase();
+      let shown = 0;
+      list.querySelectorAll('.dd-opt').forEach(el => {
+        const hide = !!q && !(el.dataset.search || '').includes(q);
+        el.hidden = hide;
+        if (!hide) shown++;
+      });
+      list.classList.toggle('no-results', shown === 0);
+    }
+
+    function render() {
+      list.innerHTML = '';
+      if (searchable) { search.value = ''; list.classList.remove('no-results'); list.appendChild(searchLi); }
+      Array.from(select.options).forEach(o => {
+        if (o.value === '') return; // the placeholder isn't a choice
+        const li = document.createElement('li');
+        li.className = 'dd-opt';
+        li.id = id + '-o' + list.children.length;
+        li.setAttribute('role', 'option');
+        li.dataset.value = o.value;
+        li.textContent = o.text;
+        if (o.dataset.meta) {
+          const m = document.createElement('span');
+          m.className = 'dd-meta';
+          m.textContent = o.dataset.meta;
+          li.appendChild(m);
+        }
+        li.dataset.search = (o.text + ' ' + (o.dataset.meta || '')).toLowerCase();
+        li.setAttribute('aria-selected', String(o.value === select.value));
+        li.addEventListener('mousedown', e => e.preventDefault()); // keep focus on the button
+        li.addEventListener('click', () => choose(o.value));
+        list.appendChild(li);
+      });
+      const cur = select.options[select.selectedIndex];
+      txt.textContent = cur ? cur.text : '';
+      wrap.classList.toggle('is-placeholder', !cur || cur.value === '');
+      btn.disabled = select.disabled;
+      if (btn.disabled && isOpen()) close();
+    }
+
+    function setActive(i) {
+      const els = items();
+      if (!els.length) return;
+      active = Math.max(0, Math.min(els.length - 1, i));
+      els.forEach((el, k) => el.classList.toggle('is-active', k === active));
+      btn.setAttribute('aria-activedescendant', els[active].id);
+      const el = els[active];
+      const top = el.offsetTop, bottom = top + el.offsetHeight;
+      const sh = searchable ? searchLi.offsetHeight : 0;
+      if (top - sh < list.scrollTop) list.scrollTop = top - sh;
+      else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    }
+
+    function open() {
+      if (btn.disabled) return;
+      openDropdowns.forEach(d => { if (d !== api) d.close(); });
+      list.hidden = false;
+      wrap.classList.add('open');
+      btn.setAttribute('aria-expanded', 'true');
+      openDropdowns.add(api);
+      api.openedAt = Date.now();
+
+      // The list stays anchored directly beneath its own trigger on every screen.
+      // Its max-height and internal scrolling keep long option lists contained.
+      list.style.position = 'absolute';
+      list.style.top = 'calc(100% + 7px)';
+      list.style.bottom = 'auto';
+      list.style.left = '0';
+      list.style.right = '0';
+      list.style.width = '100%';
+      list.style.maxHeight = 'min(280px, 42vh)';
+
+      const els = items();
+      const sel = els.findIndex(el => el.getAttribute('aria-selected') === 'true');
+      setActive(sel >= 0 ? sel : 0);
+      if (searchable && window.matchMedia('(pointer: fine)').matches) search.focus({ preventScroll: true });
+    }
+
+    function close() {
+      if (searchable && search.value) { search.value = ''; filter(''); }
+      list.hidden = true;
+      wrap.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.removeAttribute('aria-activedescendant');
+      openDropdowns.delete(api);
+    }
+
+    function choose(value) {
+      select.value = value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      render();
+      close();
+      btn.focus();
+    }
+
+    btn.addEventListener('click', () => (isOpen() ? close() : open()));
+    btn.addEventListener('keydown', (e) => {
+      const k = e.key;
+      if (!isOpen()) {
+        if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Enter' || k === ' ') { e.preventDefault(); open(); }
+        return;
+      }
+      if (k === 'Escape') { e.preventDefault(); close(); }
+      else if (k === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+      else if (k === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+      else if (k === 'Enter' || k === ' ') {
+        e.preventDefault();
+        const el = items()[active];
+        if (el) choose(el.dataset.value); else close();
+      }
+      else if (k === 'Tab') close();
+      else if (k.length === 1) {
+        const els = items();
+        const start = active + 1;
+        const hit = els.findIndex((el, n) => n >= start && el.textContent.toLowerCase().startsWith(k.toLowerCase()));
+        const any = hit >= 0 ? hit : els.findIndex(el => el.textContent.toLowerCase().startsWith(k.toLowerCase()));
+        if (any >= 0) setActive(any);
+      }
+    });
+
+    if (searchable) {
+      search.addEventListener('input', () => { filter(search.value); setActive(0); });
+      search.addEventListener('keydown', (e) => {
+        const k = e.key;
+        if (k === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+        else if (k === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+        else if (k === 'Enter') { e.preventDefault(); const el = items()[active]; if (el) choose(el.dataset.value); }
+        else if (k === 'Escape') { e.preventDefault(); close(); btn.focus(); }
+        else if (k === 'Tab') close();
+      });
+    }
+
+    const api = { wrap, close, openedAt: 0 };
+    select._ddRender = render;
+    new MutationObserver(render).observe(select, { childList: true, attributes: true, attributeFilter: ['disabled'] });
+    render();
+  }
+ 
+  function syncDropdowns() {
+    [regInstType, regSchool, regCollege, regDept].forEach(sel => { if (sel._ddRender) sel._ddRender(); });
+  }
+
+  fillSchools();
+  document.querySelectorAll("select").forEach(makeDropdown);
+  regInstType.addEventListener('change', () => { fillSchools(); setFieldError(regSchool, false); });
+  regSchool.addEventListener('change', () => { setFieldError(regSchool, false); applySchoolMode(); });
+  regCollege.addEventListener('change', () => {
+    fillDepartments(regCollege.value);
+    setFieldError(regCollege, false);
+  });
+  regDept.addEventListener('change', () => setFieldError(regDept, false));
+  applySchoolMode();
+  loadAcademics();
+
+  // Keep the registration dropdowns synchronized with Admin > Sign-up lists.
+  // Colleges and departments are public read-only lists; RLS protects all writes.
+  if (supabaseClient && typeof supabaseClient.channel === 'function') {
+    supabaseClient
+      .channel('prime-auth-academic-lists')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'colleges' }, () => loadAcademics())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'departments' }, () => loadAcademics())
+      .subscribe();
+  }
+  window.addEventListener('focus', () => loadAcademics());
+
+  // ========== WHATSAPP NUMBER ==========
+  // Saved in international format, e.g. 08012345678 -> +2348012345678.
+  // Returns null if it doesn't look like a real number.
+  function normalizeWhatsapp(raw) {
+    let s = String(raw || '').trim().replace(/[\s\-().]/g, '');
+    if (!s) return null;
+    if (s.startsWith('00')) s = '+' + s.slice(2);
+    if (s.startsWith('+')) {
+      s = '+' + s.slice(1).replace(/\D/g, '');
+      s = s.replace(/^\+2340/, '+234');
+    } else {
+      s = s.replace(/\D/g, '');
+      if (/^0\d{10}$/.test(s)) s = '+234' + s.slice(1);
+      else if (/^234\d{10}$/.test(s)) s = '+' + s;
+      else if (/^[789]\d{9}$/.test(s)) s = '+234' + s;
+      else return null;
+    }
+    return /^\+\d{10,15}$/.test(s) ? s : null;
+  }
+  // ========== UNIVERSITY REGISTRATION STEPS ==========
+  const regSteps = document.querySelectorAll('.reg-step');
+  const stepsEl = document.getElementById('steps');
+  const regActions = document.getElementById('regActions');
+  const regSocial = document.getElementById('regSocial');
+  const stepNext = document.getElementById('stepNext');
+  const stepBack = document.getElementById('stepBack');
+  const ctaText = stepNext.querySelector('.cta-text');
+  const cardBody = document.querySelector('.card-body');
+  const pathList = document.getElementById('pathList');
+
+  // Prevents duplicate submissions and exposes busy state
+  function setLoading(btn, on) {
+    btn.classList.toggle('loading', on);
+    btn.disabled = on;
+    btn.setAttribute('aria-busy', String(on));
+  }
+
+  // Inline field errors
+  function setFieldError(input, on) {
+    const f = input.closest('.field');
+    if (f) f.classList.toggle('error', on);
+    input.setAttribute('aria-invalid', on ? 'true' : 'false');
+  }
+  document.querySelectorAll('.field input').forEach(i =>
+    i.addEventListener('input', () => setFieldError(i, false)));
+
+  // ----- state -----
+  let pathway = 'inst';
+  let stepName = 'path';
+  const requestedRoleInput = document.getElementById('requestedRole');
+  const FLOWS = { student: ['inst', 'acad', 'account'], staff: ['account'] };
+  const flow = () => requestedRoleInput.value === 'student' ? FLOWS.student : FLOWS.staff;
+  const staffPhoneField = document.getElementById('staffPhoneField');
+  const staffPhoneInput = document.getElementById('regStaffPhone');
+  function syncStaffPhoneField() {
+    const isLecturer = requestedRoleInput.value === 'lecturer';
+    staffPhoneField.hidden = !isLecturer;
+    staffPhoneInput.required = isLecturer;
+    if (!isLecturer) staffPhoneInput.value = '';
+  }
+  requestedRoleInput.addEventListener('change', () => {
+    try { localStorage.setItem('prime_signup_role', requestedRoleInput.value); } catch (_) {}
+    saveProgress({ requestedRole: requestedRoleInput.value });
+    syncStaffPhoneField();
+  });
+  syncStaffPhoneField();
+
+  // University registration has one available route: PRIME CAMPUS.
+  function markPath() {
+    pathList.querySelectorAll('.path-card').forEach(button => {
+      const selected = button.dataset.path === 'inst';
+      button.classList.toggle('is-selected', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+  }
+
+  // ----- step navigation -----
+  function updateSteps() {
+    regSteps.forEach(step => step.classList.toggle('active', step.dataset.step === stepName));
+
+    const fl = flow();
+    const idx = fl.indexOf(stepName);
+    const onPath = stepName === 'path';
+
+    stepsEl.hidden = onPath;
+    if (!onPath) {
+      stepsEl.innerHTML = fl.map((_, i) =>
+        (i ? '<div class="step-line' + (i <= idx ? ' done' : '') + '"></div>' : '') +
+        '<div class="step-dot' + (i === idx ? ' active' : i < idx ? ' done' : '') + '"><span>' + (i + 1) + '</span></div>'
+      ).join('');
+    }
+
+    regActions.hidden = onPath;
+    regSocial.hidden = stepName !== 'account';
+    ctaText.textContent = stepName === 'account' ? 'Create Account →' : 'Continue →';
+    if (cardBody) cardBody.scrollTop = 0;
+  }
+
+  function go(name) {
+    stepName = name;
+    updateSteps();
+    saveProgress({ step: name, pathway });
+  }
+
+  document.getElementById('roleContinue').addEventListener('click', () => {
+    const role = requestedRoleInput.value || 'student';
+    try { localStorage.setItem('prime_signup_role', role); } catch (_) {}
+    saveProgress({ requestedRole: role, pathway: 'inst', step: role === 'student' ? 'inst' : 'account' });
+    if (role === 'hoc' || role === 'ahoc') {
+      setMode('login');
+      showToast('Use your existing PRIME CBT student account to apply. Sign in to continue to your ' + (role === 'hoc' ? 'HOC' : 'AHOC') + ' application.', 'success', 5500);
+      const loginEmail = document.getElementById('loginEmail');
+      if (loginEmail) loginEmail.focus();
+      return;
+    }
+    pathway = 'inst';
+    syncStaffPhoneField();
+    const pathHint = document.getElementById('accountPathHint');
+    if (pathHint) pathHint.textContent = role === 'student'
+      ? 'PRIME CAMPUS student account — complete your university and academic details.'
+      : 'Create your lecturer account first. You will add your courses after account verification.';
+    go(role === 'student' ? 'inst' : 'account');
+  });
+
+  stepBack.addEventListener('click', () => {
+    if (stepName === 'account' && requestedRoleInput.value !== 'student') { go('path'); return; }
+    if (stepName === 'inst') { go('path'); return; }
+    const fl = flow();
+    const i = fl.indexOf(stepName);
+    go(i > 0 ? fl[i - 1] : fl[0]);
+  });
+
+  stepNext.addEventListener('click', async () => {
+    if (stepNext.classList.contains('loading')) return;
+if (stepName === 'inst') {
+      const form2 = document.getElementById('regForm2');
+      if (!form2.school.value) {
+        setFieldError(regSchool, true);
+        showToast('Please select your institution', 'error');
+        const b = form2.querySelector('.field.error .dd-btn');
+        if (b) b.focus();
+        return;
+      }
+      if (form2.school.value === NOT_LISTED) {
+        const nm = form2.school_other.value.trim();
+        setFieldError(regSchoolOther, nm.length < 3);
+        if (nm.length < 3) { showToast('Please enter your institution name', 'error'); regSchoolOther.focus(); return; }
+      }
+      const funaab = isFunaab();
+      const college = (funaab ? form2.college.value : form2.college_other.value).trim();
+      const department = (funaab ? form2.department.value : form2.department_other.value).trim();
+
+      setFieldError(funaab ? regCollege : regCollegeOther, !college);
+      setFieldError(funaab ? regDept : regDeptOther, !department);
+
+      if (!college || !department) {
+        showToast('Please select your college and department', 'error');
+        const firstBad = form2.querySelector('.field.error .dd-btn, .field.error input');
+        if (firstBad) firstBad.focus();
+        return;
+      }
+    }
+
+    if (stepName === 'acad') {
+      const form3 = document.getElementById('regForm3');
+      const whatsapp = normalizeWhatsapp(form3.whatsapp.value);
+      setFieldError(form3.whatsapp, !whatsapp);
+      if (!whatsapp) {
+        showToast('Enter a valid WhatsApp number', 'error');
+        form3.whatsapp.focus();
+        return;
+      }
+    }
+
+    if (stepName === 'account') {
+      const form1 = document.getElementById('regForm1');
+      const form2 = document.getElementById('regForm2');
+      const form3 = document.getElementById('regForm3');
+      const fullname = form1.fullname.value.trim();
+      const email = form1.email.value.trim();
+      const password = form1.password.value;
+      const confirm = form1.confirm.value;
+      const emailOk = /^\S+@\S+\.\S+$/.test(email);
+      const requestedRole = document.getElementById('requestedRole')?.value || 'student';
+      const staffPhone = form1.staff_phone.value.trim();
+      const staffPhoneOk = requestedRole !== 'lecturer' || /^[+0-9()\s-]{7,20}$/.test(staffPhone);
+
+      setFieldError(form1.fullname, fullname.length < 2);
+      setFieldError(form1.email, !emailOk);
+      setFieldError(form1.staff_phone, !staffPhoneOk);
+      setFieldError(form1.password, password.length < 6);
+      setFieldError(form1.confirm, confirm !== password || !confirm);
+
+      if (fullname.length < 2 || !emailOk || !staffPhoneOk || password.length < 6 || !confirm || confirm !== password) {
+        showToast(confirm && confirm !== password ? 'Passwords do not match' : 'Please fill all fields correctly', 'error');
+        const firstBad = form1.querySelector('.field.error input');
+        if (firstBad) firstBad.focus();
+        return;
+      }
+
+      if (!document.getElementById('termsCheck').checked) {
+        document.getElementById('termsError').style.display = 'block';
+        return;
+      }
+const meta = {
+        full_name: fullname,
+        pathway: 'institutional_learning',
+        prime_experience: 'university_learning',
+        requested_account_role: requestedRole,
+        requested_staff_role: ['lecturer','hoc','ahoc'].includes(requestedRole) ? requestedRole : null
+      };
+      if (requestedRole === 'lecturer') meta.phone = staffPhone;
+
+      if (requestedRole === 'student' && pathway === 'inst') {
+        const funaab = isFunaab();
+        const schoolValue = form2.school.value;
+        const instType = form2.inst_type.value === 'all' ? (typeOf(schoolValue) || 'other') : form2.inst_type.value;
+        Object.assign(meta, {
+          school: schoolValue === NOT_LISTED ? form2.school_other.value.trim() : schoolValue,
+          institution_type: instType,
+          institution_ownership: schoolValue === NOT_LISTED ? '' : ownershipOf(instType, schoolValue),
+          institution_listed: schoolValue !== NOT_LISTED,
+          college: (funaab ? form2.college.value : form2.college_other.value).trim(),
+          department: (funaab ? form2.department.value : form2.department_other.value).trim(),
+          whatsapp: normalizeWhatsapp(form3.whatsapp.value),
+          level: form3.level.value,
+          matric: form3.matric.value.trim()
+        });
+      }
+
+      setLoading(stepNext, true);
+
+      const { data, error } = await authRequest(() => supabaseClient.auth.signUp({
+        email: email,
+        password: password,
+        options: { data: meta, emailRedirectTo: window.location.origin + '/auth.html?mode=login' }
+      }));
+
+      setLoading(stepNext, false);
+
+      if (error) {
+        if (/already (been )?registered/i.test(error.message)) {
+          go('account');
+          const em = document.getElementById('regEmail');
+          em.closest('.field').querySelector('.field-error').textContent = 'This email already has an account. Sign in instead.';
+          setFieldError(em, true);
+          em.focus();
+        }
+        showToast(friendlyError(error.message), 'error');
+        return;
+      }
+
+      // Email already registered (e.g. via Google): Supabase fakes success
+      // and sends NO code. Instead of a dead end, send a reset code and take
+      // the user to the "set password" screen, pre-filled with the password
+      // they just typed.
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        clearProgress();
+        setLoading(stepNext, true);
+        const { error: rErr } = await supabaseClient.auth.resetPasswordForEmail(email);
+        setLoading(stepNext, false);
+
+        if (rErr) {
+          document.getElementById('loginEmail').value = email;
+          setMode('login');
+          showToast('This email already has an account. Use "Continue with Google", or tap "Forgot password".', 'error', 7000);
+          return;
+        }
+
+        resetEmail = email;
+        resetVerified = false;
+        resetPwInput.value = password;
+        document.getElementById('resetSubtext').textContent =
+          `This email already has an account. Enter the ${CODE_LENGTH}-digit code we sent to ${email} to set your password.`;
+        setMode('reset');
+        buildResetOtp();
+        runCooldown(document.getElementById('resendResetLink'), 60, 'Resend code');
+        showToast('Account exists. We sent a code to set your password.', 'success', 6000);
+        return;
+      }
+
+      // Account now exists — next visit should open on Sign In
+      markReturningUser();
+
+      if (data.session) {
+        clearProgress();
+        showToast('Account created successfully!', 'success');
+        setTimeout(() => routeAfterAuth(data.session), 900);
+      } else {
+        // Email confirmation is required — show the "check your email" panel
+        pendingVerifyEmail = email;
+        saveProgress({ verifyEmail: email });
+        document.getElementById('verifySubtext').textContent = `We sent a ${CODE_LENGTH}-digit code to ${email}.`;
+        setMode('verify');
+        buildOtpInputs();
+        runCooldown(document.getElementById('resendCodeLink'), 30, 'Resend code');
+        showToast('Check your email for your code!', 'success');
+      }
+      return;
+    }
+
+    const fl = flow();
+    go(fl[fl.indexOf(stepName) + 1]);
+  });
+
+  
+  // ========== PASSWORD STRENGTH ==========
+  const regPw = document.getElementById('regPw');
+  const pwBars = document.getElementById('pwBars');
+  const pwText = document.getElementById('pwText');
+  
+  if (regPw) {
+    regPw.addEventListener('input', () => {
+      const val = regPw.value;
+      let strength = 0;
+      if (val.length >= 6) strength++;
+      if (val.length >= 9) strength++;
+      if (/[A-Z]/.test(val) && /[0-9]/.test(val)) strength++;
+      
+      pwBars.className = 'pw-strength-bars';
+      if (strength === 1) {
+        pwBars.classList.add('weak');
+        pwText.textContent = 'Weak';
+      } else if (strength === 2) {
+        pwBars.classList.add('medium');
+        pwText.textContent = 'Medium';
+      } else if (strength >= 3) {
+        pwBars.classList.add('strong');
+        pwText.textContent = 'Strong';
+      } else {
+        pwText.textContent = val ? 'Too short' : '6+ characters';
+      }
+    });
+  }
+  
+  // ========== PASSWORD TOGGLE ==========
+  document.querySelectorAll('.pw-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const input = document.getElementById(btn.dataset.target);
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.classList.toggle('showing', show);
+      btn.setAttribute('aria-pressed', String(show));
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+  });
+  
+  // ========== LOGIN ==========
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('loginBtn');
+    const form = e.target;
+    const email = form.email.value.trim();
+    const password = form.password.value;
+
+    if (btn.classList.contains('loading')) return;
+    form.password.closest('.field').querySelector('.field-error').textContent = 'Password is required';
+    setFieldError(form.email, !email);
+    setFieldError(form.password, !password);
+    if (!email || !password) {
+      form.querySelector('.field.error input').focus();
+      return;
+    }
+
+    setLoading(btn, true);
+
+    const { data, error } = await authRequest(() => supabaseClient.auth.signInWithPassword({
+      email: email,
+      password: password
+    }));
+
+    setLoading(btn, false);
+
+    if (error) {
+      if (/not confirmed/i.test(error.message)) {
+        const { error: resendError } = await authRequest(() =>
+          supabaseClient.auth.resend({ type: 'signup', email: email })
+        );
+        if (resendError) {
+          showToast(friendlyError(resendError.message), 'error', 6500);
+          return;
+        }
+        pendingVerifyEmail = email;
+        saveProgress({ verifyEmail: email });
+        document.getElementById('verifySubtext').textContent = `Your email isn't verified yet. We sent a ${CODE_LENGTH}-digit code to ${email}.`;
+        setMode('verify');
+        buildOtpInputs();
+        runCooldown(document.getElementById('resendCodeLink'), 30, 'Resend code');
+        showToast('Verification code sent. Check your inbox and spam folder.', 'success');
+        return;
+      }
+      if (/invalid login/i.test(error.message)) {
+        form.password.closest('.field').querySelector('.field-error').textContent = 'Wrong email or password';
+        setFieldError(form.password, true);
+        form.password.focus();
+      }
+      showToast(friendlyError(error.message), 'error');
+      return;
+    }
+
+    if (window.PrimeAnalytics) PrimeAnalytics.track('login', { method: 'email' });
+    markReturningUser();
+    showToast('Logged in successfully!', 'success');
+    setTimeout(() => routeAfterAuth(data.session), 700);
+  });
+  
+  // ========== EMAIL VERIFICATION CODE ==========
+  // Must match Supabase Dashboard > Authentication > Email > "Email OTP Length"
+  // (Supabase's minimum is 6).
+  const CODE_LENGTH = 6;
+  const otpRow = document.getElementById('otpRow');
+  const otpError = document.getElementById('otpError');
+  let otpInputs = [];
+
+  function buildOtpInputs() {
+    otpRow.innerHTML = '';
+    otpRow.classList.remove('error');
+    otpError.style.display = 'none';
+    otpInputs = [];
+    for (let i = 0; i < CODE_LENGTH; i++) {
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.inputMode = 'numeric';
+      inp.maxLength = 1;
+      inp.autocomplete = i === 0 ? 'one-time-code' : 'off';
+      inp.setAttribute('aria-label', `Digit ${i + 1}`);
+      inp.addEventListener('input', () => {
+        inp.value = inp.value.replace(/\D/g, '').slice(0, 1);
+        otpRow.classList.remove('error');
+        otpError.style.display = 'none';
+        if (inp.value && i < CODE_LENGTH - 1) otpInputs[i + 1].focus();
+        if (getCode().length === CODE_LENGTH) verifyForm.requestSubmit();
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !inp.value && i > 0) otpInputs[i - 1].focus();
+      });
+      inp.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const digits = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, CODE_LENGTH);
+        digits.split('').forEach((d, k) => { otpInputs[k].value = d; });
+        otpInputs[Math.min(digits.length, CODE_LENGTH - 1)].focus();
+        if (digits.length === CODE_LENGTH) verifyForm.requestSubmit();
+      });
+      otpRow.appendChild(inp);
+      otpInputs.push(inp);
+    }
+    otpInputs[0].focus();
+  }
+
+  function getCode() { return otpInputs.map(i => i.value).join(''); }
+
+  const verifyForm = document.getElementById('verifyForm');
+  verifyForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('verifyBtn');
+    if (btn.classList.contains('loading') || !pendingVerifyEmail) return;
+
+    const code = getCode();
+    if (code.length !== CODE_LENGTH) {
+      otpRow.classList.add('error');
+      otpError.textContent = `Enter the ${CODE_LENGTH}-digit code`;
+      otpError.style.display = 'block';
+      return;
+    }
+
+    setLoading(btn, true);
+    const { data: verifiedData, error } = await authRequest(() => supabaseClient.auth.verifyOtp({
+      email: pendingVerifyEmail,
+      token: code,
+      type: 'signup'
+    }));
+    setLoading(btn, false);
+
+    if (error) {
+      otpRow.classList.add('error');
+      otpError.textContent = 'That code is incorrect or expired';
+      otpError.style.display = 'block';
+      otpInputs.forEach(i => { i.value = ''; });
+      otpInputs[0].focus();
+      return;
+    }
+
+    // verifyOtp signs the user in, so go straight to the app
+    if (window.PrimeAnalytics) PrimeAnalytics.track('sign_up', { method: 'email' });
+    markReturningUser();
+    clearProgress();
+    showToast('Account verified!', 'success');
+    setTimeout(() => routeAfterAuth(verifiedData.session), 700);
+  });
+
+  // ========== RESEND CODE ==========
+  const resendCodeLink = document.getElementById('resendCodeLink');
+  resendCodeLink.addEventListener('click', async (e) => {
+    e.preventDefault();
+    if (!pendingVerifyEmail || isCooling(resendCodeLink)) return;
+    runCooldown(resendCodeLink, 30, 'Resend code');
+    const { error } = await authRequest(() => supabaseClient.auth.resend({ type: 'signup', email: pendingVerifyEmail }));
+    if (error) {
+      stopCooldown(resendCodeLink, 'Resend code');
+      showToast(friendlyError(error.message), 'error');
+    } else {
+      showToast('New code sent! Check spam too.', 'success');
+      buildOtpInputs();
+    }
+  });
+
+  // ========== FORGOT PASSWORD ==========
+let resetEmail = null;
+let resetVerified = false;
+let resetCooldown = false;
+let resetOtpInputs = [];
+const resetOtpRow = document.getElementById('resetOtpRow');
+const resetOtpError = document.getElementById('resetOtpError');
+const forgotEmailInput = document.getElementById('forgotEmail');
+const resetPwInput = document.getElementById('resetPw');
+
+function getResetCode() { return resetOtpInputs.map(i => i.value).join(''); }
+
+function buildResetOtp() {
+  resetOtpRow.innerHTML = '';
+  resetOtpRow.classList.remove('error');
+  resetOtpError.style.display = 'none';
+  resetOtpInputs = [];
+  for (let i = 0; i < CODE_LENGTH; i++) {
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.inputMode = 'numeric';
+    inp.maxLength = 1;
+    inp.autocomplete = i === 0 ? 'one-time-code' : 'off';
+    inp.setAttribute('aria-label', `Digit ${i + 1}`);
+    inp.addEventListener('input', () => {
+      inp.value = inp.value.replace(/\D/g, '').slice(0, 1);
+      resetOtpRow.classList.remove('error');
+      resetOtpError.style.display = 'none';
+      if (inp.value && i < CODE_LENGTH - 1) resetOtpInputs[i + 1].focus();
+      else if (inp.value && getResetCode().length === CODE_LENGTH) resetPwInput.focus();
+    });
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !inp.value && i > 0) resetOtpInputs[i - 1].focus();
+    });
+    inp.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const digits = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, CODE_LENGTH);
+      digits.split('').forEach((d, k) => { resetOtpInputs[k].value = d; });
+      if (digits.length === CODE_LENGTH) resetPwInput.focus();
+      else resetOtpInputs[Math.min(digits.length, CODE_LENGTH - 1)].focus();
+    });
+    resetOtpRow.appendChild(inp);
+    resetOtpInputs.push(inp);
+  }
+  resetOtpInputs[0].focus();
+}
+
+document.getElementById('forgotLink').addEventListener('click', (e) => {
+  e.preventDefault();
+  const typed = document.getElementById('loginEmail').value.trim();
+  if (typed) forgotEmailInput.value = typed;
+  setMode('forgot');
+  forgotEmailInput.focus();
+});
+
+document.getElementById('forgotForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('forgotBtn');
+  if (btn.classList.contains('loading')) return;
+  const email = forgotEmailInput.value.trim();
+  const valid = /^\S+@\S+\.\S+$/.test(email);
+  setFieldError(forgotEmailInput, !valid);
+  if (!valid) { forgotEmailInput.focus(); return; }
+
+  setLoading(btn, true);
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
+  setLoading(btn, false);
+  if (error) { showToast(friendlyError(error.message), 'error'); return; }
+
+  resetEmail = email;
+  resetVerified = false;
+  resetPwInput.value = '';
+  document.getElementById('resetSubtext').textContent =
+    `Enter the ${CODE_LENGTH}-digit code we sent to ${email}, then choose a new password.`;
+  setMode('reset');
+  buildResetOtp();
+  runCooldown(document.getElementById('resendResetLink'), 60, 'Resend code');
+  showToast('If that email has an account, a code is on its way.', 'success');
+});
+
+document.getElementById('resetForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('resetBtn');
+  if (btn.classList.contains('loading') || !resetEmail) return;
+
+  const code = getResetCode();
+  const password = resetPwInput.value;
+  if (!resetVerified && code.length !== CODE_LENGTH) {
+    resetOtpRow.classList.add('error');
+    resetOtpError.textContent = `Enter the ${CODE_LENGTH}-digit code`;
+    resetOtpError.style.display = 'block';
+    resetOtpInputs[Math.max(0, code.length)].focus();
+    return;
+  }
+  setFieldError(resetPwInput, password.length < 6);
+  if (password.length < 6) { resetPwInput.focus(); return; }
+
+  setLoading(btn, true);
+  if (!resetVerified) {
+    const { error: otpErr } = await supabaseClient.auth.verifyOtp({
+      email: resetEmail, token: code, type: 'recovery'
+    });
+    if (otpErr) {
+      setLoading(btn, false);
+      resetOtpRow.classList.add('error');
+      resetOtpError.textContent = 'That code is incorrect or expired';
+      resetOtpError.style.display = 'block';
+      resetOtpInputs.forEach(i => { i.value = ''; });
+      resetOtpInputs[0].focus();
+      return;
+    }
+    resetVerified = true;
+  }
+
+  const { error: updErr } = await supabaseClient.auth.updateUser({ password });
+  setLoading(btn, false);
+  if (updErr) { showToast(friendlyError(updErr.message), 'error'); return; }
+
+  markReturningUser();
+  clearProgress();
+  showToast('Password updated! Logging you in…', 'success');
+  setTimeout(goNext, 1200);
+});
+
+const resendResetLink = document.getElementById('resendResetLink');
+resendResetLink.addEventListener('click', async (e) => {
+  e.preventDefault();
+  if (!resetEmail || isCooling(resendResetLink)) return;
+  runCooldown(resendResetLink, 60, 'Resend code');
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(resetEmail);
+  if (error) { stopCooldown(resendResetLink, 'Resend code'); showToast(friendlyError(error.message), 'error'); }
+  else { resetVerified = false; showToast('New code sent! Check spam too.', 'success'); buildResetOtp(); }
+});
+  
+  // ========== RESTORE PROGRESS ==========
+  (function restoreProgress() {
+    const p = loadProgress();
+    if (!p) return;
+
+    const v = p.fields || {};
+    const f1 = document.getElementById('regForm1');
+    const f2 = document.getElementById('regForm2');
+    const f3 = document.getElementById('regForm3');
+    if (v.fullname)   f1.fullname.value = v.fullname;
+    if (v.email)      f1.email.value = v.email;
+    if (v.staffPhone) f1.staff_phone.value = v.staffPhone;
+    if (v.requestedRole && ['student','lecturer','hoc','ahoc'].includes(v.requestedRole)) requestedRoleInput.value = v.requestedRole;
+    syncStaffPhoneField();
+    if (v.instType && [...f2.inst_type.options].some(o => o.value === v.instType)) f2.inst_type.value = v.instType;
+    fillSchools(v.school);
+    if (v.schoolOther) f2.school_other.value = v.schoolOther;
+    applySchoolMode();
+    pendingAcad = { college: v.college, department: v.department };
+    applyPendingAcad();   // no-op until the lists have loaded; fillColleges() applies it then
+    if (v.collegeOther)    f2.college_other.value = v.collegeOther;
+    if (v.departmentOther) f2.department_other.value = v.departmentOther;
+    if (v.whatsapp)        f3.whatsapp.value = v.whatsapp;
+    if (v.level)      f3.level.value = v.level;
+    if (v.matric)     f3.matric.value = v.matric;
+
+    // Put them back on the screen they were on (University registration progress)
+    if (p.pathway === 'inst') pathway = p.pathway;
+    if (p.step === 'path' || flow().includes(p.step)) stepName = p.step;
+    else stepName = requestedRoleInput.value === 'student' ? 'path' : 'account';
+    markPath();
+
+    updateSteps();
+
+    if (modeParam === 'login') return;
+
+    if (p.verifyEmail) {
+      // They had already signed up and were on the "enter code" screen
+      pendingVerifyEmail = p.verifyEmail;
+      document.getElementById('verifySubtext').textContent =
+        `We sent a ${CODE_LENGTH}-digit code to ${p.verifyEmail}.`;
+      setMode('verify');
+      buildOtpInputs();
+    } else if (v.fullname || v.email) {
+      showToast('Welcome back! Re-enter your password to continue.', 'success');
+    }
+  })();
+
+  // ========== TOAST ==========
+  function showToast(message, type = 'success', ms = 2700) {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(-8px)';
+      toast.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+      setTimeout(() => toast.remove(), 3000);
+    }, ms);
+  }
+  
+  // Init
+
+  updateSteps();
+
+  document.getElementById('termsCheck').addEventListener('change', (e) => {
+    if (e.target.checked) document.getElementById('termsError').style.display = 'none';
+  });
+
+  // ========== ROUTE AFTER AUTH ==========
+  // Runs when the page loads with a session (e.g. just returned from Google).
+  let routed = false;
+  async function routeAfterAuth(session) {
+    if (routed) return;
+    routed = true;
+    markReturningUser();
+
+    let legacyMeta = session.user?.user_metadata || {};
+    let requestedStaffRole = ['lecturer','hoc','ahoc'].includes(legacyMeta.requested_staff_role) ? legacyMeta.requested_staff_role : '';
+    if (!requestedStaffRole) {
+      try { requestedStaffRole = ['lecturer','hoc','ahoc'].includes(localStorage.getItem('prime_signup_role')) ? localStorage.getItem('prime_signup_role') : ''; } catch (_) {}
+      if (requestedStaffRole) {
+        const update = await supabaseClient.auth.updateUser({ data: { requested_account_role: requestedStaffRole, requested_staff_role: requestedStaffRole } });
+        if (!update.error) legacyMeta = Object.assign({}, legacyMeta, { requested_account_role: requestedStaffRole, requested_staff_role: requestedStaffRole });
+      }
+    }
+    if (legacyMeta.prime_experience === 'external_exams' || legacyMeta.pathway === 'exam_preparation') {
+      // Never revoke a student's session automatically. This legacy account is
+      // blocked from Campus routing, but remains signed in until the student
+      // explicitly chooses Log out.
+      routed = false;
+      showPage();
+      setMode('login');
+      showToast('This is an older External Exams account. External Exams is being rebuilt separately. Your session has not been signed out.', 'error', 6500);
+      return;
+    }
+
+    if (requestedStaffRole) {
+      if (legacyMeta.requested_staff_role === requestedStaffRole) {
+        try { localStorage.removeItem('prime_signup_role'); } catch (_) {}
+      }
+      const roleRow = await supabaseClient.from('user_primary_roles').select('primary_role').eq('user_id', session.user.id).maybeSingle();
+      if (roleRow.data?.primary_role && roleRow.data.primary_role !== 'student') {
+        window.location.replace('staff-dashboard.html');
+        return;
+      }
+      const application = await supabaseClient.from('staff_role_applications').select('status').eq('user_id', session.user.id).maybeSingle();
+      if (application.data?.status === 'pending') {
+        await supabaseClient.auth.signOut();
+        window.location.replace('staff-pending.html?status=pending&role=' + encodeURIComponent(requestedStaffRole));
+        return;
+      }
+      window.location.replace('staff-register.html?role=' + encodeURIComponent(requestedStaffRole));
+      return;
+    }
+    if (needsProfileSetup(session.user)) {
+      window.location.replace('profile-setup.html');
+      return;
+    }
+    goNext(true);
+  }
+
+  // Auth UI is visible immediately; session restoration runs in the background.
+  const showPage = () => {};
+
+  // Detect a return from Google (PKCE "?code=" or implicit "#access_token=" or an error)
+  const returnParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const isOAuthReturn =
+    urlParams.has('code') ||
+    returnParams.has('access_token') ||
+    urlParams.has('error') ||
+    returnParams.has('error');
+
+  // While Supabase is still exchanging the Google code for a session, keep the
+  // page hidden so the user never sees the Sign Up form flash up again.
+  if (!nextFromUrl && !isOAuthReturn) { try { sessionStorage.removeItem(NEXT_KEY); } catch (e) {} }
+  // The page is revealed by the session check or auth-state listener.
+  // This is only a last-resort fallback for a stalled network/auth request.
+  setTimeout(showPage, 15000);
+
+  if (isOAuthReturn) {
+    const oauthError =
+      urlParams.get('error_description') || returnParams.get('error_description');
+    if (oauthError) {
+      showPage();
+      showToast(oauthError.replace(/\+/g, ' '), 'error');
+    }
+
+    // Fires as soon as the session is ready after the Google redirect
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      if (session && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
+        routeAfterAuth(session);
+      }
+    });
+  }
+
+  supabaseClient.auth.getSession().then(({ data }) => {
+    if (data && data.session) {
+      routeAfterAuth(data.session);
+    } else if (!isOAuthReturn) {
+      showPage();
+    }
+    // If this is an OAuth return with no session yet, stay hidden:
+    // onAuthStateChange above will route as soon as the session lands,
+    // and the timeout is the fallback.
+  }).catch(showPage);
+
+  // ========== GOOGLE OAUTH ==========
+  // Requires Google enabled as a provider in your Supabase dashboard
+  // (Authentication → Providers → Google) before this will work.
+  document.querySelectorAll('.btn-oauth').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (window.PrimeAnalytics) PrimeAnalytics.track('cta_clicked', { cta_id: 'google_auth', cta_location: '/auth.html' });
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: 'https://prime-cbt.name.ng/auth.html' }
+      });
+      if (error) {
+        showToast(friendlyError(error.message), 'error');
+      }
+    });
+  });
+</script>
+
+<script>
+/* Back button: always end up on the landing page (index.html).
+   If the user came straight from the landing page the browser already does this.
+   If the page was opened any other way (shared link, new tab), add a guard entry
+   so Back goes to the landing page instead of leaving the site. */
+(function () {
+  try {
+    if (/access_token|refresh_token|code=|error|type=/.test(location.hash + location.search)) return;
+    var ref = document.referrer, fromLanding = false;
+    if (ref) {
+      var u = new URL(ref);
+      fromLanding = u.origin === location.origin && /(\/|\/index\.html)$/.test(u.pathname);
+    }
+    if (fromLanding) return;
+    history.replaceState({ pcGuard: true }, '');
+    history.pushState({ pcPage: true }, '');
+    window.addEventListener('popstate', function (e) {
+      if (e.state && e.state.pcGuard) location.replace('index.html');
+    });
+  } catch (e) {}
+})();
+</script>
+<script src="prime-motion.js?v=1" defer></script>
+
+
+</body>
+</html>
