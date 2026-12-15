@@ -2331,6 +2331,57 @@ html body .prime-welcome .prime-welcome-choice-link.is-secondary{
  html body .prime-welcome .prime-welcome-start::after,html body .prime-welcome .prime-welcome-choice-link.is-primary::after{display:none!important}
 }
 </style>
+
+<style id="prime-welcome-bottom-clear-emerald-v3">
+<!-- PRIME-WELCOME-BOTTOM-CLEAR-EMERALD-OVERRIDE -->
+/* Remove the lower welcome panel/scrim, including decorative pseudo layers. */
+html body #primeWelcome .prime-welcome-sheet,
+html body #primeWelcome .prime-welcome-intro,
+html body #primeWelcome .prime-welcome-actions,
+html body #primeWelcome .prime-welcome-sheet::before,
+html body #primeWelcome .prime-welcome-sheet::after,
+html body #primeWelcome .prime-welcome-intro::before,
+html body #primeWelcome .prime-welcome-intro::after,
+html body #primeWelcome .prime-welcome-actions::before,
+html body #primeWelcome .prime-welcome-actions::after{
+ background:transparent!important;
+ background-color:transparent!important;
+ background-image:none!important;
+ box-shadow:none!important;
+ border-color:transparent!important;
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+}
+/* Keep text directly over the slideshow; only the action itself gets a surface. */
+html body #primeWelcome .prime-welcome-sheet{
+ padding:0!important;
+}
+html body #primeWelcome .prime-welcome-intro,
+html body #primeWelcome .prime-welcome-actions{
+ isolation:auto!important;
+}
+html body #primeWelcome .prime-welcome-start,
+html body #primeWelcome .prime-welcome-choice-link.is-primary{
+ background:linear-gradient(145deg,#08764F 0%,#066044 38%,#03432F 72%,#022B20 100%)!important;
+ background-color:#03432F!important;
+ border:1px solid rgba(190,255,222,.88)!important;
+ border-top:2px solid rgba(245,255,249,.96)!important;
+ color:#F5FFF9!important;
+ -webkit-text-fill-color:#F5FFF9!important;
+ box-shadow:inset 0 2px 0 rgba(255,255,255,.48),inset 0 -8px 16px rgba(0,0,0,.38),0 9px 25px rgba(0,0,0,.34),0 0 22px rgba(0,110,70,.42)!important;
+ backdrop-filter:blur(20px) saturate(190%)!important;
+ -webkit-backdrop-filter:blur(20px) saturate(190%)!important;
+}
+html body #primeWelcome .prime-welcome-start::before,
+html body #primeWelcome .prime-welcome-choice-link.is-primary::before{
+ content:""!important;
+ position:absolute!important;
+ inset:1px 1px 54% 1px!important;
+ border-radius:inherit!important;
+ background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.08) 55%,transparent)!important;
+ pointer-events:none!important;
+}
+</style>
 </head>
 
 <body>
