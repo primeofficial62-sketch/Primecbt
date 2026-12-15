@@ -340,3 +340,30 @@ html body nav.pn-bottom::after,html body nav.bottom-nav::after{
 @media(min-width:1024px){
   html body nav.bottom-nav,html body nav.pn-bottom{display:none!important}
 }
+
+
+/* PROFILE NAV REPAIR: align the shared four-destination bar exactly like the
+   other primary app sections; anchor it to the viewport, not the profile shell. */
+@media(max-width:1023.98px){
+  html body.pn-has-bottom nav.pn-bottom{
+    position:fixed!important;left:50%!important;right:auto!important;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 12px)!important;
+    top:auto!important;transform:translateX(-50%)!important;
+    display:flex!important;flex-flow:row nowrap!important;
+    align-items:stretch!important;justify-content:center!important;
+    width:max-content!important;max-width:calc(100vw - 24px)!important;
+    min-width:0!important;height:72px!important;min-height:72px!important;max-height:72px!important;
+    margin:0!important;padding:6px!important;gap:3px!important;
+    overflow-x:auto!important;overflow-y:hidden!important;
+    border-radius:26px!important;z-index:99999!important;
+  }
+  html body.pn-has-bottom nav.pn-bottom .pn-item{
+    flex:0 0 clamp(64px,19vw,76px)!important;
+    width:clamp(64px,19vw,76px)!important;min-width:64px!important;max-width:76px!important;
+    height:100%!important;display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:center!important;
+  }
+  html body.pn-has-bottom nav.pn-bottom .pn-item svg{
+    width:24px!important;height:24px!important;flex:0 0 24px!important;
+  }
+}
