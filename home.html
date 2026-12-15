@@ -2563,6 +2563,49 @@ html body .app nav.bottom-nav .nav-item span{font-size:.70rem!important;line-hei
 </style>
 
   <script src="nav.js?v=20261215-unified" defer></script>
+
+<style id="prime-home-dashboard-content-visibility-fix">
+/* Mobile dashboard recovery: keep the hero and every following section in one
+   scrollable column. Only elements explicitly marked hidden stay hidden. */
+@media (max-width: 1023.98px) {
+  html, body { height: 100%; }
+  html body .app#appRoot {
+    display: flex !important;
+    flex-direction: column !important;
+    height: var(--app-h, 100dvh) !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  html body .app#appRoot > .page {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  html body .app#appRoot > .page > main.content {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-y: contain;
+  }
+  html body .app#appRoot > .page > main.content > :not([hidden]) {
+    flex-shrink: 0 !important;
+    position: relative !important;
+    z-index: 1 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+}
+</style>
+
 </body>
 </html>
 
