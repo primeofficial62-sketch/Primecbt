@@ -2947,6 +2947,99 @@ html body #primeWelcome .prime-welcome-choice-actions{
 }
 </style>
 
+
+
+<style id="prime-welcome-inset-and-rhythm-final-v3">
+/* Higher-specificity mobile fix: the earlier zero-padding rule was winning.
+   Use a centred, narrow text column with safe side gutters and clear rhythm. */
+html body section#primeWelcome.prime-welcome > section.prime-welcome-sheet{
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:100vw!important;
+  padding:0!important;
+}
+html body section#primeWelcome.prime-welcome > section.prime-welcome-sheet > .prime-welcome-intro,
+html body section#primeWelcome.prime-welcome > section.prime-welcome-sheet > .prime-welcome-choice{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:min(520px, calc(100vw - 56px))!important;
+  max-width:520px!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+  padding:0!important;
+  text-align:left!important;
+}
+html body section#primeWelcome.prime-welcome .prime-welcome-sheet-eyebrow{
+  margin:0 0 14px!important;
+  text-align:left!important;
+  line-height:1.5!important;
+}
+html body section#primeWelcome.prime-welcome .prime-welcome-intro h2,
+html body section#primeWelcome.prime-welcome .prime-welcome-choice h2{
+  margin:0 0 16px!important;
+  text-align:left!important;
+  line-height:1.22!important;
+}
+html body section#primeWelcome.prime-welcome .prime-welcome-sheet-description{
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin:0!important;
+  text-align:left!important;
+  font-size:clamp(13px,1.5vw,15px)!important;
+  line-height:1.72!important;
+  letter-spacing:normal!important;
+  overflow-wrap:break-word!important;
+}
+html body section#primeWelcome.prime-welcome .prime-welcome-categories{
+  width:100%!important;
+  max-width:100%!important;
+  margin:18px 0 0!important;
+  text-align:left!important;
+  line-height:1.85!important;
+  letter-spacing:.07em!important;
+  overflow-wrap:break-word!important;
+}
+html body section#primeWelcome.prime-welcome .prime-welcome-actions,
+html body section#primeWelcome.prime-welcome .prime-welcome-choice-actions{
+  margin:22px auto 0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:12px!important;
+}
+@media(max-width:700px){
+  html body section#primeWelcome.prime-welcome > section.prime-welcome-sheet > .prime-welcome-intro,
+  html body section#primeWelcome.prime-welcome > section.prime-welcome-sheet > .prime-welcome-choice{
+    width:calc(100vw - 56px)!important;
+    max-width:520px!important;
+  }
+  html body section#primeWelcome.prime-welcome .prime-welcome-sheet-eyebrow{
+    margin-bottom:13px!important;
+  }
+  html body section#primeWelcome.prime-welcome .prime-welcome-intro h2,
+  html body section#primeWelcome.prime-welcome .prime-welcome-choice h2{
+    margin-bottom:15px!important;
+    font-size:clamp(22px,5.8vw,28px)!important;
+    line-height:1.23!important;
+  }
+  html body section#primeWelcome.prime-welcome .prime-welcome-sheet-description{
+    font-size:13px!important;
+    line-height:1.7!important;
+  }
+  html body section#primeWelcome.prime-welcome .prime-welcome-categories{
+    margin-top:16px!important;
+    font-size:9px!important;
+    line-height:1.8!important;
+  }
+  html body section#primeWelcome.prime-welcome .prime-welcome-actions,
+  html body section#primeWelcome.prime-welcome .prime-welcome-choice-actions{
+    margin-top:20px!important;
+    gap:11px!important;
+  }
+}
+</style>
 </head>
 
 <body>
