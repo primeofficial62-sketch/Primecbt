@@ -1,6 +1,6 @@
 // ---- Version: bump this on every deploy so old caches get cleared ----
 // v4 clears previously cached HTML that can briefly expose the legacy palette.
-const VERSION = 'v69-instant-section-navigation-20261215';
+const VERSION = 'v70-weak-network-section-prewarm-20261215';
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGES_CACHE = `pages-${VERSION}`;
 const IMAGE_CACHE = `images-${VERSION}`;
@@ -130,21 +130,30 @@ self.addEventListener('message', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(PAGES_CACHE);
     const allowed = new Set(['/home.html', '/practice.html', '/materials.html', '/profile.html']);
-    const jobs = data.urls.slice(0, 4).map(async (raw) => {
+    // Serial, low-priority prewarming is deliberately connection-agnostic:
+    // even weak networks gradually build a local shell cache without a burst
+    // of parallel requests competing with the student's current activity.
+    for (const raw of data.urls.slice(0, 4)) {
       try {
         const url = new URL(raw, self.location.origin);
-        if (url.origin !== self.location.origin || !allowed.has(url.pathname)) return;
+        if (url.origin !== self.location.origin || !allowed.has(url.pathname)) continue;
         const request = new Request(url.href, { method: 'GET', credentials: 'same-origin' });
-        if (await cache.match(request)) return;
-        const response = await fetch(request);
+        if (await cache.match(request)) continue;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 10000);
+        let response;
+        try {
+          response = await fetch(request, { signal: controller.signal, priority: 'low' });
+        } finally {
+          clearTimeout(timeout);
+        }
         if (response && response.ok && response.headers.get('content-type')?.includes('text/html')) {
           await cache.put(request, response.clone());
         }
       } catch (_) {
-        // Prewarming is optional; never interfere with normal navigation.
+        // A slow/offline request is skipped; the next visit can retry it.
       }
-    });
-    await Promise.allSettled(jobs);
+    }
     await trimCache(PAGES_CACHE, MAX_PAGES);
   })());
 });
