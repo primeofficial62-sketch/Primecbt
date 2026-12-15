@@ -1,0 +1,106 @@
+/* PRIME CBT unified deep-navy + emerald-teal theme.
+   Loaded last by the Worker on every HTML route. Layout and component geometry are untouched. */
+:root,html,html[data-prime-theme],html.prime-theme-preview {
+  color-scheme: dark !important;
+  --bg:#050B1A !important; --bg-1:#050B1A !important; --background:#050B1A !important;
+  --page-bg:#050B1A !important; --card:#10182B !important; --surface:#10182B !important;
+  --surface-1:#10182B !important; --surface-2:#142038 !important; --surface-muted:#0B1530 !important;
+  --surf:#142038 !important; --dim:#0B1530 !important; --field:#0B1530 !important;
+  --text:#FFFFFF !important; --tx:#FFFFFF !important; --text-primary:#FFFFFF !important;
+  --muted:#CBD5E1 !important; --mut:#CBD5E1 !important; --muted-1:#CBD5E1 !important;
+  --muted-2:#94A3B8 !important; --muted-3:#94A3B8 !important;
+  --border:#20304E !important; --bd:#20304E !important; --line:#20304E !important;
+  --primary:#00E5B0 !important; --primary-color:#00E5B0 !important;
+  --accent:#00E5B0 !important; --accent-color:#00E5B0 !important;
+  --em:#00E5B0 !important; --em2:#00C99B !important; --emerald:#00E5B0 !important;
+  --emerald-bright:#00E5B0 !important; --teal:#00E5B0 !important;
+  --green:#00E5B0 !important; --green-hover:#00C99B !important; --green-press:#00C99B !important;
+  --highlight:#00E5B0 !important; --focus:#00E5B0 !important;
+  --em-soft:rgba(0,229,176,.13) !important; --ring:rgba(0,229,176,.24) !important;
+  --on-em:#04121A !important; --on-emerald:#04121A !important;
+  --panel:#10182B !important; --panel2:#142038 !important;
+  --pn-bg:#050B1A !important; --pn-card:#10182B !important; --pn-surf:#142038 !important;
+  --pn-dim:#0B1530 !important; --pn-em:#00E5B0 !important; --pn-tx:#FFFFFF !important;
+  --pn-mut:#CBD5E1 !important; --pn-mut2:#94A3B8 !important; --pn-bd:#20304E !important;
+}
+html,body { background:#050B1A !important; background-color:#050B1A !important; color:#FFFFFF !important; }
+body,#appRoot,body #appRoot,body main,body .app,body .page,body .content,body .page-shell,
+body .page-content,body .stage,body .wrap,body .container,body .connect-app,
+body .connect-main,body .chat-workspace {
+  background-color:#050B1A !important; color:#FFFFFF !important;
+}
+body :where(header,.header,.topbar,.top-bar,.app-header,.sidebar,.site-menu,.side,
+  .nav-shell,.nav-container,.pn-drawer,nav.bottom-nav,nav.pn-bottom,.bottom-nav,
+  .footer,.site-footer,.mobile-nav,.desktop-nav) {
+  background:#0B1530 !important; background-color:#0B1530 !important;
+  background-image:none !important; border-color:#20304E !important; color:#FFFFFF !important;
+}
+body :where(.card,.panel,.surface,.glass-card,.modal,.modal-box,.sheet,.drawer,.dropdown-menu,
+  .menu-panel,.question-card,.stat-card,.feature-card,.action-card,.material-card,.topic-card,
+  .course-card,.level-card,.dashboard-card,.section-card,.profile-card,.settings-card,
+  .activity-card,.rank-card,.announcement-card,.exam-card,.menu-card,.academic-card,
+  .content-card,.stat,.dash-panel,.metric,.post,.class-card,.list-item,.welcome-card,
+  .snapshot-card,.auth-card,.story-point,.story-art,.search-box,.search,.field-wrap,
+  [class*="card"],[class*="panel"],[class*="tile"],[class*="widget"],[class*="modal"]) {
+  background-color:#10182B !important; background-image:none !important;
+  border-color:#20304E !important; color:#FFFFFF !important;
+  box-shadow:none !important;
+}
+body :where(input,select,textarea,.field,.chat-search,.search input,.search-box input) {
+  background:#0B1530 !important; background-color:#0B1530 !important;
+  color:#FFFFFF !important; border-color:#20304E !important;
+  accent-color:#00E5B0 !important; box-shadow:none !important;
+}
+body :where(input,textarea,select)::placeholder { color:#94A3B8 !important; opacity:1 !important; }
+body :where(h1,h2,h3,h4,h5,h6,p,li,td,th,label,small,strong,b,span,div) {
+  text-decoration-color:currentColor;
+}
+body :where(a) { color:inherit; }
+body :where(.accent,.highlight,.eyebrow,.kicker,.brand,.brand-mark,.tag,.text-accent,
+  .text-link,.link-accent,.icon-accent,.premium-kicker,.welcome-mark,.side-label,
+  .pcpr-link,.pcc-kicker,.pp-ititle,.nav-item.active,.pn-item.active,.pn-item.is-active,
+  .tab.active,[aria-current="page"],.active-link,.course-kicker,.welcome-kicker) {
+  color:#00E5B0 !important;
+}
+body :where(a:hover,.link:hover,.text-link:hover) { color:#00E5B0 !important; }
+body :where(button,.btn,.button,.btn-primary,.btn-solid,.primary,.primary-btn,.cta,.cta-btn,
+  .submit-btn,.action-btn,[type="submit"],[data-primary="true"],a.btn) {
+  background:#00E5B0 !important; background-color:#00E5B0 !important;
+  background-image:none !important; border-color:#00E5B0 !important;
+  color:#04121A !important; box-shadow:none !important;
+}
+body :where(.btn-outline,.secondary-btn,.btn-secondary,.secondary,.ghost,.icon-btn,
+  .theme-toggle,.nav-item,.pn-item,.bottom-nav button,.pn-bottom button,
+  .sidebar button,.menu-toggle,.back-btn,.sheet-close,.wa-fab,.wa-btn) {
+  background:#142038 !important; background-color:#142038 !important;
+  background-image:none !important; border-color:#20304E !important;
+  color:#FFFFFF !important;
+}
+body :where(.nav-item.active,.pn-item.active,.pn-item.is-active,.tab.active,[aria-current="page"]) {
+  background:#10182B !important; color:#00E5B0 !important; border-color:#00E5B0 !important;
+}
+body :where(.success,.green,.emerald,.text-green,.text-emerald,.warning,.amber,.danger,.error,.red,
+  .status-success,.status-warning,.status-error,.badge-success,.badge-warning,.badge-danger) {
+  color:#00E5B0 !important; background-color:#142038 !important; border-color:#20304E !important;
+}
+body :where(.progress-fill,.progress-bar>span,.pn-progress,.progress-indicator) {
+  background:#00E5B0 !important; background-image:none !important;
+}
+body :where(.badge-premium,.tag-premium,.is-premium,.badge,.tag) {
+  background:#142038 !important; border-color:#20304E !important; color:#00E5B0 !important;
+}
+body :where(.wa-fab,.wa-btn) { background:#142038 !important; border-color:#20304E !important; color:#00E5B0 !important; }
+body :where(.wa-fab svg,.wa-btn svg) { color:#00E5B0 !important; fill:none !important; stroke:currentColor !important; }
+body :where(.theme-toggle) { display:none !important; }
+body :where(.divider,hr,.border,.separator) { border-color:#20304E !important; }
+body :where(.glass,.glass-card,.glass-panel,.glass-surface) {
+  background:#10182B !important; background-image:none !important;
+  border-color:#20304E !important; box-shadow:none !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+}
+body :where(.selected,.is-selected,.active-option,.chosen,.choice.selected,.option.selected,.answer.selected) {
+  border-color:#00E5B0 !important; box-shadow:0 0 0 1px rgba(0,229,176,.18) !important;
+}
+@media (prefers-color-scheme:light) {
+  html,body { color-scheme:dark !important; background:#050B1A !important; color:#FFFFFF !important; }
+}
