@@ -55,7 +55,7 @@ test('WhatsApp support retains its specified official green in both themes', () 
 });
 
 test('service worker cache is refreshed for the dark-only deployment', () => {
-  assert.match(serviceWorker, /const VERSION = 'v16-brand-palette-refresh-20261215'/);
+  assert.match(serviceWorker, /const VERSION = 'v17-full-theme-route-coverage-20261215'/);
 });
 
 
@@ -99,4 +99,13 @@ test('core student pages contain no legacy green or navy theme tokens', async ()
   for (const source of sources) {
     assert.doesNotMatch(source, /#31D3A2|#10b981|rgba\(49,\s*211,\s*162|rgba\(16,\s*185,\s*129/i);
   }
+});
+
+
+test('authentication, public information and study activity pages are included in theme rollout', () => {
+  for (const path of ['/auth.html','/login.html','/signup.html','/about','/founder/micheal-aliu','/legal.html','/study-activity.html']) {
+    assert.ok(rolloutJs.includes("'" + path + "'"), 'missing theme route '+path);
+  }
+  assert.match(rolloutCss, /\.pcpr-btn/);
+  assert.match(rolloutCss, /\.sm-link\.active/);
 });
