@@ -354,6 +354,8 @@ button.nav-item{background:none;border:none;font-family:inherit}
 .snapshot-label{font-size:clamp(.58rem,2.5vw,.69rem);line-height:1.25;color:var(--mut);margin-top:5px;overflow-wrap:anywhere}
 .snapshot-note{font-size:.62rem;color:var(--mut2);margin-top:3px;line-height:1.2}
 .snapshot-edit{margin-top:5px;padding:0;background:none;border:0;color:var(--em);font-size:.65rem;font-weight:600}
+/* Academic Snapshot: keep the Change date text plain, with no pill or background. */
+#examPanel .snapshot-edit{background:transparent!important;background-color:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;color:var(--em)!important;padding:0!important}
 .snapshot-date-form{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--bd2)}
 .snapshot-date-form[hidden]{display:none}
 .snapshot-date-form .date-input{height:40px;font-size:14px}
