@@ -15,11 +15,11 @@
 <style>
   :root {
     /* PRIME-CBT palette (same as the home page) */
-    --bg: #000000;
-    --surface: #101010;
-    --surface-2: #171717;
-    --surface-muted: #0A0A0A;
-    --border: #303030;
+    --bg: #050B1A;
+    --surface: #0B1530;
+    --surface-2: #0B1530;
+    --surface-muted: #0B1530;
+    --border: #20304E;
 
     --text: #FFFFFF;
     --muted-1: #C3CEEA;
@@ -27,9 +27,9 @@
     --muted-3: #858585;
     --muted-4: #303030;
 
-    --emerald: #C65D1E;
-    --emerald-bright: #C65D1E;
-    --em-soft: rgba(198,93,30, 0.14);
+    --emerald: #00E5B0;
+    --emerald-bright: #00E5B0;
+    --em-soft: rgba(0,229,176,.10);
     --on-em: #06101A;
     --red: #f87171;
     --amber: #fbbf24;
@@ -37,7 +37,7 @@
     --pad: clamp(1rem, 4vw, 2rem);
     --nav-h: 72px;
     --serif: 'Lora', Georgia, serif;
-    --glass: radial-gradient(120% 90% at 0% 0%, rgba(255,255,255,.035), transparent 55%), linear-gradient(160deg, #101010, #050505);
+    --glass: #0B1530;
   }
 
   * {
@@ -71,8 +71,8 @@
     content: "";
     position: fixed; inset: 0; z-index: -1; pointer-events: none;
     background:
-      radial-gradient(120% 40% at 100% 0%, rgba(198,93,30,.12), transparent 60%),
-      radial-gradient(80% 35% at 0% 45%, rgba(198,93,30,.08), transparent 70%);
+      radial-gradient(120% 40% at 100% 0%, rgba(0,229,176,.08), transparent 60%),
+      radial-gradient(80% 35% at 0% 45%, rgba(0,229,176,.05), transparent 70%);
   }
 
   a { color: inherit; text-decoration: none; }
@@ -240,7 +240,7 @@
 
   /* ---------- Profile header ---------- */
   .profile-header {
-    background: radial-gradient(90% 120% at 100% 0%, rgba(198,93,30,.12), transparent 60%), var(--glass);
+    background: radial-gradient(90% 120% at 100% 0%, rgba(0,229,176,.08), transparent 60%), var(--glass);
     border: 1px solid #2A4058;
     border-radius: var(--radius);
     padding: clamp(1.1rem, 4vw, 1.6rem);
@@ -262,7 +262,7 @@
     width: 4.9rem;
     height: 4.9rem;
     border-radius: 50%;
-    background: rgba(198,93,30, 0.14);
+    background: rgba(0,229,176,.10);
     color: var(--emerald);
     border: 2px solid rgba(198,93,30, 0.5);
     box-shadow: 0 0 0 5px rgba(198,93,30,.1);
@@ -566,7 +566,7 @@ main.content,
   .academic-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   .academic-field{padding:10px!important;overflow-wrap:anywhere}
   @media(max-width:360px){.academic-grid{gap:7px!important}.academic-field{padding:8px!important}.academic-field strong{font-size:.76rem!important}}
-</style>
+\n  .academic-field:has(.copy-id-btn){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}\n  .academic-field:has(.copy-id-btn) small{grid-column:1/-1}\n  .academic-field:has(.copy-id-btn) strong{min-width:0;overflow-wrap:anywhere}\n  .copy-id-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:7px 11px;border:1px solid #00E5B0;border-radius:10px;background:#00E5B0;color:#04121A;font:600 .76rem Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}\n  .copy-id-btn i{color:#04121A}\n\n</style>
 <link rel="stylesheet" href="prime-motion.css?v=20261206r6">
 
 </head>
