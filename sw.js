@@ -122,6 +122,33 @@ async function fastNavigation(e) {
   );
 }
 
+// Pre-cache only the public app-section HTML shells. Never cache API,
+ // authentication, or Supabase responses through this message channel.
+self.addEventListener('message', (event) => {
+  const data = event.data;
+  if (!data || data.type !== 'PRIME_PREWARM' || !Array.isArray(data.urls)) return;
+  event.waitUntil((async () => {
+    const cache = await caches.open(PAGES_CACHE);
+    const allowed = new Set(['/home.html', '/practice.html', '/materials.html', '/profile.html']);
+    const jobs = data.urls.slice(0, 4).map(async (raw) => {
+      try {
+        const url = new URL(raw, self.location.origin);
+        if (url.origin !== self.location.origin || !allowed.has(url.pathname)) return;
+        const request = new Request(url.href, { method: 'GET', credentials: 'same-origin' });
+        if (await cache.match(request)) return;
+        const response = await fetch(request);
+        if (response && response.ok && response.headers.get('content-type')?.includes('text/html')) {
+          await cache.put(request, response.clone());
+        }
+      } catch (_) {
+        // Prewarming is optional; never interfere with normal navigation.
+      }
+    });
+    await Promise.allSettled(jobs);
+    await trimCache(PAGES_CACHE, MAX_PAGES);
+  })());
+});
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -155,7 +182,7 @@ self.addEventListener('fetch', (e) => {
 
   // Images (any origin)
   if (req.destination === 'image') {
-    e.respondWith(staleWhileRevalidate(req, IMAGE_CACHE, MAX_IMAGES));
+    e.respondWith(cacheFirst(req, IMAGE_CACHE, MAX_IMAGES));
     return;
   }
 
