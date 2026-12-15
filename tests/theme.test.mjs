@@ -29,6 +29,7 @@ test('unified theme uses deep navy surfaces and emerald-teal accents only', () =
   for (const legacy of ['#C65D1E','#A94B16','#E07839','#E58A50','#0D0D0D','#000000']) {
     assert.equal(unifiedCss.includes(legacy), false, 'legacy colour remains: '+legacy);
   }
+  assert.match(unifiedCss, /body \* \{ color:#FFFFFF !important; background-color:transparent !important; \}/);
   assert.match(unifiedCss, /\.theme-toggle\) \{ display:none/);
 });
 
