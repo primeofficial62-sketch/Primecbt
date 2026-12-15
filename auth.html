@@ -184,6 +184,12 @@ a{color:inherit}
   <!-- Session restoration and role-aware routing are handled by Supabase below. -->
   
 
+<script>
+(function(){
+  var callback = /access_token|refresh_token|code=|error|type=/.test(location.hash + location.search);
+  if (!callback) location.replace('/login.html');
+})();
+</script>
 </head>
 <body>
 
