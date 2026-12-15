@@ -32,3 +32,14 @@ html.pn-lock{overflow:hidden}.pn-bottom{display:none}
 }
 @media(max-width:1023.98px){.pn-drawer,.pn-backdrop--drawer{display:none!important}}
 @media(prefers-reduced-motion:reduce){.pn-drawer,.pn-item{transition:none!important}}
+
+
+/* FINAL SAFETY: the shared four-tab bar must remain visible on all student sections. */
+html body[data-nav="bottom-only"].pn-has-bottom nav.pn-bottom{
+  display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+  box-sizing:border-box!important;position:fixed!important;left:50%!important;right:auto!important;top:auto!important;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 10px)!important;transform:translateX(-50%)!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;width:calc(100vw - 28px)!important;
+  max-width:520px!important;min-width:0!important;height:72px!important;min-height:72px!important;
+  max-height:72px!important;margin:0!important;padding:6px!important;gap:4px!important;z-index:2147483000!important;
+}
