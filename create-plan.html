@@ -15,23 +15,23 @@
   <style>
     :root {
       /* PRIME-CBT design-system values */
-      --bg: #070D1C;
-      --surface: #10192B;
-      --surface-2: #17233A;
-      --border: #2A3850;
-      --text: #F4F6FC;
+      --bg: #000000;
+      --surface: #101010;
+      --surface-2: #171717;
+      --border: #303030;
+      --text: #FFFFFF;
       --text-2: #cbd5e1;
-      --text-3: #9BA8BE;
+      --text-3: #B8B8B8;
       --text-4: #6F7F99;
-      --emerald-400: #31D3A2;
-      --emerald-500: #31D3A2;
+      --emerald-400: #C65D1E;
+      --emerald-500: #C65D1E;
       --red-400: #f87171;
-      --field: #0B1324;
-      --ring: rgba(49, 211, 162, 0.2);
-      --line: rgba(49, 211, 162, 0.22);
+      --field: #0A0A0A;
+      --ring: rgba(198,93,30, 0.2);
+      --line: rgba(198,93,30, 0.22);
       --card: linear-gradient(160deg, #15233C 0%, #0D1627 100%);
-      --emerald-hover: #4BE0B5;
-      --on-emerald: #070D1C;
+      --emerald-hover: #A94B16;
+      --on-emerald: #000000;
       --ease: cubic-bezier(0.4, 0, 0.2, 1);
 
       /* Content column: fluid on small screens, centered max 720px on large ones */
@@ -55,7 +55,7 @@
     body {
       font-family: 'Inter', system-ui, sans-serif;
       background: var(--bg);
-      background-image: radial-gradient(760px 420px at 50% -90px, rgba(49, 211, 162, 0.13), transparent 70%);
+      background-image: radial-gradient(760px 420px at 50% -90px, rgba(198,93,30, 0.13), transparent 70%);
       background-repeat: no-repeat;
       color: var(--text);
       -webkit-font-smoothing: antialiased;
@@ -197,7 +197,7 @@
     @media (hover: hover) {
       .icon-btn:hover { background: var(--surface-2); }
       .option:not(.selected):hover { background: var(--surface-2); color: var(--text); }
-      .cta:not(:disabled):hover { background: #0fa574; }
+      .cta:not(:disabled):hover { background: #A94B16; }
     }
 
     /* Very small phones */
@@ -237,13 +237,13 @@
     .field:focus { box-shadow: 0 0 0 3px var(--ring); }
     .field:focus-visible { outline: none; }
     .option { border-radius: 14px; min-height: 48px; }
-    .option.selected { background: rgba(49, 211, 162, 0.12); }
+    .option.selected { background: rgba(198,93,30, 0.12); }
     .summary { background: var(--card); border-color: var(--line); border-radius: 20px; }
-    .cta { height: auto; min-height: 54px; border-radius: 999px; color: var(--on-emerald); box-shadow: 0 8px 24px rgba(49, 211, 162, 0.28); }
+    .cta { height: auto; min-height: 54px; border-radius: 999px; color: var(--on-emerald); box-shadow: 0 8px 24px rgba(198,93,30, 0.28); }
     .cta:disabled { opacity: 0.6; }
     @media (hover: hover) {
       .cta:not(:disabled):hover { background: var(--emerald-hover); }
-      .summary:hover { border-color: rgba(49, 211, 162, 0.45); }
+      .summary:hover { border-color: rgba(198,93,30, 0.45); }
     }
   </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
