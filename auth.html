@@ -2626,5 +2626,37 @@ html body .auth-card button.cta:hover,html body .auth-card .cta:hover{
 }
 </style>
 
+
+<style id="prime-auth-logo-transparent-and-mint-dropdown-text-v1">
+/* The logo artwork itself is transparent; remove any inherited black tile behind it. */
+html body .auth-card .auth-card-brand,
+html body .auth-card .auth-card-brand img,
+html body .auth-card .auth-card-brand::before,
+html body .auth-card .auth-card-brand::after{
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  border:0!important;
+}
+/* Dropdown surfaces remain deep navy; option labels use the mint accent. */
+html body .auth-card .dd-btn{background:#142038!important;background-color:#142038!important;color:#FFFFFF!important}
+html body .auth-card .dd-list,
+html body .auth-card .dd-opt,
+html body .auth-card .dd-search,
+html body .auth-card .dd-search input,
+html body .auth-card select,
+html body .auth-card select option,
+html body .auth-card #requestedRole,
+html body .auth-card #requestedRole option{
+  background:#142038!important;background-color:#142038!important;color:#00E5B0!important;
+  border-color:#1E2A44!important;
+}
+html body .auth-card .dd-opt:hover,
+html body .auth-card .dd-opt[aria-selected="true"],
+html body .auth-card select option:checked{
+  background:#142038!important;background-color:#142038!important;color:#00E5B0!important;
+}
+</style>
 </body>
 </html>
