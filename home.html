@@ -1225,7 +1225,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ----- Sheets -----
   const sheet = $('supportSheet'), moreSheet = $('moreSheet');
-  $('moreBtn').addEventListener('click', () => moreSheet.classList.add('open'));
+  const moreButton = $('moreBtn');
+  if (moreButton && moreSheet) moreButton.addEventListener('click', () => moreSheet.classList.add('open'));
   $('moreClose').addEventListener('click', () => moreSheet.classList.remove('open'));
   moreSheet.addEventListener('click', (e) => { if (e.target === moreSheet) moreSheet.classList.remove('open'); });
   $('moreSupport').addEventListener('click', () => { moreSheet.classList.remove('open'); openSupport(); });
