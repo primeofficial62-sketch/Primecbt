@@ -256,3 +256,87 @@ html body nav.pn-bottom::after,html body nav.bottom-nav::after{
 @media(prefers-reduced-motion:reduce){
   html body nav.pn-bottom .pn-item,html body nav.bottom-nav .nav-item{transition:none!important}
 }
+
+
+/* === FINAL SHARED NAV STATE: same liquid-glass selection on Home,
+   Practice, Materials and Profile. The selected section stays highlighted
+   until navigation moves to another section. === */
+@media(max-width:1023.98px){
+  html body nav.bottom-nav,
+  html body nav.pn-bottom{
+    height:72px!important;
+    min-height:72px!important;
+    max-height:72px!important;
+    left:50%!important;
+    right:auto!important;
+    transform:translateX(-50%)!important;
+    width:max-content!important;
+    max-width:calc(100% - 24px)!important;
+    display:flex!important;
+    flex-flow:row nowrap!important;
+    align-items:stretch!important;
+    justify-content:center!important;
+    gap:3px!important;
+    padding:6px!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    border:1px solid rgba(0,229,176,.30)!important;
+    border-radius:26px!important;
+    background:linear-gradient(145deg,rgba(20,39,68,.82),rgba(5,15,35,.88))!important;
+    -webkit-backdrop-filter:blur(24px) saturate(175%)!important;
+    backdrop-filter:blur(24px) saturate(175%)!important;
+    box-shadow:0 16px 38px rgba(0,0,0,.36),0 0 22px rgba(0,229,176,.12),inset 0 1px 0 rgba(255,255,255,.16)!important;
+  }
+  html body nav.bottom-nav .nav-item,
+  html body nav.pn-bottom .pn-item{
+    flex:0 0 clamp(54px,15vw,76px)!important;
+    width:clamp(54px,15vw,76px)!important;
+    min-width:54px!important;
+    max-width:76px!important;
+    height:100%!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:4px!important;
+    padding:4px 2px!important;
+    border:1px solid transparent!important;
+    border-radius:19px!important;
+    background:transparent!important;
+    color:#AAB7CC!important;
+    font:500 .68rem/1 Inter,system-ui,sans-serif!important;
+    text-decoration:none!important;
+    white-space:nowrap!important;
+    transition:color .22s ease,background .22s ease,border-color .22s ease,box-shadow .22s ease,transform .22s ease!important;
+  }
+  html body nav.bottom-nav .nav-item svg,
+  html body nav.pn-bottom .pn-item svg{
+    width:24px!important;
+    height:24px!important;
+    min-width:24px!important;
+    flex:0 0 24px!important;
+    stroke:currentColor!important;
+    stroke-width:1.8!important;
+  }
+  html body nav.bottom-nav .nav-item.active,
+  html body nav.bottom-nav .nav-item[aria-current="page"],
+  html body nav.pn-bottom .pn-item.is-active,
+  html body nav.pn-bottom .pn-item[aria-current="page"]{
+    color:#00E5B0!important;
+    font-weight:600!important;
+    border-color:rgba(0,229,176,.34)!important;
+    background:linear-gradient(145deg,rgba(0,229,176,.22),rgba(0,201,155,.08))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 18px rgba(0,229,176,.15)!important;
+    transform:none!important;
+  }
+  html body nav.bottom-nav .nav-item:active,
+  html body nav.pn-bottom .pn-item:active{
+    color:#00E5B0!important;
+    border-color:rgba(0,229,176,.42)!important;
+    background:linear-gradient(145deg,rgba(0,229,176,.28),rgba(0,201,155,.12))!important;
+    transform:scale(.94)!important;
+  }
+}
+@media(min-width:1024px){
+  html body nav.bottom-nav,html body nav.pn-bottom{display:none!important}
+}
