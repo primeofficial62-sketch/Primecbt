@@ -760,6 +760,39 @@ main.content,
         const content = document.createElement('strong');
         content.textContent = String(value);
         item.append(caption, content);
+        if (label === 'Student ID' || label === 'Staff ID') {
+          const copy = document.createElement('button');
+          copy.type = 'button';
+          copy.className = 'copy-id-btn';
+          copy.setAttribute('aria-label', 'Copy ' + label);
+          copy.innerHTML = '<i class="fas fa-copy" aria-hidden="true"></i><span>Copy</span>';
+          copy.addEventListener('click', async () => {
+            const textToCopy = String(value);
+            let copied = false;
+            try {
+              if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(textToCopy);
+                copied = true;
+              } else {
+                const field = document.createElement('textarea');
+                field.value = textToCopy;
+                field.setAttribute('readonly', '');
+                field.style.position = 'fixed';
+                field.style.opacity = '0';
+                document.body.appendChild(field);
+                field.select();
+                copied = document.execCommand('copy');
+                field.remove();
+              }
+            } catch (error) {
+              console.warn('[profile] ID copy failed:', error);
+            }
+            const labelNode = copy.querySelector('span');
+            labelNode.textContent = copied ? 'Copied' : 'Try again';
+            if (copied) setTimeout(() => { labelNode.textContent = 'Copy'; }, 1800);
+          });
+          item.appendChild(copy);
+        }
         node.appendChild(item);
       });
       empty.hidden = fields.length > 0;
