@@ -460,22 +460,40 @@
     .theme-mode-buttons .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
     .theme-mode-buttons .btn:disabled { opacity: .55; cursor: wait; }
   
-/* PRIME CBT official orange/charcoal admin palette */
+/* PRIME CBT admin: deep navy surfaces, emerald typography only */
 :root,[data-theme="dark"] {
-  --bg:#0D0D0D; --surface:#1E1A17; --surface-2:#1E1A17; --line:#38312B; --line-2:#38312B;
-  --text:#F5F1EA; --muted:#A8A29E; --faint:#A8A29E;
-  --accent:#C65D1E; --accent-2:#C65D1E; --accent-soft:rgba(198,93,30,.14); --on-accent:#0D0D0D;
-  --live:#C65D1E; --live-soft:rgba(198,93,30,.14);
-  --warn:#D99A45; --warn-soft:rgba(217,154,69,.15);
-  --danger:#D99A45; --danger-soft:rgba(217,154,69,.12);
-  --side:#0D0D0D; --side-2:#1E1A17; --side-text:#F5F1EA; --side-faint:#A8A29E;
+  --bg:#06142E; --surface:#06142E; --surface-2:#06142E; --line:#06142E; --line-2:#06142E;
+  --text:#00E5B0; --muted:#00E5B0; --faint:#00E5B0;
+  --accent:#00E5B0; --accent-2:#00E5B0; --accent-soft:rgba(0,229,176,.10); --on-accent:#06142E;
+  --live:#00E5B0; --live-soft:rgba(0,229,176,.10);
+  --warn:#00E5B0; --warn-soft:rgba(0,229,176,.10);
+  --danger:#00E5B0; --danger-soft:rgba(0,229,176,.10);
+  --side:#06142E; --side-2:#06142E; --side-text:#00E5B0; --side-faint:#00E5B0;
 }
-body { background:#0D0D0D !important; color:#F5F1EA !important; }
-:where(.card,.panel,.modal,.dialog,.dropdown,.menu,.popover,.table-wrap,.stat-card,.admin-card,.form-card,.settings-card) { background-color:#1E1A17 !important; border-color:#38312B !important; }
-:where(input,select,textarea) { background-color:#1E1A17 !important; color:#F5F1EA !important; border-color:#38312B !important; }
-:where(button.primary,.btn-primary,.button-primary,[data-primary="true"],.theme-mode-buttons .btn[aria-pressed="true"]) { background:#C65D1E !important; border-color:#C65D1E !important; color:#0D0D0D !important; }
-:where(a,.active,.selected,.nav-item.active,.sidebar-nav .active) { --accent:#C65D1E; }
-:where(.muted,.subtle,.hint,.help-text,.description) { color:#A8A29E; }
+html,body { background:#06142E !important; color:#00E5B0 !important; }
+body,main,header,footer,nav,aside,section,article,form,fieldset,
+.content,.topbar,.sidebar,.side,.drawer,.panel,.card,.modal,.dialog,
+.dropdown,.menu,.popover,.table-wrap,.stat-card,.admin-card,.form-card,
+.settings-card,.subadmin-block,.subadmin-panel-box,.subperm-group,
+.subperm-option,.subadmin-empty,.table-container,.tab-panel,.tab-content {
+  background-color:#06142E !important;
+  border-color:#06142E !important;
+  box-shadow:none !important;
+}
+*,*::before,*::after { color:#00E5B0 !important; }
+input,select,textarea,option,button,.btn,
+button.primary,.btn-primary,.button-primary,[data-primary="true"],
+.theme-mode-buttons .btn[aria-pressed="true"] {
+  background:#06142E !important;
+  color:#00E5B0 !important;
+  border-color:#06142E !important;
+  box-shadow:none !important;
+}
+input::placeholder,textarea::placeholder { color:#00E5B0 !important; opacity:.72 !important; }
+a,.active,.selected,.nav-item.active,.sidebar-nav .active,
+.muted,.subtle,.hint,.help-text,.description { color:#00E5B0 !important; }
+svg,i,[class*="icon"],[class^="fa"],.material-icons { color:#00E5B0 !important; }
+hr,.divider,.separator { border-color:#06142E !important; }
 </style>
 <link rel="stylesheet" href="../prime-motion.css?v=1">
 </head>
