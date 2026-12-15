@@ -33,8 +33,8 @@
     burger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
   };
 
-  const BOTTOM = [['home.html', 'Home', I.home], ['practice.html', 'Practice', I.practice], ['materials.html', 'Materials', I.materials], ['profile.html', 'Profile', I.profile]];
-  const SIDE = [['home.html', 'Home'], ['practice.html', 'Practice'], ['materials.html', 'Materials'], ['profile.html', 'Profile']];
+  const BOTTOM = [['home.html', 'Home', I.home], ['practice.html', 'Practice', I.practice], ['materials.html', 'Materials', I.materials], ['ai-tutor.html', 'AI Tutor', I.ai], ['profile.html', 'Profile', I.profile]];
+  const SIDE = [['home.html', 'Home'], ['practice.html', 'Practice'], ['materials.html', 'Materials'], ['ai-tutor.html', 'AI Tutor'], ['profile.html', 'Profile']];
 
   const here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   const cur = (b.dataset.navParent || here).toLowerCase();
