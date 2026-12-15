@@ -447,7 +447,7 @@ test('home startup tolerates removed optional More and AI card controls', () => 
 });
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /const VERSION = 'v74-welcome-auth-emerald-speed-20261215'/);
+  assert.match(serviceWorker, /const VERSION = 'v75-cbt-feedback-persistent-nav-20261215'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
