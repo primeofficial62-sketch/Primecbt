@@ -246,7 +246,7 @@ html body main.wrap #home > .welcome{margin-top:0!important}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=2">
 </head>
-<body>
+<body data-nav="bottom-only">
 <header class="top">
   <div class="row">
     <a href="home.html" class="ib" id="backBtn" data-keep-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></a>
@@ -695,73 +695,6 @@ sb.channel('practice-live')
   .subscribe(s => $('dot').classList.toggle('on', s === 'SUBSCRIBED'));
 loadCourses();
 </script>
-<!-- Floating bottom navigation -->
-<nav class="bottom-nav" aria-label="Main">
-<a href="home.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-8 9 8v9a1 1 0 01-1-1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
-<a href="practice.html" class="nav-item active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 14l2 2 4-4"/></svg><span>Practice</span></a>
-<a href="materials.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5a1 1 0 011-1h5a4 4 0 014 4v12a3 3 0 00-3-3H3a1 1 0 01-1-1zM22 5a1 1 0 00-1-1h-5a4 4 0 00-4 4v12a3 3 0 013-3h6a1 1 0 001-1z"/></svg><span>Materials</span></a>
-<a href="profile.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span>Profile</span></a>
-<button type="button" id="moreBtnNav" aria-hidden="true" tabindex="-1" style="display:none"></button>
-</nav>
-
-<style id="practice-home-identical-bottom-nav">
-/* Match the Home page bottom navigation exactly. */
-html body nav.bottom-nav{
-  position:fixed!important;
-  left:50%!important;right:auto!important;
-  bottom:calc(env(safe-area-inset-bottom,0px) + 10px)!important;
-  transform:translateX(-50%)!important;
-  display:grid!important;
-  grid-template-columns:repeat(4,minmax(0,1fr))!important;
-  grid-auto-flow:row!important;
-  grid-auto-columns:unset!important;
-  width:calc(100vw - 28px)!important;
-  max-width:520px!important;
-  height:72px!important;min-height:72px!important;max-height:72px!important;
-  padding:6px!important;gap:4px!important;
-  align-items:stretch!important;overflow:hidden!important;
-  border:1px solid rgba(190,215,245,.22)!important;
-  border-radius:24px!important;
-  background:linear-gradient(145deg,rgba(11,21,48,.96),rgba(5,11,26,.98))!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),
-             inset 0 -1px 0 rgba(3,10,25,.35),
-             0 12px 32px rgba(2,8,22,.38)!important;
-  -webkit-backdrop-filter:blur(24px) saturate(145%)!important;
-  backdrop-filter:blur(24px) saturate(145%)!important;
-}
-html body nav.bottom-nav .nav-item{
-  display:flex!important;flex:1 1 0!important;
-  min-width:0!important;width:100%!important;height:100%!important;
-  padding:7px 4px!important;margin:0!important;gap:5px!important;
-  align-items:center!important;justify-content:center!important;
-  flex-direction:column!important;
-  border:1px solid transparent!important;border-radius:18px!important;
-  background:transparent!important;color:#A3B1C7!important;
-  font-size:.70rem!important;line-height:1.15!important;
-  transition:background .2s ease,border-color .2s ease,box-shadow .2s ease,color .2s ease!important;
-}
-html body nav.bottom-nav .nav-item.active,
-html body nav.bottom-nav .nav-item:active{
-  color:#00E5B0!important;
-  background:linear-gradient(145deg,rgba(0,229,176,.27),rgba(0,229,176,.10))!important;
-  border-color:rgba(0,229,176,.42)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),
-             inset 0 -1px 0 rgba(0,90,68,.22),
-             0 3px 12px rgba(0,229,176,.16)!important;
-  -webkit-backdrop-filter:blur(12px) saturate(140%)!important;
-  backdrop-filter:blur(12px) saturate(140%)!important;
-}
-html body nav.bottom-nav .nav-item.active::before{display:none!important;content:none!important}
-html body nav.bottom-nav .nav-item svg{width:24px!important;height:24px!important;flex-shrink:0!important}
-html body nav.bottom-nav .nav-item span{font-size:.70rem!important;line-height:1.15!important;white-space:nowrap!important}
-@media(max-width:360px){
- html body nav.bottom-nav{width:calc(100vw - 20px)!important}
- html body nav.bottom-nav .nav-item span{font-size:.64rem!important}
-}
-@media(prefers-reduced-transparency:reduce){
- html body nav.bottom-nav{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#0B1530!important}
-}
-</style>
 
 
 <div class="sheet-backdrop" id="moreSheet">
@@ -774,17 +707,9 @@ html body nav.bottom-nav .nav-item span{font-size:.70rem!important;line-height:1
     </div>
   </div>
 </div>
-<script>
-(function(){
-  var sheet=document.getElementById('moreSheet');
-  document.getElementById('moreBtnNav').addEventListener('click',function(){sheet.classList.add('open')});
-  document.getElementById('moreClose').addEventListener('click',function(){sheet.classList.remove('open')});
-  sheet.addEventListener('click',function(e){if(e.target===sheet)sheet.classList.remove('open')});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape')sheet.classList.remove('open')});
-})();
-</script>
 <script src="challenges-widget.js"></script>
 <script src="sidebar.js?v=20261206r4"></script>
 <script src="prime-motion.js?v=1" defer></script>
+  <script src="nav.js?v=20261215-unified" defer></script>
 </body>
 </html>
