@@ -2459,6 +2459,56 @@ html:not([data-prime-theme="light"]) body #studentHero .hero-student #greetName{
 }
 </style>
 
+
+<style id="prime-home-dashboard-liquid-glass-all-surfaces">
+/* Unified liquid-glass treatment for every home dashboard information surface.
+   Deep navy remains the base; emerald is reserved for accents and actions. */
+html body .app .content :is(
+  .snapshot-card,.cd-card,.learn,#learnCard,.quick-action,.card,
+  .streak,.upcoming-empty,.campus-noticeboard,.install,.banner,.weak,
+  .mile,.stat-card,.course-card,.material-card,.practice-card
+){
+  background:
+    linear-gradient(145deg,rgba(24,40,68,.90) 0%,rgba(16,29,52,.88) 52%,rgba(9,22,46,.92) 100%)!important;
+  background-color:rgba(16,29,52,.90)!important;
+  background-image:linear-gradient(145deg,rgba(24,40,68,.90) 0%,rgba(16,29,52,.88) 52%,rgba(9,22,46,.92) 100%)!important;
+  border:1px solid rgba(190,215,245,.18)!important;
+  color:#F5F8FF!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),
+             inset 0 -1px 0 rgba(3,10,25,.30),
+             0 12px 30px rgba(2,8,22,.25)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(125%)!important;
+  backdrop-filter:blur(18px) saturate(125%)!important;
+}
+html body .app .content :is(.snapshot-card,.cd-card) {
+  border-color:rgba(0,229,176,.22)!important;
+}
+html body .app .content :is(.snapshot-card,.cd-card,.learn,#learnCard,.quick-action,.card,
+  .streak,.upcoming-empty,.campus-noticeboard,.install,.banner,.weak,.mile)
+  :is(h1,h2,h3,h4,p,span,b,strong,small,label,.snapshot-value,.snapshot-label,.snapshot-note,.snapshot-stat,.sub,.count,.go-label){
+  color:#F5F8FF!important;
+}
+html body .app .content :is(.snapshot-card,.cd-card,.learn,#learnCard,.quick-action,.card,
+  .streak,.upcoming-empty,.campus-noticeboard,.install,.banner,.weak,.mile)
+  :is(.snapshot-edit,.link-btn,.upcoming-link,.lab,.cd-ico,.cd-ico svg,.upcoming-icon,.campus-noticeboard-icon,.tool-icon,.go,.go svg,.corner){
+  color:#00E5B0!important;
+}
+html body .app .content :is(.snapshot-grid,.snapshot-date-form,.cd-grid,.cd-box+.cd-box,.weak-row+.weak-row){
+  border-color:rgba(190,215,245,.16)!important;
+}
+html body .app .content .quick-action:active{
+  background:linear-gradient(145deg,rgba(0,229,176,.20),rgba(16,29,52,.94))!important;
+  border-color:rgba(0,229,176,.52)!important;
+}
+@media(prefers-reduced-transparency:reduce){
+  html body .app .content :is(.snapshot-card,.cd-card,.learn,#learnCard,.quick-action,.card,
+    .streak,.upcoming-empty,.campus-noticeboard,.install,.banner,.weak,.mile){
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+    background:#142038!important;background-image:none!important;
+  }
+}
+</style>
+
 </body>
 </html>
 
