@@ -2037,27 +2037,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
           data.title = fn || (data.course + ' material');
         }
         if (sec.beforeSave) await sec.beforeSave(data, isEdit ? row : null);
-        if (sec.id === 'materials' && !isEdit && data.file_url && /\/api\/material-pdf\//.test(data.file_url)) {
-          btn.disabled = true;
-          var similarity;
-          try { similarity = await api('document_similarity_check', { file_url: data.file_url }, 90000); }
-          catch (similarityError) {
-            similarity = { fingerprint: '', similar: [], index_complete: true };
-            toast('Similarity check is temporarily unavailable. Exact duplicate protection remains active; continuing with save.', true);
-          }
-          data.content_fingerprint = similarity.fingerprint || '';
-          data.duplicate_flag = !!(similarity.similar && similarity.similar.length);
-          data.duplicate_candidates = similarity.similar || [];
-          if (similarity.index_complete === false) {
-            var continueWhileIndexing = await confirmBox({ title: 'Older documents are still being indexed', text: Number(similarity.remaining_unindexed || 0) + ' existing material(s) are still being fingerprinted in the background. The current check has compared this file with documents already indexed. Continue with this partial check?', yes: 'Continue with current check' });
-            if (!continueWhileIndexing) { btn.disabled = false; return; }
-          }
-          if (similarity.similar && similarity.similar.length) {
-            var similarText = similarity.similar.map(function (x) { return (x.title || 'Untitled') + ' · ' + (x.course || 'Unassigned') + ' · ' + x.similarity + '% similar'; }).join('\n');
-            var proceed = await confirmBox({ title: 'Similar material found', text: 'This document looks similar to existing materials:\n' + similarText + '\n\nIf this is a revised edition or intentionally shared document, you can continue. Otherwise cancel the upload.', yes: 'Continue anyway' });
-            if (!proceed) { btn.disabled = false; return; }
-          }
-        }
+        // Save immediately. Similarity indexing, topic extraction and question generation
+        // run after the material record is created; none of them should block or request approval.
         btn.disabled = true;
         await api('save', { table: sec.table, id: isEdit ? row.id : undefined, data: data });
         delete lookups[sec.table];
