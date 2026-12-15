@@ -1738,7 +1738,8 @@ switcher.dataset.mode = mode;
       .on('postgres_changes', { event: '*', schema: 'public', table: 'departments' }, () => loadAcademics())
       .subscribe();
   }
-  window.addEventListener('focus', () => loadAcademics());
+  // Avoid repeating two Supabase list queries on every app switch. Realtime
+  // subscriptions above keep the lists current while this page is open.
 
   // ========== WHATSAPP NUMBER ==========
   // Saved in international format, e.g. 08012345678 -> +2348012345678.
