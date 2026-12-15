@@ -1937,12 +1937,14 @@ async function openDriveImporter(done) {
     $('driveImportSelected').onclick=function(){runDriveImport(files.filter(function(f){return selected[f.id];}));};
   }
 
+  var pqProgressTimer = null;
   async function openProcessingQueue(done) {
+    if(pqProgressTimer) clearInterval(pqProgressTimer);
     openSheet('Document Processing Queue',
       '<style>@keyframes primeProgressPulse{0%,100%{opacity:.55}50%{opacity:1}}</style><div id="pqSummary" class="row-sub">Loading processing jobs…</div><h3 style="margin:14px 0 6px">Material progress</h3><div id="pqMaterials" class="rows"></div><h3 style="margin:14px 0 6px">Question jobs</h3><div id="pqRows" class="rows"></div>',
       '<button class="btn" id="pqClose">Close</button><button class="btn" id="pqRetryIndex">Retry all failed work</button><button class="btn primary" id="pqRefresh">Refresh</button>');
     if(actorRole==='subadmin'&&actorPermissions.indexOf('materials_retry_failed_index')<0) $('pqRetryIndex').hidden=true;
-    $('pqClose').onclick=closeSheet;
+    $('pqClose').onclick=function(){if(pqProgressTimer)clearInterval(pqProgressTimer);pqProgressTimer=null;closeSheet();};
     async function pull(){
       var data=await api('job_status',{},30000), jobs=(data.jobs||[]).filter(function(j){return j.job_kind==='pdf';}), materials=data.material_progress||[];
       $('pqSummary').textContent=(data.summary.pending||0)+' pending · '+(data.summary.running||0)+' running · '+(data.summary.done||0)+' completed · '+(data.summary.failed||0)+' failed · '+((data.indexing&&data.indexing.pending)||0)+' indexes pending · '+((data.indexing&&data.indexing.failed)||0)+' failed indexes';
@@ -1964,7 +1966,7 @@ async function openDriveImporter(done) {
       try{await api('retry_material_job',{job_id:btn.getAttribute('data-pq-retry')});toast('Processing job queued again.');await pull();if(done)done();}
       catch(err){toast(err.message,true);btn.disabled=false;}
     });
-    try{await pull();}catch(e){$('pqSummary').textContent=e.message;}
+    try{await pull();pqProgressTimer=setInterval(function(){pull().catch(function(){});},3500);}catch(e){$('pqSummary').textContent=e.message;}
   }
 
   function wireUpload() {
@@ -2120,7 +2122,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         // Start the visible writing indicator immediately after a new material is saved.
         // The server may already be generating in the background; autoGenerateForUpload
         // attaches this tab to that run and reports the final saved count.
-        if (sec.id === 'materials' && !isEdit) autoGenerateForUpload(data);
+        if (sec.id === 'materials' && !isEdit) { autoGenerateForUpload(data); if (isPdfMaterial(data)) openProcessingQueue(); }
         if (sec.afterEdit && isEdit) sec.afterEdit(row, data);
       } catch (e) { btn.disabled = false; toast(e.message, true); }
     };
