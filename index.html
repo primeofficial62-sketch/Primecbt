@@ -3039,46 +3039,26 @@ html body section#primeWelcome.prime-welcome .prime-welcome-choice-actions{
   }
 }
 </style>
-<style id="prime-welcome-two-stage-visibility-fix-v1">
-/* Two distinct stages: never allow the hidden stage or its actions to render. */
-html body section#primeWelcome.prime-welcome > section.prime-welcome-sheet > #primeWelcomeChoices[hidden],
-html body section#primeWelcome.prime-welcome #primeWelcomeIntroActions[hidden]{
-  display:none!important;
-}
-html body section#primeWelcome.prime-welcome.is-choice-stage > section.prime-welcome-sheet > #primeWelcomeIntro,
-html body section#primeWelcome.prime-welcome.is-choice-stage #primeWelcomeIntroActions{
-  display:none!important;
-}
-html body section#primeWelcome.prime-welcome:not(.is-choice-stage) > section.prime-welcome-sheet > #primeWelcomeChoices{
-  display:none!important;
-}
-/* Keep both stages inset and left-aligned, while preserving the existing stage position. */
-html body section#primeWelcome.prime-welcome > section.prime-welcome-sheet > #primeWelcomeIntro,
-html body section#primeWelcome.prime-welcome > section.prime-welcome-sheet > #primeWelcomeChoices{
-  box-sizing:border-box!important;
-  width:min(520px,calc(100vw - 56px))!important;
-  max-width:520px!important;
-  margin-left:auto!important;
-  margin-right:auto!important;
-  padding:0!important;
-  text-align:left!important;
-}
-html body section#primeWelcome.prime-welcome .prime-welcome-sheet-description{
-  line-height:1.7!important;
-}
-html body section#primeWelcome.prime-welcome .prime-welcome-intro h2,
-html body section#primeWelcome.prime-welcome .prime-welcome-choice h2{
-  margin-bottom:15px!important;
-  line-height:1.23!important;
-}
-html body section#primeWelcome.prime-welcome .prime-welcome-categories{
-  margin-top:16px!important;
-  line-height:1.8!important;
-}
+<style id="prime-welcome-final-fix-v1">
+/* 1. Two stages only: intro (Get Started) OR account choices, never both */
+html body section#primeWelcome.prime-welcome:not(.is-choice-stage) #primeWelcomeChoices,
+html body section#primeWelcome.prime-welcome #primeWelcomeChoices[hidden],
+html body section#primeWelcome.prime-welcome #primeWelcomeIntroActions[hidden]{display:none!important}
+html body section#primeWelcome.prime-welcome.is-choice-stage #primeWelcomeIntro{display:none!important}
+html body section#primeWelcome.prime-welcome.is-choice-stage #primeWelcomeChoices:not([hidden]){display:block!important}
+
+/* 2. Logo + wordmark: one clean row, left aligned */
+html body .prime-welcome-topbar .prime-welcome-logo{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;width:auto!important;height:auto!important;min-width:0!important}
+html body .prime-welcome-topbar .prime-welcome-logo img{width:48px!important;height:48px!important;flex:none!important}
+html body .prime-welcome-logo-name{display:block!important;text-align:left!important;line-height:1.15!important;letter-spacing:.18em!important;font-size:12px!important;font-weight:800!important;color:#FFFFFF!important;white-space:nowrap!important}
+
+/* 3. Text column and buttons share one width and left edge */
+html body section#primeWelcome.prime-welcome .prime-welcome-sheet-eyebrow{margin:0 0 12px!important;text-align:left!important}
 html body section#primeWelcome.prime-welcome .prime-welcome-actions,
-html body section#primeWelcome.prime-welcome .prime-welcome-choice-actions{
-  margin-top:20px!important;
-}
+html body section#primeWelcome.prime-welcome .prime-welcome-choice-actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;width:100%!important;margin:24px 0 0!important}
+html body section#primeWelcome.prime-welcome .prime-welcome-start,
+html body section#primeWelcome.prime-welcome .prime-welcome-choice-link{box-sizing:border-box!important;width:100%!important;max-width:none!important;min-height:52px!important;margin:0!important;justify-content:center!important}
+html body section#primeWelcome.prime-welcome .prime-welcome-sheet{padding-bottom:max(28px,env(safe-area-inset-bottom))!important}
 </style>
 </head>
 
