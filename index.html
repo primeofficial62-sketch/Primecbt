@@ -2544,6 +2544,99 @@ html body #primeWelcome.is-choice-stage .prime-welcome-sheet::after{
  }
 }
 </style>
+
+<style id="prime-choice-stage-hard-override-v2">
+/* Hard override for the SECOND welcome screen (Let's get you started). */
+html body #primeWelcome.is-choice-stage .prime-welcome-sheet,
+html body #primeWelcome.is-choice-stage section.prime-welcome-sheet{
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  min-height:0!important;
+  height:auto!important;
+  padding:0 20px!important;
+  transform:translateY(-38px)!important;
+}
+html body #primeWelcome.is-choice-stage .prime-welcome-choice{
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  border-color:transparent!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  padding:0!important;
+  margin:0 auto!important;
+  max-width:620px!important;
+  transform:none!important;
+}
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:10px!important;
+  width:100%!important;
+  margin:16px auto 0!important;
+  padding:0!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-link,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-link.is-primary,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-link.is-secondary{
+  display:inline-flex!important;
+  flex:0 0 48px!important;
+  width:210px!important;
+  min-width:0!important;
+  max-width:78vw!important;
+  min-height:48px!important;
+  height:48px!important;
+  padding:0 18px!important;
+  margin:0 auto!important;
+  box-sizing:border-box!important;
+  justify-content:center!important;
+}
+html body #primeWelcome.is-choice-stage .prime-welcome-sheet::before,
+html body #primeWelcome.is-choice-stage .prime-welcome-sheet::after,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice::before,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice::after,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions::before,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions::after{
+  content:none!important;
+  display:none!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+@media(max-width:700px){
+ html body #primeWelcome.is-choice-stage .prime-welcome-sheet{
+  transform:translateY(-42px)!important;
+  padding-left:18px!important;
+  padding-right:18px!important;
+ }
+ html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions{
+  margin-top:13px!important;
+  gap:9px!important;
+ }
+ html body #primeWelcome.is-choice-stage .prime-welcome-choice-link,
+ html body #primeWelcome.is-choice-stage .prime-welcome-choice-link.is-primary,
+ html body #primeWelcome.is-choice-stage .prime-welcome-choice-link.is-secondary{
+  width:200px!important;
+  max-width:76vw!important;
+  min-height:46px!important;
+  height:46px!important;
+  flex-basis:46px!important;
+ }
+}
+</style>
 </head>
 
 <body>
