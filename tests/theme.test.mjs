@@ -91,3 +91,12 @@ test('legacy student pages use the burnt-orange theme overrides', () => {
   assert.match(rolloutCss, /\.ai-input-form:focus-within/);
   assert.match(rolloutCss, /#C65D1E/);
 });
+
+
+test('core student pages contain no legacy green or navy theme tokens', async () => {
+  const files = ['index.html','home.html','my-courses.html','ai-assistant.html','create-plan.html','profile-setup.html','my-study-plan.html','profile.html'];
+  const sources = await Promise.all(files.map(path => readFile(new URL('../'+path, import.meta.url), 'utf8')));
+  for (const source of sources) {
+    assert.doesNotMatch(source, /#31D3A2|#10b981|rgba\(49,\s*211,\s*162|rgba\(16,\s*185,\s*129/i);
+  }
+});
