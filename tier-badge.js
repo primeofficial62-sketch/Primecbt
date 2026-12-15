@@ -8,6 +8,7 @@
     '[data-tier]::after{content:attr(data-tier);position:absolute;right:-6px;bottom:-6px;font-size:8px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;line-height:1;padding:3px 6px;border-radius:999px;color:#fff;border:2px solid var(--bg,#070D1D);pointer-events:none}' +
     '[data-tier="pro"]::after{background:#7c3aed}' +
     '[data-tier="premium"]::after{background:#f59e0b;color:#1a1200}' +
+    '[data-tier="unlimited"]::after{background:#00B887;color:#04131A}' +
     '[data-tier="basic"]::after{background:#64748b}';
   var st = document.createElement('style');
   st.textContent = css;
@@ -16,7 +17,7 @@
   var IDS = ['topAvatar', 'menuAvatar'];
 
   function apply(t) {
-    t = (t === 'pro' || t === 'premium') ? t : 'basic';
+    t = (t === 'pro' || t === 'premium' || t === 'unlimited') ? t : 'basic';
     IDS.forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.setAttribute('data-tier', t);
