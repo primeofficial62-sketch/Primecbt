@@ -400,79 +400,17 @@
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
   
-/* PRIME-CBT orange/black setup palette — overrides theme and light-mode leakage. */
-:root{
-  --emerald:#C65D1E;--emerald-bright:#E87835;--teal:#C65D1E;
-}
-html,body,.app{background:#060b1a!important;color:#FFFFFF!important}
-.topbar{background:#0A0A0A!important;border-bottom-color:#292929!important}
-.back-btn{background:#0A0A0A!important;border:1px solid #C65D1E!important;color:#FFFFFF!important}
-.back-btn svg{stroke:#FFFFFF!important}
-:focus-visible{outline-color:#C65D1E!important}
-.option-chip{
-  background:#111111!important;border:1px solid #343434!important;
-  color:#FFFFFF!important;box-shadow:none!important;
-}
-.option-chip .chip-n{color:#D0D0D0!important}
-.option-chip.active{
-  background:#C65D1E!important;border-color:#C65D1E!important;
-  color:#FFFFFF!important;box-shadow:0 0 0 1px rgba(198,93,30,.3)!important;
-}
-.option-chip.active .chip-n{color:#FFFFFF!important}
-.mode-card{background:#111111!important;border-color:#343434!important;color:#FFFFFF!important}
-.mode-card.active{background:#17100C!important;border-color:#C65D1E!important;box-shadow:0 0 0 1px rgba(198,93,30,.22)!important}
-.mode-icon{background:rgba(198,93,30,.14)!important;color:#E87835!important}
-.mode-card.active .mode-icon{background:rgba(198,93,30,.24)!important}
-.toggle-row{background:#111111!important;border-color:#343434!important;color:#FFFFFF!important}
-.toggle-row[aria-checked="true"] .toggle{background:#C65D1E!important}
-.info-card{background:#111111!important;border-color:rgba(198,93,30,.35)!important}
-.info-card h3,.session-preview-head strong,.section-meta b{color:#E87835!important}
-.session-preview{background:#111111!important;border-color:rgba(198,93,30,.35)!important}
-.state-btn,.start-btn,.paper-action.primary{
-  background:#C65D1E!important;color:#FFFFFF!important;border-color:#C65D1E!important;
-  box-shadow:0 6px 20px rgba(198,93,30,.2)!important;
-}
-.start-btn:not(:disabled):hover{box-shadow:0 8px 24px rgba(198,93,30,.28)!important}
-@media(hover:hover){
- .option-chip:not(:disabled):hover{border-color:#C65D1E!important;color:#FFFFFF!important}
- .mode-card:hover,.toggle-row:hover{border-color:#C65D1E!important}
-}
-
-/* Practice setup: black option panels with fully white copy; orange live status. */
-html body .toggle-row,
-html body .session-preview{
-  background:#0A0A0A!important;
-  background-color:#0A0A0A!important;
-  border:1px solid #292929!important;
-  color:#FFFFFF!important;
-}
-html body .toggle-row .toggle-info h3,
-html body .toggle-row .toggle-info p,
-html body .session-preview .session-preview-head strong,
-html body .session-preview .session-preview-head span,
-html body .session-preview .preview-item span,
-html body .session-preview .preview-item b{
-  color:#FFFFFF!important;
-}
-html body .live-pill{
-  background:#0A0A0A!important;
-  background-color:#0A0A0A!important;
-  color:#C65D1E!important;
-  border:1px solid #C65D1E!important;
-}
-html body .live-pill.on,
-html body .live-pill.sync,
-html body .live-pill.off{
-  color:#C65D1E!important;
-  border-color:#C65D1E!important;
-}
-html body .live-pill .live-dot,
-html body .live-pill.on .live-dot,
-html body .live-pill.sync .live-dot,
-html body .live-pill.off .live-dot{
-  background:#C65D1E!important;
-}
-
+/* PRIME CBT setup — same deep-navy and emerald system as the exam screen. */
+:root{color-scheme:dark;--bg:#050B1A;--surface:#0B1530;--surface-2:#142038;--border:#20304E;--text:#FFFFFF;--muted:#CBD5E1;--emerald:#00E5B0;--emerald-bright:#00E5B0;--teal:#00E5B0}
+html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme:dark!important}.topbar{background:#0B1530!important;border-bottom:1px solid #20304E!important}.back-btn{background:#0B1530!important;border:1px solid #20304E!important;color:#FFFFFF!important}.back-btn svg{stroke:currentColor!important}:focus-visible{outline-color:#00E5B0!important}
+.option-chip,.mode-card,.toggle-row,.info-card,.session-preview{background:#0B1530!important;border:1px solid #20304E!important;color:#FFFFFF!important;box-shadow:none!important}.option-chip .chip-n{color:#CBD5E1!important}
+.option-chip.active{background:#00E5B0!important;border-color:#00E5B0!important;color:#04121A!important;box-shadow:0 0 0 1px rgba(0,229,176,.2)!important}.option-chip.active .chip-n{color:#04121A!important}
+.mode-card.active{background:#142038!important;border-color:#00E5B0!important;box-shadow:0 0 0 1px rgba(0,229,176,.2)!important}.mode-icon{background:rgba(0,229,176,.12)!important;color:#00E5B0!important}.mode-card.active .mode-icon{background:rgba(0,229,176,.18)!important}
+.toggle-row[aria-checked="true"] .toggle{background:#00E5B0!important}.info-card h3,.session-preview-head strong,.section-meta b{color:#00E5B0!important}
+.toggle-row .toggle-info h3,.toggle-row .toggle-info p,.session-preview .session-preview-head strong,.session-preview .session-preview-head span,.session-preview .preview-item span,.session-preview .preview-item b{color:#FFFFFF!important}
+.state-btn,.start-btn,.paper-action.primary{background:#00E5B0!important;color:#04121A!important;border-color:#00E5B0!important;box-shadow:none!important}.start-btn:not(:disabled):hover{filter:brightness(1.08)}
+.live-pill{background:#142038!important;color:#00E5B0!important;border:1px solid rgba(0,229,176,.4)!important}.live-pill.on,.live-pill.sync,.live-pill.off{color:#00E5B0!important;border-color:rgba(0,229,176,.4)!important}.live-pill .live-dot,.live-pill.on .live-dot,.live-pill.sync .live-dot,.live-pill.off .live-dot{background:#00E5B0!important}
+@media(hover:hover){.option-chip:not(:disabled):hover{border-color:#00E5B0!important;color:#FFFFFF!important}.mode-card:hover,.toggle-row:hover{border-color:#00E5B0!important}}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
