@@ -3,8 +3,8 @@
 :root,html,html[data-prime-theme],html.prime-theme-preview {
   color-scheme: dark !important;
   --bg:#050B1A !important; --bg-1:#050B1A !important; --background:#050B1A !important;
-  --page-bg:#050B1A !important; --card:#10182B !important; --surface:#10182B !important;
-  --surface-1:#10182B !important; --surface-2:#142038 !important; --surface-muted:#0B1530 !important;
+  --page-bg:#050B1A !important; --card:#0B1530 !important; --surface:#0B1530 !important;
+  --surface-1:#0B1530 !important; --surface-2:#142038 !important; --surface-muted:#0B1530 !important;
   --surf:#142038 !important; --dim:#0B1530 !important; --field:#0B1530 !important;
   --text:#FFFFFF !important; --tx:#FFFFFF !important; --text-primary:#FFFFFF !important;
   --muted:#CBD5E1 !important; --mut:#CBD5E1 !important; --muted-1:#CBD5E1 !important;
@@ -18,8 +18,8 @@
   --highlight:#00E5B0 !important; --focus:#00E5B0 !important;
   --em-soft:rgba(0,229,176,.13) !important; --ring:rgba(0,229,176,.24) !important;
   --on-em:#04121A !important; --on-emerald:#04121A !important;
-  --panel:#10182B !important; --panel2:#142038 !important;
-  --pn-bg:#050B1A !important; --pn-card:#10182B !important; --pn-surf:#142038 !important;
+  --panel:#0B1530 !important; --panel2:#142038 !important;
+  --pn-bg:#050B1A !important; --pn-card:#0B1530 !important; --pn-surf:#142038 !important;
   --pn-dim:#0B1530 !important; --pn-em:#00E5B0 !important; --pn-tx:#FFFFFF !important;
   --pn-mut:#CBD5E1 !important; --pn-mut2:#94A3B8 !important; --pn-bd:#20304E !important;
 }
@@ -43,7 +43,7 @@ body :where(.card,.panel,.surface,.glass-card,.modal,.modal-box,.sheet,.drawer,.
   .content-card,.stat,.dash-panel,.metric,.post,.class-card,.list-item,.welcome-card,
   .snapshot-card,.auth-card,.story-point,.story-art,.search-box,.search,.field-wrap,
   [class*="card"],[class*="panel"],[class*="tile"],[class*="widget"],[class*="modal"]) {
-  background-color:#10182B !important; background-image:none !important;
+  background-color:#0B1530 !important; background-image:none !important;
   border-color:#20304E !important; color:#FFFFFF !important;
   box-shadow:none !important;
 }
@@ -78,7 +78,7 @@ body :where(.btn-outline,.secondary-btn,.btn-secondary,.secondary,.ghost,.icon-b
   color:#FFFFFF !important;
 }
 body :where(.nav-item.active,.pn-item.active,.pn-item.is-active,.tab.active,[aria-current="page"]) {
-  background:#10182B !important; color:#00E5B0 !important; border-color:#00E5B0 !important;
+  background:#0B1530 !important; color:#00E5B0 !important; border-color:#00E5B0 !important;
 }
 body :where(.success,.green,.emerald,.text-green,.text-emerald,.warning,.amber,.danger,.error,.red,
   .status-success,.status-warning,.status-error,.badge-success,.badge-warning,.badge-danger) {
@@ -104,4 +104,53 @@ body :where(.selected,.is-selected,.active-option,.chosen,.choice.selected,.opti
 }
 @media (prefers-color-scheme:light) {
   html,body { color-scheme:dark !important; background:#050B1A !important; color:#FFFFFF !important; }
+}
+
+
+/* HOME THROUGH PROFILE: all dashboard blocks use the same deep-navy surface. */
+body :where(.card,.panel,.surface,.glass-card,.question-card,.stat-card,.feature-card,
+.action-card,.material-card,.topic-card,.course-card,.level-card,.dashboard-card,
+.section-card,.profile-card,.settings-card,.activity-card,.rank-card,.announcement-card,
+.exam-card,.menu-card,.academic-card,.content-card,.stat,.dash-panel,.metric,.post,
+.class-card,.list-item,.snapshot-card,.academic-field,.academic-grid,.profile-header,
+.profile-stats,.account-link,.quick-action,.more-tile,.learn,.upcoming-empty,
+.campus-noticeboard,.profile-dropdown,.profile-dropdown-head,[class*="card"],
+[class*="panel"],[class*="tile"],[class*="widget"]) {
+  background-color:#0B1530 !important;
+  background-image:none !important;
+  border-color:#20304E !important;
+}
+/* Keep student hero photography visible and bright instead of burying it under dark overlays. */
+body :where(.premium-hero-image) {
+  opacity:1 !important;
+  filter:brightness(1.18) saturate(1.06) contrast(1.02) !important;
+}
+body :where(.premium-hero-slide:after) {
+  background:linear-gradient(90deg,rgba(5,11,26,.50) 0%,rgba(5,11,26,.30) 38%,rgba(5,11,26,.12) 68%,rgba(5,11,26,.04) 100%) !important;
+}
+body :where(.premium-hero-slide) {
+  background-color:#20304E !important;
+  background-image:linear-gradient(120deg,#20304E,#314568 56%,#20304E) !important;
+}
+body :where(.welcome-card) {
+  background-color:#20304E !important;
+  background-blend-mode:screen,normal !important;
+}
+/* The WhatsApp control stays navy; only its recognizable icon keeps WhatsApp green. */
+body :where(.wa-fab,.wa-btn) {
+  background:#0B1530 !important;
+  border-color:#20304E !important;
+  color:#25D366 !important;
+}
+body :where(.wa-fab svg,.wa-btn svg,.wa-fab svg path,.wa-btn svg path) {
+  color:#25D366 !important;
+  fill:#25D366 !important;
+  stroke:#25D366 !important;
+}
+/* Profile avatar/dropdown circle is deep navy, never emerald-filled. */
+body :where(.profile-trigger-avatar,.avatar,.profile-avatar,.profile-dropdown .avatar) {
+  background-color:#0B1530 !important;
+  background-image:none !important;
+  border-color:#20304E !important;
+  color:#00E5B0 !important;
 }
