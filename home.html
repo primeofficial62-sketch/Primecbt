@@ -2732,8 +2732,8 @@ html[data-prime-theme="light"] body .app .profile-dropdown>button:active{
 
 
 <style id="home-practice-identical-bottom-nav">
-/* Home uses the exact same bottom navigation flow and styling as Practice and Materials. */
-html body nav.bottom-nav{
+/* Home overrides its older, more-specific app navigation rules to match Practice and Materials exactly. */
+html body .app nav.bottom-nav{
   position:fixed!important;
   left:50%!important;right:auto!important;
   bottom:calc(env(safe-area-inset-bottom,0px) + 10px)!important;
@@ -2756,7 +2756,7 @@ html body nav.bottom-nav{
   -webkit-backdrop-filter:blur(24px) saturate(145%)!important;
   backdrop-filter:blur(24px) saturate(145%)!important;
 }
-html body nav.bottom-nav .nav-item{
+html body .app nav.bottom-nav .nav-item{
   display:flex!important;flex:1 1 0!important;
   min-width:0!important;width:100%!important;height:100%!important;
   padding:7px 4px!important;margin:0!important;gap:5px!important;
@@ -2767,8 +2767,8 @@ html body nav.bottom-nav .nav-item{
   font-size:.70rem!important;line-height:1.15!important;
   transition:background .2s ease,border-color .2s ease,box-shadow .2s ease,color .2s ease!important;
 }
-html body nav.bottom-nav .nav-item.active,
-html body nav.bottom-nav .nav-item:active{
+html body .app nav.bottom-nav .nav-item.active,
+html body .app nav.bottom-nav .nav-item:active{
   color:#00E5B0!important;
   background:linear-gradient(145deg,rgba(0,229,176,.27),rgba(0,229,176,.10))!important;
   border-color:rgba(0,229,176,.42)!important;
@@ -2778,14 +2778,14 @@ html body nav.bottom-nav .nav-item:active{
   -webkit-backdrop-filter:blur(12px) saturate(140%)!important;
   backdrop-filter:blur(12px) saturate(140%)!important;
 }
-html body nav.bottom-nav .nav-item.active::before{display:none!important;content:none!important}
-html body nav.bottom-nav .nav-item svg{width:24px!important;height:24px!important;flex-shrink:0!important}
-html body nav.bottom-nav .nav-item span{font-size:.70rem!important;line-height:1.15!important;white-space:nowrap!important}
+html body .app nav.bottom-nav .nav-item.active::before{display:none!important;content:none!important}
+html body .app nav.bottom-nav .nav-item svg{width:24px!important;height:24px!important;flex-shrink:0!important}
+html body .app nav.bottom-nav .nav-item span{font-size:.70rem!important;line-height:1.15!important;white-space:nowrap!important}
 @media(max-width:360px){
- html body nav.bottom-nav{width:calc(100vw - 20px)!important}
- html body nav.bottom-nav .nav-item span{font-size:.64rem!important}
+ html body .app nav.bottom-nav{width:calc(100vw - 20px)!important}
+ html body .app nav.bottom-nav .nav-item span{font-size:.64rem!important}
 }
 @media(prefers-reduced-transparency:reduce){
- html body nav.bottom-nav{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#0B1530!important}
+ html body .app nav.bottom-nav{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#0B1530!important}
 }
 </style>
