@@ -272,6 +272,55 @@ body:before{
   <link rel="stylesheet" href="prime-motion.css?v=1">
   <!-- Session restoration and role-aware routing are handled by Supabase below. -->
   
+<style id="prime-auth-navy-mint-override">
+:root{color-scheme:dark!important;--bg:#050B1A!important;--surface:#10182B!important;--surface2:#142038!important;--field:#0F1B2E!important;--line:#1E2A44!important;--text:#FFFFFF!important;--muted:#CBD5E1!important;--soft:#94A3B8!important;--mint:#00E5B0!important;--mint2:#00C99B!important;--ring:rgba(0,229,176,.18)!important}
+html,body{background:#050B1A!important;color:#FFFFFF!important}
+body:before{display:none!important;content:none!important}
+.stage{background:transparent!important}
+.auth-layout,.auth-story,.content{background:transparent!important}
+.auth-card{background:#10182B!important;border:1px solid #1E2A44!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.switcher{background:#142038!important;border-color:#1E2A44!important}
+.switch-btn,.switch-btn.active{color:#CBD5E1!important}
+.switch-thumb{background:#00E5B0!important;box-shadow:none!important}
+.card-head h2,.field-label,.path-title,.headline,.headline .accent{color:#FFFFFF!important;text-shadow:none!important}
+.headline .accent{color:#00E5B0!important}
+.card-head p,.subtext,.hero-sub,.field-hint,.path-desc,.switch-line,.checkbox{color:#CBD5E1!important}
+.field input,.field select,.dd-btn,.otp-row input,.dd-search input{background:#0F1B2E!important;border:1px solid #1E2A44!important;color:#FFFFFF!important;box-shadow:none!important}
+.field input::placeholder,.dd-search input::placeholder{color:#94A3B8!important}
+.field select option{background:#142038!important;color:#FFFFFF!important}
+.field input:focus,.field select:focus,.dd-btn:focus,.otp-row input:focus{border-color:#00E5B0!important;box-shadow:0 0 0 2px rgba(0,229,176,.14)!important}
+.dd-list{background:#142038!important;border:1px solid #1E2A44!important;color:#FFFFFF!important;box-shadow:none!important}
+.dd-search{background:#142038!important}
+.dd-opt{color:#FFFFFF!important}
+.dd-opt:hover,.dd-opt[aria-selected="true"]{background:rgba(0,229,176,.12)!important;color:#00E5B0!important}
+.path-card{background:#142038!important;border:1px solid #1E2A44!important;color:#FFFFFF!important;box-shadow:none!important}
+.path-card:hover,.path-card.is-selected{background:rgba(0,229,176,.08)!important;border-color:#00E5B0!important}
+.cta{background:#00E5B0!important;color:#04121A!important;box-shadow:none!important;border:0!important}
+.cta:hover{background:#00C99B!important;box-shadow:none!important;filter:none!important}
+.cta:disabled:not(.loading){background:#142038!important;color:#94A3B8!important;box-shadow:none!important}
+.btn-oauth,.btn-back-step,.icon-btn{background:#142038!important;border:1px solid #1E2A44!important;color:#FFFFFF!important;box-shadow:none!important}
+.btn-oauth:hover,.btn-back-step:hover,.icon-btn:hover{border-color:#00E5B0!important;color:#00E5B0!important}
+.info-card{background:#142038!important;border:1px solid #1E2A44!important}
+.step-dot{background:#0F1B2E!important;border-color:#1E2A44!important;color:#CBD5E1!important}
+.step-dot.active{background:#00E5B0!important;border-color:#00E5B0!important;color:#04121A!important}
+.step-dot.done{background:rgba(0,229,176,.12)!important;border-color:#00E5B0!important;color:#00E5B0!important}
+.step-line{background:#1E2A44!important}.step-line.done{background:#00E5B0!important}
+.checkbox .box{background:#0F1B2E!important;border-color:#1E2A44!important}
+.checkbox input:checked+.box{background:#00E5B0!important;border-color:#00E5B0!important}
+.checkbox input:checked+.box:after{border-color:#04121A!important}
+.link-sm,.switch-line a{color:#00E5B0!important}
+.story-kicker{background:#142038!important;border-color:#1E2A44!important;color:#00E5B0!important}
+.story-kicker:before{background:#00E5B0!important;box-shadow:none!important}
+.story-point,.story-art{background:#10182B!important;border-color:#1E2A44!important;box-shadow:none!important}
+.story-point strong,.story-point span,.art-caption{color:#CBD5E1!important}
+.art-caption b,.trust-item svg{color:#00E5B0!important}
+.trust{color:#94A3B8!important}
+.toast{background:#10182B!important;border-color:#1E2A44!important;color:#FFFFFF!important;box-shadow:none!important}
+.toast.success{border-color:#00E5B0!important}
+.otp-row input{color:#FFFFFF!important}
+.pw-toggle{color:#94A3B8!important}.pw-toggle:hover,.pw-toggle.showing{color:#00E5B0!important}
+@media(max-width:760px){.auth-card{background:#10182B!important}}
+</style>
 </head>
 <body>
 
