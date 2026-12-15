@@ -445,7 +445,7 @@ test('service worker invalidates old static assets after dashboard recovery depl
 });
 
 test('worker serves versioned PRIME theme assets after brand rollout', () => {
-  assert.ok(workerEntry.includes('/prime-unified-theme.css?v=4'));
+  assert.ok(workerEntry.includes('/prime-unified-theme.css?v=9'));
   assert.ok(!workerEntry.includes('prime-theme.css'));
   assert.ok(!workerEntry.includes('theme-rollout.css'));
   assert.ok(!workerEntry.includes('theme-rollout.js'));
