@@ -95,7 +95,13 @@ async function loadCoursePdfMaterials(){
  courseMaterials=(r.data||[]).filter(m=>
   normalizeMaterialCourse(m.course)===courseKey &&
   m.file_url && /\.pdf(\?|#|$)/i.test(m.file_url)
- );
+ ).sort((a,b)=>{
+  // Natural, case-insensitive title order keeps numbered PDFs in sequence
+  // (e.g. 4, 5, 6, 7, 9, 10) instead of lexicographic order.
+  const byTitle=String(a.title||'').trim().localeCompare(String(b.title||'').trim(),undefined,{numeric:true,sensitivity:'base'});
+  if(byTitle)return byTitle;
+  return String(a.created_at||'').localeCompare(String(b.created_at||''));
+ });
  if(!courseMaterials.length)return;
  const ids=courseMaterials.map(m=>String(m.id));
  try{const t=await db.from('material_topics').select('material_id,topic').in('material_id',ids);if(!t.error)(t.data||[]).forEach(row=>{const id=String(row.material_id);if(!materialTopics.has(id))materialTopics.set(id,[]);if(row.topic&&!materialTopics.get(id).includes(row.topic))materialTopics.get(id).push(row.topic);});}catch(e){console.warn('PDF topic lookup:',e.message);}
