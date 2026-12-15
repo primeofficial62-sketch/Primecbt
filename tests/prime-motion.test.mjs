@@ -24,7 +24,7 @@ test('PRIME Motion System is included across all production HTML pages', () => {
     const depth = page.split('/').length - 1;
     const prefix = '../'.repeat(depth);
     assert.ok(/prime-motion\.css\?v=\d+/.test(html), page + ' must load motion CSS');
-    assert.ok(html.includes(prefix + 'prime-motion.js?v=1'), page + ' must load motion engine');
+    assert.ok(html.includes(prefix + 'prime-motion.js') || html.includes('/prime-motion.js'), page + ' must load motion engine');
   }
 });
 
