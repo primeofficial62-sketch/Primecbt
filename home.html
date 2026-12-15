@@ -1536,7 +1536,8 @@ document.addEventListener('DOMContentLoaded', () => {
     card.classList.remove('practice-mode');
     count.textContent = '';
     setProgress(null);
-    $('aiCard').href = 'ai-assistant.html?q=' + encodeURIComponent('Explain this topic simply');
+    const aiCard = $('aiCard');
+    if (aiCard) aiCard.href = 'ai-assistant.html?q=' + encodeURIComponent('Explain this topic simply');
 
     // Prefer the student's most recently opened learning resource.
     // materials.html saves this account-scoped record before navigating to the reader.
@@ -1588,7 +1589,7 @@ document.addEventListener('DOMContentLoaded', () => {
       setProgress(total ? correct / total * 100 : 0);
       card.href = 'practice-setup.html?courseId=' + encodeURIComponent(course.id) +
         '&course=' + encodeURIComponent(course.title || subject) + '&mode=Quick%20Practice';
-      $('aiCard').href = 'ai-assistant.html?q=' + encodeURIComponent('Explain ' + subject + ' simply');
+      if (aiCard) aiCard.href = 'ai-assistant.html?q=' + encodeURIComponent('Explain ' + subject + ' simply');
     } catch (e) { console.warn('[home] continue learning unavailable', e); }
   }
   // ----- Weak topics -----
