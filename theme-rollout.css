@@ -999,7 +999,7 @@ html.prime-theme-preview body :where(
   [aria-current="page"] svg [fill],.pn-item.is-active svg [stroke],.nav-item.active svg [stroke]
 ) { fill:#C65D1E !important; stroke:#C65D1E !important; }
 html.prime-theme-preview body :where(
-  [style*="#10b981"],[style*="#34d399"],[style*="#2dd4bf"],[style*="#31D3A2"],
+  [style*="#C65D1E"],[style*="#34d399"],[style*="#2dd4bf"],[style*="#C65D1E"],
   [style*="#27B98D"],[style*="#059669"],[style*="#60a5fa"],[style*="#a78bfa"],
   [style*="rgb(16, 185, 129)"],[style*="rgb(52, 211, 153)"],[style*="rgb(49, 211, 162)"],
   [style*="rgb(45, 212, 191)"],[style*="rgb(96, 165, 250)"],[style*="rgb(167, 139, 250)"]
@@ -1043,7 +1043,7 @@ html.prime-theme-preview body :where(
   border-color:#353535 !important; box-shadow:none !important;
 }
 html.prime-theme-preview body :where(
-  [style*="#10b981"],[style*="#34d399"],[style*="#2dd4bf"],[style*="#31D3A2"],
+  [style*="#C65D1E"],[style*="#34d399"],[style*="#2dd4bf"],[style*="#C65D1E"],
   [style*="#27B98D"],[style*="#059669"],[style*="#60a5fa"],[style*="#a78bfa"],
   [style*="#5EEAD4"],[style*="#27B58A"],[style*="#10B981"],[style*="#34D399"],
   [style*="rgb(16, 185, 129)"],[style*="rgb(52, 211, 153)"],[style*="rgb(49, 211, 162)"],
