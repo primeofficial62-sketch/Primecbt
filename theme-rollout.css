@@ -1183,3 +1183,29 @@ html.prime-theme-preview body :where(.message.user,.user-message) {
 html.prime-theme-preview body :where(.ai-input-form:focus-within,.aix-card,.aix-panel,.attach-menu) {
   border-color:rgba(198,93,30,.38)!important;
 }
+
+
+/* Shared controls injected by student-side scripts and public information pages. */
+html.prime-theme-preview {
+  --g:#C65D1E!important; --em-h:#A94B16!important; --emerald-prime:#C65D1E!important;
+  --emerald-dark:#A94B16!important; --emerald-bg:rgba(198,93,30,.14)!important;
+  --p:#101010!important; --p2:#171717!important; --t:#FFFFFF!important; --m:#B8B8B8!important;
+  --on-em:#FFFFFF!important; --on-emerald:#FFFFFF!important;
+}
+html.prime-theme-preview body :where(.sm-av,.pcc-mark,.pp-gem,.pp-sc-gem) {
+  background:rgba(198,93,30,.15)!important; color:#C65D1E!important;
+  border-color:rgba(198,93,30,.4)!important; box-shadow:none!important;
+}
+html.prime-theme-preview body :where(.sm-link.active,.sm-link:hover,.pcpr-link,.pcc-kicker,.pp-ititle,.pp-sc-h span,.brand,.eyebrow,.tag) {
+  color:#C65D1E!important;
+}
+html.prime-theme-preview body :where(.pcpr-btn,.pcc-dialog .pcc-primary,.pcc-dialog .pcc-submit,.pcc-dialog .pcc-continue) {
+  background:#C65D1E!important; border-color:#C65D1E!important; color:#FFFFFF!important;
+}
+html.prime-theme-preview body :where(.pcpr-banner :focus-visible,.pcpr-sheet :focus-visible) {
+  outline-color:#C65D1E!important;
+}
+html.prime-theme-preview body :where(.pcc-dialog,.pp-modal,.pp-sheet,.pp-dialog) {
+  background:#101010!important; border-color:#353535!important; color:#FFFFFF!important;
+}
+html.prime-theme-preview body :where(.pcc-dialog p,.pp-modal p,.pp-sheet p) { color:#B8B8B8!important; }
