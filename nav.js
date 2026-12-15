@@ -47,7 +47,7 @@
       ${BOTTOM.map(([h, t, ic]) => `<a href="${h}" class="pn-item${act(h)}"${cp(h)}>${ic}<span>${t}</span></a>`).join('')}
     </nav>`;
 
-  const drawer = `
+  const drawer = b.dataset.nav === 'bottom-only' ? '' : `
     <div class="pn-backdrop pn-backdrop--drawer" id="pnBackdrop" hidden></div>
     <nav class="pn-drawer" id="pnDrawer" aria-label="Sidebar">
       <div class="pn-drawer-head">
@@ -67,6 +67,32 @@
   if (wantBottom) { b.classList.add('pn-has-bottom'); b.classList.add('pn-shared-nav-ready'); }
 
   const $ = (id) => document.getElementById(id);
+  if (b.dataset.nav === 'bottom-only') {
+    const bar = $('pnProgress');
+    const conn = navigator.connection || {};
+    const canPrefetch = !conn.saveData && !/^(slow-2g|2g|3g)$/.test(conn.effectiveType || '');
+    const prefetched = new Set();
+    b.addEventListener('pointerdown', (e) => {
+      const a = e.target.closest('.pn-bottom a.pn-item');
+      if (!a) return;
+      const href = (a.getAttribute('href') || '').toLowerCase();
+      if (!href || href === here || href.startsWith('#') || href.startsWith('http') || href.startsWith('javascript:')) return;
+      b.querySelectorAll('.pn-bottom a.pn-item').forEach((item) => {
+        const selected = item === a;
+        item.classList.toggle('is-active', selected);
+        if (selected) item.setAttribute('aria-current', 'page');
+        else item.removeAttribute('aria-current');
+      });
+      if (canPrefetch && !prefetched.has(href)) {
+        prefetched.add(href);
+        const link = document.createElement('link');
+        link.rel = 'prefetch'; link.as = 'document'; link.href = href;
+        link.setAttribute('fetchpriority', 'low'); document.head.appendChild(link);
+      }
+      if (bar) { bar.classList.remove('run'); void bar.offsetWidth; bar.classList.add('run'); }
+    }, true);
+    return;
+  }
   const drawerEl = $('pnDrawer'), backdrop = $('pnBackdrop');
 
   /* ---------- hamburger button (replaces the back button on desktop) ---------- */
