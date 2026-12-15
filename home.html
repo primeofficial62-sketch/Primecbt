@@ -2513,22 +2513,22 @@ html body .app .content .quick-action:active{
 
 
 <style id="prime-bottom-nav-liquid-glass-centered">
-/* Restore the full-size bottom navigation and keep the whole bar centered. */
+/* Full-width floating navigation: restore the original broad bar, centered on screen. */
 html body .app nav.bottom-nav{
   position:fixed!important;
   left:50%!important;right:auto!important;
   bottom:calc(env(safe-area-inset-bottom,0px) + 10px)!important;
   transform:translateX(-50%)!important;
   display:grid!important;
-  grid-auto-flow:column!important;
-  grid-auto-columns:minmax(64px,1fr)!important;
-  grid-template-columns:none!important;
-  width:max-content!important;
-  max-width:calc(100vw - 24px)!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
+  grid-auto-columns:unset!important;
+  width:calc(100vw - 28px)!important;
+  max-width:520px!important;
   height:72px!important;min-height:72px!important;
-  padding:6px!important;gap:3px!important;
+  padding:6px!important;gap:4px!important;
   align-items:stretch!important;
-  overflow-x:auto!important;overflow-y:hidden!important;
+  overflow:hidden!important;
   border:1px solid rgba(190,215,245,.22)!important;
   border-radius:24px!important;
   background:linear-gradient(145deg,rgba(24,40,68,.82),rgba(9,22,46,.88))!important;
@@ -2537,15 +2537,15 @@ html body .app nav.bottom-nav{
              0 12px 32px rgba(2,8,22,.38)!important;
   -webkit-backdrop-filter:blur(24px) saturate(145%)!important;
   backdrop-filter:blur(24px) saturate(145%)!important;
-  scrollbar-width:none!important;
 }
-html body .app nav.bottom-nav::-webkit-scrollbar{display:none!important}
 html body .app nav.bottom-nav .nav-item{
-  min-width:64px!important;width:auto!important;height:100%!important;
-  padding:6px 8px!important;margin:0!important;gap:4px!important;
+  display:flex!important;flex:1 1 0!important;
+  min-width:0!important;width:100%!important;height:100%!important;
+  padding:7px 4px!important;margin:0!important;gap:5px!important;
+  align-items:center!important;justify-content:center!important;
+  flex-direction:column!important;
   border:1px solid transparent!important;border-radius:18px!important;
-  background:transparent!important;
-  color:#A3B1C7!important;
+  background:transparent!important;color:#A3B1C7!important;
   transition:background .2s ease,border-color .2s ease,box-shadow .2s ease,color .2s ease!important;
 }
 html body .app nav.bottom-nav .nav-item.active,
@@ -2560,15 +2560,11 @@ html body .app nav.bottom-nav .nav-item:active{
   backdrop-filter:blur(12px) saturate(140%)!important;
 }
 html body .app nav.bottom-nav .nav-item.active::before{display:none!important;content:none!important}
-html body .app nav.bottom-nav .nav-item.active svg,
-html body .app nav.bottom-nav .nav-item:active svg{
-  color:#00E5B0!important;filter:drop-shadow(0 0 5px rgba(0,229,176,.34))!important;
-}
-html body .app nav.bottom-nav .nav-item svg{width:24px!important;height:24px!important}
-html body .app nav.bottom-nav .nav-item span{font-size:.68rem!important;line-height:1.15!important}
+html body .app nav.bottom-nav .nav-item svg{width:24px!important;height:24px!important;flex-shrink:0!important}
+html body .app nav.bottom-nav .nav-item span{font-size:.70rem!important;line-height:1.15!important;white-space:nowrap!important}
 @media(max-width:360px){
- html body .app nav.bottom-nav{max-width:calc(100vw - 16px)!important;grid-auto-columns:minmax(60px,1fr)!important}
- html body .app nav.bottom-nav .nav-item{min-width:60px!important;padding-inline:6px!important}
+ html body .app nav.bottom-nav{width:calc(100vw - 20px)!important}
+ html body .app nav.bottom-nav .nav-item span{font-size:.64rem!important}
 }
 @media(prefers-reduced-transparency:reduce){
  html body .app nav.bottom-nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#101D35!important}
