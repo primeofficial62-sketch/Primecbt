@@ -388,31 +388,12 @@ body :where(.ico.blue,.ico.purple,.blue-accent,.text-blue,.text-primary-blue){
 body :where(.ico.blue,.ico.purple) svg{color:#00E5B0!important;stroke:currentColor!important}
 
 
-/* === DASHBOARD SURFACES: force every dashboard and academic snapshot block
-   to the exact shared deep-navy surface, overriding legacy glass gradients. === */
-html body .app .content :is(
-  .snapshot-card,.cd-card,.academic-snapshot,.academic-snapshot-card,
-  .academic-grid,.academic-field,.academic-card,.academic-stat,.academic-item,
-  .dashboard-card,.dashboard-panel,.dashboard-widget,.dashboard-section,
-  .stat-card,.stats-card,.stat,.metric,.metric-card,.quick-action,.quick-actions,
-  .learn,#learnCard,.streak,.upcoming-empty,.campus-noticeboard,
-  .install,.banner,.weak,.mile,.course-stat,.course-card,.material-card,
-  .practice-card,.activity-card,.profile-stats,.profile-header,
-  [class*="snapshot"],[class*="academic"],[class*="dashboard"],
-  [class*="stat-card"],[class*="metric"],[class*="quick-action"]
-),
-html body .app .content :is(
-  .snapshot-card,.cd-card,.academic-snapshot,.academic-snapshot-card,
-  .academic-grid,.academic-field,.academic-card,.academic-stat,.academic-item,
-  .dashboard-card,.dashboard-panel,.dashboard-widget,.dashboard-section,
-  .stat-card,.stats-card,.stat,.metric,.metric-card,.quick-action,.quick-actions,
-  .learn,#learnCard,.streak,.upcoming-empty,.campus-noticeboard,
-  .install,.banner,.weak,.mile,.course-stat,.course-card,.material-card,
-  .practice-card,.activity-card,.profile-stats,.profile-header,
-  [class*="snapshot"],[class*="academic"],[class*="dashboard"],
-  [class*="stat-card"],[class*="metric"],[class*="quick-action"]
-) * {
-  background-color:transparent!important;
+/* === DASHBOARD CANVAS: navy belongs to the dashboard area, not individual tiles.
+   Keep dashboard cards, stats and snapshot panels visually unboxed/transparent. === */
+html body .app .content{
+  background:#0B1530!important;
+  background-color:#0B1530!important;
+  background-image:none!important;
 }
 html body .app .content :is(
   .snapshot-card,.cd-card,.academic-snapshot,.academic-snapshot-card,
@@ -422,13 +403,14 @@ html body .app .content :is(
   .learn,#learnCard,.streak,.upcoming-empty,.campus-noticeboard,
   .install,.banner,.weak,.mile,.course-stat,.course-card,.material-card,
   .practice-card,.activity-card,.profile-stats,.profile-header,
+  .card,.panel,.surface,.glass-card,.glass-panel,.glass-surface,
   [class*="snapshot"],[class*="academic"],[class*="dashboard"],
   [class*="stat-card"],[class*="metric"],[class*="quick-action"]
-) {
-  background:#0B1530!important;
-  background-color:#0B1530!important;
+){
+  background:transparent!important;
+  background-color:transparent!important;
   background-image:none!important;
-  border-color:rgba(255,255,255,.10)!important;
+  border-color:transparent!important;
   box-shadow:none!important;
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
