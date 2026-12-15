@@ -547,6 +547,24 @@ html body > #explainSheet .explain-actions button{
   flex:1 1 auto!important;min-height:40px!important;
   white-space:nowrap!important;
 }
+html body > #explainSheet .ex-all-intro{
+  padding:10px 12px;margin:0 0 12px;border-radius:10px;
+  background:var(--surface-2);color:var(--muted);font-size:13px;line-height:1.55;
+}
+html body > #explainSheet .ex-all-page{
+  padding:14px 12px;margin:0 0 14px;border:1px solid var(--border);
+  border-radius:12px;background:var(--surface);
+}
+html body > #explainSheet .ex-all-page-title{
+  margin:0 0 12px;padding-bottom:9px;border-bottom:1px solid var(--border);
+  color:var(--text);font-size:16px;font-weight:800;
+}
+html body > #explainSheet .ex-all-page-content{min-width:0}
+html body > #explainSheet .ex-all-progress{color:var(--muted);font-size:13px}
+html body > #explainSheet .ex-all-complete{
+  margin:14px 0;padding:12px;border-radius:10px;
+  background:var(--surface-2);font-weight:750;color:var(--text);
+}
 @media(min-width:900px){
   html body > #explainFab.explain-fab{
     bottom:24px!important;right:24px!important;
@@ -663,7 +681,8 @@ html body > #explainSheet .explain-actions button{
       <div class="explain-body" id="explainBody"></div>
       <div id="exQuota" hidden style="padding:0 18px 10px;font-size:12px;color:var(--muted)"></div>
       <div class="explain-actions">
-        <button type="button" id="exMore" class="primary">More details</button>
+        <button type="button" id="exAll" class="primary">Explain all pages</button>
+        <button type="button" id="exMore">More details</button>
         <button type="button" id="exSimpler">Simpler</button>
         <button type="button" id="exExample">Give an example</button>
         <button type="button" id="exRetry">Retry</button>
@@ -2004,14 +2023,16 @@ html body > #explainSheet .explain-actions button{
 
     function setExBusy(b) {
       explainBusy = b;
-      ['exMore', 'exSimpler', 'exExample'].forEach(id => { $(id).disabled = b; });
+      ['exAll', 'exMore', 'exSimpler', 'exExample', 'exRetry'].forEach(id => { if ($(id)) $(id).disabled = b; });
     }
 
-    const EX_TITLES = { explain: 'explanation', simpler: 'simpler explanation', example: 'example', more: 'detailed explanation' };
+    const EX_TITLES = { explain: 'explanation', simpler: 'simpler explanation', example: 'example', more: 'detailed explanation', all: 'full PDF, page by page' };
     function setExMode(mode) {
       exMode = mode;
-      $('explainTitle').textContent = 'Page ' + sheetPage + ' — ' + EX_TITLES[mode];
-      [['exMore', 'more'], ['exSimpler', 'simpler'], ['exExample', 'example']]
+      $('explainTitle').textContent = mode === 'all'
+        ? 'Full PDF — page-by-page explanation'
+        : 'Page ' + sheetPage + ' — ' + EX_TITLES[mode];
+      [['exMore', 'more'], ['exSimpler', 'simpler'], ['exExample', 'example'], ['exAll', 'all']]
         .forEach(([id, m]) => $(id).classList.toggle('active', m === mode));
     }
 
@@ -2198,6 +2219,92 @@ html body > #explainSheet .explain-actions button{
       }
     }
 
+    // Explain every PDF page in sequence. Each page is requested and displayed separately,
+    // so the model never receives the whole document as one oversized prompt.
+    async function runExplainAll() {
+      if ((!pdfDoc && !officeMode) || !material || explainBusy) return;
+      const pageCount = pdfDoc ? pdfDoc.numPages : (officeSlides && officeSlides.length) || 1;
+      if (!Number.isFinite(pageCount) || pageCount < 1) {
+        showExError('The page count is not available yet. Please wait for the PDF to finish loading and try again.');
+        return;
+      }
+
+      const myReq = ++exReq;
+      const tokPromise = authToken();
+      const materialKey = String(material.id || material.file_url);
+      setExMode('all');
+      setExBusy(true);
+      $('explainSheet').hidden = false;
+      syncExplainFab();
+      const body = $('explainBody');
+      body.innerHTML = '<p class="ex-all-intro">PRIME AI will explain all ' + pageCount + ' pages in order. Each page will appear below before the next page is processed. Keep this panel open while the explanation is being generated.</p>';
+      setQuotaLine(null);
+
+      try {
+        const tok = await tokPromise;
+        for (let n = 1; n <= pageCount; n++) {
+          if (myReq !== exReq) return;
+          sheetPage = n;
+          const section = document.createElement('section');
+          section.className = 'ex-all-page';
+          const heading = document.createElement('h3');
+          heading.className = 'ex-all-page-title';
+          heading.textContent = 'Page ' + n + ' of ' + pageCount;
+          const contentEl = document.createElement('div');
+          contentEl.className = 'ex-all-page-content';
+          section.append(heading, contentEl);
+          body.appendChild(section);
+
+          const ck = exKey(n, 'more');
+          if (explainCache.has(ck)) {
+            contentEl.innerHTML = fmtExplain(explainCache.get(ck));
+            await renderMath(contentEl);
+            continue;
+          }
+
+          contentEl.innerHTML = '<p class="ex-all-progress">Reading page ' + n + '…</p><div class="progress indeterminate"><div></div></div>';
+          body.scrollTop = body.scrollHeight;
+          const payload = await getPagePayload(n);
+          if (myReq !== exReq) return;
+          const answer = await streamDetails(tok, {
+            material_key: materialKey,
+            page: n,
+            course: material.course || material.category || '',
+            base_explanation: explainCache.get(exKey(n, 'explain')) || '',
+            ...payload
+          }, partial => {
+            if (myReq !== exReq) return;
+            contentEl.innerHTML = fmtExplain(partial);
+            body.scrollTop = body.scrollHeight;
+          });
+          explainCache.set(ck, answer);
+          if (myReq !== exReq) return;
+          contentEl.innerHTML = fmtExplain(answer);
+          await renderMath(contentEl);
+          body.scrollTop = body.scrollHeight;
+        }
+        if (myReq === exReq) {
+          const done = document.createElement('p');
+          done.className = 'ex-all-complete';
+          done.textContent = 'Completed: all ' + pageCount + ' pages have been explained in order.';
+          body.appendChild(done);
+          body.scrollTop = body.scrollHeight;
+        }
+      } catch (err) {
+        if (myReq === exReq) {
+          const failed = document.createElement('p');
+          failed.className = 'ex-error';
+          failed.textContent = (err && err.message ? err.message : 'An error occurred.') + ' The explanation stopped here so no page is silently skipped. Tap Explain all pages again to continue; completed pages are cached.';
+          body.appendChild(failed);
+        }
+      } finally {
+        if (myReq === exReq) {
+          sheetPage = 0;
+          setExBusy(false);
+        }
+      }
+    }
+
     function openExplain() {
       if (!pdfDoc && !officeMode) return;
       const slideInput = $('exSlide');
@@ -2233,6 +2340,7 @@ html body > #explainSheet .explain-actions button{
     });
     $('explainFab').addEventListener('click', openExplain);
     $('explainClose').addEventListener('click', closeExplain);
+    $('exAll').addEventListener('click', runExplainAll);
     $('exMore').addEventListener('click', () => runExplain('more'));
     $('exSimpler').addEventListener('click', () => runExplain('simpler'));
     $('exExample').addEventListener('click', () => runExplain('example'));
