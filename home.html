@@ -14,7 +14,7 @@
     if (!root || root.classList.contains('ready')) return;
     document.documentElement.classList.remove('session-checking');
     root.classList.add('ready');
-    root.innerHTML = '<main role="alert" style="min-height:100%;display:grid;place-items:center;padding:28px;background:#070D1C;color:#F4F6FC;text-align:center"><section style="width:min(100%,390px)"><div style="width:46px;height:46px;margin:0 auto 18px;border:3px solid rgba(49,211,162,.2);border-top-color:#31D3A2;border-radius:50%;animation:primeBootSpin .8s linear infinite"></div><h1 style="font-size:22px;margin:0 0 10px">PRIME CBT is having trouble starting</h1><p style="color:#AAB6CA;line-height:1.65;margin:0 0 22px">The app could not finish connecting. Your account and academic records are safe. Check your internet connection, then retry. If the problem continues, sign in again.</p><button type="button" id="primeBootRetry" style="width:100%;background:#31D3A2;color:#07131B;border:0;border-radius:12px;padding:14px 18px;font-weight:800;margin-bottom:10px">Retry app</button><a href="/auth.html?mode=login" style="display:block;padding:13px 18px;border:1px solid #34435B;border-radius:12px;color:#F4F6FC;text-decoration:none;font-weight:700">Go to sign in</a></section><style>@keyframes primeBootSpin{to{transform:rotate(360deg)}}</style></main>';
+    root.innerHTML = '<main role="alert" style="min-height:100%;display:grid;place-items:center;padding:28px;background:#000000;color:#FFFFFF;text-align:center"><section style="width:min(100%,390px)"><div style="width:46px;height:46px;margin:0 auto 18px;border:3px solid rgba(198,93,30,.2);border-top-color:#C65D1E;border-radius:50%;animation:primeBootSpin .8s linear infinite"></div><h1 style="font-size:22px;margin:0 0 10px">PRIME CBT is having trouble starting</h1><p style="color:#B8B8B8;line-height:1.65;margin:0 0 22px">The app could not finish connecting. Your account and academic records are safe. Check your internet connection, then retry. If the problem continues, sign in again.</p><button type="button" id="primeBootRetry" style="width:100%;background:#C65D1E;color:#FFFFFF;border:0;border-radius:12px;padding:14px 18px;font-weight:800;margin-bottom:10px">Retry app</button><a href="/auth.html?mode=login" style="display:block;padding:13px 18px;border:1px solid #34435B;border-radius:12px;color:#FFFFFF;text-decoration:none;font-weight:700">Go to sign in</a></section><style>@keyframes primeBootSpin{to{transform:rotate(360deg)}}</style></main>';
     var retry = document.getElementById('primeBootRetry');
     if (retry) retry.addEventListener('click', function () { window.location.reload(); });
     console.error('[home] Boot watchdog displayed recovery UI: dashboard did not become ready within 15 seconds.');
@@ -46,9 +46,9 @@ html.session-checking #appRoot *{animation:none!important;transition:none!import
 #appRoot.ready{visibility:visible!important}
 :root{
   --bg:#000000;--card:#050505;--surf:#080808;--dim:#000000;
-  --em:#B84E16;--em2:#963D12;--em-soft:rgba(198,93,30,.14);
+  --em:#C65D1E;--em2:#A94B16;--em-soft:rgba(198,93,30,.14);
   --logo-grad:var(--em);
-  --logo-grad-h:linear-gradient(90deg,#7A3514,#B84E16);
+  --logo-grad-h:linear-gradient(90deg,#7A3514,#C65D1E);
   --logo-glow:rgba(198,93,30,.22);
   --tx:#FFFFFF;--mut:#B8B8B8;--mut2:#858585;
   --bd:#242424;--bd2:rgba(255,255,255,.08);
@@ -427,7 +427,7 @@ button.nav-item{background:none;border:none;font-family:inherit}
   .wa-fab{right:28px;bottom:28px}
   .site-menu{display:flex;order:-1;width:260px;flex-shrink:0;height:100%;flex-direction:column;padding:28px 20px;background:rgba(0,0,0,.96);border-right:1px solid var(--bd);position:relative;z-index:2}
   .site-menu-header{display:flex;align-items:center;gap:12px;padding-bottom:20px;border-bottom:1px solid var(--bd2);margin-bottom:16px}
-  .avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#7A3514,#B84E16) center/cover no-repeat;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+  .avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#7A3514,#C65D1E) center/cover no-repeat;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
   .menu-username{font-weight:700}.menu-usersub{font-size:.75rem;color:var(--mut)}
   .menu-list{list-style:none;flex:1;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
   .menu-link{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;color:var(--mut);font-size:.9rem;font-weight:500;width:100%;background:none;border:none;text-align:left}
@@ -1618,7 +1618,7 @@ document.addEventListener('DOMContentLoaded', () => {
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'primeSessionRecoveryTitle');
     overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:24px;background:#000000;color:#FFFFFF;text-align:center;font-family:Inter,system-ui,sans-serif';
-    overlay.innerHTML = '<section style="width:min(100%,390px)"><div style="width:48px;height:48px;margin:0 auto 18px;border:2px solid rgba(198,93,30,.25);border-top-color:#B84E16;border-radius:50%;animation:primeSessionSpin .8s linear infinite"></div><h1 id="primeSessionRecoveryTitle" style="font-size:22px;margin:0 0 10px">Reconnecting to PRIME CBT</h1><p style="color:#A3A3A3;line-height:1.65;margin:0 0 22px">Your dashboard is taking longer than expected to reconnect. Your account and academic records are safe. Please retry or sign in again.</p><button type="button" id="primeSessionRetry" style="width:100%;background:#B84E16;color:#000000;border:0;border-radius:12px;padding:14px 18px;font-weight:800;margin-bottom:10px">Retry connection</button><button type="button" id="primeSessionLogin" style="width:100%;background:transparent;color:#F5F5F5;border:1px solid #292929;border-radius:12px;padding:13px 18px;font-weight:700">Go to sign in</button></section><style>@keyframes primeSessionSpin{to{transform:rotate(360deg)}}</style>';
+    overlay.innerHTML = '<section style="width:min(100%,390px)"><div style="width:48px;height:48px;margin:0 auto 18px;border:2px solid rgba(198,93,30,.25);border-top-color:#C65D1E;border-radius:50%;animation:primeSessionSpin .8s linear infinite"></div><h1 id="primeSessionRecoveryTitle" style="font-size:22px;margin:0 0 10px">Reconnecting to PRIME CBT</h1><p style="color:#A3A3A3;line-height:1.65;margin:0 0 22px">Your dashboard is taking longer than expected to reconnect. Your account and academic records are safe. Please retry or sign in again.</p><button type="button" id="primeSessionRetry" style="width:100%;background:#C65D1E;color:#000000;border:0;border-radius:12px;padding:14px 18px;font-weight:800;margin-bottom:10px">Retry connection</button><button type="button" id="primeSessionLogin" style="width:100%;background:transparent;color:#F5F5F5;border:1px solid #292929;border-radius:12px;padding:13px 18px;font-weight:700">Go to sign in</button></section><style>@keyframes primeSessionSpin{to{transform:rotate(360deg)}}</style>';
     document.body.appendChild(overlay);
     sessionRecoveryOverlay = overlay;
     overlay.querySelector('#primeSessionRetry').addEventListener('click', function () {
@@ -1763,7 +1763,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Never expose a half-hydrated dashboard after an unexpected boot error.
     // Replace it with one consistent recovery screen instead.
     const root = $('appRoot');
-    root.innerHTML = '<main role="alert" style="min-height:100%;display:grid;place-items:center;padding:28px;background:#000000;color:#FFFFFF;text-align:center"><section style="max-width:360px"><h1 style="font-size:22px;margin-bottom:10px">We could not load your dashboard</h1><p style="color:#A3A3A3;line-height:1.6;margin-bottom:20px">Your account is safe. Please check your connection and try loading PRIME CBT again.</p><button type="button" onclick="location.reload()" style="background:#B84E16;color:#000000;border:0;border-radius:12px;padding:13px 22px;font-weight:700">Try again</button></section></main>';
+    root.innerHTML = '<main role="alert" style="min-height:100%;display:grid;place-items:center;padding:28px;background:#000000;color:#FFFFFF;text-align:center"><section style="max-width:360px"><h1 style="font-size:22px;margin-bottom:10px">We could not load your dashboard</h1><p style="color:#A3A3A3;line-height:1.6;margin-bottom:20px">Your account is safe. Please check your connection and try loading PRIME CBT again.</p><button type="button" onclick="location.reload()" style="background:#C65D1E;color:#000000;border:0;border-radius:12px;padding:13px 22px;font-weight:700">Try again</button></section></main>';
     document.documentElement.classList.remove('session-checking');
     root.classList.add('ready');
   });
@@ -1914,7 +1914,7 @@ document.addEventListener('DOMContentLoaded', function () {
     card.style.cssText = 'width:min(100%,390px);padding:26px;border:1px solid rgba(198,93,30,.28);border-radius:22px;background:#050505;color:#FFFFFF;box-shadow:0 24px 70px rgba(0,0,0,.45);text-align:center;';
     var mark = document.createElement('div');
     mark.textContent = 'PRIME CONNECT';
-    mark.style.cssText = 'color:#B84E16;font-size:12px;font-weight:800;letter-spacing:.16em;margin-bottom:13px;';
+    mark.style.cssText = 'color:#C65D1E;font-size:12px;font-weight:800;letter-spacing:.16em;margin-bottom:13px;';
     var title = document.createElement('h2');
     title.id = 'connectSoonTitle';
     title.textContent = 'Coming Soon';
@@ -1925,7 +1925,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var close = document.createElement('button');
     close.type = 'button';
     close.textContent = 'Continue to PRIME CBT';
-    close.style.cssText = 'width:100%;padding:13px 18px;border:0;border-radius:12px;background:#B84E16;color:#FFFFFF;font-weight:800;';
+    close.style.cssText = 'width:100%;padding:13px 18px;border:0;border-radius:12px;background:#C65D1E;color:#FFFFFF;font-weight:800;';
     close.addEventListener('click', function () { overlay.remove(); });
     overlay.addEventListener('click', function (event) { if (event.target === overlay) overlay.remove(); });
     card.append(mark,title,copy,close);
@@ -1948,11 +1948,11 @@ html body .app{
 /* PRIME CBT home-only palette. Keep this override local to home.html. */
 :root{
  --bg:#000000;--card:#101010;--surf:#0A0A0A;--dim:#000000;
- --em:#B84E16;--em2:#963D12;--em-soft:rgba(184,78,22,.14);
- --logo-grad:#B84E16;--logo-grad-h:#B84E16;--logo-glow:rgba(184,78,22,0);
+ --em:#C65D1E;--em2:#A94B16;--em-soft:rgba(198,93,30,.14);
+ --logo-grad:#C65D1E;--logo-grad-h:#C65D1E;--logo-glow:rgba(198,93,30,0);
  --tx:#F5F5F5;--mut:#A3A3A3;--mut2:#707070;
  --bd:#292929;--bd2:rgba(255,255,255,.08);--glass:#101010;
- --pn-bg:#080808;--pn-em:#B84E16;--pn-em2:#963D12;--pn-mut:#A3A3A3;--pn-mut2:#707070;--pn-bd:#292929;--pn-glow:rgba(184,78,22,0);
+ --pn-bg:#080808;--pn-em:#C65D1E;--pn-em2:#A94B16;--pn-mut:#A3A3A3;--pn-mut2:#707070;--pn-bd:#292929;--pn-glow:rgba(198,93,30,0);
 }
 html,body,.app,.page,.content{background:#000000!important;background-image:none!important;color:#F5F5F5!important}
 .app{border-color:#292929!important}
@@ -1964,9 +1964,9 @@ html,body,.app,.page,.content{background:#000000!important;background-image:none
 }
 .snapshot-card,.quick-action,.learn,.cd-card{background:#151515!important;border-color:#383838!important}
 .welcome-card,.hero-slide,.premium-hero-slide,.premium-hero-practice,.premium-hero-revision,.premium-hero-insights{background:#151515!important}
-.btn-solid,.btn-primary,.primary-btn,.cta,.primary-action,[type=submit]{background:#B84E16!important;color:#FFFFFF!important;border-color:#B84E16!important}
+.btn-solid,.btn-primary,.primary-btn,.cta,.primary-action,[type=submit]{background:#C65D1E!important;color:#FFFFFF!important;border-color:#C65D1E!important}
 .chip-row .chip{background:#171717!important;border:1px solid #3A3A3A!important;color:#B8B8B8!important}
-.chip-row .chip.active{background:#B84E16!important;border-color:#B84E16!important;color:#FFFFFF!important}
+.chip-row .chip.active{background:#C65D1E!important;border-color:#C65D1E!important;color:#FFFFFF!important}
 .chip-row .chip:focus-visible{outline:2px solid #CC632A!important;outline-offset:2px!important}
 .welcome-card,.hero-slide,.premium-hero-slide,.premium-hero-practice,.premium-hero-revision,.premium-hero-insights{
  background:#101010!important;background-image:none!important;border-color:#292929!important;box-shadow:none!important
@@ -1975,54 +1975,54 @@ html,body,.app,.page,.content{background:#000000!important;background-image:none
 .premium-hero-image{filter:grayscale(.35) brightness(1.18) contrast(1.04)!important;opacity:.68!important}
 .premium-hero-slide::before{display:none!important;content:none!important}
 .premium-kicker,.premium-hero-art,.welcome-mark,.welcome-academic-icon,.welcome-academic-icon svg,
-.student-id-value,.link-btn,.upcoming-link,.snapshot-edit{color:#B84E16!important}
+.student-id-value,.link-btn,.upcoming-link,.snapshot-edit{color:#C65D1E!important}
 .premium-hero-content p,.welcome-card p,.profile-dropdown-identity small{color:#A3A3A3!important}
 .premium-hero-pills span{background:#0A0A0A!important;border-color:#292929!important;color:#F5F5F5!important}
 .profile-trigger{background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:#F5F5F5!important}\n.icon-btn{background:#0A0A0A!important;border-color:#292929!important;color:#F5F5F5!important}
-.profile-trigger:active,.profile-trigger[aria-expanded="true"]{background:transparent!important;border-color:transparent!important;box-shadow:none!important}\n.icon-btn:active{background:rgba(184,78,22,.14)!important}
+.profile-trigger:active,.profile-trigger[aria-expanded="true"]{background:transparent!important;border-color:transparent!important;box-shadow:none!important}\n.icon-btn:active{background:rgba(198,93,30,.14)!important}
 .profile-dropdown{background:#171717!important;background-image:none!important;border-color:#292929!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;color:#F5F5F5!important}
 .profile-dropdown-head{background:transparent!important;border-color:#292929!important}
 .profile-dropdown>a,.profile-dropdown>button{color:#F5F5F5!important}
-.profile-dropdown>a:active,.profile-dropdown>button:active,.student-id-copy{background:rgba(184,78,22,.14)!important;color:#CC632A!important}
+.profile-dropdown>a:active,.profile-dropdown>button:active,.student-id-copy{background:rgba(198,93,30,.14)!important;color:#CC632A!important}
 .profile-dropdown>button#dropdownSupport,.profile-dropdown>button#dropdownLogout{appearance:none!important;-webkit-appearance:none!important;background:transparent!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:none!important;color:#F5F5F5!important;padding:11px 10px!important;margin:0!important;font:500 .84rem 'Inter',system-ui,sans-serif!important;text-align:left!important}
 .profile-dropdown>button#dropdownSupport:active,.profile-dropdown>button#dropdownLogout:active,.profile-dropdown>button#dropdownSupport:focus,.profile-dropdown>button#dropdownLogout:focus,.profile-dropdown>button#dropdownSupport:focus-visible,.profile-dropdown>button#dropdownLogout:focus-visible{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:none!important;color:#F5F5F5!important;transform:none!important}
 .profile-dropdown>button#dropdownLogout{color:#F5F5F5!important}
 .profile-trigger-plan,.profile-plan-tag,.profile-trigger-plan.is-premium,.profile-trigger-plan.is-pro,.profile-plan-tag.is-pro{
- background:rgba(184,78,22,.14)!important;border-color:rgba(184,78,22,.38)!important;color:#CC632A!important
+ background:rgba(198,93,30,.14)!important;border-color:rgba(198,93,30,.38)!important;color:#CC632A!important
 }
 .bottom-nav,html body nav.bottom-nav,html body nav.pn-bottom,html body.pn-has-bottom nav.pn-bottom{
  background:#080808!important;background-image:none!important;border:1px solid #292929!important;
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important
 }
 .nav-item,.pn-item{color:#707070!important;background:transparent!important}
-.nav-item.active,.pn-item.is-active{color:#B84E16!important;background:rgba(184,78,22,.10)!important;box-shadow:none!important}
-.nav-item.active::before,.pn-item.is-active::before{background:#B84E16!important;box-shadow:none!important;animation:none!important}
+.nav-item.active,.pn-item.is-active{color:#C65D1E!important;background:rgba(198,93,30,.10)!important;box-shadow:none!important}
+.nav-item.active::before,.pn-item.is-active::before{background:#C65D1E!important;box-shadow:none!important;animation:none!important}
 .nav-item.active svg,.pn-item.is-active svg{filter:none!important;animation:none!important}
 .pn-bottom::after{display:none!important;content:none!important;animation:none!important}
 button,.btn,.btn-primary,.primary-btn,.cta,.primary-action,[type=submit]{
- border-color:#B84E16
+ border-color:#C65D1E
 }
 .btn-primary,.primary-btn,.cta,.primary-action,[type=submit]{
- background:#B84E16!important;color:#FFFFFF!important
+ background:#C65D1E!important;color:#FFFFFF!important
 }
-button:focus-visible,:focus-visible{outline-color:#B84E16!important}
+button:focus-visible,:focus-visible{outline-color:#C65D1E!important}
 input,select,textarea,.date-input{background:#0A0A0A!important;color:#F5F5F5!important;border-color:#292929!important}
 input::placeholder,textarea::placeholder{color:#707070!important}
-.progress-fill,.online-dot,.badge-dot{background:#B84E16!important;box-shadow:none!important}
-.day.on i{background-color:rgba(184,78,22,.14)!important;border-color:#B84E16!important;color:#B84E16!important;box-shadow:none!important}
-.snapshot-exam .snapshot-value{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;color:#B84E16!important}
+.progress-fill,.online-dot,.badge-dot{background:#C65D1E!important;box-shadow:none!important}
+.day.on i{background-color:rgba(198,93,30,.14)!important;border-color:#C65D1E!important;color:#C65D1E!important;box-shadow:none!important}
+.snapshot-exam .snapshot-value{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;color:#C65D1E!important}
 @media(prefers-reduced-motion:reduce){.hero-slide,.profile-dropdown{animation:none!important;transition:none!important}}
 
 /* Home-only priority layer: keep the approved tokens when the staged
    student preview stylesheet is also active for the test account. */
 html.prime-theme-preview body{
  --bg:#000000!important;--card:#101010!important;--surf:#0A0A0A!important;--dim:#000000!important;
- --em:#B84E16!important;--em2:#963D12!important;--em-soft:rgba(184,78,22,.14)!important;
- --logo-grad:#B84E16!important;--logo-grad-h:#B84E16!important;--logo-glow:transparent!important;
+ --em:#C65D1E!important;--em2:#A94B16!important;--em-soft:rgba(198,93,30,.14)!important;
+ --logo-grad:#C65D1E!important;--logo-grad-h:#C65D1E!important;--logo-glow:transparent!important;
  --tx:#F5F5F5!important;--mut:#A3A3A3!important;--mut2:#707070!important;
  --bd:#292929!important;--bd2:rgba(255,255,255,.08)!important;--glass:#101010!important;
  --pn-bg:#080808!important;--pn-card:#101010!important;--pn-surf:#171717!important;
- --pn-dim:#0A0A0A!important;--pn-em:#B84E16!important;--pn-mut:#A3A3A3!important;
+ --pn-dim:#0A0A0A!important;--pn-em:#C65D1E!important;--pn-mut:#A3A3A3!important;
  --pn-mut2:#707070!important;--pn-bd:#292929!important;--pn-glow:transparent!important;
 }
 html.prime-theme-preview body #appRoot,html.prime-theme-preview body .app,
@@ -2038,7 +2038,7 @@ html.prime-theme-preview body .app [class*="dropdown"]{
 }
 html.prime-theme-preview body .app .premium-hero-slide:after{background:rgba(0,0,0,.58)!important}
 html.prime-theme-preview body .app .chip-row .chip{background:#171717!important;border:1px solid #3A3A3A!important;color:#B8B8B8!important}
-html.prime-theme-preview body .app .chip-row .chip.active{background:#B84E16!important;border-color:#B84E16!important;color:#FFFFFF!important}
+html.prime-theme-preview body .app .chip-row .chip.active{background:#C65D1E!important;border-color:#C65D1E!important;color:#FFFFFF!important}
 html.prime-theme-preview body .app .content:before,
 html.prime-theme-preview body .app .content:after,
 html.prime-theme-preview body .app .welcome-card:after{display:none!important;content:none!important}
@@ -2049,13 +2049,13 @@ html.prime-theme-preview body.pn-has-bottom nav.bottom-nav{
  -webkit-backdrop-filter:none!important;box-shadow:none!important;
 }
 html.prime-theme-preview body.pn-has-bottom nav.pn-bottom .pn-item.is-active{
- color:#B84E16!important;background:rgba(184,78,22,.10)!important;border-color:#B84E16!important;
+ color:#C65D1E!important;background:rgba(198,93,30,.10)!important;border-color:#C65D1E!important;
 }
 html.prime-theme-preview body.pn-has-bottom nav.pn-bottom .pn-item.is-active:before{
- background:#B84E16!important;box-shadow:none!important;animation:none!important;
+ background:#C65D1E!important;box-shadow:none!important;animation:none!important;
 }
 html.prime-theme-preview body .app :is(.btn-solid,.btn-primary,.primary-btn,.cta,.primary-action,[type="submit"]){
- background:#B84E16!important;background-image:none!important;border-color:#B84E16!important;color:#FFFFFF!important;
+ background:#C65D1E!important;background-image:none!important;border-color:#C65D1E!important;color:#FFFFFF!important;
 }
 </style>
 
@@ -2099,8 +2099,8 @@ html body .app .sheet {
 }
 html body .app .cd-ico,
 html body .app .upcoming-icon {
-  background:linear-gradient(145deg,rgba(184,78,22,.20),rgba(184,78,22,.08))!important;
-  border:1px solid rgba(184,78,22,.30)!important;
+  background:linear-gradient(145deg,rgba(198,93,30,.20),rgba(198,93,30,.08))!important;
+  border:1px solid rgba(198,93,30,.30)!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.10)!important;
 }
 html body .app .premium-hero-pills span {
@@ -2110,8 +2110,8 @@ html body .app .premium-hero-pills span {
   backdrop-filter:blur(10px)!important;
 }
 html body .app .content .quick-action:active {
-  background:linear-gradient(145deg,rgba(184,78,22,.22),rgba(22,22,22,.9))!important;
-  border-color:rgba(184,78,22,.48)!important;
+  background:linear-gradient(145deg,rgba(198,93,30,.22),rgba(22,22,22,.9))!important;
+  border-color:rgba(198,93,30,.48)!important;
 }
 @media(prefers-reduced-transparency:reduce){
  html body .app .content .card,html body .app .content .learn,
@@ -2452,7 +2452,7 @@ html[data-prime-theme="light"] body #studentHero .hero-student .welcome-academic
 <style id="prime-insights-slide-shared-dark-image">
 /* The progress slide uses one calm, darker photograph in both themes. */
 html body #studentHero .premium-hero-slide[data-hero-slide="insights"]{
-  background:#070D1C!important;
+  background:#000000!important;
   color:#FFFFFF!important;
 }
 html body #studentHero .premium-hero-slide[data-hero-slide="insights"] .premium-hero-image{
