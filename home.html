@@ -1651,7 +1651,7 @@ document.addEventListener('DOMContentLoaded', () => {
       localStorage.setItem(dashboardCacheKey(uid), JSON.stringify(Object.assign({}, previous, patch, { savedAt: Date.now() })));
     } catch (e) {}
   }
-  const cachedProfileFields = ['full_name','name','display_name','avatar_url','avatar','photo_url','image_url','profile_image','picture','institution','college_acronym','college_code','college','department','level','study_level','semester'];
+  const cachedProfileFields = ['full_name','name','display_name','avatar_url','avatar','photo_url','image_url','profile_image','picture','institution','institution_name','school','college_acronym','college_code','college','college_name','faculty','department','department_name','level','study_level','academic_level','semester','current_semester'];
   function safeCachedProfile(profile) {
     const safe = {};
     cachedProfileFields.forEach((key) => { if (profile && profile[key] != null) safe[key] = profile[key]; });
@@ -1799,19 +1799,19 @@ document.addEventListener('DOMContentLoaded', () => {
         ta.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
       }
     }
-    const rawInstitution = String(p.institution || meta.school || '').trim();
+    const rawInstitution = String(p.institution || p.institution_name || p.school || meta.institution || meta.institution_name || meta.school || '').trim();
     const institution = /federal university of agriculture(?:,?\s*abeokuta)?|\bfunaab\b/i.test(rawInstitution) ? 'FUNAAB' : rawInstitution;
-    const rawCollege = p.college_acronym || p.college_code || p.college || meta.college || '';
+    const rawCollege = p.college_acronym || p.college_code || p.college || p.college_name || p.faculty || meta.college_acronym || meta.college_code || meta.college || meta.college_name || meta.faculty || '';
     const collegeText = String(rawCollege || '').trim();
     const collegeMatch = collegeText.match(/\(([A-Z][A-Z0-9&-]{1,11})\)/);
     const college = collegeMatch ? collegeMatch[1] : (/^college of environmental resources management$/i.test(collegeText) ? 'COLERM' : (collegeText && !/^college\b/i.test(collegeText) ? collegeText : (collegeText.match(/\b[A-Z0-9]{2,12}\b/) || [])[0] || collegeText.split(/\s+/).filter(w => !/^(of|the|and|for)$/i.test(w)).map(w => w[0]).join('').toUpperCase()));
-    const rawDepartment = String(p.department || meta.department || '').trim();
+    const rawDepartment = String(p.department || p.department_name || meta.department || meta.department_name || '').trim();
     const department = /^wildlife and ecotourism management$/i.test(rawDepartment) ? 'WEM' : rawDepartment;
-    const rawLevel = p.level || p.study_level || meta.level || '';
+    const rawLevel = p.level || p.study_level || p.academic_level || meta.level || meta.study_level || meta.academic_level || '';
     const levelText = String(rawLevel || '').trim();
     const level = levelText && /\blevel\b/i.test(levelText) ? levelText : (levelText ? levelText.replace(/\s*L$/i, '') + ' Level' : '');
     const isFunaab = /funaab|federal university of agriculture|abeokuta/i.test(String(institution || ''));
-    const semester = p.semester || meta.semester || (isFunaab ? 'First Semester' : '');
+    const semester = p.semester || p.current_semester || meta.semester || meta.current_semester || (isFunaab ? 'First Semester' : '');
     const setAcademic = (wrapId, valueId, value) => {
       const wrap = $(wrapId), node = $(valueId);
       if (!wrap || !node) return;
