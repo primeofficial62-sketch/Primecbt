@@ -2257,6 +2257,80 @@ input::placeholder,textarea::placeholder{color:#94A3B8!important}
  .btn:not(.btn-outline),.prime-welcome .prime-welcome-start,.prime-welcome .prime-welcome-choice-link.is-primary{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#063D2E!important}
 }
 </style>
+<style id="prime-welcome-photo-first-final-v2">
+/* Let the original slideshow remain visible behind all welcome content. */
+html body .prime-welcome-topbar{
+ background:transparent!important;background-color:transparent!important;background-image:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ box-shadow:none!important;border:0!important;
+}
+html body .prime-welcome-content,
+html body .prime-welcome-copy,
+html body .prime-welcome-intro,
+html body .prime-welcome-choice,
+html body .prime-welcome-choice-actions,
+html body .prime-welcome-sheet,
+html body .prime-welcome-info{
+ background:transparent!important;background-color:transparent!important;background-image:none!important;
+ border-color:transparent!important;box-shadow:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html body .prime-welcome-choice{padding:0!important;border-radius:0!important}
+html body .prime-welcome-sheet{border-radius:0!important}
+html body .prime-welcome-menu{
+ background:rgba(7,20,34,.22)!important;
+ border:1px solid rgba(225,244,255,.52)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 5px 18px rgba(0,0,0,.22)!important;
+ backdrop-filter:blur(12px) saturate(165%)!important;-webkit-backdrop-filter:blur(12px) saturate(165%)!important;
+}
+/* Strong, visibly glossy deep-emerald liquid glass primary actions. */
+html body .prime-welcome .prime-welcome-start,
+html body .prime-welcome .prime-welcome-choice-link.is-primary{
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ color:#F4FFF9!important;-webkit-text-fill-color:#F4FFF9!important;
+ background:linear-gradient(160deg,#08734F 0%,#07543D 34%,#043B2E 72%,#02291F 100%)!important;
+ background-color:#063D2E!important;background-image:linear-gradient(160deg,#08734F 0%,#07543D 34%,#043B2E 72%,#02291F 100%)!important;
+ border:1px solid rgba(133,225,180,.72)!important;border-top-color:rgba(235,255,245,.88)!important;
+ border-radius:14px!important;
+ box-shadow:inset 0 2px 0 rgba(255,255,255,.34),inset 0 -9px 18px rgba(0,0,0,.34),0 12px 28px rgba(0,0,0,.34),0 0 24px rgba(0,104,70,.30)!important;
+ text-shadow:0 1px 2px rgba(0,0,0,.32)!important;
+ backdrop-filter:blur(18px) saturate(175%)!important;-webkit-backdrop-filter:blur(18px) saturate(175%)!important;
+}
+html body .prime-welcome .prime-welcome-start::before,
+html body .prime-welcome .prime-welcome-choice-link.is-primary::before{
+ content:""!important;position:absolute!important;z-index:0!important;pointer-events:none!important;
+ left:3px!important;right:3px!important;top:2px!important;height:48%!important;border-radius:11px 11px 55% 55%!important;
+ background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.12) 38%,rgba(255,255,255,0) 100%)!important;
+ opacity:.92!important;transform:none!important;
+}
+html body .prime-welcome .prime-welcome-start::after,
+html body .prime-welcome .prime-welcome-choice-link.is-primary::after{
+ content:""!important;position:absolute!important;z-index:0!important;pointer-events:none!important;
+ width:44%!important;height:180%!important;left:-65%!important;top:-40%!important;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.24),transparent)!important;
+ transform:skewX(-22deg)!important;transition:left .65s ease!important;
+}
+html body .prime-welcome .prime-welcome-start:hover::after,
+html body .prime-welcome .prime-welcome-choice-link.is-primary:hover::after{left:125%!important}
+html body .prime-welcome .prime-welcome-start > *,
+html body .prime-welcome .prime-welcome-choice-link.is-primary > *{position:relative!important;z-index:1!important}
+html body .prime-welcome .prime-welcome-start:hover,
+html body .prime-welcome .prime-welcome-choice-link.is-primary:hover{
+ background:linear-gradient(160deg,#0A8058 0%,#086347 42%,#034532 100%)!important;
+ border-color:rgba(174,245,207,.9)!important;
+ box-shadow:inset 0 2px 0 rgba(255,255,255,.42),inset 0 -9px 18px rgba(0,0,0,.30),0 15px 32px rgba(0,0,0,.38),0 0 30px rgba(0,130,84,.38)!important;
+ transform:translateY(-2px)!important;
+}
+html body .prime-welcome .prime-welcome-choice-link.is-secondary{
+ background:linear-gradient(145deg,rgba(19,39,63,.58),rgba(5,17,33,.68))!important;
+ border:1px solid rgba(225,241,255,.42)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 22px rgba(0,0,0,.25)!important;
+ backdrop-filter:blur(14px) saturate(150%)!important;-webkit-backdrop-filter:blur(14px) saturate(150%)!important;
+}
+@media(prefers-reduced-motion:reduce){
+ html body .prime-welcome .prime-welcome-start::after,html body .prime-welcome .prime-welcome-choice-link.is-primary::after{display:none!important}
+}
+</style>
 </head>
 
 <body>
