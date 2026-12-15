@@ -71,3 +71,23 @@ test('profile academic information stays white and uses two columns on mobile', 
   assert.ok(profile.includes('.academic-head h3,.academic-field small,.academic-field strong{color:#FFFFFF!important}'));
   assert.ok(profile.includes('.account-link{background:linear-gradient(120deg,rgba(198,93,30'));
 });
+
+
+test('welcome and study planner routes receive the persistent PRIME theme', async () => {
+  const landing = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const planner = await readFile(new URL('../my-study-plan.html', import.meta.url), 'utf8');
+  const createPlan = await readFile(new URL('../create-plan.html', import.meta.url), 'utf8');
+  assert.ok(rolloutJs.includes("'/','/index.html','/create-plan.html','/my-study-plan.html'"));
+  assert.match(landing, /meta name="theme-color" content="#000000"/);
+  assert.match(landing, /imageEls\[next\]\.loading='eager'/);
+  assert.doesNotMatch(landing, /imageEls\.forEach\(function\(img\)\{\s*img\.loading='eager'/);
+  assert.match(planner, /meta name="theme-color" content="#000000"/);
+  assert.match(createPlan, /meta name="theme-color" content="#000000"/);
+});
+
+test('legacy student pages use the burnt-orange theme overrides', () => {
+  assert.ok(rolloutJs.includes("'/create-plan.html'"));
+  assert.ok(rolloutJs.includes("'/my-study-plan.html'"));
+  assert.match(rolloutCss, /\.ai-input-form:focus-within/);
+  assert.match(rolloutCss, /#C65D1E/);
+});
