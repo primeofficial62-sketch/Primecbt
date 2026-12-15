@@ -1016,6 +1016,7 @@ async function sendReviewRequest() {
     if (actorRole !== 'subadmin') return true;
     var key = section + '_' + action;
     if (actorPermissions.indexOf(key) >= 0) return true;
+    if (section === 'pro' && action === 'view' && actorPermissions.indexOf('pro_unlimited_grant') >= 0) return true;
     if (actorPermissions.indexOf(section + '_manage') >= 0) return true;
     return false;
   }
@@ -1036,7 +1037,7 @@ async function sendReviewRequest() {
 
   function subadminPermissionGroup(key) {
     var p=String(key||'').split('_')[0];
-    var names={dashboard:'Overview',students:'Students',support:'Support',courses:'Courses',materials:'Materials',questions:'Question Bank',results:'Results',notifications:'Notifications',staffroles:'Staff Roles',themerollout:'Theme Rollout',universities:'Universities',primecommand:'PRIME COMMAND',learningstudio:'Learning Studio',premium:'PRIME Premium',security:'Security',maintenance:'Maintenance',apikeys:'API Keys',supabaseusage:'Platform Usage',studentlessons:'Student Lessons',quiz:'Quiz Challenges',buildrollout:'Build Rollout'};
+    var names={dashboard:'Overview',students:'Students',support:'Support',courses:'Courses',materials:'Materials',questions:'Question Bank',results:'Results',notifications:'Notifications',staffroles:'Staff Roles',themerollout:'Theme Rollout',universities:'Universities',primecommand:'PRIME COMMAND',learningstudio:'Learning Studio',pro:'PRIME Premium',premium:'PRIME Premium',security:'Security',maintenance:'Maintenance',apikeys:'API Keys',supabaseusage:'Platform Usage',studentlessons:'Student Lessons',quiz:'Quiz Challenges',buildrollout:'Build Rollout'};
     return names[p]||p.replace(/-/g,' ').replace(/\b\w/g,function(x){return x.toUpperCase();});
   }
   function subadminPermissionPicker(selected, attr) {
