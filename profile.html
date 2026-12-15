@@ -740,12 +740,15 @@ main.content,
       const identifier = staffRole
         ? (p.staff_id || appMeta.staff_id || '')
         : (p.student_id || appMeta.student_id || '');
+      const meta = (authUser && authUser.user_metadata) || {};
+      // Registration stores academic details in Supabase auth metadata first;
+      // profiles may be populated later. Fall back to the original saved values.
       const fields = [
-        ['Institution', p.institution],
-        ['Faculty / College', p.college],
-        ['Department', p.department],
-        ['Level', p.level || p.study_level],
-        ['Semester', p.semester],
+        ['Institution', p.institution || p.institution_name || p.school || meta.institution || meta.institution_name || meta.school],
+        ['Faculty / College', p.college || p.college_name || p.faculty || meta.college || meta.college_name || meta.faculty],
+        ['Department', p.department || p.department_name || meta.department || meta.department_name],
+        ['Level', p.level || p.study_level || p.academic_level || meta.level || meta.study_level || meta.academic_level],
+        ['Semester', p.semester || p.current_semester || meta.semester || meta.current_semester],
         [staffRole ? 'Staff ID' : 'Student ID', identifier]
       ].filter((item) => item[1] != null && String(item[1]).trim() !== '');
       node.replaceChildren();
