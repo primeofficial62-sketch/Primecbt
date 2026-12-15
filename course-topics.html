@@ -155,7 +155,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     setWork();
     if (!topics.length) {
       if (working) msg('Finding topics in this course’s PDFs. This only takes a moment the first time.');
-      else msg('Topics for this course are not ready yet.', 'See the PDFs', 'materials.html?course=' + enc(course));
+      else { body.replaceChildren(); shell = null; }
       return;
     }
     if (!shell) {
