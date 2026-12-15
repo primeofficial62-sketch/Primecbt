@@ -9,8 +9,8 @@ const [worker, themeJs, unifiedCss, serviceWorker] = await Promise.all([
   readFile(new URL('../sw.js', import.meta.url), 'utf8')
 ]);
 
-test('Worker injects the unified theme after legacy styles on every HTML route', () => {
-  assert.ok(worker.includes('prime-unified-theme.css?v=2'));
+test('Worker injects one authoritative unified theme on every HTML route', () => {
+  assert.ok(worker.includes('prime-unified-theme.css?v=3'));
   assert.ok(worker.includes('const themeStyles ='));
   assert.ok(worker.includes('meta[name="theme-color"]'));
   assert.ok(worker.includes('meta[name="color-scheme"]'));
