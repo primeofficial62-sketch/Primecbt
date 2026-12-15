@@ -7,7 +7,7 @@
   --pn-red:#f87171;--pn-h:84px
 }
 .pn-progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:120;opacity:0;pointer-events:none;background:linear-gradient(90deg,#A94B16,#C65D1E);box-shadow:0 0 10px rgba(198,93,30,.6)}
-.pn-progress.run{opacity:1;width:88%;transition:width 6s cubic-bezier(.1,.7,.2,1)}
+.pn-progress.run{opacity:1;width:88%;transition:width .22s ease-out}
 html.pn-lock{overflow:hidden}
 
 /* ---------- Floating bottom nav (mobile) ---------- */
