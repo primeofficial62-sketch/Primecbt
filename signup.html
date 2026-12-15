@@ -3081,19 +3081,14 @@ html body .auth-card .panel.active,html body .auth-card .reg-step.active,html bo
 
 
 <style id="prime-signup-role-dropdown-down">
-/* The first account-role control is a native select: preserve the browser's
-   native downward-opening picker and give it a visible, consistent surface. */
-#requestedRole{
-  position:relative!important;z-index:3!important;display:block!important;
-  width:100%!important;height:48px!important;opacity:1!important;
-  clip:auto!important;clip-path:none!important;pointer-events:auto!important;
-  appearance:auto!important;-webkit-appearance:menulist!important;
-  background:#142038!important;color:#00E5B0!important;
-  border:1px solid rgba(0,229,176,.28)!important;border-radius:11px!important;
-  padding:0 13px!important;
+/* Keep the native select hidden; the enhanced custom dropdown is the only
+   visible account-role control. The native element remains the form value. */
+#requestedRole.dd-native{
+  position:absolute!important;width:1px!important;height:1px!important;
+  padding:0!important;margin:0!important;border:0!important;opacity:0!important;
+  overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;
+  pointer-events:none!important;appearance:none!important;-webkit-appearance:none!important;
 }
-#requestedRole option{background:#142038!important;color:#00E5B0!important}
-#requestedRole:focus{outline:2px solid rgba(0,229,176,.48)!important;outline-offset:2px!important}
 </style>
 
 
