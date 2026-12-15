@@ -2394,6 +2394,21 @@ const actions = {
     return { ok: true };
   },
 
+  // Count unique accounts with a recorded app activity, not just profiles that happen to have last_seen populated.
+  async function collectDistinctUserIds(table, column, filter) {
+    const ids = new Set();
+    let offset = 0;
+    while (offset < 50000) {
+      const page = await sb('/rest/v1/' + table + '?select=' + column + (filter || '') +
+        '&' + column + '=not.is.null&order=' + column + '.asc&limit=1000&offset=' + offset);
+      const rows = page.data || [];
+      rows.forEach(function (row) { if (row[column]) ids.add(String(row[column])); });
+      if (rows.length < 1000) break;
+      offset += rows.length;
+    }
+    return ids;
+  }
+
   // All-time quiz analytics are calculated server-side from every completed test result.
   // Results are paged in stable order so the dashboard never mistakes the latest 500 rows for lifetime data.
   async function quizDashboardAnalytics() {
@@ -2408,6 +2423,7 @@ const actions = {
     }
     const scored = [];
     attempts.forEach(function (row) {
+      if (row.score == null || row.total_questions == null) return;
       const score = Number(row.score), total = Number(row.total_questions);
       if (!Number.isFinite(score) || !Number.isFinite(total) || total <= 0 || score < 0) return;
       scored.push({
@@ -2433,10 +2449,22 @@ const actions = {
       const created = Date.parse(row.created_at || '');
       return Number.isFinite(created) && created >= lagosMidnight.getTime();
     }).length;
-    const activeUsers = await countBy('profiles', 'id', '&last_seen=not.is.null');
+    const activitySources = [
+      ['test_results', 'user_id'], ['exam_attempts', 'user_id'], ['practice_results', 'user_id'],
+      ['material_reading_progress', 'user_id'], ['ai_messages', 'user_id'], ['learning_progress', 'user_id'],
+      ['study_tasks', 'user_id'], ['discussion_posts', 'author_id'], ['discussion_replies', 'author_id'],
+      ['external_exam_attempts', 'user_id'], ['external_exam_chat_messages', 'user_id'],
+      ['quiz_challenge_attempts', 'user_id'], ['quiz_challenge_participants', 'user_id'],
+      ['profiles', 'id', '&last_seen=not.is.null']
+    ];
+    const activeSets = await Promise.all(activitySources.map(function (source) {
+      return collectDistinctUserIds(source[0], source[1], source[2] || '');
+    }));
+    const activeUsers = new Set();
+    activeSets.forEach(function (ids) { ids.forEach(function (id) { activeUsers.add(id); }); });
     return {
       quiz_attempts: attempts.length,
-      active_users: activeUsers,
+      active_users: activeUsers.size,
       quizzes_today: quizzesToday,
       highest: highest,
       lowest: lowest,
