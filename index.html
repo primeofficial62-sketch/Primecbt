@@ -3153,10 +3153,30 @@ html body section#primeWelcome.prime-welcome #primeWelcomeChoices .prime-welcome
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("/sw.js")
-      .catch(function (error) {
+    // Bump this number each time you upload a new design so visitors get the fresh page once.
+    var PAGE_VERSION = "2026-12-15-a";
+    var seen = null;
+    try { seen = localStorage.getItem("primePageVersion"); } catch (e) {}
+
+    function register() {
+      navigator.serviceWorker.register("/sw.js").catch(function (error) {
         console.error("Service worker registration failed:", error);
       });
+    }
+
+    if (seen !== PAGE_VERSION) {
+      navigator.serviceWorker.getRegistrations()
+        .then(function (regs) { return Promise.all(regs.map(function (r) { return r.unregister(); })); })
+        .then(function () { return window.caches ? caches.keys() : []; })
+        .then(function (keys) { return Promise.all(keys.map(function (k) { return caches.delete(k); })); })
+        .then(function () {
+          try { localStorage.setItem("primePageVersion", PAGE_VERSION); } catch (e) {}
+          window.location.reload();
+        })
+        .catch(register);
+    } else {
+      register();
+    }
   });
 }
 </script>
