@@ -1514,7 +1514,17 @@ async function runJob(req, job, t0) {
       }
     }
     await release({ status: 'done', saved: saved, batch_no: batchNo, empty_batches: empty, error: null });
-  } catch (e) { try { await release({ status: 'failed', error: (e && e.message) || 'Job failed.' }); } catch (e2) {} }
+  } catch (e) {
+    const msg=(e&&e.message)||'Background job failed.';
+    const fails=(Number(job.fails)||0)+1;
+    const retryMinutes=Math.min(360,Math.max(2,Math.pow(2,Math.min(fails,8))));
+    try {
+      await release({status:'pending',error:msg,fails:fails,retry_at:new Date(Date.now()+retryMinutes*60000).toISOString()});
+      if(job.job_kind==='pdf'&&Array.isArray(job.material_ids)){
+        for(const materialId of job.material_ids) await setStatus(materialId,{qgen_status:'pending',qgen_error:msg});
+      }
+    } catch (e2) {}
+  }
 }
 async function processJobs(req) {
   const now = new Date().toISOString();
