@@ -123,7 +123,7 @@ export default {
         return new HTMLRewriter().on("head", {
           element(element) {
             // Apply the unified deep-navy and emerald-teal theme after page-specific styles on every HTML route.
-            const themeStyles = '<link rel="stylesheet" href="/prime-unified-theme.css?v=6">';
+            const themeStyles = '<link rel="stylesheet" href="/prime-unified-theme.css?v=7">';
             const themeScripts = isDedicatedAuthPage ? "" : '<script src="/prime-theme.js?v=7" defer></script>';
             element.append('<script>(function(){document.documentElement.setAttribute("data-prime-theme","dark");try{localStorage.setItem("prime-cbt-theme","dark");}catch(e){}})();</script>' + themeStyles + themeScripts, { html: true });
           }
