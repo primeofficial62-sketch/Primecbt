@@ -23,11 +23,12 @@
   --pn-dim:#0B1530 !important; --pn-em:#00E5B0 !important; --pn-tx:#FFFFFF !important;
   --pn-mut:#CBD5E1 !important; --pn-mut2:#94A3B8 !important; --pn-bd:#20304E !important;
 }
-html,body { background:#050B1A !important; background-color:#050B1A !important; color:#FFFFFF !important; }
+body * { color:#FFFFFF !important; background-color:transparent !important; }
+html,body { background:#050B1A !important; background-color:#050B1A !important; background-image:none !important; color:#FFFFFF !important; }
 body,#appRoot,body #appRoot,body main,body .app,body .page,body .content,body .page-shell,
 body .page-content,body .stage,body .wrap,body .container,body .connect-app,
 body .connect-main,body .chat-workspace {
-  background-color:#050B1A !important; color:#FFFFFF !important;
+  background-color:#050B1A !important; background-image:none !important; color:#FFFFFF !important;
 }
 body :where(header,.header,.topbar,.top-bar,.app-header,.sidebar,.site-menu,.side,
   .nav-shell,.nav-container,.pn-drawer,nav.bottom-nav,nav.pn-bottom,.bottom-nav,
