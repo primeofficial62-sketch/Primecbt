@@ -432,6 +432,40 @@
       .explain-fab { right:10px; max-width:none; }
     }
 
+  
+    /* Keep the PDF page controls fully visible on narrow phones: wrap into rows instead of clipping. */
+    .bottom-bar {
+      box-sizing:border-box !important;
+      width:100% !important;
+      max-width:100% !important;
+      min-width:0 !important;
+      flex-wrap:wrap !important;
+      justify-content:center !important;
+      align-items:center !important;
+      gap:8px 12px !important;
+      overflow:visible !important;
+    }
+    .bottom-bar > .page-controls,
+    .bottom-bar > .tools {
+      box-sizing:border-box !important;
+      flex:1 1 135px !important;
+      min-width:0 !important;
+      max-width:100% !important;
+      justify-content:center !important;
+    }
+    .bottom-bar .page-controls { gap:6px !important; }
+    .bottom-bar .tools { gap:6px !important; }
+    .bottom-bar .zoom-controls { max-width:100% !important; }
+    .bottom-bar .nav-btn,
+    .bottom-bar .zoom-btn { flex:0 0 34px !important; }
+    .bottom-bar .page-info { flex:0 1 auto !important; min-width:0 !important; }
+    .bottom-bar .zoom-label { flex:0 1 44px !important; min-width:38px !important; }
+    @media(max-width:360px) {
+      .bottom-bar { padding-left:8px !important; padding-right:8px !important; }
+      .bottom-bar > .page-controls,
+      .bottom-bar > .tools { flex-basis:100% !important; }
+    }
+
   </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
@@ -831,16 +865,26 @@
       if(thumbIO){thumbIO.disconnect();thumbIO=null;}
       if(drawerTab==='pages'){
         if(!pdfDoc){box.innerHTML='<div class="drawer-empty">Page thumbnails are available for PDF documents.</div>';return;}
-        thumbIO=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){const n=Number(entry.target.dataset.thumbPage);renderThumbnail(n,entry.target.parentElement);thumbIO.unobserve(entry.target);}}),{root:box,rootMargin:'180px'});
         for(let n=1;n<=totalPages;n++){
           const b=document.createElement('button');b.type='button';b.className='thumb-item'+(n===currentPage?' active':'');
           const label=document.createElement('span');label.textContent='Page '+n;b.appendChild(label);
           const cached=thumbCache.get(n);
           if(cached)b.insertBefore(cached.cloneNode(true),label);
           else{const placeholder=document.createElement('div');placeholder.dataset.thumbPage=String(n);placeholder.style.cssText='height:120px;background:#fff;border-radius:4px;margin-bottom:6px';b.insertBefore(placeholder,label);}
+          b.dataset.pageNo=String(n);
           b.addEventListener('click',()=>{goToPage(n);$('readerDrawer').hidden=true;});box.appendChild(b);
-          const ph=b.querySelector('[data-thumb-page]');if(ph)thumbIO.observe(ph);
         }
+        // Render every page preview, not only thumbnails that happen to enter the scroll viewport.
+        // Two workers keep memory and CPU use controlled on long PDFs while filling the entire list.
+        const thumbButtons=Array.from(box.querySelectorAll('.thumb-item'));
+        let thumbCursor=0;
+        const renderThumbBatch=async()=>{
+          while(thumbCursor<thumbButtons.length){
+            const button=thumbButtons[thumbCursor++];
+            await renderThumbnail(Number(button.dataset.pageNo),button);
+          }
+        };
+        Promise.all([renderThumbBatch(),renderThumbBatch()]).catch(error=>console.warn('[PDF thumbnails] preview rendering stopped',error));
       }else{
         const list=drawerTab==='bookmarks'?readerTools.bookmarks:drawerTab==='notes'?Object.keys(readerTools.notes).map(Number).sort((a,b)=>a-b):readerTools.highlights;
         if(!list.length){box.innerHTML='<div class="drawer-empty">'+(drawerTab==='bookmarks'?'No bookmarks yet. Tap the bookmark icon on a page.':drawerTab==='notes'?'No notes yet. Add a note while reading.':'No highlighted pages yet. Tap the highlight icon while reading.')+'</div>';return;}
