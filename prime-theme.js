@@ -10,7 +10,7 @@
   root.setAttribute('data-prime-theme',mode);
   try{localStorage.setItem(KEY,mode)}catch(_){}
   var meta=document.querySelector('meta[name="theme-color"]');
-  if(meta)meta.setAttribute('content',mode==='light'?'#F7F7F7':'#000000');
+  if(meta)meta.setAttribute('content',mode==='light'?'#050B1A':'#050B1A');
   var btn=document.getElementById(toggleId);
   if(btn){
    var light=mode==='light';
