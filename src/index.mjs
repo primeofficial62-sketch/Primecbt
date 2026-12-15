@@ -129,7 +129,17 @@ export default {
             const themeScripts = isDedicatedAuthPage ? "" : '<script src="/prime-theme.js?v=6" defer></script><script src="/theme-rollout.js?v=22" defer></script>';
             element.append('<script>(function(){document.documentElement.setAttribute("data-prime-theme","dark");try{localStorage.setItem("prime-cbt-theme","dark");}catch(e){}})();</script>' + themeStyles + themeScripts, { html: true });
           }
-        }).transform(assetResponse.clone());
+        })
+        .on('meta[name="theme-color"]', {
+          element(element) { element.setAttribute("content", "#050B1A"); }
+        })
+        .on('meta[name="color-scheme"]', {
+          element(element) { element.setAttribute("content", "dark"); }
+        })
+        .on('meta[name="apple-mobile-web-app-status-bar-style"]', {
+          element(element) { element.setAttribute("content", "default"); }
+        })
+        .transform(assetResponse.clone());
       } catch (error) {
         console.error("PRIME CBT HTML decoration failed; serving original page:", incomingUrl.pathname, error?.stack || error?.message || String(error));
         return assetResponse;
