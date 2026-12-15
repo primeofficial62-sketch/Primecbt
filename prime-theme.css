@@ -227,3 +227,49 @@ html[data-prime-theme="light"] body .wa-fab svg{fill:#FFFFFF!important;color:#FF
 html[data-prime-theme="light"] body :where(.progress-fill,.progress-bar>span,.pn-progress,.progress-indicator){
  background:#C65D1E!important;background-image:linear-gradient(90deg,#C65D1E,#D8753B)!important;
 }
+
+
+/* PRIME CBT site-wide palette lock — matches the welcome page. */
+:root,html[data-prime-theme="dark"],html[data-prime-theme="light"]{
+ color-scheme:dark!important;
+ --bg:#050B1A!important;--background:#050B1A!important;--page-bg:#050B1A!important;
+ --card:#10182B!important;--surface:#10182B!important;--surface-1:#10182B!important;
+ --surface-2:#142038!important;--surface-muted:#060C1C!important;--surf:#142038!important;
+ --dim:#060C1C!important;--tx:#FFFFFF!important;--text:#FFFFFF!important;--text-primary:#FFFFFF!important;
+ --mut:#CBD5E1!important;--muted:#CBD5E1!important;--muted-1:#CBD5E1!important;
+ --muted-2:#94A3B8!important;--muted-3:#94A3B8!important;
+ --bd:#1E2A44!important;--border:#1E2A44!important;--bd2:rgba(203,213,225,.10)!important;
+ --em:#00E5B0!important;--em2:#00C99B!important;--em-soft:rgba(0,229,176,.14)!important;
+ --primary:#00E5B0!important;--accent:#00E5B0!important;--highlight:#00E5B0!important;
+ --pn-bg:#050B1A!important;--pn-card:#10182B!important;--pn-surf:#142038!important;
+ --pn-dim:#060C1C!important;--pn-em:#00E5B0!important;--pn-tx:#FFFFFF!important;
+ --pn-mut:#CBD5E1!important;--pn-mut2:#94A3B8!important;--pn-bd:#1E2A44!important;
+ --mint:#00E5B0!important;--green:#00E5B0!important;--green-hover:#00C99B!important;
+ --teal:#00E5B0!important;--ring:rgba(0,229,176,.22)!important;
+}
+html,html[data-prime-theme="light"],html[data-prime-theme="dark"],
+html body,html body #appRoot,html body .app,html body .page,html body main,
+html body .content,html body .stage,html body .page-shell,html body .page-content{
+ background-color:#050B1A!important;
+ background-image:linear-gradient(145deg,#050B1A 0%,#060C1C 56%,#050B1A 100%)!important;
+ color:#FFFFFF!important;
+}
+html body :where(header,.header,.topbar,.top-bar,.app-header,.sidebar,.site-menu,.pn-drawer,.nav-shell,.nav-container){
+ background:#060C1C!important;background-image:none!important;border-color:#1E2A44!important;color:#FFFFFF!important;
+}
+html body :where(.card,.panel,.surface,.glass-card,.question-card,.stat-card,.feature-card,.action-card,.material-card,.topic-card,.course-card,.level-card,.dashboard-card,.section-card,.profile-card,.settings-card,.activity-card,.rank-card,.announcement-card,.exam-card,.menu-card,.profile-header,.academic-card,.content-card,.stat,.dash-panel,.metric,.post,.class-card,.list-item,.chat-panel,.chat-empty-state,.chat-active-panel,.community-card,.group-card,.event-card,.modal-box,.notice,.welcome){
+ background:#10182B!important;background-image:none!important;border-color:#1E2A44!important;color:#FFFFFF!important;box-shadow:none!important;
+}
+html body :where(input,select,textarea,.form-control,.field,.chat-search){
+ background:#0F1B2E!important;background-image:none!important;border-color:#1E2A44!important;color:#FFFFFF!important;accent-color:#00E5B0!important;
+}
+html body :where(button,.btn,.btn-primary,.btn-solid,.primary,.primary-btn,.cta,.cta-btn,.submit-btn,.action-btn,[type="submit"]):not(.secondary):not(.ghost){
+ background:#00E5B0!important;background-image:none!important;border-color:#00E5B0!important;color:#04121A!important;box-shadow:none!important;
+}
+html body :where(.btn-outline,.secondary-btn,.btn-secondary,.secondary,.ghost){
+ background:#142038!important;background-image:none!important;border-color:#1E2A44!important;color:#FFFFFF!important;box-shadow:none!important;
+}
+html body :where(.text-accent,.accent,.highlight,.eyebrow,.kicker,.premium-kicker,.welcome-mark,.student-id-value,.icon-accent,.metric-icon,.list-icon,.brand-mark,.side-link.active,.pn-item.is-active,.nav-item.active,[aria-current="page"]){
+ color:#00E5B0!important;
+}
+html body :where(p,small,.muted,.text-muted,.helper-text,.subtitle,.description,.empty){color:#CBD5E1!important}
