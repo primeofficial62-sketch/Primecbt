@@ -469,3 +469,51 @@ html body nav.pn-bottom .pn-item[aria-current="page"] svg{
 html body nav.bottom-nav .nav-item.active span,
 html body nav.pn-bottom .pn-item.is-active span,
 html body nav.pn-bottom .pn-item.active span{color:#00E5B0!important;font-weight:650!important}
+
+
+/* PROFILE NAV WIDTH FIX — override the legacy five-tab Profile rules.
+   Profile uses nav.js, so its .pn-has-bottom selector needs equal specificity.
+   Match the same four equal-width destinations used by Home, Practice and Materials. */
+@media(max-width:1023.98px){
+  html body.pn-has-bottom nav.pn-bottom{
+    box-sizing:border-box!important;
+    position:fixed!important;left:50%!important;right:auto!important;
+    top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)!important;
+    transform:translateX(-50%)!important;
+    display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    grid-auto-flow:row!important;grid-auto-columns:unset!important;
+    align-items:stretch!important;justify-content:stretch!important;
+    width:calc(100vw - 28px)!important;max-width:520px!important;min-width:0!important;
+    height:72px!important;min-height:72px!important;max-height:72px!important;
+    margin:0!important;padding:6px!important;gap:4px!important;
+    overflow:hidden!important;border:1px solid rgba(255,255,255,.13)!important;
+    border-radius:24px!important;
+    background:linear-gradient(145deg,rgba(11,21,48,.98),rgba(5,11,26,.99))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 32px rgba(2,8,22,.38)!important;
+    -webkit-backdrop-filter:blur(18px) saturate(135%)!important;
+    backdrop-filter:blur(18px) saturate(135%)!important;
+    z-index:99999!important;
+  }
+  html body.pn-has-bottom nav.pn-bottom .pn-item{
+    box-sizing:border-box!important;display:flex!important;
+    flex:1 1 0!important;width:100%!important;min-width:0!important;max-width:none!important;
+    height:100%!important;margin:0!important;padding:7px 4px!important;
+    flex-direction:column!important;align-items:center!important;justify-content:center!important;
+    gap:5px!important;border:1px solid transparent!important;border-radius:18px!important;
+    font:500 .70rem/1.15 Inter,system-ui,sans-serif!important;
+  }
+  html body.pn-has-bottom nav.pn-bottom .pn-item svg{
+    width:24px!important;height:24px!important;min-width:24px!important;
+    max-width:24px!important;flex:0 0 24px!important;
+  }
+  html body.pn-has-bottom nav.pn-bottom .pn-item span{
+    font-size:.70rem!important;line-height:1.15!important;white-space:nowrap!important;
+  }
+  html body.pn-has-bottom nav.pn-bottom .pn-item.is-active,
+  html body.pn-has-bottom nav.pn-bottom .pn-item[aria-current="page"]{
+    color:#00E5B0!important;
+    background:linear-gradient(145deg,rgba(0,229,176,.27),rgba(0,229,176,.10))!important;
+    border-color:rgba(0,229,176,.46)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 3px 12px rgba(0,229,176,.14)!important;
+  }
+}
