@@ -824,6 +824,37 @@
       outline-offset: 3px !important;
     }
 
+
+    /* Enforce a clear, consistent frame on every course card rendered for every level. */
+    #learnCourseGrid > .course-card,
+    #learnCourseGrid .course-card,
+    #learnCourseGrid article.learn-choice-card.course-card {
+      box-sizing: border-box !important;
+      display: flex !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      min-height: 88px !important;
+      padding: 16px !important;
+      border: 1.5px solid #365578 !important;
+      border-radius: 17px !important;
+      background: linear-gradient(145deg, #122746, #0C1D37) !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 8px 20px rgba(0,0,0,.24) !important;
+      overflow: visible;
+    }
+    #learnCourseGrid > .course-card:hover,
+    #learnCourseGrid .course-card:hover {
+      border-color: #00E5B0 !important;
+    }
+    #learnCourseGrid > .course-card:focus-visible,
+    #learnCourseGrid .course-card:focus-visible {
+      outline: 2px solid #00E5B0 !important;
+      outline-offset: 3px !important;
+    }
+    #learnCourseGrid > .course-card:active,
+    #learnCourseGrid .course-card:active {
+      transform: scale(.99);
+    }
+
   </style>
   <link rel="stylesheet" href="prime-motion.css?v=2">
 </head>
