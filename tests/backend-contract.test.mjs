@@ -776,3 +776,11 @@ test('AI Tutor exposes one Explain Course action and sequential Groq PDF/topic e
   assert.match(chat, /payload.learning_mode = true/);
   assert.match(chat, /return await requestReply\(\)/);
 });
+
+test('Course PDF reading never silently truncates long or image-only PDF pages', async () => {
+  const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
+  assert.match(chat, /maxChars:1000000/);
+  assert.match(chat, /parsed.truncated/);
+  assert.match(chat, /parsed.emptyPages/);
+  assert.match(chat, /options.skipDataUrl/);
+});
