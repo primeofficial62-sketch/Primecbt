@@ -37,6 +37,7 @@ const basicLockdownMigration = await readFile(new URL('../supabase/migrations/20
 const basicSecurityMigration = await readFile(new URL('../supabase/migrations/20261216065834_prime_basic_only_security_followup.sql', import.meta.url), 'utf8');
 const basicConcurrencyMigration = await readFile(new URL('../supabase/migrations/20261216065911_prime_basic_session_concurrency.sql', import.meta.url), 'utf8');
 const basicExplanationMigration = await readFile(new URL('../supabase/migrations/20261216070000_prime_basic_explanation_gating.sql', import.meta.url), 'utf8');
+const privateAdminControlsMigration = await readFile(new URL('../supabase/migrations/20261216070100_prime_private_admin_control_tables.sql', import.meta.url), 'utf8');
 const basicConcurrencyMigration = await readFile(new URL('../supabase/migrations/20261216065911_prime_basic_session_concurrency.sql', import.meta.url), 'utf8');
 const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
@@ -901,4 +902,11 @@ test('Basic answer feedback keeps correctness but withholds Premium explanations
 test('Basic students do not see the full Mock Exam entry point', () => {
   assert.match(practiceHtml, /MODES\.filter\(m => m\.route !== 'Mock Exam' \|\| premiumFeatureFlags\.full_mock_exams === true\)/);
   assert.match(practiceHtml, /hasFullMockAccess/);
+});
+
+
+test('Students cannot access admin credentials, sub-admin grants, or entitlement control tables directly', () => {
+  for (const table of ['admin_config','admin_settings','admin_subadmins','admin_subadmin_invites','admin_subadmin_activity','app_flags','premium_unlimited_users']) {
+    assert.match(privateAdminControlsMigration, new RegExp('revoke all on public\\.' + table + ' from public,anon,authenticated'));
+  }
 });
