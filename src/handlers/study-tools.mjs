@@ -36,7 +36,7 @@ function fileNumber(name) {
   const match = name.match(/(\d+)\.xml$/);
   return match ? Number(match[1]) : 0;
 }
-async function extractOfficeText(bytes) {
+export async function extractOfficeText(bytes) {
   const zip = await JSZip.loadAsync(bytes);
   const names = Object.keys(zip.files);
   const slides = names.filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name))
