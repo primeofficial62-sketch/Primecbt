@@ -35,10 +35,10 @@ const aiAccessScript = await readFile(new URL('../prime-ai-access.js', import.me
 const aiAccessMigration = await readFile(new URL('../supabase/migrations/20261216110000_prime_ai_access_lock.sql', import.meta.url), 'utf8');
 const basicLockdownMigration = await readFile(new URL('../supabase/migrations/20261216065722_prime_basic_only_launch_lockdown.sql', import.meta.url), 'utf8');
 const basicSecurityMigration = await readFile(new URL('../supabase/migrations/20261216065834_prime_basic_only_security_followup.sql', import.meta.url), 'utf8');
-const basicConcurrencyMigration = await readFile(new URL('../supabase/migrations/20261216065911_prime_basic_session_concurrency.sql', import.meta.url), 'utf8');
-const basicExplanationMigration = await readFile(new URL('../supabase/migrations/20261216070000_prime_basic_explanation_gating.sql', import.meta.url), 'utf8');
-const privateAdminControlsMigration = await readFile(new URL('../supabase/migrations/20261216070100_prime_private_admin_control_tables.sql', import.meta.url), 'utf8');
-const basicConcurrencyMigration = await readFile(new URL('../supabase/migrations/20261216065911_prime_basic_session_concurrency.sql', import.meta.url), 'utf8');
+const basicConcurrencyMigration = await readFile(new URL('../supabase/migrations/20261216070239_prime_basic_session_concurrency.sql', import.meta.url), 'utf8');
+const basicExplanationMigration = await readFile(new URL('../supabase/migrations/20261216070608_prime_basic_explanation_gating.sql', import.meta.url), 'utf8');
+const privateAdminControlsMigration = await readFile(new URL('../supabase/migrations/20261216070909_prime_private_admin_control_tables.sql', import.meta.url), 'utf8');
+const basicConcurrencyMigration = await readFile(new URL('../supabase/migrations/20261216070239_prime_basic_session_concurrency.sql', import.meta.url), 'utf8');
 const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
 test('all student-facing AI routes and pages are locked to approved testers and Unlimited users', () => {
