@@ -50,8 +50,12 @@ async function geminiVisionStream(env, messages, maxTokens) {
       for (const item of message.content) {
         if (item.type === 'text' && item.text) parts.push({ text: item.text });
         if (item.type === 'image_url' && item.image_url?.url) {
-          const match = String(item.image_url.url).match(/^data:(image\\/(?:jpeg|png|webp));base64,([\\s\\S]+)$/);
-          if (match) parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
+          const dataUrl = String(item.image_url.url);
+          const comma = dataUrl.indexOf(',');
+          const mime = comma > 0 ? dataUrl.slice(5, comma).split(';')[0].toLowerCase() : '';
+          if (comma > 0 && ['image/jpeg', 'image/png', 'image/webp'].includes(mime)) {
+            parts.push({ inlineData: { mimeType: mime, data: dataUrl.slice(comma + 1) } });
+          }
         }
       }
     }
@@ -83,10 +87,10 @@ async function geminiVisionStream(env, messages, maxTokens) {
         if (!answer) continue;
         await markGeminiKeyUsed(key);
         const encoder = new TextEncoder();
-        const chunks = answer.match(/[\\s\\S]{1,100}/g) || [answer];
+        const chunks = answer.match(/[\s\S]{1,100}/g) || [answer];
         const stream = new ReadableStream({
           start(controller) {
-            controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { role: 'assistant' } }] }) + '\\n\\n'));
+            controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { role: 'assistant' } }] }) + '\n\n'));
             for (const chunk of chunks) controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { content: chunk } }] }) + '\\n\\n'));
             controller.enqueue(encoder.encode('data: [DONE]\\n\\n'));
             controller.close();
