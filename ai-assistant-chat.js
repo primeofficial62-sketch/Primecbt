@@ -289,6 +289,29 @@
       }
     });
     bar.appendChild(copy);
+    var read = el('button', 'act-btn', 'Read aloud');
+    read.type = 'button';
+    read.addEventListener('click', function () {
+      if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) { note('Read aloud is not supported by this browser.'); return; }
+      window.speechSynthesis.cancel();
+      var utterance = new SpeechSynthesisUtterance(text);
+      var progress = el('span', 'tts-progress-label', 'Preparing audio…');
+      var track = el('span', 'tts-progress-track'); var fill = el('span', 'tts-progress-fill'); track.appendChild(fill);
+      var controls = el('div', 'tts-controls'); var pause = el('button', 'act-btn', 'Pause'); var stop = el('button', 'act-btn', 'Stop');
+      pause.type = stop.type = 'button'; controls.appendChild(progress); controls.appendChild(track); controls.appendChild(pause); controls.appendChild(stop);
+      bar.appendChild(controls);
+      utterance.onstart = function () { progress.textContent = 'Speaking…'; };
+      utterance.onboundary = function (event) { if (text.length) fill.style.width = Math.min(100, Math.round(((event.charIndex || 0) / text.length) * 100)) + '%'; };
+      utterance.onend = function () { progress.textContent = 'Finished'; fill.style.width = '100%'; pause.disabled = true; };
+      utterance.onerror = function () { progress.textContent = 'Audio playback stopped'; };
+      pause.addEventListener('click', function () {
+        if (window.speechSynthesis.paused) { window.speechSynthesis.resume(); pause.textContent = 'Pause'; progress.textContent = 'Speaking…'; }
+        else { window.speechSynthesis.pause(); pause.textContent = 'Resume'; progress.textContent = 'Paused'; }
+      });
+      stop.addEventListener('click', function () { window.speechSynthesis.cancel(); progress.textContent = 'Stopped'; fill.style.width = '0%'; });
+      window.speechSynthesis.speak(utterance);
+    });
+    bar.appendChild(read);
     var helpful = el('button', 'act-btn', 'Helpful');
     var needsWork = el('button', 'act-btn', 'Needs work');
     helpful.type = needsWork.type = 'button';
@@ -348,6 +371,7 @@
     }
     async function keep() {
       finishAssistant(bubble, full);
+      if (voiceModeActive) speakVoiceAnswer(full);
       var entry = { role: 'assistant', content: full };
       history.push(entry);
       entry.id = await saveMessage('assistant', full);
@@ -480,6 +504,16 @@
   attachBtn.addEventListener('click', function () { attachMenu.hidden = !attachMenu.hidden; attachBtn.setAttribute('aria-expanded', String(!attachMenu.hidden)); });
   document.addEventListener('click', function (event) { if (!attachMenu.hidden && !attachMenu.contains(event.target) && event.target !== attachBtn) menuClose(); });
   $('addPhoto').addEventListener('click', function () { menuClose(); fileInput.click(); });
+  var cameraInput = $('cameraUploadInput');
+  $('cameraCaptureBtn').addEventListener('click', function () { menuClose(); if (cameraInput) cameraInput.click(); });
+  if (cameraInput) cameraInput.addEventListener('change', function () {
+    var file = cameraInput.files && cameraInput.files[0]; cameraInput.value = '';
+    if (!file) return;
+    compressImage(file).then(function (data) {
+      pendingImage = data; previewImg.src = data; previewImg.hidden = false; preview.hidden = false;
+      note('Photo ready. Add a question and send it.'); chatInput.focus();
+    }, function (error) { note(error.message || 'Could not read that photo.'); });
+  });
   $('addFile').addEventListener('click', function () { menuClose(); $('fileUploadInput').click(); });
   $('openStudyTools').addEventListener('click', function () { menuClose(); openTools(); });
   var voiceMenuButton = $('voiceInput'); if (voiceMenuButton) voiceMenuButton.addEventListener('click', function () { menuClose(); if (voiceChip) voiceChip.click(); else note('Voice input is unavailable.'); });
@@ -612,6 +646,57 @@
     } catch (error) { note('Voice input is not available on this device.'); }
   }};
   if (!SR && voiceButton) voiceButton.hidden = true;
+
+  // Browser speech recognition + speech synthesis power a real hands-free turn loop.
+  var voiceModeActive = false, voiceModeRecognition = null;
+  var voiceOverlay = el('div', 'prime-voice-overlay');
+  voiceOverlay.hidden = true;
+  voiceOverlay.innerHTML = '<div class="prime-voice-panel"><button type="button" class="prime-voice-close" aria-label="End voice conversation">×</button><div class="prime-voice-orb"><span></span></div><h2>PRIME Voice</h2><p class="prime-voice-status">Starting microphone…</p><div class="prime-voice-actions"><button type="button" class="prime-voice-interrupt">Interrupt / Speak</button><button type="button" class="prime-voice-end">End conversation</button></div></div>';
+  document.body.appendChild(voiceOverlay);
+  var voiceStatus = voiceOverlay.querySelector('.prime-voice-status');
+  function endVoiceMode() {
+    voiceModeActive = false;
+    if (voiceModeRecognition) { try { voiceModeRecognition.abort(); } catch (e) {} voiceModeRecognition = null; }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    voiceOverlay.hidden = true;
+    if (voiceModeBtn) voiceModeBtn.setAttribute('aria-pressed', 'false');
+  }
+  function listenVoiceTurn() {
+    if (!voiceModeActive || busy) return;
+    if (!SR) { voiceStatus.textContent = 'Speech recognition is unavailable in this browser.'; return; }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    try {
+      var recognition = new SR(); voiceModeRecognition = recognition;
+      recognition.lang = navigator.language || 'en-US'; recognition.interimResults = false; recognition.continuous = false;
+      recognition.onstart = function () { voiceStatus.textContent = 'Listening… speak naturally.'; voiceOverlay.classList.add('is-listening'); voiceOverlay.classList.remove('is-speaking'); };
+      recognition.onresult = function (event) {
+        var transcript = Array.from(event.results || []).map(function (r) { return r[0] && r[0].transcript || ''; }).join(' ').trim();
+        if (!transcript) { voiceStatus.textContent = 'I did not catch that. Tap Speak to try again.'; return; }
+        voiceStatus.textContent = 'Thinking…'; voiceOverlay.classList.remove('is-listening');
+        chatInput.value = transcript; autosize(); submit(transcript);
+      };
+      recognition.onerror = function (event) { if (voiceModeActive) voiceStatus.textContent = event.error === 'not-allowed' ? 'Allow microphone access to continue.' : 'Listening stopped. Tap Speak to try again.'; };
+      recognition.onend = function () { if (voiceModeRecognition === recognition) voiceModeRecognition = null; };
+      recognition.start();
+    } catch (error) { voiceStatus.textContent = 'Could not start the microphone. Check browser permissions.'; }
+  }
+  function speakVoiceAnswer(answer) {
+    if (!voiceModeActive || !('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
+    if (voiceModeRecognition) { try { voiceModeRecognition.abort(); } catch (e) {} voiceModeRecognition = null; }
+    var utterance = new SpeechSynthesisUtterance(answer);
+    voiceStatus.textContent = 'PRIME is speaking…'; voiceOverlay.classList.add('is-speaking'); voiceOverlay.classList.remove('is-listening');
+    utterance.onend = function () { if (voiceModeActive) listenVoiceTurn(); };
+    utterance.onerror = function () { if (voiceModeActive) voiceStatus.textContent = 'Audio playback failed. Tap Speak to continue.'; };
+    window.speechSynthesis.cancel(); window.speechSynthesis.speak(utterance);
+  }
+  function startVoiceMode() {
+    if (!SR || !('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) { note('Voice conversation requires a browser with microphone speech recognition and speech synthesis.'); return; }
+    voiceModeActive = true; voiceOverlay.hidden = false; voiceModeBtn.setAttribute('aria-pressed', 'true'); listenVoiceTurn();
+  }
+  if (voiceModeBtn) voiceModeBtn.addEventListener('click', function () { if (voiceModeActive) endVoiceMode(); else startVoiceMode(); });
+  voiceOverlay.querySelector('.prime-voice-close').addEventListener('click', endVoiceMode);
+  voiceOverlay.querySelector('.prime-voice-end').addEventListener('click', endVoiceMode);
+  voiceOverlay.querySelector('.prime-voice-interrupt').addEventListener('click', function () { if (!voiceModeActive) return; if ('speechSynthesis' in window) window.speechSynthesis.cancel(); if (voiceModeRecognition) { try { voiceModeRecognition.abort(); } catch (e) {} voiceModeRecognition = null; } listenVoiceTurn(); });
 
   // ---------- study tools: summaries and flashcards ----------
   var modal = el('div', 'aix-modal');
