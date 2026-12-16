@@ -765,8 +765,10 @@ test('AI Tutor exposes one Explain Course action and sequential Groq PDF/topic e
   const tutor = await readFile(new URL('../ai-tutor.js', import.meta.url), 'utf8');
   const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
   assert.match(tutorHtml, /id="explainCourseBtn"/);
-  assert.match(tutorHtml, /id="tutorAllPdfs"/);
-  assert.match(tutorHtml, /id="tutorAllTopics"/);
+  assert.match(tutorHtml, /id="tutorPdfList"/);
+  assert.match(tutorHtml, /id="tutorTopicList"/);
+  assert.match(tutor, /id='tutorAllPdfs'/);
+  assert.match(tutor, /id='tutorAllTopics'/);
   assert.match(tutor, /selectedPdfIds/);
   assert.match(tutor, /selectedTopics/);
   assert.match(chat, /explainCourseMaterials/);
