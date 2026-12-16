@@ -41,8 +41,8 @@ const streamHeaders = (provider) => ({
 async function groqSearchStream(env, messages, maxTokens, deepResearch) {
   const base = messages.find((m) => m.role === 'system')?.content || 'You are PRIME-CBT AI.';
   const instructions = deepResearch
-    ? '\\n\\nDEEP RESEARCH MODE: Research the question using the browser search tool. Investigate multiple relevant angles, compare credible sources, identify uncertainty and disagreements, and produce a structured report with an executive summary, key findings, evidence, limitations and conclusion. Include source URLs and do not invent citations.'
-    : '\\n\\nWEB SEARCH MODE: Use the browser search tool for current information where useful. Answer directly, distinguish current facts from background knowledge, and include source URLs. Do not invent citations or claim to have searched if no sources were returned.';
+    ? '\n\nDEEP RESEARCH MODE: Research the question using the browser search tool. Investigate multiple relevant angles, compare credible sources, identify uncertainty and disagreements, and produce a structured report with an executive summary, key findings, evidence, limitations and conclusion. Include source URLs and do not invent citations.'
+    : '\n\nWEB SEARCH MODE: Use the browser search tool for current information where useful. Answer directly, distinguish current facts from background knowledge, and include source URLs. Do not invent citations or claim to have searched if no sources were returned.';
   const searchMessages = [{ role: 'system', content: base + instructions }, ...messages.filter((m) => m.role !== 'system')];
   const response = await groqChat(env, SUPABASE_URL, searchMessages, {
     model: 'openai/gpt-oss-20b', maxTokens, timeoutMs: 90000, stream: false,
@@ -53,12 +53,12 @@ async function groqSearchStream(env, messages, maxTokens, deepResearch) {
   const answer = data?.choices?.[0]?.message?.content;
   if (typeof answer !== 'string' || !answer.trim()) return null;
   const encoder = new TextEncoder();
-  const chunks = answer.match(/[\\s\\S]{1,100}/g) || [answer];
+  const chunks = answer.match(/[\s\\S]{1,100}/g) || [answer];
   const stream = new ReadableStream({
     start(controller) {
-      controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { role: 'assistant' } }] }) + '\\n\\n'));
-      for (const chunk of chunks) controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { content: chunk } }] }) + '\\n\\n'));
-      controller.enqueue(encoder.encode('data: [DONE]\\n\\n'));
+      controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { role: 'assistant' } }] }) + '\n\n'));
+      for (const chunk of chunks) controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { content: chunk } }] }) + '\n\n'));
+      controller.enqueue(encoder.encode('data: [DONE]\n\n'));
       controller.close();
     }
   });
