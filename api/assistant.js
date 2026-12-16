@@ -752,7 +752,9 @@ return async function handler(request) {
   const requestedMode = String(body.tutor_mode || '').toLowerCase();
   const allowedModes = ['adaptive','socratic','lecturer','examiner','reviewer','coach','researcher','debate','programmer'];
   const latestQuestion = String(messages[messages.length - 1]?.content || '');
-  const inferredMode = /\\b(quiz me|test me|set (me )?(a )?(quiz|questions|exam)|mark my answer|mock exam|practice paper)\\b/i.test(latestQuestion) ? 'examiner'
+  const inferredMode = /\\b(debate|argue both sides|counterargument|challenge my position)\\b/i.test(latestQuestion) ? 'debate'
+    : /\\b(debug this code|review this code|programming help|fix this code|explain this code)\\b/i.test(latestQuestion) ? 'programmer'
+    : /\\b(quiz me|test me|set (me )?(a )?(quiz|questions|exam)|mark my answer|mock exam|practice paper)\\b/i.test(latestQuestion) ? 'examiner'
     : /\\b(review|proofread|check my (answer|solution|essay|work)|grade this|mark this)\\b/i.test(latestQuestion) ? 'reviewer'
     : /\\b(ask me questions|don't tell me|guide me|give me a hint|socratic)\\b/i.test(latestQuestion) ? 'socratic'
     : /\\b(make me a study plan|plan my revision|help me stay on track|study schedule)\\b/i.test(latestQuestion) ? 'coach'
