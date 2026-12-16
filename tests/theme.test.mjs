@@ -37,5 +37,5 @@ test('unified theme uses deep navy surfaces and emerald-teal accents only', () =
 });
 
 test('service worker cache is refreshed for the unified theme deployment', () => {
-  assert.ok(serviceWorker.includes("const VERSION = 'v75-cbt-feedback-persistent-nav-20261215'"));
+  assert.ok(serviceWorker.includes("const VERSION = 'v76-prime-ai-chat-parity-20261216'"));
 });
