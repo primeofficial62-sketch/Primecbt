@@ -786,3 +786,10 @@ test('Course PDF reading never silently truncates long or image-only PDF pages',
   assert.match(chat, /parsed.emptyPages/);
   assert.match(chat, /options.skipDataUrl/);
 });
+
+test('Explain Course paginates material lookup instead of silently limiting course PDFs', async () => {
+  const tutor = await readFile(new URL('../ai-tutor.js', import.meta.url), 'utf8');
+  assert.match(tutor, /\.range\(offset,offset\+499\)/);
+  assert.match(tutor, /allMaterials=allMaterials\.concat\(rows\)/);
+  assert.match(tutor, /materials=allMaterials\.filter/);
+});
