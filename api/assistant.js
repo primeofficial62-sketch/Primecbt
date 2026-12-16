@@ -732,23 +732,29 @@ return async function handler(request) {
       ? Promise.all([
           asksForPersonalContext ? studentData(user, token, today) : Promise.resolve('Student context not requested for this answer.'),
           asksForPersonalContext ? resultsBlock(user, token) : Promise.resolve('Test results not requested for this answer.'),
-          asksForCourseSources && last.content.length > 12 ? (async () => {
-            const [quoted, semantic] = await Promise.all([
-              excerpts(last.content, token).catch(() => ''),
-              retrieveCourseKnowledge(env, SUPABASE_URL, SUPABASE_KEY, token, user.id, last.content, {
+          (asksForCourseSources || asksForPersonalContext) && last.content.length > 12 ? (async () => {
+            const [quoted, semanticCourse, semanticMemory] = await Promise.all([
+              asksForCourseSources ? excerpts(last.content, token).catch(() => '') : Promise.resolve(''),
+              asksForCourseSources ? retrieveCourseKnowledge(env, SUPABASE_URL, SUPABASE_KEY, token, user.id, last.content, {
                 kind: 'course_material', course_code: body.course_code || null, limit: 8
               }).catch((error) => {
                 console.warn('PRIME semantic course retrieval unavailable; using existing excerpts:', error?.message || String(error));
                 return [];
-              })
+              }) : Promise.resolve([]),
+              asksForPersonalContext ? retrieveCourseKnowledge(env, SUPABASE_URL, SUPABASE_KEY, token, user.id, last.content, {
+                kind: 'conversation_memory', limit: 5
+              }).catch((error) => {
+                console.warn('PRIME saved academic memory retrieval unavailable:', error?.message || String(error));
+                return [];
+              }) : Promise.resolve([])
             ]);
-            const grounded = semantic.length
-              ? '\n\nSEMANTICALLY RETRIEVED COURSE MATERIAL (private, owner-scoped; use as primary evidence for notes questions):\n' +
-                semantic.map((item, index) => '[' + (index + 1) + '] ' + item.source_title +
-                  (item.page_number ? ' · page ' + item.page_number : '') +
-                  (item.topic ? ' · ' + item.topic : '') + '\n' + item.content).join('\n\n')
-              : '';
-            return [quoted, grounded].filter(Boolean).join('\n\n');
+            const sections = [quoted].filter(Boolean);
+            if (semanticCourse.length) sections.push('SEMANTICALLY RETRIEVED COURSE MATERIAL (private, owner-scoped; use as primary evidence for notes questions):\n' +
+              semanticCourse.map((item, index) => '[' + (index + 1) + '] ' + item.source_title +
+                (item.page_number ? ' · page ' + item.page_number : '') + (item.topic ? ' · ' + item.topic : '') + '\n' + item.content).join('\n\n'));
+            if (semanticMemory.length) sections.push('SAVED ACADEMIC MEMORY (private, user-supplied memories; use only when relevant and do not claim broader recall):\n' +
+              semanticMemory.map((item, index) => '[' + (index + 1) + '] ' + item.content).join('\n\n'));
+            return sections.join('\n\n');
           })() : Promise.resolve(''),
         ])
       : Promise.resolve(['Student context not needed for this question.', 'Test results not needed for this question.', '']);  const [quota, context, learningMemory] = await Promise.all([quotaPromise, contextPromise, learningMemoryPromise]);
