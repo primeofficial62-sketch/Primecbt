@@ -799,7 +799,7 @@ return async function handler(request) {
   const isLessonSection = learningMode && body.learning_part === 'lesson_section';
   const isLessonPreview = learningMode && body.learning_part === 'lesson_preview';
   const isLearnAsk = learningMode && !isLessonSection && !isLessonPreview;
-  const maxTokens = webSearchMode === 'deep' ? 3000 : webSearchMode === 'search' ? 1800 : (isLessonPreview ? 900 : isLearnAsk ? (effectiveProAccess ? 2400 : 1000) : learningMode ? (isLessonSection ? (effectiveProAccess ? 2500 : 1800) : (effectiveProAccess ? 3000 : 1800)) : (effectiveProAccess ? 1200 : 700));
+  const maxTokens = webSearchMode === 'deep' ? 7000 : webSearchMode === 'search' ? 5000 : (isLessonPreview ? 1800 : isLearnAsk ? 5000 : learningMode ? (isLessonSection ? 6500 : 7000) : 4000);
   const timeoutMs = 90000;
 
   // PRIME CBT AI Tutor uses Groq exclusively. No OpenAI, Gemini or Cloudflare fallback is allowed.
