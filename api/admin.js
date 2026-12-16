@@ -533,6 +533,9 @@ function coolUntil(msg) {
 }
 // The key list is remembered for 20 seconds, so a burst of question-writing calls does not ask the database for it every time.
 let keyCache = { at: 0, list: null };
+// Spread concurrent generation calls across the Gemini key pool instead of making every
+// worker grab the same first three keys during a burst.
+let geminiKeyCursor = 0;
 async function getKeys() {
   if (keyCache.list && Date.now() - keyCache.at < 20000) return keyCache.list;
   let rows = [];
@@ -568,6 +571,11 @@ async function geminiCall(model, body, timeoutMs) {
     const dailyBlocked = keys.some(function (k) { const tagged = String(k.last_error || '').match(/^\[([^\]]+)\]/); const applies = !tagged || tagged[1] === model; return applies && isDailyQuota(k.last_error) && k.exhausted_until && new Date(k.exhausted_until).getTime() > now; });
     return { res: { ok: false, status: 429 }, data: { error: { message: dailyBlocked ? 'All available Gemini keys are in their daily quota cooldown for ' + model + '.' : 'All available Gemini keys are temporarily rate-limited for ' + model + '.' } } };
   }
+  // Rotate the starting key for each concurrent request. Without this, parallel
+  // question batches all choose the same three least-used keys and trigger a 429 stampede.
+  const startAt = usable.length ? (geminiKeyCursor++ % usable.length) : 0;
+  const rotated = usable.slice(startAt).concat(usable.slice(0, startAt));
+
   // Every request has a time limit, so one slow answer can never use up the whole 5 minutes.
   const send = function (bd, key) {
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + enc(model) + ':generateContent', {
@@ -580,7 +588,7 @@ async function geminiCall(model, body, timeoutMs) {
     });
   };
   let last = null;
-  for (const k of usable.slice(0, 3)) {
+  for (const k of rotated.slice(0, 3)) {
     const ck = k.id + '|' + model;
     if (keyCool[ck] && keyCool[ck] > Date.now()) continue;   // this key is at its limit for this model: skip it
     let bd = body;
