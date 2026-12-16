@@ -746,14 +746,14 @@ main.content,
       if (!node) return;
       const meta = (authUser && authUser.user_metadata) || {};
       const institutionRaw = String(p.institution || p.institution_name || p.school || meta.institution || meta.institution_name || meta.school || '').trim();
-      const institution = /federal university of agriculture(?:,?\\s*abeokuta)?|\\bfunaab\\b/i.test(institutionRaw) ? 'FUNAAB' : institutionRaw;
+      const institution = /federal university of agriculture(?:,?\s*abeokuta)?|\bfunaab\b/i.test(institutionRaw) ? 'FUNAAB' : institutionRaw;
       const collegeRaw = String(p.college_acronym || p.college_code || p.college || p.college_name || p.faculty || meta.college_acronym || meta.college_code || meta.college || meta.college_name || meta.faculty || '').trim();
-      const collegeMatch = collegeRaw.match(/\\(([A-Z][A-Z0-9&-]{1,11})\\)/);
+      const collegeMatch = collegeRaw.match(/\(([A-Z][A-Z0-9&-]{1,11})\)/);
       const college = collegeMatch ? collegeMatch[1] : (/^college of environmental resources management$/i.test(collegeRaw) ? 'COLERM' : collegeRaw);
       const departmentRaw = String(p.department || p.department_name || meta.department || meta.department_name || '').trim();
       const department = /^wildlife and ecotourism management$/i.test(departmentRaw) ? 'WEM' : departmentRaw;
       const levelRaw = String(p.level || p.study_level || p.academic_level || meta.level || meta.study_level || meta.academic_level || '').trim();
-      const level = levelRaw && /\\blevel\\b/i.test(levelRaw) ? levelRaw : (levelRaw ? levelRaw.replace(/\\s*L$/i, '') + ' Level' : '');
+      const level = levelRaw && /\blevel\b/i.test(levelRaw) ? levelRaw : (levelRaw ? levelRaw.replace(/\s*L$/i, '') + ' Level' : '');
       const isFunaab = /funaab|federal university of agriculture|abeokuta/i.test(institution);
       const semester = String(p.semester || p.current_semester || meta.semester || meta.current_semester || (isFunaab ? 'First Semester' : '')).trim();
       const values = [institution, college, department, level, semester].filter(Boolean);
