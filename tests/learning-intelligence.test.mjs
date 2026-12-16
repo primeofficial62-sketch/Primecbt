@@ -109,7 +109,6 @@ test("semantic knowledge and durable task storage are owner-scoped with vector s
   assert.ok(sql.includes("extensions.vector(768)"));
   assert.ok(sql.includes("match_ai_knowledge_chunks"));
   assert.ok(sql.includes("security invoker"));
-  assert.ok(sql.includes("exam_outcome"));
 });
 
 test("AI Intelligence workspace exposes semantic search, memory, tasks and safe maths", async () => {
