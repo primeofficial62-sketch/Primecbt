@@ -10,6 +10,7 @@ test('shared navigation uses Community instead of AI Tutor and keeps five destin
   assert.match(nav, /\['community\.html', 'Community'\]/);
   assert.doesNotMatch(nav, /\['ai-tutor\.html', 'AI Tutor'/);
   assert.match(nav, /oldTutorItem\.href = 'community\.html'/);
+  assert.ok(nav.includes("const here = pathLeaf.includes('.') ? pathLeaf : `${pathLeaf}.html`;"));
 });
 
 test('Home retains the separate floating AI Tutor launcher and WhatsApp support', async () => {

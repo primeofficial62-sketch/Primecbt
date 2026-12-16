@@ -37,7 +37,10 @@
   const BOTTOM = [['home.html', 'Home', I.home], ['practice.html', 'Practice', I.practice], ['materials.html', 'Materials', I.materials], ['community.html', 'Community', I.community], ['profile.html', 'Profile', I.profile]];
   const SIDE = [['home.html', 'Home'], ['practice.html', 'Practice'], ['materials.html', 'Materials'], ['community.html', 'Community'], ['profile.html', 'Profile']];
 
-  const here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  const pathLeaf = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  // Cloudflare serves clean extensionless routes such as /community; normalise
+  // them so shared navigation still highlights the correct .html destination.
+  const here = pathLeaf.includes('.') ? pathLeaf : `${pathLeaf}.html`;
   const cur = (b.dataset.navParent || here).toLowerCase();
   const act = (h) => (h === cur ? ' is-active' : '');
   const cp = (h) => (h === cur ? ' aria-current="page"' : '');
