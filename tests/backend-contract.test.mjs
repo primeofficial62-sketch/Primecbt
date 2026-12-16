@@ -557,7 +557,7 @@ test('home startup tolerates removed optional More and AI card controls', () => 
 });
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /const VERSION = 'v94-wem-course-catalogue-topic-counts-20261216'/);
+  assert.match(serviceWorker, /const VERSION = 'v95-wem-topic-counts-catalogue-merge-20261216'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
