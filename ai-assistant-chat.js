@@ -559,6 +559,34 @@
     }, function (error) { note(error.message || 'Could not read that photo.'); });
   });
   $('addFile').addEventListener('click', function () { menuClose(); $('fileUploadInput').click(); });
+  var imageModal = el('div', 'aix-modal');
+  imageModal.hidden = true;
+  imageModal.innerHTML = '<div class="aix-panel" role="dialog" aria-modal="true" aria-label="Create an image"><div class="aix-ph"><strong>Create an image</strong><button type="button" class="aix-x" aria-label="Close">&times;</button></div><textarea class="aix-search" rows="4" placeholder="Describe the image you want PRIME AI to create…"></textarea><p class="aix-hint" aria-live="polite">Describe the subject, style and details.</p><button type="button" class="aix-go">Generate image</button></div>';
+  document.body.appendChild(imageModal);
+  var imagePrompt = imageModal.querySelector('textarea'), imageStatus = imageModal.querySelector('.aix-hint'), imageGenerate = imageModal.querySelector('.aix-go');
+  function closeImageModal(){imageModal.hidden=true;}
+  imageModal.querySelector('.aix-x').addEventListener('click',closeImageModal);
+  imageModal.addEventListener('click',function(event){if(event.target===imageModal)closeImageModal();});
+  $('createImageBtn').addEventListener('click',function(){menuClose();imageModal.hidden=false;imagePrompt.focus();});
+  imageGenerate.addEventListener('click',async function(){
+    var prompt=imagePrompt.value.trim();if(!prompt){imageStatus.textContent='Describe the image first.';imagePrompt.focus();return;}
+    imageGenerate.disabled=true;imageStatus.textContent='Creating your image… This may take a little while.';
+    try{
+      var token=await getToken();if(!token){window.location.replace('/auth.html?mode=login');return;}
+      var response=await fetch('/api/lesson-image',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({prompt:prompt,kind:'general'})});
+      var result=await response.json().catch(function(){return {};});
+      if(!response.ok||!result.image)throw new Error(result.error||'Image generation failed. Please try again.');
+      closeImageModal();showIntro(false);
+      var message='Created an image based on: '+prompt;
+      var entry={role:'assistant',content:message};history.push(entry);
+      var bubble=addAssistantBubble();finishAssistant(bubble,message);
+      var generated=el('img','aix-generated-image');generated.src=result.image;generated.alt='AI-generated image: '+prompt;generated.loading='eager';
+      var actions=bubble.querySelector('.msg-actions');bubble.insertBefore(generated,actions||null);
+      entry.id=await saveMessage('assistant',message);scrollToBottom();
+      imagePrompt.value='';
+    }catch(error){imageStatus.textContent=error.message||'Image generation failed.';}
+    finally{imageGenerate.disabled=false;}
+  });
   $('openStudyTools').addEventListener('click', function () { menuClose(); openTools(); });
   var voiceMenuButton = $('voiceInput'); if (voiceMenuButton) voiceMenuButton.addEventListener('click', function () { menuClose(); if (voiceChip) voiceChip.click(); else note('Voice input is unavailable.'); });
   // Document uploads: extract readable text locally before sending it with the prompt.
