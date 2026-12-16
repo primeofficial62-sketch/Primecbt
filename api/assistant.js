@@ -164,7 +164,7 @@ async function geminiSearchStream(env, messages, maxTokens, deepResearch) {
         let output = answer;
         if (sources.length) {
           output += '\n\n### Sources\n' + sources.slice(0, 12).map((source, index) =>
-            (index + 1) + '. ' + (source.title || source.domain || 'Source') + '\n   ' + source.uri
+            (index + 1) + '. [' + String(source.title || source.domain || 'Source').replace(/[\\[\\]]/g, '') + '](' + source.uri + ')'
           ).join('\n');
         } else {
           output += '\n\n*No verifiable web sources were returned for this response.*';
