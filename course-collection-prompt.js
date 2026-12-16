@@ -63,8 +63,8 @@
       ? ['wem', 'forestryandwildlifemanagement']
       : [department];
     const level = academic.levelKey;
-    const levels = /^\\d+$/.test(level) ? [level, level + 'l']
-      : /^\\d+l$/.test(level) ? [level, level.slice(0, -1)] : [level];
+    const levels = /^\d+$/.test(level) ? [level, level + 'l']
+      : /^\d+l$/.test(level) ? [level, level.slice(0, -1)] : [level];
     return { institutions, departments, levels };
   }
 
