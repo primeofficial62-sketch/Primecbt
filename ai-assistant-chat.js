@@ -368,23 +368,6 @@
         node.appendChild(label);
       });
     }
-    if (entry && !entry.hasAttachment && !entry.image && !entry.document && !/^\[(?:Photo|File:)/i.test(text)) {
-      var actions = el('div', 'user-msg-actions');
-      var edit = el('button', 'act-btn', 'Edit');
-      edit.type = 'button';
-      edit.addEventListener('click', function () {
-        var index = history.indexOf(entry);
-        if (index < 0) return;
-        var removed = history.slice(index);
-        history = history.slice(0, index);
-        removed.forEach(function (message) { deleteMessage(message.id); });
-        var current = node;
-        while (current) { var next = current.nextElementSibling; current.remove(); current = next; }
-        chatInput.value = entry.content;
-        autosize(); chatInput.focus(); showIntro(false);
-      });
-      actions.appendChild(edit); node.appendChild(actions);
-    }
     chatStream.appendChild(node);
     scrollToBottom();
   }
@@ -411,97 +394,51 @@
     scrollToBottom();
   }
 
-  // Final render of a finished assistant reply (text + Copy button)
+  // Render a clean assistant reply. Tapping the reply copies its text.
   function finishAssistant(bubble, text) {
     bubble.innerHTML = renderMarkdown(text);
     bubble.dataset.raw = text;
-    var bar = el('div', 'msg-actions');
-    var copy = el('button', 'act-btn', 'Copy');
-    copy.type = 'button';
-    copy.addEventListener('click', function () {
-      var done = function () { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy'; }, 1500); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
-      else {
-        var ta = document.createElement('textarea');
-        ta.value = text; document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); done(); } catch (e) { /* ignore */ }
-        ta.remove();
+    bubble.classList.add('copyable-reply');
+    bubble.setAttribute('role', 'button');
+    bubble.setAttribute('tabindex', '0');
+    bubble.setAttribute('aria-label', 'Tap to copy this reply');
+    bubble.title = 'Tap to copy';
+    async function copyReply() {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        note('Reply copied.');
+      } catch (error) {
+        note('Could not copy this reply on this device.');
+      }
+    }
+    bubble.addEventListener('click', function (event) {
+      if (event.target.closest('a, button, input, textarea, select')) return;
+      if (window.getSelection && String(window.getSelection()).trim()) return;
+      copyReply();
+    });
+    bubble.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        copyReply();
       }
     });
-    bar.appendChild(copy);
-    var share = el('button', 'act-btn', 'Share');
-    share.type = 'button';
-    share.addEventListener('click', async function () {
-      try {
-        if (navigator.share) await navigator.share({ title: 'PRIME AI Tutor', text: text });
-        else if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); share.textContent = 'Copied to share'; }
-        else note('Sharing is not available on this device.');
-      } catch (error) { if (error && error.name !== 'AbortError') note('Could not share this response.'); }
-    });
-    bar.appendChild(share);
-    var read = el('button', 'act-btn', 'Read aloud');
-    read.type = 'button';
-    read.addEventListener('click', function () {
-      if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) { note('Read aloud is not supported by this browser.'); return; }
-      window.speechSynthesis.cancel();
-      var utterance = new SpeechSynthesisUtterance(text);
-      var progress = el('span', 'tts-progress-label', 'Preparing audio…');
-      var track = el('span', 'tts-progress-track'); var fill = el('span', 'tts-progress-fill'); track.appendChild(fill);
-      var controls = el('div', 'tts-controls'); var pause = el('button', 'act-btn', 'Pause'); var stop = el('button', 'act-btn', 'Stop');
-      pause.type = stop.type = 'button'; controls.appendChild(progress); controls.appendChild(track); controls.appendChild(pause); controls.appendChild(stop);
-      bar.appendChild(controls);
-      utterance.onstart = function () { progress.textContent = 'Speaking…'; };
-      utterance.onboundary = function (event) { if (text.length) fill.style.width = Math.min(100, Math.round(((event.charIndex || 0) / text.length) * 100)) + '%'; };
-      utterance.onend = function () { progress.textContent = 'Finished'; fill.style.width = '100%'; pause.disabled = true; };
-      utterance.onerror = function () { progress.textContent = 'Audio playback stopped'; };
-      pause.addEventListener('click', function () {
-        if (window.speechSynthesis.paused) { window.speechSynthesis.resume(); pause.textContent = 'Pause'; progress.textContent = 'Speaking…'; }
-        else { window.speechSynthesis.pause(); pause.textContent = 'Resume'; progress.textContent = 'Paused'; }
-      });
-      stop.addEventListener('click', function () { window.speechSynthesis.cancel(); progress.textContent = 'Stopped'; fill.style.width = '0%'; });
-      window.speechSynthesis.speak(utterance);
-    });
-    bar.appendChild(read);
-    var helpful = el('button', 'act-btn', 'Helpful');
-    var needsWork = el('button', 'act-btn', 'Needs work');
-    helpful.type = needsWork.type = 'button';
-    async function recordFeedback(rating, selected, other) {
-      var messageId = bubble.dataset.messageId;
-      if (!messageId || !userId) { note('This response is still being saved. Try again in a moment.'); return; }
-      selected.disabled = other.disabled = true;
-      try {
-        var result = await sb.from('ai_message_feedback').upsert({
-          message_id: messageId, user_id: userId, rating: rating, updated_at: new Date().toISOString()
-        }, { onConflict: 'message_id,user_id' });
-        if (result.error) throw result.error;
-        selected.classList.add('selected'); other.classList.remove('selected'); note('Thanks for the feedback.');
-      } catch (error) { note('Could not save feedback. Please try again.'); }
-      finally { selected.disabled = other.disabled = false; }
-    }
-    helpful.addEventListener('click', function () { recordFeedback(1, helpful, needsWork); });
-    needsWork.addEventListener('click', function () { recordFeedback(-1, needsWork, helpful); });
-    bar.appendChild(helpful); bar.appendChild(needsWork);
-    [['Explain more simply','Explain your last answer again in simpler terms, step by step.'],['Show an example','Give me a clear worked example related to your last answer.'],['Quiz me','Quiz me on the topic we just discussed, one question at a time.']].forEach(function (item) {
-      var followup = el('button', 'act-btn', item[0]); followup.type = 'button';
-      followup.addEventListener('click', function () { submit(item[1]); }); bar.appendChild(followup);
-    });
-    bubble.appendChild(bar);
   }
 
-  // Only the newest assistant reply gets a "Regenerate" button
+  // Reply controls are intentionally disabled: the conversation stays clean.
   function refreshActions() {
-    chatStream.querySelectorAll('.regen-btn').forEach(function (b) { b.remove(); });
-    if (busy) return;
-    var last = history[history.length - 1];
-    if (!last || last.role !== 'assistant') return;
-    var bubbles = chatStream.querySelectorAll('.message.assistant');
-    var bubble = bubbles[bubbles.length - 1];
-    var bar = bubble && bubble.querySelector('.msg-actions');
-    if (!bar) return;
-    var btn = el('button', 'act-btn regen-btn', 'Regenerate');
-    btn.type = 'button';
-    btn.addEventListener('click', regenerate);
-    bar.appendChild(btn);
+    chatStream.querySelectorAll('.msg-actions, .user-msg-actions, .regen-btn').forEach(function (node) { node.remove(); });
   }
 
   function regenerate() {
