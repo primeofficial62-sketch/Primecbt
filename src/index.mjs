@@ -5,6 +5,7 @@ import { handleEmail } from "./handlers/email.mjs";
 import { handleExplain } from "./handlers/explain.mjs";
 import { handleStudyTools } from "./handlers/study-tools.mjs";
 import { handleLearningIntelligence } from "./handlers/learning-intelligence.mjs";
+import { handleAIIntelligence } from "./handlers/ai-intelligence.mjs";
 import { handleAIAttachments } from "./handlers/ai-attachments.mjs";
 import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
 import { handleAdmin } from "./handlers/admin.mjs";
@@ -12,7 +13,7 @@ import { handleR2Upload, handleR2Pdf } from "./handlers/r2-materials.mjs";
 
 const AI_PROTECTED_PATHS = new Set([
   "/api/assistant", "/api/lesson-image", "/api/explain", "/api/study-tools",
-  "/api/learning-intelligence", "/api/ai-attachments"
+  "/api/learning-intelligence", "/api/ai-intelligence", "/api/ai-attachments"
 ]);
 async function primeAiAccessResponse(request, env) {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
@@ -129,6 +130,7 @@ export default {
     if (incomingUrl.pathname === "/api/explain") return handleExplain(request, env);
     if (incomingUrl.pathname === "/api/study-tools") return handleStudyTools(request, env);
     if (incomingUrl.pathname === "/api/learning-intelligence") return handleLearningIntelligence(request, env);
+    if (incomingUrl.pathname === "/api/ai-intelligence") return handleAIIntelligence(request, env);
     if (incomingUrl.pathname === "/api/challenges") return handleChallenges(request, env);
     if (incomingUrl.pathname === "/api/admin") return handleAdmin(request, env, ctx);
     if (incomingUrl.pathname.startsWith("/api/r2-upload/")) return handleR2Upload(request, env);
