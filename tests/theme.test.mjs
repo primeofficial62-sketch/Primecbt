@@ -9,8 +9,11 @@ const [worker, themeJs, unifiedCss, serviceWorker] = await Promise.all([
   readFile(new URL('../sw.js', import.meta.url), 'utf8')
 ]);
 
-test('Worker injects one authoritative unified theme on every HTML route', () => {
+test('Worker preserves the unified app theme while letting Community use its own brand palette', () => {
+  assert.ok(worker.includes('const isCommunityPage = incomingUrl.pathname === "/community.html" || incomingUrl.pathname === "/community";'));
+  assert.ok(worker.includes('const themeStyles = isCommunityPage'));
   assert.ok(worker.includes('prime-unified-theme.css?v=9'));
+
   assert.ok(worker.includes('const themeStyles ='));
   assert.ok(worker.includes('meta[name="theme-color"]'));
   assert.ok(worker.includes('meta[name="color-scheme"]'));
@@ -39,4 +42,10 @@ test('unified theme uses deep navy surfaces and emerald-teal accents only', () =
 test('service worker cache is refreshed for the unified theme deployment', () => {
   assert.match(serviceWorker, /const VERSION = 'v[0-9]+-[a-z0-9-]+'/);
   assert.doesNotMatch(serviceWorker, /v95-wem-topic-counts-catalogue-merge-20261216/);
+});
+
+test('Community shared navigation uses burnt-orange active styling', async () => {
+  const navCss = await readFile(new URL('../nav.css', import.meta.url), 'utf8');
+  assert.ok(navCss.includes('body.community-page.pn-has-bottom nav.pn-bottom .pn-item.is-active'));
+  assert.ok(navCss.includes('color:#C65D1E!important'));
 });

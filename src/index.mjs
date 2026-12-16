@@ -166,11 +166,14 @@ export default {
     if (contentType.includes("text/html")) {
       try {
         const isDedicatedAuthPage = incomingUrl.pathname === "/login.html" || incomingUrl.pathname === "/signup.html";
+        const isCommunityPage = incomingUrl.pathname === "/community.html" || incomingUrl.pathname === "/community";
         return new HTMLRewriter().on("head", {
           element(element) {
-            // Apply the unified deep-navy and emerald-teal theme after page-specific styles on every HTML route.
-            const themeStyles = '<link rel="stylesheet" href="/prime-unified-theme.css?v=9"><link rel="stylesheet" href="/nav.css?v=20261215-unified-nav-v1">';
-            const themeScripts = isDedicatedAuthPage ? "" : '<script src="/prime-theme.js?v=7" defer></script>';
+            // Community owns its black-and-burnt-orange palette; all other routes keep the unified app theme.
+            const themeStyles = isCommunityPage
+              ? '<link rel="stylesheet" href="/nav.css?v=20261217-community-nav">'
+              : '<link rel="stylesheet" href="/prime-unified-theme.css?v=9"><link rel="stylesheet" href="/nav.css?v=20261215-unified-nav-v1">';
+            const themeScripts = (isDedicatedAuthPage || isCommunityPage) ? "" : '<script src="/prime-theme.js?v=7" defer></script>';
             const aiGateScript = '<script src="/prime-ai-access.js?v=20261216-lock" defer></script>';
             element.append('<script>(function(){document.documentElement.setAttribute("data-prime-theme","dark");try{localStorage.setItem("prime-cbt-theme","dark");}catch(e){}})();</script>' + themeStyles + themeScripts + aiGateScript, { html: true });
           }
