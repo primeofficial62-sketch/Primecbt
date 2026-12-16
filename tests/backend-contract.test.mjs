@@ -38,6 +38,8 @@ const basicSecurityMigration = await readFile(new URL('../supabase/migrations/20
 const basicConcurrencyMigration = await readFile(new URL('../supabase/migrations/20261216070239_prime_basic_session_concurrency.sql', import.meta.url), 'utf8');
 const basicExplanationMigration = await readFile(new URL('../supabase/migrations/20261216070608_prime_basic_explanation_gating.sql', import.meta.url), 'utf8');
 const privateAdminControlsMigration = await readFile(new URL('../supabase/migrations/20261216070909_prime_private_admin_control_tables.sql', import.meta.url), 'utf8');
+const studentContentMigration = await readFile(new URL('../supabase/migrations/20261216071308_prime_student_content_readonly.sql', import.meta.url), 'utf8');
+const topicBindingMigration = await readFile(new URL('../supabase/migrations/20261216071342_fix_student_topic_material_binding.sql', import.meta.url), 'utf8');
 const basicConcurrencyMigration = await readFile(new URL('../supabase/migrations/20261216070239_prime_basic_session_concurrency.sql', import.meta.url), 'utf8');
 const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
@@ -909,4 +911,17 @@ test('Students cannot access admin credentials, sub-admin grants, or entitlement
   for (const table of ['admin_config','admin_settings','admin_subadmins','admin_subadmin_invites','admin_subadmin_activity','app_flags','premium_unlimited_users']) {
     assert.match(privateAdminControlsMigration, new RegExp('revoke all on public\\.' + table + ' from public,anon,authenticated'));
   }
+});
+
+
+test('Student content and assessment records are read-only except validated topic suggestions', () => {
+  assert.match(studentContentMigration, /revoke all on public\.materials from public,anon,authenticated/);
+  assert.match(studentContentMigration, /revoke all on public\.courses from public,anon,authenticated/);
+  assert.match(studentContentMigration, /drop policy if exists "results_insert_own"/);
+  assert.match(studentContentMigration, /drop policy if exists "insert own exam attempt"/);
+  assert.match(studentContentMigration, /revoke all on public\.cbt_sessions/);
+  assert.match(studentContentMigration, /revoke all on public\.cbt_session_answers/);
+  assert.match(studentContentMigration, /revoke all on public\.practice_quota_sessions/);
+  assert.match(topicBindingMigration, /m\.id=material_topics\.material_id/);
+  assert.match(topicBindingMigration, /m\.course\)\)=upper\(btrim\(material_topics\.course/);
 });
