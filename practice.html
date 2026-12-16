@@ -544,9 +544,31 @@ async function loadTopics(course) {
     const title = String(row.topic || row.title || '').trim();
     const key = String(row.topic_key || row.id || title);
     const normalized = title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    if (!title || !normalized || seen[normalized]) return;
+    if (!title || !normalized) return;
+    const incomingSource = source || row.source || 'syllabus';
+    if (seen[normalized]) {
+      const existing = rows.find(x => String(x.topic || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() === normalized);
+      if (existing) {
+        existing.question_count = Math.max(Number(existing.question_count) || 0, Number(row.question_count) || 0);
+        existing.focused_count = Math.max(Number(existing.focused_count) || 0, Number(row.focused_count) || 0);
+        if (incomingSource === 'pdf') {
+          existing.pdf_topic_key = key;
+          if (existing.source !== 'lessons') {
+            existing.topic_key = key;
+            existing.source = 'pdf';
+          }
+        } else if (incomingSource === 'lessons' && existing.source === 'syllabus') {
+          existing.lesson_topic_id = row.lesson_topic_id;
+          existing.department_course_id = row.department_course_id;
+          existing.department_course = row.department_course;
+          existing.topic_key = key;
+          existing.source = 'lessons';
+        }
+      }
+      return;
+    }
     seen[normalized] = 1;
-    rows.push(Object.assign({}, row, { topic: title, topic_key: key, source: source || row.source || 'syllabus' }));
+    rows.push(Object.assign({}, row, { topic: title, topic_key: key, source: incomingSource }));
   };
   const ids = (course.ids || []).filter(Boolean);
 
