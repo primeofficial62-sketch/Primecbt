@@ -76,11 +76,15 @@ export async function groqChat(env, url, messages, options = {}) {
     }
     const data = await response.clone().json().catch(() => ({}));
     if (response.status === 429) { await markLimited(env, url, key, response, data); continue; }
-    if (response.status === 401 || response.status === 403) {
-      await updateKey(env, url, key, { enabled: false, last_error: "[Groq " + response.status + "] Invalid or revoked key" });
+    if (response.status === 401) {
+      await updateKey(env, url, key, { enabled: false, last_error: "[Groq 401] Invalid or revoked key" });
       continue;
     }
-    if (response.status >= 500) continue;
+    // A 403 can be model or feature access denial, not proof that the API key is invalid.
+    if (response.status === 403 || response.status >= 500) {
+      console.warn("Groq access/server error; preserving key and trying the next key:", response.status);
+      continue;
+    }
     console.warn("Groq rejected request:", response.status, data?.error?.message || "");
     break;
   }
