@@ -1,9 +1,8 @@
 import { groqChat } from "../src/lib/ai-provider.mjs";
-// Cloudflare Worker module: /api/assistant (AI Study Assistant backend)
+// Cloudflare Worker module: /api/assistant (Groq-powered PRIME CBT AI Tutor)
 // Save as:  api/assistant.js
 //
-// Gemini keys are loaded server-side from the existing Supabase api_keys pool.
-// GEMINI_API_KEY remains an optional last-resort fallback; key values never reach the browser.
+// Groq API keys are loaded server-side from the existing Supabase api_keys pool or Worker secret.
 
 
 export default function createAssistantHandler(env) {
@@ -597,7 +596,7 @@ ${notes ? `\nCOURSE MATERIAL NOTES (retrieved from PRIME-CBT):
 ${notes}\n` : ''}`;
 
 // ====================================================================
-//  AI ASSISTANT (server side: auth, limits, student data, Gemini stream)
+//  AI ASSISTANT (server side: auth, student data, Groq streaming)
 // ====================================================================
 return async function handler(request) {
   if (request.method !== 'POST' && request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405);
