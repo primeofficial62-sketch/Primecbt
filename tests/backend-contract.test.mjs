@@ -963,9 +963,10 @@ test('Student content and assessment records are read-only except validated topi
 test('PDF question inserts never drop course or source-material relationships', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const insert = admin.match(/async function insertQuestions\(rows\) \{[\s\S]*?\n\}/)?.[0] || '';
-  assert.match(insert, /valid course and source-material link/);
+  assert.match(insert, /valid course link/);
   assert.match(insert, /isId\(String\(r\.course_id/);
-  assert.match(insert, /isId\(String\(r\.source_material_id/);
+  assert.match(insert, /r\.source_material_id != null/);
   assert.doesNotMatch(insert, /delete c\.source_material_id/);
   assert.match(insert, /delete c\.source_quote/);
+  assert.match(insert, /course-syllabus questions legitimately have no PDF/);
 });
