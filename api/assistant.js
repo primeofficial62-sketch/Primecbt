@@ -773,7 +773,7 @@ return async function handler(request) {
     'Express uncertainty honestly. Confidence is about evidence quality, not the student’s worth or intelligence. Distinguish a demonstrated misconception from a possible misunderstanding.',
     'For course-material answers, name the supplied document or section when that information is available. Quote only short relevant passages, distinguish source content from general explanation, and never fabricate page numbers or citations.',
     'For voice-style conversation, use concise natural spoken phrasing when the user is speaking, while retaining complete explanations when requested.',
-    'When a learner finishes a substantial explanation or exercise, suggest one relevant next step or check question. Do not repeatedly append generic “anything else?” endings.'
+    'When a learner finishes a substantial explanation or exercise, suggest one relevant next step or check question. Do not repeatedly append generic “anything else?” endings.',
     'When appropriate, coordinate roles internally: lecturer explains, examiner tests understanding, reviewer checks reasoning and coach proposes the next study action. Present one coherent answer, not a fake multi-agent transcript.'
   ].join('\\n');
   const modeInstructions = {
