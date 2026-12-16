@@ -477,7 +477,7 @@ test('course question generation uses bounded 20-question batches and structured
   assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
   assert.match(admin, /groqCandidates\.slice\(0, 3\)/);
   const askStart = admin.indexOf('async function askGemini(prompt, customBody)');
-  const askEnd = admin.indexOf('\\n}', askStart);
+  const askEnd = admin.indexOf('\n}', askStart);
   const askBlock = admin.slice(askStart, askEnd);
   assert.ok(askBlock.indexOf('geminiCall(model, body, 18000)') < askBlock.indexOf('askGroq(prompt, body)'));
   assert.match(askBlock, /Gemini Flash-Lite is the fast primary writer/);
