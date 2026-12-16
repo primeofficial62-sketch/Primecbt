@@ -44,6 +44,13 @@ export async function handleLearningIntelligence(request, env) {
   const userId = auth.data.id;
   const action = request.method === "GET" ? "dashboard" : safeText(body.action, 40);
   try {
+    if (action === "record_exam_outcome") {
+      const actual = Number(body.actual_score), predicted = Number(body.predicted_score);
+      if (!Number.isFinite(actual) || actual < 0 || actual > 100 || !Number.isFinite(predicted) || predicted < 0 || predicted > 100) return json({error:"Enter an actual exam score and the estimate shown by PRIME (0–100)."},400);
+      const saved = await supa(url,key,token,"/rest/v1/ai_learning_events",{method:"POST",prefer:"return=minimal",body:{user_id:userId,event_type:"exam_outcome",course_code:safeText(body.course_code,80)||null,topic:safeText(body.exam_label,140)||"Exam outcome",details:{actual_score:actual,predicted_score:predicted,error:actual-predicted}}});
+      if(!saved.ok) return json({error:errorMessage(saved,"Could not save your exam outcome.")},saved.status);
+      return json({saved:true,absolute_error:Math.abs(actual-predicted)});
+    }
     if (action === "multi_agent_review") {
       const question = safeText(body.question, 3000);
       const context = safeText(body.context, 9000);
@@ -88,12 +95,26 @@ export async function handleLearningIntelligence(request, env) {
       const recentCorrect = recent.reduce((sum,e)=>sum+(Number(e.details.correct)||0),0);
       const recentMean = recentQuestions ? recentCorrect/recentQuestions : posteriorMean;
       const estimate = Math.round(Math.max(0,Math.min(1,(posteriorMean*0.65+recentMean*0.35)))*100);
-      const reliability = questions >= 100 && attempts >= 8 ? "higher" : questions >= 30 && attempts >= 3 ? "moderate" : "low";
+      const outcomes=(events.data||[]).filter(e=>e.event_type==="exam_outcome"&&Number.isFinite(Number(e.details?.actual_score))&&Number.isFinite(Number(e.details?.predicted_score)));
+      let calibratedEstimate=estimate, calibration={status:"provisional",outcomes:outcomes.length,method:"Bayesian practice estimate; personal calibration begins after five recorded exam outcomes."};
+      let calibrationRmse=0;
+      if(outcomes.length>=5){
+        const pairs=outcomes.map(e=>({x:Number(e.details.predicted_score),y:Number(e.details.actual_score)}));
+        const mx=pairs.reduce((a,p)=>a+p.x,0)/pairs.length,my=pairs.reduce((a,p)=>a+p.y,0)/pairs.length;
+        const variance=pairs.reduce((a,p)=>a+(p.x-mx)**2,0);
+        const covariance=pairs.reduce((a,p)=>a+(p.x-mx)*(p.y-my),0);
+        const slope=variance>1?Math.max(0.25,Math.min(2,covariance/variance)):1;
+        const intercept=variance>1?my-slope*mx:my-mx;
+        calibratedEstimate=Math.round(Math.max(0,Math.min(100,intercept+slope*estimate)));
+        calibrationRmse=Math.sqrt(pairs.reduce((a,p)=>a+(p.y-(intercept+slope*p.x))**2,0)/pairs.length);
+        calibration={status:"personalised_empirical",outcomes:outcomes.length,method:variance>1?"Linear calibration fitted to your recorded exam outcomes":"Average personal score adjustment",mean_absolute_error:Math.round(pairs.reduce((a,p)=>a+Math.abs(p.y-p.x),0)/pairs.length),average_bias:Math.round(pairs.reduce((a,p)=>a+p.y-p.x,0)/pairs.length),model_error:Math.round(calibrationRmse)};
+      }
+      const reliability = questions >= 100 && attempts >= 8 && outcomes.length>=5 ? "higher" : questions >= 30 && attempts >= 3 ? "moderate" : "low";
       const readiness = attempts ? {
-        estimated_score:estimate, lower_bound:Math.max(0,Math.round((centre-margin)*100)), upper_bound:Math.min(100,Math.round((centre+margin)*100)),
-        attempts, questions, correct, reliability,
+        estimated_score:calibratedEstimate, lower_bound:Math.max(0,Math.round(calibratedEstimate-(margin*100)-calibrationRmse)), upper_bound:Math.min(100,Math.round(calibratedEstimate+(margin*100)+calibrationRmse)),
+        attempts, questions, correct, reliability, calibration,
         label:estimate>=80?"Strong current practice performance":estimate>=60?"Developing practice performance":"More revision recommended",
-        caveat:"A practice-based estimate, not a validated prediction of your actual exam result. It assumes recorded questions are reasonably representative and becomes more informative with more attempts."
+        caveat:calibration.status==="personalised_empirical"?"Adjusted using "+calibration.outcomes+" actual exam outcomes you recorded. This is personal historical calibration, not a guarantee; different exams and difficulty levels can still change results.":"This is a provisional practice-based estimate, not yet personally calibrated. Record at least five actual exam outcomes to let PRIME learn how your practice scores relate to your real results."
       } : null;
       return json({ profile: profile.data?.[0]?.profile || {}, recent_events: events.data || [], due_cards: cards.data || [], plans: plans.data || [], readiness });
     }
