@@ -103,7 +103,7 @@ test("PRIME Intelligence API is protected and routed through the Worker", async 
 });
 
 test("semantic knowledge and durable task storage are owner-scoped with vector search", async () => {
-  const sql = await read("supabase/migrations/20261216200000_prime_ai_intelligence_engine.sql");
+  const sql = await read("supabase/migrations/20261216200923_prime_ai_intelligence_engine.sql");
   for (const table of ["ai_knowledge_chunks", "ai_agent_tasks"]) {
     assert.ok(sql.includes("create table if not exists public." + table));
     assert.ok(sql.includes("alter table public." + table + " enable row level security"));
