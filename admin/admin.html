@@ -2978,8 +2978,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       (chips ? '<div class="chips">' + chips + (online.length > 10 ? '<span class="chip" style="padding:5px 12px">+' + (online.length - 10) + ' more</span>' : '') + '</div>' : '') + '</section>';
 
     var chartCard = '<section class="card"><div class="card-head"><h2>Activity</h2>' +
-      '<div class="seg" role="group" aria-label="What to chart"><button data-metric="tests" id="mTests">Tests taken</button><button data-metric="signups" id="mSignups">New students</button></div>' +
-      '<div class="seg" role="group" aria-label="Time range"><button data-days="7" id="d7">7 days</button><button data-days="14" id="d14">14 days</button><button data-days="30" id="d30">30 days</button></div></div>' +
+      '<div class="seg" role="group" aria-label="What to chart"><button type="button" data-metric="tests" id="mTests" style="background-color:#06142E!important;color:#62F5D0!important;border:1px solid #17365F!important">Tests taken</button><button type="button" data-metric="signups" id="mSignups" style="background-color:#06142E!important;color:#62F5D0!important;border:1px solid #17365F!important">New students</button></div>' +
+      '<div class="seg" role="group" aria-label="Time range"><button type="button" data-days="7" id="d7" style="background-color:#06142E!important;color:#62F5D0!important;border:1px solid #17365F!important">7 days</button><button type="button" data-days="14" id="d14" style="background-color:#06142E!important;color:#62F5D0!important;border:1px solid #17365F!important">14 days</button><button type="button" data-days="30" id="d30" style="background-color:#06142E!important;color:#62F5D0!important;border:1px solid #17365F!important">30 days</button></div></div>' +
       '<div class="chart" id="chart"></div><p class="muted small" id="chartNote" style="margin-top:12px"></p></section>';
 
     var stat = function (val, label, ic, goId, note, warn, display) {
