@@ -115,6 +115,81 @@ async function geminiVisionStream(env, messages, maxTokens) {
   return null;
 }
 
+// Grounded web search through Gemini's native Google Search tool.
+// Uses the existing server-side Gemini key pool and returns attributed source links.
+async function geminiSearchStream(env, messages, maxTokens, deepResearch) {
+  const keys = await loadGeminiKeys();
+  if (!keys.length) return null;
+  const baseSystem = messages.find((m) => m.role === 'system')?.content || 'You are PRIME-CBT AI.';
+  const searchSystem = baseSystem + (deepResearch
+    ? '\\n\\nDEEP RESEARCH MODE: Treat this as a research assignment. Break the question into multiple research angles, use Google Search to investigate them, compare credible sources, distinguish established facts from disagreement or uncertainty, and produce a structured report with an executive summary, key findings, comparisons where useful, limitations, and a conclusion. Cite sources using the supplied source links. Never invent citations or claim that you searched sources that were not returned.'
+    : '\\n\\nWEB SEARCH MODE: Use Google Search for current information where useful. Answer the exact question, distinguish current facts from background knowledge, and cite the returned sources. Never invent a source or imply a search occurred if no grounding sources are returned.');
+  const contents = messages.filter((m) => m.role !== 'system').map((m) => ({
+    role: m.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: String(m.content || '') }]
+  })).filter((m) => m.parts[0].text.trim());
+  if (!contents.length) return null;
+  const models = [...new Set([env.GEMINI_SEARCH_MODEL, ...MODELS].filter(Boolean))];
+  for (const model of models.slice(0, 3)) {
+    for (const key of keys.slice(0, 3)) {
+      try {
+        const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+          method: 'POST',
+          headers: { 'x-goog-api-key': key.key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: searchSystem }] },
+            contents,
+            tools: [{ googleSearch: {} }],
+            generationConfig: { temperature: 0.35, maxOutputTokens: maxTokens }
+          }),
+          signal: AbortSignal.timeout(90000)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          console.error('Gemini grounded search failed:', model, response.status);
+          if (response.status === 429) await markGeminiKeyLimited(key, model, data?.error?.message || '');
+          if (response.status === 404) break;
+          continue;
+        }
+        const candidate = data.candidates?.[0];
+        const answer = (candidate?.content?.parts || []).map((part) => part.text || '').join('').trim();
+        if (!answer) continue;
+        const grounding = candidate?.groundingMetadata || {};
+        const seen = new Set();
+        const sources = (grounding.groundingChunks || []).map((chunk) => chunk.web).filter((web) => {
+          if (!web?.uri || !/^https?:\\/\\//i.test(web.uri) || seen.has(web.uri)) return false;
+          seen.add(web.uri); return true;
+        });
+        const queries = Array.isArray(grounding.webSearchQueries) ? grounding.webSearchQueries.filter(Boolean) : [];
+        let output = answer;
+        if (sources.length) {
+          output += '\\n\\n### Sources\\n' + sources.slice(0, 12).map((source, index) =>
+            (index + 1) + '. ' + (source.title || source.domain || 'Source') + '\\n   ' + source.uri
+          ).join('\\n');
+        } else {
+          output += '\\n\\n*No verifiable web sources were returned for this response.*';
+        }
+        if (queries.length) output += '\\n\\n**Searches used:** ' + queries.slice(0, 8).join('; ');
+        await markGeminiKeyUsed(key);
+        const encoder = new TextEncoder();
+        const chunks = output.match(/[\\s\\S]{1,100}/g) || [output];
+        const stream = new ReadableStream({
+          start(controller) {
+            controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { role: 'assistant' } }] }) + '\\n\\n'));
+            for (const chunk of chunks) controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { content: chunk } }] }) + '\\n\\n'));
+            controller.enqueue(encoder.encode('data: [DONE]\\n\\n'));
+            controller.close();
+          }
+        });
+        return new Response(stream, { headers: streamHeaders(deepResearch ? 'gemini-deep-research' : 'gemini-web-search') });
+      } catch (error) {
+        console.error('Gemini grounded search request failed:', error?.message || String(error));
+      }
+    }
+  }
+  return null;
+}
+
 // OpenAI is the preferred assistant provider. A failed/limited request is not retried
 // across multiple OpenAI keys; the request moves to the next provider instead.
 async function openAiStream(env, messages, maxTokens) {
@@ -532,7 +607,7 @@ return async function handler(request) {
     return json({ error: 'Invalid request.' }, 400);
   }
 
-  const learningMode = body.learning_mode === true;
+  const learningMode = body.learning_mode === true;\n  const webSearchMode = body.web_search_mode === 'deep' ? 'deep' : (body.web_search_mode === 'search' ? 'search' : null);
   const effectiveProAccess = true;
   const messages = (Array.isArray(body.messages) ? body.messages : [])
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
@@ -586,14 +661,6 @@ return async function handler(request) {
       ] }]
     : messages;
 
-  // Original PDFs are sent as native document attachments so Gemini can inspect every
-  // page, including scanned pages, tables and diagrams. Do not flatten them to text.
-  if (documentData) {
-    const documentResponse = await geminiVisionStream(env, providerMessages, maxTokens);
-    if (documentResponse) return documentResponse;
-    return json({ error: 'Full PDF reading is temporarily unavailable. Please try again shortly.' }, 503);
-  }
-
   // 4. Prefer OpenAI, then Cloudflare Workers AI, and use Gemini only as the final fallback.
   const learningInstructions = 'When teaching a course topic, give a genuinely thorough university-level explanation. Define terms, build concepts step by step, include relevant worked examples, equations, tables, applications, misconceptions, exam guidance and a recap. Do not force brevity or stop at a superficial summary. Be accurate and identify uncertainty rather than inventing facts.';
   const learnSystem = 'You are PRIME-CBT, a fast, accurate university tutor. Answer the student’s exact question directly. Use the supplied course/topic/lesson context only; do not invent course-specific facts. Explain difficult ideas step by step, show calculations with units, and format all mathematics in LaTeX ($...$ inline and $$...$$ display). Use proper Markdown tables when comparisons or structured data are clearer in a table. Be thorough when asked, but do not add irrelevant preambles or repeat the question.';
@@ -608,7 +675,20 @@ return async function handler(request) {
   const isLessonPreview = learningMode && body.learning_part === 'lesson_preview';
   const isLearnAsk = learningMode && !isLessonSection && !isLessonPreview;
   const maxTokens = isLessonPreview ? 900 : isLearnAsk ? (effectiveProAccess ? 2400 : 1000) : learningMode ? (isLessonSection ? (effectiveProAccess ? 2500 : 1800) : (effectiveProAccess ? 3000 : 1800)) : (effectiveProAccess ? 1200 : 700);
-  const timeoutMs = learningMode ? 90000 : 35000;
+  const timeoutMs = learningMode || webSearchMode ? 90000 : 35000;
+
+  // Documents and grounded search use native Gemini APIs; do not send them through
+  // text-only fallbacks that would silently discard pages or web citations.
+  if (documentData) {
+    const documentResponse = await geminiVisionStream(env, providerMessages, maxTokens);
+    if (documentResponse) return documentResponse;
+    return json({ error: 'Full PDF reading is temporarily unavailable. Please try again shortly.' }, 503);
+  }
+  if (webSearchMode) {
+    const searchResponse = await geminiSearchStream(env, providerMessages, maxTokens, webSearchMode === 'deep');
+    if (searchResponse) return searchResponse;
+    return json({ error: 'Grounded web search is temporarily unavailable. Please try again shortly.' }, 503);
+  }
 
   // Groq is the primary text provider across PRIME CBT. Vision requests bypass
   // the text-only model and continue through the configured vision fallbacks.
