@@ -40,7 +40,7 @@ const basicExplanationMigration = await readFile(new URL('../supabase/migrations
 const privateAdminControlsMigration = await readFile(new URL('../supabase/migrations/20261216070909_prime_private_admin_control_tables.sql', import.meta.url), 'utf8');
 const studentContentMigration = await readFile(new URL('../supabase/migrations/20261216071308_prime_student_content_readonly.sql', import.meta.url), 'utf8');
 const topicBindingMigration = await readFile(new URL('../supabase/migrations/20261216071342_fix_student_topic_material_binding.sql', import.meta.url), 'utf8');
-const basicConcurrencyMigration = await readFile(new URL('../supabase/migrations/20261216070239_prime_basic_session_concurrency.sql', import.meta.url), 'utf8');
+
 const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
 test('all student-facing AI routes and pages are locked to approved testers and Unlimited users', () => {
