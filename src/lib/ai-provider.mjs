@@ -100,6 +100,32 @@ export async function groqText(env, url, system, prompt, options = {}) {
 
 const GROQ_SPEECH_URL = "https://api.groq.com/openai/v1/audio/speech";
 export async function groqSpeech(env, url, input, options = {}) {
+  // Older TTS code treated HTTP 403 as a revoked API key and disabled it. 403 can
+  // instead mean that a model is not enabled for that key, so recover only keys
+  // carrying that exact legacy TTS error marker before loading the active pool.
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (serviceKey) {
+    try {
+      const marker = "[Groq TTS 403] Invalid or revoked key";
+      const lookup = await fetch(url + "/rest/v1/api_keys?select=id&provider=eq.groq&enabled=eq.false&last_error=eq." + encodeURIComponent(marker) + "&limit=12", {
+        headers: headers(serviceKey), signal: AbortSignal.timeout(5000)
+      });
+      if (lookup.ok) {
+        const stale = await lookup.json();
+        for (const item of stale) {
+          await fetch(url + "/rest/v1/api_keys?id=eq." + encodeURIComponent(item.id), {
+            method: "PATCH",
+            headers: { ...headers(serviceKey), "Content-Type": "application/json", Prefer: "return=minimal" },
+            body: JSON.stringify({ enabled: true, last_error: null }),
+            signal: AbortSignal.timeout(5000)
+          });
+        }
+        if (stale.length) cache.clear();
+      }
+    } catch (error) {
+      console.warn("Could not recover previously misclassified Groq TTS keys:", error?.message || String(error));
+    }
+  }
   const keys = await getKeys(env, url);
   if (!keys.length) return { ok: false, status: 503, code: "no_enabled_groq_keys" };
   const model = options.model || "canopylabs/orpheus-v1-english";
