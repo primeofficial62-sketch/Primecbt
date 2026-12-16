@@ -13,7 +13,9 @@
   var chatForm = $('chatForm'), chatInput = $('chatInput'), sendBtn = $('sendBtn');
   var newChatBtn = $('newChatBtn'), offlineBanner = $('offlineBanner');
 
-  var history = [];          // [{id?, role:'user'|'assistant', content, image?}]
+  var history = [];          // Current conversation messages
+  var activeConversationId = null;
+  var conversationCache = [];
   var busy = false;
   var loading = true;        // true while the saved chat is loading
   var controller = null;
@@ -122,11 +124,32 @@
     var msg = (err && err.message) || '';
     if (err && (err.code === '42P01' || err.code === 'PGRST205' || /does not exist|schema cache/i.test(msg))) persist = false;
   }
-  async function saveMessage(role, content) {
+  function conversationTitle(value) {
+    var title = String(value || '').replace(/\s+/g, ' ').replace(/^\[(?:Photo|File):?[^\]]*\]\s*/i, '').trim();
+    if (!title) return 'New chat';
+    return title.length > 64 ? title.slice(0, 61).trim() + '…' : title;
+  }
+  async function ensureConversation(firstMessage) {
     if (!persist || !userId) return null;
+    if (activeConversationId) return activeConversationId;
+    var created = await sb.from('ai_conversations').insert({
+      user_id: userId,
+      title: conversationTitle(firstMessage)
+    }).select('id').single();
+    if (created.error) throw created.error;
+    activeConversationId = created.data.id;
+    return activeConversationId;
+  }
+  async function saveMessage(role, content) {
+    if (!persist || !userId || !activeConversationId) return null;
     try {
-      var r = await sb.from('ai_messages').insert({ role: role, content: content }).select('id').single();
+      var r = await sb.from('ai_messages').insert({
+        user_id: userId, conversation_id: activeConversationId, role: role, content: content
+      }).select('id').single();
       if (r.error) { persistFailed(r.error); return null; }
+      await sb.from('ai_conversations').update({
+        updated_at: new Date().toISOString(), last_message_at: new Date().toISOString()
+      }).eq('id', activeConversationId).eq('user_id', userId);
       return r.data.id;
     } catch (e) { return null; }
   }
@@ -134,22 +157,76 @@
     if (!persist || !id) return;
     try { await sb.from('ai_messages').delete().eq('id', id); } catch (e) { /* best effort */ }
   }
+  async function getConversations(includeArchived) {
+    if (!persist || !userId) return [];
+    var query = sb.from('ai_conversations').select('id,title,is_archived,created_at,updated_at,last_message_at')
+      .eq('user_id', userId).order('last_message_at', { ascending: false }).limit(100);
+    if (!includeArchived) query = query.eq('is_archived', false);
+    var result = await query;
+    if (result.error) { persistFailed(result.error); throw result.error; }
+    conversationCache = result.data || [];
+    return conversationCache;
+  }
+  async function loadConversation(id) {
+    if (!persist || !userId || !id) return false;
+    var selected = await sb.from('ai_conversations').select('id,title,is_archived')
+      .eq('id', id).eq('user_id', userId).maybeSingle();
+    if (selected.error || !selected.data) return false;
+    var result = await sb.from('ai_messages').select('id,role,content,created_at')
+      .eq('user_id', userId).eq('conversation_id', id).order('created_at', { ascending: true }).limit(100);
+    if (result.error) { persistFailed(result.error); return false; }
+    if (controller) controller.abort();
+    activeConversationId = id;
+    history = [];
+    chatStream.innerHTML = '';
+    clearPhoto();
+    clearDocument();
+    showIntro(false);
+    (result.data || []).forEach(function (m) {
+      history.push({ id: m.id, role: m.role, content: m.content });
+      if (m.role === 'user') addUser(m.content);
+      else finishAssistant(addAssistantBubble(), m.content);
+    });
+    refreshActions();
+    scrollToBottom();
+    return true;
+  }
+  async function renameConversation(id, title) {
+    var clean = conversationTitle(title);
+    if (!persist || !userId || !id || !clean) return false;
+    var result = await sb.from('ai_conversations').update({ title: clean, updated_at: new Date().toISOString() })
+      .eq('id', id).eq('user_id', userId);
+    if (result.error) throw result.error;
+    return true;
+  }
+  async function archiveConversation(id) {
+    var result = await sb.from('ai_conversations').update({ is_archived: true, updated_at: new Date().toISOString() })
+      .eq('id', id).eq('user_id', userId);
+    if (result.error) throw result.error;
+    if (activeConversationId === id) await newChat();
+    return true;
+  }
+  async function deleteConversation(id) {
+    var result = await sb.from('ai_conversations').delete().eq('id', id).eq('user_id', userId);
+    if (result.error) throw result.error;
+    if (activeConversationId === id) await newChat();
+    return true;
+  }
+  window.PRIMEAI = {
+    getConversations: getConversations,
+    loadConversation: loadConversation,
+    renameConversation: renameConversation,
+    archiveConversation: archiveConversation,
+    deleteConversation: deleteConversation,
+    newChat: newChat
+  };
   async function loadHistory() {
     try {
-      var r = await sb.from('ai_messages').select('id,role,content')
-        .eq('user_id', userId).order('created_at', { ascending: false }).limit(40);
-      if (r.error) { persistFailed(r.error); return; }
-      var rows = (r.data || []).reverse();
+      var rows = await getConversations(false);
       if (!rows.length) return;
-      showIntro(false);
-      rows.forEach(function (m) {
-        history.push({ id: m.id, role: m.role, content: m.content });
-        if (m.role === 'user') addUser(m.content);
-        else finishAssistant(addAssistantBubble(), m.content);
-      });
-      refreshActions();
-      scrollToBottom();
-    } catch (e) { /* the chat still works without saved history */ }
+      var latest = rows[0];
+      await loadConversation(latest.id);
+    } catch (e) { console.warn('PRIME AI conversation history:', e); }
   }
 
   // ---------- chat UI ----------
@@ -364,6 +441,8 @@
     var entry = { role: 'user', content: text };
     if (image) entry.image = image;
     if (documentForSend && documentForSend.data) entry.document = documentForSend.data;
+    try { await ensureConversation(text); }
+    catch (error) { addError('Could not save this conversation. Please try again.'); return; }
     history.push(entry);
     clearPhoto();
     clearDocument();
@@ -375,6 +454,7 @@
 
   async function newChat() {
     if (controller) controller.abort();
+    activeConversationId = null;
     history = [];
     chatStream.innerHTML = '';
     clearPhoto();
@@ -383,9 +463,6 @@
     chatInput.value = '';
     autosize();
     chatInput.focus();
-    if (persist && userId) {
-      try { await sb.from('ai_messages').delete().eq('user_id', userId); } catch (e) { /* best effort */ }
-    }
   }
 
   // Unified composer controls
