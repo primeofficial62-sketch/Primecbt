@@ -199,19 +199,43 @@
     var result = await sb.from('ai_messages').select('id,role,content,created_at')
       .eq('user_id', userId).eq('conversation_id', id).order('created_at', { ascending: true }).limit(100);
     if (result.error) { persistFailed(result.error); return false; }
+    var attachmentResult = await sb.from('ai_message_attachments')
+      .select('id,message_id,file_name,mime_type,size_bytes')
+      .eq('user_id', userId).eq('conversation_id', id).order('created_at', { ascending: true });
+    var attachmentMap = {};
+    (attachmentResult.data || []).forEach(function (a) {
+      if (!attachmentMap[a.message_id]) attachmentMap[a.message_id] = [];
+      attachmentMap[a.message_id].push(a);
+    });
+    var entries = (result.data || []).map(function (m) {
+      var attachments = attachmentMap[m.id] || [];
+      return { id: m.id, role: m.role, content: m.content, attachments: attachments, hasAttachment: attachments.length > 0 };
+    });
+    var latestAttached = entries.slice().reverse().find(function (entry) { return entry.role === 'user' && entry.attachments && entry.attachments.length; });
+    if (latestAttached) {
+      var latestFile = latestAttached.attachments[latestAttached.attachments.length - 1];
+      try {
+        var token = await getToken();
+        var fileResponse = await fetch('/api/ai-attachments/' + encodeURIComponent(latestFile.id), { headers: { Authorization: 'Bearer ' + token } });
+        if (fileResponse.ok) {
+          var dataUrl = await blobToDataUrl(await fileResponse.blob());
+          if (latestFile.mime_type.indexOf('image/') === 0) latestAttached.image = dataUrl;
+          else if (latestFile.mime_type === 'application/pdf') latestAttached.document = dataUrl;
+        }
+      } catch (error) { console.warn('Could not restore the latest chat attachment:', error); }
+    }
     if (controller) controller.abort();
     activeConversationId = id;
     var setupPanel = $('tutorSetup'); if (setupPanel) setupPanel.hidden = true;
     var actionPanel = $('tutorActions'); if (actionPanel) actionPanel.hidden = true;
-    history = [];
+    history = entries;
     chatStream.innerHTML = '';
     clearPhoto();
     clearDocument();
     showIntro(false);
-    (result.data || []).forEach(function (m) {
-      history.push({ id: m.id, role: m.role, content: m.content });
-      if (m.role === 'user') addUser(m.content, null, history[history.length - 1]);
-      else finishAssistant(addAssistantBubble(), m.content);
+    entries.forEach(function (entry) {
+      if (entry.role === 'user') addUser(entry.content, entry.image || null, entry);
+      else finishAssistant(addAssistantBubble(), entry.content);
     });
     refreshActions();
     scrollToBottom();
@@ -463,8 +487,11 @@
         today: ymd(new Date())
       };
       // a photo is sent only with the newest student message
+      var attachedContext = history.slice().reverse().find(function (message) { return message.image || message.document; });
       if (lastEntry && lastEntry.role === 'user' && lastEntry.image) payload.image = lastEntry.image;
+      else if (attachedContext && attachedContext.image) payload.image = attachedContext.image;
       if (lastEntry && lastEntry.role === 'user' && lastEntry.document) payload.document = lastEntry.document;
+      else if (attachedContext && attachedContext.document) payload.document = attachedContext.document;
       if (lastEntry && lastEntry.role === 'user' && lastEntry.webSearchMode) payload.web_search_mode = lastEntry.webSearchMode;
 
       var res = await fetch('/api/assistant', {
@@ -546,7 +573,10 @@
     var entry = { role: 'user', content: text };
     if (image) entry.image = image;
     if (documentForSend && documentForSend.data && documentForSend.mime === 'application/pdf') entry.document = documentForSend.data;
-    if (image || documentForSend) entry.hasAttachment = true;
+    if (image || documentForSend) {
+      entry.hasAttachment = true;
+      entry.attachments = [{ file_name: image ? 'Photo.jpg' : documentForSend.name, mime_type: image ? 'image/jpeg' : documentForSend.mime }];
+    }
     addUser(text, image, entry);
     if (pendingWebSearchMode) entry.webSearchMode = pendingWebSearchMode;
     pendingWebSearchMode = null;
