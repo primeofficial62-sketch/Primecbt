@@ -1,5 +1,3 @@
-import { getPrimePremiumAccess } from "../src/lib/pro-access.mjs";
-
 export default function createLessonImageHandler(env) {
   const json = (body, status = 200) => new Response(JSON.stringify(body), {
     status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
@@ -11,17 +9,14 @@ export default function createLessonImageHandler(env) {
     const supabaseUrl = env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co";
     const supabaseKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
     try {
-      const [who, premium] = await Promise.all([
-        fetch(supabaseUrl + "/auth/v1/user", { headers: { apikey: supabaseKey, Authorization: "Bearer " + token }, signal: AbortSignal.timeout(7000) }),
-        getPrimePremiumAccess({ url: supabaseUrl, publicKey: supabaseKey, token })
-      ]);
+      const who = await fetch(supabaseUrl + "/auth/v1/user", {
+        headers: { apikey: supabaseKey, Authorization: "Bearer " + token },
+        signal: AbortSignal.timeout(7000)
+      });
       if (!who.ok) return json({ error: "Your session has expired. Please sign in again." }, 401);
-      if (premium?.launch_mode === "live" && !(premium?.has_premium_access === true && premium?.feature_flags?.learn_full_lessons === true)) {
-        return json({ error: "Full lesson illustrations are available with PRIME Premium." }, 403);
-      }
     } catch (error) {
-      console.error("Lesson image access check:", error?.message || String(error));
-      return json({ error: "We couldn't verify access to lesson illustrations. Please try again." }, 503);
+      console.error("AI image access check:", error?.message || String(error));
+      return json({ error: "We couldn't verify your account. Please try again." }, 503);
     }
     let body;
     try { body = await request.json(); } catch { return json({ error: "Invalid request." }, 400); }
@@ -35,7 +30,9 @@ export default function createLessonImageHandler(env) {
         headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
         body: JSON.stringify({
           model: env.OPENAI_IMAGE_MODEL || "gpt-image-1",
-          prompt: "Create one scientifically accurate, high-quality university textbook illustration. Clean professional educational visual, anatomically and scientifically accurate, uncluttered composition, clear visual hierarchy, neutral light background, no watermark, no decorative text, no labels or lettering. Subject: " + prompt,
+          prompt: (body.kind === "lesson"
+            ? "Create one scientifically accurate, high-quality university textbook illustration. Clean professional educational visual, uncluttered composition, clear visual hierarchy, neutral light background, no watermark or decorative lettering. Subject: "
+            : "Create a high-quality original image based on this user description. Follow the requested subject, composition, style and mood. Avoid watermarks and unintended text. Description: ") + prompt,
           size: "1024x1024",
           quality: "medium",
           output_format: "webp",
