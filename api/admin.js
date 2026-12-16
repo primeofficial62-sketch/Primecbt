@@ -1858,12 +1858,33 @@ async function processJobs(req) {
   if (!workerLease.length) return { skipped: 'another_worker_invocation_is_active' };
 
   try {
+    // Recover abandoned jobs before calculating capacity. The global worker lease
+    // guarantees the previous scheduler invocation is no longer active; an expired
+    // per-job lease therefore means the job can safely return to the pending queue.
+    // Progress (saved questions, batch number and retry time) is deliberately preserved.
+    const staleJobs = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')&limit=100')).data || [];
+    let staleRecovered = 0;
+    if (staleJobs.length) {
+      const staleIds = staleJobs.map(function (j) { return j.id; });
+      const recovered = (await sb('/rest/v1/question_jobs?id=in.(' + staleIds.map(enc).join(',') + ')&status=eq.running&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')', {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: {
+          status: 'pending',
+          locked_until: null,
+          updated_at: now
+        }
+      })).data || [];
+      staleRecovered = recovered.length;
+      if (staleRecovered) console.warn('Recovered abandoned question jobs:', staleRecovered);
+    }
+
     // Run a bounded pool of independent courses. Each job has its own lease;
     // the global lease prevents overlapping cron invocations from oversubscribing it.
     const maxParallel = Math.min(6, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '6'), 10) || 6));
     const busy = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&locked_until=gt.' + enc(now) + '&limit=' + maxParallel)).data || [];
     const slots = Math.max(0, maxParallel - busy.length);
-    if (!slots) return { skipped: 'busy', running: busy.length, max_parallel: maxParallel };
+    if (!slots) return { skipped: 'busy', running: busy.length, max_parallel: maxParallel, stale_recovered: staleRecovered };
 
     // Apply retry and lease eligibility before limiting the candidate rows.
     const cand = (await sb('/rest/v1/question_jobs?select=*&status=in.(pending,running)&and=(or(locked_until.is.null,locked_until.lt.' + enc(now) + '),or(retry_at.is.null,retry_at.lte.' + enc(now) + '))&order=created_at.asc&limit=40')).data || [];
@@ -1892,7 +1913,8 @@ async function processJobs(req) {
       failed_invocations: results.filter(function (r) { return r.status === 'rejected'; }).length,
       job_ids: claimedJobs.map(function (j) { return j.id; }),
       running_before: busy.length,
-      max_parallel: maxParallel
+      max_parallel: maxParallel,
+      stale_recovered: staleRecovered
     };
   } finally {
     // Only this invocation may release its own global lease.
