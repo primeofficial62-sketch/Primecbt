@@ -1012,7 +1012,8 @@ async function askGemini(prompt, customBody) {
     break;
   }
 
-  // When Gemini explicitly rejects the caller's region, use the already-configured
+  // Regional fallback is deliberately independent of the Gemini model list.
+// When Gemini explicitly rejects the caller's region, use the already-configured
   // Groq text endpoint immediately instead of cycling through other Gemini models.
   if (!hasInlineData && /User location is not supported for the API use/i.test(lastMsg) && timeLeft() > 8000) {
     groqAttempted = true;
