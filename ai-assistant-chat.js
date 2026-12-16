@@ -177,9 +177,21 @@
       reader.readAsDataURL(blob);
     });
   }
+  async function cleanupStoredAttachments(filterName, id) {
+    if (!id || !userId) return;
+    var token = await getToken();
+    if (!token) return;
+    var response = await fetch('/api/ai-attachments?' + filterName + '=' + encodeURIComponent(id), {
+      method: 'DELETE', headers: { Authorization: 'Bearer ' + token }
+    });
+    if (!response.ok) throw new Error('Could not clean up saved attachments.');
+  }
   async function deleteMessage(id) {
     if (!persist || !id) return;
-    try { await sb.from('ai_messages').delete().eq('id', id); } catch (e) { /* best effort */ }
+    try {
+      await cleanupStoredAttachments('message_id', id);
+      await sb.from('ai_messages').delete().eq('id', id).eq('user_id', userId);
+    } catch (e) { console.warn('Could not fully remove message attachments:', e); }
   }
   async function getConversations(includeArchived) {
     if (!persist || !userId) return [];
@@ -273,6 +285,7 @@
     return true;
   }
   async function deleteConversation(id) {
+    await cleanupStoredAttachments('conversation_id', id);
     var result = await sb.from('ai_conversations').delete().eq('id', id).eq('user_id', userId);
     if (result.error) throw result.error;
     if (activeConversationId === id) await newChat();
