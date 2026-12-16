@@ -397,7 +397,7 @@
   $('addPhoto').addEventListener('click', function () { menuClose(); fileInput.click(); });
   $('addFile').addEventListener('click', function () { menuClose(); $('fileUploadInput').click(); });
   $('openStudyTools').addEventListener('click', function () { menuClose(); openTools(); });
-  $('voiceInput').addEventListener('click', function () { menuClose(); if (voiceChip) voiceChip.click(); else note('Voice input is unavailable.'); });
+  var voiceMenuButton = $('voiceInput'); if (voiceMenuButton) voiceMenuButton.addEventListener('click', function () { menuClose(); if (voiceChip) voiceChip.click(); else note('Voice input is unavailable.'); });
   // Document uploads: extract readable text locally before sending it with the prompt.
   var uploadInput = $('fileUploadInput');
   function loadExternalScript(src) {
@@ -527,7 +527,7 @@
       rec.onend = function () { listening = false; voiceButton.textContent = 'Voice input'; }; rec.start();
     } catch (error) { note('Voice input is not available on this device.'); }
   }};
-  if (!SR) voiceButton.hidden = true;
+  if (!SR && voiceButton) voiceButton.hidden = true;
 
   // ---------- study tools: summaries and flashcards ----------
   var modal = el('div', 'aix-modal');
