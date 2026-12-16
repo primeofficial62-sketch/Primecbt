@@ -1842,7 +1842,7 @@ async function processJobs(req) {
   // Run a controlled pool of independent courses concurrently. Each course still has
   // its own atomic lease and saves progress after every PDF batch.
   // Bounded pool: process more courses at once without creating an unbounded provider burst.
-  const maxParallel = Math.min(6, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '5'), 10) || 5));
+  const maxParallel = Math.min(6, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '6'), 10) || 6));
   const busy = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&locked_until=gt.' + enc(now) + '&limit=' + maxParallel)).data || [];
   const slots = Math.max(0, maxParallel - busy.length);
   if (!slots) return { skipped: 'busy', running: busy.length, max_parallel: maxParallel };
