@@ -78,7 +78,8 @@ async function embed(env, url, value, taskType) {
       });
       const data = await response.json().catch(() => ({}));
       if (response.ok && Array.isArray(data.embedding?.values) && data.embedding.values.length === 768) { await updateGeminiKey(env,url,key,false,""); return data.embedding.values; }
-      lastStatus = response.status;\n      if ([403,429,503].includes(response.status)) await updateGeminiKey(env,url,key,true,data?.error?.message || "");
+      lastStatus = response.status;
+      if ([403,429,503].includes(response.status)) await updateGeminiKey(env,url,key,true,data?.error?.message || "");
       if (response.status !== 429 && response.status !== 403 && response.status !== 503) break;
     } catch (error) { console.warn("PRIME embedding request failed:", error?.message || String(error)); }
   }
@@ -151,7 +152,8 @@ async function extractVisualText(env, dataUrl, prompt) {
         const output = (data.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("").trim();
         if (output) { await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""), key, false, ""); return output; }
       }
-      lastStatus = response.status;\n      if ([403,429,503].includes(response.status)) await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""), key, true, data?.error?.message || "");
+      lastStatus = response.status;
+      if ([403,429,503].includes(response.status)) await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""), key, true, data?.error?.message || "");
       if (![403,429,503].includes(response.status)) break;
     } catch (error) { console.warn("PRIME visual extraction request failed:", error?.message || String(error)); }
   }
