@@ -463,40 +463,41 @@
     .theme-mode-buttons .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
     .theme-mode-buttons .btn:disabled { opacity: .55; cursor: wait; }
   
-/* PRIME CBT admin: deep navy surfaces, emerald typography only */
+/* PRIME CBT admin: deep navy surfaces with soft mint-green typography. */
 :root,[data-theme="dark"] {
-  --bg:#06142E; --surface:#06142E; --surface-2:#06142E; --line:#06142E; --line-2:#06142E;
-  --text:#00E5B0; --muted:#00E5B0; --faint:#00E5B0;
-  --accent:#00E5B0; --accent-2:#00E5B0; --accent-soft:rgba(0,229,176,.10); --on-accent:#06142E;
-  --live:#00E5B0; --live-soft:rgba(0,229,176,.10);
-  --warn:#00E5B0; --warn-soft:rgba(0,229,176,.10);
-  --danger:#00E5B0; --danger-soft:rgba(0,229,176,.10);
-  --side:#06142E; --side-2:#06142E; --side-text:#00E5B0; --side-faint:#00E5B0;
+  --bg:#06142E; --surface:#0A1B35; --surface-2:#0D2342; --line:#17365F; --line-2:#24466F;
+  --text:#62F5D0; --muted:#B5EBDD; --faint:#9DDCCB;
+  --accent:#62F5D0; --accent-2:#62F5D0; --accent-soft:rgba(98,245,208,.12); --on-accent:#06142E;
+  --live:#62F5D0; --live-soft:rgba(98,245,208,.12);
+  --warn:#F0C674; --warn-soft:rgba(240,198,116,.12);
+  --danger:#F08A8A; --danger-soft:rgba(240,138,138,.12);
+  --side:#06142E; --side-2:#0A1B35; --side-text:#62F5D0; --side-faint:#B5EBDD;
 }
-html,body { background:#06142E !important; color:#00E5B0 !important; }
+html,body { background:#06142E !important; color:#62F5D0 !important; }
 body,main,header,footer,nav,aside,section,article,form,fieldset,
 .content,.topbar,.sidebar,.side,.drawer,.panel,.card,.modal,.dialog,
 .dropdown,.menu,.popover,.table-wrap,.stat-card,.admin-card,.form-card,
 .settings-card,.subadmin-block,.subadmin-panel-box,.subperm-group,
 .subperm-option,.subadmin-empty,.table-container,.tab-panel,.tab-content {
-  background-color:#06142E !important;
-  border-color:#06142E !important;
-  box-shadow:none !important;
+  background-color:#06142E;
+  border-color:#17365F;
 }
-*,*::before,*::after { color:#00E5B0 !important; }
+body *:not(svg):not(path):not(img):not(canvas):not(video):not(iframe) {
+  color:#62F5D0;
+}
 input,select,textarea,option,button,.btn,
 button.primary,.btn-primary,.button-primary,[data-primary="true"],
 .theme-mode-buttons .btn[aria-pressed="true"] {
-  background:#06142E !important;
-  color:#00E5B0 !important;
-  border-color:#06142E !important;
-  box-shadow:none !important;
+  background:#06142E;
+  color:#62F5D0;
+  border-color:#24466F;
 }
-input::placeholder,textarea::placeholder { color:#00E5B0 !important; opacity:.72 !important; }
+input::placeholder,textarea::placeholder { color:#9DDCCB; opacity:.78; }
 a,.active,.selected,.nav-item.active,.sidebar-nav .active,
-.muted,.subtle,.hint,.help-text,.description { color:#00E5B0 !important; }
-svg,i,[class*="icon"],[class^="fa"],.material-icons { color:#00E5B0 !important; }
-hr,.divider,.separator { border-color:#06142E !important; }
+.muted,.subtle,.hint,.help-text,.description { color:#62F5D0; }
+#chart .activity-bar-fill { background:#62F5D0; box-shadow:0 0 10px rgba(98,245,208,.18); }
+#chart .activity-bar-item.is-today .activity-bar-label { color:#62F5D0; }
+hr,.divider,.separator { border-color:#17365F; }
 </style>
 <link rel="stylesheet" href="../prime-motion.css?v=1">
 
