@@ -793,3 +793,9 @@ test('Explain Course paginates material lookup instead of silently limiting cour
   assert.match(tutor, /allMaterials=allMaterials\.concat\(rows\)/);
   assert.match(tutor, /materials=allMaterials\.filter/);
 });
+
+test('Explain Course closes the plus menu without depending on another script private function', async () => {
+  const tutor = await readFile(new URL('../ai-tutor.js', import.meta.url), 'utf8');
+  assert.match(tutor, /var menu=\$\('attachMenu'\),attach=\$\('attachBtn'\)/);
+  assert.doesNotMatch(tutor, /explainCourseBtn'\)\.addEventListener\('click',function\(\)\{menuClose\(\)/);
+});
