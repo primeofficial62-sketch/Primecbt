@@ -1839,43 +1839,60 @@ async function runJob(req, job, t0) {
 }
 async function processJobs(req) {
   const now = new Date().toISOString();
-  // Run a controlled pool of independent courses concurrently. Each course still has
-  // its own atomic lease and saves progress after every PDF batch.
-  // Bounded pool: process more courses at once without creating an unbounded provider burst.
-  const maxParallel = Math.min(6, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '6'), 10) || 6));
-  const busy = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&locked_until=gt.' + enc(now) + '&limit=' + maxParallel)).data || [];
-  const slots = Math.max(0, maxParallel - busy.length);
-  if (!slots) return { skipped: 'busy', running: busy.length, max_parallel: maxParallel };
+  // Serialize scheduler invocations. Without this global lease, two minute-cron
+  // invocations can both read the same busy count and exceed the configured pool.
+  const workerToken = crypto.randomUUID();
+  const workerLease = (await sb('/rest/v1/question_job_worker_lock?id=eq.1&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')', {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: { owner_token: workerToken, locked_until: new Date(Date.now() + 10 * 60000).toISOString(), updated_at: now }
+  })).data || [];
+  if (!workerLease.length) return { skipped: 'another_worker_invocation_is_active' };
 
-  // Apply both retry and lease eligibility in PostgREST BEFORE limiting the rows.
-  // Otherwise the oldest 40 jobs can all be in backoff and hide newer ready jobs.
-  const cand = (await sb('/rest/v1/question_jobs?select=*&status=in.(pending,running)&and=(or(locked_until.is.null,locked_until.lt.' + enc(now) + '),or(retry_at.is.null,retry_at.lte.' + enc(now) + '))&order=created_at.asc&limit=40')).data || [];
-  const eligible = cand.filter(function (j) {
-    return !j.retry_at || new Date(j.retry_at) <= new Date();
-  });
-  const claimedJobs = [];
-  for (const job of eligible) {
-    if (claimedJobs.length >= slots) break;
-    // Atomic lease prevents two scheduled invocations from claiming the same course.
-    const claimed = (await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')', {
+  try {
+    // Run a bounded pool of independent courses. Each job has its own lease;
+    // the global lease prevents overlapping cron invocations from oversubscribing it.
+    const maxParallel = Math.min(6, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '6'), 10) || 6));
+    const busy = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&locked_until=gt.' + enc(now) + '&limit=' + maxParallel)).data || [];
+    const slots = Math.max(0, maxParallel - busy.length);
+    if (!slots) return { skipped: 'busy', running: busy.length, max_parallel: maxParallel };
+
+    // Apply retry and lease eligibility before limiting the candidate rows.
+    const cand = (await sb('/rest/v1/question_jobs?select=*&status=in.(pending,running)&and=(or(locked_until.is.null,locked_until.lt.' + enc(now) + '),or(retry_at.is.null,retry_at.lte.' + enc(now) + '))&order=created_at.asc&limit=40')).data || [];
+    const eligible = cand.filter(function (j) {
+      return !j.retry_at || new Date(j.retry_at) <= new Date();
+    });
+    const claimedJobs = [];
+    for (const job of eligible) {
+      if (claimedJobs.length >= slots) break;
+      // Re-check status, retry time, and lease atomically at claim time.
+      const claimNow = new Date().toISOString();
+      const claimed = (await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&status=in.(pending,running)&or=(locked_until.is.null,locked_until.lt.' + enc(claimNow) + ')&or=(retry_at.is.null,retry_at.lte.' + enc(claimNow) + ')', {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: { status: 'running', locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString(), updated_at: claimNow }
+      })).data || [];
+      if (claimed.length) claimedJobs.push(claimed[0]);
+    }
+    if (!claimedJobs.length) return { worked: 0, queued: eligible.length, running: busy.length };
+
+    const results = await Promise.allSettled(claimedJobs.map(function (job) {
+      return runJob(req, job, Date.now());
+    }));
+    return {
+      worked: results.filter(function (r) { return r.status === 'fulfilled'; }).length,
+      failed_invocations: results.filter(function (r) { return r.status === 'rejected'; }).length,
+      job_ids: claimedJobs.map(function (j) { return j.id; }),
+      running_before: busy.length,
+      max_parallel: maxParallel
+    };
+  } finally {
+    // Only this invocation may release its own global lease.
+    await sb('/rest/v1/question_job_worker_lock?id=eq.1&owner_token=eq.' + enc(workerToken), {
       method: 'PATCH',
-      headers: { Prefer: 'return=representation' },
-      body: { status: 'running', locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString(), updated_at: now }
-    })).data || [];
-    if (claimed.length) claimedJobs.push(claimed[0]);
+      body: { owner_token: null, locked_until: null, updated_at: new Date().toISOString() }
+    }).catch(function (e) { console.error('Could not release question worker lease:', e && e.message); });
   }
-  if (!claimedJobs.length) return { worked: 0, queued: eligible.length, running: busy.length };
-
-  const results = await Promise.allSettled(claimedJobs.map(function (job) {
-    return runJob(req, job, Date.now());
-  }));
-  return {
-    worked: results.filter(function (r) { return r.status === 'fulfilled'; }).length,
-    failed_invocations: results.filter(function (r) { return r.status === 'rejected'; }).length,
-    job_ids: claimedJobs.map(function (j) { return j.id; }),
-    running_before: busy.length,
-    max_parallel: maxParallel
-  };
 }
 
 
