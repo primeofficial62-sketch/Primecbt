@@ -49,6 +49,25 @@
     return match ? match[1] + ' Level' : raw;
   }
 
+  // Existing course rows were imported with several equivalent FUNAAB and level keys.
+  // Search the canonical aliases together so students see the saved catalogue.
+  function catalogueKeys(academic) {
+    const institution = academic.institutionKey;
+    const isFunaab = institution === 'funaab' ||
+      institution.includes('federaluniversityofagricultureabeokuta');
+    const institutions = isFunaab
+      ? ['funaab', 'federaluniversityofagricultureabeokuta', 'federaluniversityofagricultureabeokutafunaab']
+      : [institution];
+    const department = academic.departmentKey;
+    const departments = department === 'wem'
+      ? ['wem', 'forestryandwildlifemanagement']
+      : [department];
+    const level = academic.levelKey;
+    const levels = /^\\d+$/.test(level) ? [level, level + 'l']
+      : /^\\d+l$/.test(level) ? [level, level.slice(0, -1)] : [level];
+    return { institutions, departments, levels };
+  }
+
   const CSS = `
 .pcc-overlay{position:fixed;inset:0;z-index:10020;display:flex;align-items:flex-end;justify-content:center;padding:0;background:rgba(2,7,17,.78);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);animation:pccFade .22s ease both}
 .pcc-dialog{width:100%;max-width:540px;max-height:92dvh;overflow:auto;padding:25px 20px calc(22px + env(safe-area-inset-bottom,0px));border:1px solid rgba(49,211,162,.25);border-bottom:0;border-radius:28px 28px 0 0;background:radial-gradient(110% 65% at 100% 0%,rgba(49,211,162,.13),transparent 60%),linear-gradient(160deg,#14213A 0%,#0D1628 68%,#0A1222 100%);color:#F1F5FF;box-shadow:0 -12px 55px rgba(0,0,0,.38);font-family:Inter,system-ui,sans-serif;animation:pccRise .3s cubic-bezier(.2,.8,.2,1) both}
@@ -129,6 +148,11 @@
       overlay.remove();
       document.documentElement.style.overflow = oldOverflow;
     }
+    const keys = catalogueKeys(academic);
+    const catalogueQuery = () => db.from('department_courses')
+      .in('institution_key', keys.institutions)
+      .in('department_key', keys.departments)
+      .in('level_key', keys.levels);
     function deferForVisit() {
       // Closing is temporary only. Incomplete semesters must prompt again after refresh.
       close();
@@ -292,11 +316,8 @@
         addButton.disabled = true;
         try {
           for (const draft of drafts) {
-            const lookup = await db.from('department_courses')
+            const lookup = await catalogueQuery()
               .select('id')
-              .eq('institution_key', academic.institutionKey)
-              .eq('department_key', academic.departmentKey)
-              .eq('level_key', academic.levelKey)
               .eq('course_code_key', draft.course_code_key)
               .eq('semester', selectedSemester)
               .maybeSingle();
@@ -320,10 +341,7 @@
             }).select('id').single();
             if (inserted.error) {
               if (inserted.error.code === '23505') {
-                const retry = await db.from('department_courses').select('id')
-                  .eq('institution_key', academic.institutionKey)
-                  .eq('department_key', academic.departmentKey)
-                  .eq('level_key', academic.levelKey)
+                const retry = await catalogueQuery().select('id')
                   .eq('course_code_key', draft.course_code_key).eq('semester', selectedSemester).single();
                 if (retry.error || !retry.data) throw inserted.error;
                 courseIds.add(retry.data.id);
@@ -331,7 +349,7 @@
             } else courseIds.add(inserted.data.id);
           }
 
-          const semesterCourseRows = await db.from('department_courses').select('id').eq('institution_key', academic.institutionKey).eq('department_key', academic.departmentKey).eq('level_key', academic.levelKey).eq('semester', selectedSemester);
+          const semesterCourseRows = await catalogueQuery().select('id').eq('semester', selectedSemester);
           if (semesterCourseRows.error) throw semesterCourseRows.error;
           const semesterIds = (semesterCourseRows.data || []).map(row => row.id);
           if (semesterIds.length) {
@@ -367,11 +385,8 @@
         }
       });
 
-      const [result, existingSelections] = await Promise.all([db.from('department_courses')
+      const [result, existingSelections] = await Promise.all([catalogueQuery()
         .select('id,course_title,course_code,course_code_key,semester')
-        .eq('institution_key', academic.institutionKey)
-        .eq('department_key', academic.departmentKey)
-        .eq('level_key', academic.levelKey)
         .eq('semester', selectedSemester)
         .order('course_code', { ascending: true }).limit(250),
         db.from('student_department_courses').select('course_id,department_courses!inner(semester)').eq('user_id', user.id).eq('department_courses.semester', selectedSemester)
@@ -396,7 +411,7 @@
           dialog.querySelectorAll('[data-sem]').forEach(t => t.setAttribute('aria-selected', String(t === tab)));
           list.innerHTML = '<div class="pcc-empty">Loading this semester’s courses…</div>';
           const [courses, selected] = await Promise.all([
-            db.from('department_courses').select('id,course_title,course_code,course_code_key,semester').eq('institution_key', academic.institutionKey).eq('department_key', academic.departmentKey).eq('level_key', academic.levelKey).eq('semester', selectedSemester).order('course_code', {ascending:true}).limit(250),
+            catalogueQuery().select('id,course_title,course_code,course_code_key,semester').eq('semester', selectedSemester).order('course_code', {ascending:true}).limit(250),
             db.from('student_department_courses').select('course_id,department_courses!inner(semester)').eq('user_id', user.id).eq('department_courses.semester', selectedSemester)
           ]);
           if (courses.error || selected.error) { setFeedback((courses.error || selected.error).message || 'Could not load saved courses.', true); return; }
