@@ -1874,6 +1874,11 @@ document.addEventListener('DOMContentLoaded', () => {
   let sessionRecoveryOverlay = null;
   function showSessionRecovery() {
     if (sessionRecoveryOverlay) return;
+    // The recovery state is a completed, visible app state. Mark the shell ready
+    // so the outer 15-second boot watchdog cannot overwrite it with a second error.
+    document.documentElement.classList.remove('session-checking');
+    const appRoot = $('appRoot');
+    if (appRoot) appRoot.classList.add('ready');
     const overlay = document.createElement('div');
     overlay.id = 'primeSessionRecovery';
     overlay.setAttribute('role', 'alertdialog');
@@ -1883,16 +1888,32 @@ document.addEventListener('DOMContentLoaded', () => {
     overlay.innerHTML = '<section style="width:min(100%,390px)"><div style="width:48px;height:48px;margin:0 auto 18px;border:2px solid rgba(0,229,176,.25);border-top-color:#00E5B0;border-radius:50%;animation:primeSessionSpin .8s linear infinite"></div><h1 id="primeSessionRecoveryTitle" style="font-size:22px;margin:0 0 10px">Reconnecting to PRIME CBT</h1><p style="color:#A3A3A3;line-height:1.65;margin:0 0 22px">Your dashboard is taking longer than expected to reconnect. Your account and academic records are safe. Please retry or sign in again.</p><button type="button" id="primeSessionRetry" style="width:100%;background:#00E5B0;color:#050B1A;border:0;border-radius:12px;padding:14px 18px;font-weight:800;margin-bottom:10px">Retry connection</button><button type="button" id="primeSessionLogin" style="width:100%;background:transparent;color:#F5F5F5;border:1px solid #20304E;border-radius:12px;padding:13px 18px;font-weight:700">Go to sign in</button></section><style>@keyframes primeSessionSpin{to{transform:rotate(360deg)}}</style>';
     document.body.appendChild(overlay);
     sessionRecoveryOverlay = overlay;
-    overlay.querySelector('#primeSessionRetry').addEventListener('click', function () {
-      this.disabled = true;
-      this.textContent = 'Reconnecting…';
-      overlay.remove();
-      sessionRecoveryOverlay = null;
-      loadUser();
-    });
+    const retryButton = overlay.querySelector('#primeSessionRetry');
+    async function retryConnection() {
+      if (sessionRecoveryOverlay !== overlay || overlay.dataset.retrying === '1') return;
+      overlay.dataset.retrying = '1';
+      retryButton.disabled = true;
+      retryButton.textContent = 'Reconnecting…';
+      try { await loadUser(); } catch (error) {
+        console.warn('[home] Automatic session recovery attempt failed:', error);
+      }
+      if (sessionRecoveryOverlay === overlay) {
+        overlay.dataset.retrying = '0';
+        retryButton.disabled = false;
+        retryButton.textContent = 'Retry connection';
+        overlay._retryTimer = window.setTimeout(retryConnection, 8000);
+      }
+    }
+    overlay._retryConnection = retryConnection;
+    overlay.querySelector('#primeSessionRetry').addEventListener('click', retryConnection);
     overlay.querySelector('#primeSessionLogin').addEventListener('click', function () {
       window.location.replace('auth.html?mode=login');
     });
+    // Recover automatically when connectivity returns, and periodically while
+    // the student remains on this page. Never require repeated manual retries.
+    window.addEventListener('online', retryConnection);
+    overlay._onlineHandler = retryConnection;
+    overlay._retryTimer = window.setTimeout(retryConnection, 5000);
   }
 
   async function loadUser() {
@@ -1911,9 +1932,33 @@ document.addEventListener('DOMContentLoaded', () => {
       lastSessionError = sessionResult && sessionResult.error || null;
     } catch (e) { lastSessionError = e; }
 
+    // Supabase may be waiting on a refresh-token request even though a valid
+    // session is already stored on this device. Use that still-valid session
+    // to paint the dashboard immediately; the SDK continues its own refresh
+    // and background data requests remain independently protected.
+    let hasStoredSession = false;
+    try {
+      const raw = localStorage.getItem('sb-ibuqvaqlkpcqqreybiec-auth-token');
+      const saved = raw ? JSON.parse(raw) : null;
+      const candidate = saved && (saved.currentSession || saved);
+      hasStoredSession = !!(candidate && candidate.access_token && candidate.user);
+      if (!session && hasStoredSession) {
+        let expiresAt = Number(candidate.expires_at || 0);
+        if (!expiresAt) {
+          try {
+            const payload = candidate.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+            expiresAt = Number(JSON.parse(atob(payload)).exp || 0);
+          } catch (_) {}
+        }
+        // A cached access token is only accepted when it has not expired.
+        if (expiresAt && expiresAt * 1000 > Date.now() + 15000) {
+          session = candidate;
+          console.warn('[home] Continuing with the valid locally stored session while Supabase refresh completes.');
+        }
+      }
+    } catch (e) { console.warn('[home] Could not inspect the locally stored session:', e); }
+
     if (!session) {
-      let hasStoredSession = false;
-      try { hasStoredSession = !!localStorage.getItem('sb-ibuqvaqlkpcqqreybiec-auth-token'); } catch (e) {}
       if (getSnap() || hasStoredSession || lastSessionError) {
         console.warn('[home] Session restoration did not complete; showing the recovery screen.', lastSessionError);
         // Do not leave students behind an invisible appRoot with an endless retry loop.
@@ -1924,7 +1969,10 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     if (sessionRecoveryOverlay) {
-      sessionRecoveryOverlay.remove();
+      const recoveredOverlay = sessionRecoveryOverlay;
+      if (recoveredOverlay._retryTimer) window.clearTimeout(recoveredOverlay._retryTimer);
+      if (recoveredOverlay._onlineHandler) window.removeEventListener('online', recoveredOverlay._onlineHandler);
+      recoveredOverlay.remove();
       sessionRecoveryOverlay = null;
     }
     const user = session.user;
