@@ -57,13 +57,13 @@ as $$
   select
     k.id, k.source_id, k.source_title, k.course_code, k.topic,
     k.page_number, k.chunk_index, k.content,
-    (1 - (k.embedding <=> query_embedding))::double precision as similarity,
+    (1 - (k.embedding OPERATOR(extensions.<=>) query_embedding))::double precision as similarity,
     k.kind
   from public.ai_knowledge_chunks k
   where k.owner_id = (select auth.uid())
     and (filter_kind is null or k.kind = filter_kind)
     and (filter_course_code is null or k.course_code = filter_course_code)
-  order by k.embedding <=> query_embedding
+  order by k.embedding OPERATOR(extensions.<=>) query_embedding
   limit least(greatest(coalesce(match_count, 8), 1), 20);
 $$;
 revoke all on function public.match_ai_knowledge_chunks(extensions.vector, integer, text, text) from public;
