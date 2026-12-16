@@ -1,4 +1,3 @@
-import pdfParse from "pdf-parse/lib/pdf-parse.js";
 import { groqText } from "../lib/ai-provider.mjs";
 // Cloudflare Worker implementation of /api/study-tools.
 // PDF files are passed directly to Gemini's document input; DOCX/PPTX text is
