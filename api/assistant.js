@@ -636,10 +636,23 @@ return async function handler(request) {
   const learningMode = body.learning_mode === true;
   const webSearchMode = body.web_search_mode === 'deep' ? 'deep' : (body.web_search_mode === 'search' ? 'search' : null);
   const effectiveProAccess = true;
-  const messages = (Array.isArray(body.messages) ? body.messages : [])
+  // Keep a wider, bounded rolling window so references to earlier turns remain understandable.
+  // Newest messages are always retained; older turns are added while the shared character budget allows.
+  const rawMessages = (Array.isArray(body.messages) ? body.messages : [])
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
-    .slice(-8)
-    .map((m, index, list) => ({ role: m.role, content: m.content.slice(0, learningMode ? 24000 : (body.document_context && index === list.length - 1 ? 60000 : 6000)) }));
+    .slice(-16);
+  const contextBudget = learningMode ? 48000 : 30000;
+  const selectedMessages = [];
+  let contextUsed = 0;
+  for (let index = rawMessages.length - 1; index >= 0; index -= 1) {
+    const message = rawMessages[index];
+    const perMessageLimit = learningMode ? 24000 : (body.document_context && index === rawMessages.length - 1 ? 60000 : 6000);
+    const content = message.content.slice(0, perMessageLimit);
+    if (selectedMessages.length && contextUsed + content.length > contextBudget) continue;
+    selectedMessages.unshift({ role: message.role, content });
+    contextUsed += content.length;
+  }
+  const messages = selectedMessages;
 
   if (!messages.length || messages[messages.length - 1].role !== 'user') {
     return json({ error: 'Send a message first.' }, 400);
@@ -682,7 +695,7 @@ return async function handler(request) {
     : messages;
 
   // 4. Prefer OpenAI, then Cloudflare Workers AI, and use Gemini only as the final fallback.
-  const learningInstructions = 'When teaching a course topic, give a genuinely thorough university-level explanation. Define terms, build concepts step by step, include relevant worked examples, equations, tables, applications, misconceptions, exam guidance and a recap. Do not force brevity or stop at a superficial summary. Be accurate and identify uncertainty rather than inventing facts.';
+  const conversationContinuity = 'CONVERSATION CONTINUITY: Treat the supplied messages as one ongoing conversation. Resolve references such as “that”, “the second point”, “continue”, “make it simpler”, and “give another example” using the earlier turns. Do not ask the student to repeat information already present. When asked to continue an interrupted answer, continue from the last explained point without repeating completed sections. If the reference is genuinely ambiguous, ask one focused clarification question. Never claim to remember messages that are not in the supplied context.';\n  const learningInstructions = 'When teaching a course topic, give a genuinely thorough university-level explanation. Define terms, build concepts step by step, include relevant worked examples, equations, tables, applications, misconceptions, exam guidance and a recap. Do not force brevity or stop at a superficial summary. Be accurate and identify uncertainty rather than inventing facts.';
   const learnSystem = 'You are PRIME-CBT, a fast, accurate university tutor. Answer the student’s exact question directly. Use the supplied course/topic/lesson context only; do not invent course-specific facts. Explain difficult ideas step by step, show calculations with units, and format all mathematics in LaTeX ($...$ inline and $$...$$ display). Use proper Markdown tables when comparisons or structured data are clearer in a table. Be thorough when asked, but do not add irrelevant preambles or repeat the question.';
   const systemMessage = {
     role: 'system',
@@ -690,7 +703,7 @@ return async function handler(request) {
       ? SYSTEM_PROMPT(data, results, notes)
       : 'You are PRIME-CBT AI, a capable university academic assistant for students. Your primary job is to help the student understand, practise and revise accurately. Teach at university level while making difficult ideas accessible. Answer the exact question directly; explain concepts step by step; define technical terms; use relevant examples and analogies; show calculations with formulas, substitutions, units and checked answers; use LaTeX for mathematics; format comparisons as Markdown tables; explain why an answer is correct and address common misconceptions. For quizzes, ask one question at a time and wait for the student answer before revealing the solution. For revision, create structured notes, key definitions, formulas and exam traps. For practice, generate original questions and clearly label them as generated practice rather than verified past questions. Maintain the conversation context and understand follow-up references. Be honest about uncertainty, never invent course facts, sources or student records, and do not claim to access private course materials or personal analytics unless that information is supplied. Image understanding and implemented AI learning tools are available to every signed-in student.'),
   };
-  const providerMessages = [systemMessage, ...finalMessages];
+  systemMessage.content += '\\n\\n' + conversationContinuity;\n  const providerMessages = [systemMessage, ...finalMessages];
   const isLessonSection = learningMode && body.learning_part === 'lesson_section';
   const isLessonPreview = learningMode && body.learning_part === 'lesson_preview';
   const isLearnAsk = learningMode && !isLessonSection && !isLessonPreview;
