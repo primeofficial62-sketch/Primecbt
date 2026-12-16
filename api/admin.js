@@ -1364,19 +1364,19 @@ async function setStatus(matId, patch) {
 }
 
 async function insertQuestions(rows) {
-  // Course and source-material links are mandatory. Never retry a failed insert by
-  // dropping source_material_id: that silently orphans questions from their PDF and
-  // makes job progress/duplicate detection unreliable.
+  // Every question must belong to a real course. PDF questions must also retain
+  // their source-material link; course-syllabus questions legitimately have no PDF.
   if (!Array.isArray(rows) || !rows.length || rows.some(function (r) {
-    return !r || !isId(String(r.course_id || '')) || !isId(String(r.source_material_id || ''));
+    return !r || !isId(String(r.course_id || '')) ||
+      (r.source_material_id != null && !isId(String(r.source_material_id || '')));
   })) {
-    throw new HttpError(400, 'Question save blocked: every question must have a valid course and source-material link.');
+    throw new HttpError(400, 'Question save blocked: every question needs a valid course link and any supplied source-material link must be valid.');
   }
   try {
     await sb('/rest/v1/questions', { method: 'POST', body: rows });
   } catch (e) {
     // Only optional presentation/annotation fields may be omitted on older schemas.
-    // course_id and source_material_id are never removed from a retry.
+    // Never remove source_material_id from PDF question rows during a fallback retry.
     if (/column|schema cache/i.test(e.message)) {
       const optionalRows = rows.map(function (r) {
         const c = Object.assign({}, r);
