@@ -1008,7 +1008,15 @@ async function askGemini(prompt, customBody) {
       break;
     }
     if (res.status === 404) { deadModel[model] = Date.now() + 6 * 3600000; continue; }
-    if (res.status === 400 || res.status === 403 || res.status === 429 || res.status === 503) continue;
+    // A 429 means the active Gemini key pool is throttled. Do not spend the
+    // remaining job budget trying every Gemini model; switch to independent
+    // text providers below immediately. The Gemini key/model cooldown is
+    // already persisted by geminiCall(), so the next run can retry safely.
+    if (res.status === 429) {
+      console.warn('Gemini question-generation quota reached; switching to independent providers.', { model: model, message: String(lastMsg).slice(0, 180) });
+      break;
+    }
+    if (res.status === 400 || res.status === 403 || res.status === 503) continue;
     break;
   }
 
