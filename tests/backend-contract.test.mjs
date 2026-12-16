@@ -508,7 +508,7 @@ test('admin dashboard refresh never starts automatic PDF question generation', (
 
 test('assistant uses Groq exclusively without provider fallbacks', () => {
   assert.ok(assistant.includes('PRIME CBT AI Tutor uses Groq exclusively'));
-  assert.ok(assistant.includes('groqChat(env, SUPABASE_URL, providerMessages'));
+  assert.ok(assistant.includes('groqChatDetailed(env, SUPABASE_URL, providerMessages'));
   assert.ok(assistant.includes('No other AI provider was used'));
   assert.ok(!assistant.includes('openAiStream(env, providerMessages'));
   assert.ok(!assistant.includes('cloudflareAssistantResponse(env, providerMessages'));
@@ -727,6 +727,7 @@ test('Shared Groq provider is used by assistant, explanations and text-based stu
   const explain = await readFile(new URL('../src/handlers/explain.mjs', import.meta.url), 'utf8');
   const study = await readFile(new URL('../src/handlers/study-tools.mjs', import.meta.url), 'utf8');
   assert.match(provider, /export async function groqChat/);
+  assert.match(provider, /export async function groqChatDetailed/);
   assert.match(provider, /openai\/gpt-oss-120b/);
   assert.match(provider, /max_completion_tokens/);
   assert.match(provider, /reasoning_effort/);
