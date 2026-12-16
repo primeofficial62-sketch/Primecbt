@@ -421,6 +421,15 @@
     scrollToBottom();
   }
 
+
+  function notifyTutorReplyReady() {
+    try {
+      if (window.PRIMEAITutorDock && window.PRIMEAITutorDock.isMinimized()) {
+        window.PRIMEAITutorDock.notifyReply();
+      }
+    } catch (error) { console.warn('PRIME AI notification could not be updated:', error); }
+  }
+
   // Render a clean assistant reply. Tapping the reply copies its text.
   function finishAssistant(bubble, text) {
     bubble.innerHTML = renderMarkdown(text);
@@ -517,6 +526,7 @@
       history.push(entry);
       entry.id = await saveMessage('assistant', full);
       if (entry.id) bubble.dataset.messageId = entry.id;
+      notifyTutorReplyReady();
       // Persist evidence-based learning signals separately from chat history.
       // This runs after the reply is complete and never blocks the student's answer.
       var learnerEntry = history.slice().reverse().find(function (item) { return item.role === 'user'; });
@@ -746,6 +756,7 @@
       var generated=el('img','aix-generated-image');generated.src=result.image;generated.alt='AI-generated image: '+prompt;generated.loading='eager';
       var actions=bubble.querySelector('.msg-actions');bubble.insertBefore(generated,actions||null);
       entry.id=await saveMessage('assistant',message);
+      notifyTutorReplyReady();
       if(entry.id){
         bubble.dataset.messageId=entry.id;
         try{
