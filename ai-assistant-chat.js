@@ -917,7 +917,9 @@
   function listenVoiceTurn() {
     if (!voiceModeActive || busy) return;
     if (!SR) { voiceStatus.textContent = 'Speech recognition is unavailable in this browser.'; return; }
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (groqVoiceAudio) { try { groqVoiceAudio.pause(); } catch (e) {} groqVoiceAudio = null; }
+    if (groqVoiceObjectUrl) { URL.revokeObjectURL(groqVoiceObjectUrl); groqVoiceObjectUrl = null; }
+    groqVoicePlaybackId++;
     try {
       var recognition = new SR(); voiceModeRecognition = recognition;
       recognition.lang = navigator.language || 'en-NG';
