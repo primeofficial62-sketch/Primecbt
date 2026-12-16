@@ -45,7 +45,7 @@ test('AI assistant features are available to all signed-in students without a da
 test('PRIME AI web search and deep research use Groq browser search', () => {
   assert.ok(assistant.includes('async function groqSearchStream'));
   assert.ok(assistant.includes("tools: [{ type: 'browser_search' }]"));
-  assert.ok(assistant.includes("model: 'openai/gpt-oss-20b'"));
+  assert.ok(assistant.includes("'openai/gpt-oss-120b'"));
   assert.ok(assistant.includes("webSearchMode === 'deep'"));
 });
 
@@ -727,6 +727,9 @@ test('Shared Groq provider is used by assistant, explanations and text-based stu
   const explain = await readFile(new URL('../src/handlers/explain.mjs', import.meta.url), 'utf8');
   const study = await readFile(new URL('../src/handlers/study-tools.mjs', import.meta.url), 'utf8');
   assert.match(provider, /export async function groqChat/);
+  assert.match(provider, /openai\/gpt-oss-120b/);
+  assert.match(provider, /max_completion_tokens/);
+  assert.match(provider, /reasoning_effort/);
   assert.match(provider, /exhausted_until/);
   assert.match(assistant, /groqChat/);
   assert.match(explain, /groqText/);
