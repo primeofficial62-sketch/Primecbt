@@ -246,6 +246,7 @@
       if (entry.role === 'user') addUser(entry.content, entry.image || null, entry);
       else {
         var assistantBubble = addAssistantBubble(); finishAssistant(assistantBubble, entry.content);
+        if (entry.id) assistantBubble.dataset.messageId = entry.id;
         if (entry.generatedImage) {
           var savedImage = el('img', 'aix-generated-image'); savedImage.src = entry.generatedImage; savedImage.alt = 'Previously generated image';
           var actionBar = assistantBubble.querySelector('.msg-actions'); assistantBubble.insertBefore(savedImage, actionBar || null);
