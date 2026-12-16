@@ -726,7 +726,13 @@ return async function handler(request) {
   // using only the conversation and verified PRIME CBT context supplied above.
   const requestedMode = String(body.tutor_mode || '').toLowerCase();
   const allowedModes = ['adaptive','socratic','lecturer','examiner','reviewer','coach','researcher'];
-  const tutorMode = allowedModes.includes(requestedMode) ? requestedMode : 'adaptive';
+  const latestQuestion = String(messages[messages.length - 1]?.content || '');
+  const inferredMode = /\\b(quiz me|test me|set (me )?(a )?(quiz|questions|exam)|mark my answer|mock exam|practice paper)\\b/i.test(latestQuestion) ? 'examiner'
+    : /\\b(review|proofread|check my (answer|solution|essay|work)|grade this|mark this)\\b/i.test(latestQuestion) ? 'reviewer'
+    : /\\b(ask me questions|don't tell me|guide me|give me a hint|socratic)\\b/i.test(latestQuestion) ? 'socratic'
+    : /\\b(make me a study plan|plan my revision|help me stay on track|study schedule)\\b/i.test(latestQuestion) ? 'coach'
+    : /\\b(teach me|lecture|full lesson|comprehensive lesson)\\b/i.test(latestQuestion) ? 'lecturer' : 'adaptive';
+  const tutorMode = allowedModes.includes(requestedMode) ? requestedMode : inferredMode;
   const adaptiveTeaching = [
     'ADAPTIVE LEARNING ENGINE (always active): infer the learner’s current level from their wording, prior turns, demonstrated work and any verified test-result context. Do not assume ability from age, name, institution or plan.',
     'Track concepts the learner has demonstrated, concepts they are still confusing, repeated errors, preferred explanation depth and current learning goal within the supplied conversation. Use this context naturally; never claim permanent memory beyond the context actually supplied.',
