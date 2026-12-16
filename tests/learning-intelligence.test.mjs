@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 import { readFile } from "node:fs/promises";
 
 const root = new URL("../", import.meta.url);
@@ -76,4 +77,11 @@ test("cross-document comparison and full voice test are wired to real endpoints"
   assert.match(page, /Run full voice test/);
   assert.match(page, /action:"speech"/);
   assert.match(page, /SpeechRecognition/);
+});
+
+test("AI Learning Tools inline browser script parses", async () => {
+  const page = await read("ai-learning-tools.html");
+  const match = page.match(/<\/main>\s*<script>\s*([\s\S]*?)<\/script>/);
+  assert.ok(match, "AI Learning Tools inline script should exist");
+  assert.doesNotThrow(() => new vm.Script(match[1]), "AI Learning Tools browser script must be valid JavaScript");
 });
