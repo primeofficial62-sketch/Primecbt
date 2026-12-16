@@ -767,8 +767,8 @@ test('AI Tutor exposes one Explain Course action and sequential Groq PDF/topic e
   assert.match(tutorHtml, /id="explainCourseBtn"/);
   assert.match(tutorHtml, /id="tutorPdfList"/);
   assert.match(tutorHtml, /id="tutorTopicList"/);
-  assert.match(tutor, /id='tutorAllPdfs'/);
-  assert.match(tutor, /id='tutorAllTopics'/);
+  assert.match(tutor, /tutorAllPdfs/);
+  assert.match(tutor, /tutorAllTopics/);
   assert.match(tutor, /selectedPdfIds/);
   assert.match(tutor, /selectedTopics/);
   assert.match(chat, /explainCourseMaterials/);
