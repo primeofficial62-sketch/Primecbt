@@ -77,6 +77,9 @@ test("cross-document comparison and full voice test are wired to real endpoints"
   assert.match(page, /Run full voice test/);
   assert.match(page, /action:"speech"/);
   assert.match(page, /SpeechRecognition/);
+  const chat = await read("ai-assistant-chat.js");
+  assert.match(chat, /speakBrowserVoiceFallback/);
+  assert.match(chat, /speechSynthesis/);
 });
 
 test("AI Learning Tools inline browser script parses", async () => {
@@ -84,4 +87,61 @@ test("AI Learning Tools inline browser script parses", async () => {
   const match = page.match(/<\/main>\s*<script>\s*([\s\S]*?)<\/script>/);
   assert.ok(match, "AI Learning Tools inline script should exist");
   assert.doesNotThrow(() => new vm.Script(match[1]), "AI Learning Tools browser script must be valid JavaScript");
+});
+
+
+test("PRIME Intelligence API is protected and routed through the Worker", async () => {
+  const worker = await read("src/index.mjs");
+  const handler = await read("src/handlers/ai-intelligence.mjs");
+  assert.ok(worker.includes("handleAIIntelligence"));
+  assert.ok(worker.includes("/api/ai-intelligence"));
+  assert.ok(worker.includes("primeAiAccessResponse"));
+  assert.ok(handler.includes("/auth/v1/user"));
+  for (const action of ["ingest_material", "index_existing_material", "search_materials", "remember", "recall", "run_task", "get_task", "calculate"]) {
+    assert.ok(handler.includes(action));
+  }
+});
+
+test("semantic knowledge and durable task storage are owner-scoped with vector search", async () => {
+  const sql = await read("supabase/migrations/20261216200923_prime_ai_intelligence_engine.sql");
+  for (const table of ["ai_knowledge_chunks", "ai_agent_tasks"]) {
+    assert.ok(sql.includes("create table if not exists public." + table));
+    assert.ok(sql.includes("alter table public." + table + " enable row level security"));
+  }
+  assert.ok(sql.includes("auth.uid()"));
+  assert.ok(sql.includes("extensions.vector(768)"));
+  assert.ok(sql.includes("match_ai_knowledge_chunks"));
+  assert.ok(sql.includes("security invoker"));
+});
+
+test("AI Intelligence workspace exposes semantic search, memory, tasks and safe maths", async () => {
+  const page = await read("ai-learning-tools.html");
+  const handler = await read("src/handlers/ai-intelligence.mjs");
+  for (const id of ["primeIndexButton", "primeSearchButton", "primeRememberButton", "primeRecallButton", "primeRunTask", "primeCalculate", "primeStatistics"]) {
+    assert.ok(page.includes(id));
+  }
+  assert.ok(handler.includes("gemini-embedding-001"));
+  assert.ok(handler.includes("RETRIEVAL_DOCUMENT"));
+  assert.ok(handler.includes("RETRIEVAL_QUERY"));
+  assert.ok(handler.includes("Promise.all(agents.map"));
+  assert.ok(handler.includes("calculateExpression"));
+  assert.ok(handler.includes("extract_visual"));
+  assert.ok(handler.includes("audio/"));
+  assert.ok(handler.includes("video/"));
+  assert.ok(page.includes("video/mp4"));
+  assert.ok(handler.includes("browser_search"));
+  assert.ok(handler.includes("groqResearchText"));
+  assert.ok(handler.includes("gemini-embedding-001"));
+  assert.ok(page.includes("primeIndexExistingButton"));
+  assert.ok(page.includes("primeOcrFile"));
+  assert.ok(page.includes("primeExtractButton"));
+  const assistant = await read("api/assistant.js");
+  assert.ok(assistant.includes("retrieveCourseKnowledge"));
+  assert.ok(assistant.includes("SEMANTICALLY RETRIEVED COURSE MATERIAL"));
+  assert.ok(assistant.includes("SAVED ACADEMIC MEMORY"));
+  assert.ok(assistant.includes("conversation_memory"));
+  const start = page.lastIndexOf("<script>");
+  const end = page.indexOf("</script>", start);
+  assert.ok(start >= 0 && end > start, "new Intelligence workspace script should exist");
+  assert.doesNotThrow(() => new vm.Script(page.slice(start + 8, end)), "new Intelligence workspace script must parse");
 });

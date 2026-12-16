@@ -91,7 +91,8 @@ test('PRIME AI composer exposes voice, camera, image creation and web research c
   assert.match(aiChat, /function startVoiceMode/);
   assert.match(aiChat, /async function speakVoiceAnswer/);
   assert.match(aiChat, /action: 'speech'/);
-  assert.doesNotMatch(aiChat, /speechSynthesis/);
+  assert.match(aiChat, /speakBrowserVoiceFallback/);
+  assert.match(aiChat, /Groq voice is unavailable\. Switching to your device voice/);
   assert.match(aiProvider, /canopylabs\/orpheus-v1-english/);
   assert.match(assistant, /body\.action === 'speech'/);
   assert.match(aiChat, /double-tap or long-press/i);

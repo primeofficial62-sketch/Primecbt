@@ -1,0 +1,436 @@
+import { groqChat, groqText } from "../lib/ai-provider.mjs";
+import { extractOfficeText } from "./study-tools.mjs";
+
+const json = (body, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+});
+const text = (value, max = 5000) => String(value || "").trim().slice(0, max);
+const iso = () => new Date().toISOString();
+
+async function supa(url, key, token, path, options = {}) {
+  const response = await fetch(url + path, {
+    method: options.method || "GET",
+    headers: {
+      apikey: key, authorization: "Bearer " + token, "content-type": "application/json",
+      ...(options.prefer ? { Prefer: options.prefer } : {})
+    },
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    signal: AbortSignal.timeout(options.timeoutMs || 15000)
+  });
+  const raw = await response.text();
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch {}
+  return { ok: response.ok, status: response.status, data };
+}
+const errorText = (r, fallback) => r?.data?.message || r?.data?.details || r?.data?.hint || fallback;
+
+async function activeGeminiKeys(env, url) {
+  const keys = [];
+  const service = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (service) {
+    try {
+      const r = await fetch(url + "/rest/v1/api_keys?select=id,key,provider,exhausted_until,uses&enabled=eq.true&order=priority.asc,last_used.asc.nullsfirst", {
+        headers: { apikey: service, ...(service.startsWith("eyJ") ? { authorization: "Bearer " + service } : {}) },
+        signal: AbortSignal.timeout(6000)
+      });
+      if (r.ok) {
+        for (const row of await r.json()) {
+          if (row.key && (!row.provider || row.provider === "gemini") && (!row.exhausted_until || Date.parse(row.exhausted_until) <= Date.now())) keys.push({id:row.id,key:row.key,uses:Number(row.uses)||0});
+        }
+      }
+    } catch (error) { console.warn("PRIME embedding key-pool lookup failed:", error?.message || String(error)); }
+  }
+  if (env.GEMINI_API_KEY && !keys.some(item => item.key === env.GEMINI_API_KEY)) keys.push({id:null,key:env.GEMINI_API_KEY,uses:0});
+  return keys;
+}
+
+async function updateGeminiKey(env, url, key, limited, detail) {
+  const service = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (!service || !key?.id) return;
+  const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded|current quota/i.test(String(detail || ""));
+  const until = new Date(Date.now() + (daily ? 12 * 60 * 60 * 1000 : 60 * 1000)).toISOString();
+  const patch = limited
+    ? { exhausted_until: until, last_error: String(detail || "Gemini rate limited this key").slice(0,180) }
+    : { last_used: new Date().toISOString(), uses: (key.uses || 0) + 1, last_error: null };
+  try {
+    await fetch(url + "/rest/v1/api_keys?id=eq." + encodeURIComponent(key.id), {
+      method:"PATCH",headers:{apikey:service,...(service.startsWith("eyJ")?{authorization:"Bearer "+service}:{}),"content-type":"application/json",Prefer:"return=minimal"},
+      body:JSON.stringify(patch),signal:AbortSignal.timeout(5000)
+    });
+  } catch (error) { console.warn("PRIME embedding key bookkeeping failed:",error?.message||String(error)); }
+}
+
+async function embed(env, url, value, taskType) {
+  const keys = await activeGeminiKeys(env, url);
+  if (!keys.length) throw new Error("Semantic search needs an active Gemini embedding key. Add one to the existing Gemini key pool or configure GEMINI_API_KEY.");
+  let lastStatus = 0;
+  for (const key of keys.slice(0, 3)) {
+    try {
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent", {
+        method: "POST",
+        headers: { "x-goog-api-key": key.key, "content-type": "application/json" },
+        body: JSON.stringify({
+          model: "models/gemini-embedding-001",
+          content: { parts: [{ text: value }] },
+          taskType,
+          outputDimensionality: 768
+        }),
+        signal: AbortSignal.timeout(20000)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && Array.isArray(data.embedding?.values) && data.embedding.values.length === 768) { await updateGeminiKey(env,url,key,false,""); return data.embedding.values; }
+      lastStatus = response.status;
+      if ([403,429,503].includes(response.status)) await updateGeminiKey(env,url,key,true,data?.error?.message || "");
+      if (response.status !== 429 && response.status !== 403 && response.status !== 503) break;
+    } catch (error) { console.warn("PRIME embedding request failed:", error?.message || String(error)); }
+  }
+  throw new Error("The embedding service did not return a valid 768-dimension vector (status " + lastStatus + ").");
+}
+
+function chunkText(input, size = 1100, overlap = 140) {
+  const clean = String(input || "").replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").trim();
+  const chunks = [];
+  let start = 0;
+  while (start < clean.length && chunks.length < 24) {
+    let end = Math.min(clean.length, start + size);
+    if (end < clean.length) {
+      const boundary = clean.lastIndexOf("\n", end);
+      const sentence = clean.lastIndexOf(". ", end);
+      const split = Math.max(boundary, sentence);
+      if (split > start + Math.floor(size * 0.55)) end = split + 1;
+    }
+    const part = clean.slice(start, end).trim();
+    if (part) chunks.push(part);
+    if (end >= clean.length) break;
+    start = Math.max(start + 1, end - overlap);
+  }
+  return chunks;
+}
+
+function bytesToBase64(bytes) {
+  let binary = "";
+  for (let i=0;i<bytes.length;i+=0x8000) binary += String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  return btoa(binary);
+}
+
+async function saveKnowledgeText(env,url,key,token,userId,options) {
+  const parts=chunkText(options.content);
+  if(!parts.length) throw new Error("No readable text was extracted from this material.");
+  const rows=[];
+  for(let i=0;i<parts.length;i+=3) {
+    const batch=await Promise.all(parts.slice(i,i+3).map(async(part,j)=>({
+      owner_id:userId,kind:options.kind||"course_material",source_id:options.source_id,source_title:options.title,
+      course_code:options.course_code||null,topic:options.topic||null,page_number:options.page_number||null,
+      chunk_index:i+j,content:part,embedding:await embed(env,url,part,"RETRIEVAL_DOCUMENT"),
+      metadata:options.metadata||{}
+    })));
+    rows.push(...batch);
+  }
+  const saved=await supa(url,key,token,"/rest/v1/ai_knowledge_chunks?on_conflict=owner_id,kind,source_id,chunk_index",{
+    method:"POST",prefer:"resolution=merge-duplicates,return=representation",timeoutMs:25000,body:rows
+  });
+  if(!saved.ok) throw new Error(errorText(saved,"Could not save the indexed material."));
+  const stale=await supa(url,key,token,"/rest/v1/ai_knowledge_chunks?owner_id=eq."+userId+"&kind=eq."+encodeURIComponent(options.kind||"course_material")+"&source_id=eq."+encodeURIComponent(options.source_id)+"&chunk_index=gte."+parts.length,{
+    method:"DELETE",prefer:"return=minimal",timeoutMs:10000
+  });
+  if(!stale.ok) console.warn("PRIME could not remove stale semantic chunks:",errorText(stale,"stale chunk cleanup failed"));
+  return {chunks:rows.length};
+}
+
+async function semanticSearch(env, url, key, token, userId, query, options = {}) {
+  const vector = await embed(env, url, query, "RETRIEVAL_QUERY");
+  const result = await supa(url, key, token, "/rest/v1/rpc/match_ai_knowledge_chunks", {
+    method: "POST", timeoutMs: 20000,
+    body: {
+      query_embedding: "[" + vector.join(",") + "]",
+      match_count: Math.min(20, Math.max(1, Number(options.limit) || 8)),
+      filter_kind: options.kind || null,
+      filter_course_code: options.course_code || null
+    }
+  });
+  if (!result.ok) throw new Error(errorText(result, "Semantic retrieval failed."));
+  return (result.data || []).filter(row => row && typeof row.content === "string" && row.content.trim());
+}
+
+export { semanticSearch as retrieveCourseKnowledge };
+
+
+async function extractVisualText(env, dataUrl, prompt) {
+  const match = /^data:(application\/pdf|image\/(?:jpeg|png|webp)|audio\/(?:mpeg|mp3|mp4|wav|x-wav|ogg|flac|webm)|video\/(?:mp4|webm));base64,([A-Za-z0-9+/=]+)$/i.exec(String(dataUrl || ""));
+  if (!match || match[2].length > 11200000) throw new Error("Attach a supported PDF, image, audio or short video file smaller than 8 MB.");
+  const mimeType = match[1].toLowerCase();
+  const defaultInstruction = mimeType.startsWith("audio/") ? "Transcribe the audio faithfully. Preserve speaker turns when distinguishable, meaningful pauses, technical terms and numbers. Add timestamps at clear topic or speaker changes when possible. Mark uncertain words instead of guessing; do not summarise in place of transcription." : mimeType.startsWith("video/") ? "Analyze this short video lecture in time order. Transcribe spoken content where possible, capture on-screen text, explain visible diagrams and charts, and attach approximate timestamps to key points. Separate what is visible from what is inferred; mark uncertain speech instead of guessing." : "Transcribe all readable text faithfully. Preserve headings, numbered lists, equations, tables, labels, units and page order. For handwriting, mark uncertain words rather than guessing. Describe charts, diagrams and figures with their visible labels and relationships. Do not add facts that are not visible. Add page markers only when the source makes page boundaries clear.";
+  const instruction = text(prompt, 1800) || defaultInstruction;
+  const keys = await activeGeminiKeys(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""));
+  if (!keys.length) throw new Error("Visual document extraction needs an active Gemini key in PRIME's existing key pool.");
+  const model = env.GEMINI_VISION_MODEL || env.GEMINI_MODEL || "gemini-3.8-flash";
+  let lastStatus = 0;
+  for (const key of keys.slice(0, 3)) {
+    try {
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+        method: "POST",
+        headers: { "x-goog-api-key": key.key, "content-type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [
+            { inlineData: { mimeType, data: match[2] } },
+            { text: instruction }
+          ] }],
+          generationConfig: { temperature: 0.1, maxOutputTokens: 8000 }
+        }),
+        signal: AbortSignal.timeout(90000)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        const output = (data.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("").trim();
+        if (output) { await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""), key, false, ""); return output; }
+      }
+      lastStatus = response.status;
+      if ([403,429,503].includes(response.status)) await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""), key, true, data?.error?.message || "");
+      if (![403,429,503].includes(response.status)) break;
+    } catch (error) { console.warn("PRIME visual extraction request failed:", error?.message || String(error)); }
+  }
+  throw new Error("The visual extraction service could not read this file (status " + lastStatus + "). Try a clearer scan or a smaller file.");
+}
+
+function calculateExpression(expression) {
+  const source = String(expression || "").replace(/\s+/g, "");
+  if (!source || source.length > 240) throw new Error("Enter a mathematical expression of up to 240 characters.");
+  const tokens = source.match(/(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|[a-zA-Z]+|[()+\-*/%^,]/gi) || [];
+  if (tokens.join("") !== source) throw new Error("The expression contains unsupported characters.");
+  let index = 0;
+  const peek = () => tokens[index];
+  const take = () => tokens[index++];
+  const number = () => {
+    const t = take();
+    if (t === "+") return number();
+    if (t === "-") return -number();
+    if (t === "(") { const v = add(); if (take() !== ")") throw new Error("Missing closing parenthesis."); return v; }
+    if (/^(?:\d|\.)/.test(t || "")) { const v = Number(t); if (!Number.isFinite(v)) throw new Error("Invalid number."); return v; }
+    if (/^[a-z]+$/i.test(t || "")) {
+      const name = t.toLowerCase();
+      if (peek() === "(") {
+        take(); const args = [add()];
+        while (peek() === ",") { take(); args.push(add()); }
+        if (take() !== ")") throw new Error("Missing closing parenthesis.");
+        const f = { sqrt: x => Math.sqrt(x), abs: x => Math.abs(x), round: x => Math.round(x), floor: x => Math.floor(x), ceil: x => Math.ceil(x), sin: x => Math.sin(x), cos: x => Math.cos(x), tan: x => Math.tan(x), log: x => Math.log10(x), ln: x => Math.log(x), exp: x => Math.exp(x), min: (...x) => Math.min(...x), max: (...x) => Math.max(...x) }[name];
+        if (!f || (["min","max"].includes(name) ? args.length < 1 : args.length !== 1)) throw new Error("Unsupported function or argument count: " + name);
+        return f(...args);
+      }
+      if (name === "pi") return Math.PI;
+      if (name === "e") return Math.E;
+    }
+    throw new Error("Expected a number, constant, function or parenthesised expression.");
+  };
+  const power = () => { let v = number(); if (peek() === "^") { take(); v = Math.pow(v, power()); } return v; };
+  const multiply = () => { let v = power(); while (["*","/","%"].includes(peek())) { const op=take(), rhs=power(); v=op==="*" ? v*rhs : op==="/" ? v/rhs : v%rhs; } return v; };
+  const add = () => { let v = multiply(); while (peek()==="+" || peek()==="-") { const op=take(), rhs=multiply(); v=op==="+" ? v+rhs : v-rhs; } return v; };
+  const value = add();
+  if (index !== tokens.length) throw new Error("Unexpected token: " + tokens[index]);
+  if (!Number.isFinite(value)) throw new Error("The calculation is undefined or outside the supported numeric range.");
+  return value;
+}
+
+function datasetStats(values) {
+  if (!Array.isArray(values) || values.length < 1 || values.length > 10000) throw new Error("Provide between 1 and 10,000 numeric values.");
+  const nums = values.map(Number);
+  if (nums.some(n => !Number.isFinite(n))) throw new Error("Every data value must be a finite number.");
+  const sorted = [...nums].sort((a,b)=>a-b), n=nums.length, mean=nums.reduce((a,b)=>a+b,0)/n;
+  const median = n%2 ? sorted[(n-1)/2] : (sorted[n/2-1]+sorted[n/2])/2;
+  const variance = nums.reduce((s,x)=>s+(x-mean)**2,0)/n;
+  const frequencies = new Map(); nums.forEach(x=>frequencies.set(x,(frequencies.get(x)||0)+1));
+  const maxFreq = Math.max(...frequencies.values());
+  return { count:n, mean, median, mode:[...frequencies].filter(([,f])=>f===maxFreq).map(([x])=>x), minimum:sorted[0], maximum:sorted[n-1], range:sorted[n-1]-sorted[0], population_variance:variance, population_standard_deviation:Math.sqrt(variance), sample_standard_deviation:n>1?Math.sqrt(nums.reduce((s,x)=>s+(x-mean)**2,0)/(n-1)):null };
+}
+
+async function groqResearchText(env, url, input) {
+  const response = await groqChat(env, url, [
+    { role:"system", content:"You are PRIME's web research agent. Investigate the student's question using browser search. Search multiple relevant angles, compare credible and current sources, and cite source URLs returned by the search tool. Separate sourced facts from analysis, note publication dates where available, disclose disagreement and evidence gaps, and never invent a citation or claim a source was inspected when it was not." },
+    { role:"user", content:input }
+  ], {
+    model:env.GROQ_ASSISTANT_MODEL || env.GROQ_MODEL || "openai/gpt-oss-120b",
+    maxTokens:3000,timeoutMs:90000,stream:false,
+    reasoningEffort:env.GROQ_REASONING_EFFORT || "high",
+    temperature:0.2,tools:[{type:"browser_search"}]
+  });
+  if (!response || !response.ok) return null;
+  const data = await response.json().catch(()=>({}));
+  const answer = data?.choices?.[0]?.message?.content;
+  return typeof answer === "string" && answer.trim() ? answer.trim() : null;
+}
+
+export async function handleAIIntelligence(request, env) {
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > 12000000) return json({error:"This file is too large. Use a supported PDF, image, audio or video file smaller than 8 MB."},413);
+  if (request.method !== "POST" && request.method !== "GET") return json({ error: "Method not allowed." }, 405);
+  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
+  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!token) return json({ error: "Please sign in to use PRIME Intelligence." }, 401);
+  const auth = await supa(url, key, token, "/auth/v1/user");
+  if (!auth.ok || !auth.data?.id) return json({ error: "Your session has expired. Please sign in again." }, 401);
+  const userId = auth.data.id;
+  if (request.method === "GET") {
+    const tasks = await supa(url,key,token,"/rest/v1/ai_agent_tasks?select=id,task_type,title,status,created_at,updated_at,completed_at&owner_id=eq."+userId+"&order=created_at.desc&limit=30");
+    if (!tasks.ok) return json({error:errorText(tasks,"Could not load your AI task history.")},tasks.status);
+    return json({tasks:tasks.data||[]});
+  }
+  let body;
+  try { body = await request.json(); } catch { return json({error:"Invalid request."},400); }
+  const action = text(body.action,40);
+  try {
+    if (action === "extract_visual") {
+      const extracted = await extractVisualText(env, body.data_url, body.prompt);
+      return json({ extracted_text: extracted, characters: extracted.length });
+    }
+
+    if (action === "calculate") {
+      if (Array.isArray(body.values)) return json({type:"statistics",result:datasetStats(body.values)});
+      const expression = text(body.expression,240);
+      return json({type:"calculation",expression,result:calculateExpression(expression)});
+    }
+
+    if (action === "ingest_material" || action === "remember") {
+      const isMemory = action === "remember";
+      const content = text(body.content, 25000);
+      const title = text(isMemory ? (body.title || "Academic memory") : body.title, 180);
+      if (!content) return json({error:"Supply readable text to index."},400);
+      if (!title) return json({error:"A source title is required."},400);
+      const sourceId = text(body.source_id || (isMemory ? "memory-" + crypto.randomUUID() : ""), 120);
+      if (!sourceId) return json({error:"A source ID is required."},400);
+      const saved = await saveKnowledgeText(env,url,key,token,userId,{
+        kind:isMemory?"conversation_memory":"course_material",source_id:sourceId,title,content,
+        course_code:text(body.course_code,80)||null,topic:text(body.topic,160)||null,
+        page_number:Number.isInteger(Number(body.page_number))&&Number(body.page_number)>0?Number(body.page_number):null,
+        metadata:body.metadata&&typeof body.metadata==="object"&&!Array.isArray(body.metadata)?body.metadata:{}
+      });
+      return json({saved:true,source_id:sourceId,chunks:saved.chunks,kind:isMemory?"conversation_memory":"course_material"});
+    }
+
+    if (action === "index_existing_material") {
+      const materialId=text(body.material_id,64);
+      if(!/^[0-9a-zA-Z_-]{1,64}$/.test(materialId)) return json({error:"Select a valid course material."},400);
+      const record=await supa(url,key,token,"/rest/v1/materials?select=id,title,course,topic,file_url&id=eq."+encodeURIComponent(materialId)+"&limit=1");
+      if(!record.ok) return json({error:errorText(record,"Could not load that course material.")},record.status);
+      const material=record.data?.[0];
+      if(!material?.file_url) return json({error:"That course material has no downloadable file."},404);
+      let fileUrl;
+      try { fileUrl=new URL(material.file_url); } catch { return json({error:"The material file link is invalid."},400); }
+      const allowedHosts=new Set([new URL(url).hostname,"prime-cbt.name.ng","xuofkjjhupgmrphzgyun.supabase.co"]);
+      if(fileUrl.protocol!=="https:"||!allowedHosts.has(fileUrl.hostname.toLowerCase())) return json({error:"This material is not stored on a trusted PRIME file host."},403);
+      const download=await fetch(fileUrl.toString(),{signal:AbortSignal.timeout(30000)});
+      if(!download.ok) return json({error:"Could not download "+(material.title||"the selected material")+"."},502);
+      const bytes=new Uint8Array(await download.arrayBuffer());
+      if(bytes.byteLength>8*1024*1024) return json({error:"This material is larger than the 8 MB indexing limit. Use a smaller PDF or paste its extracted text."},413);
+      const extension=fileUrl.pathname.split(".").pop().toLowerCase();
+      const mime=(download.headers.get("content-type")||"").split(";")[0].toLowerCase();
+      let extracted="";
+      if(["docx","pptx"].includes(extension)) extracted=await extractOfficeText(bytes);
+      else if(["txt","md","csv"].includes(extension)) extracted=new TextDecoder("utf-8",{fatal:false}).decode(bytes);
+      else {
+        const mimeByExtension={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",mp3:"audio/mpeg",wav:"audio/wav",ogg:"audio/ogg",flac:"audio/flac",m4a:"audio/mp4",mp4:"video/mp4",webm:"video/webm"};
+        const supported=["application/pdf","image/jpeg","image/png","image/webp","audio/mpeg","audio/mp3","audio/mp4","audio/wav","audio/x-wav","audio/ogg","audio/flac","video/mp4","video/webm"];
+        const contentType=supported.includes(mime)?mime:mimeByExtension[extension];
+        if(!contentType||!supported.includes(contentType)) return json({error:"Use a PDF, Word, PowerPoint, TXT, Markdown, CSV, image, audio or MP4/WebM video file."},415);
+        extracted=await extractVisualText(env,"data:"+contentType+";base64,"+bytesToBase64(bytes),"");
+      }
+      if(!extracted.trim()) return json({error:"No readable text could be extracted from that file."},422);
+      const sourceId="material-"+material.id;
+      const saved=await saveKnowledgeText(env,url,key,token,userId,{
+        kind:"course_material",source_id:sourceId,title:text(material.title,180)||"Course material",
+        content:text(extracted,25000),course_code:text(material.course,80)||null,topic:text(material.topic,160)||null,
+        metadata:{material_id:material.id,source:"existing_prime_cbt_material",file_extension:extension}
+      });
+      return json({saved:true,source_id:sourceId,title:material.title,chunks:saved.chunks,kind:"course_material",characters:extracted.length});
+    }
+
+    if (action === "search_materials" || action === "recall") {
+      const query = text(body.query,1500);
+      if (!query) return json({error:"Enter what PRIME should search for."},400);
+      const matches = await semanticSearch(env,url,key,token,userId,query,{
+        kind:action==="recall"?"conversation_memory":"course_material",
+        course_code:text(body.course_code,80)||null,limit:body.limit
+      });
+      return json({matches:matches.map(row=>({
+        source_title:row.source_title,course_code:row.course_code,topic:row.topic,
+        page_number:row.page_number,content:row.content,similarity:Number(row.similarity)||0,
+        source_id:row.source_id
+      }))});
+    }
+
+    if (action === "run_task") {
+      const taskType = ["study_plan","academic_review","research_brief","revision_pack"].includes(body.task_type)?body.task_type:"academic_review";
+      const goal = text(body.goal,3000);
+      const context = text(body.context,12000);
+      if (!goal) return json({error:"Describe what you want PRIME to complete."},400);
+      const retrieved = await semanticSearch(env,url,key,token,userId,goal,{kind:"course_material",course_code:text(body.course_code,80)||null,limit:8}).catch(error=>{console.warn("Optional task retrieval skipped:",error.message);return[];});
+      const taskTitle = text(body.title || goal,180);
+      const created = await supa(url,key,token,"/rest/v1/ai_agent_tasks",{
+        method:"POST",prefer:"return=representation",body:{owner_id:userId,task_type:taskType,title:taskTitle,status:"queued",input:{goal,context,course_code:text(body.course_code,80)||null}}
+      });
+      if(!created.ok||!created.data?.[0]?.id) return json({error:errorText(created,"Could not create the AI task.")},created.status||500);
+      const taskId = created.data[0].id;
+      const update = (patch) => supa(url,key,token,"/rest/v1/ai_agent_tasks?id=eq."+encodeURIComponent(taskId)+"&owner_id=eq."+userId,{
+        method:"PATCH",prefer:"return=minimal",body:{...patch,updated_at:iso()}
+      });
+      await update({status:"running",started_at:iso(),plan:[
+        {step:1,name:"Retrieve relevant PRIME course knowledge",status:retrieved.length?"completed":"no_matches"},
+        {step:2,name:"Create independent specialist analyses",status:"running"},
+        {step:3,name:"Review evidence and reconcile findings",status:"pending"},
+        {step:4,name:"Save the completed task",status:"pending"}
+      ]});
+      const sourceContext = retrieved.map((r,i)=>"SOURCE "+(i+1)+": "+r.source_title+(r.page_number?" · page "+r.page_number:"")+(r.topic?" · "+r.topic:"")+"\n"+r.content).join("\n\n");
+      const shared = JSON.stringify({goal,student_context:context||"No extra context supplied.",course_material:sourceContext||"No matching indexed course material was found."});
+      const agents = [
+        {role:"Lecturer",instruction:"Explain the subject accurately and teach the essential concepts in a structured way."},
+        {role:"Examiner",instruction:"Identify learning outcomes, likely knowledge gaps, useful practice questions and transparent assessment criteria. Never claim generated questions are official."},
+        {role:"Academic reviewer",instruction:"Audit factual claims, logic, assumptions, missing evidence and source consistency. Flag anything that cannot be verified."}
+      ];
+      if(taskType==="research_brief") agents[1]={role:"Research planner",instruction:"Use the live web research tool to investigate the question, compare credible sources, and report citations and evidence gaps."};
+      if(taskType==="study_plan") agents[1]={role:"Study coach",instruction:"Create a realistic sequence of study actions, checkpoints and revision intervals based only on supplied goals and context."};
+      if(taskType==="revision_pack") agents[1]={role:"Revision designer",instruction:"Create a high-yield revision structure, definitions, retrieval prompts and spaced-revision activities."};
+      const outputs=await Promise.all(agents.map(async agent=>({
+        role:agent.role,
+        response:taskType==="research_brief" && agent.role==="Research planner"
+          ? await groqResearchText(env,url,shared)
+          : await groqText(env,url,"You are an independent PRIME academic specialist. "+agent.instruction+" Treat supplied course content as the source of truth for course-specific claims. Cite source titles and page numbers when present. Do not invent page references or official assessment criteria. Return useful structured Markdown.",shared,{maxTokens:1500,timeoutMs:45000,temperature:0.25})
+      })));
+      if(outputs.some(item=>!item.response)) {
+        await update({status:"failed",error_message:"A specialist agent failed to return a complete response.",completed_at:iso()});
+        return json({error:"One specialist agent did not complete the task. The failed task is saved in your history; please retry."},502);
+      }
+      const synthesisRaw=await groqText(env,url,
+        "You are PRIME's task coordinator and final quality reviewer. Synthesize three independent analyses into one complete deliverable. Resolve disagreements transparently; do not hide unresolved uncertainty. Check every course-specific statement against supplied source excerpts. Include clear source notes. Return JSON only with keys: deliverable (Markdown string), disagreements (string array), evidence_gaps (string array), next_actions (string array).",
+        JSON.stringify({goal,task_type:taskType,specialist_outputs:outputs,sources:retrieved.map(r=>({title:r.source_title,page:r.page_number,similarity:r.similarity}))}),
+        {maxTokens:4000,timeoutMs:60000,temperature:0.2,responseFormat:{type:"json_object"}});
+      let result=null;
+      try { const clean=String(synthesisRaw||"").replace(/^\s*```(?:json)?\s*/i,"").replace(/\s*```\s*$/,""); result=JSON.parse(clean); } catch {}
+      if(!result?.deliverable) {
+        await update({status:"failed",error_message:"The final reviewer could not produce a valid consolidated deliverable.",completed_at:iso()});
+        return json({error:"The specialist work finished, but the final quality review could not be saved. Retry the task."},502);
+      }
+      const finalResult={deliverable:result.deliverable,agents:outputs,disagreements:Array.isArray(result.disagreements)?result.disagreements.slice(0,8):[],evidence_gaps:Array.isArray(result.evidence_gaps)?result.evidence_gaps.slice(0,8):[],next_actions:Array.isArray(result.next_actions)?result.next_actions.slice(0,8):[],sources:retrieved.map(r=>({title:r.source_title,page:r.page_number,similarity:r.similarity}))};
+      const saved=await update({status:"completed",result:finalResult,completed_at:iso(),plan:[
+        {step:1,name:"Retrieve relevant PRIME course knowledge",status:retrieved.length?"completed":"no_matches"},
+        {step:2,name:"Create independent specialist analyses",status:"completed"},
+        {step:3,name:"Review evidence and reconcile findings",status:"completed"},
+        {step:4,name:"Save the completed task",status:"completed"}
+      ]});
+      if(!saved.ok) return json({error:"The task ran, but PRIME could not persist its result. Refresh your task history before retrying."},502);
+      return json({completed:true,task_id:taskId,result:finalResult});
+    }
+
+    if (action === "get_task") {
+      const id=text(body.task_id,64);
+      if(!id) return json({error:"Task ID is required."},400);
+      const task=await supa(url,key,token,"/rest/v1/ai_agent_tasks?select=id,task_type,title,status,plan,result,error_message,created_at,completed_at&owner_id=eq."+userId+"&id=eq."+encodeURIComponent(id)+"&limit=1");
+      if(!task.ok) return json({error:errorText(task,"Could not load the task.")},task.status);
+      if(!task.data?.length) return json({error:"Task not found."},404);
+      return json({task:task.data[0]});
+    }
+
+    return json({error:"Unknown PRIME Intelligence action."},400);
+  } catch(error) {
+    console.error("PRIME Intelligence request failed:",error?.stack||error?.message||String(error));
+    return json({error:text(error?.message||"PRIME Intelligence could not complete this request.",500)},error?.message?.includes("embedding")?503:500);
+  }
+}
