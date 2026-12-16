@@ -445,7 +445,10 @@ test('PDF question-generation queue creates a per-material 100-question job', as
   assert.match(block, /const target = 100/);
   assert.match(block, /job_kind: 'pdf'/);
   assert.doesNotMatch(block, /actions\.cancel_jobs/);
-  assert.match(admin, /generateForMaterial\(mat, job\.course_id, \{ target: job\.target \}\)/);
+  assert.match(admin, /const picked = await courseForMaterial\(mat\)/);
+  assert.match(admin, /Selected course does not match this material/);
+  assert.match(admin, /const materialCourse = await courseForMaterial\(mat\)/);
+  assert.match(admin, /generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target \}\)/);
 });
 
 test('R2 verifies the complete upload before writing bytes to the bucket', async () => {
