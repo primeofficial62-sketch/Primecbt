@@ -566,6 +566,237 @@
     #learnLevelGrid .learn-arrow-button,
     #learnCourseGrid .learn-arrow-button,
     #learnTopicGrid .learn-arrow-button { display: none !important; }
+  
+    /* PRIME Materials card restoration: the current renderer uses learn-choice-* markup. */
+    :root {
+      --bg: #071329;
+      --surface: #10213D;
+      --surface-2: #172D4E;
+      --border: #294466;
+      --text: #F1F7FF;
+      --muted: #A7B8D2;
+      --emerald: #00E5B0;
+      --emerald-bright: #00E5B0;
+      --teal: #00E5B0;
+      --em-soft: rgba(0,229,176,.14);
+      --on-em: #06101A;
+      --glass: linear-gradient(145deg,rgba(17,36,65,.98),rgba(9,24,46,.98));
+    }
+    body { background: var(--bg); }
+    body::before {
+      background:
+        radial-gradient(100% 48% at 100% 0%,rgba(55,112,190,.20),transparent 65%),
+        radial-gradient(85% 45% at 0% 48%,rgba(0,229,176,.11),transparent 70%);
+    }
+    .learn-choice-card {
+      box-sizing: border-box !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 14px !important;
+      width: 100%;
+      min-width: 0;
+      min-height: 88px;
+      padding: 16px !important;
+      border: 1px solid #365578 !important;
+      border-radius: 17px !important;
+      background: linear-gradient(145deg,#122746,#0C1D37) !important;
+      color: var(--text) !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.07),0 8px 20px rgba(0,0,0,.22) !important;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color .18s ease,background .18s ease,transform .18s ease;
+    }
+    .learn-choice-card:hover {
+      border-color: var(--emerald) !important;
+      background: linear-gradient(145deg,#173453,#102644) !important;
+    }
+    .learn-choice-card:active { transform: scale(.99); }
+    .learn-choice-card:focus-visible {
+      outline: 2px solid var(--emerald) !important;
+      outline-offset: 3px;
+    }
+    .learn-choice-icon {
+      position: relative;
+      display: grid;
+      place-items: center;
+      flex: 0 0 48px;
+      width: 48px;
+      height: 48px;
+      border: 1px solid rgba(0,229,176,.38);
+      border-radius: 14px;
+      background: rgba(0,229,176,.12);
+      color: var(--emerald);
+    }
+    .learn-choice-icon svg { width: 25px; height: 25px; color: var(--emerald); }
+    .learn-choice-copy {
+      display: flex !important;
+      flex: 1 1 auto;
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      justify-content: center;
+      gap: 5px;
+      min-width: 0;
+      width: 100%;
+      line-height: 1.35;
+    }
+    .learn-choice-copy strong {
+      display: block !important;
+      width: 100%;
+      color: #F3F7FF;
+      font-size: 15px;
+      font-weight: 750;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+    .learn-choice-copy small {
+      display: block !important;
+      width: 100%;
+      margin: 0 !important;
+      color: #A7B8D2;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.45;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    #learnLevelGrid .level-card::before,
+    #learnLevelGrid .level-card::after { content: none !important; display: none !important; }
+    #learnLevelGrid .level-card { display:flex !important; grid-template-columns:none !important; }
+    #learnLevelGrid .level-card .learn-choice-icon {
+      background: rgba(0,229,176,.14);
+      border-color: rgba(0,229,176,.42);
+    }
+    #learnLevelGrid .level-card .learn-choice-icon svg { color: var(--emerald); }
+    #learnCourseGrid .course-card { display:flex !important; }
+    #learnCourseGrid .course-thumb {
+      display:grid !important;
+      flex:0 0 48px;
+      width:48px;
+      height:48px;
+      padding:0;
+      color:var(--emerald);
+      background:rgba(0,229,176,.12);
+      border:1px solid rgba(0,229,176,.35);
+      border-radius:14px;
+    }
+    #learnCourseGrid .course-thumb svg { width:25px;height:25px; }
+    #learnTopicGrid .learn-topic-card { display:flex !important; align-items:center !important; }
+    #learnTopicGrid .topic-number {
+      display:grid !important;
+      grid-template-rows:1fr auto;
+      gap:0;
+      flex:0 0 48px;
+      width:48px;
+      height:48px;
+      padding:5px;
+      border:1px solid rgba(0,229,176,.42);
+      border-radius:14px;
+      background:rgba(0,229,176,.12);
+      color:var(--emerald);
+    }
+    #learnTopicGrid .topic-number svg {
+      position:absolute;
+      top:4px;
+      right:4px;
+      width:12px;
+      height:12px;
+      opacity:.85;
+    }
+    #learnTopicGrid .topic-number b {
+      display:block;
+      align-self:center;
+      justify-self:center;
+      color:var(--emerald);
+      font-size:19px;
+      font-weight:850;
+      line-height:1;
+      letter-spacing:-.04em;
+    }
+    #learnCourseGrid .course-card,
+    #learnTopicGrid .learn-topic-card,
+    #learnLevelGrid .level-card { border-color:#365578 !important; }
+    #learnPdfMaterials .learn-pdf-card {
+      box-sizing:border-box;
+      width:100%;
+      padding:14px 15px;
+      border:1px solid #365578 !important;
+      border-radius:16px;
+      background:linear-gradient(145deg,#122746,#0C1D37) !important;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 7px 18px rgba(0,0,0,.2);
+    }
+    #learnPdfMaterials .learn-pdf-head {
+      display:flex;
+      align-items:center;
+      width:100%;
+      min-width:0;
+      gap:12px;
+    }
+    #learnPdfMaterials .learn-pdf-title {
+      display:block;
+      flex:1 1 auto;
+      min-width:0;
+      color:#F3F7FF;
+      line-height:1.45;
+      overflow-wrap:anywhere;
+    }
+    #learnPdfMaterials .learn-pdf-open {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      flex:0 0 auto;
+      margin-left:auto;
+      min-height:38px;
+      padding:8px 13px;
+      border:1px solid rgba(0,229,176,.42);
+      border-radius:10px;
+      background:rgba(0,229,176,.13);
+      color:var(--emerald);
+      white-space:nowrap;
+      font-size:12px;
+      font-weight:800;
+    }
+    #learnPdfMaterials .learn-pdf-open:hover {
+      background:rgba(0,229,176,.22);
+      border-color:var(--emerald);
+    }
+    .learn-load-error {
+      display:flex;
+      flex-direction:column;
+      align-items:flex-start;
+      gap:9px;
+      padding:18px;
+      border:1px solid rgba(0,229,176,.32);
+      border-radius:16px;
+      background:#10213D;
+      color:var(--text);
+    }
+    .learn-load-error p { color:var(--muted);font-size:13px;line-height:1.5; }
+    .learn-load-error button {
+      min-height:40px;
+      padding:9px 16px;
+      border:0;
+      border-radius:10px;
+      background:var(--emerald);
+      color:#06101A;
+      font:700 13px Inter,system-ui,sans-serif;
+    }
+    .learn-load-error-icon {
+      display:grid;
+      place-items:center;
+      width:30px;
+      height:30px;
+      border-radius:50%;
+      background:rgba(0,229,176,.14);
+      color:var(--emerald);
+      font-weight:800;
+    }
+    @media(max-width:380px) {
+      .learn-choice-card { gap:11px !important;padding:13px !important; }
+      .learn-choice-icon { flex-basis:44px;width:44px;height:44px; }
+      #learnPdfMaterials .learn-pdf-head { gap:8px; }
+      #learnPdfMaterials .learn-pdf-open { padding:7px 9px;font-size:11px; }
+    }
+
   </style>
   <link rel="stylesheet" href="prime-motion.css?v=2">
 </head>
@@ -630,7 +861,7 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js" defer></script>
   <!-- PDF.js is loaded on demand by learn.js?v=20261215-natural-pdf-order-2 only when PDF topic extraction is used. -->
-  <script src="learn.js?v=20261216-no-arrows-framed-cards-2" defer></script>
+  <script src="learn.js?v=20261216-materials-restored-1" defer></script>
   <!-- Page prefetch is handled by shared nav.js with connection-aware throttling. -->
   <script src="sidebar.js?v=20261206r4"></script>
 <script src="prime-motion.js?v=1" defer></script>
