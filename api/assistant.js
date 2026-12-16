@@ -719,12 +719,19 @@ return async function handler(request) {
   // Gemini is deliberately last in the provider order, preserving it for fallback only.
   const geminiKeys = await loadGeminiKeys();
   if (!geminiKeys.length) return json({ error: 'No AI provider is currently available. Please try again shortly.' }, 503);
-  let upstream;
+
+  // Rotate through multiple healthy keys and models. A 429 on one Gemini key
+  // must not end the student's request while other enabled keys remain available.
+  let upstream = null;
   let selectedKey = null;
-  try {
-    outer: for (const model of MODELS.slice(0, 2)) {
-      for (const key of geminiKeys.slice(0, 2)) {
-        upstream = await fetch(GEMINI_URL, {
+  let lastStatus = 0;
+  const candidateModels = MODELS.slice(0, 3);
+  const candidateKeys = geminiKeys.slice(0, 12);
+
+  outer: for (const model of candidateModels) {
+    for (const key of candidateKeys) {
+      try {
+        const response = await fetch(GEMINI_URL, {
           method: 'POST',
           headers: { Authorization: `Bearer ${key.key}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -736,32 +743,52 @@ return async function handler(request) {
           }),
           signal: AbortSignal.timeout(maxTokens > 1200 ? 90000 : 25000),
         });
-        if (upstream.ok) {
+
+        if (response.ok) {
+          upstream = response;
           selectedKey = key;
           break outer;
         }
-        console.error('Gemini key/model failed:', key.label || 'pool-key', model, upstream.status);
-        // Never fan one student request out across the key pool on quota/busy responses.
-        if (upstream.status === 429) {
-          const detail = await upstream.clone().text().catch(() => '');
+
+        lastStatus = response.status;
+        const detail = await response.text().catch(() => '');
+        console.error('Gemini key/model failed:', key.label || 'pool-key', model, response.status, detail.slice(0, 180));
+
+        if (response.status === 429) {
           await markGeminiKeyLimited(key, model, detail);
-          break outer;
+          continue;
         }
-        if (upstream.status === 503) break outer;
-        if (upstream.status === 404) break;
-        if (upstream.status !== 403) break outer;
+        if (response.status === 401 || response.status === 403) {
+          // This key may be revoked or restricted; try another enabled key.
+          continue;
+        }
+        if (response.status === 404) {
+          // The model is unavailable on this account; try the next model.
+          break;
+        }
+        if (response.status === 503 || response.status >= 500) {
+          // Provider capacity is temporary; try another key/model before failing.
+          continue;
+        }
+        // A request-level error (for example malformed payload) will not be
+        // repaired by retrying the same payload with another key.
+        break outer;
+      } catch (error) {
+        lastStatus = error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 504 : 502;
+        console.error('Gemini fetch failed for key:', key.label || 'pool-key', error?.message || String(error));
+        continue;
       }
     }
-  } catch (err) {
-    console.error('Gemini fetch failed:', err);
-    return json({ error: err?.name === 'TimeoutError' || err?.name === 'AbortError' ? 'The AI is taking too long to respond. Please try again.' : "Couldn't reach the AI service. Please try again." }, 504);
   }
 
-  if (!upstream.ok) {
-    const detail = await upstream.text().catch(() => '');
-    console.error('Gemini error', upstream.status, detail);
-    if (upstream.status === 429) return json({ error: 'The assistant is busy right now. Please try again in a moment.' }, 429);
-    return json({ error: `The AI service had a problem (${upstream.status}). Please try again.` }, 502);
+  if (!upstream) {
+    if (lastStatus === 429) {
+      return json({ error: 'The AI service is temporarily at capacity. No usage was charged. Please try again shortly.' }, 429);
+    }
+    if (lastStatus === 503 || lastStatus >= 500 || !lastStatus) {
+      return json({ error: 'The AI service is temporarily unavailable. No usage was charged. Please try again shortly.' }, 503);
+    }
+    return json({ error: `The AI service had a problem (${lastStatus}). Please try again.` }, 502);
   }
 
   if (selectedKey) markGeminiKeyUsed(selectedKey).catch(() => {});
