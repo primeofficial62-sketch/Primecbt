@@ -75,6 +75,14 @@ test('PRIME AI composer exposes voice, camera, image creation and web research c
   assert.match(aiChat, /action: 'speech'/);
   assert.doesNotMatch(aiChat, /speechSynthesis/);
   assert.match(aiProvider, /canopylabs\/orpheus-v1-english/);
+  assert.match(assistant, /body\.action === 'speech'/);
+  assert.match(aiChat, /double-tap or long-press/i);
+  assert.match(aiChat, /Edit your message/);
+  assert.match(aiTutorScript, /tutorDrawerNewChat/);
+  assert.match(aiTutorScript, /tutorSearchToggle/);
+  assert.doesNotMatch(aiTutorScript, /Workspace|learning workspace/);
+  assert.match(aiTutorPage, /--bg:#050B1A/);
+  assert.match(aiTutorPage, /--prime-ai-panel:#0B1530/);
 });
 
 test('PRIME AI image creation is authenticated and calls the configured image generation API', () => {
