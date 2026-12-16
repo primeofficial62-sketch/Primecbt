@@ -1049,7 +1049,9 @@
   voiceOverlay.querySelector('.prime-voice-end').addEventListener('click', endVoiceMode);
   voiceOverlay.querySelector('.prime-voice-interrupt').addEventListener('click', function () {
     if (!voiceModeActive) return;
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (groqVoiceAudio) { try { groqVoiceAudio.pause(); } catch (e) {} groqVoiceAudio = null; }
+    if (groqVoiceObjectUrl) { URL.revokeObjectURL(groqVoiceObjectUrl); groqVoiceObjectUrl = null; }
+    groqVoicePlaybackId++;
     if (voiceModeRecognition) { try { voiceModeRecognition.abort(); } catch (e) {} voiceModeRecognition = null; }
     listenVoiceTurn();
   });
