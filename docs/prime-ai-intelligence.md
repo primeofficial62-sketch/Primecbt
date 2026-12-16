@@ -9,7 +9,7 @@ This release adds a protected intelligence workspace to PRIME CBT.
 - pgvector cosine search through a SECURITY INVOKER RPC, with row-level security enforced for each learner.
 - Private semantic academic memory, kept separate from course-material chunks.
 - Multi-step academic tasks: retrieval, independent lecturer/examiner/reviewer analyses, synthesis, evidence-gap reporting, and persisted task history. Research briefs can use the Groq browser-search tool and return source links.
-- Scanned-PDF and image text extraction for handwriting, tables, equations and diagrams, followed by optional indexing.
+- Scanned-PDF/image OCR and handwriting extraction, plus transcription of supported audio files and analysis of short MP4/WebM video clips, including tables, equations, diagrams and timestamps where possible.
 - A restricted mathematical expression parser and descriptive statistics calculator. It does not evaluate arbitrary JavaScript or Python.
 - Integration with the existing exam-outcome calibration events, which remain available to the readiness estimator.
 
