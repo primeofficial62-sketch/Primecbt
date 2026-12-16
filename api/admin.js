@@ -183,7 +183,7 @@ async function extractText(buf, fileName) {
 
 // Speed + size settings
 const MAX_TEXT = 800000;      // max characters read from one file
-function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '4'), 10) || 4, 1), 4); }
+function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '5'), 10) || 5, 1), 5); }
 function ocrConcurrency() { return Math.min(Math.max(parseInt(setting('OCR_CONCURRENCY', '3'), 10) || 3, 1), 4); }
 const OCR_PAGES = 12;                    // pages per OCR request
 const OCR_MAX_BYTES = 10 * 1024 * 1024;  // max size of one OCR piece
@@ -984,6 +984,7 @@ async function askGemini(prompt, customBody) {
     return (item.parts || []).some(function (part) { return !!(part && part.inlineData); });
   });
   let lastMsg = '', lastStatus = 0;
+  const generationStartedAt = Date.now();
   for (const model of geminiModels()) {
     if (deadModel[model] && deadModel[model] > Date.now()) continue;
     if (timeLeft() < 12000) break;
@@ -996,6 +997,7 @@ async function askGemini(prompt, customBody) {
         lastMsg = 'The question writer returned no answer' + (why ? ' (' + why + ')' : '') + '.';
         continue;
       }
+      console.info('Question-generation provider benchmark:', { provider: 'gemini', model: model, duration_ms: Date.now() - generationStartedAt, status: 'success' });
       return ((cand.content && cand.content.parts) || []).map(function (p) { return p.text || ''; }).join('');
     }
     lastStatus = res.status;
@@ -1009,7 +1011,7 @@ async function askGemini(prompt, customBody) {
   if (!hasInlineData && timeLeft() > 10000) {
     try {
       const nvidiaAnswer = await askNvidia(prompt, body);
-      if (nvidiaAnswer) return nvidiaAnswer;
+      if (nvidiaAnswer) { console.info('Question-generation provider benchmark:', { provider: 'nvidia', duration_ms: Date.now() - generationStartedAt, status: 'success' }); return nvidiaAnswer; }
     } catch (error) {
       console.warn('NVIDIA fallback question-generation request failed:', error && error.message ? error.message : String(error));
       if (!lastMsg) { lastStatus = error.status || 502; lastMsg = error.message || 'NVIDIA fallback failed.'; }
@@ -1020,7 +1022,7 @@ async function askGemini(prompt, customBody) {
   if (!hasInlineData && timeLeft() > 9000) {
     try {
       const xkiroAnswer = await askXkiro(prompt, body);
-      if (xkiroAnswer) return xkiroAnswer;
+      if (xkiroAnswer) { console.info('Question-generation provider benchmark:', { provider: 'xkiro', duration_ms: Date.now() - generationStartedAt, status: 'success' }); return xkiroAnswer; }
     } catch (error) {
       console.warn('xKiro fallback question-generation request failed:', error && error.message ? error.message : String(error));
       if (!lastMsg) { lastStatus = error.status || 502; lastMsg = error.message || 'xKiro fallback failed.'; }
@@ -1031,7 +1033,7 @@ async function askGemini(prompt, customBody) {
   if (!hasInlineData && timeLeft() > 8000) {
     try {
       const groqAnswer = await askGroq(prompt, body);
-      if (groqAnswer) return groqAnswer;
+      if (groqAnswer) { console.info('Question-generation provider benchmark:', { provider: 'groq', duration_ms: Date.now() - generationStartedAt, status: 'success' }); return groqAnswer; }
     } catch (error) {
       console.error('Groq fallback question-generation request failed:', error && error.message ? error.message : String(error));
       if (!lastMsg) { lastStatus = error.status || 502; lastMsg = error.message || 'Groq fallback failed.'; }
@@ -1505,7 +1507,8 @@ async function generateForMaterialInner(mat, courseId, opts) {
 
     // Pass 1: split the file into parts and write about 10 to 15 questions per part (asking for a few extra, since weak ones are thrown away).
     // Long files get more parts so every part stays small and fast.
-    const parts = Math.min(Math.max(Math.ceil(need / 10), Math.ceil(text.length / 70000), 1), 16);
+    // Larger chunks reduce serial API overhead while remaining within the JSON response-token budget.
+    const parts = Math.min(Math.max(Math.ceil(need / 14), Math.ceil(text.length / 90000), 1), 16);
     const chunks = splitText(text, parts);
     await pass(chunks, Math.min(Math.max(Math.ceil(need / parts * 1.35), 5), 30));
 
@@ -1759,7 +1762,8 @@ async function processJobs(req) {
   const now = new Date().toISOString();
   // Run a controlled pool of independent courses concurrently. Each course still has
   // its own atomic lease and saves progress after every PDF batch.
-  const maxParallel = Math.min(5, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '4'), 10) || 4));
+  // Bounded pool: process more courses at once without creating an unbounded provider burst.
+  const maxParallel = Math.min(6, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '5'), 10) || 5));
   const busy = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&locked_until=gt.' + enc(now) + '&limit=' + maxParallel)).data || [];
   const slots = Math.max(0, maxParallel - busy.length);
   if (!slots) return { skipped: 'busy', running: busy.length, max_parallel: maxParallel };
