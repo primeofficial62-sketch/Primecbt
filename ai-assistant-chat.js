@@ -910,7 +910,7 @@
   function endVoiceMode() {
     voiceModeActive = false;
     if (voiceModeRecognition) { try { voiceModeRecognition.abort(); } catch (e) {} voiceModeRecognition = null; }
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (groqVoiceAudio) { try { groqVoiceAudio.pause(); } catch (e) {} } groqVoicePlaybackId++;
     voiceOverlay.hidden = true;
     if (voiceModeBtn) voiceModeBtn.setAttribute('aria-pressed', 'false');
   }
@@ -939,28 +939,73 @@
         if (wasCurrentTurn) voiceModeRecognition = null;
         // Resume after silence, but do not restart a turn that was deliberately replaced.
         if (wasCurrentTurn && voiceModeActive && !voiceTurnSubmitted && !busy) setTimeout(function () {
-          if (voiceModeActive && !busy && !voiceModeRecognition && !window.speechSynthesis.speaking) listenVoiceTurn();
+          if (voiceModeActive && !busy && !voiceModeRecognition && !groqVoiceAudio) listenVoiceTurn();
         }, 500);
       };
       recognition.start();
     } catch (error) { voiceStatus.textContent = 'Could not start microphone. Check browser permissions.'; }
   }
-  function speakVoiceAnswer(answer) {
-    if (!voiceModeActive || !('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
+  var groqVoiceAudio = null, groqVoiceObjectUrl = null, groqVoicePlaybackId = 0;
+  function splitSpeechText(value) {
+    var clean = String(value || '').replace(/<[^>]*>/g, ' ').replace(/\*\*/g, '').replace(/\*/g, '').replace(/\`/g, '').replace(/\s+/g, ' ').trim();
+    var parts = [], remaining = clean;
+    while (remaining.length) {
+      if (remaining.length <= 195) { parts.push(remaining); break; }
+      var cut = remaining.slice(0, 195).lastIndexOf(' ');
+      if (cut < 90) cut = 195;
+      parts.push(remaining.slice(0, cut).trim());
+      remaining = remaining.slice(cut).trim();
+    }
+    return parts;
+  }
+  async function speakVoiceAnswer(answer) {
+    if (!voiceModeActive) return;
     if (voiceModeRecognition) { try { voiceModeRecognition.abort(); } catch (e) {} voiceModeRecognition = null; }
-    var utterance = new SpeechSynthesisUtterance(answer);
+    var playbackId = ++groqVoicePlaybackId;
+    if (groqVoiceAudio) { try { groqVoiceAudio.pause(); } catch (e) {} }
+    if (groqVoiceObjectUrl) { URL.revokeObjectURL(groqVoiceObjectUrl); groqVoiceObjectUrl = null; }
+    var chunks = splitSpeechText(answer);
+    if (!chunks.length) { if (voiceModeActive) listenVoiceTurn(); return; }
     voiceStatus.textContent = 'PRIME is speaking…';
     voiceOverlay.classList.add('is-speaking'); voiceOverlay.classList.remove('is-listening');
-    utterance.onend = function () {
-      // Allow the request's busy-state cleanup to finish before starting the next mic turn.
-      if (voiceModeActive) setTimeout(function () { if (voiceModeActive && !busy) listenVoiceTurn(); }, 400);
-    };
-    utterance.onerror = function () { if (voiceModeActive) voiceStatus.textContent = 'Audio playback failed. Tap Speak again.'; };
-    window.speechSynthesis.cancel(); window.speechSynthesis.speak(utterance);
+    try {
+      var token = await getToken();
+      if (!token) throw new Error('Your session has expired. Sign in again.');
+      for (var i = 0; i < chunks.length; i++) {
+        if (!voiceModeActive || playbackId !== groqVoicePlaybackId) return;
+        var response = await fetch('/api/assistant', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify({ action: 'speech', text: chunks[i], voice: 'hannah' })
+        });
+        if (!response.ok) {
+          var detail = await response.json().catch(function () { return {}; });
+          throw new Error(detail.error || 'Groq voice could not generate audio.');
+        }
+        var blob = await response.blob();
+        if (!voiceModeActive || playbackId !== groqVoicePlaybackId) return;
+        groqVoiceObjectUrl = URL.createObjectURL(blob);
+        groqVoiceAudio = new Audio(groqVoiceObjectUrl);
+        await new Promise(function (resolve, reject) {
+          groqVoiceAudio.onended = resolve;
+          groqVoiceAudio.onerror = function () { reject(new Error('Audio playback failed.')); };
+          groqVoiceAudio.play().catch(reject);
+        });
+        URL.revokeObjectURL(groqVoiceObjectUrl); groqVoiceObjectUrl = null; groqVoiceAudio = null;
+      }
+      if (voiceModeActive && playbackId === groqVoicePlaybackId) setTimeout(function () {
+        if (voiceModeActive && !busy && playbackId === groqVoicePlaybackId) listenVoiceTurn();
+      }, 250);
+    } catch (error) {
+      if (voiceModeActive && playbackId === groqVoicePlaybackId) {
+        voiceStatus.textContent = error.message || 'Groq voice playback failed. Tap Speak again.';
+        voiceOverlay.classList.remove('is-speaking');
+      }
+    }
   }
   function startVoiceMode() {
-    if (!SR || !('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) {
-      note('Automatic voice conversation needs browser microphone speech recognition and speech playback.'); return;
+    if (!SR) {
+      note('Automatic voice conversation needs microphone speech recognition. Open PRIME CBT in Chrome and allow microphone access.'); return;
     }
     voiceModeActive = true; voiceOverlay.hidden = false;
     voiceModeBtn.setAttribute('aria-pressed', 'true');
