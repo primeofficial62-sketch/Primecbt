@@ -34,24 +34,11 @@ async function loadKeys() {
   return out;
 }
 
-// Quota RPCs run as the STUDENT (their token), so auth.uid() is the student
-async function rpc(fn, args, token) {
-  try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
-      method: "POST",
-      headers: { apikey: PUB_KEY, Authorization: "Bearer " + token, "Content-Type": "application/json" },
-      body: JSON.stringify(args || {}),
-    });
-    if (!r.ok) return null;
-    return await r.json();
-  } catch { return null; }
-}
-
 module.exports = async (req, res) => {
   const send = (status, obj) => res.status(status).json(obj);
   if (req.method !== "POST") return send(405, { error: "Method not allowed." });
 
-  let reserved = false, qkey = "", token = "";
+  let token = "";
   try {
     if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
       console.error("Missing SUPABASE_SERVICE_ROLE_KEY");
@@ -85,10 +72,7 @@ module.exports = async (req, res) => {
         const rows = await cr.json();
         const hit = rows && rows[0];
         if (hit && (hit.file_url ?? null) === (b.file_url ?? null)) {
-          const u = await rpc("my_quota_usage", {}, token);
-          const limit = u && u.limits && u.limits.ai ? u.limits.ai.limit : null;
-          const quota = limit != null ? { limit, remaining: Math.max(0, limit - (u.ai_used || 0)) } : null;
-          return send(200, { explanation: hit.explanation, cached: true, quota });
+          return send(200, { explanation: hit.explanation, cached: true, quota: null });
         }
       }
     }
@@ -96,19 +80,7 @@ module.exports = async (req, res) => {
     const keys = await loadKeys();
     if (!keys.length) { console.error("No Gemini keys available"); return send(500, { error: "AI is not configured yet." }); }
 
-    // 2) Reserve one unit (atomic, server-side). One unit per page per day:
-    //    "simpler" / "example" on the same page cost nothing extra.
-    qkey = `${key}|${page}`;
-    const rv = await rpc("reserve_ai_explanation", { p_key: qkey }, token);
-    if (!rv) return send(503, { error: "Couldn't check your daily allowance. Please try again." });
-    if (rv.ok === false) {
-      if (rv.reason === "auth") return send(401, { error: "Please log in to use AI explanations." });
-      return send(429, {
-        code: "AI_LIMIT", limit: rv.limit, remaining: 0,
-        error: "You've used all your free AI explanations for today. Your allowance resets at midnight (Lagos time).",
-      });
-    }
-    reserved = rv.charged === true;   // only the request that paid may release it
+    // AI PDF explanations are free for every authenticated student; no daily student quota is reserved.
 
     // 3) Ask Gemini
     const extra =
@@ -172,7 +144,6 @@ module.exports = async (req, res) => {
     return send(200, { explanation, quota: { limit: rv.limit, remaining: rv.remaining } });
   } catch (e) {
     console.error(e);
-    if (reserved && qkey && token) await rpc("finish_ai_explanation", { p_key: qkey, p_success: false }, token);
     return send(500, { error: "Something went wrong. You were not charged. Try again." });
   }
 };
