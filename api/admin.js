@@ -728,13 +728,13 @@ async function askGroq(prompt, customBody) {
   // is cooled down/disabled and the same request moves to the next configured key.
   const startedAt = Date.now();
   let response = null, data = {}, selectedGroqKey = null;
-  for (const candidate of groqCandidates.slice(0, 3)) {
+  for (const candidate of groqCandidates.slice(0, 2)) {
     for (let attempt = 0; attempt < 1; attempt++) {
       response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + candidate.key, 'Content-Type': 'application/json' },
         body: JSON.stringify(requestBody),
-        signal: AbortSignal.timeout(Math.min(45000, Math.max(timeLeft() - 5000, 5000)))
+        signal: AbortSignal.timeout(Math.min(20000, Math.max(timeLeft() - 5000, 5000)))
       });
       data = await response.json().catch(function () { return {}; });
       if (response.ok) { selectedGroqKey = candidate; break; }
