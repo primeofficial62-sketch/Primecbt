@@ -235,7 +235,14 @@ async function sb(path, opts) {
   try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
   if (!res.ok) {
     const msg = (data && (data.message || data.msg || data.error_description || data.error)) || 'Database error';
-    if (/foreign key|violates/i.test(msg)) throw new HttpError(409, 'This item is still in use by other records. Remove those first.');
+    if (/foreign key|violates/i.test(msg)) {
+      // Preserve the exact constraint/column detail for queue diagnostics. The previous
+      // generic message hid which relationship rejected generated question rows.
+      const detail = data && [data.details, data.hint].filter(Boolean).join(' ');
+      const diagnostic = [msg, detail].filter(Boolean).join(' | ').slice(0, 700);
+      console.error('Supabase foreign-key constraint failure:', { path: path, diagnostic: diagnostic });
+      throw new HttpError(409, 'Database relationship error: ' + diagnostic);
+    }
     throw new HttpError(res.status >= 500 ? 502 : 400, msg);
   }
   return { data: data, res: res };
