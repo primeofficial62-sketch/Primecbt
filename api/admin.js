@@ -1664,7 +1664,7 @@ async function runJob(req, job, t0) {
             // it every few minutes only starves healthy jobs. Keep existing questions and
             // preserve the job/material records, but stop automatic retries until the PDF
             // is re-uploaded or migrated to the current R2 bucket.
-            if (/Could not download the file \\(402\\)/i.test(failureMessage)) {
+            if (/Could not download the file \(402\)/i.test(failureMessage)) {
               await release({status:'failed',saved:countNow,error:failureMessage,retry_at:null});
               await setStatus(materialId,{qgen_status:'failed',qgen_count:countNow,qgen_error:failureMessage});
               return;
