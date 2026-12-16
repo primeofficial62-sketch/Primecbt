@@ -743,12 +743,12 @@ return async function handler(request) {
               })
             ]);
             const grounded = semantic.length
-              ? '\\n\\nSEMANTICALLY RETRIEVED COURSE MATERIAL (private, owner-scoped; use as primary evidence for notes questions):\\n' +
+              ? '\n\nSEMANTICALLY RETRIEVED COURSE MATERIAL (private, owner-scoped; use as primary evidence for notes questions):\n' +
                 semantic.map((item, index) => '[' + (index + 1) + '] ' + item.source_title +
                   (item.page_number ? ' · page ' + item.page_number : '') +
-                  (item.topic ? ' · ' + item.topic : '') + '\\n' + item.content).join('\\n\\n')
+                  (item.topic ? ' · ' + item.topic : '') + '\n' + item.content).join('\n\n')
               : '';
-            return [quoted, grounded].filter(Boolean).join('\\n\\n');
+            return [quoted, grounded].filter(Boolean).join('\n\n');
           })() : Promise.resolve(''),
         ])
       : Promise.resolve(['Student context not needed for this question.', 'Test results not needed for this question.', '']);  const [quota, context, learningMemory] = await Promise.all([quotaPromise, contextPromise, learningMemoryPromise]);
