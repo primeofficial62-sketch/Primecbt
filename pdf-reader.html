@@ -685,6 +685,7 @@ html body > #explainSheet .ex-all-complete{
         <button type="button" id="exMore">More details</button>
         <button type="button" id="exSimpler">Simpler</button>
         <button type="button" id="exExample">Give an example</button>
+        <button type="button" id="exNextPage" class="primary">Next page →</button>
         <button type="button" id="exRetry">Retry</button>
       </div>
     </div>
@@ -1624,12 +1625,22 @@ html body > #explainSheet .ex-all-complete{
       updatePageInfo();
     }
 
+    function syncExNextPage() {
+      const btn = $('exNextPage');
+      if (!btn) return;
+      const count = pdfDoc ? pdfDoc.numPages : ((officeSlides && officeSlides.length) || 1);
+      const page = Math.max(1, sheetPage || currentPage || 1);
+      btn.disabled = !pdfDoc && !officeMode || page >= count || explainBusy;
+      btn.textContent = page >= count ? 'Last page' : 'Next page →';
+    }
+
     function updatePageInfo() {
       if (document.activeElement !== $('pageInput')) $('pageInput').value = currentPage;
       $('prevPage').disabled = currentPage <= 1;
       $('nextPage').disabled = currentPage >= totalPages;
       $('zoomLabel').textContent = Math.round(zoom * 100) + '%';
       syncExplainFab();   // AI: the button always names the page the student is on
+      syncExNextPage();
       updateReaderToolButtons();
     }
 
@@ -2322,6 +2333,7 @@ html body > #explainSheet .ex-all-complete{
       }
       $('explainSheet').hidden = false;
       syncExplainFab();
+      syncExNextPage();
       runExplain('explain');
     }
 
@@ -2344,6 +2356,16 @@ html body > #explainSheet .ex-all-complete{
     $('exMore').addEventListener('click', () => runExplain('more'));
     $('exSimpler').addEventListener('click', () => runExplain('simpler'));
     $('exExample').addEventListener('click', () => runExplain('example'));
+    $('exNextPage').addEventListener('click', () => {
+      const pageCount = pdfDoc ? pdfDoc.numPages : ((officeSlides && officeSlides.length) || 1);
+      const next = Math.min(pageCount, Math.max(1, sheetPage || currentPage || 1) + 1);
+      if (next <= 1 || next > pageCount || next === (sheetPage || currentPage)) return;
+      if (pdfDoc) goToPage(next);
+      if (officeMode && $('exSlide')) $('exSlide').value = next;
+      sheetPage = next;
+      syncExNextPage();
+      runExplain('explain');
+    });
     $('exRetry').addEventListener('click', () => exMode === 'all' ? runExplainAll() : runExplain(exMode || 'explain'));
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('explainSheet').hidden) closeExplain(); });
 
