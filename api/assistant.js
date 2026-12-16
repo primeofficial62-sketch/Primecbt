@@ -640,8 +640,21 @@ return async function handler(request) {
     if (!speechText || speechText.length > 200) return json({ error: 'Speech text must be between 1 and 200 characters.' }, 400);
     const voice = ['autumn','diana','hannah','austin','daniel','troy'].includes(body.voice) ? body.voice : 'hannah';
     const audio = await groqSpeech(env, SUPABASE_URL, speechText, { voice });
-    if (!audio || !audio.ok || !audio.body) return json({ error: 'Groq voice is temporarily unavailable. Please try again.' }, 503);
-    return new Response(audio.body, { status: 200, headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+    if (!audio || !audio.ok || !audio.body) {
+      const status = Number(audio?.status) || 503;
+      console.error('Groq TTS unavailable:', { status, code: audio?.code || 'unknown', message: audio?.message || '' });
+      const message = audio?.code === 'no_enabled_groq_keys'
+        ? 'No active Groq API key is available for voice playback. Please ask the PRIME CBT administrator to check the Groq key pool.'
+        : status === 403
+          ? 'Groq denied access to its speech model for the available API keys. Check TTS model access in the Groq console.'
+          : status === 429
+            ? 'Groq speech is rate-limited right now. Please try again shortly.'
+            : status === 400 || status === 404
+              ? 'Groq rejected the speech model or voice configuration. The administrator needs to verify the TTS model settings.'
+              : 'Groq speech is temporarily unavailable. Please try again shortly.';
+      return json({ error: message, code: audio?.code || 'groq_tts_unavailable' }, 503);
+    }
+    return new Response(audio.body, { status: 200, headers: { 'Content-Type': audio.contentType || 'audio/wav', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
   }
 
   const learningMode = body.learning_mode === true;
