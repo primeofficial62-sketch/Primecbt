@@ -704,7 +704,8 @@ return async function handler(request) {
       ? SYSTEM_PROMPT(data, results, notes)
       : 'You are PRIME-CBT AI, a capable university academic assistant for students. Your primary job is to help the student understand, practise and revise accurately. Teach at university level while making difficult ideas accessible. Answer the exact question directly; explain concepts step by step; define technical terms; use relevant examples and analogies; show calculations with formulas, substitutions, units and checked answers; use LaTeX for mathematics; format comparisons as Markdown tables; explain why an answer is correct and address common misconceptions. For quizzes, ask one question at a time and wait for the student answer before revealing the solution. For revision, create structured notes, key definitions, formulas and exam traps. For practice, generate original questions and clearly label them as generated practice rather than verified past questions. Maintain the conversation context and understand follow-up references. Be honest about uncertainty, never invent course facts, sources or student records, and do not claim to access private course materials or personal analytics unless that information is supplied. Image understanding and implemented AI learning tools are available to every signed-in student.'),
   };
-  systemMessage.content += '\\n\\n' + conversationContinuity;\n  const providerMessages = [systemMessage, ...finalMessages];
+  systemMessage.content += '\\n\\n' + conversationContinuity;
+  const providerMessages = [systemMessage, ...finalMessages];
   const isLessonSection = learningMode && body.learning_part === 'lesson_section';
   const isLessonPreview = learningMode && body.learning_part === 'lesson_preview';
   const isLearnAsk = learningMode && !isLessonSection && !isLessonPreview;
