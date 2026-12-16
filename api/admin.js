@@ -1714,7 +1714,9 @@ async function processJobs(req) {
   const slots = Math.max(0, maxParallel - busy.length);
   if (!slots) return { skipped: 'busy', running: busy.length, max_parallel: maxParallel };
 
-  const cand = (await sb('/rest/v1/question_jobs?select=*&status=in.(pending,running)&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')&order=created_at.asc&limit=40')).data || [];
+  // Apply both retry and lease eligibility in PostgREST BEFORE limiting the rows.
+  // Otherwise the oldest 40 jobs can all be in backoff and hide newer ready jobs.
+  const cand = (await sb('/rest/v1/question_jobs?select=*&status=in.(pending,running)&and=(or(locked_until.is.null,locked_until.lt.' + enc(now) + '),or(retry_at.is.null,retry_at.lte.' + enc(now) + '))&order=created_at.asc&limit=40')).data || [];
   const eligible = cand.filter(function (j) {
     return !j.retry_at || new Date(j.retry_at) <= new Date();
   });
