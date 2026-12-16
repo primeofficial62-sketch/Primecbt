@@ -30,6 +30,7 @@ jobs:
           node --check src/handlers/email.mjs
           node --check src/handlers/explain.mjs
           node --check src/handlers/study-tools.mjs
+          node --check src/handlers/learning-intelligence.mjs
           node --check src/handlers/challenges.mjs
           node --check challenges-widget.js
           node --check src/handlers/admin.mjs
