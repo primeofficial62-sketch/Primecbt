@@ -1263,7 +1263,7 @@
       note('Opening PDF '+(fileIndex+1)+' of '+files.length+': '+(material.title||'Untitled')+'…');
       var response;try{response=await fetch(material.file_url,{credentials:'omit',signal:AbortSignal.timeout(45000)});}catch(e){throw new Error('Could not download "'+(material.title||'this PDF')+'". Check its file link or connection.');}
       if(!response.ok)throw new Error('Could not open "'+(material.title||'this PDF')+'" (HTTP '+response.status+').');
-      var blob=await response.blob();if(!blob.size||blob.size>14*1024*1024)throw new Error('"' +(material.title||'This PDF')+'" is empty or larger than the 14 MB reading limit.');
+      var blob=await response.blob();if(!blob.size||blob.size>12*1024*1024)throw new Error('"' +(material.title||'This PDF')+'" is empty or larger than the 12 MB reading limit.');
       var safeName=(material.title||'Course material').replace(/[^a-z0-9 _.-]/gi,'_')+'.pdf';
       var parsed=await readUploadedDocument(new File([blob],safeName,{type:'application/pdf'}));
       var pages=parsed.text.split(/(?=\[Page \d+\])/g).filter(function(p){return p.trim();});
