@@ -368,6 +368,34 @@
         node.appendChild(label);
       });
     }
+    node.title = 'Double-tap or long-press your message to edit it';
+    async function editUserMessage() {
+      if (busy || !history.includes(entry)) return;
+      var next = window.prompt('Edit your message', entry.content || text);
+      if (next == null || !next.trim() || next.trim() === entry.content) return;
+      next = next.trim();
+      try {
+        if (entry.id) {
+          var saved = await sb.from('ai_messages').update({ content: next }).eq('id', entry.id).eq('user_id', userId);
+          if (saved.error) throw saved.error;
+        }
+        entry.content = next;
+        Array.from(node.childNodes).forEach(function (child) { if (child.nodeType === 3) child.remove(); });
+        node.appendChild(document.createTextNode(next));
+        var index = history.indexOf(entry);
+        var removed = history.slice(index + 1);
+        for (var k = 0; k < removed.length; k++) if (removed[k].id) await deleteMessage(removed[k].id);
+        history = history.slice(0, index + 1);
+        var sibling = node.nextElementSibling;
+        while (sibling) { var following = sibling.nextElementSibling; sibling.remove(); sibling = following; }
+        requestReply();
+      } catch (error) {
+        note('Could not save that edit. Please try again.');
+        console.warn('PRIME AI message edit failed:', error);
+      }
+    }
+    node.addEventListener('dblclick', function (event) { if (!event.target.closest('a,button,input,textarea')) editUserMessage(); });
+    node.addEventListener('contextmenu', function (event) { event.preventDefault(); editUserMessage(); });
     chatStream.appendChild(node);
     scrollToBottom();
   }
