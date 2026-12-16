@@ -968,7 +968,7 @@
   function endVoiceMode() {
     voiceModeActive = false;
     if (voiceModeRecognition) { try { voiceModeRecognition.abort(); } catch (e) {} voiceModeRecognition = null; }
-    if (groqVoiceAudio) { try { groqVoiceAudio.pause(); } catch (e) {} } groqVoicePlaybackId++;
+    if (groqVoiceAudio) { try { groqVoiceAudio.pause(); } catch (e) {} }\n    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }\n    groqVoicePlaybackId++;
     voiceOverlay.hidden = true;
     if (voiceModeBtn) voiceModeBtn.setAttribute('aria-pressed', 'false');
   }
@@ -1018,6 +1018,26 @@
     }
     return parts;
   }
+  function speakBrowserVoiceFallback(chunks, playbackId) {
+    return new Promise(function (resolve, reject) {
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+        reject(new Error('Device speech is unavailable in this browser.'));
+        return;
+      }
+      var index = 0;
+      function next() {
+        if (!voiceModeActive || playbackId !== groqVoicePlaybackId) { resolve(); return; }
+        if (index >= chunks.length) { resolve(); return; }
+        var utterance = new SpeechSynthesisUtterance(chunks[index++]);
+        utterance.lang = navigator.language || 'en-NG';
+        utterance.rate = 1;
+        utterance.onend = next;
+        utterance.onerror = function () { reject(new Error('Device voice playback failed.')); };
+        window.speechSynthesis.speak(utterance);
+      }
+      next();
+    });
+  }
   async function speakVoiceAnswer(answer) {
     if (!voiceModeActive) return;
     lastGroqVoiceAnswer = String(answer || '');
@@ -1061,8 +1081,16 @@
     } catch (error) {
       if (groqVoiceAudio) { try { groqVoiceAudio.pause(); } catch (e) {} groqVoiceAudio = null; }
       if (groqVoiceObjectUrl) { URL.revokeObjectURL(groqVoiceObjectUrl); groqVoiceObjectUrl = null; }
+      if (voiceModeActive && playbackId === groqVoicePlaybackId && 'speechSynthesis' in window) {
+        try {
+          voiceStatus.textContent = 'Groq voice is unavailable. Switching to your device voice…';
+          await speakBrowserVoiceFallback(chunks, playbackId);
+          if (voiceModeActive && !busy && playbackId === groqVoicePlaybackId) listenVoiceTurn();
+          return;
+        } catch (fallbackError) { error = fallbackError; }
+      }
       if (voiceModeActive && playbackId === groqVoicePlaybackId) {
-        voiceStatus.textContent = error.message || 'Groq voice playback failed. Tap Speak again.';
+        voiceStatus.textContent = error.message || 'Voice playback failed. Tap Speak again.';
         voiceOverlay.classList.remove('is-speaking');
       }
     }
