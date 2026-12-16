@@ -25,10 +25,10 @@ const connectRoute = await readFile(new URL('../connect.html', import.meta.url),
 const aiChat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
 const aiTutorPage = await readFile(new URL('../ai-tutor.html', import.meta.url), 'utf8');
 const aiTutorScript = await readFile(new URL('../ai-tutor.js', import.meta.url), 'utf8');
-const aiConversationMigration = await readFile(new URL('../supabase/migrations/20261216120000_prime_ai_conversation_management.sql', import.meta.url), 'utf8');
+const aiConversationMigration = await readFile(new URL('../supabase/migrations/20261216005818_prime_ai_conversation_management.sql', import.meta.url), 'utf8');
 const lessonImage = await readFile(new URL('../api/lesson-image.js', import.meta.url), 'utf8');
 const aiAttachmentHandler = await readFile(new URL('../src/handlers/ai-attachments.mjs', import.meta.url), 'utf8');
-const aiMessageFeedbackMigration = await readFile(new URL('../supabase/migrations/20261216121500_prime_ai_message_feedback.sql', import.meta.url), 'utf8');
+const aiMessageFeedbackMigration = await readFile(new URL('../supabase/migrations/20261216010446_prime_ai_message_feedback.sql', import.meta.url), 'utf8');
 
 test('AI assistant features are available to all signed-in students without a daily quota gate', () => {
   assert.ok(assistant.includes('const effectiveProAccess = true;'));
