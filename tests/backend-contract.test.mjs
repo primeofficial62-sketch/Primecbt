@@ -535,7 +535,7 @@ test('home startup tolerates removed optional More and AI card controls', () => 
 });
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /const VERSION = 'v81-prime-ai-course-explainer-20261216'/);
+  assert.match(serviceWorker, /const VERSION = 'v82-prime-ai-groq-tts-fix-20261216'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
@@ -819,4 +819,19 @@ test('Course explainer does not resend stale scanned-page images with later text
   const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
   assert.match(chat, /message\.courseExplainer/);
   assert.match(chat, /options\.courseExplainer/);
+});
+
+test('Groq TTS preserves chat keys on speech-model 403 and reports actionable failures', async () => {
+  const provider = await readFile(new URL('../src/lib/ai-provider.mjs', import.meta.url), 'utf8');
+  const assistant = await readFile(new URL('../api/assistant.js', import.meta.url), 'utf8');
+  assert.match(provider, /response\.status === 403 \|\| response\.status >= 500/);
+  assert.doesNotMatch(provider, /response\.status === 401 \|\| response\.status === 403/);
+  assert.match(provider, /no_enabled_groq_keys/);
+  assert.match(assistant, /No active Groq API key is available/);
+  assert.match(assistant, /Groq denied access to its speech model/);
+});
+test('Speak again replays the last Groq voice response', async () => {
+  const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
+  assert.match(chat, /lastGroqVoiceAnswer = String\(answer \|\| ''\)/);
+  assert.match(chat, /if \(lastGroqVoiceAnswer\) speakVoiceAnswer\(lastGroqVoiceAnswer\)/);
 });
