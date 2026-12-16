@@ -1122,6 +1122,15 @@ async function ocrPdfWithGemini(buf) {
 // Downloads the file (PDF, .pptx, .docx or picture) and returns its text. Scans and pictures are read with AI (OCR).
 // "fallback" is text the admin page already read in the browser; it is used only if the server cannot read the file.
 const materialTextCache = new Map();
+function withStageTimeout(promise, ms, stage) {
+  let timer;
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise(function (_, reject) {
+      timer = setTimeout(function () { reject(new Error('Material processing timed out during ' + stage + ' after ' + Math.round(ms / 1000) + ' seconds.')); }, ms);
+    })
+  ]).finally(function () { if (timer) clearTimeout(timer); });
+}
 async function loadMaterialText(mat, fallback) {
   const cacheKey = mat && mat.id && mat.file_url ? String(mat.id) + '|' + String(mat.file_url) : '';
   const cached = cacheKey ? materialTextCache.get(cacheKey) : null;
@@ -1141,9 +1150,9 @@ async function loadMaterialText(mat, fallback) {
         if (!supplied.length || supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) throw new Error('The Cloudflare PDF link is invalid or expired.');
         const bucket = setting('PDF_BUCKET', null);
         if (!bucket || typeof bucket.get !== 'function') throw new Error('Cloudflare R2 PDF storage is not connected.');
-        const object = await bucket.get(key);
+        const object = await withStageTimeout(bucket.get(key), 20000, 'R2 object read');
         if (!object) throw new Error('PDF not found in Cloudflare R2.');
-        buf = Buffer.from(await object.arrayBuffer());
+        buf = Buffer.from(await withStageTimeout(object.arrayBuffer(), 45000, 'R2 file download'));
       } else {
         const dl = await fetch(mat.file_url);
         if (dl.ok) buf = Buffer.from(await dl.arrayBuffer());
@@ -1151,7 +1160,7 @@ async function loadMaterialText(mat, fallback) {
       }
     } catch (e) { problem = (e && e.message) || ''; }
   }
-  if (buf) { try { text = (await extractText(buf, mat && mat.file_url)).text; } catch (e) { problem = (e && e.message) || problem; } }
+  if (buf) { try { text = (await withStageTimeout(extractText(buf, mat && mat.file_url), 45000, 'PDF/text extraction')).text; } catch (e) { problem = (e && e.message) || problem; console.error('Material file-read stage failed:', problem); } }
   text = String(text || '');
   const tooShort = function (t, min) { return String(t).replace(/\s+/g, '').length < (min || 200); };
 
