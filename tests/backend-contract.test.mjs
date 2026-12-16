@@ -832,7 +832,12 @@ test('Groq TTS preserves chat keys on speech-model 403 and reports actionable fa
   assert.doesNotMatch(provider, /response\.status === 401 \|\| response\.status === 403/);
   assert.match(provider, /no_enabled_groq_keys/);
   assert.match(assistant, /No active Groq API key is available/);
-  assert.match(assistant, /Groq denied access to its speech model/);
+  assert.match(assistant, /Groq denied TTS access/);
+  assert.match(provider, /env\.GROQ_TTS_MODEL/);
+  assert.match(provider, /const voices = \[preferredVoice/);
+  assert.match(provider, /if \(response\.status === 400 && \/voice\/i\.test\(message\)\) continue/);
+  assert.match(assistant, /provider_status: status/);
+  assert.match(assistant, /providerMessage/);
 });
 test('Speak again replays the last Groq voice response', async () => {
   const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
