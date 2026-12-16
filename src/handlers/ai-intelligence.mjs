@@ -192,6 +192,8 @@ function datasetStats(values) {
 }
 
 export async function handleAIIntelligence(request, env) {
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > 12000000) return json({error:"This file is too large. Use a PDF or image smaller than 8 MB."},413);
   if (request.method !== "POST" && request.method !== "GET") return json({ error: "Method not allowed." }, 405);
   const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
   const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
