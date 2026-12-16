@@ -177,6 +177,8 @@
     if (result.error) { persistFailed(result.error); return false; }
     if (controller) controller.abort();
     activeConversationId = id;
+    var setupPanel = $('tutorSetup'); if (setupPanel) setupPanel.hidden = true;
+    var actionPanel = $('tutorActions'); if (actionPanel) actionPanel.hidden = true;
     history = [];
     chatStream.innerHTML = '';
     clearPhoto();
@@ -223,6 +225,7 @@
     loadConversation: loadConversation,
     renameConversation: renameConversation,
     archiveConversation: archiveConversation,
+    restoreConversation: restoreConversation,
     deleteConversation: deleteConversation,
     newChat: newChat
   };
@@ -632,7 +635,7 @@
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var rec = null, listening = false, voiceBase = '';
 
-  var voiceButton = $('voiceInput');
+  var voiceButton = $('voiceInput'), voiceModeBtn = $('voiceModeBtn');
   var voiceChip = { click: function () {
     if (!SR) { note('Voice input is not available on this device.'); return; }
     if (listening && rec) { rec.stop(); return; }
