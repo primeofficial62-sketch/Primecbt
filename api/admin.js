@@ -1364,12 +1364,26 @@ async function setStatus(matId, patch) {
 }
 
 async function insertQuestions(rows) {
+  // Course and source-material links are mandatory. Never retry a failed insert by
+  // dropping source_material_id: that silently orphans questions from their PDF and
+  // makes job progress/duplicate detection unreliable.
+  if (!Array.isArray(rows) || !rows.length || rows.some(function (r) {
+    return !r || !isId(String(r.course_id || '')) || !isId(String(r.source_material_id || ''));
+  })) {
+    throw new HttpError(400, 'Question save blocked: every question must have a valid course and source-material link.');
+  }
   try {
     await sb('/rest/v1/questions', { method: 'POST', body: rows });
   } catch (e) {
-    // If the table has no source_material_id / source_quote / ai_generated / svg / image_url columns yet, save without them.
+    // Only optional presentation/annotation fields may be omitted on older schemas.
+    // course_id and source_material_id are never removed from a retry.
     if (/column|schema cache/i.test(e.message)) {
-      await sb('/rest/v1/questions', { method: 'POST', body: rows.map(function (r) { const c = Object.assign({}, r); delete c.source_material_id; delete c.source_quote; delete c.ai_generated; delete c.svg; delete c.image_url; return c; }) });
+      const optionalRows = rows.map(function (r) {
+        const c = Object.assign({}, r);
+        delete c.source_quote; delete c.ai_generated; delete c.svg; delete c.image_url;
+        return c;
+      });
+      await sb('/rest/v1/questions', { method: 'POST', body: optionalRows });
     } else throw e;
   }
 }
