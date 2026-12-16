@@ -26,7 +26,7 @@ body{background:radial-gradient(ellipse at 14% 5%,rgba(198,93,30,.10),transparen
 .app{background:linear-gradient(145deg,rgba(18,12,9,.82),rgba(8,8,8,.94))}
 .topbar{background:rgba(10,17,30,.58);border-bottom:1px solid var(--glass-line);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur)}
 .prime-ai-logo{width:34px;height:34px;object-fit:contain;border-radius:0;flex:none;filter:none!important;box-shadow:none!important}
-.ai-avatar{position:relative;width:66px;height:66px;border-radius:22px;background:rgba(59,130,246,.08);border:1px solid rgba(244,178,124,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 36px rgba(0,0,0,.16);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.ai-avatar{position:relative;width:66px;height:66px;border-radius:22px;background:rgba(198,93,30,.08);border:1px solid rgba(244,178,124,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 36px rgba(0,0,0,.16);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .ai-avatar img{width:36px;height:36px;object-fit:contain;filter:none!important;box-shadow:none!important}.ai-avatar svg{display:none}
 .prompt-card,.icon-btn,.act-btn,.tool-btn,.attach-menu-btn{border:1px solid rgba(226,239,255,.09);background:rgba(255,255,255,.035);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .prompt-card{color:#c4d0de}.message.user{background:rgba(59,130,246,.58);border:1px solid rgba(59,130,246,.14);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
@@ -123,12 +123,12 @@ body[data-nav-parent="ai-tutor.html"] .tutor-select-menu{
  padding:7px;border:1px solid #C75B12!important;border-radius:13px;background:#100B08!important
 }
 body[data-nav-parent="ai-tutor.html"] .tutor-select-option{
- min-height:42px;margin:3px 0;border:1px solid #263e62!important;border-radius:9px;
+ min-height:42px;margin:3px 0;border:1px solid #4A3326!important;border-radius:9px;
  background:#1A130F!important;color:#eff6ff!important
 }
 body[data-nav-parent="ai-tutor.html"] .tutor-select-option[aria-selected=true],
 body[data-nav-parent="ai-tutor.html"] .tutor-select-option:hover{
- border-color:#F29A55!important;background:#1d4ed833!important;color:#bfdbfe!important
+ border-color:#F29A55!important;background:#C75B1233!important;color:#FED7AA!important
 }
 body[data-nav-parent="ai-tutor.html"] .tutor-scope[aria-pressed=true],
 body[data-nav-parent="ai-tutor.html"] .tutor-action.primary{
@@ -142,7 +142,7 @@ body[data-nav-parent="ai-tutor.html"] .aix-go{
 }
 body[data-nav-parent="ai-tutor.html"] .attach-menu button,
 body[data-nav-parent="ai-tutor.html"] .attach-menu a{
- min-height:46px;border:1px solid #31517d!important;border-radius:11px!important;
+ min-height:46px;border:1px solid #4A3326!important;border-radius:11px!important;
  background:#1A130F!important;color:#eff6ff!important
 }
 body[data-nav-parent="ai-tutor.html"] .attach-menu button:hover,
@@ -224,5 +224,5 @@ body[data-nav-parent="ai-tutor.html"] .tutor-scope[aria-pressed=true],body[data-
 <form id="chatForm" class="ai-input-form" autocomplete="off"><button type="button" class="attach-menu-btn" id="attachBtn" aria-label="Add attachment" aria-expanded="false">+</button><textarea id="chatInput" rows="1" placeholder="Message PRIME AI..." aria-label="Message"></textarea><button type="button" class="tool-btn composer-voice-btn" id="voiceInput" aria-label="Dictate message" title="Dictate message">🎙</button><button type="button" class="tool-btn composer-voice-btn" id="voiceModeBtn" aria-label="Start voice conversation" title="Voice conversation">◉</button><button type="button" class="send-btn" id="sendBtn" aria-label="Send"><svg class="ico-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><svg class="ico-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button></form>
 <div class="attach-menu" id="attachMenu" hidden><button type="button" id="addPhoto">🖼 Add photos</button><button type="button" id="cameraCaptureBtn">📷 Camera / take photo</button><button type="button" id="addFile">📎 Add files and documents</button><button type="button" id="openStudyTools">📚 Study tools · Summaries & flashcards</button><a href="/ai-learning-tools.html" style="display:block;padding:11px 12px;border-radius:9px;color:#FFFFFF;text-decoration:none;font-size:13px">🧠 Study and learn · AI tools ↗</a><button type="button" id="webSearchBtn" aria-label="Search the web">🌐 Search the web</button></div><input id="fileUploadInput" type="file" accept="image/*,.pdf,.docx,.txt,.md,.csv" hidden><input id="cameraUploadInput" type="file" accept="image/*" capture="environment" hidden></div></footer></div>
 <script>(function(){var app=document.querySelector('.app'),area=document.getElementById('chatArea'),vv=window.visualViewport;function fit(){if(vv&&vv.scale>1.01)return;var stick=area.scrollHeight-area.scrollTop-area.clientHeight<90;app.style.height=(vv?vv.height:window.innerHeight)+'px';app.style.top=(vv?vv.offsetTop:0)+'px';if(stick)area.scrollTop=area.scrollHeight}if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}window.addEventListener('resize',fit);window.addEventListener('pageshow',fit);fit()})();</script>
-<script src="ai-assistant-chat.js?v=20261216-chatgpt-upgrade-v1"></script><script src="ai-tutor.js?v=20261216-composer-menu"></script><script src="/nav.js" defer></script><script src="prime-motion.js?v=1" defer></script>
+<script src="ai-assistant-chat.js?v=20261216-chatgpt-upgrade-v1"></script><script src="ai-tutor.js?v=20261216-chatgpt-upgrade-v1"></script><script src="/nav.js" defer></script><script src="prime-motion.js?v=1" defer></script>
 </body></html>
