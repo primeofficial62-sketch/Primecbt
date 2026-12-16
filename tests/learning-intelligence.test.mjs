@@ -126,6 +126,9 @@ test("AI Intelligence workspace exposes semantic search, memory, tasks and safe 
   assert.ok(handler.includes("Promise.all(agents.map"));
   assert.ok(handler.includes("calculateExpression"));
   assert.ok(handler.includes("extract_visual"));
+  assert.ok(handler.includes("audio/"));
+  assert.ok(handler.includes("video/"));
+  assert.ok(page.includes("video/mp4"));
   assert.ok(handler.includes("browser_search"));
   assert.ok(handler.includes("groqResearchText"));
   assert.ok(handler.includes("gemini-embedding-001"));
