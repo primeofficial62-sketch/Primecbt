@@ -23,6 +23,7 @@
   var persist = true;        // flips to false if the ai_messages table doesn't exist yet
   var pendingImage = null;   // compressed photo waiting to be sent
   var pendingDocument = null;
+  var pendingWebSearchMode = null;
 
   // ---------- helpers ----------
   function el(tag, cls, text) {
@@ -64,6 +65,7 @@
   }
   function inline(s) {
     return s
+      .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)\\s]+)\\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
@@ -393,6 +395,7 @@
       // a photo is sent only with the newest student message
       if (lastEntry && lastEntry.role === 'user' && lastEntry.image) payload.image = lastEntry.image;
       if (lastEntry && lastEntry.role === 'user' && lastEntry.document) payload.document = lastEntry.document;
+      if (lastEntry && lastEntry.role === 'user' && lastEntry.webSearchMode) payload.web_search_mode = lastEntry.webSearchMode;
 
       var res = await fetch('/api/assistant', {
         method: 'POST',
@@ -474,6 +477,8 @@
     var entry = { role: 'user', content: text };
     if (image) entry.image = image;
     if (documentForSend && documentForSend.data) entry.document = documentForSend.data;
+    if (pendingWebSearchMode) entry.webSearchMode = pendingWebSearchMode;
+    pendingWebSearchMode = null;
     try { await ensureConversation(text); }
     catch (error) { addError('Could not save this conversation. Please try again.'); return; }
     history.push(entry);
@@ -500,7 +505,16 @@
 
   // Unified composer controls
   var composerNote = $('composerNote'), attachBtn = $('attachBtn'), attachMenu = $('attachMenu');
-  $('webSearchBtn').addEventListener('click', function () { var q=chatInput.value.trim(); if(!q){note('Type a topic or question to search the web.');chatInput.focus();return;} window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank','noopener');note('Opened web search results in a new tab.'); });
+  $('webSearchBtn').addEventListener('click', function () {
+    var q = chatInput.value.trim();
+    if (!q) { note('Type a topic or question first.'); chatInput.focus(); return; }
+    menuClose(); pendingWebSearchMode = 'search'; submit(q);
+  });
+  $('deepResearchBtn').addEventListener('click', function () {
+    var q = chatInput.value.trim();
+    if (!q) { note('Type a research question first.'); chatInput.focus(); return; }
+    menuClose(); pendingWebSearchMode = 'deep'; submit(q);
+  });
   var preview = $('composerPreview'), previewImg = $('composerPreview').querySelector('img');
   function note(message) { composerNote.textContent = message || ''; }
   function menuClose() { attachMenu.hidden = true; attachBtn.setAttribute('aria-expanded', 'false'); }
