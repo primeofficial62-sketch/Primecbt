@@ -155,6 +155,28 @@
       return r.data.id;
     } catch (e) { return null; }
   }
+  async function persistChatAttachment(messageId, file, data) {
+    var token = await getToken();
+    if (!token) throw new Error('Your session has expired.');
+    var response = await fetch('/api/ai-attachments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({
+        conversation_id: activeConversationId, message_id: messageId,
+        file_name: file.name, mime_type: file.mime, size_bytes: file.size, data: data
+      })
+    });
+    var result = await response.json().catch(function () { return {}; });
+    if (!response.ok) throw new Error(result.error || 'Could not save this attachment.');
+    return result;
+  }
+  function blobToDataUrl(blob) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader(); reader.onload = function () { resolve(String(reader.result || '')); };
+      reader.onerror = function () { reject(new Error('Could not restore the saved attachment.')); };
+      reader.readAsDataURL(blob);
+    });
+  }
   async function deleteMessage(id) {
     if (!persist || !id) return;
     try { await sb.from('ai_messages').delete().eq('id', id); } catch (e) { /* best effort */ }
@@ -250,7 +272,14 @@
       node.appendChild(img);
     }
     node.appendChild(document.createTextNode(text));
-    if (entry && !entry.image && !entry.document && !/^\[(?:Photo|File:)/i.test(text)) {
+    if (entry && entry.attachments && entry.attachments.length && !image) {
+      entry.attachments.forEach(function (attachment) {
+        var label = el('div', 'aix-file-label');
+        label.textContent = '📎 ' + attachment.file_name;
+        node.appendChild(label);
+      });
+    }
+    if (entry && !entry.hasAttachment && !entry.image && !entry.document && !/^\[(?:Photo|File:)/i.test(text)) {
       var actions = el('div', 'user-msg-actions');
       var edit = el('button', 'act-btn', 'Edit');
       edit.type = 'button';
@@ -516,7 +545,8 @@
     showIntro(false);
     var entry = { role: 'user', content: text };
     if (image) entry.image = image;
-    if (documentForSend && documentForSend.data) entry.document = documentForSend.data;
+    if (documentForSend && documentForSend.data && documentForSend.mime === 'application/pdf') entry.document = documentForSend.data;
+    if (image || documentForSend) entry.hasAttachment = true;
     addUser(text, image, entry);
     if (pendingWebSearchMode) entry.webSearchMode = pendingWebSearchMode;
     pendingWebSearchMode = null;
@@ -527,7 +557,20 @@
     clearDocument();
     chatInput.value = '';
     autosize();
-    saveMessage('user', (image ? '[Photo] ' : '') + (documentForSend ? '[File: ' + documentForSend.name + '] ' : '') + text).then(function (id) { entry.id = id; });
+    entry.id = await saveMessage('user', (image ? '[Photo] ' : '') + (documentForSend ? '[File: ' + documentForSend.name + '] ' : '') + text);
+    if (entry.id && (image || (documentForSend && documentForSend.data))) {
+      var attachmentData = image || documentForSend.data;
+      var attachmentInfo = image
+        ? { name: 'Photo.jpg', mime: 'image/jpeg', size: Math.max(0, Math.floor((image.length * 3) / 4)) }
+        : { name: documentForSend.name, mime: documentForSend.mime, size: documentForSend.size };
+      note('Saving attachment securely…');
+      try {
+        var savedAttachment = await persistChatAttachment(entry.id, attachmentInfo, attachmentData);
+        entry.attachments = [savedAttachment];
+      } catch (attachmentError) {
+        note('This file was sent for the current answer, but could not be saved for future chats.');
+      }
+    }
     requestReply();
   }
 
@@ -628,15 +671,12 @@
     text=text.trim();
     if(!text.replace(/\s/g,'').length && ext!=='pdf') throw new Error('I could not recognise readable text in this file. Try a clearer copy or upload the pages as images.');
     if(text.length>60000) text=text.slice(0,60000)+'\n\n[Document text shortened to fit the assistant context.]';
-    var dataUrl='';
-    if(ext==='pdf') {
-      dataUrl=await new Promise(function(resolve,reject) {
-        var reader=new FileReader();reader.onload=function(){resolve(String(reader.result||''));};
-        reader.onerror=function(){reject(new Error('Could not prepare the PDF for AI reading. Please try again.'));};
-        reader.readAsDataURL(file);
-      });
-    }
-    return {name:name,text:text,data:dataUrl};
+    var dataUrl=await new Promise(function(resolve,reject) {
+      var reader=new FileReader();reader.onload=function(){resolve(String(reader.result||''));};
+      reader.onerror=function(){reject(new Error('Could not prepare this file for secure chat storage. Please try again.'));};
+      reader.readAsDataURL(file);
+    });
+    return {name:name,text:text,data:dataUrl,mime:file.type||({pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',txt:'text/plain',md:'text/markdown',csv:'text/csv'}[ext]||'application/octet-stream'),size:file.size};
   }
   function clearDocument() {
     pendingDocument=null;
