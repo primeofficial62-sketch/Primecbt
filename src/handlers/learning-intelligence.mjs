@@ -97,6 +97,31 @@ export async function handleLearningIntelligence(request, env) {
       if(cards.length) await supa(url,key,token,"/rest/v1/ai_revision_cards",{method:"POST",prefer:"return=minimal",body:cards});
       return json({ saved:true, insight:{topics:insight.topics||[],next_step:insight.next_step||"",misconceptions:insight.misconceptions||[]} });
     }
+    if (action === "record_practice") {
+      const courseCode=safeText(body.course_code,80)||null, topic=safeText(body.topic,140)||"General practice";
+      const score=Math.max(0,Math.min(100,Number(body.score)||0)), total=Math.max(0,Math.min(500,Number(body.total)||0));
+      const correct=Math.max(0,Math.min(total,Number(body.correct)||0));
+      const saved=await supa(url,key,token,"/rest/v1/ai_learning_events",{
+        method:"POST",prefer:"return=minimal",
+        body:{user_id:userId,event_type:"practice_result",course_code:courseCode,topic,details:{score,total,correct,source:safeText(body.source,40)||"AI Learning Tools"}}
+      });
+      if(!saved.ok) return json({error:errorMessage(saved,"Could not save practice performance.")},saved.status);
+      const existing=await supa(url,key,token,"/rest/v1/ai_learning_profiles?select=profile&user_id=eq."+userId+"&limit=1");
+      const profile=existing.data?.[0]?.profile||{}, rows=Array.isArray(profile.topics)?profile.topics.slice():[];
+      const keyName=topic.toLowerCase(), index=rows.findIndex(x=>String(x.name||"").toLowerCase()===keyName);
+      const previous=index>=0?rows[index]:{name:topic,observations:0,history:[]};
+      previous.observations=(Number(previous.observations)||0)+1;
+      previous.status=score>=80?"understood":score>=50?"developing":"struggling";
+      previous.last_score=score; previous.course_code=courseCode;
+      previous.history=[...(previous.history||[]).slice(-4),{status:previous.status,score,at:new Date().toISOString()}];
+      if(index>=0) rows[index]=previous; else rows.push(previous);
+      profile.topics=rows.slice(-150); profile.last_active_at=new Date().toISOString();
+      const update=await supa(url,key,token,"/rest/v1/ai_learning_profiles?on_conflict=user_id",{
+        method:"POST",prefer:"resolution=merge-duplicates,return=minimal",body:{user_id:userId,profile,updated_at:new Date().toISOString()}
+      });
+      if(!update.ok) return json({error:errorMessage(update,"Could not update mastery progress.")},update.status);
+      return json({saved:true,topic_status:previous.status,score});
+    }
     if (action === "review_card") {
       const id=safeText(body.id,64), grade=Math.max(0,Math.min(5,Number(body.grade)||0));
       if(!id) return json({error:"Revision card is missing."},400);
