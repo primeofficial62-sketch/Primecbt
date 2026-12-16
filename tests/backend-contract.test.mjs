@@ -835,3 +835,11 @@ test('Speak again replays the last Groq voice response', async () => {
   assert.match(chat, /lastGroqVoiceAnswer = String\(answer \|\| ''\)/);
   assert.match(chat, /if \(lastGroqVoiceAnswer\) speakVoiceAnswer\(lastGroqVoiceAnswer\)/);
 });
+
+test('Groq TTS recovers only keys disabled by the legacy 403 misclassification', async () => {
+  const provider = await readFile(new URL('../src/lib/ai-provider.mjs', import.meta.url), 'utf8');
+  assert.match(provider, /\[Groq TTS 403\] Invalid or revoked key/);
+  assert.match(provider, /enabled=eq\.false/);
+  assert.match(provider, /enabled: true, last_error: null/);
+  assert.match(provider, /if \(stale\.length\) cache\.clear\(\)/);
+});
