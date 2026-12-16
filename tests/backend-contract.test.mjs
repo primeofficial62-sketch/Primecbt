@@ -535,7 +535,7 @@ test('home startup tolerates removed optional More and AI card controls', () => 
 });
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /const VERSION = 'v80-prime-ai-course-explainer-20261216'/);
+  assert.match(serviceWorker, /const VERSION = 'v81-prime-ai-course-explainer-20261216'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
@@ -813,4 +813,10 @@ test('Scanned pages are rendered for Groq vision rather than rejected before pro
   assert.doesNotMatch(chat, /parsed\.emptyPages&&parsed\.emptyPages\.length\)throw/);
   assert.match(chat, /if\(parsed\.emptyPages&&parsed\.emptyPages\.length\)/);
   assert.match(chat, /scanPage\.render/);
+});
+
+test('Course explainer does not resend stale scanned-page images with later text sections', async () => {
+  const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
+  assert.match(chat, /message\.courseExplainer/);
+  assert.match(chat, /options\.courseExplainer/);
 });
