@@ -450,7 +450,7 @@
         pendingDocument=await readUploadedDocument(file);preview.hidden=false;previewImg.hidden=true;
         var old=$('filePreviewLabel');if(old)old.remove();
         var label=el('div','aix-file-label');label.id='filePreviewLabel';label.textContent='📄 '+pendingDocument.name;
-        var small=el('small',null,'Ready to send · text extracted');label.appendChild(small);
+        var small=el('small',null,pendingDocument.data?'Ready to send · original PDF attached for full-page reading':'Ready to send · text extracted');label.appendChild(small);
         preview.insertBefore(label,preview.querySelector('button'));
         preview.querySelector('button').textContent='Remove file';
       }
@@ -571,9 +571,9 @@
     if (materialsLoaded) return;
     mOut.textContent = 'Loading your materials...';
     try {
-      var r = await sb.from('materials').select('id,title,course,topic,file_url').order('created_at', { ascending: false }).limit(300);
+      var r = await sb.from('materials').select('id,title,course,topic,file_url,file_type,material_type').order('created_at', { ascending: false }).limit(300);
       if (r.error) throw r.error;
-      materials = (r.data || []).filter(function (m) { return /\.(pdf|pptx|docx)(\?|#|$)/i.test(m.file_url || ''); });
+      materials = (r.data || []).filter(function (m) { return /\.(pdf|pptx|docx|txt)(\?|#|$)/i.test(m.file_url || '') || /^(pdf|pptx|docx|txt)$/i.test(m.file_type || m.material_type || ''); });
       materialsLoaded = true;
       mOut.textContent = materials.length ? 'Pick a material, then choose Summarise or Flashcards.' : 'No materials are available yet.';
     } catch (e) {
