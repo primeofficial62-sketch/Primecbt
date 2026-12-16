@@ -1,0 +1,29 @@
+# PRIME AI Intelligence
+
+This release adds a protected intelligence workspace to PRIME CBT.
+
+## Included in this rollout
+
+- Private, owner-scoped course-note indexing with overlapping chunks.
+- Gemini Embedding 001 (768 dimensions) for semantic retrieval; document and query vectors always use the same model.
+- pgvector cosine search through a SECURITY INVOKER RPC, with row-level security enforced for each learner.
+- Private semantic academic memory, kept separate from course-material chunks.
+- Multi-step academic tasks: retrieval, independent lecturer/examiner/reviewer analyses, synthesis, evidence-gap reporting, and persisted task history.
+- A restricted mathematical expression parser and descriptive statistics calculator. It does not evaluate arbitrary JavaScript or Python.
+- A correction to the learning-event constraint so the existing exam-outcome calibration endpoint can save exam results.
+
+## Security and access
+
+The new /api/ai-intelligence endpoint is included in the same primeAiAccessResponse gate as the existing AI routes. The server authenticates the Supabase bearer token, and all records are scoped to the authenticated user. The new public-schema tables have RLS enabled and explicit authenticated grants because Supabase Data API exposure is grant-controlled.
+
+## Configuration
+
+Semantic indexing and retrieval require an active Gemini embedding key. The handler checks the existing enabled Gemini key pool using the Worker service-role credential, then the GEMINI_API_KEY Worker secret as a fallback. The embedding model is fixed to gemini-embedding-001 with 768 output dimensions; do not mix embeddings from a different model or dimension in this table.
+
+## Current boundaries
+
+- The multi-step task is persisted and recoverable from task history, but runs synchronously in the request; it is not a background queue.
+- The maths engine supports a restricted set of arithmetic, constants, common functions, and descriptive statistics. It is not a Python execution sandbox.
+- The workspace currently indexes pasted/extracted text. Scanned-PDF OCR, handwriting recognition, audio/video transcription, and automatic indexing of every existing material still need dedicated pipelines.
+- The existing browser speech recognition and Groq TTS remain in place; this release does not claim native real-time multimodal voice.
+- Exam readiness remains an estimate and requires more real exam outcomes before calibration can be considered validated.
