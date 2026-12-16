@@ -1,6 +1,26 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PRIME-CBT Content Studio</title><style>
 :root{color-scheme:dark;--bg:#090d18;--p:#121c2d;--l:#29374d;--t:#edf3fb;--m:#9aabc1;--g:#10b981}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.55 system-ui}.wrap{max-width:1100px;margin:auto;padding:18px}.panel{background:var(--p);border:1px solid var(--l);border-radius:15px;padding:16px;margin:14px 0}.row,.bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.row{justify-content:space-between;border:1px solid var(--l);border-radius:10px;padding:11px;margin:8px 0}.grow{flex:1}input,select,textarea,button{font:inherit;color:inherit}input,select,textarea{width:100%;background:#0b1422;border:1px solid var(--l);border-radius:9px;padding:11px}textarea{line-height:1.6}button{border:1px solid var(--l);background:#1b2b40;border-radius:9px;padding:10px 13px;cursor:pointer}.primary{background:#087f5b;border-color:#087f5b}.field{display:grid;gap:6px;margin:10px 0}.field label,.muted{color:var(--m);font-size:13px}.hidden{display:none!important}.tag{font-size:12px;color:#a7f3d0}.draft{border:1px solid var(--l);padding:12px;border-radius:10px;margin:8px 0}.status{color:var(--m);font-size:13px;white-space:pre-wrap}@media(max-width:650px){.wrap{padding:12px}button{min-height:42px}}
 </style><link rel="stylesheet" href="../prime-motion.css?v=1">
+
+<style id="prime-admin-navy-emerald-theme">
+/* PRIME Admin visual rule: deep navy surfaces, emerald text only. */
+html, body, body *:not(svg):not(path):not(img):not(canvas):not(video):not(iframe) {
+  color: #10B981 !important;
+  background-color: #071A35 !important;
+  background-image: none !important;
+  border-color: #17365F !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+body { background: #071A35 !important; }
+input, select, textarea, button, option, [role="button"], a, summary {
+  color: #10B981 !important;
+  background: #071A35 !important;
+  border-color: #17365F !important;
+}
+::placeholder { color: #10B981 !important; opacity: .72 !important; }
+svg, svg * { color: #10B981 !important; }
+</style>
 </head><body><main class="wrap"><header class="bar"><div class="grow"><div class="muted">PRIME-CBT · ADMIN</div><h1>Content Studio</h1></div><a href="/admin/admin.html" style="color:#10b981">← Admin</a></header>
 <section class="panel"><h2>Course Library</h2><p class="muted">Write native web lessons directly. No PDF uploads or storage pipeline.</p><div class="field"><label>Department course</label><select id="course"><option>Loading…</option></select></div><div id="mapping" class="status"></div><div class="bar"><input id="topicName" class="grow" placeholder="New topic / chapter"><button id="addTopic" class="primary">Add topic</button></div><div id="topics"></div></section>
 <section id="lessonList" class="panel hidden"><div class="bar"><h2 class="grow">Lessons</h2><button id="newLesson" class="primary">New lesson</button></div><div id="lessons"></div></section>
