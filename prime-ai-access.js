@@ -89,8 +89,7 @@
       var sessionResult = await client.auth.getSession();
       var session = sessionResult && sessionResult.data && sessionResult.data.session;
       if (!session) {
-        if (tutorPage || toolsPage) comingSoon(tutorPage ? "PRIME AI Tutor" : "PRIME AI Study Tools");
-        else lockInlineTools();
+        location.replace("/auth.html?mode=login");
         return;
       }
       var result = await client.rpc("prime_ai_access_allowed");
