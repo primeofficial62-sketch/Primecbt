@@ -1,4 +1,5 @@
-import { groqChat, groqChatDetailed, groqSpeech } from "../src/lib/ai-provider.mjs";\nimport { retrieveCourseKnowledge } from "../src/handlers/ai-intelligence.mjs";
+import { groqChat, groqChatDetailed, groqSpeech } from "../src/lib/ai-provider.mjs";
+import { retrieveCourseKnowledge } from "../src/handlers/ai-intelligence.mjs";
 // Cloudflare Worker module: /api/assistant (Groq-powered PRIME CBT AI Tutor)
 // Save as:  api/assistant.js
 //
@@ -742,12 +743,20 @@ return async function handler(request) {
               })
             ]);
             const grounded = semantic.length
-              ? '\n\nSEMANTICALLY RETRIEVED COURSE MATERIAL (private, owner-scoped; use as primary evidence for notes questions):\n' +
+              ? '
+
+SEMANTICALLY RETRIEVED COURSE MATERIAL (private, owner-scoped; use as primary evidence for notes questions):
+' +
                 semantic.map((item, index) => '[' + (index + 1) + '] ' + item.source_title +
                   (item.page_number ? ' · page ' + item.page_number : '') +
-                  (item.topic ? ' · ' + item.topic : '') + '\n' + item.content).join('\n\n')
+                  (item.topic ? ' · ' + item.topic : '') + '
+' + item.content).join('
+
+')
               : '';
-            return [quoted, grounded].filter(Boolean).join('\n\n');
+            return [quoted, grounded].filter(Boolean).join('
+
+');
           })() : Promise.resolve(''),
         ])
       : Promise.resolve(['Student context not needed for this question.', 'Test results not needed for this question.', '']);  const [quota, context, learningMemory] = await Promise.all([quotaPromise, contextPromise, learningMemoryPromise]);
