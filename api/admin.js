@@ -1664,7 +1664,23 @@ async function runJob(req, job, t0) {
         if (!mat || !isPdfUrl(mat.file_url)) continue;
         const existing = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
         if (existing >= job.target) { totalSaved += existing; processed++; continue; }
-        await generateForMaterial(mat, job.course_id, { target: job.target });
+        // Re-resolve every PDF's course at execution time as a second safety net.
+        // Old queued jobs may contain a stale or incorrect course_id from the admin UI.
+        const materialCourse = await courseForMaterial(mat);
+        let generationCourse = materialCourse.course || null;
+        if (materialCourse.ambiguous) {
+          generationCourse = materialCourse.ambiguous.filter(function (c) { return String(c.id) === String(job.course_id); })[0] || null;
+        }
+        if (!generationCourse) {
+          const mismatch = 'The queued course does not uniquely match material course "' + String(mat.course || mat.title || 'unknown') + '". Correct the course selection and requeue this material.';
+          await setStatus(materialId, { qgen_status: 'failed', qgen_count: existing, qgen_error: mismatch });
+          await release({ status: 'failed', saved: existing, error: mismatch, retry_at: null });
+          return;
+        }
+        if (ids.length === 1 && String(generationCourse.id) !== String(job.course_id)) {
+          await jobPatch(job.id, { course_id: generationCourse.id, course_title: generationCourse.title });
+        }
+        await generateForMaterial(mat, generationCourse.id, { target: job.target });
         const countNow = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
         totalSaved += countNow; processed++;
         if (countNow < job.target) {
@@ -4030,8 +4046,19 @@ const actions = {
     const courseId = String(b.course_id || '');
     if (!isId(materialId) || !isId(courseId)) throw new HttpError(400, 'Choose a course and uploaded PDF.');
     const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=id,title,course,file_url')).data || [])[0];
-    const course = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code')).data || [])[0];
-    if (!mat || !course || !isPdfUrl(String(mat.file_url || ''))) throw new HttpError(404, 'Supported material or course not found.');
+    const selectedCourse = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code')).data || [])[0];
+    if (!mat || !selectedCourse || !isPdfUrl(String(mat.file_url || ''))) throw new HttpError(404, 'Supported material or course not found.');
+    // Never trust the course id sent by the admin page on its own. Resolve the
+    // material's own course code/title first, then allow an explicit choice only
+    // when multiple courses genuinely share that code.
+    const picked = await courseForMaterial(mat);
+    let course = picked.course || null;
+    if (picked.ambiguous) {
+      course = picked.ambiguous.filter(function (c) { return String(c.id) === courseId; })[0] || null;
+      if (!course) throw new HttpError(409, 'This material matches several courses. Select the exact matching course before generating questions.');
+    }
+    if (!course) throw new HttpError(409, 'The uploaded material course (' + String(mat.course || mat.title || 'unknown') + ') does not match a course in the catalogue. Correct the material course before generating questions.');
+    if (String(course.id) !== courseId) throw new HttpError(409, 'Selected course does not match this material. The material belongs to ' + String(course.code || course.title) + '.');
     const target = 100;
     const existing = ((await sb('/rest/v1/question_jobs?select=id&status=in.(pending,running)&job_kind=eq.pdf&material_ids=cs.' + enc(JSON.stringify([materialId])))).data || []);
     if (existing.length) return { queued: false, already_queued: true, job_id: existing[0].id, target: target };
