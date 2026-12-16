@@ -498,7 +498,6 @@
     }
     async function keep() {
       finishAssistant(bubble, full);
-      if (voiceModeActive) speakVoiceAnswer(full);
       var entry = { role: 'assistant', content: full };
       history.push(entry);
       entry.id = await saveMessage('assistant', full);
@@ -826,71 +825,74 @@
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var rec = null, listening = false, voiceBase = '';
 
-  var voiceButton = $('voiceInput'), voiceModeBtn = $('voiceModeBtn');
+  var voiceButton = $('voiceInput');
+  var voiceFinalText = '';
+  var voiceInterimText = '';
+  function updateVoiceComposer() {
+    var prefix = voiceBase ? voiceBase + (voiceFinalText || voiceInterimText ? ' ' : '') : '';
+    chatInput.value = prefix + voiceFinalText + voiceInterimText;
+    autosize();
+    chatInput.focus();
+  }
   var voiceChip = { click: function () {
-    if (!SR) { note('Voice input is not available on this device.'); return; }
+    if (!SR) { note('Voice typing is not supported in this browser. Try Chrome and allow microphone access.'); return; }
     if (listening && rec) { rec.stop(); return; }
     try {
-      rec = new SR(); rec.lang = navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = false;
+      rec = new SR();
+      rec.lang = navigator.language || 'en-NG';
+      rec.interimResults = true;
+      rec.continuous = true;
       voiceBase = chatInput.value.trim();
-      rec.onstart = function () { listening = true; voiceButton.textContent = 'Listening…'; };
-      rec.onresult = function (event) { var transcript = ''; for (var k=0;k<event.results.length;k++) transcript += event.results[k][0].transcript; chatInput.value = (voiceBase ? voiceBase + ' ' : '') + transcript; autosize(); };
-      rec.onerror = function (event) { note(event.error === 'not-allowed' ? 'Microphone access is blocked. Allow it in browser settings.' : 'Voice input stopped. Try again.'); };
-      rec.onend = function () { listening = false; voiceButton.textContent = 'Voice input'; }; rec.start();
-    } catch (error) { note('Voice input is not available on this device.'); }
-  }};
-  if (!SR && voiceButton) voiceButton.hidden = true;
-
-  // Browser speech recognition + speech synthesis power a real hands-free turn loop.
-  var voiceModeActive = false, voiceModeRecognition = null;
-  var voiceOverlay = el('div', 'prime-voice-overlay');
-  voiceOverlay.hidden = true;
-  voiceOverlay.innerHTML = '<div class="prime-voice-panel"><button type="button" class="prime-voice-close" aria-label="End voice conversation">×</button><div class="prime-voice-orb"><span></span></div><h2>PRIME Voice</h2><p class="prime-voice-status">Starting microphone…</p><div class="prime-voice-actions"><button type="button" class="prime-voice-interrupt">Interrupt / Speak</button><button type="button" class="prime-voice-end">End conversation</button></div></div>';
-  document.body.appendChild(voiceOverlay);
-  var voiceStatus = voiceOverlay.querySelector('.prime-voice-status');
-  function endVoiceMode() {
-    voiceModeActive = false;
-    if (voiceModeRecognition) { try { voiceModeRecognition.abort(); } catch (e) {} voiceModeRecognition = null; }
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    voiceOverlay.hidden = true;
-    if (voiceModeBtn) voiceModeBtn.setAttribute('aria-pressed', 'false');
-  }
-  function listenVoiceTurn() {
-    if (!voiceModeActive || busy) return;
-    if (!SR) { voiceStatus.textContent = 'Speech recognition is unavailable in this browser.'; return; }
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    try {
-      var recognition = new SR(); voiceModeRecognition = recognition;
-      recognition.lang = navigator.language || 'en-US'; recognition.interimResults = false; recognition.continuous = false;
-      recognition.onstart = function () { voiceStatus.textContent = 'Listening… speak naturally.'; voiceOverlay.classList.add('is-listening'); voiceOverlay.classList.remove('is-speaking'); };
-      recognition.onresult = function (event) {
-        var transcript = Array.from(event.results || []).map(function (r) { return r[0] && r[0].transcript || ''; }).join(' ').trim();
-        if (!transcript) { voiceStatus.textContent = 'I did not catch that. Tap Speak to try again.'; return; }
-        voiceStatus.textContent = 'Thinking…'; voiceOverlay.classList.remove('is-listening');
-        chatInput.value = transcript; autosize(); submit(transcript);
+      voiceFinalText = '';
+      voiceInterimText = '';
+      rec.onstart = function () {
+        listening = true;
+        voiceButton.classList.add('is-recording');
+        voiceButton.setAttribute('aria-pressed', 'true');
+        voiceButton.setAttribute('aria-label', 'Stop voice recording');
+        voiceButton.title = 'Tap to stop recording';
+        voiceButton.textContent = '■';
+        note('Recording… your words will appear here. Tap the record button to stop.');
       };
-      recognition.onerror = function (event) { if (voiceModeActive) voiceStatus.textContent = event.error === 'not-allowed' ? 'Allow microphone access to continue.' : 'Listening stopped. Tap Speak to try again.'; };
-      recognition.onend = function () { if (voiceModeRecognition === recognition) voiceModeRecognition = null; };
-      recognition.start();
-    } catch (error) { voiceStatus.textContent = 'Could not start the microphone. Check browser permissions.'; }
-  }
-  function speakVoiceAnswer(answer) {
-    if (!voiceModeActive || !('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
-    if (voiceModeRecognition) { try { voiceModeRecognition.abort(); } catch (e) {} voiceModeRecognition = null; }
-    var utterance = new SpeechSynthesisUtterance(answer);
-    voiceStatus.textContent = 'PRIME is speaking…'; voiceOverlay.classList.add('is-speaking'); voiceOverlay.classList.remove('is-listening');
-    utterance.onend = function () { if (voiceModeActive) listenVoiceTurn(); };
-    utterance.onerror = function () { if (voiceModeActive) voiceStatus.textContent = 'Audio playback failed. Tap Speak to continue.'; };
-    window.speechSynthesis.cancel(); window.speechSynthesis.speak(utterance);
-  }
-  function startVoiceMode() {
-    if (!SR || !('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) { note('Voice conversation requires a browser with microphone speech recognition and speech synthesis.'); return; }
-    voiceModeActive = true; voiceOverlay.hidden = false; voiceModeBtn.setAttribute('aria-pressed', 'true'); listenVoiceTurn();
-  }
-  if (voiceModeBtn) voiceModeBtn.addEventListener('click', function () { if (voiceModeActive) endVoiceMode(); else startVoiceMode(); });
-  voiceOverlay.querySelector('.prime-voice-close').addEventListener('click', endVoiceMode);
-  voiceOverlay.querySelector('.prime-voice-end').addEventListener('click', endVoiceMode);
-  voiceOverlay.querySelector('.prime-voice-interrupt').addEventListener('click', function () { if (!voiceModeActive) return; if ('speechSynthesis' in window) window.speechSynthesis.cancel(); if (voiceModeRecognition) { try { voiceModeRecognition.abort(); } catch (e) {} voiceModeRecognition = null; } listenVoiceTurn(); });
+      rec.onresult = function (event) {
+        voiceInterimText = '';
+        for (var k = event.resultIndex || 0; k < event.results.length; k++) {
+          var spoken = event.results[k][0] && event.results[k][0].transcript || '';
+          if (event.results[k].isFinal) voiceFinalText += spoken + ' ';
+          else voiceInterimText += spoken;
+        }
+        updateVoiceComposer();
+      };
+      rec.onerror = function (event) {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') note('Microphone access is blocked. Allow it in your browser settings.');
+        else if (event.error !== 'no-speech' && event.error !== 'aborted') note('Voice recording stopped. Your captured words are still in the message box.');
+      };
+      rec.onend = function () {
+        listening = false;
+        voiceInterimText = '';
+        voiceButton.classList.remove('is-recording');
+        voiceButton.setAttribute('aria-pressed', 'false');
+        voiceButton.setAttribute('aria-label', 'Record voice message');
+        voiceButton.title = 'Record voice message';
+        voiceButton.textContent = '🎙';
+        if (voiceFinalText.trim()) {
+          chatInput.value = (voiceBase ? voiceBase + ' ' : '') + voiceFinalText.trim();
+          autosize();
+          note('Recording stopped. Review your text, then tap Send.');
+        } else if (!voiceButton.dataset.failed) {
+          note('No speech was captured. Tap the microphone and try again.');
+        }
+        voiceButton.dataset.failed = '';
+        chatInput.focus();
+      };
+      rec.start();
+    } catch (error) {
+      listening = false;
+      note('Could not start recording. Check microphone permission and try again.');
+    }
+  }};
+  if (voiceButton) voiceButton.addEventListener('click', function () { menuClose(); voiceChip.click(); });
+  if (!SR && voiceButton) voiceButton.hidden = true;
 
   // ---------- study tools: summaries and flashcards ----------
   var modal = el('div', 'aix-modal');
