@@ -2139,8 +2139,14 @@ async function quizDashboardAnalytics() {
       ['quiz_challenge_attempts', 'user_id'], ['quiz_challenge_participants', 'user_id'],
       ['profiles', 'id', '&last_seen=not.is.null']
     ];
+    // Keep the lifetime reach metric available even if an optional activity table is absent
+    // in a particular deployment. Each source is independent; a single missing table must
+    // not blank all dashboard analytics.
     const activeSets = await Promise.all(activitySources.map(function (source) {
-      return collectDistinctUserIds(source[0], source[1], source[2] || '');
+      return collectDistinctUserIds(source[0], source[1], source[2] || '').catch(function (e) {
+        console.warn('Dashboard activity source unavailable (' + source[0] + '):', e && e.message || String(e));
+        return new Set();
+      });
     }));
     const activeUsers = new Set();
     activeSets.forEach(function (ids) { ids.forEach(function (id) { activeUsers.add(id); }); });
