@@ -22,6 +22,11 @@ const learnClient = await readFile(new URL('../learn.js', import.meta.url), 'utf
 const welcomePage = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const legalPage = await readFile(new URL('../legal.html', import.meta.url), 'utf8');
 const connectRoute = await readFile(new URL('../connect.html', import.meta.url), 'utf8');
+const aiChat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
+const aiTutorPage = await readFile(new URL('../ai-tutor.html', import.meta.url), 'utf8');
+const aiTutorScript = await readFile(new URL('../ai-tutor.js', import.meta.url), 'utf8');
+const aiConversationMigration = await readFile(new URL('../supabase/migrations/20261216120000_prime_ai_conversation_management.sql', import.meta.url), 'utf8');
+const lessonImage = await readFile(new URL('../api/lesson-image.js', import.meta.url), 'utf8');
 
 test('AI assistant features are available to all signed-in students without a daily quota gate', () => {
   assert.ok(assistant.includes('const effectiveProAccess = true;'));
@@ -32,6 +37,45 @@ test('AI assistant features are available to all signed-in students without a da
   assert.ok(assistant.includes('content.slice(0, 6000)'));
 });
 
+
+test('PRIME AI web search and deep research use grounded Gemini Search with citations', () => {
+  assert.match(assistant, /async function geminiSearchStream/);
+  assert.match(assistant, /tools: \[\{ googleSearch: \{\} \}\]/);
+  assert.match(assistant, /groundingChunks/);
+  assert.match(assistant, /webSearchMode === 'deep'/);
+});
+
+test('PRIME AI conversations preserve existing messages and expose owner-scoped history controls', () => {
+  assert.match(aiChat, /async function ensureConversation/);
+  assert.match(aiChat, /conversation_id: activeConversationId/);
+  assert.match(aiChat, /async function loadConversation/);
+  assert.match(aiChat, /async function restoreConversation/);
+  const freshChat = aiChat.match(/async function newChat\(\) \{[\s\S]*?\n  \}/)?.[0] || '';
+  assert.doesNotMatch(freshChat, /\.delete\(/);
+  assert.match(aiTutorScript, /tutorConversationSearch/);
+  assert.match(aiTutorScript, /Previous 30 days/);
+  assert.match(aiTutorScript, /renameConversation/);
+  assert.match(aiTutorScript, /archiveConversation/);
+  assert.match(aiConversationMigration, /enable row level security/i);
+  assert.match(aiConversationMigration, /auth\.uid\(\)/);
+});
+
+test('PRIME AI composer exposes voice, camera, image creation and web research controls', () => {
+  assert.match(aiTutorPage, /id="voiceInput"/);
+  assert.match(aiTutorPage, /id="voiceModeBtn"/);
+  assert.match(aiTutorPage, /id="cameraUploadInput"/);
+  assert.match(aiTutorPage, /id="createImageBtn"/);
+  assert.match(aiTutorPage, /id="deepResearchBtn"/);
+  assert.match(aiChat, /function startVoiceMode/);
+  assert.match(aiChat, /Read aloud/);
+  assert.match(aiChat, /navigator\.share/);
+});
+
+test('PRIME AI image creation is authenticated and calls the configured image generation API', () => {
+  assert.match(lessonImage, /auth\/v1\/user/);
+  assert.match(lessonImage, /api\.openai\.com\/v1\/images\/generations/);
+  assert.match(lessonImage, /OPENAI_API_KEY/);
+});
 
 test('homepage reveals all dashboard sections together after first-screen initialization settles', () => {
   const settled = home.indexOf('await Promise.allSettled(firstPaintTasks)');
