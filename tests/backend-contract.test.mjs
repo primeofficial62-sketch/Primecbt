@@ -548,7 +548,7 @@ test('home startup tolerates removed optional More and AI card controls', () => 
 });
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /const VERSION = 'v88-prime-ai-calibrated-exam-20261216'/);
+  assert.match(serviceWorker, /const VERSION = 'v89-prime-ai-access-lock-20261216'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
