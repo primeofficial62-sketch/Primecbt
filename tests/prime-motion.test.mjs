@@ -6,7 +6,7 @@ import path from 'node:path';
 const root = process.cwd();
 const pages = [
   'about.html','account.html','achievements.html','admin/admin.html','admin/content-studio.html',
-  'ai-assistant.html','ai-learning-tools.html','answer-review.html','auth.html','cbt.html',
+  'ai-assistant.html','ai-tutor.html','ai-learning-tools.html','answer-review.html','auth.html','cbt.html',
   'connect.html','course-topics.html','create-plan.html','discussion.html','downloads.html',
   'founder/micheal-aliu/index.html','funaab-cbt-practice.html','funaab-past-questions.html',
   'funaab-study-materials.html','home.html','index.html','leaderboard.html','legal.html',
