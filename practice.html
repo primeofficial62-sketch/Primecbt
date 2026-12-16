@@ -585,7 +585,11 @@ const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 
 function renderCourseDashboard(course, topicState) {
   $('courseIntroTitle').textContent = course.title || course.code || 'Course practice';
-  $('courseIntroDesc').textContent = course.description || (course.code ? course.code + ' · Choose Practice Questions for learning or Mock Exam for a timed test.' : 'Choose Practice Questions for learning or Mock Exam for a timed test.');
+  const hasFullMockAccess = premiumFeatureFlags.full_mock_exams === true;
+  const practiceIntro = hasFullMockAccess
+    ? 'Choose Practice Questions for learning or Mock Exam for a timed test.'
+    : 'Choose Practice Questions to practise course topics and build confidence.';
+  $('courseIntroDesc').textContent = course.description || (course.code ? course.code + ' · ' + practiceIntro : practiceIntro);
   $('courseQuestionStat').textContent = course.count == null ? '—' : Number(course.count).toLocaleString();
   $('courseTopicStat').textContent = topicState && topicState.state === 'ready' ? Number(topicState.rows.length).toLocaleString() : (topicState && topicState.state === 'error' ? '—' : '…');
   const courseIds = new Set(course.ids.map(String));
