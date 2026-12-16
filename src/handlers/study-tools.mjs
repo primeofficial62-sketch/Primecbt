@@ -202,11 +202,11 @@ async function callGemini(env, url, keys, parts, system, prompt) {
       console.error("Gemini key/model failed:", key.label || "pool-key", model, response.status);
       if (response.status === 429) {
         await markGeminiKeyLimited(env, url, key, model, data?.error?.message || "");
-        throw new HttpError(429, "Gemini has temporarily limited this request. Please try again later.");
+        continue;
       }
-      if (response.status === 503) throw new HttpError(503, "Gemini is temporarily unavailable. Please try again later.");
+      if (response.status === 503 || response.status === 403) continue;
       if (response.status === 404) break;
-      if (response.status !== 403) break;
+      break;
     }
   }
   if (lastStatus === 429) throw new HttpError(429, "The assistant is busy right now. Please try again in a moment.");
