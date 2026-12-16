@@ -1659,10 +1659,20 @@ async function runJob(req, job, t0) {
             return;
           }
           if (state.qgen_status === 'failed') {
+            const failureMessage = String(state.qgen_error || 'Question generation failed.');
+            // A 402 from a legacy Supabase storage URL is not an AI outage and retrying
+            // it every few minutes only starves healthy jobs. Keep existing questions and
+            // preserve the job/material records, but stop automatic retries until the PDF
+            // is re-uploaded or migrated to the current R2 bucket.
+            if (/Could not download the file \\(402\\)/i.test(failureMessage)) {
+              await release({status:'failed',saved:countNow,error:failureMessage,retry_at:null});
+              await setStatus(materialId,{qgen_status:'failed',qgen_count:countNow,qgen_error:failureMessage});
+              return;
+            }
             const retryFails = (Number(job.fails)||0)+1;
             const retryMinutes = Math.min(360,Math.max(2,Math.pow(2,Math.min(retryFails,8))));
-            await setStatus(materialId,{qgen_status:'pending',qgen_count:countNow,qgen_error:state.qgen_error||'Temporary generation issue; retrying automatically.'});
-            await release({status:'pending',saved:countNow,fails:retryFails,error:state.qgen_error||'Question generation failed; automatically retrying.',retry_at:new Date(Date.now()+retryMinutes*60000).toISOString()});
+            await setStatus(materialId,{qgen_status:'pending',qgen_count:countNow,qgen_error:failureMessage});
+            await release({status:'pending',saved:countNow,fails:retryFails,error:failureMessage,retry_at:new Date(Date.now()+retryMinutes*60000).toISOString()});
             return;
           }
           await release({ status: 'done', saved: countNow, error: state.qgen_error || ('The PDF supported ' + countNow + ' valid questions; no more could be generated without weakening quality.') });
