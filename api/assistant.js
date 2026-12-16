@@ -726,10 +726,12 @@ return async function handler(request) {
   let selectedKey = null;
   let lastStatus = 0;
   const candidateModels = MODELS.slice(0, 3);
-  const candidateKeys = geminiKeys.slice(0, 12);
+  const candidateKeys = geminiKeys;
+  const retryDeadline = Date.now() + 28000;
 
   outer: for (const model of candidateModels) {
     for (const key of candidateKeys) {
+      if (retryDeadline - Date.now() < 1200) break outer;
       try {
         const response = await fetch(GEMINI_URL, {
           method: 'POST',
@@ -741,7 +743,7 @@ return async function handler(request) {
             max_tokens: maxTokens,
             messages: providerMessages,
           }),
-          signal: AbortSignal.timeout(maxTokens > 1200 ? 90000 : 25000),
+          signal: AbortSignal.timeout(Math.min(maxTokens > 1200 ? 90000 : 25000, Math.max(1200, retryDeadline - Date.now()))),
         });
 
         if (response.ok) {
