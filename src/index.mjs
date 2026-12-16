@@ -10,6 +10,41 @@ import { handleChallenges, processEndedChallenges } from "./handlers/challenges.
 import { handleAdmin } from "./handlers/admin.mjs";
 import { handleR2Upload, handleR2Pdf } from "./handlers/r2-materials.mjs";
 
+const AI_PROTECTED_PATHS = new Set([
+  "/api/assistant", "/api/lesson-image", "/api/explain", "/api/study-tools",
+  "/api/learning-intelligence", "/api/ai-attachments"
+]);
+async function primeAiAccessResponse(request, env) {
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const json = (body, status) => new Response(JSON.stringify(body), {
+    status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+  });
+  if (!token) return json({ error: "Please sign in to use PRIME AI.", code: "AUTH_REQUIRED" }, 401);
+  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
+  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  try {
+    const response = await fetch(url + "/rest/v1/rpc/prime_ai_access_allowed", {
+      method: "POST",
+      headers: { apikey: key, authorization: "Bearer " + token, "content-type": "application/json" },
+      body: "{}",
+      signal: AbortSignal.timeout(7000)
+    });
+    if (!response.ok) {
+      console.error("PRIME AI access check failed:", response.status);
+      return json({ error: "PRIME AI access could not be verified. Please try again shortly.", code: "AI_ACCESS_CHECK_FAILED" }, 503);
+    }
+    const allowed = await response.json();
+    if (allowed !== true) return json({
+      error: "PRIME AI is Coming Soon. Access is currently limited to approved test accounts and users granted Unlimited access.",
+      code: "AI_ACCESS_RESTRICTED"
+    }, 403);
+    return null;
+  } catch (error) {
+    console.error("PRIME AI access check unavailable:", error?.message || String(error));
+    return json({ error: "PRIME AI access could not be verified. Please try again shortly.", code: "AI_ACCESS_CHECK_FAILED" }, 503);
+  }
+}
+
 export default {
   async scheduled(controller, env, ctx) {
     const secret = env.CRON_SECRET || "";
@@ -77,6 +112,11 @@ export default {
   async fetch(request, env, ctx) {
     const incomingUrl = new URL(request.url);
 
+    if (AI_PROTECTED_PATHS.has(incomingUrl.pathname) || incomingUrl.pathname.startsWith("/api/ai-attachments/")) {
+      const denied = await primeAiAccessResponse(request, env);
+      if (denied) return denied;
+    }
+
     if (incomingUrl.pathname === "/api/ai-attachments" || incomingUrl.pathname.startsWith("/api/ai-attachments/")) return handleAIAttachments(request, env);
     if (incomingUrl.pathname === "/api/assistant") {
       return createAssistantHandler(env)(request);
@@ -129,7 +169,8 @@ export default {
             // Apply the unified deep-navy and emerald-teal theme after page-specific styles on every HTML route.
             const themeStyles = '<link rel="stylesheet" href="/prime-unified-theme.css?v=9"><link rel="stylesheet" href="/nav.css?v=20261215-unified-nav-v1">';
             const themeScripts = isDedicatedAuthPage ? "" : '<script src="/prime-theme.js?v=7" defer></script>';
-            element.append('<script>(function(){document.documentElement.setAttribute("data-prime-theme","dark");try{localStorage.setItem("prime-cbt-theme","dark");}catch(e){}})();</script>' + themeStyles + themeScripts, { html: true });
+            const aiGateScript = '<script src="/prime-ai-access.js?v=20261216-lock" defer></script>';
+            element.append('<script>(function(){document.documentElement.setAttribute("data-prime-theme","dark");try{localStorage.setItem("prime-cbt-theme","dark");}catch(e){}})();</script>' + themeStyles + themeScripts + aiGateScript, { html: true });
           }
         })
         .on('meta[name="theme-color"]', {
