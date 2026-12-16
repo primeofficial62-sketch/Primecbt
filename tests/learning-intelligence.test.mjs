@@ -122,7 +122,8 @@ test("AI Intelligence workspace exposes semantic search, memory, tasks and safe 
   assert.ok(handler.includes("RETRIEVAL_QUERY"));
   assert.ok(handler.includes("Promise.all(agents.map"));
   assert.ok(handler.includes("calculateExpression"));
-  const assistant = await read("api/assistant.js");\n  assert.ok(assistant.includes("retrieveCourseKnowledge"));
+  const assistant = await read("api/assistant.js");
+  assert.ok(assistant.includes("retrieveCourseKnowledge"));
   assert.ok(assistant.includes("SEMANTICALLY RETRIEVED COURSE MATERIAL"));
   const start = page.lastIndexOf("<script>");
   const end = page.indexOf("</script>", start);
