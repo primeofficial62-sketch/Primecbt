@@ -1115,6 +1115,7 @@
     if (!voiceModeActive) return;
     if (groqVoiceAudio) { try { groqVoiceAudio.pause(); } catch (e) {} groqVoiceAudio = null; }
     if (groqVoiceObjectUrl) { URL.revokeObjectURL(groqVoiceObjectUrl); groqVoiceObjectUrl = null; }
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
     groqVoicePlaybackId++;
     if (voiceModeRecognition) { try { voiceModeRecognition.abort(); } catch (e) {} voiceModeRecognition = null; }
     if (lastGroqVoiceAnswer) speakVoiceAnswer(lastGroqVoiceAnswer);
