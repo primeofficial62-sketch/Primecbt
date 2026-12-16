@@ -933,17 +933,25 @@
       var recognition = new SR(); voiceModeRecognition = recognition;
       recognition.lang = navigator.language || 'en-NG';
       recognition.interimResults = false; recognition.continuous = false;
+      var voiceTurnSubmitted = false;
       recognition.onstart = function () { voiceStatus.textContent = 'Listening… speak naturally.'; voiceOverlay.classList.add('is-listening'); voiceOverlay.classList.remove('is-speaking'); };
       recognition.onresult = function (event) {
         var transcript = Array.from(event.results || []).map(function (r) { return r[0] && r[0].transcript || ''; }).join(' ').trim();
         if (!transcript) { voiceStatus.textContent = 'I did not catch that. Tap Speak again.'; return; }
+        voiceTurnSubmitted = true;
         voiceStatus.textContent = 'Thinking…'; voiceOverlay.classList.remove('is-listening');
         chatInput.value = transcript; autosize(); submit(transcript);
       };
       recognition.onerror = function (event) {
         if (voiceModeActive) voiceStatus.textContent = event.error === 'not-allowed' ? 'Allow microphone access to continue.' : 'Listening stopped. Tap Speak again.';
       };
-      recognition.onend = function () { if (voiceModeRecognition === recognition) voiceModeRecognition = null; };
+      recognition.onend = function () {
+        if (voiceModeRecognition === recognition) voiceModeRecognition = null;
+        // Resume after silence, but do not interrupt a submitted turn or AI speech.
+        if (voiceModeActive && !voiceTurnSubmitted && !busy) setTimeout(function () {
+          if (voiceModeActive && !busy && !voiceModeRecognition && !window.speechSynthesis.speaking) listenVoiceTurn();
+        }, 500);
+      };
       recognition.start();
     } catch (error) { voiceStatus.textContent = 'Could not start microphone. Check browser permissions.'; }
   }
@@ -953,7 +961,10 @@
     var utterance = new SpeechSynthesisUtterance(answer);
     voiceStatus.textContent = 'PRIME is speaking…';
     voiceOverlay.classList.add('is-speaking'); voiceOverlay.classList.remove('is-listening');
-    utterance.onend = function () { if (voiceModeActive) listenVoiceTurn(); };
+    utterance.onend = function () {
+      // Allow the request's busy-state cleanup to finish before starting the next mic turn.
+      if (voiceModeActive) setTimeout(function () { if (voiceModeActive && !busy) listenVoiceTurn(); }, 400);
+    };
     utterance.onerror = function () { if (voiceModeActive) voiceStatus.textContent = 'Audio playback failed. Tap Speak again.'; };
     window.speechSynthesis.cancel(); window.speechSynthesis.speak(utterance);
   }
