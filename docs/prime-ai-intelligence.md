@@ -4,7 +4,7 @@ This release adds a protected intelligence workspace to PRIME CBT.
 
 ## Included in this rollout
 
-- Private, owner-scoped course-note indexing with overlapping chunks.
+- Private, owner-scoped course-note indexing with overlapping chunks, including one-click indexing of existing PRIME materials (PDF, DOCX, PPTX, TXT, Markdown and CSV).
 - Gemini Embedding 001 (768 dimensions) for semantic retrieval; document and query vectors always use the same model. The main AI Tutor automatically retrieves matching indexed chunks for notes/material questions.
 - pgvector cosine search through a SECURITY INVOKER RPC, with row-level security enforced for each learner.
 - Private semantic academic memory, kept separate from course-material chunks.
@@ -25,6 +25,6 @@ Semantic indexing and retrieval require an active Gemini embedding key. The hand
 
 - The multi-step task is persisted and recoverable from task history, but runs synchronously in the request; it is not a background queue.
 - The maths engine supports a restricted set of arithmetic, constants, common functions, and descriptive statistics. It is not a Python execution sandbox.
-- The workspace can extract and index a user-selected PDF or image, and the user can paste extracted notes. Automatic indexing of every existing course material and audio/video transcription still need dedicated pipelines.
+- The workspace indexes existing materials on demand, or extracts/transcribes a selected PDF, image, supported audio file or short MP4/WebM clip. It does not automatically index every material in the background.
 - The existing browser speech recognition and Groq TTS remain in place, with a device speech-synthesis fallback if Groq voice fails. This is not native real-time multimodal voice.
 - Exam readiness remains an estimate and requires more real exam outcomes before calibration can be considered validated.
