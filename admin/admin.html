@@ -2016,7 +2016,44 @@ async function openDriveImporter(done) {
   async function openProcessingQueue(done) {
     if(pqProgressTimer) clearInterval(pqProgressTimer);
     openSheet('Document Processing Queue',
-      '<style>@keyframes primeProgressPulse{0%,100%{opacity:.55}50%{opacity:1}}</style><div id="pqSummary" class="row-sub">Loading processing jobs…</div><h3 style="margin:14px 0 6px">Material progress</h3><div id="pqMaterials" class="rows"></div><h3 style="margin:14px 0 6px">Question jobs</h3><div id="pqRows" class="rows"></div>',
+      '<style>@keyframes primeProgressPulse{0%,100%{opacity:.55}50%{opacity:1}}
+    /* Consistent action styling inside every admin content section. */
+    .content .btn,
+    .content .subadmin-nav-card,
+    .content .pc-send,
+    .content .pc-suggest,
+    .content .pc-item-actions button,
+    .content .pc-subhead button,
+    .content .approve,
+    .content .reject,
+    .content .mcq-del,
+    .content .mcq-add {
+      background: #06142E !important;
+      color: #62F5D0 !important;
+      border-color: #17365F !important;
+    }
+    .content .btn:hover,
+    .content .subadmin-nav-card:hover,
+    .content .pc-send:hover,
+    .content .pc-suggest:hover,
+    .content .pc-item-actions button:hover,
+    .content .pc-subhead button:hover,
+    .content .approve:hover,
+    .content .reject:hover,
+    .content .mcq-del:hover,
+    .content .mcq-add:hover {
+      background: #0B2145 !important;
+      color: #62F5D0 !important;
+      border-color: #2A568A !important;
+    }
+    .content .subadmin-nav-card.active,
+    .content .seg button[aria-pressed="true"] {
+      background: #06142E !important;
+      color: #62F5D0 !important;
+      border-color: #2A568A !important;
+    }
+
+  </style><div id="pqSummary" class="row-sub">Loading processing jobs…</div><h3 style="margin:14px 0 6px">Material progress</h3><div id="pqMaterials" class="rows"></div><h3 style="margin:14px 0 6px">Question jobs</h3><div id="pqRows" class="rows"></div>',
       '<button class="btn" id="pqClose">Close</button><button class="btn" id="pqRetryIndex">Retry all failed work</button><button class="btn primary" id="pqRefresh">Refresh</button>');
     if(actorRole==='subadmin'&&actorPermissions.indexOf('materials_retry_failed_index')<0) $('pqRetryIndex').hidden=true;
     $('pqClose').onclick=function(){if(pqProgressTimer)clearInterval(pqProgressTimer);pqProgressTimer=null;closeSheet();};
