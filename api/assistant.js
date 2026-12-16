@@ -699,6 +699,31 @@ return async function handler(request) {
   // Load student and course context only when the question needs it.
   const asksForPersonalContext = /\b(my|me|mine|i)\b.{0,55}\b(progress|result|score|streak|plan|schedule|weak|performance|accuracy|course|study|exam|session)\b|\b(what should i study|what am i weak at|how am i doing|my next step)\b/i.test(last.content);
   const asksForCourseSources = /\b(uploaded|lecture|course material|course notes|pdf|source passage|according to my notes|from the material)\b/i.test(last.content);
+  const learningMemoryPromise = (async () => {
+    try {
+      const response = await fetch(SUPABASE_URL + '/rest/v1/ai_learning_profiles?select=profile&user_id=eq.' + encodeURIComponent(user.id) + '&limit=1', {
+        headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token },
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!response.ok) return 'No saved adaptive learning profile is available yet.';
+      const rows = await response.json();
+      const profile = rows?.[0]?.profile || {};
+      const topics = Array.isArray(profile.topics) ? profile.topics.slice(-18).map((item) => ({
+        topic: String(item.name || '').slice(0, 100),
+        status: String(item.status || 'unknown'),
+        course: String(item.course_code || '').slice(0, 50),
+        observations: Number(item.observations) || 0
+      })) : [];
+      return 'PERSISTENT LEARNING MEMORY (evidence-based, student-owned): ' + JSON.stringify({
+        topics, strengths: (profile.strengths || []).slice(-12),
+        misconceptions: (profile.misconceptions || []).slice(-12),
+        next_step: profile.next_step || ''
+      }) + '. Treat this as a helpful signal, not an infallible diagnosis. Update your teaching based on the current answer and never expose internal profile data unless it helps the student.';
+    } catch (error) {
+      console.warn('Could not load PRIME adaptive learning memory:', error?.message || String(error));
+      return 'Saved adaptive learning memory is temporarily unavailable; use the current conversation only.';
+    }
+  })();
   const contextPromise = learningMode
     ? Promise.resolve(['Use only the course and topic context supplied in the lesson prompt.', '', ''])
     : (asksForPersonalContext || asksForCourseSources)
@@ -707,7 +732,7 @@ return async function handler(request) {
           asksForPersonalContext ? resultsBlock(user, token) : Promise.resolve('Test results not requested for this answer.'),
           asksForCourseSources && last.content.length > 12 ? excerpts(last.content, token) : Promise.resolve(''),
         ])
-      : Promise.resolve(['Student context not needed for this question.', 'Test results not needed for this question.', '']);  const [quota, context] = await Promise.all([quotaPromise, contextPromise]);
+      : Promise.resolve(['Student context not needed for this question.', 'Test results not needed for this question.', '']);  const [quota, context, learningMemory] = await Promise.all([quotaPromise, contextPromise, learningMemoryPromise]);
 
   const [data, results, notes] = context;
 
@@ -760,7 +785,7 @@ return async function handler(request) {
       ? SYSTEM_PROMPT(data, results, notes)
       : 'You are PRIME-CBT AI, a capable university academic assistant for students. Your primary job is to help the student understand, practise and revise accurately. Teach at university level while making difficult ideas accessible. Answer the exact question directly; explain concepts step by step; define technical terms; use relevant examples and analogies; show calculations with formulas, substitutions, units and checked answers; use LaTeX for mathematics; format comparisons as Markdown tables; explain why an answer is correct and address common misconceptions. For quizzes, ask one question at a time and wait for the student answer before revealing the solution. For revision, create structured notes, key definitions, formulas and exam traps. For practice, generate original questions and clearly label them as generated practice rather than verified past questions. Maintain the conversation context and understand follow-up references. Be honest about uncertainty, never invent course facts, sources or student records, and do not claim to access private course materials or personal analytics unless that information is supplied. Image understanding and implemented AI learning tools are available to every signed-in student.'),
   };
-  systemMessage.content += '\\n\\n' + conversationContinuity + '\\n\\n' + adaptiveTeaching + '\\n\\n' + modeInstructions;
+  systemMessage.content += '\\n\\n' + conversationContinuity + '\\n\\n' + learningMemory + '\\n\\n' + adaptiveTeaching + '\\n\\n' + modeInstructions;
   const providerMessages = [systemMessage, ...finalMessages];
   const isLessonSection = learningMode && body.learning_part === 'lesson_section';
   const isLessonPreview = learningMode && body.learning_part === 'lesson_preview';
