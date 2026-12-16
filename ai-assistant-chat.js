@@ -710,7 +710,6 @@
     finally{imageGenerate.disabled=false;}
   });
   $('openStudyTools').addEventListener('click', function () { menuClose(); openTools(); });
-  var voiceMenuButton = $('voiceInput'); if (voiceMenuButton) voiceMenuButton.addEventListener('click', function () { menuClose(); if (voiceChip) voiceChip.click(); else note('Voice input is unavailable.'); });
   // Document uploads: extract readable text locally before sending it with the prompt.
   var uploadInput = $('fileUploadInput');
   function loadExternalScript(src) {
