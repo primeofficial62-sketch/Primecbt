@@ -750,7 +750,7 @@ return async function handler(request) {
   // Adaptive academic intelligence layer. It runs on every signed-in tutor turn,
   // using only the conversation and verified PRIME CBT context supplied above.
   const requestedMode = String(body.tutor_mode || '').toLowerCase();
-  const allowedModes = ['adaptive','socratic','lecturer','examiner','reviewer','coach','researcher'];
+  const allowedModes = ['adaptive','socratic','lecturer','examiner','reviewer','coach','researcher','debate','programmer'];
   const latestQuestion = String(messages[messages.length - 1]?.content || '');
   const inferredMode = /\\b(quiz me|test me|set (me )?(a )?(quiz|questions|exam)|mark my answer|mock exam|practice paper)\\b/i.test(latestQuestion) ? 'examiner'
     : /\\b(review|proofread|check my (answer|solution|essay|work)|grade this|mark this)\\b/i.test(latestQuestion) ? 'reviewer'
@@ -781,7 +781,9 @@ return async function handler(request) {
     examiner: 'MODE: Examiner. Set original course-relevant practice questions, one at a time unless a full paper is requested. Wait for the learner’s answer before marking; provide a transparent marking scheme and explanations. Label generated questions as practice, never as leaked or guaranteed exam questions.',
     reviewer: 'MODE: Academic reviewer. Critically check the learner’s solution, essay, notes or argument for accuracy, missing steps, unsupported claims and improvements. Preserve correct work and explain each correction.',
     coach: 'MODE: Study coach. Turn the learner’s goal and verified progress into a realistic study sequence with short tasks, retrieval practice and review intervals. Do not invent a timetable or performance data.',
-    researcher: 'MODE: Research assistant. Structure the question, compare evidence and disclose uncertainty. Do not claim live research unless web search is enabled and returned sources.'
+    researcher: 'MODE: Research assistant. Structure the question, compare evidence and disclose uncertainty. Do not claim live research unless web search is enabled and returned sources.',
+    debate: 'MODE: Academic debate partner. Present the strongest fair arguments on each side, identify assumptions and evidence, challenge weak reasoning respectfully, and help the student form a balanced conclusion. Do not manufacture evidence.',
+    programmer: 'MODE: Programming tutor and code reviewer. Explain code, trace logic step by step, identify bugs, propose corrected code and tests, and teach the underlying concepts. You cannot execute code in this mode; never claim that code was run or verified by execution.'
   }[tutorMode];
   const systemMessage = {
     role: 'system',
