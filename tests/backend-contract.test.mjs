@@ -159,11 +159,12 @@ test('PRIME Connect is retired and its route returns students to the home dashbo
 test('authentication and staff profile inline scripts parse without duplicate declarations', async () => {
   const staffRegister = await readFile(new URL('../staff-register.html', import.meta.url), 'utf8');
   const pages = [auth, staffRegister, adminHtml];
-  for (const page of pages) {
-    const scripts = [...page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
-    for (const match of scripts) {
+  for (let pageIndex = 0; pageIndex < pages.length; pageIndex++) {
+    const scripts = [...pages[pageIndex].matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+    for (let scriptIndex = 0; scriptIndex < scripts.length; scriptIndex++) {
+      const match = scripts[scriptIndex];
       if (/\bsrc\s*=/.test(match[1])) continue;
-      new vm.Script(match[2]);
+      new vm.Script(match[2], { filename: 'inline-page-' + pageIndex + '-script-' + scriptIndex + '.js' });
     }
   }
 });
