@@ -97,7 +97,7 @@ test("PRIME Intelligence API is protected and routed through the Worker", async 
   assert.ok(worker.includes("/api/ai-intelligence"));
   assert.ok(worker.includes("primeAiAccessResponse"));
   assert.ok(handler.includes("/auth/v1/user"));
-  for (const action of ["ingest_material", "search_materials", "remember", "recall", "run_task", "get_task", "calculate"]) {
+  for (const action of ["ingest_material", "index_existing_material", "search_materials", "remember", "recall", "run_task", "get_task", "calculate"]) {
     assert.ok(handler.includes(action));
   }
 });
@@ -132,6 +132,7 @@ test("AI Intelligence workspace exposes semantic search, memory, tasks and safe 
   assert.ok(handler.includes("browser_search"));
   assert.ok(handler.includes("groqResearchText"));
   assert.ok(handler.includes("gemini-embedding-001"));
+  assert.ok(page.includes("primeIndexExistingButton"));
   assert.ok(page.includes("primeOcrFile"));
   assert.ok(page.includes("primeExtractButton"));
   const assistant = await read("api/assistant.js");
