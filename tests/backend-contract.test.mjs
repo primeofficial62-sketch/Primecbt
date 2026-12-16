@@ -970,3 +970,9 @@ test('PDF question inserts never drop course or source-material relationships', 
   assert.match(insert, /delete c\.source_quote/);
   assert.match(insert, /course-syllabus questions legitimately have no PDF/);
 });
+
+
+test('legacy STA 201 material codes resolve to the canonical FUNAAB STS 201 course', () => {
+  assert.match(admin, /rawWant === 'sta 201' \? 'sts 201' : rawWant/);
+  assert.match(admin, /Re-resolve every PDF's course at execution time/);
+});
