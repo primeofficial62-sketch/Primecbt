@@ -61,6 +61,7 @@ export async function groqChat(env, url, messages, options = {}) {
           model, messages, temperature: options.temperature ?? 0.3,
           max_tokens: options.maxTokens || 3000,
           ...(options.responseFormat ? { response_format: options.responseFormat } : {}),
+          ...(Array.isArray(options.tools) && options.tools.length ? { tools: options.tools } : {}),
           ...(options.stream ? { stream: true } : {})
         }),
         signal: AbortSignal.timeout(options.timeoutMs || 45000)
