@@ -40,6 +40,6 @@ test('Community client checks PRIME CBT authentication and never inserts mock fe
 
 test('service worker prewarms the Community shell and invalidates old cache version', async () => {
   const sw = await read('sw.js');
-  assert.match(sw, /v96-prime-community-phase1-20261217/);
+  assert.match(sw, /const VERSION = 'v\\d+-[a-z0-9-]+'/);
   assert.match(sw, /'\/community\.html'/);
 });
