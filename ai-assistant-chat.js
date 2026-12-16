@@ -481,6 +481,8 @@
 
   // ---------- talk to the live model (streamed) ----------
   async function requestReply() {
+    // Ignore late responses from a conversation that was cleared or switched.
+    var requestHistory = history;
     setBusy(true);
     refreshActions();
     var bubble = addAssistantBubble();
@@ -497,6 +499,7 @@
       if (stick) scrollToBottom();
     }
     async function keep() {
+      if (history !== requestHistory || !bubble.isConnected) return;
       finishAssistant(bubble, full);
       if (voiceModeActive) speakVoiceAnswer(full);
       var entry = { role: 'assistant', content: full };
@@ -573,6 +576,7 @@
       await keep();
     } catch (err) {
       if (raf) cancelAnimationFrame(raf);
+      if (history !== requestHistory || !bubble.isConnected) return;
       if (err && err.name === 'AbortError') {
         if (controller && controller.signal.reason === 'timeout') {
           bubble.remove();
