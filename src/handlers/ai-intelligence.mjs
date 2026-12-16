@@ -1,4 +1,4 @@
-import { groqText } from "../lib/ai-provider.mjs";
+import { groqChat, groqText } from "../lib/ai-provider.mjs";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
@@ -210,6 +210,22 @@ function datasetStats(values) {
   return { count:n, mean, median, mode:[...frequencies].filter(([,f])=>f===maxFreq).map(([x])=>x), minimum:sorted[0], maximum:sorted[n-1], range:sorted[n-1]-sorted[0], population_variance:variance, population_standard_deviation:Math.sqrt(variance), sample_standard_deviation:n>1?Math.sqrt(nums.reduce((s,x)=>s+(x-mean)**2,0)/(n-1)):null };
 }
 
+async function groqResearchText(env, url, input) {
+  const response = await groqChat(env, url, [
+    { role:"system", content:"You are PRIME's web research agent. Investigate the student's question using browser search. Search multiple relevant angles, compare credible and current sources, and cite source URLs returned by the search tool. Separate sourced facts from analysis, note publication dates where available, disclose disagreement and evidence gaps, and never invent a citation or claim a source was inspected when it was not." },
+    { role:"user", content:input }
+  ], {
+    model:env.GROQ_ASSISTANT_MODEL || env.GROQ_MODEL || "openai/gpt-oss-120b",
+    maxTokens:3000,timeoutMs:90000,stream:false,
+    reasoningEffort:env.GROQ_REASONING_EFFORT || "high",
+    temperature:0.2,tools:[{type:"browser_search"}]
+  });
+  if (!response || !response.ok) return null;
+  const data = await response.json().catch(()=>({}));
+  const answer = data?.choices?.[0]?.message?.content;
+  return typeof answer === "string" && answer.trim() ? answer.trim() : null;
+}
+
 export async function handleAIIntelligence(request, env) {
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > 12000000) return json({error:"This file is too large. Use a PDF or image smaller than 8 MB."},413);
@@ -308,12 +324,14 @@ export async function handleAIIntelligence(request, env) {
         {role:"Examiner",instruction:"Identify learning outcomes, likely knowledge gaps, useful practice questions and transparent assessment criteria. Never claim generated questions are official."},
         {role:"Academic reviewer",instruction:"Audit factual claims, logic, assumptions, missing evidence and source consistency. Flag anything that cannot be verified."}
       ];
-      if(taskType==="research_brief") agents[1]={role:"Research planner",instruction:"Create a research plan, identify what evidence is needed, and clearly distinguish supplied sources from information not yet researched."};
+      if(taskType==="research_brief") agents[1]={role:"Research planner",instruction:"Use the live web research tool to investigate the question, compare credible sources, and report citations and evidence gaps."};
       if(taskType==="study_plan") agents[1]={role:"Study coach",instruction:"Create a realistic sequence of study actions, checkpoints and revision intervals based only on supplied goals and context."};
       if(taskType==="revision_pack") agents[1]={role:"Revision designer",instruction:"Create a high-yield revision structure, definitions, retrieval prompts and spaced-revision activities."};
       const outputs=await Promise.all(agents.map(async agent=>({
         role:agent.role,
-        response:await groqText(env,url,"You are an independent PRIME academic specialist. "+agent.instruction+" Treat supplied course content as the source of truth for course-specific claims. Cite source titles and page numbers when present. Do not invent page references or official assessment criteria. Return useful structured Markdown.",shared,{maxTokens:1500,timeoutMs:45000,temperature:0.25})
+        response:taskType==="research_brief" && agent.role==="Research planner"
+          ? await groqResearchText(env,url,shared)
+          : await groqText(env,url,"You are an independent PRIME academic specialist. "+agent.instruction+" Treat supplied course content as the source of truth for course-specific claims. Cite source titles and page numbers when present. Do not invent page references or official assessment criteria. Return useful structured Markdown.",shared,{maxTokens:1500,timeoutMs:45000,temperature:0.25})
       })));
       if(outputs.some(item=>!item.response)) {
         await update({status:"failed",error_message:"A specialist agent failed to return a complete response.",completed_at:iso()});
