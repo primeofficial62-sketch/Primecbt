@@ -946,9 +946,10 @@
         if (voiceModeActive) voiceStatus.textContent = event.error === 'not-allowed' ? 'Allow microphone access to continue.' : 'Listening stopped. Tap Speak again.';
       };
       recognition.onend = function () {
-        if (voiceModeRecognition === recognition) voiceModeRecognition = null;
-        // Resume after silence, but do not interrupt a submitted turn or AI speech.
-        if (voiceModeActive && !voiceTurnSubmitted && !busy) setTimeout(function () {
+        var wasCurrentTurn = voiceModeRecognition === recognition;
+        if (wasCurrentTurn) voiceModeRecognition = null;
+        // Resume after silence, but do not restart a turn that was deliberately replaced.
+        if (wasCurrentTurn && voiceModeActive && !voiceTurnSubmitted && !busy) setTimeout(function () {
           if (voiceModeActive && !busy && !voiceModeRecognition && !window.speechSynthesis.speaking) listenVoiceTurn();
         }, 500);
       };
