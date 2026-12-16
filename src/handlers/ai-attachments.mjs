@@ -78,6 +78,21 @@ export async function handleAIAttachments(request, env) {
       return json({ error: "Private file storage failed. Please try again." }, 502);
     }
   }
+  if (request.method === "DELETE" && pathname === "/api/ai-attachments") {
+    const url = new URL(request.url);
+    const conversationId = url.searchParams.get("conversation_id") || "";
+    const messageId = url.searchParams.get("message_id") || "";
+    if ((!conversationId && !messageId) || (conversationId && !/^[0-9a-f-]{36}$/i.test(conversationId)) ||
+        (messageId && !/^[0-9a-f-]{36}$/i.test(messageId))) return json({ error: "A valid conversation or message ID is required." }, 400);
+    const filter = conversationId ? "conversation_id=eq." + encodeURIComponent(conversationId) : "message_id=eq." + encodeURIComponent(messageId);
+    const found = await rest(ctx, "ai_message_attachments?" + filter + "&user_id=eq." + encodeURIComponent(user.id) + "&select=id,storage_path");
+    const rows = await found.json().catch(() => []);
+    if (!found.ok) return json({ error: "Could not list saved attachments for cleanup." }, 502);
+    const removed = await rest(ctx, "ai_message_attachments?" + filter + "&user_id=eq." + encodeURIComponent(user.id), { method: "DELETE" });
+    if (!removed.ok) return json({ error: "Could not remove saved attachment records." }, 502);
+    await Promise.all((Array.isArray(rows) ? rows : []).map((row) => row.storage_path ? env.PDF_BUCKET.delete(row.storage_path) : Promise.resolve()));
+    return json({ ok: true, deleted: Array.isArray(rows) ? rows.length : 0 });
+  }
   const match = pathname.match(/^\/api\/ai-attachments\/([0-9a-f-]{36})$/i);
   if (!match) return json({ error: "Attachment not found." }, 404);
   const attachmentId = match[1];
