@@ -1837,43 +1837,49 @@ async function findLearningTopicDuplicateGroups() {
 async function getPracticeCourseTopics(course) {
   const courseId = String(course.id);
   let nativeTopics = [], nativeSource = 'none';
+  // Keep topic discovery fast and consistent with the student Practice page.
+  // Never synchronously download/extract course PDFs while the generator is
+  // waiting for its topic list: a slow or large PDF must not block saved topics.
   try {
     const rows = (await sb('/rest/v1/course_syllabus_topics?course_id=eq.' + enc(courseId) + '&status=eq.published&select=id,title,description,sort_order&order=sort_order.asc&limit=1500')).data || [];
-    if (rows.length) { nativeSource = 'syllabus'; nativeTopics = rows.map(function (t) { return { id: String(t.id), title: String(t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), source: 'syllabus' }; }); }
-  } catch (e) {}
+    if (rows.length) {
+      nativeSource = 'syllabus';
+      nativeTopics = rows.map(function (t) {
+        return { id: String(t.id), title: String(t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), source: 'syllabus' };
+      });
+    }
+  } catch (e) { console.warn('Question generator could not load syllabus topics:', e && e.message || String(e)); }
+
   const nativeSeen = new Set(nativeTopics.map(function (t) { return normQ(t.title); }).filter(Boolean));
   try {
     const departmentRows = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(courseId) + '&select=id,course_id,course_code,course_title&limit=1000')).data || [];
     if (departmentRows.length) {
       const ids = departmentRows.map(function (x) { return String(x.id); }).filter(Boolean);
       const rows = (await sb('/rest/v1/learning_topics?department_course_id=in.(' + ids.map(enc).join(',') + ')&status=eq.published&select=id,department_course_id,title,description,sort_order&order=sort_order.asc&limit=2000')).data || [];
-      const additions = [];
       rows.forEach(function (t) {
         const key = normQ(t.title);
         if (!key || nativeSeen.has(key)) return;
         nativeSeen.add(key);
-        additions.push({ id: String(t.id), title: String(t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), department_course_id: String(t.department_course_id || ''), source: 'lessons' });
+        nativeTopics.push({ id: String(t.id), title: String(t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), department_course_id: String(t.department_course_id || ''), source: 'lessons' });
       });
-      if (additions.length) { nativeSource = nativeSource === 'none' ? 'lessons' : nativeSource + '+lessons'; nativeTopics = nativeTopics.concat(additions); }
+      if (nativeTopics.some(function (t) { return t.source === 'lessons'; })) nativeSource = nativeSource === 'none' ? 'lessons' : nativeSource + '+lessons';
     }
-  } catch (e) {}
+  } catch (e) { console.warn('Question generator could not load published lesson topics:', e && e.message || String(e)); }
+
+  // Match Practice: read already-indexed PDF topics only. PDF extraction and
+  // indexing are handled by the material-processing pipeline, not this request.
   if (course.code) {
     try {
-      const pdfMaterials = ((await sb('/rest/v1/materials?course=eq.' + enc(String(course.code).trim()) + '&select=id,title,course,file_url,material_type,category,qgen_status,qgen_started_at&limit=30')).data || []).filter(function (m) { return isPdfUrl(m.file_url) && !/^past/i.test(String(m.category || '')); });
-      let extractedThisRequest = 0;
-      for (const material of pdfMaterials) {
-        const extracted = (await sb('/rest/v1/material_topics?material_id=eq.' + enc(material.id) + '&select=id&limit=1')).data || [];
-        if (extracted.length) continue;
-        if (extractedThisRequest >= 2) break;
-        if (material.qgen_status === 'processing' && material.qgen_started_at && Date.now() - Date.parse(material.qgen_started_at) < RUN_STALE_MS) continue;
-        try { const pdfText = await loadMaterialText(material); await extractAndSaveMaterialTopics(material, course, pdfText); extractedThisRequest++; } catch (pdfError) { console.error('PDF topic extraction could not complete:', material.id, pdfError.message); }
-      }
       const rows = (await sb('/rest/v1/rpc/get_course_topics', { method: 'POST', body: { p_code: String(course.code).trim() } })).data || [];
-      const pdfTopics = rows.map(function (t) { return { id: String(t.topic_key || t.id || t.topic || ''), title: String(t.topic || t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), question_count: Number(t.question_count || 0), focused_count: Number(t.focused_count || 0), source: 'pdf' }; }).filter(function (t) { return !!t.id && !!t.title; });
-      const seen = {}; nativeTopics.forEach(function (t) { seen[normQ(t.title)] = 1; });
-      pdfTopics.forEach(function (t) { if (!seen[normQ(t.title)]) { nativeTopics.push(t); seen[normQ(t.title)] = 1; } });
-      if (pdfTopics.length) nativeSource = nativeSource === 'none' ? 'pdf' : nativeSource + '+pdf';
-    } catch (e) {}
+      rows.forEach(function (t) {
+        const topic = { id: String(t.topic_key || t.id || t.topic || ''), title: String(t.topic || t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), question_count: Number(t.question_count || 0), focused_count: Number(t.focused_count || 0), source: 'pdf' };
+        const key = normQ(topic.title);
+        if (!topic.id || !key || nativeSeen.has(key)) return;
+        nativeSeen.add(key);
+        nativeTopics.push(topic);
+      });
+      if (nativeTopics.some(function (t) { return t.source === 'pdf'; })) nativeSource = nativeSource === 'none' ? 'pdf' : nativeSource + '+pdf';
+    } catch (e) { console.warn('Question generator could not load indexed PDF topics:', e && e.message || String(e)); }
   }
   return { source: nativeSource, topics: nativeTopics };
 }
