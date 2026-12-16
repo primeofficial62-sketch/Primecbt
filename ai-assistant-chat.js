@@ -601,7 +601,7 @@
     if ((!text && !image && !pendingDocument) || busy || loading) return;
     if (!text) text = image ? 'Please help me with this photo.' : 'Please review the attached document.';
     var documentForSend = pendingDocument;
-    if (documentForSend) text += '\\n\\n[Attached file: ' + documentForSend.name + ']' + (documentForSend.text ? '\\n\\nEXTRACTED DOCUMENT CONTENT (send this to PRIME AI):\\n' + documentForSend.text : '');
+    if (documentForSend) text += '\n\n[Attached file: ' + documentForSend.name + ']' + (documentForSend.text ? '\n\nEXTRACTED DOCUMENT CONTENT (send this to PRIME AI):\n' + documentForSend.text : '');
     showIntro(false);
     var entry = { role: 'user', content: text };
     if (documentForSend) entry.documentContext = true;
@@ -738,10 +738,10 @@
       for(var pageNo=1;pageNo<=pdf.numPages;pageNo++){
         var page=await pdf.getPage(pageNo);
         var content=await page.getTextContent();
-        var pageText=(content.items||[]).map(function(item){return item.str||'';}).join(' ').replace(/\\s+/g,' ').trim();
-        if(pageText) pageTexts.push('[Page '+pageNo+']\\n'+pageText);
+        var pageText=(content.items||[]).map(function(item){return item.str||'';}).join(' ').replace(/\s+/g,' ').trim();
+        if(pageText) pageTexts.push('[Page '+pageNo+']\n'+pageText);
       }
-      text=pageTexts.join('\\n\\n');
+      text=pageTexts.join('\n\n');
       if(!text.trim()) throw new Error('This PDF appears to contain scanned pages without selectable text. Save it as a searchable/OCR PDF or upload the relevant pages as images.');
     } else if(ext==='docx') {
       if(!window.mammoth) await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js');
