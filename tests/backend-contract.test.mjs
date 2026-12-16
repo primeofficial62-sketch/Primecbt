@@ -820,6 +820,12 @@ test('Course PDF reading never silently truncates long or image-only PDF pages',
   assert.match(chat, /options.skipDataUrl/);
 });
 
+test('Question queue stops retrying inaccessible legacy PDFs until they are migrated', () => {
+  assert.match(admin, /Could not download the file \\(402\\)/);
+  assert.match(admin, /stop automatic retries until the PDF/);
+  assert.match(admin, /status:'failed',saved:countNow,error:failureMessage,retry_at:null/);
+});
+
 test('Explain Course paginates material lookup instead of silently limiting course PDFs', async () => {
   const tutor = await readFile(new URL('../ai-tutor.js', import.meta.url), 'utf8');
   assert.match(tutor, /\.range\(offset,offset\+499\)/);
