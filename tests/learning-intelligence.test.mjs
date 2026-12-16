@@ -46,3 +46,29 @@ test("AI learning dashboard records practice and supports spaced revision and pe
   assert.match(handler, /interval_days/);
   assert.match(handler, /ai_study_plans/);
 });
+
+test("independent AI agents and evidence-based readiness are implemented", async () => {
+  const handler = await read("src/handlers/learning-intelligence.mjs");
+  assert.match(handler, /multi_agent_review/);
+  assert.match(handler, /Promise\.all\(agents\.map/);
+  assert.match(handler, /synthesis/);
+  assert.match(handler, /lower_bound/);
+  assert.match(handler, /upper_bound/);
+  assert.match(handler, /reliability/);
+  const page = await read("ai-learning-tools.html");
+  assert.match(page, /runAgents/);
+  assert.match(page, /Independent AI academic panel/);
+  assert.match(page, /Evidence-based exam readiness/);
+});
+
+test("cross-document comparison and full voice test are wired to real endpoints", async () => {
+  const study = await read("src/handlers/study-tools.mjs");
+  const page = await read("ai-learning-tools.html");
+  assert.match(study, /compare_documents/);
+  assert.match(study, /material_ids/);
+  assert.match(study, /possible_conflicts/);
+  assert.match(page, /compareDocuments/);
+  assert.match(page, /Run full voice test/);
+  assert.match(page, /action:"speech"/);
+  assert.match(page, /SpeechRecognition/);
+});
