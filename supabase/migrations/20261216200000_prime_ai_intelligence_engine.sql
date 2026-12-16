@@ -1,12 +1,6 @@
 -- PRIME AI intelligence engine: private semantic knowledge, searchable academic memory, and durable task records.
 create extension if not exists vector with schema extensions;
 
--- The existing event constraint omitted exam_outcome even though the API records it.
-alter table public.ai_learning_events drop constraint if exists ai_learning_events_event_type_check;
-alter table public.ai_learning_events
-  add constraint ai_learning_events_event_type_check
-  check (event_type in ('tutor_turn','practice_result','topic_mastery','mistake','revision','plan','exam_outcome'));
-
 create table if not exists public.ai_knowledge_chunks (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
