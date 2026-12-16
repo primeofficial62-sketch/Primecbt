@@ -86,43 +86,45 @@ test("AI Learning Tools inline browser script parses", async () => {
   assert.doesNotThrow(() => new vm.Script(match[1]), "AI Learning Tools browser script must be valid JavaScript");
 });
 
+
 test("PRIME Intelligence API is protected and routed through the Worker", async () => {
   const worker = await read("src/index.mjs");
   const handler = await read("src/handlers/ai-intelligence.mjs");
-  assert.match(worker, /handleAIIntelligence/);
-  assert.match(worker, /\/api\/ai-intelligence/);
-  assert.match(worker, /primeAiAccessResponse/);
-  assert.match(handler, /auth\/v1\/user/);
+  assert.ok(worker.includes("handleAIIntelligence"));
+  assert.ok(worker.includes("/api/ai-intelligence"));
+  assert.ok(worker.includes("primeAiAccessResponse"));
+  assert.ok(handler.includes("/auth/v1/user"));
   for (const action of ["ingest_material", "search_materials", "remember", "recall", "run_task", "get_task", "calculate"]) {
-    assert.match(handler, new RegExp(action));
+    assert.ok(handler.includes(action));
   }
 });
 
 test("semantic knowledge and durable task storage are owner-scoped with vector search", async () => {
   const sql = await read("supabase/migrations/20261216200000_prime_ai_intelligence_engine.sql");
   for (const table of ["ai_knowledge_chunks", "ai_agent_tasks"]) {
-    assert.match(sql, new RegExp("create table if not exists public\\\\." + table));
-    assert.match(sql, new RegExp("alter table public\\\\." + table + " enable row level security"));
-    assert.match(sql, /auth\\\\.uid\\\\(\\\\)/);
+    assert.ok(sql.includes("create table if not exists public." + table));
+    assert.ok(sql.includes("alter table public." + table + " enable row level security"));
   }
-  assert.match(sql, /extensions\\\\.vector\\\\(768\\\\)/);
-  assert.match(sql, /match_ai_knowledge_chunks/);
-  assert.match(sql, /security invoker/);
-  assert.match(sql, /exam_outcome/);
+  assert.ok(sql.includes("auth.uid()"));
+  assert.ok(sql.includes("extensions.vector(768)"));
+  assert.ok(sql.includes("match_ai_knowledge_chunks"));
+  assert.ok(sql.includes("security invoker"));
+  assert.ok(sql.includes("exam_outcome"));
 });
 
 test("AI Intelligence workspace exposes semantic search, memory, tasks and safe maths", async () => {
   const page = await read("ai-learning-tools.html");
   const handler = await read("src/handlers/ai-intelligence.mjs");
   for (const id of ["primeIndexButton", "primeSearchButton", "primeRememberButton", "primeRecallButton", "primeRunTask", "primeCalculate", "primeStatistics"]) {
-    assert.match(page, new RegExp(id));
+    assert.ok(page.includes(id));
   }
-  assert.match(handler, /gemini-embedding-001/);
-  assert.match(handler, /RETRIEVAL_DOCUMENT/);
-  assert.match(handler, /RETRIEVAL_QUERY/);
-  assert.match(handler, /Promise\\.all\\(agents\\.map/);
-  assert.match(handler, /calculateExpression/);
-  const scripts = [...page.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
-  assert.ok(scripts.length >= 2, "new Intelligence workspace script should exist");
-  assert.doesNotThrow(() => new vm.Script(scripts[scripts.length - 1][1]), "new Intelligence workspace script must parse");
+  assert.ok(handler.includes("gemini-embedding-001"));
+  assert.ok(handler.includes("RETRIEVAL_DOCUMENT"));
+  assert.ok(handler.includes("RETRIEVAL_QUERY"));
+  assert.ok(handler.includes("Promise.all(agents.map"));
+  assert.ok(handler.includes("calculateExpression"));
+  const start = page.lastIndexOf("<script>");
+  const end = page.indexOf("</script>", start);
+  assert.ok(start >= 0 && end > start, "new Intelligence workspace script should exist");
+  assert.doesNotThrow(() => new vm.Script(page.slice(start + 8, end)), "new Intelligence workspace script must parse");
 });
