@@ -431,8 +431,7 @@ async function loadCourses() {
     let lastError = null;
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
-        const result = await sb.rpc('question_counts')
-          .abortSignal(AbortSignal.timeout(18000));
+        const result = await sb.rpc('question_counts');
         if (result && !result.error && Array.isArray(result.data)) return result.data;
         lastError = result && result.error ? result.error : new Error('Question counts returned no data');
       } catch (error) {
@@ -447,8 +446,7 @@ async function loadCourses() {
   try {
     catalogueResult = await sb.from('courses')
       .select('id,title,code,description')
-      .order('code', { ascending: true })
-      .abortSignal(AbortSignal.timeout(9000));
+      .order('code', { ascending: true });
   } catch (error) {
     loaded = true; courses = []; render();
     showHomeError(error && error.message ? error.message : 'Could not load the course catalogue.');
@@ -560,7 +558,6 @@ async function loadTopics(course) {
     jobs.push(sb.from('course_syllabus_topics')
       .select('id,course_id,title,description,sort_order').in('course_id', ids)
       .eq('status', 'published').order('sort_order', { ascending: true })
-      .abortSignal(AbortSignal.timeout(7000))
       .then(result => {
         if (result.error) throw result.error;
         (result.data || []).forEach(t => add({ topic:t.title, description:t.description||'', topic_key:t.id, question_count:0, focused_count:0, syllabus_topic_id:t.id }, 'syllabus'));
@@ -568,7 +565,6 @@ async function loadTopics(course) {
 
     jobs.push(sb.from('department_courses')
       .select('id,course_id,course_code,course_title').in('course_id', ids)
-      .abortSignal(AbortSignal.timeout(7000))
       .then(async result => {
         if (result.error) throw result.error;
         const departments = result.data || [];
@@ -576,8 +572,7 @@ async function loadTopics(course) {
         const topicResult = await sb.from('learning_topics')
           .select('id,department_course_id,title,description,sort_order')
           .in('department_course_id', departments.map(x=>x.id))
-          .eq('status','published').order('sort_order',{ascending:true})
-          .abortSignal(AbortSignal.timeout(7000));
+          .eq('status','published').order('sort_order',{ascending:true});
         if (topicResult.error) throw topicResult.error;
         const dcById = new Map(departments.map(x=>[String(x.id),x]));
         (topicResult.data||[]).forEach(t=>add({topic:t.title,description:t.description||'',topic_key:t.id,question_count:0,focused_count:0,lesson_topic_id:t.id,department_course_id:t.department_course_id,department_course:dcById.get(String(t.department_course_id))},'lessons'));
