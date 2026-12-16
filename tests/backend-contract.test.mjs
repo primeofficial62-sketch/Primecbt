@@ -33,6 +33,9 @@ const aiMessageFeedbackMigration = await readFile(new URL('../supabase/migration
 
 const aiAccessScript = await readFile(new URL('../prime-ai-access.js', import.meta.url), 'utf8');
 const aiAccessMigration = await readFile(new URL('../supabase/migrations/20261216110000_prime_ai_access_lock.sql', import.meta.url), 'utf8');
+const basicLockdownMigration = await readFile(new URL('../supabase/migrations/20261216065722_prime_basic_only_launch_lockdown.sql', import.meta.url), 'utf8');
+const basicSecurityMigration = await readFile(new URL('../supabase/migrations/20261216065834_prime_basic_only_security_followup.sql', import.meta.url), 'utf8');
+const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
 test('all student-facing AI routes and pages are locked to approved testers and Unlimited users', () => {
   assert.match(workerEntry, /AI_PROTECTED_PATHS/);
@@ -548,7 +551,7 @@ test('home startup tolerates removed optional More and AI card controls', () => 
 });
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /const VERSION = 'v89-prime-ai-access-lock-20261216'/);
+  assert.match(serviceWorker, /const VERSION = 'v90-prime-basic-lockdown-20261216'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
@@ -864,4 +867,21 @@ test('Groq TTS recovers only keys disabled by the legacy 403 misclassification',
   assert.match(provider, /enabled=eq\.false/);
   assert.match(provider, /enabled: true, last_error: null/);
   assert.match(provider, /if \(stale\.length\) cache\.clear\(\)/);
+});
+
+
+test('Basic-only launch lockdown enforces server entitlements, 10-question sessions, and owner-only data', () => {
+  assert.match(basicLockdownMigration, /premium_launch_mode','"private"'/);
+  assert.match(basicLockdownMigration, /'full_mock_exams',false/);
+  assert.match(basicLockdownMigration, /prime_full_practice_access/);
+  assert.match(basicLockdownMigration, /else 10 end/);
+  assert.match(basicLockdownMigration, /A valid practice session is required/);
+  assert.match(basicLockdownMigration, /Basic practice sessions are limited to 10 questions/);
+  assert.match(basicLockdownMigration, /read own exam attempts/);
+  assert.match(basicLockdownMigration, /revoke all on public\.questions/);
+  assert.match(basicLockdownMigration, /premium_access_status/);
+  assert.match(basicSecurityMigration, /revoke all on public\.profiles from public,anon,authenticated/);
+  assert.match(basicSecurityMigration, /floor\(length\(coalesce\(lesson_row\.content,''\)\)\*0\.30\)/);
+  assert.match(cbtPage, /Retake payloads already contain the answer key/);
+  assert.match(cbtPage, /q\.correct_index !== undefined && q\.correct_index !== null/);
 });
