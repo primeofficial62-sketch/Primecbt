@@ -130,6 +130,10 @@ async function saveKnowledgeText(env,url,key,token,userId,options) {
     method:"POST",prefer:"resolution=merge-duplicates,return=representation",timeoutMs:25000,body:rows
   });
   if(!saved.ok) throw new Error(errorText(saved,"Could not save the indexed material."));
+  const stale=await supa(url,key,token,"/rest/v1/ai_knowledge_chunks?owner_id=eq."+userId+"&kind=eq."+encodeURIComponent(options.kind||"course_material")+"&source_id=eq."+encodeURIComponent(options.source_id)+"&chunk_index=gte."+parts.length,{
+    method:"DELETE",prefer:"return=minimal",timeoutMs:10000
+  });
+  if(!stale.ok) console.warn("PRIME could not remove stale semantic chunks:",errorText(stale,"stale chunk cleanup failed"));
   return {chunks:rows.length};
 }
 
