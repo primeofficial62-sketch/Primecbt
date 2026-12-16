@@ -479,6 +479,23 @@
     requestReply();
   }
 
+  function addStoppedControls(bubble) {
+    if (!bubble || !bubble.isConnected) return;
+    bubble.dataset.generationState = 'stopped';
+    var status = el('span', 'generation-stopped-label', 'Response stopped');
+    var bar = bubble.querySelector('.msg-actions');
+    if (!bar) { bar = el('div', 'msg-actions'); bubble.appendChild(bar); }
+    bar.insertBefore(status, bar.firstChild);
+    var resume = el('button', 'act-btn continue-btn', 'Continue');
+    resume.type = 'button';
+    resume.addEventListener('click', function () {
+      if (busy) return;
+      resume.disabled = true;
+      submit('Continue your previous response from exactly where you stopped. Do not repeat the parts you already explained. Finish the explanation clearly.');
+    });
+    bar.appendChild(resume);
+  }
+
   // ---------- talk to the live model (streamed) ----------
   async function requestReply() {
     // Ignore late responses from a conversation that was cleared or switched.
@@ -581,7 +598,13 @@
         if (controller && controller.signal.reason === 'timeout') {
           bubble.remove();
           addError('Prime AI took too long to respond. Please try again.');
-        } else if (full.trim()) await keep(); else bubble.remove();
+        } else if (full.trim()) {
+          await keep();
+          if (controller && controller.signal.reason === 'user-stop') addStoppedControls(bubble);
+        } else {
+          bubble.remove();
+          if (controller && controller.signal.reason === 'user-stop') note('Generation stopped.');
+        }
       } else {
         bubble.remove();
         addError(!navigator.onLine ? "You're offline. Reconnect and try again." : (err && err.message) || "Couldn't reach the assistant. Please try again.");
@@ -1126,7 +1149,7 @@
   chatForm.addEventListener('submit', function (e) { e.preventDefault(); submit(chatInput.value); });
 
   sendBtn.addEventListener('click', function () {
-    if (busy) { if (controller) controller.abort(); }
+    if (busy) { if (controller) controller.abort('user-stop'); }
     else chatForm.requestSubmit();
   });
 
