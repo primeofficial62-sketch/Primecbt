@@ -820,6 +820,17 @@ test('Course PDF reading never silently truncates long or image-only PDF pages',
   assert.match(chat, /options.skipDataUrl/);
 });
 
+test('Question queue supports four concurrent jobs by default', () => {
+  assert.match(admin, /Math\.min\(5, Math\.max\(1, parseInt\(setting\('PDF_JOB_CONCURRENCY', '4'\), 10\) \|\| 4\)\)/);
+});
+
+test('Admin section action buttons use deep navy and mint text', () => {
+  assert.match(adminHtml, /\.content \.subadmin-nav-card/);
+  assert.match(adminHtml, /\.content \.pc-send/);
+  assert.match(adminHtml, /background: #06142E !important/);
+  assert.match(adminHtml, /color: #62F5D0 !important/);
+});
+
 test('Question generation rotates Gemini keys across concurrent batches', () => {
   assert.match(admin, /let geminiKeyCursor = 0/);
   assert.match(admin, /const startAt = usable\.length \? \(geminiKeyCursor\+\+ % usable\.length\)/);
