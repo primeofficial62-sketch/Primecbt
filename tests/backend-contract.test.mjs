@@ -535,7 +535,7 @@ test('home startup tolerates removed optional More and AI card controls', () => 
 });
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /const VERSION = 'v79-prime-ai-course-explainer-20261216'/);
+  assert.match(serviceWorker, /const VERSION = 'v80-prime-ai-course-explainer-20261216'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
@@ -798,4 +798,12 @@ test('Explain Course closes the plus menu without depending on another script pr
   const tutor = await readFile(new URL('../ai-tutor.js', import.meta.url), 'utf8');
   assert.match(tutor, /var menu=\$\('attachMenu'\),attach=\$\('attachBtn'\)/);
   assert.doesNotMatch(tutor, /explainCourseBtn'\)\.addEventListener\('click',function\(\)\{menuClose\(\)/);
+});
+
+test('Course explainer sends scanned PDF pages to Groq vision one page at a time', async () => {
+  const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
+  assert.match(chat, /allowScanned:true/);
+  assert.match(chat, /parsed.emptyPages/);
+  assert.match(chat, /scanPage.render/);
+  assert.match(chat, /submit\(scanPrompt,\{learningMode:true,documentContext:true,image:pageImage\}\)/);
 });
