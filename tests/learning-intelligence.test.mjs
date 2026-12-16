@@ -138,6 +138,8 @@ test("AI Intelligence workspace exposes semantic search, memory, tasks and safe 
   const assistant = await read("api/assistant.js");
   assert.ok(assistant.includes("retrieveCourseKnowledge"));
   assert.ok(assistant.includes("SEMANTICALLY RETRIEVED COURSE MATERIAL"));
+  assert.ok(assistant.includes("SAVED ACADEMIC MEMORY"));
+  assert.ok(assistant.includes("conversation_memory"));
   const start = page.lastIndexOf("<script>");
   const end = page.indexOf("</script>", start);
   assert.ok(start >= 0 && end > start, "new Intelligence workspace script should exist");
