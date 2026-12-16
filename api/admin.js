@@ -2219,6 +2219,59 @@ async function quizDashboardAnalytics() {
 
 const actions = {
 
+  async benchmark_ai_providers(req, res, b) {
+    await requireAuth(req);
+    // Small, identical, non-persisting diagnostic prompt. This tests provider latency
+    // and basic response validity without generating or saving exam questions.
+    const prompt = 'Reply with exactly this JSON object and no other text: {"answer":"PRIME CBT provider benchmark passed"}';
+    const body = {
+      systemInstruction: { parts: [{ text: 'You are a concise JSON-only assistant. Follow the requested output exactly.' }] },
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0, maxOutputTokens: 100, responseMimeType: 'application/json' }
+    };
+    const results = [];
+    async function measure(provider, run) {
+      const started = Date.now();
+      try {
+        const raw = String(await run() || '').trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/, '');
+        let parsed = null;
+        try { parsed = JSON.parse(raw); } catch (_) {}
+        const valid = !!(parsed && parsed.answer === 'PRIME CBT provider benchmark passed');
+        results.push({ provider, status: valid ? 'passed' : 'invalid_response', duration_ms: Date.now() - started, valid_json: !!parsed, valid_output: valid });
+      } catch (error) {
+        results.push({ provider, status: 'failed', duration_ms: Date.now() - started, valid_json: false, valid_output: false, error: String(error && error.message || error).slice(0, 180) });
+      }
+    }
+    // Run sequentially to avoid creating an artificial rate-limit burst.
+    for (const model of geminiModels()) {
+      const started = Date.now();
+      try {
+        const reply = await geminiCall(model, body, 18000);
+        if (reply.res && reply.res.ok) {
+          const raw = ((((reply.data.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('').trim();
+          let parsed = null; try { parsed = JSON.parse(raw); } catch (_) {}
+          results.push({ provider: 'gemini', model, status: parsed && parsed.answer === 'PRIME CBT provider benchmark passed' ? 'passed' : 'invalid_response', duration_ms: Date.now() - started, valid_json: !!parsed, valid_output: !!(parsed && parsed.answer === 'PRIME CBT provider benchmark passed') });
+          break;
+        }
+        results.push({ provider: 'gemini', model, status: 'failed', duration_ms: Date.now() - started, valid_json: false, valid_output: false, error: String(reply.data && reply.data.error && reply.data.error.message || 'Provider unavailable').slice(0, 180) });
+        if (reply.res && reply.res.status === 404) continue;
+      } catch (error) {
+        results.push({ provider: 'gemini', model, status: 'failed', duration_ms: Date.now() - started, valid_json: false, valid_output: false, error: String(error && error.message || error).slice(0, 180) });
+      }
+    }
+    await measure('nvidia', () => askNvidia(prompt, body));
+    await measure('xkiro', () => askXkiro(prompt, body));
+    await measure('groq', () => askGroq(prompt, body));
+    const passed = results.filter(x => x.status === 'passed');
+    return {
+      ok: passed.length > 0,
+      benchmark: 'same_prompt_single_request',
+      note: 'Diagnostic only: one short request per provider; no exam questions or database records were created.',
+      fastest_passing_provider: passed.sort((a, b) => a.duration_ms - b.duration_ms)[0]?.provider || null,
+      results
+    };
+  },
+
   async lesson_ai(req,res,b) {
     await requireAuth(req);
     const mode=String(b.mode||''), id=String(b.lesson_id||'');
