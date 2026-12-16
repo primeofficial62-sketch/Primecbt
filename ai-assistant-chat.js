@@ -518,6 +518,24 @@
       history.push(entry);
       entry.id = await saveMessage('assistant', full);
       if (entry.id) bubble.dataset.messageId = entry.id;
+      // Persist evidence-based learning signals separately from chat history.
+      // This runs after the reply is complete and never blocks the student's answer.
+      var learnerEntry = history.slice().reverse().find(function (item) { return item.role === 'user'; });
+      if (learnerEntry && full.trim()) {
+        getToken().then(function (learningToken) {
+          if (!learningToken) return;
+          return fetch('/api/learning-intelligence', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + learningToken },
+            body: JSON.stringify({
+              action: 'record_turn',
+              user_message: String(learnerEntry.content || '').slice(0, 5000),
+              assistant_message: full.slice(0, 9000),
+              recent_context: history.slice(-8).map(function (item) { return { role: item.role, content: item.content }; })
+            })
+          });
+        }).catch(function (error) { console.warn('PRIME learning memory sync skipped:', error && error.message); });
+      }
     }
 
     try {
@@ -528,7 +546,8 @@
       var lastEntry = recent[recent.length - 1];
       var payload = {
         messages: recent.map(function (m) { return { role: m.role, content: m.content }; }),
-        today: ymd(new Date())
+        today: ymd(new Date()),
+        tutor_mode: (document.getElementById('tutorModeSelect') || {}).value || 'adaptive'
       };
       // a photo is sent only with the newest student message
       var attachedContext = history.slice().reverse().find(function (message) { return (message.image || message.document) && !message.courseExplainer; });
