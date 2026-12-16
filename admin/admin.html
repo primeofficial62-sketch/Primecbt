@@ -504,6 +504,13 @@ a,.active,.selected,.nav-item.active,.sidebar-nav .active,
 .muted,.subtle,.hint,.help-text,.description { color:#62F5D0; }
 #chart .activity-bar-fill { background:#62F5D0; box-shadow:0 0 10px rgba(98,245,208,.18); }
 #chart .activity-bar-item.is-today .activity-bar-label { color:#62F5D0; }
+/* Analytics chart selectors: deep navy buttons with mint-green labels. */
+.seg button[data-metric],
+.seg button[data-days] { background:#06142E !important; color:#62F5D0 !important; border:1px solid #17365F !important; }
+.seg button[data-metric]:hover,
+.seg button[data-days]:hover { background:#0B2145 !important; color:#62F5D0 !important; border-color:#24466F !important; }
+.seg button[data-metric][aria-pressed="true"],
+.seg button[data-days][aria-pressed="true"] { background:#06142E !important; color:#62F5D0 !important; border-color:#62F5D0 !important; box-shadow:inset 0 0 0 1px rgba(98,245,208,.2); }
 /* Activity section: replace the former mint-green chart accents with white. */
 #chart, #chart * { color:#FFFFFF !important; }
 #chart .activity-bar-fill { background:#FFFFFF !important; box-shadow:none !important; }
