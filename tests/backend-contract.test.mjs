@@ -31,13 +31,22 @@ const lessonImage = await readFile(new URL('../api/lesson-image.js', import.meta
 const aiAttachmentHandler = await readFile(new URL('../src/handlers/ai-attachments.mjs', import.meta.url), 'utf8');
 const aiMessageFeedbackMigration = await readFile(new URL('../supabase/migrations/20261216010446_prime_ai_message_feedback.sql', import.meta.url), 'utf8');
 
-test('AI assistant features are available to all signed-in students without a daily quota gate', () => {
-  assert.ok(assistant.includes('const effectiveProAccess = true;'));
-  assert.ok(assistant.includes('const quotaPromise = Promise.resolve({ allowed: true });'));
-  assert.doesNotMatch(assistant, /useQuota\(token, learningMode/);
-  assert.doesNotMatch(assistant, /Premium access is required/);
+const aiAccessScript = await readFile(new URL('../prime-ai-access.js', import.meta.url), 'utf8');
+const aiAccessMigration = await readFile(new URL('../supabase/migrations/20261216110000_prime_ai_access_lock.sql', import.meta.url), 'utf8');
+
+test('all student-facing AI routes and pages are locked to approved testers and Unlimited users', () => {
+  assert.match(workerEntry, /AI_PROTECTED_PATHS/);
+  assert.match(workerEntry, /prime_ai_access_allowed/);
+  assert.match(workerEntry, /AI_ACCESS_RESTRICTED/);
+  assert.match(aiAccessScript, /Coming Soon/);
+  assert.match(aiAccessScript, /prime_ai_access_allowed/);
+  assert.match(aiAccessScript, /learn-ai-panel/);
+  assert.match(aiAccessMigration, /premium_unlimited_users/);
+  assert.match(aiAccessMigration, /pro_test_emails/);
+  assert.match(aiAccessMigration, /premium_preview_emails/);
+  assert.match(aiAccessMigration, /prime_ai_access_allowed/);
+  assert.match(explainDetails, /prime_ai_access_allowed/);
   assert.ok(assistant.includes('.slice(-16)'));
-  assert.ok(assistant.includes('const perMessageLimit = learningMode ? 24000'));
   assert.ok(assistant.includes('body.document_context'));
 });
 
