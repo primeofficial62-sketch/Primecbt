@@ -783,10 +783,18 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
 
     // Find which column actually exists (works with enum/text; errors mean "no such column")
     async function detectColumn(table, candidates) {
+      let lastError = null;
       for (const col of uniq(candidates)) {
         const { error } = await db.from(table).select(col).limit(1);
         if (!error) return col;
+        lastError = error;
+        const code = String(error.code || '');
+        const message = String(error.message || '').toLowerCase();
+        const missingColumn = code === '42703' || code === 'PGRST204' ||
+          (message.includes('column') && (message.includes('does not exist') || message.includes('schema cache') || message.includes('not found')));
+        if (!missingColumn) throw error;
       }
+      if (lastError) throw lastError;
       return null;
     }
 
