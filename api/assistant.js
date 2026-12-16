@@ -1,4 +1,4 @@
-import { groqChat, groqChatDetailed, groqSpeech } from "../src/lib/ai-provider.mjs";
+import { groqChat, groqChatDetailed, groqSpeech } from "../src/lib/ai-provider.mjs";\nimport { retrieveCourseKnowledge } from "../src/handlers/ai-intelligence.mjs";
 // Cloudflare Worker module: /api/assistant (Groq-powered PRIME CBT AI Tutor)
 // Save as:  api/assistant.js
 //
@@ -731,7 +731,24 @@ return async function handler(request) {
       ? Promise.all([
           asksForPersonalContext ? studentData(user, token, today) : Promise.resolve('Student context not requested for this answer.'),
           asksForPersonalContext ? resultsBlock(user, token) : Promise.resolve('Test results not requested for this answer.'),
-          asksForCourseSources && last.content.length > 12 ? excerpts(last.content, token) : Promise.resolve(''),
+          asksForCourseSources && last.content.length > 12 ? (async () => {
+            const [quoted, semantic] = await Promise.all([
+              excerpts(last.content, token).catch(() => ''),
+              retrieveCourseKnowledge(env, SUPABASE_URL, SUPABASE_KEY, token, user.id, last.content, {
+                kind: 'course_material', course_code: body.course_code || null, limit: 8
+              }).catch((error) => {
+                console.warn('PRIME semantic course retrieval unavailable; using existing excerpts:', error?.message || String(error));
+                return [];
+              })
+            ]);
+            const grounded = semantic.length
+              ? '\\n\\nSEMANTICALLY RETRIEVED COURSE MATERIAL (private, owner-scoped; use as primary evidence for notes questions):\\n' +
+                semantic.map((item, index) => '[' + (index + 1) + '] ' + item.source_title +
+                  (item.page_number ? ' · page ' + item.page_number : '') +
+                  (item.topic ? ' · ' + item.topic : '') + '\\n' + item.content).join('\\n\\n')
+              : '';
+            return [quoted, grounded].filter(Boolean).join('\\n\\n');
+          })() : Promise.resolve(''),
         ])
       : Promise.resolve(['Student context not needed for this question.', 'Test results not needed for this question.', '']);  const [quota, context, learningMemory] = await Promise.all([quotaPromise, contextPromise, learningMemoryPromise]);
 
@@ -772,7 +789,7 @@ return async function handler(request) {
     'For research, use the existing search mode only when it is enabled and sources are actually returned. Separate sourced facts from explanation and disclose gaps; never fabricate references.',
     'Adapt vocabulary, pace and examples to the learner’s demonstrated level and language. If the learner writes in another language, answer in that language when capable; preserve technical terms and explain translations clearly.',
     'Express uncertainty honestly. Confidence is about evidence quality, not the student’s worth or intelligence. Distinguish a demonstrated misconception from a possible misunderstanding.',
-    'For course-material answers, name the supplied document or section when that information is available. Quote only short relevant passages, distinguish source content from general explanation, and never fabricate page numbers or citations.',
+    'For course-material answers, use the supplied semantically retrieved chunks and quoted excerpts as primary evidence. Name the source title and page number exactly when supplied; distinguish source content from general explanation, and never fabricate page numbers, citations or source coverage.',
     'For voice-style conversation, use concise natural spoken phrasing when the user is speaking, while retaining complete explanations when requested.',
     'When a learner finishes a substantial explanation or exercise, suggest one relevant next step or check question. Do not repeatedly append generic “anything else?” endings.',
     'When appropriate, coordinate roles internally: lecturer explains, examiner tests understanding, reviewer checks reasoning and coach proposes the next study action. Present one coherent answer, not a fake multi-agent transcript.'
