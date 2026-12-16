@@ -1134,9 +1134,21 @@ function withStageTimeout(promise, ms, stage) {
   ]).finally(function () { if (timer) clearTimeout(timer); });
 }
 async function loadMaterialText(mat, fallback) {
-  const cacheKey = mat && mat.id && mat.file_url ? String(mat.id) + '|' + String(mat.file_url) : '';
+  const cacheKey = mat && mat.id && mat.file_url ? String(mat.id) + '|' + String(mat.file_hash || mat.file_url) : '';
+  const sourceSignature = String(mat && (mat.file_hash || mat.file_url) || '');
   const cached = cacheKey ? materialTextCache.get(cacheKey) : null;
   if (cached && Date.now() - cached.at < 15 * 60 * 1000) return cached.text;
+  // Durable cache survives Worker restarts and scheduled job invocations.
+  if (mat && mat.id && sourceSignature) {
+    try {
+      const rows = (await sb('/rest/v1/material_processing_cache?material_id=eq.' + enc(mat.id) + '&select=source_signature,extracted_text&limit=1')).data || [];
+      if (rows[0] && rows[0].source_signature === sourceSignature && String(rows[0].extracted_text || '').replace(/\\s+/g, '').length >= 200) {
+        const durableText = String(rows[0].extracted_text).slice(0, MAX_TEXT);
+        materialTextCache.set(cacheKey, { at: Date.now(), text: durableText });
+        return durableText;
+      }
+    } catch (cacheReadError) { console.warn('Material text cache read skipped:', cacheReadError && cacheReadError.message || String(cacheReadError)); }
+  }
   let text = '', problem = '', buf = null, usedFallback = false;
   if (mat && mat.file_url) {
     try {
@@ -1188,6 +1200,11 @@ async function loadMaterialText(mat, fallback) {
     materialTextCache.set(cacheKey, { at: Date.now(), text: result });
     if (materialTextCache.size > 8) materialTextCache.delete(materialTextCache.keys().next().value);
   }
+  if (mat && mat.id && sourceSignature && !usedFallback) {
+    try {
+      await sb('/rest/v1/material_processing_cache?on_conflict=material_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: { material_id: mat.id, source_signature: sourceSignature, extracted_text: result, extracted_at: new Date().toISOString(), updated_at: new Date().toISOString() } });
+    } catch (cacheWriteError) { console.warn('Material text cache write skipped:', cacheWriteError && cacheWriteError.message || String(cacheWriteError)); }
+  }
   return result;
 }
 
@@ -1214,7 +1231,21 @@ async function extractAndSaveMaterialTopics(mat, course, text) {
   if (!materialId || !courseCode || !String(text || '').trim()) return [];
   const current = (await sb('/rest/v1/material_topics?material_id=eq.' + enc(materialId) + '&select=topic,topic_key&limit=500')).data || [];
   if (current.length) return current;
-  const candidates = await extractMaterialTopicCandidates(text);
+  let candidates = null;
+  const sourceSignature = String(mat.file_hash || mat.file_url || '');
+  if (sourceSignature) {
+    try {
+      const cached = (await sb('/rest/v1/material_processing_cache?material_id=eq.' + enc(materialId) + '&select=source_signature,topic_candidates&limit=1')).data || [];
+      if (cached[0] && cached[0].source_signature === sourceSignature && Array.isArray(cached[0].topic_candidates) && cached[0].topic_candidates.length) candidates = cached[0].topic_candidates;
+    } catch (cacheReadError) { console.warn('Material topic cache read skipped:', cacheReadError && cacheReadError.message || String(cacheReadError)); }
+  }
+  if (!candidates) {
+    candidates = await extractMaterialTopicCandidates(text);
+    if (sourceSignature && candidates.length) {
+      try { await sb('/rest/v1/material_processing_cache?on_conflict=material_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: { material_id: materialId, source_signature: sourceSignature, topic_candidates: candidates, topics_extracted_at: new Date().toISOString(), updated_at: new Date().toISOString() } }); }
+      catch (cacheWriteError) { console.warn('Material topic cache write skipped:', cacheWriteError && cacheWriteError.message || String(cacheWriteError)); }
+    }
+  }
   const clean = candidates.map(function (item) {
     return { material_id: materialId, course: courseCode, course_key: courseCode.toLowerCase().replace(/[^a-z0-9]/g, ''), topic: item.topic, topic_key: item.topic_key };
   });
