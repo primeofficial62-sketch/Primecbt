@@ -77,6 +77,8 @@ test("cross-document comparison and full voice test are wired to real endpoints"
   assert.match(page, /Run full voice test/);
   assert.match(page, /action:"speech"/);
   assert.match(page, /SpeechRecognition/);
+  const chat = await read("ai-assistant-chat.js");\n  assert.match(chat, /speakBrowserVoiceFallback/);
+  assert.match(chat, /speechSynthesis/);
 });
 
 test("AI Learning Tools inline browser script parses", async () => {
