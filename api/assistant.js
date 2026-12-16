@@ -44,7 +44,7 @@ async function groqSearchStream(env, messages, maxTokens, deepResearch) {
     : '\n\nWEB SEARCH MODE: Use the browser search tool for current information where useful. Answer directly, distinguish current facts from background knowledge, and include source URLs. Do not invent citations or claim to have searched if no sources were returned.';
   const searchMessages = [{ role: 'system', content: base + instructions }, ...messages.filter((m) => m.role !== 'system')];
   const response = await groqChat(env, SUPABASE_URL, searchMessages, {
-    model: 'openai/gpt-oss-20b', maxTokens, timeoutMs: 90000, stream: false,
+    model: env.GROQ_ASSISTANT_MODEL || env.GROQ_MODEL || 'openai/gpt-oss-120b', maxTokens, timeoutMs: 90000, stream: false, reasoningEffort: env.GROQ_REASONING_EFFORT || 'high',
     temperature: 0.3, tools: [{ type: 'browser_search' }]
   });
   if (!response) return null;
@@ -800,7 +800,7 @@ return async function handler(request) {
   const isLessonPreview = learningMode && body.learning_part === 'lesson_preview';
   const isLearnAsk = learningMode && !isLessonSection && !isLessonPreview;
   const maxTokens = webSearchMode === 'deep' ? 3000 : webSearchMode === 'search' ? 1800 : (isLessonPreview ? 900 : isLearnAsk ? (effectiveProAccess ? 2400 : 1000) : learningMode ? (isLessonSection ? (effectiveProAccess ? 2500 : 1800) : (effectiveProAccess ? 3000 : 1800)) : (effectiveProAccess ? 1200 : 700));
-  const timeoutMs = learningMode || webSearchMode ? 90000 : 35000;
+  const timeoutMs = 90000;
 
   // PRIME CBT AI Tutor uses Groq exclusively. No OpenAI, Gemini or Cloudflare fallback is allowed.
   if (webSearchMode) {
@@ -811,9 +811,9 @@ return async function handler(request) {
 
   const groqModel = image
     ? (env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b')
-    : (env.GROQ_ASSISTANT_MODEL || env.GROQ_MODEL || 'openai/gpt-oss-20b');
+    : (env.GROQ_ASSISTANT_MODEL || env.GROQ_MODEL || 'openai/gpt-oss-120b');
   const groqResponse = await groqChat(env, SUPABASE_URL, providerMessages, {
-    model: groqModel, maxTokens, timeoutMs, stream: true, temperature: image ? 0.4 : 0.5
+    model: groqModel, maxTokens, timeoutMs, stream: true, temperature: image ? 0.4 : 0.5, reasoningEffort: env.GROQ_REASONING_EFFORT || 'high'
   });
   if (groqResponse) return new Response(groqResponse.body, { headers: streamHeaders(image ? 'groq-vision' : 'groq') });
 
