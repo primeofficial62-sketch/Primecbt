@@ -250,7 +250,7 @@
       node.appendChild(img);
     }
     node.appendChild(document.createTextNode(text));
-    if (entry && !entry.image && !entry.document) {
+    if (entry && !entry.image && !entry.document && !/^\\[(?:Photo|File:)/i.test(text)) {
       var actions = el('div', 'user-msg-actions');
       var edit = el('button', 'act-btn', 'Edit');
       edit.type = 'button';
@@ -501,9 +501,9 @@
     if (documentForSend) text += '\n\n[Attached file: ' + documentForSend.name + ']' + (documentForSend.data ? ' — the original PDF is attached for full-page reading.' : '\n' + documentForSend.text);
     showIntro(false);
     var entry = { role: 'user', content: text };
-    addUser(text, image, entry);
     if (image) entry.image = image;
     if (documentForSend && documentForSend.data) entry.document = documentForSend.data;
+    addUser(text, image, entry);
     if (pendingWebSearchMode) entry.webSearchMode = pendingWebSearchMode;
     pendingWebSearchMode = null;
     try { await ensureConversation(text); }
