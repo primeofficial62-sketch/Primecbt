@@ -522,8 +522,8 @@
       var attachedContext = history.slice().reverse().find(function (message) { return message.image || message.document; });
       if (lastEntry && lastEntry.role === 'user' && lastEntry.image) payload.image = lastEntry.image;
       else if (attachedContext && attachedContext.image) payload.image = attachedContext.image;
-      if (lastEntry && lastEntry.role === 'user' && lastEntry.document) payload.document = lastEntry.document;
-      else if (attachedContext && attachedContext.document) payload.document = attachedContext.document;
+      if (lastEntry && lastEntry.role === 'user' && lastEntry.documentContext) payload.document_context = true;
+      else if (attachedContext && attachedContext.documentContext) payload.document_context = true;
       if (lastEntry && lastEntry.role === 'user' && lastEntry.webSearchMode) payload.web_search_mode = lastEntry.webSearchMode;
 
       var res = await fetch('/api/assistant', {
@@ -601,9 +601,10 @@
     if ((!text && !image && !pendingDocument) || busy || loading) return;
     if (!text) text = image ? 'Please help me with this photo.' : 'Please review the attached document.';
     var documentForSend = pendingDocument;
-    if (documentForSend) text += '\n\n[Attached file: ' + documentForSend.name + ']' + (documentForSend.data ? ' — the original PDF is attached for full-page reading.' : '\n' + documentForSend.text);
+    if (documentForSend) text += '\\n\\n[Attached file: ' + documentForSend.name + ']' + (documentForSend.text ? '\\n\\nEXTRACTED DOCUMENT CONTENT (send this to PRIME AI):\\n' + documentForSend.text : '');
     showIntro(false);
     var entry = { role: 'user', content: text };
+    if (documentForSend) entry.documentContext = true;
     if (image) entry.image = image;
     if (documentForSend && documentForSend.data && documentForSend.mime === 'application/pdf') entry.document = documentForSend.data;
     if (image || documentForSend) {
@@ -729,9 +730,19 @@
     var name=file.name||'Uploaded file', ext=name.toLowerCase().split('.').pop(), text='';
     if(['txt','md','csv'].indexOf(ext)>=0) text=await file.text();
     else if(ext==='pdf') {
-      // Send the original PDF to the document-capable AI; it reads selectable text,
-      // scanned pages, diagrams and mixed documents without dropping image-only pages.
-      text='';
+      if(!window.pdfjsLib) await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+      if(!window.pdfjsLib) throw new Error('The PDF reader could not be loaded. Check your connection and try again.');
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      var pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+      var pageTexts=[];
+      for(var pageNo=1;pageNo<=pdf.numPages;pageNo++){
+        var page=await pdf.getPage(pageNo);
+        var content=await page.getTextContent();
+        var pageText=(content.items||[]).map(function(item){return item.str||'';}).join(' ').replace(/\\s+/g,' ').trim();
+        if(pageText) pageTexts.push('[Page '+pageNo+']\\n'+pageText);
+      }
+      text=pageTexts.join('\\n\\n');
+      if(!text.trim()) throw new Error('This PDF appears to contain scanned pages without selectable text. Save it as a searchable/OCR PDF or upload the relevant pages as images.');
     } else if(ext==='docx') {
       if(!window.mammoth) await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js');
       var extracted=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
@@ -764,7 +775,7 @@
         pendingDocument=await readUploadedDocument(file);preview.hidden=false;previewImg.hidden=true;
         var old=$('filePreviewLabel');if(old)old.remove();
         var label=el('div','aix-file-label');label.id='filePreviewLabel';label.textContent='📄 '+pendingDocument.name;
-        var small=el('small',null,pendingDocument.data?'Ready to send · original PDF attached for full-page reading':'Ready to send · text extracted');label.appendChild(small);
+        var small=el('small',null,pendingDocument.text?'Ready to send · text extracted for Groq AI':'Ready to send');label.appendChild(small);
         preview.insertBefore(label,preview.querySelector('button'));
         preview.querySelector('button').textContent='Remove file';
       }
