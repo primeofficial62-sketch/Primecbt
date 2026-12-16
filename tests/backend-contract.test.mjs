@@ -154,8 +154,21 @@ test('My Courses reuses saved department-course selections and supports removal'
 });
 
 test('assistant limits oversized requests before expensive work', () => {
-  assert.match(assistant, /contentLength > 3000000/);
+  assert.match(assistant, /contentLength > 20000000/);
   assert.match(assistant, /\}, 413\)/);
+});
+
+test('assistant sends uploaded PDFs through native full-document vision processing', () => {
+  assert.match(assistant, /MAX_DOCUMENT_CHARS = 18000000/);
+  assert.match(assistant, /body\.document/);
+  assert.match(assistant, /mimeType: 'application\/pdf'/);
+  assert.match(assistant, /if \(documentData\)/);
+});
+
+test('assistant routes image uploads through a vision-capable provider', () => {
+  assert.match(assistant, /async function geminiVisionStream/);
+  assert.match(assistant, /if \(image\)/);
+  assert.match(assistant, /mimeType: mime, data:/);
 });
 
 test('assistant sends only the fields needed for recent test-result context', () => {
