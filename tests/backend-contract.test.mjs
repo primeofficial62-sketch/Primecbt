@@ -36,16 +36,17 @@ test('AI assistant features are available to all signed-in students without a da
   assert.doesNotMatch(assistant, /useQuota\(token, learningMode/);
   assert.doesNotMatch(assistant, /Premium access is required/);
   assert.ok(assistant.includes('.slice(-8)'));
-  assert.ok(assistant.includes('content.slice(0, 6000)'));
+  assert.match(assistant, /m\\.content\\.slice\\(0, learningMode \\? 24000/);
+  assert.match(assistant, /body\\.document_context/);
 });
 
 
-test('PRIME AI web search and deep research use grounded Gemini Search with citations', () => {
-  assert.match(assistant, /async function geminiSearchStream/);
-  assert.match(assistant, /tools: \[\{ googleSearch: \{\} \}\]/);
-  assert.match(assistant, /groundingChunks/);
+test('PRIME AI web search and deep research use Groq browser search', () => {
+  assert.match(assistant, /async function groqSearchStream/);
+  assert.match(assistant, /tools: \\[\\{ type: 'browser_search' \\}\\]/);
+  assert.match(assistant, /model: 'openai\\/gpt-oss-20b'/);
   assert.match(assistant, /webSearchMode === 'deep'/);
-});
+});;
 
 test('PRIME AI conversations preserve existing messages and expose owner-scoped history controls', () => {
   assert.match(aiChat, /async function ensureConversation/);
@@ -222,18 +223,18 @@ test('assistant limits oversized requests before expensive work', () => {
   assert.match(assistant, /\}, 413\)/);
 });
 
-test('assistant sends uploaded PDFs through native full-document vision processing', () => {
-  assert.match(assistant, /MAX_DOCUMENT_CHARS = 18000000/);
-  assert.match(assistant, /body\.document/);
-  assert.match(assistant, /mimeType: 'application\/pdf'/);
-  assert.match(assistant, /if \(documentData\)/);
-});
+test('assistant extracts PDF text in the browser before sending document context to Groq', () => {
+  assert.match(aiChat, /pdfjsLib\\.getDocument/);
+  assert.match(aiChat, /EXTRACTED DOCUMENT CONTENT/);
+  assert.match(assistant, /body\\.document_context/);
+  assert.match(assistant, /Please reattach this PDF so PRIME CBT can extract its text for Groq/);
+});;
 
-test('assistant routes image uploads through a vision-capable provider', () => {
-  assert.match(assistant, /async function geminiVisionStream/);
-  assert.match(assistant, /if \(image\)/);
-  assert.match(assistant, /mimeType: mime, data:/);
-});
+test('assistant routes image uploads through Groq vision', () => {
+  assert.match(assistant, /env\\.GROQ_VISION_MODEL \\|\\| 'qwen\\/qwen3\\.8-27b'/);
+  assert.match(assistant, /const finalMessages = image/);
+  assert.match(assistant, /type: 'image_url'/);
+});;
 
 test('assistant sends only the fields needed for recent test-result context', () => {
   const block = assistant.match(/async function resultsBlock[\s\S]*?\n}\n/);
@@ -324,11 +325,11 @@ test('admin maintenance UI no longer calls public maintenance RPCs directly', as
   assert.doesNotMatch(html, /site_settings_set|site_settings_get|MM_APIKEY/);
 });
 
-test('assistant database and Gemini calls have bounded durations', () => {
-  assert.match(assistant, /AbortSignal\.timeout\(8000\)/);
-  assert.match(assistant, /AbortSignal\.timeout\(18000\)/);
-  assert.match(assistant, /AbortSignal\.timeout\(maxTokens > 1200 \? 90000 : 25000\)/);
-});
+test('assistant database and Groq calls have bounded durations', () => {
+  assert.match(assistant, /AbortSignal\\.timeout\\(8000\\)/);
+  assert.match(assistant, /const timeoutMs = learningMode \\|\\| webSearchMode \\? 90000 : 35000/);
+  assert.match(aiProvider, /AbortSignal\\.timeout\\(options\\.timeoutMs \\|\\| 45000\\)/);
+});;
 
 test('maintenance RPC migration revokes public and authenticated access', async () => {
   const migration = await readFile(new URL('../supabase/migrations/20261126194500_revoke_public_maintenance_settings_access.sql', import.meta.url), 'utf8');
@@ -490,15 +491,14 @@ test('admin dashboard refresh never starts automatic PDF question generation', (
   assert.ok(!block.includes('autoGenerate('));
 });
 
-test('assistant prefers OpenAI and Cloudflare before loading Gemini keys', () => {
-  assert.ok(assistant.includes('async function openAiStream'));
-  assert.ok(assistant.includes('env.OPENAI_API_KEY'));
-  assert.ok(assistant.includes('async function cloudflareAssistantResponse'));
-  assert.ok(assistant.includes('env.CLOUDFLARE_API_TOKEN'));
-  assert.ok(assistant.includes('const geminiKeys = await loadGeminiKeys()'));
-  assert.ok(assistant.includes('openAiStream(env, providerMessages, maxTokens)'));
-  assert.ok(assistant.includes('cloudflareAssistantResponse(env, providerMessages, maxTokens)'));
-});
+test('assistant uses Groq exclusively without provider fallbacks', () => {
+  assert.match(assistant, /PRIME CBT AI Tutor uses Groq exclusively/);
+  assert.match(assistant, /groqChat\\(env, SUPABASE_URL, providerMessages/);
+  assert.match(assistant, /No other AI provider was used/);
+  assert.doesNotMatch(assistant, /openAiStream\\(env, providerMessages/);
+  assert.doesNotMatch(assistant, /cloudflareAssistantResponse\\(env, providerMessages/);
+  assert.doesNotMatch(assistant, /geminiVisionStream\\(env, providerMessages/);
+});;
 
 
 test('home dashboard paints cached identity and avatar before network refresh', () => {
