@@ -838,7 +838,7 @@ test('Question generation rotates Gemini keys across concurrent batches', () => 
 });
 
 test('Question queue stops retrying inaccessible legacy PDFs until they are migrated', () => {
-  assert.match(admin, /Could not download the file \\(402\\)/);
+  assert.ok(admin.includes('Could not download the file \\(402\\)'));
   assert.match(admin, /stop automatic retries until the PDF/);
   assert.match(admin, /status:'failed',saved:countNow,error:failureMessage,retry_at:null/);
 });
