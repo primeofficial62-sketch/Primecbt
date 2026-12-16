@@ -1,5 +1,4 @@
 import { groqText } from "../lib/ai-provider.mjs";
-import { hasPrimeProAccess } from "../lib/pro-access.mjs";
 // Cloudflare Worker handler for /api/explain.
 // Uses the Fetch API and Worker bindings; no Vercel req/res or process.env.
 const MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"];
@@ -169,8 +168,6 @@ export async function handleExplain(request, env) {
     return json({ error: "AI is not configured yet." }, 500);
   }
 
-  let reserved = false;
-  let quotaKey = "";
   let token = "";
   try {
     token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
@@ -182,18 +179,7 @@ export async function handleExplain(request, env) {
     if (!authResponse.ok) return json({ error: "Please log in to use AI explanations." }, 401);
     const user = await authResponse.json();
     if (!user || !user.id) return json({ error: "Please log in to use AI explanations." }, 401);
-    let proAccess = false;
-    try {
-      proAccess = await hasPrimeProAccess({ url: cfg.url, publicKey: cfg.publicKey, token, user, feature: 'detailed_answer_explanations' });
-    } catch (error) {
-      console.error("PRIME-CBT Pro access check failed:", error?.message || String(error));
-      return json({ error: "We couldn't verify your PRIME-CBT Pro access. Please try again." }, 503);
-    }
-    if (!proAccess) return json({
-      code: "PRO_REQUIRED",
-      error: "AI PDF explanations are a PRIME-CBT Pro feature. Upgrade to Pro to unlock them."
-    }, 403);
-
+    // AI PDF explanations are available to every authenticated student, regardless of plan.
     let body;
     try { body = await request.json(); } catch { body = {}; }
     const page = parseInt(body.page, 10);
@@ -206,8 +192,7 @@ export async function handleExplain(request, env) {
     }
     if (image.length > 2500000) return json({ error: "This page is too large to read." }, 400);
 
-    // Reuse shared page explanations where possible. Premium explanations are on-demand
-    // and are not blocked or charged by the legacy daily allowance.
+    // Reuse shared page explanations where possible. Explanations are free for every signed-in student and do not consume a student quota.
     if (mode === "explain") {
       const cacheResponse = await serviceRest(cfg,
         "page_explanations?select=explanation,file_url&material_key=eq." +
@@ -272,7 +257,6 @@ export async function handleExplain(request, env) {
       }
     }
     if (!explanation) {
-      if (reserved) { await studentRpc(cfg, "finish_ai_explanation", { p_key: quotaKey, p_success: false }, token); reserved = false; }
       return json({ error: geminiUnavailable ? "The AI providers are unavailable right now. Gemini's daily quota is exhausted; please try again after 9:00 AM Nigeria time. You were not charged." : "The AI is busy right now. You were not charged. Try again shortly." }, 503);
     }
     if (usedKey && usedKey.id) {
@@ -287,10 +271,6 @@ export async function handleExplain(request, env) {
       }).catch(() => {});
     }
 
-    if (reserved) {
-      await studentRpc(cfg, "finish_ai_explanation", { p_key: quotaKey, p_success: true }, token);
-      reserved = false;
-    }
     if (mode === "explain") {
       await serviceRest(cfg, "page_explanations?on_conflict=material_key,page", {
         method: "POST",
@@ -309,9 +289,6 @@ export async function handleExplain(request, env) {
     return json({ explanation, cached: false, quota: null });
   } catch (error) {
     console.error("explain handler failed:", error?.message || String(error));
-    if (reserved && quotaKey && token) {
-      await studentRpc(cfg, "finish_ai_explanation", { p_key: quotaKey, p_success: false }, token);
-    }
     return json({ error: "Something went wrong. You were not charged. Try again." }, 500);
   }
 }
