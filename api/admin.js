@@ -8,8 +8,8 @@
 //   STORAGE_BUCKET               (optional) Supabase Storage bucket for uploads. Defaults to "materials".
 //   GEMINI_MODEL                 (optional) force one Gemini model first. Otherwise the newest available one is used.
 //   QUESTIONS_PER_PDF            (optional) questions to write for every file. Defaults to 500.
-//   GEN_CONCURRENCY              (optional) parallel question-writing calls. Defaults to 5 (use 3 on a free Gemini key).
-//   OCR_CONCURRENCY              (optional) parallel OCR calls for scanned PDFs. Defaults to 6 (use 3 on a free Gemini key).
+//   GEN_CONCURRENCY              (optional) parallel question-writing calls. Defaults to 4 (use 3 on a free Gemini key).
+//   OCR_CONCURRENCY              (optional) parallel OCR calls for scanned PDFs. Defaults to 3 (use 2 on a free Gemini key).
 //
 // API KEY ROTATION: keys are stored in the Supabase table "api_keys" (add them in Admin > API Keys).
 // When one key hits its limit, the same request is retried on the next key straight away.
@@ -1725,9 +1725,9 @@ async function runJob(req, job, t0) {
 }
 async function processJobs(req) {
   const now = new Date().toISOString();
-  // Run a small pool of independent courses concurrently. Each course still has
+  // Run a controlled pool of independent courses concurrently. Each course still has
   // its own atomic lease and saves progress after every PDF batch.
-  const maxParallel = Math.min(3, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '3'), 10) || 3));
+  const maxParallel = Math.min(5, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '4'), 10) || 4));
   const busy = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&locked_until=gt.' + enc(now) + '&limit=' + maxParallel)).data || [];
   const slots = Math.max(0, maxParallel - busy.length);
   if (!slots) return { skipped: 'busy', running: busy.length, max_parallel: maxParallel };
