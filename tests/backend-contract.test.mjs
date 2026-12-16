@@ -820,6 +820,12 @@ test('Course PDF reading never silently truncates long or image-only PDF pages',
   assert.match(chat, /options.skipDataUrl/);
 });
 
+test('Question generation rotates Gemini keys across concurrent batches', () => {
+  assert.match(admin, /let geminiKeyCursor = 0/);
+  assert.match(admin, /const startAt = usable\.length \? \(geminiKeyCursor\+\+ % usable\.length\)/);
+  assert.match(admin, /for \(const k of rotated\.slice\(0, 3\)\)/);
+});
+
 test('Question queue stops retrying inaccessible legacy PDFs until they are migrated', () => {
   assert.match(admin, /Could not download the file \\(402\\)/);
   assert.match(admin, /stop automatic retries until the PDF/);
