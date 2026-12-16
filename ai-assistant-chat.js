@@ -250,7 +250,7 @@
       node.appendChild(img);
     }
     node.appendChild(document.createTextNode(text));
-    if (entry && !entry.image && !entry.document && !/^\\[(?:Photo|File:)/i.test(text)) {
+    if (entry && !entry.image && !entry.document && !/^\[(?:Photo|File:)/i.test(text)) {
       var actions = el('div', 'user-msg-actions');
       var edit = el('button', 'act-btn', 'Edit');
       edit.type = 'button';
