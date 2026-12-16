@@ -296,6 +296,52 @@ body[data-nav-parent="ai-tutor.html"] nav.pn-bottom [aria-current="page"] svg{co
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <link rel="stylesheet" href="prime-motion.css?v=1">
+
+<style id="prime-ai-phase1-chat-layout-v1">
+/* Phase 1: clean ChatGPT-style conversation workspace. Keep AI Tutor blue/green, never orange. */
+body[data-nav-parent="ai-tutor.html"]{--prime-ai-blue:#3B82F6;--prime-ai-blue-soft:#172B4D;--prime-ai-green:#16A34A;--prime-ai-line:#263449;--prime-ai-surface:#0B1220;color-scheme:dark}
+body[data-nav-parent="ai-tutor.html"] .app{background:#080D18!important}
+body[data-nav-parent="ai-tutor.html"] .topbar{background:#080D18!important;border-bottom:1px solid #202C3E!important;gap:10px!important}
+body[data-nav-parent="ai-tutor.html"] .topbar-text h1{color:#F8FAFC!important}
+body[data-nav-parent="ai-tutor.html"] .topbar-text p,body[data-nav-parent="ai-tutor.html"] .online{color:#94A3B8!important}
+body[data-nav-parent="ai-tutor.html"] .online:before{background:#60A5FA!important;box-shadow:0 0 8px #60A5FA55!important}
+body[data-nav-parent="ai-tutor.html"] .ai-content{max-width:900px!important;padding:26px 22px 20px!important;gap:22px!important;scrollbar-color:#334155 transparent!important}
+body[data-nav-parent="ai-tutor.html"] .chat-stream{max-width:820px!important;margin:0 auto!important;gap:24px!important;padding-bottom:20px!important}
+body[data-nav-parent="ai-tutor.html"] .message.user{max-width:min(82%,680px)!important;background:#1E293B!important;border:1px solid #334155!important;color:#F8FAFC!important;border-radius:20px 20px 5px 20px!important}
+body[data-nav-parent="ai-tutor.html"] .message.assistant{max-width:100%!important;color:#E2E8F0!important;line-height:1.78!important}
+body[data-nav-parent="ai-tutor.html"] .message.assistant h4{color:#F8FAFC!important}
+body[data-nav-parent="ai-tutor.html"] .message.assistant a{color:#93C5FD!important}
+body[data-nav-parent="ai-tutor.html"] .message.assistant pre{background:#0F172A!important;border-color:#334155!important}
+body[data-nav-parent="ai-tutor.html"] .msg-actions .act-btn,body[data-nav-parent="ai-tutor.html"] .user-msg-actions .act-btn{color:#94A3B8!important}
+body[data-nav-parent="ai-tutor.html"] .msg-actions .act-btn:hover,body[data-nav-parent="ai-tutor.html"] .user-msg-actions .act-btn:hover{background:#172B4D!important;color:#BFDBFE!important}
+body[data-nav-parent="ai-tutor.html"] .ai-input-dock{background:linear-gradient(180deg,rgba(8,13,24,0),#080D18 24%)!important;padding:12px max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom,0px) + 12px) max(16px,env(safe-area-inset-left))!important}
+body[data-nav-parent="ai-tutor.html"] .composer-wrap{max-width:850px!important}
+body[data-nav-parent="ai-tutor.html"] .ai-input-form{background:#111B2B!important;border:1px solid #334155!important;border-radius:26px!important;box-shadow:0 8px 28px #0005!important;gap:8px!important}
+body[data-nav-parent="ai-tutor.html"] .ai-input-form:focus-within{border-color:#60A5FA!important;box-shadow:0 0 0 3px #3B82F622!important}
+body[data-nav-parent="ai-tutor.html"] .ai-input-form textarea{color:#F8FAFC!important}
+body[data-nav-parent="ai-tutor.html"] .ai-input-form textarea::placeholder{color:#94A3B8!important}
+body[data-nav-parent="ai-tutor.html"] .send-btn{background:#2563EB!important;color:#fff!important}
+body[data-nav-parent="ai-tutor.html"] .attach-menu-btn{background:#16A34A!important;color:#fff!important;border:0!important;width:40px!important;height:40px!important;font-size:25px!important}
+body[data-nav-parent="ai-tutor.html"] .attach-menu{background:#0F172A!important;border:1px solid #334155!important;box-shadow:0 18px 45px #0009!important}
+body[data-nav-parent="ai-tutor.html"] .attach-menu button,body[data-nav-parent="ai-tutor.html"] .attach-menu a{background:#1D4ED8!important;border:1px solid #3B82F6!important;color:#fff!important}
+body[data-nav-parent="ai-tutor.html"] .attach-menu button:hover,body[data-nav-parent="ai-tutor.html"] .attach-menu a:hover{background:#2563EB!important;border-color:#93C5FD!important;color:#fff!important}
+body[data-nav-parent="ai-tutor.html"] .tutor-menu-panel{top:66px!important;left:12px!important;width:min(340px,calc(100vw - 24px))!important;max-height:calc(100dvh - 86px)!important;background:#0F172A!important;border:1px solid #334155!important;border-radius:18px!important;box-shadow:0 22px 60px #000B!important;color:#E2E8F0!important}
+body[data-nav-parent="ai-tutor.html"] .tutor-menu-panel button,body[data-nav-parent="ai-tutor.html"] .tutor-menu-panel a{color:#E2E8F0!important}
+body[data-nav-parent="ai-tutor.html"] .tutor-menu-panel button:hover,body[data-nav-parent="ai-tutor.html"] .tutor-menu-panel a:hover{background:#172B4D!important;color:#BFDBFE!important}
+body[data-nav-parent="ai-tutor.html"] .tutor-menu-panel .history-title,body[data-nav-parent="ai-tutor.html"] .tutor-history-group{color:#93C5FD!important}
+body[data-nav-parent="ai-tutor.html"] .tutor-history-row{border-bottom:1px solid #263449!important}
+body[data-nav-parent="ai-tutor.html"] .tutor-drawer-backdrop{position:fixed!important;inset:0!important;z-index:79!important;background:#020617B8!important;backdrop-filter:blur(2px)!important}
+body[data-nav-parent="ai-tutor.html"] .tutor-history-search input{background:#111B2B!important;border:1px solid #334155!important;color:#F8FAFC!important}
+body[data-nav-parent="ai-tutor.html"] .tutor-select-trigger,body[data-nav-parent="ai-tutor.html"] .tutor-select-menu{background:#111B2B!important;border-color:#334155!important;color:#E2E8F0!important}
+body[data-nav-parent="ai-tutor.html"] .tutor-select-option:hover,body[data-nav-parent="ai-tutor.html"] .tutor-select-option[aria-selected=true]{background:#172B4D!important;color:#BFDBFE!important}
+body[data-nav-parent="ai-tutor.html"] .tutor-scope,body[data-nav-parent="ai-tutor.html"] .tutor-action{background:#111B2B!important;border-color:#334155!important;color:#E2E8F0!important}
+body[data-nav-parent="ai-tutor.html"] .tutor-scope[aria-pressed=true],body[data-nav-parent="ai-tutor.html"] .tutor-action.primary{background:#172B4D!important;border-color:#60A5FA!important;color:#BFDBFE!important}
+body[data-nav-parent="ai-tutor.html"] .tutor-step label{color:#93C5FD!important}
+body[data-nav-parent="ai-tutor.html"] .tutor-selection-summary{color:#94A3B8!important}
+body[data-nav-parent="ai-tutor.html"] .aix-note{color:#BFDBFE!important}
+@media(max-width:600px){body[data-nav-parent="ai-tutor.html"] .topbar{padding-left:10px!important;padding-right:10px!important;gap:7px!important}body[data-nav-parent="ai-tutor.html"] .prime-ai-logo{width:34px!important;height:34px!important}body[data-nav-parent="ai-tutor.html"] .topbar-text h1{font-size:14px!important}body[data-nav-parent="ai-tutor.html"] .ai-content{padding:18px 14px 12px!important}body[data-nav-parent="ai-tutor.html"] .message.user{max-width:90%!important;padding:12px 14px!important}body[data-nav-parent="ai-tutor.html"] .ai-input-form{gap:5px!important;padding:6px!important}body[data-nav-parent="ai-tutor.html"] .ai-input-form textarea{font-size:16px!important}body[data-nav-parent="ai-tutor.html"] .composer-voice-btn,body[data-nav-parent="ai-tutor.html"] .composer-auto-voice-btn{width:34px!important;min-width:34px!important}}
+@media(prefers-reduced-motion:reduce){body[data-nav-parent="ai-tutor.html"] .message{animation:none!important}}
+</style>
 </head><body data-nav-parent="ai-tutor.html"><div class="app">
 <header class="topbar"><button type="button" class="icon-btn tutor-mobile-menu" id="tutorMenuBtn" aria-label="Open AI Tutor menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a href="/home.html" class="icon-btn" aria-label="Back to home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></a><img class="prime-ai-logo" src="/prime-cbt-app-icon.svg?v=20261130" alt="PRIME AI logo"><div class="topbar-text"><h1>PRIME AI Tutor</h1><p><span class="online">Your personal learning assistant</span></p></div><button type="button" class="icon-btn" id="newChatBtn" aria-label="Start a new chat" title="New chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></header>
 <div class="offline-banner" id="offlineBanner" role="status" aria-live="polite" hidden>You're offline. Reconnect to chat.</div>
