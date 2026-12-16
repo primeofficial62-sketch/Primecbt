@@ -2903,4 +2903,49 @@ html body .prime-ai-fab{
 })();
 </script>
 
+
+<style id="prime-floating-support-motion-repair">
+/* Restore the requested gentle motion on both floating support launchers. */
+html body #appRoot .prime-ai-fab{
+  position:fixed!important;
+  animation:primeSupportFloat 3.8s ease-in-out infinite!important;
+  will-change:transform;
+}
+html body #appRoot .prime-ai-fab .prime-ai-fab-core{
+  animation:primeSupportBreathe 3.2s ease-in-out infinite!important;
+  will-change:transform;
+}
+html body #appRoot .wa-fab{
+  position:fixed!important;
+  right:16px!important;
+  bottom:calc(env(safe-area-inset-bottom,0px) + var(--nav-h) + 28px)!important;
+  z-index:898!important;
+  animation:primeSupportFloat 4.2s ease-in-out infinite!important;
+  will-change:transform;
+}
+html body #appRoot .wa-fab img{
+  animation:primeSupportBreathe 3.6s ease-in-out infinite!important;
+  transform-origin:center;
+  will-change:transform;
+}
+@keyframes primeSupportFloat{
+  0%,100%{transform:translate3d(0,0,0)}
+  50%{transform:translate3d(0,-7px,0)}
+}
+@keyframes primeSupportBreathe{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.055)}
+}
+@media(min-width:1024px){
+  html body #appRoot .prime-ai-fab{right:28px!important;bottom:92px!important}
+  html body #appRoot .wa-fab{right:28px!important;bottom:24px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  html body #appRoot .prime-ai-fab,
+  html body #appRoot .wa-fab{animation:primeSupportFloat 4s ease-in-out infinite!important}
+  html body #appRoot .prime-ai-fab .prime-ai-fab-core,
+  html body #appRoot .wa-fab img{animation:primeSupportBreathe 3.5s ease-in-out infinite!important}
+}
+</style>
+
 </body>
