@@ -1416,8 +1416,15 @@ async function generateForMaterialInner(mat, courseId, opts) {
   const target = opts.target || questionTarget();
   const matKey = String(mat.id);
 
-  const course = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=title,code')).data || [])[0];
+  const course = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code')).data || [])[0];
   if (!course) throw new HttpError(400, 'Course not found.');
+
+  // Enforce the material-to-course relationship at the final write boundary too.
+  // This protects direct/manual generation paths as well as queued PDF jobs.
+  const materialCourse = await courseForMaterial(mat);
+  if (!materialCourse.course || String(materialCourse.course.id) !== String(courseId)) {
+    throw new HttpError(409, 'Question generation stopped: the selected course does not uniquely match this material. No questions were saved.');
+  }
 
   const have = await safeCount('questions', '&source_material_id=eq.' + enc(matKey));
   const need = target - have;
