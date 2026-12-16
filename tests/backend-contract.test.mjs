@@ -275,6 +275,10 @@ test('question generator topic loading survives optional lesson and count failur
   assert.match(block, /split\('\+'\)\.indexOf\('lessons'\)/);
   assert.match(block, /catch \(lessonError\)/);
   assert.match(block, /safeCount\('questions'/);
+  const topicHelper = admin.match(/async function getPracticeCourseTopics\(course\) \{[\s\S]*?\n\}/);
+  assert.ok(topicHelper, 'Practice topic helper should exist');
+  assert.doesNotMatch(topicHelper[0], /loadMaterialText|extractAndSaveMaterialTopics/, 'PDF extraction must not block topic-list requests');
+  assert.match(topicHelper[0], /rpc\('get_course_topics'/, 'Already-indexed PDF topics should remain available');
 });
 
 test('Material and bulk topic workflows use exact course IDs and mirror topics to Admin Content Studio', () => {
