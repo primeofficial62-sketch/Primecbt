@@ -9,7 +9,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var chatArea = $('chatArea'), chatStream = $('chatStream');
-  var welcomeBlock = $('welcomeBlock'), promptSuggestions = $('promptSuggestions');
+  var welcomeBlock = $('welcomeBlock');
   var chatForm = $('chatForm'), chatInput = $('chatInput'), sendBtn = $('sendBtn');
   var newChatBtn = $('newChatBtn'), offlineBanner = $('offlineBanner');
 
@@ -51,7 +51,6 @@
   }
   function showIntro(show) {
     welcomeBlock.hidden = !show;
-    promptSuggestions.hidden = !show;
   }
   async function getToken() {
     var s = await sb.auth.getSession();
@@ -1239,17 +1238,6 @@
       e.preventDefault();
       if (!busy) chatForm.requestSubmit();
     }
-  });
-
-  document.querySelectorAll('.prompt-card').forEach(function (card) {
-    card.addEventListener('click', function () {
-      var text = card.getAttribute('data-prompt') || '';
-      if (card.getAttribute('data-mode') === 'send') { submit(text); return; }
-      chatInput.value = text;
-      autosize();
-      chatInput.focus();
-      chatInput.setSelectionRange(text.length, text.length);
-    });
   });
 
   newChatBtn.addEventListener('click', newChat);
