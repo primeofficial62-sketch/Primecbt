@@ -180,7 +180,7 @@
   async function cleanupStoredAttachments(filterName, id) {
     if (!id || !userId) return;
     var token = await getToken();
-    if (!token) return;
+    if (!token) throw new Error('Your session has expired.');
     var response = await fetch('/api/ai-attachments?' + filterName + '=' + encodeURIComponent(id), {
       method: 'DELETE', headers: { Authorization: 'Bearer ' + token }
     });
