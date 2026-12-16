@@ -1,4 +1,5 @@
 import { groqChat, groqText } from "../lib/ai-provider.mjs";
+import { extractOfficeText } from "./study-tools.mjs";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
@@ -104,6 +105,32 @@ function chunkText(input, size = 1100, overlap = 140) {
     start = Math.max(start + 1, end - overlap);
   }
   return chunks;
+}
+
+function bytesToBase64(bytes) {
+  let binary = "";
+  for (let i=0;i<bytes.length;i+=0x8000) binary += String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  return btoa(binary);
+}
+
+async function saveKnowledgeText(env,url,key,token,userId,options) {
+  const parts=chunkText(options.content);
+  if(!parts.length) throw new Error("No readable text was extracted from this material.");
+  const rows=[];
+  for(let i=0;i<parts.length;i+=3) {
+    const batch=await Promise.all(parts.slice(i,i+3).map(async(part,j)=>({
+      owner_id:userId,kind:options.kind||"course_material",source_id:options.source_id,source_title:options.title,
+      course_code:options.course_code||null,topic:options.topic||null,page_number:options.page_number||null,
+      chunk_index:i+j,content:part,embedding:await embed(env,url,part,"RETRIEVAL_DOCUMENT"),
+      metadata:options.metadata||{}
+    })));
+    rows.push(...batch);
+  }
+  const saved=await supa(url,key,token,"/rest/v1/ai_knowledge_chunks?on_conflict=owner_id,kind,source_id,chunk_index",{
+    method:"POST",prefer:"resolution=merge-duplicates,return=representation",timeoutMs:25000,body:rows
+  });
+  if(!saved.ok) throw new Error(errorText(saved,"Could not save the indexed material."));
+  return {chunks:rows.length};
 }
 
 async function semanticSearch(env, url, key, token, userId, query, options = {}) {
@@ -266,26 +293,49 @@ export async function handleAIIntelligence(request, env) {
       if (!title) return json({error:"A source title is required."},400);
       const sourceId = text(body.source_id || (isMemory ? "memory-" + crypto.randomUUID() : ""), 120);
       if (!sourceId) return json({error:"A source ID is required."},400);
-      const parts = chunkText(content);
-      if (!parts.length) return json({error:"No readable text was found."},400);
-      const rows = [];
-      for (let i=0;i<parts.length;i+=3) {
-        const batch = await Promise.all(parts.slice(i,i+3).map(async (part,j) => ({
-          owner_id:userId, kind:isMemory?"conversation_memory":"course_material",
-          source_id:sourceId, source_title:title,
-          course_code:text(body.course_code,80)||null, topic:text(body.topic,160)||null,
-          page_number:Number.isInteger(Number(body.page_number))&&Number(body.page_number)>0?Number(body.page_number):null,
-          chunk_index:i+j, content:part,
-          embedding:await embed(env,url,part,"RETRIEVAL_DOCUMENT"),
-          metadata:body.metadata&&typeof body.metadata==="object"&&!Array.isArray(body.metadata)?body.metadata:{}
-        })));
-        rows.push(...batch);
-      }
-      const saved = await supa(url,key,token,"/rest/v1/ai_knowledge_chunks?on_conflict=owner_id,kind,source_id,chunk_index",{
-        method:"POST",prefer:"resolution=merge-duplicates,return=representation",timeoutMs:25000,body:rows
+      const saved = await saveKnowledgeText(env,url,key,token,userId,{
+        kind:isMemory?"conversation_memory":"course_material",source_id:sourceId,title,content,
+        course_code:text(body.course_code,80)||null,topic:text(body.topic,160)||null,
+        page_number:Number.isInteger(Number(body.page_number))&&Number(body.page_number)>0?Number(body.page_number):null,
+        metadata:body.metadata&&typeof body.metadata==="object"&&!Array.isArray(body.metadata)?body.metadata:{}
       });
-      if(!saved.ok) return json({error:errorText(saved,"Could not save the indexed material.")},saved.status);
-      return json({saved:true,source_id:sourceId,chunks:rows.length,kind:isMemory?"conversation_memory":"course_material"});
+      return json({saved:true,source_id:sourceId,chunks:saved.chunks,kind:isMemory?"conversation_memory":"course_material"});
+    }
+
+    if (action === "index_existing_material") {
+      const materialId=text(body.material_id,64);
+      if(!/^[0-9a-zA-Z_-]{1,64}$/.test(materialId)) return json({error:"Select a valid course material."},400);
+      const record=await supa(url,key,token,"/rest/v1/materials?select=id,title,course,topic,file_url&id=eq."+encodeURIComponent(materialId)+"&limit=1");
+      if(!record.ok) return json({error:errorText(record,"Could not load that course material.")},record.status);
+      const material=record.data?.[0];
+      if(!material?.file_url) return json({error:"That course material has no downloadable file."},404);
+      let fileUrl;
+      try { fileUrl=new URL(material.file_url); } catch { return json({error:"The material file link is invalid."},400); }
+      if(!["https:","http:"].includes(fileUrl.protocol)) return json({error:"Only secure course-material file links can be indexed."},400);
+      const download=await fetch(fileUrl.toString(),{signal:AbortSignal.timeout(30000)});
+      if(!download.ok) return json({error:"Could not download "+(material.title||"the selected material")+"."},502);
+      const bytes=new Uint8Array(await download.arrayBuffer());
+      if(bytes.byteLength>8*1024*1024) return json({error:"This material is larger than the 8 MB indexing limit. Use a smaller PDF or paste its extracted text."},413);
+      const extension=fileUrl.pathname.split(".").pop().toLowerCase();
+      const mime=(download.headers.get("content-type")||"").split(";")[0].toLowerCase();
+      let extracted="";
+      if(["docx","pptx"].includes(extension)) extracted=await extractOfficeText(bytes);
+      else if(["txt","md","csv"].includes(extension)) extracted=new TextDecoder("utf-8",{fatal:false}).decode(bytes);
+      else {
+        const mimeByExtension={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",mp3:"audio/mpeg",wav:"audio/wav",ogg:"audio/ogg",flac:"audio/flac",m4a:"audio/mp4",mp4:"video/mp4",webm:"video/webm"};
+        const supported=["application/pdf","image/jpeg","image/png","image/webp","audio/mpeg","audio/mp3","audio/mp4","audio/wav","audio/x-wav","audio/ogg","audio/flac","video/mp4","video/webm"];
+        const contentType=supported.includes(mime)?mime:mimeByExtension[extension];
+        if(!contentType||!supported.includes(contentType)) return json({error:"Use a PDF, Word, PowerPoint, TXT, Markdown, CSV, image, audio or MP4/WebM video file."},415);
+        extracted=await extractVisualText(env,"data:"+contentType+";base64,"+bytesToBase64(bytes),"");
+      }
+      if(!extracted.trim()) return json({error:"No readable text could be extracted from that file."},422);
+      const sourceId="material-"+material.id;
+      const saved=await saveKnowledgeText(env,url,key,token,userId,{
+        kind:"course_material",source_id:sourceId,title:text(material.title,180)||"Course material",
+        content:text(extracted,25000),course_code:text(material.course,80)||null,topic:text(material.topic,160)||null,
+        metadata:{material_id:material.id,source:"existing_prime_cbt_material",file_extension:extension}
+      });
+      return json({saved:true,source_id:sourceId,title:material.title,chunks:saved.chunks,kind:"course_material",characters:extracted.length});
     }
 
     if (action === "search_materials" || action === "recall") {
