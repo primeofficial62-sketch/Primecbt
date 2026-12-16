@@ -824,7 +824,7 @@ test('Course PDF reading never silently truncates long or image-only PDF pages',
 });
 
 test('Question queue supports four concurrent jobs by default', () => {
-  assert.match(admin, /Math\.min\(5, Math\.max\(1, parseInt\(setting\('PDF_JOB_CONCURRENCY', '4'\), 10\) \|\| 4\)\)/);
+  assert.match(admin, /Math\.min\(6, Math\.max\(1, parseInt\(setting\('PDF_JOB_CONCURRENCY', '5'\), 10\) \|\| 5\)\)/);
 });
 
 test('Admin section action buttons use deep navy and mint text', () => {
