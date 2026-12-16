@@ -498,6 +498,7 @@
     refreshActions();
     var bubble = addAssistantBubble();
     var full = '';
+    var replySucceeded = false;
     var raf = 0;
     var timeoutId = null;
     controller = new AbortController();
@@ -533,6 +534,7 @@
       var attachedContext = history.slice().reverse().find(function (message) { return message.image || message.document; });
       if (lastEntry && lastEntry.role === 'user' && lastEntry.image) payload.image = lastEntry.image;
       else if (attachedContext && attachedContext.image) payload.image = attachedContext.image;
+      if (lastEntry && lastEntry.role === 'user' && lastEntry.learningMode) payload.learning_mode = true;
       if (lastEntry && lastEntry.role === 'user' && lastEntry.documentContext) payload.document_context = true;
       else if (attachedContext && attachedContext.documentContext) payload.document_context = true;
       if (lastEntry && lastEntry.role === 'user' && lastEntry.webSearchMode) payload.web_search_mode = lastEntry.webSearchMode;
@@ -585,6 +587,7 @@
       if (raf) cancelAnimationFrame(raf);
       if (!full.trim()) throw new Error('The AI connection ended without a reply. Please try again.');
       await keep();
+      replySucceeded = true;
     } catch (err) {
       if (raf) cancelAnimationFrame(raf);
       if (history !== requestHistory || !bubble.isConnected) return;
@@ -610,9 +613,11 @@
       setBusy(false);
       refreshActions();
     }
+    return replySucceeded;
   }
 
-  async function submit(text) {
+  async function submit(text, options) {
+    options = options || {};
     text = (text || '').trim();
     var image = pendingImage;
     if ((!text && !image && !pendingDocument) || busy || loading) return;
@@ -621,7 +626,8 @@
     if (documentForSend) text += '\n\n[Attached file: ' + documentForSend.name + ']' + (documentForSend.text ? '\n\nEXTRACTED DOCUMENT CONTENT (send this to PRIME AI):\n' + documentForSend.text : '');
     showIntro(false);
     var entry = { role: 'user', content: text };
-    if (documentForSend) entry.documentContext = true;
+    if (documentForSend || options.documentContext) entry.documentContext = true;
+    if (options.learningMode) entry.learningMode = true;
     if (image) entry.image = image;
     if (documentForSend && documentForSend.data && documentForSend.mime === 'application/pdf') entry.document = documentForSend.data;
     if (image || documentForSend) {
@@ -652,7 +658,7 @@
         note('This file was sent for the current answer, but could not be saved for future chats.');
       }
     }
-    requestReply();
+    return await requestReply();
   }
 
   async function newChat() {
@@ -1245,4 +1251,33 @@
     } catch (e) { ask = ''; }
     if (ask) submit(ask);
   })();
+  // Sequentially extract every selected PDF and ask Groq for a detailed explanation.
+  window.PRIMEAI.explainCourseMaterials = async function(options) {
+    options=options||{};var courseName=String(options.course||'Selected course'),levelName=String(options.level||'');
+    var files=Array.isArray(options.materials)?options.materials:[],topicNames=Array.isArray(options.topics)?options.topics:[];
+    if(!files.length&&!topicNames.length)throw new Error('Select at least one PDF or topic.');
+    if(busy||loading)throw new Error('Please wait until the current AI response finishes.');
+    await newChat();showIntro(false);var completed=0;
+    for(var fileIndex=0;fileIndex<files.length;fileIndex++){
+      var material=files[fileIndex];if(!material.file_url)throw new Error('The PDF "'+(material.title||'Untitled')+'" has no file link.');
+      note('Opening PDF '+(fileIndex+1)+' of '+files.length+': '+(material.title||'Untitled')+'…');
+      var response;try{response=await fetch(material.file_url,{credentials:'omit',signal:AbortSignal.timeout(45000)});}catch(e){throw new Error('Could not download "'+(material.title||'this PDF')+'". Check its file link or connection.');}
+      if(!response.ok)throw new Error('Could not open "'+(material.title||'this PDF')+'" (HTTP '+response.status+').');
+      var blob=await response.blob();if(!blob.size||blob.size>14*1024*1024)throw new Error('"' +(material.title||'This PDF')+'" is empty or larger than the 14 MB reading limit.');
+      var safeName=(material.title||'Course material').replace(/[^a-z0-9 _.-]/gi,'_')+'.pdf';
+      var parsed=await readUploadedDocument(new File([blob],safeName,{type:'application/pdf'}));
+      var pages=parsed.text.split(/(?=\[Page \d+\])/g).filter(function(p){return p.trim();});
+      if(!pages.length||parsed.text.length<80)throw new Error('No readable text was found in "'+(material.title||'this PDF')+'". It may be scanned or image-only and needs OCR.');
+      var chunks=[],current='';pages.forEach(function(page){if(current&&current.length+page.length>13500){chunks.push(current);current='';}if(page.length>13500){var rest=page;while(rest.length>13500){var cut=rest.lastIndexOf(' ',13500);if(cut<8000)cut=13500;chunks.push((current?current+'\n':'')+rest.slice(0,cut));current='';rest=rest.slice(cut);}current+=(current?'\n':'')+rest;}else current+=(current?'\n\n':'')+page;});if(current.trim())chunks.push(current);
+      for(var part=0;part<chunks.length;part++){
+        note('Explaining PDF '+(fileIndex+1)+' of '+files.length+' · section '+(part+1)+' of '+chunks.length+'…');
+        var prompt='Teach me this course material in detail. Course: '+courseName+' ('+levelName+' Level). PDF '+(fileIndex+1)+' of '+files.length+': '+(material.title||'Untitled')+'. Section '+(part+1)+' of '+chunks.length+'. Explain every important idea step by step in clear university-student language. Define technical terms, unpack formulas and calculations, explain examples and diagrams when their text is available, show worked examples where useful, identify common misunderstandings, and cite the page numbers shown in the source. Use only the supplied source; do not invent missing details. If more sections follow, bridge to the next section.\n\nSOURCE TEXT:\n'+chunks[part];
+        if(!await submit(prompt,{learningMode:true,documentContext:true}))throw new Error('The explanation stopped while processing "'+(material.title||'this PDF')+'". Retry to continue.');
+      }completed++;
+    }
+    if(topicNames.length){note('Explaining '+topicNames.length+' selected topics…');var tp='Teach these selected topics for '+courseName+' ('+levelName+' Level), one at a time, with definitions, step-by-step explanations, relevant formulas, worked examples, applications and a recap. Topics: '+topicNames.join('; ')+'. Connect them to the PDFs explained earlier where relevant.';if(!await submit(tp,{learningMode:true,documentContext:true}))throw new Error('The topic explanation did not finish. Please retry.');}
+    note('Finished explaining '+completed+' PDF'+(completed===1?'':'s')+(topicNames.length?' and '+topicNames.length+' topic'+(topicNames.length===1?'':'s'):'')+'. Ask follow-up questions below.');
+    return {completedPdfs:completed,completedTopics:topicNames.length};
+  };
+
 })();
