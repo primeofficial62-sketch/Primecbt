@@ -42,10 +42,10 @@ test('AI assistant features are available to all signed-in students without a da
 
 
 test('PRIME AI web search and deep research use Groq browser search', () => {
-  assert.match(assistant, /async function groqSearchStream/);
-  assert.match(assistant, /tools: \\[\\{ type: 'browser_search' \\}\\]/);
-  assert.match(assistant, /model: 'openai\\/gpt-oss-20b'/);
-  assert.match(assistant, /webSearchMode === 'deep'/);
+  assert.ok(assistant.includes('async function groqSearchStream'));
+  assert.ok(assistant.includes("tools: [{ type: 'browser_search' }]"));
+  assert.ok(assistant.includes("model: 'openai/gpt-oss-20b'"));
+  assert.ok(assistant.includes("webSearchMode === 'deep'"));
 });;
 
 test('PRIME AI conversations preserve existing messages and expose owner-scoped history controls', () => {
@@ -224,16 +224,16 @@ test('assistant limits oversized requests before expensive work', () => {
 });
 
 test('assistant extracts PDF text in the browser before sending document context to Groq', () => {
-  assert.match(aiChat, /pdfjsLib\\.getDocument/);
-  assert.match(aiChat, /EXTRACTED DOCUMENT CONTENT/);
-  assert.match(assistant, /body\\.document_context/);
-  assert.match(assistant, /Please reattach this PDF so PRIME CBT can extract its text for Groq/);
+  assert.ok(aiChat.includes('pdfjsLib.getDocument'));
+  assert.ok(aiChat.includes('EXTRACTED DOCUMENT CONTENT'));
+  assert.ok(assistant.includes('body.document_context'));
+  assert.ok(assistant.includes('Please reattach this PDF so PRIME CBT can extract its text for Groq'));
 });;
 
 test('assistant routes image uploads through Groq vision', () => {
-  assert.match(assistant, /env\\.GROQ_VISION_MODEL \\|\\| 'qwen\\/qwen3\\.8-27b'/);
-  assert.match(assistant, /const finalMessages = image/);
-  assert.match(assistant, /type: 'image_url'/);
+  assert.ok(assistant.includes("env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b'"));
+  assert.ok(assistant.includes('const finalMessages = image'));
+  assert.ok(assistant.includes("type: 'image_url'"));
 });;
 
 test('assistant sends only the fields needed for recent test-result context', () => {
@@ -326,9 +326,9 @@ test('admin maintenance UI no longer calls public maintenance RPCs directly', as
 });
 
 test('assistant database and Groq calls have bounded durations', () => {
-  assert.match(assistant, /AbortSignal\\.timeout\\(8000\\)/);
-  assert.match(assistant, /const timeoutMs = learningMode \\|\\| webSearchMode \\? 90000 : 35000/);
-  assert.match(aiProvider, /AbortSignal\\.timeout\\(options\\.timeoutMs \\|\\| 45000\\)/);
+  assert.ok(assistant.includes('AbortSignal.timeout(8000)'));
+  assert.ok(assistant.includes('const timeoutMs = learningMode || webSearchMode ? 90000 : 35000'));
+  assert.ok(aiProvider.includes('AbortSignal.timeout(options.timeoutMs || 45000)'));
 });;
 
 test('maintenance RPC migration revokes public and authenticated access', async () => {
@@ -492,12 +492,12 @@ test('admin dashboard refresh never starts automatic PDF question generation', (
 });
 
 test('assistant uses Groq exclusively without provider fallbacks', () => {
-  assert.match(assistant, /PRIME CBT AI Tutor uses Groq exclusively/);
-  assert.match(assistant, /groqChat\\(env, SUPABASE_URL, providerMessages/);
-  assert.match(assistant, /No other AI provider was used/);
-  assert.doesNotMatch(assistant, /openAiStream\\(env, providerMessages/);
-  assert.doesNotMatch(assistant, /cloudflareAssistantResponse\\(env, providerMessages/);
-  assert.doesNotMatch(assistant, /geminiVisionStream\\(env, providerMessages/);
+  assert.ok(assistant.includes('PRIME CBT AI Tutor uses Groq exclusively'));
+  assert.ok(assistant.includes('groqChat(env, SUPABASE_URL, providerMessages'));
+  assert.ok(assistant.includes('No other AI provider was used'));
+  assert.ok(!assistant.includes('openAiStream(env, providerMessages'));
+  assert.ok(!assistant.includes('cloudflareAssistantResponse(env, providerMessages'));
+  assert.ok(!assistant.includes('geminiVisionStream(env, providerMessages'));
 });;
 
 
