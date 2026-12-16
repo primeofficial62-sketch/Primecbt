@@ -29,7 +29,7 @@ async function activeGeminiKeys(env, url) {
   if (service) {
     try {
       const r = await fetch(url + "/rest/v1/api_keys?select=id,key,provider,exhausted_until,uses&enabled=eq.true&order=priority.asc,last_used.asc.nullsfirst", {
-        headers: { apikey: service, authorization: "Bearer " + service },
+        headers: { apikey: service, ...(service.startsWith("eyJ") ? { authorization: "Bearer " + service } : {}) },
         signal: AbortSignal.timeout(6000)
       });
       if (r.ok) {
@@ -53,7 +53,7 @@ async function updateGeminiKey(env, url, key, limited, detail) {
     : { last_used: new Date().toISOString(), uses: (key.uses || 0) + 1, last_error: null };
   try {
     await fetch(url + "/rest/v1/api_keys?id=eq." + encodeURIComponent(key.id), {
-      method:"PATCH",headers:{apikey:service,authorization:"Bearer "+service,"content-type":"application/json",Prefer:"return=minimal"},
+      method:"PATCH",headers:{apikey:service,...(service.startsWith("eyJ")?{authorization:"Bearer "+service}:{}),"content-type":"application/json",Prefer:"return=minimal"},
       body:JSON.stringify(patch),signal:AbortSignal.timeout(5000)
     });
   } catch (error) { console.warn("PRIME embedding key bookkeeping failed:",error?.message||String(error)); }
