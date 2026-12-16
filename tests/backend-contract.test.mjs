@@ -958,3 +958,14 @@ test('Student content and assessment records are read-only except validated topi
   assert.match(topicBindingMigration, /m\.id=material_topics\.material_id/);
   assert.match(topicBindingMigration, /m\.course\)\)=upper\(btrim\(material_topics\.course/);
 });
+
+
+test('PDF question inserts never drop course or source-material relationships', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const insert = admin.match(/async function insertQuestions\(rows\) \{[\s\S]*?\n\}/)?.[0] || '';
+  assert.match(insert, /valid course and source-material link/);
+  assert.match(insert, /isId\(String\(r\.course_id/);
+  assert.match(insert, /isId\(String\(r\.source_material_id/);
+  assert.doesNotMatch(insert, /delete c\.source_material_id/);
+  assert.match(insert, /delete c\.source_quote/);
+});
