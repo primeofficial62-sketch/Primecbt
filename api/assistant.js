@@ -607,7 +607,8 @@ return async function handler(request) {
     return json({ error: 'Invalid request.' }, 400);
   }
 
-  const learningMode = body.learning_mode === true;\n  const webSearchMode = body.web_search_mode === 'deep' ? 'deep' : (body.web_search_mode === 'search' ? 'search' : null);
+  const learningMode = body.learning_mode === true;
+  const webSearchMode = body.web_search_mode === 'deep' ? 'deep' : (body.web_search_mode === 'search' ? 'search' : null);
   const effectiveProAccess = true;
   const messages = (Array.isArray(body.messages) ? body.messages : [])
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
