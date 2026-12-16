@@ -264,8 +264,50 @@ export async function handleStudyTools(request, env) {
     if (!auth.ok || !auth.data?.id) throw new HttpError(401, "Your session has expired. Please sign in again.");
     const body = await request.json().catch(() => ({}));
     const action = body.action;
-    if (!["summary", "flashcards", "quiz", "mind_map", "mastery_test", "exam_insights", "audio_explainer", "video_recommendations", "personalised_plan"].includes(action)) throw new HttpError(400, "Unknown action.");
+    if (!["summary", "flashcards", "quiz", "mind_map", "mastery_test", "exam_insights", "audio_explainer", "video_recommendations", "personalised_plan", "compare_documents"].includes(action)) throw new HttpError(400, "Unknown action.");
     // All implemented AI study tools are available to every authenticated student.
+    if (action === "compare_documents") {
+      const ids = Array.isArray(body.material_ids) ? [...new Set(body.material_ids.map(String))].slice(0,4) : [];
+      if (ids.length < 2) throw new HttpError(400, "Select at least two course materials to compare.");
+      const records = await Promise.all(ids.map(id => supabase(url,publicKey,token,"/rest/v1/materials?select=id,title,course,topic,file_url&id=eq."+encodeURIComponent(id)+"&limit=1")));
+      const materials = records.map(r => r.ok ? r.data?.[0] : null);
+      if (materials.some(m => !m)) throw new HttpError(404, "One or more selected materials could not be found.");
+      const parts = [], textSections = [];
+      let totalBytes = 0, hasPdf = false;
+      for (const mat of materials) {
+        if (!/\.(pdf|pptx|docx|txt)(\?|#|$)/i.test(mat.file_url || "")) throw new HttpError(400, "Every selected file must be PDF, PowerPoint, Word or TXT.");
+        const download = await fetch(mat.file_url,{signal:AbortSignal.timeout(20000)});
+        if (!download.ok) throw new HttpError(502,"Could not open "+(mat.title||"a selected material")+".");
+        const bytes = new Uint8Array(await download.arrayBuffer()); totalBytes += bytes.byteLength;
+        if (bytes.byteLength > MAX_FILE_BYTES || totalBytes > 24*1024*1024) throw new HttpError(400,"The selected documents exceed the 24 MB comparison limit.");
+        const fileUrl = new URL(mat.file_url), ext=(fileUrl.pathname.match(/\.([^.]+)$/)?.[1]||"").toLowerCase();
+        const label = (mat.course ? mat.course+" — " : "")+(mat.title||"Untitled material")+(mat.topic?" ("+mat.topic+")":"");
+        if (ext === "pdf") {
+          if (bytes[0]!==0x25||bytes[1]!==0x50||bytes[2]!==0x44||bytes[3]!==0x46) throw new HttpError(400,label+" is not a valid PDF.");
+          let binary=""; for(let offset=0;offset<bytes.length;offset+=0x8000) binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
+          parts.push({inlineData:{mimeType:"application/pdf",data:btoa(binary)}});
+          textSections.push("DOCUMENT: "+label+"\n[Original PDF attached in this comparison.]");
+          hasPdf=true;
+        } else {
+          let extracted = ext==="txt" ? new TextDecoder().decode(bytes).replace(/^\uFEFF/,"").trim() : await extractOfficeText(bytes);
+          extracted=String(extracted||"").replace(/\r/g,"").replace(/[ \t]+/g," ").trim();
+          if(extracted.replace(/\s+/g,"").length<80) throw new HttpError(400,"Could not extract enough readable text from "+label+".");
+          textSections.push("DOCUMENT: "+label+"\n"+extracted.slice(0,18000));
+        }
+      }
+      const materialText=textSections.join("\n\n--- NEXT DOCUMENT ---\n\n");
+      const prompt="Compare the following "+materials.length+" university course documents. Use only their contents. Do not assume two documents refer to the same concept unless their definitions support that. Distinguish genuine contradictions from differences in scope, terminology, examples or level of detail. If a claim is unclear, say so. Return JSON: {\"overall_summary\":\"\",\"agreements\":[{\"topic\":\"\",\"details\":\"\",\"documents\":[\"\"]}],\"differences\":[{\"topic\":\"\",\"document_a\":\"\",\"document_b\":\"\",\"explanation\":\"\"}],\"unique_points\":[{\"document\":\"\",\"points\":[\"\"]}],\"possible_conflicts\":[{\"claim_a\":\"\",\"claim_b\":\"\",\"documents\":[\"\"],\"assessment\":\"\"}],\"revision_recommendations\":[\"\"]}. Keep every finding traceable to a document title.";
+      let output;
+      if(hasPdf) {
+        const keys=await loadGeminiKeys(env,url);
+        if(!keys.length) throw new HttpError(503,"PDF comparison needs an available document-capable AI key. Please try again later.");
+        output=parseJson(await callGemini(env,url,keys,parts,SYSTEM,materialText+"\n\n"+prompt));
+      } else {
+        output=await generateStudyJson(env,url,[],SYSTEM,materialText,prompt);
+      }
+      if(!output?.overall_summary) throw new HttpError(502,"The AI could not produce a reliable comparison. Please try again.");
+      return json({comparison:output,documents:materials.map(m=>({id:m.id,title:m.title,course:m.course,topic:m.topic})),clipped:textSections.some(x=>x.length>=18000)});
+    }
 
     const materialId = String(body.material_id || "");
     if (!isId(materialId)) throw new HttpError(400, "Choose a material first.");
