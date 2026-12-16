@@ -1,5 +1,5 @@
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const DEFAULT_MODEL = "openai/gpt-oss-20b";
+const DEFAULT_MODEL = "openai/gpt-oss-120b";
 const cache = new Map();
 
 function headers(serviceKey) {
@@ -59,7 +59,8 @@ export async function groqChat(env, url, messages, options = {}) {
         headers: { Authorization: "Bearer " + key.key, "Content-Type": "application/json" },
         body: JSON.stringify({
           model, messages, temperature: options.temperature ?? 0.3,
-          max_tokens: options.maxTokens || 3000,
+          max_completion_tokens: options.maxTokens || 3000,
+          ...(options.reasoningEffort || (model === "openai/gpt-oss-120b" || model === "openai/gpt-oss-20b" ? "high" : null) ? { reasoning_effort: options.reasoningEffort || "high" } : {}),
           ...(options.responseFormat ? { response_format: options.responseFormat } : {}),
           ...(Array.isArray(options.tools) && options.tools.length ? { tools: options.tools } : {}),
           ...(options.stream ? { stream: true } : {})
