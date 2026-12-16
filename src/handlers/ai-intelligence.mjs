@@ -106,7 +106,42 @@ async function semanticSearch(env, url, key, token, userId, query, options = {})
 
 export { semanticSearch as retrieveCourseKnowledge };
 
-function calculateExpression(expression) {
+
+async function extractVisualText(env, dataUrl, prompt) {
+  const match = /^data:(application\/pdf|image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/i.exec(String(dataUrl || ""));
+  if (!match || match[2].length > 11200000) throw new Error("Attach a PDF, JPG, PNG or WebP file smaller than 8 MB.");
+  const mimeType = match[1].toLowerCase();
+  const instruction = text(prompt, 1800) || "Transcribe all readable text faithfully. Preserve headings, numbered lists, equations, tables, labels, units and page order. For handwriting, mark uncertain words rather than guessing. Describe charts, diagrams and figures with their visible labels and relationships. Do not add facts that are not visible. Add page markers only when the source makes page boundaries clear.";
+  const keys = await activeGeminiKeys(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec").replace(/\/$/, ""));
+  if (!keys.length) throw new Error("Visual document extraction needs an active Gemini key in PRIME's existing key pool.");
+  const model = env.GEMINI_VISION_MODEL || env.GEMINI_MODEL || "gemini-3.8-flash";
+  let lastStatus = 0;
+  for (const key of keys.slice(0, 3)) {
+    try {
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+        method: "POST",
+        headers: { "x-goog-api-key": key, "content-type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [
+            { inlineData: { mimeType, data: match[2] } },
+            { text: instruction }
+          ] }],
+          generationConfig: { temperature: 0.1, maxOutputTokens: 8000 }
+        }),
+        signal: AbortSignal.timeout(90000)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        const output = (data.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("").trim();
+        if (output) return output;
+      }
+      lastStatus = response.status;
+      if (![403,429,503].includes(response.status)) break;
+    } catch (error) { console.warn("PRIME visual extraction request failed:", error?.message || String(error)); }
+  }
+  throw new Error("The visual extraction service could not read this file (status " + lastStatus + "). Try a clearer scan or a smaller file.");
+}
+\nfunction calculateExpression(expression) {
   const source = String(expression || "").replace(/\s+/g, "");
   if (!source || source.length > 240) throw new Error("Enter a mathematical expression of up to 240 characters.");
   const tokens = source.match(/(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|[a-zA-Z]+|[()+\-*/%^,]/gi) || [];
