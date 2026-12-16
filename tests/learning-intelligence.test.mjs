@@ -50,6 +50,7 @@ test("AI learning dashboard records practice and supports spaced revision and pe
 
 test("independent AI agents and evidence-based readiness are implemented", async () => {
   const handler = await read("src/handlers/learning-intelligence.mjs");
+  const page = await read("ai-learning-tools.html");
   assert.match(handler, /multi_agent_review/);
   assert.match(handler, /Promise\.all\(agents\.map/);
   assert.match(handler, /synthesis/);
@@ -61,7 +62,6 @@ test("independent AI agents and evidence-based readiness are implemented", async
   const calibrationMigration = await read("supabase/migrations/20261216120000_prime_ai_exam_calibration.sql");
   assert.match(calibrationMigration, /exam_outcome/);
   assert.match(page, /Save actual exam result to improve calibration/);
-  const page = await read("ai-learning-tools.html");
   assert.match(page, /runAgents/);
   assert.match(page, /Independent AI academic panel/);
   assert.match(page, /Evidence-based exam readiness/);
