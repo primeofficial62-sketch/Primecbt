@@ -70,8 +70,7 @@
       .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
   }
   function renderBlocks(text) {
-    var lines = esc(text).split('
-');
+    var lines = esc(text).split('\n');
     var out = '', list = null, para = [];
     function flushPara() { if (para.length) { out += '<p>' + para.join('<br>') + '</p>'; para = []; } }
     function closeList() { if (list) { out += '</' + list + '>'; list = null; } }
@@ -108,10 +107,7 @@
     }
     return src.split('```').map(function (part, i) {
       if (i % 2 === 1) {
-        var code = part.replace(/^[^
-]*
-/, '').replace(/
-$/, '');
+        var code = part.replace(/^[^\n]*\n/, '').replace(/\n$/, '');
         return '<pre><code>' + esc(code) + '</code></pre>';
       }
       // pull maths out first so the markdown rules don't damage it
@@ -119,8 +115,7 @@ $/, '');
         .replace(/\$\$([\s\S]+?)\$\$/g, function (_, t) { return stash(t, true); })
         .replace(/\\\[([\s\S]+?)\\\]/g, function (_, t) { return stash(t, true); })
         .replace(/\\\(([\s\S]+?)\\\)/g, function (_, t) { return stash(t, false); })
-        .replace(/\$([^\s$](?:[^$
-]*?[^\s$])?)\$(?!\d)/g, function (_, t) { return stash(t, false); });
+        .replace(/\$([^\s$](?:[^$\n]*?[^\s$])?)\$(?!\d)/g, function (_, t) { return stash(t, false); });
       return renderBlocks(part).replace(/\uE000(\d+)\uE001/g, function (_, n) { return math[+n]; });
     }).join('');
   }
@@ -585,8 +580,7 @@ $/, '');
         var chunk = await reader.read();
         if (chunk.done) break;
         buf += decoder.decode(chunk.value, { stream: true });
-        var parts = buf.split('
-');
+        var parts = buf.split('\n');
         buf = parts.pop();
         for (var i = 0; i < parts.length; i++) {
           var line = parts[i].trim();
@@ -647,12 +641,7 @@ $/, '');
     if ((!text && !image && !pendingDocument) || busy || loading) return;
     if (!text) text = image ? 'Please help me with this photo.' : 'Please review the attached document.';
     var documentForSend = pendingDocument;
-    if (documentForSend) text += '
-
-[Attached file: ' + documentForSend.name + ']' + (documentForSend.text ? '
-
-EXTRACTED DOCUMENT CONTENT (send this to PRIME AI):
-' + documentForSend.text : '');
+    if (documentForSend) text += '\n\n[Attached file: ' + documentForSend.name + ']' + (documentForSend.text ? '\n\nEXTRACTED DOCUMENT CONTENT (send this to PRIME AI):\n' + documentForSend.text : '');
     showIntro(false);
     var entry = { role: 'user', content: text };
     if (documentForSend || options.documentContext) entry.documentContext = true;
@@ -795,12 +784,9 @@ EXTRACTED DOCUMENT CONTENT (send this to PRIME AI):
         var page=await pdf.getPage(pageNo);
         var content=await page.getTextContent();
         var pageText=(content.items||[]).map(function(item){return item.str||'';}).join(' ').replace(/\s+/g,' ').trim();
-        if(pageText) pageTexts.push('[Page '+pageNo+']
-'+pageText); else emptyPages.push(pageNo);
+        if(pageText) pageTexts.push('[Page '+pageNo+']\n'+pageText); else emptyPages.push(pageNo);
       }
-      text=pageTexts.join('
-
-');
+      text=pageTexts.join('\n\n');
       if(!text.trim()&&!options.allowScanned) throw new Error('This PDF appears to contain scanned pages without selectable text. Save it as a searchable/OCR PDF or upload the relevant pages as images.');
     } else if(ext==='docx') {
       if(!window.mammoth) await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js');
@@ -1216,16 +1202,8 @@ EXTRACTED DOCUMENT CONTENT (send this to PRIME AI):
 
   function showSummary(d, title) {
     var md = d.summary;
-    if (d.key_points && d.key_points.length) md += '
-
-#### Key points
-' + d.key_points.map(function (p) { return '- ' + p; }).join('
-');
-    if (d.likely_questions && d.likely_questions.length) md += '
-
-#### Likely exam questions
-' + d.likely_questions.map(function (q, i) { return (i + 1) + '. ' + q; }).join('
-');
+    if (d.key_points && d.key_points.length) md += '\n\n#### Key points\n' + d.key_points.map(function (p) { return '- ' + p; }).join('\n');
+    if (d.likely_questions && d.likely_questions.length) md += '\n\n#### Likely exam questions\n' + d.likely_questions.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n');
     mOut.innerHTML = renderMarkdown(md);
     if (d.clipped) mOut.appendChild(el('p', 'aix-hint', 'This PDF is long, so only the first part was used.'));
     var ask = el('button', 'aix-go', 'Ask the assistant about this');
@@ -1339,17 +1317,10 @@ EXTRACTED DOCUMENT CONTENT (send this to PRIME AI):
       var pages=parsed.text.split(/(?=\[Page \d+\])/g).filter(function(p){return p.trim();});
       if((!pages.length||parsed.text.length<80)&&!parsed.emptyPages.length)throw new Error('No readable text was found in "'+(material.title||'this PDF')+'".');
       if(parsed.truncated)throw new Error('"'+(material.title||'This PDF')+'" contains more than 1 million characters. Split it into smaller PDFs so every page can be explained without truncation.');
-      var chunks=[],current='';pages.forEach(function(page){if(current&&current.length+page.length>13500){chunks.push(current);current='';}if(page.length>13500){var rest=page;while(rest.length>13500){var cut=rest.lastIndexOf(' ',13500);if(cut<8000)cut=13500;chunks.push((current?current+'
-':'')+rest.slice(0,cut));current='';rest=rest.slice(cut);}current+=(current?'
-':'')+rest;}else current+=(current?'
-
-':'')+page;});if(current.trim())chunks.push(current);
+      var chunks=[],current='';pages.forEach(function(page){if(current&&current.length+page.length>13500){chunks.push(current);current='';}if(page.length>13500){var rest=page;while(rest.length>13500){var cut=rest.lastIndexOf(' ',13500);if(cut<8000)cut=13500;chunks.push((current?current+'\n':'')+rest.slice(0,cut));current='';rest=rest.slice(cut);}current+=(current?'\n':'')+rest;}else current+=(current?'\n\n':'')+page;});if(current.trim())chunks.push(current);
       for(var part=0;part<chunks.length;part++){
         note('Explaining PDF '+(fileIndex+1)+' of '+files.length+' · section '+(part+1)+' of '+chunks.length+'…');
-        var prompt='Teach me this course material in detail. Course: '+courseName+' ('+levelName+' Level). PDF '+(fileIndex+1)+' of '+files.length+': '+(material.title||'Untitled')+'. Section '+(part+1)+' of '+chunks.length+'. Explain every important idea step by step in clear university-student language. Define technical terms, unpack formulas and calculations, explain examples and diagrams when their text is available, show worked examples where useful, identify common misunderstandings, and cite the page numbers shown in the source. Use only the supplied source; do not invent missing details. If more sections follow, bridge to the next section.
-
-SOURCE TEXT:
-'+chunks[part];
+        var prompt='Teach me this course material in detail. Course: '+courseName+' ('+levelName+' Level). PDF '+(fileIndex+1)+' of '+files.length+': '+(material.title||'Untitled')+'. Section '+(part+1)+' of '+chunks.length+'. Explain every important idea step by step in clear university-student language. Define technical terms, unpack formulas and calculations, explain examples and diagrams when their text is available, show worked examples where useful, identify common misunderstandings, and cite the page numbers shown in the source. Use only the supplied source; do not invent missing details. If more sections follow, bridge to the next section.\n\nSOURCE TEXT:\n'+chunks[part];
         if(!await submit(prompt,{learningMode:true,documentContext:true,courseExplainer:true}))throw new Error('The explanation stopped while processing "'+(material.title||'this PDF')+'". Retry to continue.');
       }
       // Scanned/image-only pages are rendered one at a time and sent through Groq vision.
