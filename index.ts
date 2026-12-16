@@ -196,6 +196,20 @@ Deno.serve(async (req) => {
     const user = userRes.data?.user;
     if (!user) return json({ error: "Please sign in to use More details." }, 401);
 
+    // Verify the server-owned AI allowlist before serving even a cached explanation.
+    userClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY") || PUB_KEY, {
+      global: { headers: { Authorization: "Bearer " + token } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: aiAllowed, error: aiAccessError } = await userClient.rpc("prime_ai_access_allowed");
+    if (aiAccessError) {
+      console.log("explain-details AI access check failed:", aiAccessError.message);
+      return json({ error: "PRIME AI access could not be verified. Please try again shortly.", code: "AI_ACCESS_CHECK_FAILED" }, 503);
+    }
+    if (aiAllowed !== true) {
+      return json({ error: "PRIME AI is Coming Soon. Access is currently limited to approved test accounts and users granted Unlimited access.", code: "AI_ACCESS_RESTRICTED" }, 403);
+    }
+
     // Already written for this page: instant and free (no allowance used)
     const cached = (cachedRes as any).data?.content;
     if (cached) return json({ answer: cached, cached: true });
@@ -212,10 +226,6 @@ Deno.serve(async (req) => {
 
     // Daily AI allowance (shared with /api/explain). One unit per page per day,
     // so "More details" on a page the student already paid for today costs nothing extra.
-    userClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY") || PUB_KEY, {
-      global: { headers: { Authorization: "Bearer " + token } },
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
     qkey = `${material_key}|${page}`;
     const { data: rv, error: rvErr } = await userClient.rpc("reserve_ai_explanation", { p_key: qkey });
     if (rvErr || !rv) return json({ error: "Couldn't check your daily allowance. Please try again." }, 503);
