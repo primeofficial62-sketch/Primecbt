@@ -983,7 +983,7 @@ async function askGemini(prompt, customBody) {
   const hasInlineData = (body.contents || []).some(function (item) {
     return (item.parts || []).some(function (part) { return !!(part && part.inlineData); });
   });
-  let lastMsg = '', lastStatus = 0;
+  let lastMsg = '', lastStatus = 0, groqAttempted = false;
   const generationStartedAt = Date.now();
   for (const model of geminiModels()) {
     if (deadModel[model] && deadModel[model] > Date.now()) continue;
@@ -1002,9 +1002,31 @@ async function askGemini(prompt, customBody) {
     }
     lastStatus = res.status;
     lastMsg = (data && data.error && data.error.message) || 'The question writer is not available.';
+    if (/User location is not supported for the API use/i.test(lastMsg)) {
+      // This is an account/API-region restriction, not a model quota. Trying every
+      // Gemini model repeats the same failure and can consume the PDF job budget.
+      break;
+    }
     if (res.status === 404) { deadModel[model] = Date.now() + 6 * 3600000; continue; }
     if (res.status === 400 || res.status === 403 || res.status === 429 || res.status === 503) continue;
     break;
+  }
+
+  // When Gemini explicitly rejects the caller's region, use the already-configured
+  // Groq text endpoint immediately instead of cycling through other Gemini models.
+  if (!hasInlineData && /User location is not supported for the API use/i.test(lastMsg) && timeLeft() > 8000) {
+    groqAttempted = true;
+    try {
+      const groqAnswer = await askGroq(prompt, body);
+      if (groqAnswer) {
+        console.info('Question-generation provider benchmark:', { provider: 'groq', fallback_reason: 'gemini_region_restriction', duration_ms: Date.now() - generationStartedAt, status: 'success' });
+        return groqAnswer;
+      }
+      lastMsg = 'Gemini API access is restricted for this request location, and Groq returned no answer.';
+    } catch (error) {
+      lastStatus = error.status || 502;
+      lastMsg = 'Gemini API access is restricted for this request location. Groq fallback failed: ' + String(error.message || error).slice(0, 220);
+    }
   }
 
   // NVIDIA NIM is the first text-only fallback after Gemini. Its hosted API is OpenAI-compatible.
@@ -1030,7 +1052,7 @@ async function askGemini(prompt, customBody) {
   }
 
   // Groq remains the final text-only fallback.
-  if (!hasInlineData && timeLeft() > 8000) {
+  if (!hasInlineData && !groqAttempted && timeLeft() > 8000) {
     try {
       const groqAnswer = await askGroq(prompt, body);
       if (groqAnswer) { console.info('Question-generation provider benchmark:', { provider: 'groq', duration_ms: Date.now() - generationStartedAt, status: 'success' }); return groqAnswer; }
