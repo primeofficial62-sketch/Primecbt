@@ -47,10 +47,11 @@ async function markLimited(env, url, key, response, data) {
     last_error: "[Groq 429] " + String(data?.error?.message || "Rate limited").slice(0, 180)
   });
 }
-export async function groqChat(env, url, messages, options = {}) {
+export async function groqChatDetailed(env, url, messages, options = {}) {
   const keys = await getKeys(env, url);
-  if (!keys.length) return null;
+  if (!keys.length) return { response: null, error: { code: "missing_groq_key", status: 503, message: "No GROQ_API_KEY Worker secret or enabled Groq key was found by the Worker." } };
   const model = options.model || env.GROQ_MODEL || DEFAULT_MODEL;
+  let lastError = null;
   for (const key of keys.slice(0, 8)) {
     let response;
     try {
@@ -68,29 +69,35 @@ export async function groqChat(env, url, messages, options = {}) {
         signal: AbortSignal.timeout(options.timeoutMs || 45000)
       });
     } catch (error) {
-      console.warn("Groq request failed:", error?.message || String(error));
+      lastError = { code: "groq_network_error", status: 502, message: String(error?.message || "Network request failed").slice(0, 180) };
+      console.warn("Groq request failed:", lastError.message);
       continue;
     }
     if (response.ok) {
       await updateKey(env, url, key, { last_used: new Date().toISOString(), uses: (Number(key.uses) || 0) + 1, last_error: null });
-      return response;
+      return { response, error: null };
     }
     const data = await response.clone().json().catch(() => ({}));
+    const message = String(data?.error?.message || data?.message || "Groq rejected the request").slice(0, 220);
+    lastError = { status: response.status, code: response.status === 401 ? "invalid_groq_api_key" : response.status === 403 ? "groq_access_denied" : response.status === 429 ? "groq_rate_limited" : response.status === 400 ? "groq_bad_request" : "groq_request_failed", message, model };
     if (response.status === 429) { await markLimited(env, url, key, response, data); continue; }
     if (response.status === 401) {
       await updateKey(env, url, key, { enabled: false, last_error: "[Groq 401] Invalid or revoked key" });
       continue;
     }
-    // A 403 can be model or feature access denial, not proof that the API key is invalid.
     if (response.status === 403 || response.status >= 500) {
-      console.warn("Groq access/server error; preserving key and trying the next key:", response.status);
+      console.warn("Groq access/server error; preserving key and trying next key:", response.status, message);
       continue;
     }
-    console.warn("Groq rejected request:", response.status, data?.error?.message || "");
+    console.warn("Groq rejected request:", response.status, message);
     break;
   }
-  return null;
+  return { response: null, error: lastError || { code: "groq_unavailable", status: 503, message: "No Groq key could complete the request." } };
 }
+export async function groqChat(env, url, messages, options = {}) {
+  return (await groqChatDetailed(env, url, messages, options)).response;
+}
+
 export async function groqText(env, url, system, prompt, options = {}) {
   const response = await groqChat(env, url, [
     { role: "system", content: system },
