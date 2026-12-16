@@ -414,40 +414,16 @@
     var name=file.name||'Uploaded file', ext=name.toLowerCase().split('.').pop(), text='';
     if(['txt','md','csv'].indexOf(ext)>=0) text=await file.text();
     else if(ext==='pdf') {
-      if(!window.pdfjsLib) {
-        await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      }
-      var pdf=await window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
-      var pages=[], pageLimit=Math.min(pdf.numPages,40), worker=null;
-      for(var p=1;p<=pageLimit;p++) {
-        note('Reading PDF page '+p+' of '+pageLimit+'…');
-        var page=await pdf.getPage(p), content=await page.getTextContent();
-        var pageText=content.items.map(function(item){return item.str;}).join(' ').trim();
-        // OCR each image-only page, even when other pages contain selectable text.
-        if(pageText.replace(/\s/g,'').length<40) {
-          if(!window.Tesseract) await loadExternalScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
-          if(!worker) worker=await window.Tesseract.createWorker('eng');
-          var viewport=page.getViewport({scale:1.65});
-          var canvas=document.createElement('canvas');
-          canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-          await page.render({canvasContext:canvas.getContext('2d'),viewport:viewport}).promise;
-          var recognised=await worker.recognize(canvas);
-          pageText=recognised.data&&recognised.data.text||'';
-          canvas.width=0;canvas.height=0;
-        }
-        pages.push(pageText);
-      }
-      if(worker) await worker.terminate();
-      text=pages.join('\n\n');
-      if(pdf.numPages>pageLimit) text+='\n\n[Only the first '+pageLimit+' pages were processed in this chat upload. Use Summaries and Flashcards for the full stored course PDF.]';
+      // Send the original PDF to the document-capable AI; it reads selectable text,
+      // scanned pages, diagrams and mixed documents without dropping image-only pages.
+      text='';
     } else if(ext==='docx') {
       if(!window.mammoth) await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js');
       var extracted=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
       text=extracted.value||'';
     } else throw new Error('Supported files: PDF, DOCX, TXT, MD and CSV. Upload images using Add an image.');
     text=text.trim();
-    if(!text.replace(/\s/g,'').length) throw new Error('I could not recognise readable text in this file. If it is a scanned PDF, try a clearer copy or upload the pages as images.');
+    if(!text.replace(/\s/g,'').length && ext!=='pdf') throw new Error('I could not recognise readable text in this file. Try a clearer copy or upload the pages as images.');
     if(text.length>60000) text=text.slice(0,60000)+'\n\n[Document text shortened to fit the assistant context.]';
     var dataUrl='';
     if(ext==='pdf') {
