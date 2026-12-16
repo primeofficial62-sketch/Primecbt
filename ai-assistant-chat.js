@@ -188,7 +188,7 @@
     showIntro(false);
     (result.data || []).forEach(function (m) {
       history.push({ id: m.id, role: m.role, content: m.content });
-      if (m.role === 'user') addUser(m.content);
+      if (m.role === 'user') addUser(m.content, null, history[history.length - 1]);
       else finishAssistant(addAssistantBubble(), m.content);
     });
     refreshActions();
@@ -241,7 +241,7 @@
   }
 
   // ---------- chat UI ----------
-  function addUser(text, image) {
+  function addUser(text, image, entry) {
     var node = el('div', 'message user');
     if (image) {
       var img = el('img', 'aix-thumb');
@@ -250,6 +250,23 @@
       node.appendChild(img);
     }
     node.appendChild(document.createTextNode(text));
+    if (entry && !entry.image && !entry.document) {
+      var actions = el('div', 'user-msg-actions');
+      var edit = el('button', 'act-btn', 'Edit');
+      edit.type = 'button';
+      edit.addEventListener('click', function () {
+        var index = history.indexOf(entry);
+        if (index < 0) return;
+        var removed = history.slice(index);
+        history = history.slice(0, index);
+        removed.forEach(function (message) { deleteMessage(message.id); });
+        var current = node;
+        while (current) { var next = current.nextElementSibling; current.remove(); current = next; }
+        chatInput.value = entry.content;
+        autosize(); chatInput.focus(); showIntro(false);
+      });
+      actions.appendChild(edit); node.appendChild(actions);
+    }
     chatStream.appendChild(node);
     scrollToBottom();
   }
@@ -294,6 +311,16 @@
       }
     });
     bar.appendChild(copy);
+    var share = el('button', 'act-btn', 'Share');
+    share.type = 'button';
+    share.addEventListener('click', async function () {
+      try {
+        if (navigator.share) await navigator.share({ title: 'PRIME AI Tutor', text: text });
+        else if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); share.textContent = 'Copied to share'; }
+        else note('Sharing is not available on this device.');
+      } catch (error) { if (error && error.name !== 'AbortError') note('Could not share this response.'); }
+    });
+    bar.appendChild(share);
     var read = el('button', 'act-btn', 'Read aloud');
     read.type = 'button';
     read.addEventListener('click', function () {
@@ -473,8 +500,8 @@
     var documentForSend = pendingDocument;
     if (documentForSend) text += '\n\n[Attached file: ' + documentForSend.name + ']' + (documentForSend.data ? ' — the original PDF is attached for full-page reading.' : '\n' + documentForSend.text);
     showIntro(false);
-    addUser(text, image);
     var entry = { role: 'user', content: text };
+    addUser(text, image, entry);
     if (image) entry.image = image;
     if (documentForSend && documentForSend.data) entry.document = documentForSend.data;
     if (pendingWebSearchMode) entry.webSearchMode = pendingWebSearchMode;
