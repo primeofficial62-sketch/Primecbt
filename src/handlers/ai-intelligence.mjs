@@ -112,7 +112,7 @@ async function extractVisualText(env, dataUrl, prompt) {
   if (!match || match[2].length > 11200000) throw new Error("Attach a PDF, JPG, PNG or WebP file smaller than 8 MB.");
   const mimeType = match[1].toLowerCase();
   const instruction = text(prompt, 1800) || "Transcribe all readable text faithfully. Preserve headings, numbered lists, equations, tables, labels, units and page order. For handwriting, mark uncertain words rather than guessing. Describe charts, diagrams and figures with their visible labels and relationships. Do not add facts that are not visible. Add page markers only when the source makes page boundaries clear.";
-  const keys = await activeGeminiKeys(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec").replace(/\/$/, ""));
+  const keys = await activeGeminiKeys(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""));
   if (!keys.length) throw new Error("Visual document extraction needs an active Gemini key in PRIME's existing key pool.");
   const model = env.GEMINI_VISION_MODEL || env.GEMINI_MODEL || "gemini-3.8-flash";
   let lastStatus = 0;
