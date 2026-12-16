@@ -73,7 +73,7 @@ function chunkText(input, size = 1100, overlap = 140) {
   const clean = String(input || "").replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").trim();
   const chunks = [];
   let start = 0;
-  while (start < clean.length && chunks.length < 120) {
+  while (start < clean.length && chunks.length < 24) {
     let end = Math.min(clean.length, start + size);
     if (end < clean.length) {
       const boundary = clean.lastIndexOf("\n", end);
@@ -104,7 +104,7 @@ async function semanticSearch(env, url, key, token, userId, query, options = {})
   return (result.data || []).filter(row => row && typeof row.content === "string" && row.content.trim());
 }
 
-function calculateExpression(expression) {
+export { semanticSearch as retrieveCourseKnowledge };\n\nfunction calculateExpression(expression) {
   const source = String(expression || "").replace(/\s+/g, "");
   if (!source || source.length > 240) throw new Error("Enter a mathematical expression of up to 240 characters.");
   const tokens = source.match(/(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|[a-zA-Z]+|[()+\-*/%^,]/gi) || [];
@@ -180,7 +180,7 @@ export async function handleAIIntelligence(request, env) {
 
     if (action === "ingest_material" || action === "remember") {
       const isMemory = action === "remember";
-      const content = text(body.content, 80000);
+      const content = text(body.content, 25000);
       const title = text(isMemory ? (body.title || "Academic memory") : body.title, 180);
       if (!content) return json({error:"Supply readable text to index."},400);
       if (!title) return json({error:"A source title is required."},400);
