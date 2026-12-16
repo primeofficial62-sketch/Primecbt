@@ -347,8 +347,21 @@
     var helpful = el('button', 'act-btn', 'Helpful');
     var needsWork = el('button', 'act-btn', 'Needs work');
     helpful.type = needsWork.type = 'button';
-    helpful.addEventListener('click', function () { helpful.classList.add('selected'); needsWork.classList.remove('selected'); });
-    needsWork.addEventListener('click', function () { needsWork.classList.add('selected'); helpful.classList.remove('selected'); });
+    async function recordFeedback(rating, selected, other) {
+      var messageId = bubble.dataset.messageId;
+      if (!messageId || !userId) { note('This response is still being saved. Try again in a moment.'); return; }
+      selected.disabled = other.disabled = true;
+      try {
+        var result = await sb.from('ai_message_feedback').upsert({
+          message_id: messageId, user_id: userId, rating: rating, updated_at: new Date().toISOString()
+        }, { onConflict: 'message_id,user_id' });
+        if (result.error) throw result.error;
+        selected.classList.add('selected'); other.classList.remove('selected'); note('Thanks for the feedback.');
+      } catch (error) { note('Could not save feedback. Please try again.'); }
+      finally { selected.disabled = other.disabled = false; }
+    }
+    helpful.addEventListener('click', function () { recordFeedback(1, helpful, needsWork); });
+    needsWork.addEventListener('click', function () { recordFeedback(-1, needsWork, helpful); });
     bar.appendChild(helpful); bar.appendChild(needsWork);
     [['Explain more simply','Explain your last answer again in simpler terms, step by step.'],['Show an example','Give me a clear worked example related to your last answer.'],['Quiz me','Quiz me on the topic we just discussed, one question at a time.']].forEach(function (item) {
       var followup = el('button', 'act-btn', item[0]); followup.type = 'button';
@@ -407,6 +420,7 @@
       var entry = { role: 'assistant', content: full };
       history.push(entry);
       entry.id = await saveMessage('assistant', full);
+      if (entry.id) bubble.dataset.messageId = entry.id;
     }
 
     try {
