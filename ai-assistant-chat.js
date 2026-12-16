@@ -211,7 +211,7 @@
       var attachments = attachmentMap[m.id] || [];
       return { id: m.id, role: m.role, content: m.content, attachments: attachments, hasAttachment: attachments.length > 0 };
     });
-    var latestAttached = entries.slice().reverse().find(function (entry) { return entry.role === 'user' && entry.attachments && entry.attachments.length; });
+    var latestAttached = entries.slice().reverse().find(function (entry) { return entry.attachments && entry.attachments.length; });
     if (latestAttached) {
       var latestFile = latestAttached.attachments[latestAttached.attachments.length - 1];
       try {
@@ -219,8 +219,10 @@
         var fileResponse = await fetch('/api/ai-attachments/' + encodeURIComponent(latestFile.id), { headers: { Authorization: 'Bearer ' + token } });
         if (fileResponse.ok) {
           var dataUrl = await blobToDataUrl(await fileResponse.blob());
-          if (latestFile.mime_type.indexOf('image/') === 0) latestAttached.image = dataUrl;
-          else if (latestFile.mime_type === 'application/pdf') latestAttached.document = dataUrl;
+          if (latestFile.mime_type.indexOf('image/') === 0) {
+            if (latestAttached.role === 'user') latestAttached.image = dataUrl;
+            else latestAttached.generatedImage = dataUrl;
+          } else if (latestFile.mime_type === 'application/pdf') latestAttached.document = dataUrl;
         }
       } catch (error) { console.warn('Could not restore the latest chat attachment:', error); }
     }
@@ -235,7 +237,13 @@
     showIntro(false);
     entries.forEach(function (entry) {
       if (entry.role === 'user') addUser(entry.content, entry.image || null, entry);
-      else finishAssistant(addAssistantBubble(), entry.content);
+      else {
+        var assistantBubble = addAssistantBubble(); finishAssistant(assistantBubble, entry.content);
+        if (entry.generatedImage) {
+          var savedImage = el('img', 'aix-generated-image'); savedImage.src = entry.generatedImage; savedImage.alt = 'Previously generated image';
+          var actionBar = assistantBubble.querySelector('.msg-actions'); assistantBubble.insertBefore(savedImage, actionBar || null);
+        }
+      }
     });
     refreshActions();
     scrollToBottom();
@@ -669,8 +677,15 @@
       var bubble=addAssistantBubble();finishAssistant(bubble,message);
       var generated=el('img','aix-generated-image');generated.src=result.image;generated.alt='AI-generated image: '+prompt;generated.loading='eager';
       var actions=bubble.querySelector('.msg-actions');bubble.insertBefore(generated,actions||null);
-      entry.id=await saveMessage('assistant',message);scrollToBottom();
-      imagePrompt.value='';
+      entry.id=await saveMessage('assistant',message);
+      if(entry.id){
+        bubble.dataset.messageId=entry.id;
+        try{
+          var imageAttachment=await persistChatAttachment(entry.id,{name:'Generated image.webp',mime:'image/webp',size:Math.max(0,Math.floor((result.image.length*3)/4))},result.image);
+          entry.attachments=[imageAttachment];
+        }catch(storageError){note('Image created, but could not be saved to chat history.');}
+      }
+      scrollToBottom(); imagePrompt.value='';
     }catch(error){imageStatus.textContent=error.message||'Image generation failed.';}
     finally{imageGenerate.disabled=false;}
   });
