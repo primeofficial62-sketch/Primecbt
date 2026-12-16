@@ -807,3 +807,10 @@ test('Course explainer sends scanned PDF pages to Groq vision one page at a time
   assert.match(chat, /scanPage.render/);
   assert.match(chat, /submit\(scanPrompt,\{learningMode:true,documentContext:true,image:pageImage\}\)/);
 });
+
+test('Scanned pages are rendered for Groq vision rather than rejected before processing', async () => {
+  const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(chat, /parsed\.emptyPages&&parsed\.emptyPages\.length\)throw/);
+  assert.match(chat, /if\(parsed\.emptyPages&&parsed\.emptyPages\.length\)/);
+  assert.match(chat, /scanPage\.render/);
+});
