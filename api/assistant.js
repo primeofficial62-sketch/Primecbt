@@ -21,6 +21,7 @@ const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DAILY_LIMIT = Number(env.AI_DAILY_LIMIT) || 40;
 const MAX_IMAGE_CHARS = 2500000;
+const MAX_DOCUMENT_CHARS = 18000000;
 const assistantTimeout = (maxTokens) => maxTokens > 1200 ? AbortSignal.timeout(90000) : AbortSignal.timeout(18000);
 let geminiKeyCache = null;
 let geminiKeyCacheUntil = 0;
@@ -55,6 +56,14 @@ async function geminiVisionStream(env, messages, maxTokens) {
           const mime = comma > 0 ? dataUrl.slice(5, comma).split(';')[0].toLowerCase() : '';
           if (comma > 0 && ['image/jpeg', 'image/png', 'image/webp'].includes(mime)) {
             parts.push({ inlineData: { mimeType: mime, data: dataUrl.slice(comma + 1) } });
+          }
+        }
+        if (item.type === 'file_data' && item.file_data?.data) {
+          const dataUrl = String(item.file_data.data);
+          const comma = dataUrl.indexOf(',');
+          const mime = comma > 0 ? dataUrl.slice(5, comma).split(';')[0].toLowerCase() : '';
+          if (comma > 0 && mime === 'application/pdf' && dataUrl.slice(0, comma).toLowerCase().includes('base64')) {
+            parts.push({ inlineData: { mimeType: 'application/pdf', data: dataUrl.slice(comma + 1) } });
           }
         }
       }
@@ -490,7 +499,7 @@ ${notes}\n` : ''}`;
 return async function handler(request) {
   if (request.method !== 'POST' && request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405);
   const contentLength = Number(request.headers.get('content-length') || 0);
-  if (contentLength > 3000000) return json({ error: 'This request is too large. Please send a smaller image or shorter message.' }, 413);
+  if (contentLength > 20000000) return json({ error: 'This request is too large. Please upload a smaller PDF or split it into parts.' }, 413);
 
   // 1. Who is asking? Only signed-in students.
   const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
@@ -540,6 +549,13 @@ return async function handler(request) {
     }
     image = body.image;
   }
+  let documentData = null;
+  if (body.document) {
+    if (typeof body.document !== 'string' || !body.document.toLowerCase().startsWith('data:application/pdf;base64,') || body.document.length > MAX_DOCUMENT_CHARS) {
+      return json({ error: 'That PDF could not be attached. Please upload a PDF smaller than 12 MB.' }, 400);
+    }
+    documentData = body.document;
+  }
 
   // No per-student daily usage cap for implemented AI assistant features.
   const quotaPromise = Promise.resolve({ allowed: true });
@@ -561,9 +577,21 @@ return async function handler(request) {
 
   const [data, results, notes] = context;
 
-  const finalMessages = image
-    ? [...messages.slice(0, -1), { role: 'user', content: [{ type: 'text', text: last.content }, { type: 'image_url', image_url: { url: image } }] }]
+  const finalMessages = (image || documentData)
+    ? [...messages.slice(0, -1), { role: 'user', content: [
+        { type: 'text', text: last.content },
+        ...(image ? [{ type: 'image_url', image_url: { url: image } }] : []),
+        ...(documentData ? [{ type: 'file_data', file_data: { data: documentData } }] : [])
+      ] }]
     : messages;
+
+  // Original PDFs are sent as native document attachments so Gemini can inspect every
+  // page, including scanned pages, tables and diagrams. Do not flatten them to text.
+  if (documentData) {
+    const documentResponse = await geminiVisionStream(env, providerMessages, maxTokens);
+    if (documentResponse) return documentResponse;
+    return json({ error: 'Full PDF reading is temporarily unavailable. Please try again shortly.' }, 503);
+  }
 
   // 4. Prefer OpenAI, then Cloudflare Workers AI, and use Gemini only as the final fallback.
   const learningInstructions = 'When teaching a course topic, give a genuinely thorough university-level explanation. Define terms, build concepts step by step, include relevant worked examples, equations, tables, applications, misconceptions, exam guidance and a recap. Do not force brevity or stop at a superficial summary. Be accurate and identify uncertainty rather than inventing facts.';
