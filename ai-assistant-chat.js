@@ -399,8 +399,6 @@
     bubble.innerHTML = renderMarkdown(text);
     bubble.dataset.raw = text;
     bubble.classList.add('copyable-reply');
-    bubble.setAttribute('role', 'button');
-    bubble.setAttribute('tabindex', '0');
     bubble.setAttribute('aria-label', 'Tap to copy this reply');
     bubble.title = 'Tap to copy';
     async function copyReply() {
@@ -428,12 +426,7 @@
       if (window.getSelection && String(window.getSelection()).trim()) return;
       copyReply();
     });
-    bubble.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        copyReply();
-      }
-    });
+
   }
 
   // Reply controls are intentionally disabled: the conversation stays clean.
