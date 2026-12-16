@@ -636,8 +636,8 @@ async function geminiCall(model, body, timeoutMs) {
   return last || { res: { ok: false, status: 429 }, data: { error: { message: 'All API keys are at their limit for this model.' } } };
 }
 
-// Groq is the primary text-generation provider when GROQ_API_KEY is configured.
-// Gemini remains the fallback, and is still used for image/PDF vision requests.
+// Gemini Flash-Lite is primary for text generation; Groq is the bounded text-only fallback.
+// Gemini also handles scanned-PDF and image vision requests.
 function toGroqJsonSchema(schema) {
   if (!schema || typeof schema !== 'object') return null;
   const types = { STRING: 'string', INTEGER: 'integer', NUMBER: 'number', BOOLEAN: 'boolean', OBJECT: 'object', ARRAY: 'array', NULL: 'null' };
@@ -3554,7 +3554,7 @@ const actions = {
   // so if a run is already in progress this answers "busy" (not an error) instead of starting a second one.
   async generate_questions(req, res, b) {
     await requireAuth(req);
-    // Groq is primary for text generation; Gemini remains the fallback and handles scanned-PDF vision.
+    // Gemini Flash-Lite is primary for text generation; Groq is the bounded fallback and Gemini handles scanned-PDF vision.
     if (!isId(String(b.course_id)) || !isId(String(b.material_id))) throw new HttpError(400, 'Missing course or material.');
     const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(b.material_id) + '&select=*')).data || [])[0];
     if (!mat) throw new HttpError(400, 'Material not found.');
