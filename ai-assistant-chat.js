@@ -161,7 +161,7 @@
     if (!persist || !userId) return [];
     var query = sb.from('ai_conversations').select('id,title,is_archived,created_at,updated_at,last_message_at')
       .eq('user_id', userId).order('last_message_at', { ascending: false }).limit(100);
-    if (!includeArchived) query = query.eq('is_archived', false);
+    query = query.eq('is_archived', !!includeArchived);
     var result = await query;
     if (result.error) { persistFailed(result.error); throw result.error; }
     conversationCache = result.data || [];
@@ -210,6 +210,12 @@
     var result = await sb.from('ai_conversations').delete().eq('id', id).eq('user_id', userId);
     if (result.error) throw result.error;
     if (activeConversationId === id) await newChat();
+    return true;
+  }
+  async function restoreConversation(id) {
+    var result = await sb.from('ai_conversations').update({ is_archived: false, updated_at: new Date().toISOString() })
+      .eq('id', id).eq('user_id', userId);
+    if (result.error) throw result.error;
     return true;
   }
   window.PRIMEAI = {
