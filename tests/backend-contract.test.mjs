@@ -23,6 +23,7 @@ const welcomePage = await readFile(new URL('../index.html', import.meta.url), 'u
 const legalPage = await readFile(new URL('../legal.html', import.meta.url), 'utf8');
 const connectRoute = await readFile(new URL('../connect.html', import.meta.url), 'utf8');
 const aiChat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
+const aiProvider = await readFile(new URL('../src/lib/ai-provider.mjs', import.meta.url), 'utf8');
 const aiTutorPage = await readFile(new URL('../ai-tutor.html', import.meta.url), 'utf8');
 const aiTutorScript = await readFile(new URL('../ai-tutor.js', import.meta.url), 'utf8');
 const aiConversationMigration = await readFile(new URL('../supabase/migrations/20261216005818_prime_ai_conversation_management.sql', import.meta.url), 'utf8');
