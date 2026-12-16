@@ -104,9 +104,8 @@ export async function groqText(env, url, system, prompt, options = {}) {
 
 const GROQ_SPEECH_URL = "https://api.groq.com/openai/v1/audio/speech";
 export async function groqSpeech(env, url, input, options = {}) {
-  // Older TTS code treated HTTP 403 as a revoked API key and disabled it. 403 can
-  // instead mean that a model is not enabled for that key, so recover only keys
-  // carrying that exact legacy TTS error marker before loading the active pool.
+  // Recover keys incorrectly disabled by the legacy TTS 403 handler. A TTS
+  // access denial must never disable a key that still works for Groq chat.
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
   if (serviceKey) {
     try {
@@ -130,49 +129,61 @@ export async function groqSpeech(env, url, input, options = {}) {
       console.warn("Could not recover previously misclassified Groq TTS keys:", error?.message || String(error));
     }
   }
+
   const keys = await getKeys(env, url);
   if (!keys.length) return { ok: false, status: 503, code: "no_enabled_groq_keys" };
-  const model = options.model || "canopylabs/orpheus-v1-english";
-  const voice = options.voice || "hannah";
+  const model = options.model || env.GROQ_TTS_MODEL || "canopylabs/orpheus-v1-english";
+  const preferredVoice = options.voice || "hannah";
+  const voices = [preferredVoice, ...["hannah", "autumn", "diana", "austin", "daniel", "troy"].filter(v => v !== preferredVoice)];
   let lastFailure = null;
+
   for (const key of keys.slice(0, 8)) {
-    let response;
-    try {
-      response = await fetch(GROQ_SPEECH_URL, {
-        method: "POST",
-        headers: { Authorization: "Bearer " + key.key, "Content-Type": "application/json", Accept: "audio/wav" },
-        body: JSON.stringify({ model, voice, input: String(input).trim(), response_format: "wav" }),
-        signal: AbortSignal.timeout(30000)
-      });
-    } catch (error) {
-      lastFailure = { status: 502, code: "network_error" };
-      console.warn("Groq speech request failed:", error?.message || String(error));
-      continue;
+    for (const voice of voices) {
+      let response;
+      try {
+        response = await fetch(GROQ_SPEECH_URL, {
+          method: "POST",
+          headers: { Authorization: "Bearer " + key.key, "Content-Type": "application/json", Accept: "audio/wav" },
+          body: JSON.stringify({ model, voice, input: String(input).trim(), response_format: "wav" }),
+          signal: AbortSignal.timeout(30000)
+        });
+      } catch (error) {
+        lastFailure = { status: 502, code: "network_error", message: String(error?.message || "Network request failed").slice(0, 180) };
+        console.warn("Groq speech request failed:", error?.message || String(error));
+        break;
+      }
+
+      if (response.ok) {
+        await updateKey(env, url, key, { last_used: new Date().toISOString(), uses: (Number(key.uses) || 0) + 1, last_error: null });
+        return { ok: true, status: 200, body: response.body, contentType: response.headers.get("content-type") || "audio/wav", voice };
+      }
+
+      const data = await response.clone().json().catch(() => ({}));
+      const message = String(data?.error?.message || data?.message || "").slice(0, 240);
+      lastFailure = { status: response.status, code: "groq_tts_error", message, voice, model };
+      if (response.status === 429) {
+        await markLimited(env, url, key, response, data);
+        break;
+      }
+      if (response.status === 401) {
+        await updateKey(env, url, key, { enabled: false, last_error: "[Groq TTS 401] Invalid or revoked key" });
+        break;
+      }
+      if (response.status === 403 || response.status >= 500) {
+        console.warn("Groq TTS key unavailable:", response.status, message);
+        break;
+      }
+      // Groq can reject a voice independently of the model. Try each documented
+      // Orpheus voice before declaring the shared model configuration unusable.
+      if (response.status === 400 && /voice/i.test(message)) continue;
+      // Other 400/404 responses concern the model/request itself; further voices
+      // cannot fix them, so retain the precise provider response for diagnostics.
+      console.warn("Groq TTS rejected request:", response.status, message);
+      return { ok: false, ...lastFailure };
     }
-    if (response.ok) {
-      await updateKey(env, url, key, { last_used: new Date().toISOString(), uses: (Number(key.uses) || 0) + 1, last_error: null });
-      return { ok: true, status: 200, body: response.body, contentType: response.headers.get("content-type") || "audio/wav" };
-    }
-    const data = await response.clone().json().catch(() => ({}));
-    const message = String(data?.error?.message || data?.message || "").slice(0, 240);
-    lastFailure = { status: response.status, code: "groq_tts_error", message };
-    if (response.status === 429) {
-      await markLimited(env, url, key, response, data);
-      continue;
-    }
-    if (response.status === 401) {
-      await updateKey(env, url, key, { enabled: false, last_error: "[Groq TTS 401] Invalid or revoked key" });
-      continue;
-    }
-    // A 403 may mean this model/endpoint is not enabled for the key; it does not prove the key is invalid.
-    // Do not disable a working chat key because a separate TTS product denied access.
-    if (response.status === 403 || response.status >= 500) {
-      console.warn("Groq TTS key unavailable:", response.status, message);
-      continue;
-    }
-    // A 400/404 usually indicates a model, voice, or request configuration issue shared by all keys.
-    console.warn("Groq TTS rejected request:", response.status, message);
-    break;
+    if (lastFailure?.status === 400 && /voice/i.test(lastFailure.message || "")) continue;
+    if (lastFailure?.status === 403 || lastFailure?.status >= 500 || lastFailure?.status === 429 || lastFailure?.status === 401) continue;
+    if (lastFailure?.status === 502) continue;
   }
   return { ok: false, ...(lastFailure || { status: 503, code: "groq_tts_unavailable" }) };
 }
