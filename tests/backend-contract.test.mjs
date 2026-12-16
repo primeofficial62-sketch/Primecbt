@@ -36,8 +36,8 @@ test('AI assistant features are available to all signed-in students without a da
   assert.doesNotMatch(assistant, /useQuota\(token, learningMode/);
   assert.doesNotMatch(assistant, /Premium access is required/);
   assert.ok(assistant.includes('.slice(-8)'));
-  assert.match(assistant, /m\\.content\\.slice\\(0, learningMode \\? 24000/);
-  assert.match(assistant, /body\\.document_context/);
+  assert.ok(assistant.includes('m.content.slice(0, learningMode ? 24000'));
+  assert.ok(assistant.includes('body.document_context'));
 });
 
 
