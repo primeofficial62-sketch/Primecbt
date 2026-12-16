@@ -260,7 +260,7 @@ async function groqResearchText(env, url, input) {
 
 export async function handleAIIntelligence(request, env) {
   const contentLength = Number(request.headers.get("content-length") || 0);
-  if (contentLength > 12000000) return json({error:"This file is too large. Use a PDF or image smaller than 8 MB."},413);
+  if (contentLength > 12000000) return json({error:"This file is too large. Use a supported PDF, image, audio or video file smaller than 8 MB."},413);
   if (request.method !== "POST" && request.method !== "GET") return json({ error: "Method not allowed." }, 405);
   const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
   const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
@@ -315,7 +315,7 @@ export async function handleAIIntelligence(request, env) {
       if(!material?.file_url) return json({error:"That course material has no downloadable file."},404);
       let fileUrl;
       try { fileUrl=new URL(material.file_url); } catch { return json({error:"The material file link is invalid."},400); }
-      if(!["https:","http:"].includes(fileUrl.protocol)) return json({error:"Only secure course-material file links can be indexed."},400);
+      const allowedHosts=new Set([new URL(url).hostname,"prime-cbt.name.ng","xuofkjjhupgmrphzgyun.supabase.co"]);\n      if(fileUrl.protocol!=="https:"||!allowedHosts.has(fileUrl.hostname.toLowerCase())) return json({error:"This material is not stored on a trusted PRIME file host."},403);
       const download=await fetch(fileUrl.toString(),{signal:AbortSignal.timeout(30000)});
       if(!download.ok) return json({error:"Could not download "+(material.title||"the selected material")+"."},502);
       const bytes=new Uint8Array(await download.arrayBuffer());
