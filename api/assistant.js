@@ -71,8 +71,8 @@ async function geminiVisionStream(env, messages, maxTokens) {
     return { role: message.role === 'assistant' ? 'model' : 'user', parts };
   }).filter((item) => item.parts.length);
   if (!contents.length || !contents.some((item) => item.parts.some((part) => part.inlineData))) return null;
-  const models = [...new Set([env.GEMINI_VISION_MODEL, env.GEMINI_MODEL, ...MODELS].filter(Boolean))];
-  for (const model of models.slice(0, 2)) {
+  const models = [...new Set([env.GEMINI_VISION_MODEL, ...MODELS].filter(Boolean))];
+  for (const model of models.slice(0, 3)) {
     for (const key of keys.slice(0, 3)) {
       try {
         const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
@@ -89,7 +89,8 @@ async function geminiVisionStream(env, messages, maxTokens) {
         if (!response.ok) {
           console.error('Gemini native vision failed:', model, response.status);
           if (response.status === 429) await markGeminiKeyLimited(key, model, data?.error?.message || '');
-          if (response.status === 429 || response.status === 503 || response.status === 404) break;
+          if (response.status === 404) break;
+          if (response.status === 429 || response.status === 503 || response.status === 403) continue;
           continue;
         }
         const answer = (data.candidates?.[0]?.content?.parts || []).map((part) => part.text || '').join('').trim();
