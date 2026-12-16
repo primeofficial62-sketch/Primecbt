@@ -1,4 +1,4 @@
-import { groqChat, groqSpeech } from "../src/lib/ai-provider.mjs";
+import { groqChat, groqChatDetailed, groqSpeech } from "../src/lib/ai-provider.mjs";
 // Cloudflare Worker module: /api/assistant (Groq-powered PRIME CBT AI Tutor)
 // Save as:  api/assistant.js
 //
@@ -800,7 +800,7 @@ return async function handler(request) {
   const isLessonPreview = learningMode && body.learning_part === 'lesson_preview';
   const isLearnAsk = learningMode && !isLessonSection && !isLessonPreview;
   const maxTokens = webSearchMode === 'deep' ? 7000 : webSearchMode === 'search' ? 5000 : (isLessonPreview ? 1800 : isLearnAsk ? 5000 : learningMode ? (isLessonSection ? 6500 : 7000) : 4000);
-  const timeoutMs = 90000;
+  const timeoutMs = learningMode || webSearchMode ? 90000 : 35000;
 
   // PRIME CBT AI Tutor uses Groq exclusively. No OpenAI, Gemini or Cloudflare fallback is allowed.
   if (webSearchMode) {
@@ -812,14 +812,25 @@ return async function handler(request) {
   const groqModel = image
     ? (env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b')
     : (env.GROQ_ASSISTANT_MODEL || env.GROQ_MODEL || 'openai/gpt-oss-120b');
-  const groqResponse = await groqChat(env, SUPABASE_URL, providerMessages, {
+  const groqResult = await groqChatDetailed(env, SUPABASE_URL, providerMessages, {
     model: groqModel, maxTokens, timeoutMs, stream: true, temperature: image ? 0.4 : 0.5, reasoningEffort: env.GROQ_REASONING_EFFORT || 'high'
   });
-  if (groqResponse) return new Response(groqResponse.body, { headers: streamHeaders(image ? 'groq-vision' : 'groq') });
+  if (groqResult.response) return new Response(groqResult.response.body, { headers: streamHeaders(image ? 'groq-vision' : 'groq') });
 
-  return json({
-    error: 'Groq AI is temporarily unavailable. Configure a valid GROQ_API_KEY in the Cloudflare Worker or enable a Groq key in PRIME CBT, then try again. No usage was charged by PRIME CBT and no other AI provider was used.'
-  }, 503);
+  const failure = groqResult.error || {};
+  console.error('PRIME AI Groq request failed:', { code: failure.code, status: failure.status, message: failure.message, model: failure.model });
+  const publicMessage = failure.code === 'missing_groq_key'
+    ? 'The Cloudflare Worker cannot see a GROQ_API_KEY secret or an enabled Groq key in PRIME CBT.'
+    : failure.code === 'invalid_groq_api_key'
+      ? 'Groq rejected the API key as invalid or revoked. Check the GROQ_API_KEY secret attached to the primecbt Worker.'
+      : failure.code === 'groq_access_denied'
+        ? 'Groq denied access to this model or API feature. Check the model access and billing on the Groq account.'
+        : failure.code === 'groq_rate_limited'
+          ? 'Groq rate-limited the available API keys. Try again shortly or check the Groq usage limits.'
+          : failure.code === 'groq_bad_request'
+            ? 'Groq rejected the request configuration: ' + String(failure.message || 'Bad request').slice(0, 180)
+            : 'Groq request failed' + (failure.message ? ': ' + String(failure.message).slice(0, 180) : '. Check the Worker logs for details.');
+  return json({ error: publicMessage, code: failure.code || 'groq_unavailable', provider_status: failure.status || 503, model: groqModel }, 503);
 }
 
 }
