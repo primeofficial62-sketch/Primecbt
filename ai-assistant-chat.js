@@ -1274,7 +1274,6 @@
       var pages=parsed.text.split(/(?=\[Page \d+\])/g).filter(function(p){return p.trim();});
       if((!pages.length||parsed.text.length<80)&&!parsed.emptyPages.length)throw new Error('No readable text was found in "'+(material.title||'this PDF')+'".');
       if(parsed.truncated)throw new Error('"'+(material.title||'This PDF')+'" contains more than 1 million characters. Split it into smaller PDFs so every page can be explained without truncation.');
-      if(parsed.emptyPages&&parsed.emptyPages.length)throw new Error('Some pages in "'+(material.title||'this PDF')+'" have no selectable text (pages '+parsed.emptyPages.join(', ')+'). Run OCR on those pages before explaining this PDF so no content is skipped.');
       var chunks=[],current='';pages.forEach(function(page){if(current&&current.length+page.length>13500){chunks.push(current);current='';}if(page.length>13500){var rest=page;while(rest.length>13500){var cut=rest.lastIndexOf(' ',13500);if(cut<8000)cut=13500;chunks.push((current?current+'\n':'')+rest.slice(0,cut));current='';rest=rest.slice(cut);}current+=(current?'\n':'')+rest;}else current+=(current?'\n\n':'')+page;});if(current.trim())chunks.push(current);
       for(var part=0;part<chunks.length;part++){
         note('Explaining PDF '+(fileIndex+1)+' of '+files.length+' · section '+(part+1)+' of '+chunks.length+'…');
