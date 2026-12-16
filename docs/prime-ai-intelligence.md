@@ -5,10 +5,11 @@ This release adds a protected intelligence workspace to PRIME CBT.
 ## Included in this rollout
 
 - Private, owner-scoped course-note indexing with overlapping chunks.
-- Gemini Embedding 001 (768 dimensions) for semantic retrieval; document and query vectors always use the same model.
+- Gemini Embedding 001 (768 dimensions) for semantic retrieval; document and query vectors always use the same model. The main AI Tutor automatically retrieves matching indexed chunks for notes/material questions.
 - pgvector cosine search through a SECURITY INVOKER RPC, with row-level security enforced for each learner.
 - Private semantic academic memory, kept separate from course-material chunks.
-- Multi-step academic tasks: retrieval, independent lecturer/examiner/reviewer analyses, synthesis, evidence-gap reporting, and persisted task history.
+- Multi-step academic tasks: retrieval, independent lecturer/examiner/reviewer analyses, synthesis, evidence-gap reporting, and persisted task history. Research briefs can use the Groq browser-search tool and return source links.
+- Scanned-PDF and image text extraction for handwriting, tables, equations and diagrams, followed by optional indexing.
 - A restricted mathematical expression parser and descriptive statistics calculator. It does not evaluate arbitrary JavaScript or Python.
 - Integration with the existing exam-outcome calibration events, which remain available to the readiness estimator.
 
@@ -24,6 +25,6 @@ Semantic indexing and retrieval require an active Gemini embedding key. The hand
 
 - The multi-step task is persisted and recoverable from task history, but runs synchronously in the request; it is not a background queue.
 - The maths engine supports a restricted set of arithmetic, constants, common functions, and descriptive statistics. It is not a Python execution sandbox.
-- The workspace currently indexes pasted/extracted text. Scanned-PDF OCR, handwriting recognition, audio/video transcription, and automatic indexing of every existing material still need dedicated pipelines.
+- The workspace can extract and index a user-selected PDF or image, and the user can paste extracted notes. Automatic indexing of every existing course material and audio/video transcription still need dedicated pipelines.
 - The existing browser speech recognition and Groq TTS remain in place; this release does not claim native real-time multimodal voice.
 - Exam readiness remains an estimate and requires more real exam outcomes before calibration can be considered validated.
