@@ -661,6 +661,84 @@ function toGroqJsonSchema(schema) {
   return out;
 }
 
+async function askNvidia(prompt, customBody) {
+  const nowIso = new Date().toISOString();
+  let rows = [];
+  try {
+    rows = (await sb('/rest/v1/api_keys?select=id,label,key,uses,exhausted_until&provider=eq.nvidia&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt.' + enc(nowIso) + ')&order=priority.asc,last_used.asc.nullsfirst&limit=3')).data || [];
+  } catch (error) { console.warn('NVIDIA key pool lookup failed:', error && error.message || String(error)); }
+  const candidates = rows.filter(function (item) { return item.key; });
+  if (!candidates.length) return null;
+  const body = customBody || {
+    systemInstruction: { parts: [{ text: 'You write multiple-choice exam questions for university students strictly from the course material provided. Never use outside knowledge. Return valid JSON only.' }] },
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.3, maxOutputTokens: 9000 }
+  };
+  const messages = [];
+  const systemText = (body.systemInstruction && Array.isArray(body.systemInstruction.parts) ? body.systemInstruction.parts : [])
+    .map(function (part) { return part && part.text ? String(part.text) : ''; }).filter(Boolean).join('\\n');
+  if (systemText) messages.push({ role: 'system', content: systemText });
+  for (const item of (body.contents || [])) {
+    const parts = Array.isArray(item.parts) ? item.parts : [];
+    if (parts.some(function (part) { return part && part.inlineData; })) return null;
+    const content = parts.map(function (part) { return part && part.text ? String(part.text) : ''; }).filter(Boolean).join('\\n');
+    if (content) messages.push({ role: item.role === 'model' ? 'assistant' : 'user', content: content });
+  }
+  if (!messages.length && prompt) messages.push({ role: 'user', content: String(prompt) });
+  if (!messages.length) return null;
+  const generation = body.generationConfig || {};
+  const model = String(setting('NVIDIA_MODEL', 'meta/llama-3.3-70b-instruct'));
+  const requestBody = { model: model, messages: messages, max_tokens: Math.min(Math.max(Number(generation.maxOutputTokens) || 9000, 256), 16000), temperature: Number(generation.temperature) > 0 ? Math.min(Number(generation.temperature), 2) : 0.2 };
+  const schema = toGroqJsonSchema(generation.responseSchema);
+  let unwrapArray = false;
+  if (schema) {
+    let outputSchema = schema;
+    if (schema.type === 'array') {
+      outputSchema = { type: 'object', properties: { questions: schema }, required: ['questions'], additionalProperties: false };
+      unwrapArray = true;
+      messages.push({ role: 'system', content: 'Return the requested array inside the JSON object property named questions.' });
+    }
+    requestBody.response_format = { type: 'json_schema', json_schema: { name: 'prime_cbt_output', strict: false, schema: outputSchema } };
+  }
+  let lastError = 'NVIDIA request failed.';
+  for (const candidate of candidates.slice(0, 2)) {
+    const startedAt = Date.now();
+    let response, data = {};
+    try {
+      response = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + candidate.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody),
+        signal: AbortSignal.timeout(Math.min(20000, Math.max(timeLeft() - 5000, 5000)))
+      });
+      data = await response.json().catch(function () { return {}; });
+    } catch (error) { lastError = error && error.message || 'NVIDIA request timed out.'; continue; }
+    if (response.ok) {
+      const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      if (!content || typeof content !== 'string') { lastError = 'NVIDIA returned an empty answer.'; continue; }
+      sb('/rest/v1/api_keys?id=eq.' + enc(candidate.id), { method: 'PATCH', body: { last_used: new Date().toISOString(), uses: (Number(candidate.uses) || 0) + 1, last_error: null }}).catch(function () {});
+      console.info('PRIME CBT NVIDIA generation metrics', JSON.stringify({ elapsed_ms: Date.now() - startedAt, model: model, usage: data.usage || null }));
+      if (unwrapArray) {
+        try { const parsed = JSON.parse(content); if (Array.isArray(parsed)) return content; if (parsed && Array.isArray(parsed.questions)) return JSON.stringify(parsed.questions); } catch (_) {}
+      }
+      return content;
+    }
+    lastError = data && data.error && data.error.message || 'NVIDIA request failed (' + response.status + ').';
+    if (candidate.id && response.status === 429) {
+      const retry = Number(response.headers.get('retry-after') || 60);
+      await sb('/rest/v1/api_keys?id=eq.' + enc(candidate.id), { method: 'PATCH', body: { exhausted_until: new Date(Date.now() + Math.max(60, retry) * 1000).toISOString(), last_error: '[NVIDIA 429] ' + String(lastError).slice(0, 180) }}).catch(function () {});
+      continue;
+    }
+    if (candidate.id && (response.status === 401 || response.status === 403)) {
+      await sb('/rest/v1/api_keys?id=eq.' + enc(candidate.id), { method: 'PATCH', body: { enabled: false, last_error: '[NVIDIA ' + response.status + '] Invalid or revoked API key' }}).catch(function () {});
+      continue;
+    }
+    if (response.status >= 500) continue;
+    break;
+  }
+  throw new HttpError(503, 'NVIDIA AI request failed: ' + String(lastError).slice(0, 240));
+}
+
 async function askGroq(prompt, customBody) {
   let groqRows = [];
   try {
@@ -829,8 +907,18 @@ async function askGemini(prompt, customBody) {
     break;
   }
 
-  // Gemini vision is required for scanned pages/images. Text-only work can use
-  // Groq when all usable Gemini models/keys are unavailable or quota-limited.
+  // NVIDIA NIM is the first text-only fallback after Gemini. Its hosted API is OpenAI-compatible.
+  if (!hasInlineData && timeLeft() > 10000) {
+    try {
+      const nvidiaAnswer = await askNvidia(prompt, body);
+      if (nvidiaAnswer) return nvidiaAnswer;
+    } catch (error) {
+      console.warn('NVIDIA fallback question-generation request failed:', error && error.message ? error.message : String(error));
+      if (!lastMsg) { lastStatus = error.status || 502; lastMsg = error.message || 'NVIDIA fallback failed.'; }
+    }
+  }
+
+  // Groq remains the final text-only fallback.
   if (!hasInlineData && timeLeft() > 8000) {
     try {
       const groqAnswer = await askGroq(prompt, body);
@@ -2632,8 +2720,8 @@ const actions = {
       data.key = String(data.key || '').trim();
       if (!data.key) throw new HttpError(400, 'Paste the API key.');
       data.provider = String(data.provider || 'gemini').toLowerCase();
-      if (!['groq','gemini'].includes(data.provider)) throw new HttpError(400, 'Choose Groq or Gemini as the provider.');
-      if (!data.label) { const n = (await count('api_keys', '&provider=eq.' + enc(data.provider))) + 1; data.label = (data.provider === 'groq' ? 'Groq Key ' : 'Gemini Key ') + n; }
+      if (!['groq','gemini','nvidia'].includes(data.provider)) throw new HttpError(400, 'Choose Groq, Gemini or NVIDIA as the provider.');
+      if (!data.label) { const n = (await count('api_keys', '&provider=eq.' + enc(data.provider))) + 1; data.label = (data.provider === 'groq' ? 'Groq Key ' : data.provider === 'nvidia' ? 'NVIDIA Key ' : 'Gemini Key ') + n; }
       data.priority = Number(data.priority) === 0 ? 0 : 100;
       keyCache = { at: 0, list: null };
     }
