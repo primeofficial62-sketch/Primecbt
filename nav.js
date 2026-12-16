@@ -28,13 +28,14 @@
     progress: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V13h4v7M10 20V8h4v12M16 20V4h4v16M3 20h18"/></svg>',
     profile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>',
     ai: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4H8M2 14h2M20 14h2M9 13v2M15 13v2"/></svg>',
+    community: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
     support: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>',
     logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
     burger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
   };
 
-  const BOTTOM = [['home.html', 'Home', I.home], ['practice.html', 'Practice', I.practice], ['materials.html', 'Materials', I.materials], ['ai-tutor.html', 'AI Tutor', I.ai], ['profile.html', 'Profile', I.profile]];
-  const SIDE = [['home.html', 'Home'], ['practice.html', 'Practice'], ['materials.html', 'Materials'], ['ai-tutor.html', 'AI Tutor'], ['profile.html', 'Profile']];
+  const BOTTOM = [['home.html', 'Home', I.home], ['practice.html', 'Practice', I.practice], ['materials.html', 'Materials', I.materials], ['community.html', 'Community', I.community], ['profile.html', 'Profile', I.profile]];
+  const SIDE = [['home.html', 'Home'], ['practice.html', 'Practice'], ['materials.html', 'Materials'], ['community.html', 'Community'], ['profile.html', 'Profile']];
 
   const here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   const cur = (b.dataset.navParent || here).toLowerCase();
@@ -44,6 +45,24 @@
 
   /* ---------- build markup ---------- */
   const existingBottom = b.querySelector('nav.pn-bottom');
+  // Older pages render their own bottom-nav markup. Keep them in sync with
+  // the shared destinations without removing the Home-page AI Tutor launcher.
+  if (existingBottom) {
+    const oldTutorItem = existingBottom.querySelector('a[href="ai-tutor.html"]');
+    if (oldTutorItem) {
+      oldTutorItem.href = 'community.html';
+      oldTutorItem.innerHTML = I.community + '<span>Community</span>';
+      oldTutorItem.classList.remove('is-active');
+      oldTutorItem.removeAttribute('aria-current');
+    }
+    const communityItem = existingBottom.querySelector('a[href="community.html"]');
+    if (communityItem) {
+      const selected = cur === 'community.html';
+      communityItem.classList.toggle('is-active', selected);
+      if (selected) communityItem.setAttribute('aria-current', 'page');
+      else communityItem.removeAttribute('aria-current');
+    }
+  }
   const bottom = (!wantBottom || existingBottom) ? '' : `
     <nav class="pn-bottom" aria-label="Main">
       ${BOTTOM.map(([h, t, ic]) => `<a href="${h}" class="pn-item${act(h)}"${cp(h)}>${ic}<span>${t}</span></a>`).join('')}
@@ -204,7 +223,7 @@
     if (a) prefetchDestination(a);
   });
 
-  /* ---------- background-warm the four main sections ---------- */
+  /* ---------- background-warm the four other main sections ---------- */
   // Warm only the lightweight HTML shells after first paint, and only on
   // connections that are not marked as constrained. The service worker stores
   // these shells so a later section tap can be answered from local cache.

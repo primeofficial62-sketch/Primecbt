@@ -1,6 +1,6 @@
 // ---- Version: bump this on every deploy so old caches get cleared ----
 // v4 clears previously cached HTML that can briefly expose the legacy palette.
-const VERSION = 'v95-wem-topic-counts-catalogue-merge-20261216';
+const VERSION = 'v96-prime-community-phase1-20261217';
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGES_CACHE = `pages-${VERSION}`;
 const IMAGE_CACHE = `images-${VERSION}`;
@@ -129,7 +129,7 @@ self.addEventListener('message', (event) => {
   if (!data || data.type !== 'PRIME_PREWARM' || !Array.isArray(data.urls)) return;
   event.waitUntil((async () => {
     const cache = await caches.open(PAGES_CACHE);
-    const allowed = new Set(['/home.html', '/practice.html', '/materials.html', '/profile.html']);
+    const allowed = new Set(['/home.html', '/practice.html', '/materials.html', '/community.html', '/profile.html']);
     // Serial, low-priority prewarming is deliberately connection-agnostic:
     // even weak networks gradually build a local shell cache without a burst
     // of parallel requests competing with the student's current activity.
