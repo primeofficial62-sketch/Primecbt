@@ -535,7 +535,7 @@ test('home startup tolerates removed optional More and AI card controls', () => 
 });
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /const VERSION = 'v82-prime-ai-groq-tts-fix-20261216'/);
+  assert.match(serviceWorker, /const VERSION = 'v84-prime-ai-adaptive-learning-20261216'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
