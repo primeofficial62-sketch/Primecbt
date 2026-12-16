@@ -37,5 +37,5 @@ test('unified theme uses deep navy surfaces and emerald-teal accents only', () =
 });
 
 test('service worker cache is refreshed for the unified theme deployment', () => {
-  assert.ok(serviceWorker.includes("const VERSION = 'v93-practice-setup-column-fix-20261216'"));
+  assert.ok(serviceWorker.includes("const VERSION = 'v94-wem-course-catalogue-topic-counts-20261216'"));
 });
