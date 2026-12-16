@@ -36,8 +36,8 @@ test('AI assistant features are available to all signed-in students without a da
   assert.ok(assistant.includes('const quotaPromise = Promise.resolve({ allowed: true });'));
   assert.doesNotMatch(assistant, /useQuota\(token, learningMode/);
   assert.doesNotMatch(assistant, /Premium access is required/);
-  assert.ok(assistant.includes('.slice(-8)'));
-  assert.ok(assistant.includes('m.content.slice(0, learningMode ? 24000'));
+  assert.ok(assistant.includes('.slice(-16)'));
+  assert.ok(assistant.includes('const perMessageLimit = learningMode ? 24000'));
   assert.ok(assistant.includes('body.document_context'));
 });
 
@@ -71,8 +71,10 @@ test('PRIME AI composer exposes voice, camera, image creation and web research c
   assert.match(aiTutorPage, /id="createImageBtn"/);
   assert.match(aiTutorPage, /id="deepResearchBtn"/);
   assert.match(aiChat, /function startVoiceMode/);
-  assert.match(aiChat, /Read aloud/);
-  assert.match(aiChat, /navigator\.share/);
+  assert.match(aiChat, /async function speakVoiceAnswer/);
+  assert.match(aiChat, /action: 'speech'/);
+  assert.doesNotMatch(aiChat, /speechSynthesis/);
+  assert.match(aiProvider, /canopylabs\/orpheus-v1-english/);
 });
 
 test('PRIME AI image creation is authenticated and calls the configured image generation API', () => {
@@ -93,7 +95,7 @@ test('PRIME AI chat attachments are private, owner-scoped and stored in R2', () 
 });
 
 test('PRIME AI response feedback is persisted with row-level ownership policies', () => {
-  assert.match(aiChat, /ai_message_feedback/);
+  assert.doesNotMatch(aiChat, /ai_message_feedback/); // Keep individual assistant replies free of attached action buttons.
   assert.match(aiMessageFeedbackMigration, /enable row level security/i);
   assert.match(aiMessageFeedbackMigration, /auth\.uid\(\)/);
   assert.match(aiMessageFeedbackMigration, /unique \(message_id, user_id\)/);
