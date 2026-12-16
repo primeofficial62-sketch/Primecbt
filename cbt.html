@@ -322,7 +322,10 @@ async function fetchQuestions(saved) {
 }
 
 async function restorePracticeFeedback() {
-  const pending = S.qs.filter(q => Object.prototype.hasOwnProperty.call(S.answers, q.id));
+  // Retake payloads already contain the answer key for this student's own completed session.
+  // Do not request feedback again: retakes are intentionally not new quota sessions.
+  const pending = S.qs.filter(q => (q.correct_index === undefined || q.correct_index === null)
+    && Object.prototype.hasOwnProperty.call(S.answers, q.id));
   await Promise.all(pending.map(async q => {
     const { data, error } = await db.rpc('check_practice_answer_feedback', {
       p_attempt_id: S.attemptId, p_question_id: q.id, p_selected_index: S.answers[q.id]
@@ -468,6 +471,9 @@ async function choose(i) {
     S.answers[q.id] = i;
     save();
     render(false);
+
+    // A retake already carries feedback from the student's own completed session.
+    if (q.correct_index !== undefined && q.correct_index !== null) return;
 
     // Quota/session bookkeeping and answer checking happen after the UI update.
     (async () => {
