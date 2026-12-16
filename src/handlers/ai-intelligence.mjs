@@ -246,6 +246,11 @@ export async function handleAIIntelligence(request, env) {
   try { body = await request.json(); } catch { return json({error:"Invalid request."},400); }
   const action = text(body.action,40);
   try {
+    if (action === "extract_visual") {
+      const extracted = await extractVisualText(env, body.data_url, body.prompt);
+      return json({ extracted_text: extracted, characters: extracted.length });
+    }
+
     if (action === "calculate") {
       if (Array.isArray(body.values)) return json({type:"statistics",result:datasetStats(body.values)});
       const expression = text(body.expression,240);
