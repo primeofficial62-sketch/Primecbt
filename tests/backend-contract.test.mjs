@@ -46,7 +46,7 @@ test('PRIME AI web search and deep research use Groq browser search', () => {
   assert.ok(assistant.includes("tools: [{ type: 'browser_search' }]"));
   assert.ok(assistant.includes("model: 'openai/gpt-oss-20b'"));
   assert.ok(assistant.includes("webSearchMode === 'deep'"));
-});;
+});
 
 test('PRIME AI conversations preserve existing messages and expose owner-scoped history controls', () => {
   assert.match(aiChat, /async function ensureConversation/);
@@ -228,13 +228,13 @@ test('assistant extracts PDF text in the browser before sending document context
   assert.ok(aiChat.includes('EXTRACTED DOCUMENT CONTENT'));
   assert.ok(assistant.includes('body.document_context'));
   assert.ok(assistant.includes('Please reattach this PDF so PRIME CBT can extract its text for Groq'));
-});;
+});
 
 test('assistant routes image uploads through Groq vision', () => {
   assert.ok(assistant.includes("env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b'"));
   assert.ok(assistant.includes('const finalMessages = image'));
   assert.ok(assistant.includes("type: 'image_url'"));
-});;
+});
 
 test('assistant sends only the fields needed for recent test-result context', () => {
   const block = assistant.match(/async function resultsBlock[\s\S]*?\n}\n/);
@@ -329,7 +329,7 @@ test('assistant database and Groq calls have bounded durations', () => {
   assert.ok(assistant.includes('AbortSignal.timeout(8000)'));
   assert.ok(assistant.includes('const timeoutMs = learningMode || webSearchMode ? 90000 : 35000'));
   assert.ok(aiProvider.includes('AbortSignal.timeout(options.timeoutMs || 45000)'));
-});;
+});
 
 test('maintenance RPC migration revokes public and authenticated access', async () => {
   const migration = await readFile(new URL('../supabase/migrations/20261126194500_revoke_public_maintenance_settings_access.sql', import.meta.url), 'utf8');
@@ -498,7 +498,7 @@ test('assistant uses Groq exclusively without provider fallbacks', () => {
   assert.ok(!assistant.includes('openAiStream(env, providerMessages'));
   assert.ok(!assistant.includes('cloudflareAssistantResponse(env, providerMessages'));
   assert.ok(!assistant.includes('geminiVisionStream(env, providerMessages'));
-});;
+});
 
 
 test('home dashboard paints cached identity and avatar before network refresh', () => {
