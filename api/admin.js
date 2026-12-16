@@ -1875,7 +1875,14 @@ async function getPracticeCourseTopics(course) {
       rows.forEach(function (t) {
         const topic = { id: String(t.topic_key || t.id || t.topic || ''), title: String(t.topic || t.title || ''), description: String(t.description || ''), sort_order: Number(t.sort_order || 0), question_count: Number(t.question_count || 0), focused_count: Number(t.focused_count || 0), source: 'pdf' };
         const key = normQ(topic.title);
-        if (!topic.id || !key || nativeSeen.has(key)) return;
+        if (!topic.id || !key) return;
+        const existing = nativeTopics.find(function (item) { return normQ(item.title) === key; });
+        if (existing) {
+          existing.question_count = Math.max(Number(existing.question_count) || 0, topic.question_count);
+          existing.focused_count = Math.max(Number(existing.focused_count) || 0, topic.focused_count);
+          existing.pdf_topic_key = topic.id;
+          return;
+        }
         nativeSeen.add(key);
         nativeTopics.push(topic);
       });
