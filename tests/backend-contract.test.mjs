@@ -475,7 +475,7 @@ test('course question generation uses bounded 20-question batches and structured
   assert.match(admin, /maxOutputTokens: Math\.min\(6000, Math\.max\(2600, want \* 260\)\), responseMimeType: 'application\/json', responseSchema: schema/);
   assert.match(admin, /let want = Math\.min\(Math\.max\(parseInt\(b\.count, 10\) \|\| 10, 1\), 20\)/);
   assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
-  assert.match(admin, /groqCandidates\.slice\(0, 3\)/);
+  assert.match(admin, /groqCandidates\.slice\(0, 2\)/);
   const askStart = admin.indexOf('async function askGemini(prompt, customBody)');
   const askEnd = admin.indexOf('\n}', askStart);
   const askBlock = admin.slice(askStart, askEnd);
