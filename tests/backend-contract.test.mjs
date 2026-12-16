@@ -976,3 +976,10 @@ test('legacy STA 201 material codes resolve to the canonical FUNAAB STS 201 cour
   assert.match(admin, /rawWant === 'sta 201' \? 'sts 201' : rawWant/);
   assert.match(admin, /Re-resolve every PDF's course at execution time/);
 });
+
+
+test('Gemini region restrictions bypass model cycling and try the configured Groq fallback immediately', () => {
+  assert.match(admin, /User location is not supported for the API use/);
+  assert.match(admin, /fallback_reason: 'gemini_region_restriction'/);
+  assert.match(admin, /!groqAttempted && timeLeft\(\) > 8000/);
+});
