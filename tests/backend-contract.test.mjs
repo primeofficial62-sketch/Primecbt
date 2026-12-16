@@ -296,7 +296,7 @@ test('question generator topic loading survives optional lesson and count failur
   const topicHelper = admin.match(/async function getPracticeCourseTopics\(course\) \{[\s\S]*?\n\}/);
   assert.ok(topicHelper, 'Practice topic helper should exist');
   assert.doesNotMatch(topicHelper[0], /loadMaterialText|extractAndSaveMaterialTopics/, 'PDF extraction must not block topic-list requests');
-  assert.match(topicHelper[0], /rpc\('get_course_topics'/, 'Already-indexed PDF topics should remain available');
+  assert.match(topicHelper[0], /\/rest\/v1\/rpc\/get_course_topics/, 'Already-indexed PDF topics should remain available');
 });
 
 test('Material and bulk topic workflows use exact course IDs and mirror topics to Admin Content Studio', () => {
@@ -557,7 +557,7 @@ test('home startup tolerates removed optional More and AI card controls', () => 
 });
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /const VERSION = 'v90-prime-basic-lockdown-20261216'/);
+  assert.match(serviceWorker, /const VERSION = 'v92-practice-webview-compat-20261216'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
