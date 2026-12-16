@@ -748,7 +748,9 @@
       document.head.appendChild(script);
     });
   }
-  async function readUploadedDocument(file) {
+  async function readUploadedDocument(file, options) {
+    options = options || {};
+    var maxChars = Number(options.maxChars) || 60000;
     if(file.size>12*1024*1024) throw new Error('Please upload a file smaller than 12 MB.');
     var name=file.name||'Uploaded file', ext=name.toLowerCase().split('.').pop(), text='';
     if(['txt','md','csv'].indexOf(ext)>=0) text=await file.text();
@@ -757,12 +759,12 @@
       if(!window.pdfjsLib) throw new Error('The PDF reader could not be loaded. Check your connection and try again.');
       window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       var pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
-      var pageTexts=[];
+      var pageTexts=[], emptyPages=[];
       for(var pageNo=1;pageNo<=pdf.numPages;pageNo++){
         var page=await pdf.getPage(pageNo);
         var content=await page.getTextContent();
         var pageText=(content.items||[]).map(function(item){return item.str||'';}).join(' ').replace(/\s+/g,' ').trim();
-        if(pageText) pageTexts.push('[Page '+pageNo+']\n'+pageText);
+        if(pageText) pageTexts.push('[Page '+pageNo+']\n'+pageText); else emptyPages.push(pageNo);
       }
       text=pageTexts.join('\n\n');
       if(!text.trim()) throw new Error('This PDF appears to contain scanned pages without selectable text. Save it as a searchable/OCR PDF or upload the relevant pages as images.');
@@ -773,15 +775,17 @@
     } else throw new Error('Supported files: PDF, DOCX, TXT, MD and CSV. Upload images using Add an image.');
     text=text.trim();
     if(!text.replace(/\s/g,'').length && ext!=='pdf') throw new Error('I could not recognise readable text in this file. Try a clearer copy or upload the pages as images.');
-    if(text.length>60000) text=text.slice(0,60000)+'\n\n[Document text shortened to fit the assistant context.]';
+    var truncated = text.length > maxChars;
+    if(truncated) text=text.slice(0,maxChars);
     var mime=file.type||({pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',txt:'text/plain',md:'text/markdown',csv:'text/csv'}[ext]||'application/octet-stream');
-    var dataUrl=await new Promise(function(resolve,reject) {
+    var dataUrl='';
+    if(!options.skipDataUrl) dataUrl=await new Promise(function(resolve,reject) {
       var reader=new FileReader();reader.onload=function(){resolve(String(reader.result||''));};
       reader.onerror=function(){reject(new Error('Could not prepare this file for secure chat storage. Please try again.'));};
       reader.readAsDataURL(file);
     });
     if(dataUrl.indexOf('data:application/octet-stream;')===0&&mime!=='application/octet-stream') dataUrl=dataUrl.replace('data:application/octet-stream;','data:'+mime+';');
-    return {name:name,text:text,data:dataUrl,mime:mime,size:file.size};
+    return {name:name,text:text,data:dataUrl,mime:mime,size:file.size,truncated:truncated,emptyPages:typeof emptyPages!=='undefined'?emptyPages:[]};
   }
   function clearDocument() {
     pendingDocument=null;
@@ -1265,9 +1269,11 @@
       if(!response.ok)throw new Error('Could not open "'+(material.title||'this PDF')+'" (HTTP '+response.status+').');
       var blob=await response.blob();if(!blob.size||blob.size>12*1024*1024)throw new Error('"' +(material.title||'This PDF')+'" is empty or larger than the 12 MB reading limit.');
       var safeName=(material.title||'Course material').replace(/[^a-z0-9 _.-]/gi,'_')+'.pdf';
-      var parsed=await readUploadedDocument(new File([blob],safeName,{type:'application/pdf'}));
+      var parsed=await readUploadedDocument(new File([blob],safeName,{type:'application/pdf'}),{maxChars:1000000,skipDataUrl:true});
       var pages=parsed.text.split(/(?=\[Page \d+\])/g).filter(function(p){return p.trim();});
       if(!pages.length||parsed.text.length<80)throw new Error('No readable text was found in "'+(material.title||'this PDF')+'". It may be scanned or image-only and needs OCR.');
+      if(parsed.truncated)throw new Error('"'+(material.title||'This PDF')+'" contains more than 1 million characters. Split it into smaller PDFs so every page can be explained without truncation.');
+      if(parsed.emptyPages&&parsed.emptyPages.length)throw new Error('Some pages in "'+(material.title||'this PDF')+'" have no selectable text (pages '+parsed.emptyPages.join(', ')+'). Run OCR on those pages before explaining this PDF so no content is skipped.');
       var chunks=[],current='';pages.forEach(function(page){if(current&&current.length+page.length>13500){chunks.push(current);current='';}if(page.length>13500){var rest=page;while(rest.length>13500){var cut=rest.lastIndexOf(' ',13500);if(cut<8000)cut=13500;chunks.push((current?current+'\n':'')+rest.slice(0,cut));current='';rest=rest.slice(cut);}current+=(current?'\n':'')+rest;}else current+=(current?'\n\n':'')+page;});if(current.trim())chunks.push(current);
       for(var part=0;part<chunks.length;part++){
         note('Explaining PDF '+(fileIndex+1)+' of '+files.length+' · section '+(part+1)+' of '+chunks.length+'…');
