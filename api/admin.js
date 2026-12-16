@@ -668,6 +668,8 @@ async function askNvidia(prompt, customBody) {
     rows = (await sb('/rest/v1/api_keys?select=id,label,key,uses,exhausted_until&provider=eq.nvidia&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt.' + enc(nowIso) + ')&order=priority.asc,last_used.asc.nullsfirst&limit=3')).data || [];
   } catch (error) { console.warn('NVIDIA key pool lookup failed:', error && error.message || String(error)); }
   const candidates = rows.filter(function (item) { return item.key; });
+  const envNvidia = String(setting('NVIDIA_API_KEY', ''));
+  if (envNvidia && !candidates.some(function (item) { return item.key === envNvidia; })) candidates.push({ id: null, label: 'Cloudflare NVIDIA_API_KEY secret', key: envNvidia, uses: 0 });
   if (!candidates.length) return null;
   const body = customBody || {
     systemInstruction: { parts: [{ text: 'You write multiple-choice exam questions for university students strictly from the course material provided. Never use outside knowledge. Return valid JSON only.' }] },
@@ -746,6 +748,8 @@ async function askXkiro(prompt, customBody) {
     rows = (await sb('/rest/v1/api_keys?select=id,label,key,uses,exhausted_until&provider=eq.xkiro&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt.' + enc(nowIso) + ')&order=priority.asc,last_used.asc.nullsfirst&limit=3')).data || [];
   } catch (error) { console.warn('xKiro key pool lookup failed:', error && error.message || String(error)); }
   const candidates = rows.filter(function (item) { return item.key; });
+  const envXkiro = String(setting('XKIRO_API_KEY', ''));
+  if (envXkiro && !candidates.some(function (item) { return item.key === envXkiro; })) candidates.push({ id: null, label: 'Cloudflare XKIRO_API_KEY secret', key: envXkiro, uses: 0 });
   if (!candidates.length) return null;
   const body = customBody || {
     systemInstruction: { parts: [{ text: 'You write multiple-choice exam questions for university students strictly from the course material provided. Never use outside knowledge. Return valid JSON only.' }] },
