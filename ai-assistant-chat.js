@@ -195,13 +195,47 @@
   }
   async function getConversations(includeArchived) {
     if (!persist || !userId) return [];
-    var query = sb.from('ai_conversations').select('id,title,is_archived,created_at,updated_at,last_message_at')
+    var query = sb.from('ai_conversations').select('id,title,is_archived,created_at,updated_at,last_message_at,metadata')
       .eq('user_id', userId).order('last_message_at', { ascending: false }).limit(100);
     query = query.eq('is_archived', !!includeArchived);
     var result = await query;
     if (result.error) { persistFailed(result.error); throw result.error; }
     conversationCache = result.data || [];
     return conversationCache;
+  }
+  async function searchConversations(term, includeArchived) {
+    var q = String(term || '').trim();
+    var titleRows = await getConversations(includeArchived);
+    if (!q) return titleRows;
+    var matches = titleRows.filter(function (row) { return String(row.title || '').toLowerCase().includes(q.toLowerCase()); });
+    if (persist && userId && q.length >= 2) {
+      var messageMatches = await sb.from('ai_messages').select('conversation_id')
+        .eq('user_id', userId).ilike('content', '%' + q.replace(/[%,]/g, ' ') + '%').limit(100);
+      if (!messageMatches.error) {
+        var ids = Array.from(new Set((messageMatches.data || []).map(function (m) { return m.conversation_id; }).filter(Boolean)));
+        var known = new Set(matches.map(function (row) { return row.id; }));
+        var missing = ids.filter(function (id) { return !known.has(id); });
+        if (missing.length) {
+          var byMessage = await sb.from('ai_conversations').select('id,title,is_archived,created_at,updated_at,last_message_at,metadata')
+            .eq('user_id', userId).eq('is_archived', !!includeArchived).in('id', missing);
+          if (!byMessage.error) matches = matches.concat(byMessage.data || []);
+        }
+      }
+    }
+    return matches.sort(function (a, b) {
+      var ap = a.metadata && a.metadata.pinned ? 1 : 0, bp = b.metadata && b.metadata.pinned ? 1 : 0;
+      return bp - ap || new Date(b.last_message_at || b.updated_at) - new Date(a.last_message_at || a.updated_at);
+    });
+  }
+  async function pinConversation(id, pinned) {
+    if (!persist || !userId || !id) return false;
+    var current = await sb.from('ai_conversations').select('metadata').eq('id', id).eq('user_id', userId).maybeSingle();
+    if (current.error || !current.data) throw current.error || new Error('Conversation not found.');
+    var metadata = Object.assign({}, current.data.metadata || {}, { pinned: !!pinned });
+    var result = await sb.from('ai_conversations').update({ metadata: metadata, updated_at: new Date().toISOString() })
+      .eq('id', id).eq('user_id', userId);
+    if (result.error) throw result.error;
+    return true;
   }
   async function loadConversation(id) {
     if (!persist || !userId || !id) return false;
@@ -299,6 +333,8 @@
   }
   window.PRIMEAI = {
     getConversations: getConversations,
+    searchConversations: searchConversations,
+    pinConversation: pinConversation,
     loadConversation: loadConversation,
     renameConversation: renameConversation,
     archiveConversation: archiveConversation,
