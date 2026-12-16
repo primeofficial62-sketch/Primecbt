@@ -96,3 +96,39 @@ export async function groqText(env, url, system, prompt, options = {}) {
   const content = data?.choices?.[0]?.message?.content;
   return typeof content === "string" ? content.trim() : "";
 }
+
+
+const GROQ_SPEECH_URL = "https://api.groq.com/openai/v1/audio/speech";
+export async function groqSpeech(env, url, input, options = {}) {
+  const keys = await getKeys(env, url);
+  if (!keys.length) return null;
+  const model = options.model || "canopylabs/orpheus-v1-english";
+  const voice = options.voice || "hannah";
+  for (const key of keys.slice(0, 8)) {
+    let response;
+    try {
+      response = await fetch(GROQ_SPEECH_URL, {
+        method: "POST",
+        headers: { Authorization: "Bearer " + key.key, "Content-Type": "application/json" },
+        body: JSON.stringify({ model, voice, input: String(input).slice(0, 200), response_format: "wav" }),
+        signal: AbortSignal.timeout(30000)
+      });
+    } catch (error) {
+      console.warn("Groq speech request failed:", error?.message || String(error));
+      continue;
+    }
+    if (response.ok) {
+      await updateKey(env, url, key, { last_used: new Date().toISOString(), uses: (Number(key.uses) || 0) + 1, last_error: null });
+      return response;
+    }
+    const data = await response.clone().json().catch(() => ({}));
+    if (response.status === 429) { await markLimited(env, url, key, response, data); continue; }
+    if (response.status === 401 || response.status === 403) {
+      await updateKey(env, url, key, { enabled: false, last_error: "[Groq TTS " + response.status + "] Invalid or revoked key" });
+      continue;
+    }
+    console.warn("Groq speech rejected request:", response.status, data?.error?.message || "");
+    break;
+  }
+  return null;
+}
