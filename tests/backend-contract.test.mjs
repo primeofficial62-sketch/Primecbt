@@ -896,3 +896,9 @@ test('Basic answer feedback keeps correctness but withholds Premium explanations
   assert.match(basicExplanationMigration, /detailed_answer_explanations/);
   assert.match(basicExplanationMigration, /case when v_show_explanation then/);
 });
+
+
+test('Basic students do not see the full Mock Exam entry point', () => {
+  assert.match(practiceHtml, /MODES\.filter\(m => m\.route !== 'Mock Exam' \|\| premiumFeatureFlags\.full_mock_exams === true\)/);
+  assert.match(practiceHtml, /hasFullMockAccess/);
+});
