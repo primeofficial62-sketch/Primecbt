@@ -40,13 +40,16 @@ $('tutorMenuBtn').addEventListener('click',function(event){
  p.innerHTML='<div class="tutor-drawer-head"><div><strong>PRIME AI</strong><small>Your learning workspace</small></div><button type="button" id="tutorDrawerClose" aria-label="Close menu">×</button></div>'+
  '<button type="button" id="tutorNewChat" class="drawer-primary">＋ New chat</button>'+
  '<label class="tutor-history-search"><span>Search conversations</span><input id="tutorConversationSearch" type="search" placeholder="Find a chat…"></label>'+
- '<div class="tutor-drawer-section"><span class="history-title">Workspace</span><a href="/home.html">Home</a><a href="/practice.html">Practice</a><a href="/materials.html">Materials</a><a href="/ai-learning-tools.html">Study and learn · AI tools</a><button type="button" id="tutorReset">↻ Change learning selection</button><button type="button" id="tutorReset">↻ Change learning selection</button><a href="/ai-tutor.html" aria-current="page">AI Tutor</a></div>'+
+ '<div class="tutor-drawer-section"><span class="history-title">Workspace</span><a href="/home.html">Home</a><a href="/practice.html">Practice</a><a href="/materials.html">Materials</a><a href="/ai-learning-tools.html">Apps and tools · Study and learn</a><button type="button" id="tutorImages">Images · Create image</button><button type="button" id="tutorWebSearch">Web search</button><button type="button" id="tutorDeepResearch">Deep research</button><button type="button" id="tutorReset">↻ Change learning selection</button><a href="/ai-tutor.html" aria-current="page">AI Tutor</a></div>'+
  '<div class="tutor-drawer-section"><div class="tutor-history-heading"><span class="history-title">Your conversations</span><button type="button" id="tutorArchivedToggle">Archived</button></div><div id="tutorHistory">Loading conversations…</div></div>'+
  '<div class="tutor-account" id="tutorAccount"><div class="tutor-account-avatar">P</div><div><strong>Loading account…</strong><small></small></div><a href="/profile.html">Settings</a></div>';
  document.body.appendChild(backdrop);document.body.appendChild(p);
  function closeDrawer(){removeMenu();}
  backdrop.addEventListener('click',closeDrawer);$('tutorDrawerClose').addEventListener('click',closeDrawer);
  $('tutorNewChat').onclick=function(){closeDrawer();setup.hidden=false;actions.hidden=true;document.body.classList.remove('tutor-explain-state');if(window.PRIMEAI)window.PRIMEAI.newChat();};
+ $('tutorImages').onclick=function(){closeDrawer();$('createImageBtn').click();};
+ $('tutorWebSearch').onclick=function(){closeDrawer();$('webSearchBtn').click();};
+ $('tutorDeepResearch').onclick=function(){closeDrawer();$('deepResearchBtn').click();};
  var showArchived=false;
  $('tutorArchivedToggle').onclick=function(){showArchived=!showArchived;this.textContent=showArchived?'Active chats':'Archived';renderHistory();};
  $('tutorConversationSearch').addEventListener('input',renderHistory);
