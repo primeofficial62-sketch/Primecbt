@@ -44,6 +44,29 @@ export async function handleLearningIntelligence(request, env) {
   const userId = auth.data.id;
   const action = request.method === "GET" ? "dashboard" : safeText(body.action, 40);
   try {
+    if (action === "multi_agent_review") {
+      const question = safeText(body.question, 3000);
+      const context = safeText(body.context, 9000);
+      if (!question) return json({ error: "Enter a question or answer for the agents to review." }, 400);
+      const input = JSON.stringify({ question, supplied_context: context || "No additional course material supplied." });
+      const agents = [
+        { role: "Lecturer", prompt: "Act as an independent university lecturer. Explain the core concepts accurately, identify prerequisite knowledge, and give a clear teaching response." },
+        { role: "Examiner", prompt: "Act as an independent university examiner. Identify what a strong answer must contain, likely assessment criteria, gaps, and two challenging follow-up questions. Do not invent an official marking scheme." },
+        { role: "Reviewer", prompt: "Act as an independent academic reviewer. Check factual consistency, reasoning, omissions, ambiguous claims and unsupported assertions. Give corrections and a quality judgement." }
+      ];
+      const outputs = await Promise.all(agents.map(async agent => ({
+        role: agent.role,
+        response: await groqText(env, url, agent.prompt + " Use only supplied context for claims about the student's material; clearly label general knowledge. Return concise structured Markdown.", input, { maxTokens: 1200, timeoutMs: 35000, temperature: 0.25 })
+      })));
+      if (outputs.some(item => !item.response)) return json({ error: "One of the independent AI agents did not return a response. Please try again." }, 502);
+      const synthesis = await groqText(env, url,
+        "You are the synthesis coordinator for three independent academic agents. Reconcile disagreements transparently, retain distinct insights, correct unsupported statements, and produce one actionable student response. Do not pretend the agents agreed when they did not. Return JSON only: {\"synthesis\":\"\",\"disagreements\":[\"\"],\"next_steps\":[\"\"]}.",
+        JSON.stringify({ question, agents: outputs }), { maxTokens: 1800, timeoutMs: 35000, temperature: 0.2, responseFormat: { type: "json_object" } });
+      const result = parseObject(synthesis);
+      if (!result?.synthesis) return json({ error: "The agent coordinator could not reconcile the responses. Please try again." }, 502);
+      await supa(url,key,token,"/rest/v1/ai_learning_events",{method:"POST",prefer:"return=minimal",body:{user_id:userId,event_type:"tutor_turn",topic:"Multi-agent academic review",details:{agent_count:3,roles:outputs.map(x=>x.role)}}});
+      return json({ completed:true, agents:outputs, synthesis:result.synthesis, disagreements:Array.isArray(result.disagreements)?result.disagreements.slice(0,6):[], next_steps:Array.isArray(result.next_steps)?result.next_steps.slice(0,6):[] });
+    }
     if (action === "dashboard") {
       const [profile, events, cards, plans] = await Promise.all([
         supa(url,key,token,"/rest/v1/ai_learning_profiles?select=profile,updated_at&user_id=eq."+userId+"&limit=1"),
@@ -52,7 +75,27 @@ export async function handleLearningIntelligence(request, env) {
         supa(url,key,token,"/rest/v1/ai_study_plans?select=id,title,goal,plan,status,updated_at&user_id=eq."+userId+"&status=eq.active&order=updated_at.desc&limit=5")
       ]);
       for (const result of [profile,events,cards,plans]) if (!result.ok) return json({ error: errorMessage(result,"Could not load your learning dashboard.") }, result.status);
-      return json({ profile: profile.data?.[0]?.profile || {}, recent_events: events.data || [], due_cards: cards.data || [], plans: plans.data || [] });
+      const practice = (events.data || []).filter(e => e.event_type === "practice_result" && e.details && Number.isFinite(Number(e.details.total)) && Number(e.details.total) > 0).slice(0, 40);
+      const attempts = practice.length;
+      const questions = practice.reduce((sum,e)=>sum+Math.max(0,Number(e.details.total)||0),0);
+      const correct = practice.reduce((sum,e)=>sum+Math.max(0,Math.min(Number(e.details.total)||0,Number(e.details.correct)||0)),0);
+      const posteriorMean = (correct + 2) / (questions + 4);
+      const z = 1.96, n = questions + 4, p = posteriorMean;
+      const denom = 1 + z*z/n, centre = (p + z*z/(2*n))/denom;
+      const margin = z*Math.sqrt((p*(1-p)/n)+(z*z/(4*n*n)))/denom;
+      const recent = practice.slice(0, 8);
+      const recentQuestions = recent.reduce((sum,e)=>sum+(Number(e.details.total)||0),0);
+      const recentCorrect = recent.reduce((sum,e)=>sum+(Number(e.details.correct)||0),0);
+      const recentMean = recentQuestions ? recentCorrect/recentQuestions : posteriorMean;
+      const estimate = Math.round(Math.max(0,Math.min(1,(posteriorMean*0.65+recentMean*0.35)))*100);
+      const reliability = questions >= 100 && attempts >= 8 ? "higher" : questions >= 30 && attempts >= 3 ? "moderate" : "low";
+      const readiness = attempts ? {
+        estimated_score:estimate, lower_bound:Math.max(0,Math.round((centre-margin)*100)), upper_bound:Math.min(100,Math.round((centre+margin)*100)),
+        attempts, questions, correct, reliability,
+        label:estimate>=80?"Strong current practice performance":estimate>=60?"Developing practice performance":"More revision recommended",
+        caveat:"A practice-based estimate, not a validated prediction of your actual exam result. It assumes recorded questions are reasonably representative and becomes more informative with more attempts."
+      } : null;
+      return json({ profile: profile.data?.[0]?.profile || {}, recent_events: events.data || [], due_cards: cards.data || [], plans: plans.data || [], readiness });
     }
     if (action === "record_turn") {
       const userMessage = safeText(body.user_message, 5000), assistantMessage = safeText(body.assistant_message, 9000);
