@@ -712,12 +712,12 @@ async function askNvidia(prompt, customBody) {
         signal: AbortSignal.timeout(Math.min(20000, Math.max(timeLeft() - 5000, 5000)))
       });
       data = await response.json().catch(function () { return {}; });
-    } catch (error) { lastError = error && error.message || 'NVIDIA request timed out.'; continue; }
+    } catch (error) { lastError = error && error.message || 'xKiro request timed out.'; continue; }
     if (response.ok) {
       const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
       if (!content || typeof content !== 'string') { lastError = 'NVIDIA returned an empty answer.'; continue; }
       sb('/rest/v1/api_keys?id=eq.' + enc(candidate.id), { method: 'PATCH', body: { last_used: new Date().toISOString(), uses: (Number(candidate.uses) || 0) + 1, last_error: null }}).catch(function () {});
-      console.info('PRIME CBT NVIDIA generation metrics', JSON.stringify({ elapsed_ms: Date.now() - startedAt, model: model, usage: data.usage || null }));
+      console.info('PRIME CBT xKiro generation metrics', JSON.stringify({ elapsed_ms: Date.now() - startedAt, model: model, usage: data.usage || null }));
       if (unwrapArray) {
         try { const parsed = JSON.parse(content); if (Array.isArray(parsed)) return content; if (parsed && Array.isArray(parsed.questions)) return JSON.stringify(parsed.questions); } catch (_) {}
       }
