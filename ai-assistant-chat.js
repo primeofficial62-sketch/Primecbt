@@ -619,7 +619,7 @@
   async function submit(text, options) {
     options = options || {};
     text = (text || '').trim();
-    var image = pendingImage;
+    var image = options.image || pendingImage;
     if ((!text && !image && !pendingDocument) || busy || loading) return;
     if (!text) text = image ? 'Please help me with this photo.' : 'Please review the attached document.';
     var documentForSend = pendingDocument;
@@ -750,7 +750,7 @@
   }
   async function readUploadedDocument(file, options) {
     options = options || {};
-    var maxChars = Number(options.maxChars) || 60000;
+    var maxChars = Number(options.maxChars) || 60000, emptyPages = [], pageCount = 0;
     if(file.size>12*1024*1024) throw new Error('Please upload a file smaller than 12 MB.');
     var name=file.name||'Uploaded file', ext=name.toLowerCase().split('.').pop(), text='';
     if(['txt','md','csv'].indexOf(ext)>=0) text=await file.text();
@@ -759,7 +759,8 @@
       if(!window.pdfjsLib) throw new Error('The PDF reader could not be loaded. Check your connection and try again.');
       window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       var pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
-      var pageTexts=[], emptyPages=[];
+      pageCount=pdf.numPages;
+      var pageTexts=[];
       for(var pageNo=1;pageNo<=pdf.numPages;pageNo++){
         var page=await pdf.getPage(pageNo);
         var content=await page.getTextContent();
@@ -767,7 +768,7 @@
         if(pageText) pageTexts.push('[Page '+pageNo+']\n'+pageText); else emptyPages.push(pageNo);
       }
       text=pageTexts.join('\n\n');
-      if(!text.trim()) throw new Error('This PDF appears to contain scanned pages without selectable text. Save it as a searchable/OCR PDF or upload the relevant pages as images.');
+      if(!text.trim()&&!options.allowScanned) throw new Error('This PDF appears to contain scanned pages without selectable text. Save it as a searchable/OCR PDF or upload the relevant pages as images.');
     } else if(ext==='docx') {
       if(!window.mammoth) await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js');
       var extracted=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
@@ -785,7 +786,7 @@
       reader.readAsDataURL(file);
     });
     if(dataUrl.indexOf('data:application/octet-stream;')===0&&mime!=='application/octet-stream') dataUrl=dataUrl.replace('data:application/octet-stream;','data:'+mime+';');
-    return {name:name,text:text,data:dataUrl,mime:mime,size:file.size,truncated:truncated,emptyPages:typeof emptyPages!=='undefined'?emptyPages:[]};
+    return {name:name,text:text,data:dataUrl,mime:mime,size:file.size,truncated:truncated,emptyPages:emptyPages,pageCount:pageCount};
   }
   function clearDocument() {
     pendingDocument=null;
@@ -1269,9 +1270,9 @@
       if(!response.ok)throw new Error('Could not open "'+(material.title||'this PDF')+'" (HTTP '+response.status+').');
       var blob=await response.blob();if(!blob.size||blob.size>12*1024*1024)throw new Error('"' +(material.title||'This PDF')+'" is empty or larger than the 12 MB reading limit.');
       var safeName=(material.title||'Course material').replace(/[^a-z0-9 _.-]/gi,'_')+'.pdf';
-      var parsed=await readUploadedDocument(new File([blob],safeName,{type:'application/pdf'}),{maxChars:1000000,skipDataUrl:true});
+      var parsed=await readUploadedDocument(new File([blob],safeName,{type:'application/pdf'}),{maxChars:1000000,skipDataUrl:true,allowScanned:true});
       var pages=parsed.text.split(/(?=\[Page \d+\])/g).filter(function(p){return p.trim();});
-      if(!pages.length||parsed.text.length<80)throw new Error('No readable text was found in "'+(material.title||'this PDF')+'". It may be scanned or image-only and needs OCR.');
+      if((!pages.length||parsed.text.length<80)&&!parsed.emptyPages.length)throw new Error('No readable text was found in "'+(material.title||'this PDF')+'".');
       if(parsed.truncated)throw new Error('"'+(material.title||'This PDF')+'" contains more than 1 million characters. Split it into smaller PDFs so every page can be explained without truncation.');
       if(parsed.emptyPages&&parsed.emptyPages.length)throw new Error('Some pages in "'+(material.title||'this PDF')+'" have no selectable text (pages '+parsed.emptyPages.join(', ')+'). Run OCR on those pages before explaining this PDF so no content is skipped.');
       var chunks=[],current='';pages.forEach(function(page){if(current&&current.length+page.length>13500){chunks.push(current);current='';}if(page.length>13500){var rest=page;while(rest.length>13500){var cut=rest.lastIndexOf(' ',13500);if(cut<8000)cut=13500;chunks.push((current?current+'\n':'')+rest.slice(0,cut));current='';rest=rest.slice(cut);}current+=(current?'\n':'')+rest;}else current+=(current?'\n\n':'')+page;});if(current.trim())chunks.push(current);
@@ -1279,7 +1280,32 @@
         note('Explaining PDF '+(fileIndex+1)+' of '+files.length+' · section '+(part+1)+' of '+chunks.length+'…');
         var prompt='Teach me this course material in detail. Course: '+courseName+' ('+levelName+' Level). PDF '+(fileIndex+1)+' of '+files.length+': '+(material.title||'Untitled')+'. Section '+(part+1)+' of '+chunks.length+'. Explain every important idea step by step in clear university-student language. Define technical terms, unpack formulas and calculations, explain examples and diagrams when their text is available, show worked examples where useful, identify common misunderstandings, and cite the page numbers shown in the source. Use only the supplied source; do not invent missing details. If more sections follow, bridge to the next section.\n\nSOURCE TEXT:\n'+chunks[part];
         if(!await submit(prompt,{learningMode:true,documentContext:true}))throw new Error('The explanation stopped while processing "'+(material.title||'this PDF')+'". Retry to continue.');
-      }completed++;
+      }
+      // Scanned/image-only pages are rendered one at a time and sent through Groq vision.
+      if(parsed.emptyPages&&parsed.emptyPages.length){
+        if(!window.pdfjsLib)await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        var scanPdf=await window.pdfjsLib.getDocument({data:await blob.arrayBuffer()}).promise;
+        for(var scanIndex=0;scanIndex<parsed.emptyPages.length;scanIndex++){
+          var pageNo=parsed.emptyPages[scanIndex],scanPage=await scanPdf.getPage(pageNo),baseViewport=scanPage.getViewport({scale:1});
+          var scale=Math.min(1.25,1350/Math.max(baseViewport.width,baseViewport.height)),viewport=scanPage.getViewport({scale});
+          var canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+          var context=canvas.getContext('2d');await scanPage.render({canvasContext:context,viewport:viewport}).promise;
+          var pageImage=canvas.toDataURL('image/jpeg',0.64);
+          if(pageImage.length>2300000){
+            var smaller=scanPage.getViewport({scale:Math.min(0.75,950/Math.max(baseViewport.width,baseViewport.height))});
+            canvas.width=Math.ceil(smaller.width);canvas.height=Math.ceil(smaller.height);
+            await scanPage.render({canvasContext:canvas.getContext('2d'),viewport:smaller}).promise;
+            pageImage=canvas.toDataURL('image/jpeg',0.5);
+          }
+          canvas.width=0;canvas.height=0;
+          if(pageImage.length>2450000)throw new Error('Scanned page '+pageNo+' in "'+(material.title||'this PDF')+'" is too large to send safely. Split the PDF or upload a lower-resolution copy.');
+          note('Reading scanned page '+pageNo+' of '+(parsed.pageCount||'?')+' in PDF '+(fileIndex+1)+' of '+files.length+'…');
+          var scanPrompt='This is scanned page '+pageNo+' of the course PDF "'+(material.title||'Untitled')+'" for '+courseName+' ('+levelName+' Level). Read all visible text, formulas, tables and diagrams carefully, then teach the page in detail. Explain concepts step by step, define terms, work through visible calculations, and state clearly if any part is unreadable. Do not invent missing content.';
+          if(!await submit(scanPrompt,{learningMode:true,documentContext:true,image:pageImage}))throw new Error('Groq could not finish explaining scanned page '+pageNo+' of "'+(material.title||'this PDF')+'".');
+        }
+      }
+      completed++;
     }
     if(topicNames.length){note('Explaining '+topicNames.length+' selected topics…');var tp='Teach these selected topics for '+courseName+' ('+levelName+' Level), one at a time, with definitions, step-by-step explanations, relevant formulas, worked examples, applications and a recap. Topics: '+topicNames.join('; ')+'. Connect them to the PDFs explained earlier where relevant.';if(!await submit(tp,{learningMode:true,documentContext:true}))throw new Error('The topic explanation did not finish. Please retry.');}
     note('Finished explaining '+completed+' PDF'+(completed===1?'':'s')+(topicNames.length?' and '+topicNames.length+' topic'+(topicNames.length===1?'':'s'):'')+'. Ask follow-up questions below.');
