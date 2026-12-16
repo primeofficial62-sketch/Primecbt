@@ -1,0 +1,299 @@
+import { groqText } from "../lib/ai-provider.mjs";
+
+const json = (body, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+});
+const text = (value, max = 5000) => String(value || "").trim().slice(0, max);
+const iso = () => new Date().toISOString();
+
+async function supa(url, key, token, path, options = {}) {
+  const response = await fetch(url + path, {
+    method: options.method || "GET",
+    headers: {
+      apikey: key, authorization: "Bearer " + token, "content-type": "application/json",
+      ...(options.prefer ? { Prefer: options.prefer } : {})
+    },
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    signal: AbortSignal.timeout(options.timeoutMs || 15000)
+  });
+  const raw = await response.text();
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch {}
+  return { ok: response.ok, status: response.status, data };
+}
+const errorText = (r, fallback) => r?.data?.message || r?.data?.details || r?.data?.hint || fallback;
+
+async function activeGeminiKeys(env, url) {
+  const keys = [];
+  const service = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (service) {
+    try {
+      const r = await fetch(url + "/rest/v1/api_keys?select=id,key,provider,exhausted_until&enabled=eq.true&order=priority.asc,last_used.asc.nullsfirst", {
+        headers: { apikey: service, authorization: "Bearer " + service },
+        signal: AbortSignal.timeout(6000)
+      });
+      if (r.ok) {
+        for (const row of await r.json()) {
+          if (row.key && (!row.provider || row.provider === "gemini") && (!row.exhausted_until || Date.parse(row.exhausted_until) <= Date.now())) keys.push(row.key);
+        }
+      }
+    } catch (error) { console.warn("PRIME embedding key-pool lookup failed:", error?.message || String(error)); }
+  }
+  if (env.GEMINI_API_KEY && !keys.includes(env.GEMINI_API_KEY)) keys.push(env.GEMINI_API_KEY);
+  return keys;
+}
+
+async function embed(env, url, value, taskType) {
+  const keys = await activeGeminiKeys(env, url);
+  if (!keys.length) throw new Error("Semantic search needs an active Gemini embedding key. Add one to the existing Gemini key pool or configure GEMINI_API_KEY.");
+  let lastStatus = 0;
+  for (const key of keys.slice(0, 3)) {
+    try {
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent", {
+        method: "POST",
+        headers: { "x-goog-api-key": key, "content-type": "application/json" },
+        body: JSON.stringify({
+          model: "models/gemini-embedding-001",
+          content: { parts: [{ text: value }] },
+          taskType,
+          outputDimensionality: 768
+        }),
+        signal: AbortSignal.timeout(20000)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && Array.isArray(data.embedding?.values) && data.embedding.values.length === 768) return data.embedding.values;
+      lastStatus = response.status;
+      if (response.status !== 429 && response.status !== 403 && response.status !== 503) break;
+    } catch (error) { console.warn("PRIME embedding request failed:", error?.message || String(error)); }
+  }
+  throw new Error("The embedding service did not return a valid 768-dimension vector (status " + lastStatus + ").");
+}
+
+function chunkText(input, size = 1100, overlap = 140) {
+  const clean = String(input || "").replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").trim();
+  const chunks = [];
+  let start = 0;
+  while (start < clean.length && chunks.length < 120) {
+    let end = Math.min(clean.length, start + size);
+    if (end < clean.length) {
+      const boundary = clean.lastIndexOf("\n", end);
+      const sentence = clean.lastIndexOf(". ", end);
+      const split = Math.max(boundary, sentence);
+      if (split > start + Math.floor(size * 0.55)) end = split + 1;
+    }
+    const part = clean.slice(start, end).trim();
+    if (part) chunks.push(part);
+    if (end >= clean.length) break;
+    start = Math.max(start + 1, end - overlap);
+  }
+  return chunks;
+}
+
+async function semanticSearch(env, url, key, token, userId, query, options = {}) {
+  const vector = await embed(env, url, query, "RETRIEVAL_QUERY");
+  const result = await supa(url, key, token, "/rest/v1/rpc/match_ai_knowledge_chunks", {
+    method: "POST", timeoutMs: 20000,
+    body: {
+      query_embedding: "[" + vector.join(",") + "]",
+      match_count: Math.min(20, Math.max(1, Number(options.limit) || 8)),
+      filter_kind: options.kind || null,
+      filter_course_code: options.course_code || null
+    }
+  });
+  if (!result.ok) throw new Error(errorText(result, "Semantic retrieval failed."));
+  return (result.data || []).filter(row => row && typeof row.content === "string" && row.content.trim());
+}
+
+function calculateExpression(expression) {
+  const source = String(expression || "").replace(/\s+/g, "");
+  if (!source || source.length > 240) throw new Error("Enter a mathematical expression of up to 240 characters.");
+  const tokens = source.match(/(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|[a-zA-Z]+|[()+\-*/%^,]/gi) || [];
+  if (tokens.join("") !== source) throw new Error("The expression contains unsupported characters.");
+  let index = 0;
+  const peek = () => tokens[index];
+  const take = () => tokens[index++];
+  const number = () => {
+    const t = take();
+    if (t === "+") return number();
+    if (t === "-") return -number();
+    if (t === "(") { const v = add(); if (take() !== ")") throw new Error("Missing closing parenthesis."); return v; }
+    if (/^(?:\d|\.)/.test(t || "")) { const v = Number(t); if (!Number.isFinite(v)) throw new Error("Invalid number."); return v; }
+    if (/^[a-z]+$/i.test(t || "")) {
+      const name = t.toLowerCase();
+      if (peek() === "(") {
+        take(); const args = [add()];
+        while (peek() === ",") { take(); args.push(add()); }
+        if (take() !== ")") throw new Error("Missing closing parenthesis.");
+        const f = { sqrt: x => Math.sqrt(x), abs: x => Math.abs(x), round: x => Math.round(x), floor: x => Math.floor(x), ceil: x => Math.ceil(x), sin: x => Math.sin(x), cos: x => Math.cos(x), tan: x => Math.tan(x), log: x => Math.log10(x), ln: x => Math.log(x), exp: x => Math.exp(x), min: (...x) => Math.min(...x), max: (...x) => Math.max(...x) }[name];
+        if (!f || (["min","max"].includes(name) ? args.length < 1 : args.length !== 1)) throw new Error("Unsupported function or argument count: " + name);
+        return f(...args);
+      }
+      if (name === "pi") return Math.PI;
+      if (name === "e") return Math.E;
+    }
+    throw new Error("Expected a number, constant, function or parenthesised expression.");
+  };
+  const power = () => { let v = number(); if (peek() === "^") { take(); v = Math.pow(v, power()); } return v; };
+  const multiply = () => { let v = power(); while (["*","/","%"].includes(peek())) { const op=take(), rhs=power(); v=op==="*" ? v*rhs : op==="/" ? v/rhs : v%rhs; } return v; };
+  const add = () => { let v = multiply(); while (peek()==="+" || peek()==="-") { const op=take(), rhs=multiply(); v=op==="+" ? v+rhs : v-rhs; } return v; };
+  const value = add();
+  if (index !== tokens.length) throw new Error("Unexpected token: " + tokens[index]);
+  if (!Number.isFinite(value)) throw new Error("The calculation is undefined or outside the supported numeric range.");
+  return value;
+}
+
+function datasetStats(values) {
+  if (!Array.isArray(values) || values.length < 1 || values.length > 10000) throw new Error("Provide between 1 and 10,000 numeric values.");
+  const nums = values.map(Number);
+  if (nums.some(n => !Number.isFinite(n))) throw new Error("Every data value must be a finite number.");
+  const sorted = [...nums].sort((a,b)=>a-b), n=nums.length, mean=nums.reduce((a,b)=>a+b,0)/n;
+  const median = n%2 ? sorted[(n-1)/2] : (sorted[n/2-1]+sorted[n/2])/2;
+  const variance = nums.reduce((s,x)=>s+(x-mean)**2,0)/n;
+  const frequencies = new Map(); nums.forEach(x=>frequencies.set(x,(frequencies.get(x)||0)+1));
+  const maxFreq = Math.max(...frequencies.values());
+  return { count:n, mean, median, mode:[...frequencies].filter(([,f])=>f===maxFreq).map(([x])=>x), minimum:sorted[0], maximum:sorted[n-1], range:sorted[n-1]-sorted[0], population_variance:variance, population_standard_deviation:Math.sqrt(variance), sample_standard_deviation:n>1?Math.sqrt(nums.reduce((s,x)=>s+(x-mean)**2,0)/(n-1)):null };
+}
+
+export async function handleAIIntelligence(request, env) {
+  if (request.method !== "POST" && request.method !== "GET") return json({ error: "Method not allowed." }, 405);
+  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
+  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!token) return json({ error: "Please sign in to use PRIME Intelligence." }, 401);
+  const auth = await supa(url, key, token, "/auth/v1/user");
+  if (!auth.ok || !auth.data?.id) return json({ error: "Your session has expired. Please sign in again." }, 401);
+  const userId = auth.data.id;
+  if (request.method === "GET") {
+    const tasks = await supa(url,key,token,"/rest/v1/ai_agent_tasks?select=id,task_type,title,status,created_at,updated_at,completed_at&owner_id=eq."+userId+"&order=created_at.desc&limit=30");
+    if (!tasks.ok) return json({error:errorText(tasks,"Could not load your AI task history.")},tasks.status);
+    return json({tasks:tasks.data||[]});
+  }
+  let body;
+  try { body = await request.json(); } catch { return json({error:"Invalid request."},400); }
+  const action = text(body.action,40);
+  try {
+    if (action === "calculate") {
+      if (Array.isArray(body.values)) return json({type:"statistics",result:datasetStats(body.values)});
+      const expression = text(body.expression,240);
+      return json({type:"calculation",expression,result:calculateExpression(expression)});
+    }
+
+    if (action === "ingest_material" || action === "remember") {
+      const isMemory = action === "remember";
+      const content = text(body.content, 80000);
+      const title = text(isMemory ? (body.title || "Academic memory") : body.title, 180);
+      if (!content) return json({error:"Supply readable text to index."},400);
+      if (!title) return json({error:"A source title is required."},400);
+      const sourceId = text(body.source_id || (isMemory ? "memory-" + crypto.randomUUID() : ""), 120);
+      if (!sourceId) return json({error:"A source ID is required."},400);
+      const parts = chunkText(content);
+      if (!parts.length) return json({error:"No readable text was found."},400);
+      const rows = [];
+      for (let i=0;i<parts.length;i+=3) {
+        const batch = await Promise.all(parts.slice(i,i+3).map(async (part,j) => ({
+          owner_id:userId, kind:isMemory?"conversation_memory":"course_material",
+          source_id:sourceId, source_title:title,
+          course_code:text(body.course_code,80)||null, topic:text(body.topic,160)||null,
+          page_number:Number.isInteger(Number(body.page_number))&&Number(body.page_number)>0?Number(body.page_number):null,
+          chunk_index:i+j, content:part,
+          embedding:await embed(env,url,part,"RETRIEVAL_DOCUMENT"),
+          metadata:body.metadata&&typeof body.metadata==="object"&&!Array.isArray(body.metadata)?body.metadata:{}
+        })));
+        rows.push(...batch);
+      }
+      const saved = await supa(url,key,token,"/rest/v1/ai_knowledge_chunks?on_conflict=owner_id,kind,source_id,chunk_index",{
+        method:"POST",prefer:"resolution=merge-duplicates,return=representation",timeoutMs:25000,body:rows
+      });
+      if(!saved.ok) return json({error:errorText(saved,"Could not save the indexed material.")},saved.status);
+      return json({saved:true,source_id:sourceId,chunks:rows.length,kind:isMemory?"conversation_memory":"course_material"});
+    }
+
+    if (action === "search_materials" || action === "recall") {
+      const query = text(body.query,1500);
+      if (!query) return json({error:"Enter what PRIME should search for."},400);
+      const matches = await semanticSearch(env,url,key,token,userId,query,{
+        kind:action==="recall"?"conversation_memory":"course_material",
+        course_code:text(body.course_code,80)||null,limit:body.limit
+      });
+      return json({matches:matches.map(row=>({
+        source_title:row.source_title,course_code:row.course_code,topic:row.topic,
+        page_number:row.page_number,content:row.content,similarity:Number(row.similarity)||0,
+        source_id:row.source_id
+      }))});
+    }
+
+    if (action === "run_task") {
+      const taskType = ["study_plan","academic_review","research_brief","revision_pack"].includes(body.task_type)?body.task_type:"academic_review";
+      const goal = text(body.goal,3000);
+      const context = text(body.context,12000);
+      if (!goal) return json({error:"Describe what you want PRIME to complete."},400);
+      const retrieved = await semanticSearch(env,url,key,token,userId,goal,{kind:"course_material",course_code:text(body.course_code,80)||null,limit:8}).catch(error=>{console.warn("Optional task retrieval skipped:",error.message);return[];});
+      const taskTitle = text(body.title || goal,180);
+      const created = await supa(url,key,token,"/rest/v1/ai_agent_tasks",{
+        method:"POST",prefer:"return=representation",body:{owner_id:userId,task_type:taskType,title:taskTitle,status:"queued",input:{goal,context,course_code:text(body.course_code,80)||null}}
+      });
+      if(!created.ok||!created.data?.[0]?.id) return json({error:errorText(created,"Could not create the AI task.")},created.status||500);
+      const taskId = created.data[0].id;
+      const update = (patch) => supa(url,key,token,"/rest/v1/ai_agent_tasks?id=eq."+encodeURIComponent(taskId)+"&owner_id=eq."+userId,{
+        method:"PATCH",prefer:"return=minimal",body:{...patch,updated_at:iso()}
+      });
+      await update({status:"running",started_at:iso(),plan:[
+        {step:1,name:"Retrieve relevant PRIME course knowledge",status:retrieved.length?"completed":"no_matches"},
+        {step:2,name:"Create independent specialist analyses",status:"running"},
+        {step:3,name:"Review evidence and reconcile findings",status:"pending"},
+        {step:4,name:"Save the completed task",status:"pending"}
+      ]});
+      const sourceContext = retrieved.map((r,i)=>"SOURCE "+(i+1)+": "+r.source_title+(r.page_number?" · page "+r.page_number:"")+(r.topic?" · "+r.topic:"")+"\n"+r.content).join("\n\n");
+      const shared = JSON.stringify({goal,student_context:context||"No extra context supplied.",course_material:sourceContext||"No matching indexed course material was found."});
+      const agents = [
+        {role:"Lecturer",instruction:"Explain the subject accurately and teach the essential concepts in a structured way."},
+        {role:"Examiner",instruction:"Identify learning outcomes, likely knowledge gaps, useful practice questions and transparent assessment criteria. Never claim generated questions are official."},
+        {role:"Academic reviewer",instruction:"Audit factual claims, logic, assumptions, missing evidence and source consistency. Flag anything that cannot be verified."}
+      ];
+      if(taskType==="research_brief") agents[1]={role:"Research planner",instruction:"Create a research plan, identify what evidence is needed, and clearly distinguish supplied sources from information not yet researched."};
+      if(taskType==="study_plan") agents[1]={role:"Study coach",instruction:"Create a realistic sequence of study actions, checkpoints and revision intervals based only on supplied goals and context."};
+      if(taskType==="revision_pack") agents[1]={role:"Revision designer",instruction:"Create a high-yield revision structure, definitions, retrieval prompts and spaced-revision activities."};
+      const outputs=await Promise.all(agents.map(async agent=>({
+        role:agent.role,
+        response:await groqText(env,url,"You are an independent PRIME academic specialist. "+agent.instruction+" Treat supplied course content as the source of truth for course-specific claims. Cite source titles and page numbers when present. Do not invent page references or official assessment criteria. Return useful structured Markdown.",shared,{maxTokens:1500,timeoutMs:45000,temperature:0.25})
+      })));
+      if(outputs.some(item=>!item.response)) {
+        await update({status:"failed",error_message:"A specialist agent failed to return a complete response.",completed_at:iso()});
+        return json({error:"One specialist agent did not complete the task. The failed task is saved in your history; please retry."},502);
+      }
+      const synthesisRaw=await groqText(env,url,
+        "You are PRIME's task coordinator and final quality reviewer. Synthesize three independent analyses into one complete deliverable. Resolve disagreements transparently; do not hide unresolved uncertainty. Check every course-specific statement against supplied source excerpts. Include clear source notes. Return JSON only with keys: deliverable (Markdown string), disagreements (string array), evidence_gaps (string array), next_actions (string array).",
+        JSON.stringify({goal,task_type:taskType,specialist_outputs:outputs,sources:retrieved.map(r=>({title:r.source_title,page:r.page_number,similarity:r.similarity}))}),
+        {maxTokens:4000,timeoutMs:60000,temperature:0.2,responseFormat:{type:"json_object"}});
+      let result=null;
+      try { const clean=String(synthesisRaw||"").replace(/^\s*```(?:json)?\s*/i,"").replace(/\s*```\s*$/,""); result=JSON.parse(clean); } catch {}
+      if(!result?.deliverable) {
+        await update({status:"failed",error_message:"The final reviewer could not produce a valid consolidated deliverable.",completed_at:iso()});
+        return json({error:"The specialist work finished, but the final quality review could not be saved. Retry the task."},502);
+      }
+      const finalResult={deliverable:result.deliverable,agents:outputs,disagreements:Array.isArray(result.disagreements)?result.disagreements.slice(0,8):[],evidence_gaps:Array.isArray(result.evidence_gaps)?result.evidence_gaps.slice(0,8):[],next_actions:Array.isArray(result.next_actions)?result.next_actions.slice(0,8):[],sources:retrieved.map(r=>({title:r.source_title,page:r.page_number,similarity:r.similarity}))};
+      const saved=await update({status:"completed",result:finalResult,completed_at:iso(),plan:[
+        {step:1,name:"Retrieve relevant PRIME course knowledge",status:retrieved.length?"completed":"no_matches"},
+        {step:2,name:"Create independent specialist analyses",status:"completed"},
+        {step:3,name:"Review evidence and reconcile findings",status:"completed"},
+        {step:4,name:"Save the completed task",status:"completed"}
+      ]});
+      if(!saved.ok) return json({error:"The task ran, but PRIME could not persist its result. Refresh your task history before retrying."},502);
+      return json({completed:true,task_id:taskId,result:finalResult});
+    }
+
+    if (action === "get_task") {
+      const id=text(body.task_id,64);
+      if(!id) return json({error:"Task ID is required."},400);
+      const task=await supa(url,key,token,"/rest/v1/ai_agent_tasks?select=id,task_type,title,status,plan,result,error_message,created_at,completed_at&owner_id=eq."+userId+"&id=eq."+encodeURIComponent(id)+"&limit=1");
+      if(!task.ok) return json({error:errorText(task,"Could not load the task.")},task.status);
+      if(!task.data?.length) return json({error:"Task not found."},404);
+      return json({task:task.data[0]});
+    }
+
+    return json({error:"Unknown PRIME Intelligence action."},400);
+  } catch(error) {
+    console.error("PRIME Intelligence request failed:",error?.stack||error?.message||String(error));
+    return json({error:text(error?.message||"PRIME Intelligence could not complete this request.",500)},error?.message?.includes("embedding")?503:500);
+  }
+}
