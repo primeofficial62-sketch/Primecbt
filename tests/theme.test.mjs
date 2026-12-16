@@ -37,5 +37,6 @@ test('unified theme uses deep navy surfaces and emerald-teal accents only', () =
 });
 
 test('service worker cache is refreshed for the unified theme deployment', () => {
-  assert.match(serviceWorker, /const VERSION = 'v\\d+-[a-z0-9-]+'/);\n  assert.doesNotMatch(serviceWorker, /v95-wem-topic-counts-catalogue-merge-20261216/);
+  assert.match(serviceWorker, /const VERSION = 'v[0-9]+-[a-z0-9-]+'/);
+  assert.doesNotMatch(serviceWorker, /v95-wem-topic-counts-catalogue-merge-20261216/);
 });
