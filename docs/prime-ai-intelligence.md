@@ -26,5 +26,5 @@ Semantic indexing and retrieval require an active Gemini embedding key. The hand
 - The multi-step task is persisted and recoverable from task history, but runs synchronously in the request; it is not a background queue.
 - The maths engine supports a restricted set of arithmetic, constants, common functions, and descriptive statistics. It is not a Python execution sandbox.
 - The workspace can extract and index a user-selected PDF or image, and the user can paste extracted notes. Automatic indexing of every existing course material and audio/video transcription still need dedicated pipelines.
-- The existing browser speech recognition and Groq TTS remain in place; this release does not claim native real-time multimodal voice.
+- The existing browser speech recognition and Groq TTS remain in place, with a device speech-synthesis fallback if Groq voice fails. This is not native real-time multimodal voice.
 - Exam readiness remains an estimate and requires more real exam outcomes before calibration can be considered validated.
