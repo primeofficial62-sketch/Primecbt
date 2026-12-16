@@ -987,7 +987,7 @@
       recognition.start();
     } catch (error) { voiceStatus.textContent = 'Could not start microphone. Check browser permissions.'; }
   }
-  var groqVoiceAudio = null, groqVoiceObjectUrl = null, groqVoicePlaybackId = 0;
+  var groqVoiceAudio = null, groqVoiceObjectUrl = null, groqVoicePlaybackId = 0, lastGroqVoiceAnswer = '';
   function splitSpeechText(value) {
     var clean = String(value || '').replace(/<[^>]*>/g, ' ').replace(/\*\*/g, '').replace(/\*/g, '').replace(/\`/g, '').replace(/\s+/g, ' ').trim();
     var parts = [], remaining = clean;
@@ -1002,6 +1002,7 @@
   }
   async function speakVoiceAnswer(answer) {
     if (!voiceModeActive) return;
+    lastGroqVoiceAnswer = String(answer || '');
     if (voiceModeRecognition) { try { voiceModeRecognition.abort(); } catch (e) {} voiceModeRecognition = null; }
     var playbackId = ++groqVoicePlaybackId;
     if (groqVoiceAudio) { try { groqVoiceAudio.pause(); } catch (e) {} }
@@ -1022,12 +1023,13 @@
         });
         if (!response.ok) {
           var detail = await response.json().catch(function () { return {}; });
-          throw new Error(detail.error || 'Groq voice could not generate audio.');
+          throw new Error(detail.error || ('Groq voice request failed (' + response.status + '). Please try again.'));
         }
         var blob = await response.blob();
         if (!voiceModeActive || playbackId !== groqVoicePlaybackId) return;
         groqVoiceObjectUrl = URL.createObjectURL(blob);
         groqVoiceAudio = new Audio(groqVoiceObjectUrl);
+        groqVoiceAudio.preload = 'auto';
         await new Promise(function (resolve, reject) {
           groqVoiceAudio.onended = resolve;
           groqVoiceAudio.onerror = function () { reject(new Error('Audio playback failed.')); };
@@ -1039,6 +1041,8 @@
         if (voiceModeActive && !busy && playbackId === groqVoicePlaybackId) listenVoiceTurn();
       }, 250);
     } catch (error) {
+      if (groqVoiceAudio) { try { groqVoiceAudio.pause(); } catch (e) {} groqVoiceAudio = null; }
+      if (groqVoiceObjectUrl) { URL.revokeObjectURL(groqVoiceObjectUrl); groqVoiceObjectUrl = null; }
       if (voiceModeActive && playbackId === groqVoicePlaybackId) {
         voiceStatus.textContent = error.message || 'Groq voice playback failed. Tap Speak again.';
         voiceOverlay.classList.remove('is-speaking');
@@ -1065,7 +1069,8 @@
     if (groqVoiceObjectUrl) { URL.revokeObjectURL(groqVoiceObjectUrl); groqVoiceObjectUrl = null; }
     groqVoicePlaybackId++;
     if (voiceModeRecognition) { try { voiceModeRecognition.abort(); } catch (e) {} voiceModeRecognition = null; }
-    listenVoiceTurn();
+    if (lastGroqVoiceAnswer) speakVoiceAnswer(lastGroqVoiceAnswer);
+    else listenVoiceTurn();
   });
 
   // ---------- study tools: summaries and flashcards ----------
