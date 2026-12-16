@@ -531,7 +531,7 @@
         today: ymd(new Date())
       };
       // a photo is sent only with the newest student message
-      var attachedContext = history.slice().reverse().find(function (message) { return message.image || message.document; });
+      var attachedContext = history.slice().reverse().find(function (message) { return (message.image || message.document) && !message.courseExplainer; });
       if (lastEntry && lastEntry.role === 'user' && lastEntry.image) payload.image = lastEntry.image;
       else if (attachedContext && attachedContext.image) payload.image = attachedContext.image;
       if (lastEntry && lastEntry.role === 'user' && lastEntry.learningMode) payload.learning_mode = true;
@@ -628,6 +628,7 @@
     var entry = { role: 'user', content: text };
     if (documentForSend || options.documentContext) entry.documentContext = true;
     if (options.learningMode) entry.learningMode = true;
+    if (options.courseExplainer) entry.courseExplainer = true;
     if (image) entry.image = image;
     if (documentForSend && documentForSend.data && documentForSend.mime === 'application/pdf') entry.document = documentForSend.data;
     if (image || documentForSend) {
@@ -1278,7 +1279,7 @@
       for(var part=0;part<chunks.length;part++){
         note('Explaining PDF '+(fileIndex+1)+' of '+files.length+' · section '+(part+1)+' of '+chunks.length+'…');
         var prompt='Teach me this course material in detail. Course: '+courseName+' ('+levelName+' Level). PDF '+(fileIndex+1)+' of '+files.length+': '+(material.title||'Untitled')+'. Section '+(part+1)+' of '+chunks.length+'. Explain every important idea step by step in clear university-student language. Define technical terms, unpack formulas and calculations, explain examples and diagrams when their text is available, show worked examples where useful, identify common misunderstandings, and cite the page numbers shown in the source. Use only the supplied source; do not invent missing details. If more sections follow, bridge to the next section.\n\nSOURCE TEXT:\n'+chunks[part];
-        if(!await submit(prompt,{learningMode:true,documentContext:true}))throw new Error('The explanation stopped while processing "'+(material.title||'this PDF')+'". Retry to continue.');
+        if(!await submit(prompt,{learningMode:true,documentContext:true,courseExplainer:true}))throw new Error('The explanation stopped while processing "'+(material.title||'this PDF')+'". Retry to continue.');
       }
       // Scanned/image-only pages are rendered one at a time and sent through Groq vision.
       if(parsed.emptyPages&&parsed.emptyPages.length){
@@ -1301,12 +1302,12 @@
           if(pageImage.length>2450000)throw new Error('Scanned page '+pageNo+' in "'+(material.title||'this PDF')+'" is too large to send safely. Split the PDF or upload a lower-resolution copy.');
           note('Reading scanned page '+pageNo+' of '+(parsed.pageCount||'?')+' in PDF '+(fileIndex+1)+' of '+files.length+'…');
           var scanPrompt='This is scanned page '+pageNo+' of the course PDF "'+(material.title||'Untitled')+'" for '+courseName+' ('+levelName+' Level). Read all visible text, formulas, tables and diagrams carefully, then teach the page in detail. Explain concepts step by step, define terms, work through visible calculations, and state clearly if any part is unreadable. Do not invent missing content.';
-          if(!await submit(scanPrompt,{learningMode:true,documentContext:true,image:pageImage}))throw new Error('Groq could not finish explaining scanned page '+pageNo+' of "'+(material.title||'this PDF')+'".');
+          if(!await submit(scanPrompt,{learningMode:true,documentContext:true,courseExplainer:true,image:pageImage}))throw new Error('Groq could not finish explaining scanned page '+pageNo+' of "'+(material.title||'this PDF')+'".');
         }
       }
       completed++;
     }
-    if(topicNames.length){note('Explaining '+topicNames.length+' selected topics…');var tp='Teach these selected topics for '+courseName+' ('+levelName+' Level), one at a time, with definitions, step-by-step explanations, relevant formulas, worked examples, applications and a recap. Topics: '+topicNames.join('; ')+'. Connect them to the PDFs explained earlier where relevant.';if(!await submit(tp,{learningMode:true,documentContext:true}))throw new Error('The topic explanation did not finish. Please retry.');}
+    if(topicNames.length){note('Explaining '+topicNames.length+' selected topics…');var tp='Teach these selected topics for '+courseName+' ('+levelName+' Level), one at a time, with definitions, step-by-step explanations, relevant formulas, worked examples, applications and a recap. Topics: '+topicNames.join('; ')+'. Connect them to the PDFs explained earlier where relevant.';if(!await submit(tp,{learningMode:true,documentContext:true,courseExplainer:true}))throw new Error('The topic explanation did not finish. Please retry.');}
     note('Finished explaining '+completed+' PDF'+(completed===1?'':'s')+(topicNames.length?' and '+topicNames.length+' topic'+(topicNames.length===1?'':'s'):'')+'. Ask follow-up questions below.');
     return {completedPdfs:completed,completedTopics:topicNames.length};
   };
