@@ -38,6 +38,33 @@ const streamHeaders = (provider) => ({
   'X-Prime-AI-Provider': provider,
 });
 
+async function groqSearchStream(env, messages, maxTokens, deepResearch) {
+  const base = messages.find((m) => m.role === 'system')?.content || 'You are PRIME-CBT AI.';
+  const instructions = deepResearch
+    ? '\\n\\nDEEP RESEARCH MODE: Research the question using the browser search tool. Investigate multiple relevant angles, compare credible sources, identify uncertainty and disagreements, and produce a structured report with an executive summary, key findings, evidence, limitations and conclusion. Include source URLs and do not invent citations.'
+    : '\\n\\nWEB SEARCH MODE: Use the browser search tool for current information where useful. Answer directly, distinguish current facts from background knowledge, and include source URLs. Do not invent citations or claim to have searched if no sources were returned.';
+  const searchMessages = [{ role: 'system', content: base + instructions }, ...messages.filter((m) => m.role !== 'system')];
+  const response = await groqChat(env, SUPABASE_URL, searchMessages, {
+    model: 'openai/gpt-oss-20b', maxTokens, timeoutMs: 90000, stream: false,
+    temperature: 0.3, tools: [{ type: 'browser_search' }]
+  });
+  if (!response) return null;
+  const data = await response.json().catch(() => ({}));
+  const answer = data?.choices?.[0]?.message?.content;
+  if (typeof answer !== 'string' || !answer.trim()) return null;
+  const encoder = new TextEncoder();
+  const chunks = answer.match(/[\\s\\S]{1,100}/g) || [answer];
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { role: 'assistant' } }] }) + '\\n\\n'));
+      for (const chunk of chunks) controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { content: chunk } }] }) + '\\n\\n'));
+      controller.enqueue(encoder.encode('data: [DONE]\\n\\n'));
+      controller.close();
+    }
+  });
+  return new Response(stream, { headers: streamHeaders('groq-browser-search') });
+}
+
 // Native Gemini vision fallback for image questions. This avoids routing photos
 // through text-only models and uses Gemini's documented inlineData image format.
 async function geminiVisionStream(env, messages, maxTokens) {
@@ -613,7 +640,7 @@ return async function handler(request) {
   const messages = (Array.isArray(body.messages) ? body.messages : [])
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .slice(-8)
-    .map((m) => ({ role: m.role, content: learningMode ? m.content.slice(0, 24000) : m.content.slice(0, 6000) }));
+    .map((m, index, list) => ({ role: m.role, content: m.content.slice(0, learningMode ? 24000 : (body.document_context && index === list.length - 1 ? 60000 : 6000)) }));
 
   if (!messages.length || messages[messages.length - 1].role !== 'user') {
     return json({ error: 'Send a message first.' }, 400);
@@ -626,13 +653,7 @@ return async function handler(request) {
     }
     image = body.image;
   }
-  let documentData = null;
-  if (body.document) {
-    if (typeof body.document !== 'string' || !body.document.toLowerCase().startsWith('data:application/pdf;base64,') || body.document.length > MAX_DOCUMENT_CHARS) {
-      return json({ error: 'That PDF could not be attached. Please upload a PDF smaller than 12 MB.' }, 400);
-    }
-    documentData = body.document;
-  }
+  if (body.document) return json({ error: 'Please reattach this PDF so PRIME CBT can extract its text for Groq.' }, 400);
 
   // No per-student daily usage cap for implemented AI assistant features.
   const quotaPromise = Promise.resolve({ allowed: true });
@@ -654,11 +675,10 @@ return async function handler(request) {
 
   const [data, results, notes] = context;
 
-  const finalMessages = (image || documentData)
+  const finalMessages = image
     ? [...messages.slice(0, -1), { role: 'user', content: [
         { type: 'text', text: last.content },
-        ...(image ? [{ type: 'image_url', image_url: { url: image } }] : []),
-        ...(documentData ? [{ type: 'file_data', file_data: { data: documentData } }] : [])
+        { type: 'image_url', image_url: { url: image } }
       ] }]
     : messages;
 
@@ -678,124 +698,24 @@ return async function handler(request) {
   const maxTokens = webSearchMode === 'deep' ? 3000 : webSearchMode === 'search' ? 1800 : (isLessonPreview ? 900 : isLearnAsk ? (effectiveProAccess ? 2400 : 1000) : learningMode ? (isLessonSection ? (effectiveProAccess ? 2500 : 1800) : (effectiveProAccess ? 3000 : 1800)) : (effectiveProAccess ? 1200 : 700));
   const timeoutMs = learningMode || webSearchMode ? 90000 : 35000;
 
-  // Documents and grounded search use native Gemini APIs; do not send them through
-  // text-only fallbacks that would silently discard pages or web citations.
-  if (documentData) {
-    const documentResponse = await geminiVisionStream(env, providerMessages, maxTokens);
-    if (documentResponse) return documentResponse;
-    return json({ error: 'Full PDF reading is temporarily unavailable. Please try again shortly.' }, 503);
-  }
+  // PRIME CBT AI Tutor uses Groq exclusively. No OpenAI, Gemini or Cloudflare fallback is allowed.
   if (webSearchMode) {
-    const searchResponse = await geminiSearchStream(env, providerMessages, maxTokens, webSearchMode === 'deep');
+    const searchResponse = await groqSearchStream(env, providerMessages, maxTokens, webSearchMode === 'deep');
     if (searchResponse) return searchResponse;
-    return json({ error: 'Grounded web search is temporarily unavailable. Please try again shortly.' }, 503);
+    return json({ error: 'Groq web search is temporarily unavailable. Check the Groq API key, model access and rate limits. No other AI provider was used.' }, 503);
   }
 
-  // Groq is the primary text provider across PRIME CBT. Vision requests bypass
-  // the text-only model and continue through the configured vision fallbacks.
-  if (!image) {
-    const groqResponse = await groqChat(env, SUPABASE_URL, providerMessages, {
-      model: env.GROQ_ASSISTANT_MODEL || env.GROQ_MODEL || 'openai/gpt-oss-20b',
-      maxTokens, timeoutMs, stream: true, temperature: 0.5
-    });
-    if (groqResponse) return new Response(groqResponse.body, { headers: streamHeaders('groq') });
-  }
+  const groqModel = image
+    ? (env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b')
+    : (env.GROQ_ASSISTANT_MODEL || env.GROQ_MODEL || 'openai/gpt-oss-20b');
+  const groqResponse = await groqChat(env, SUPABASE_URL, providerMessages, {
+    model: groqModel, maxTokens, timeoutMs, stream: true, temperature: image ? 0.4 : 0.5
+  });
+  if (groqResponse) return new Response(groqResponse.body, { headers: streamHeaders(image ? 'groq-vision' : 'groq') });
 
-  const openAiResponse = await openAiStream(env, providerMessages, maxTokens);
-  if (openAiResponse) return new Response(openAiResponse.body, { headers: streamHeaders('openai') });
-
-  // Images need a vision-capable provider; never send them to a text-only fallback.
-  if (image) {
-    const visionResponse = await geminiVisionStream(env, providerMessages, maxTokens);
-    if (visionResponse) return visionResponse;
-    return json({ error: 'Image understanding is temporarily unavailable. Please try again shortly.' }, 503);
-  }
-
-  if (!image) {
-    const cloudflareResponse = await cloudflareAssistantResponse(env, providerMessages, maxTokens);
-    if (cloudflareResponse) return cloudflareResponse;
-  }
-
-  // Gemini is deliberately last in the provider order, preserving it for fallback only.
-  const geminiKeys = await loadGeminiKeys();
-  if (!geminiKeys.length) return json({ error: 'No AI provider is currently available. Please try again shortly.' }, 503);
-
-  // Rotate through multiple healthy keys and models. A 429 on one Gemini key
-  // must not end the student's request while other enabled keys remain available.
-  let upstream = null;
-  let selectedKey = null;
-  let lastStatus = 0;
-  const candidateModels = MODELS.slice(0, 3);
-  const candidateKeys = geminiKeys;
-  const retryDeadline = Date.now() + 28000;
-
-  outer: for (const model of candidateModels) {
-    for (const key of candidateKeys) {
-      if (retryDeadline - Date.now() < 1200) break outer;
-      try {
-        const response = await fetch(GEMINI_URL, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${key.key}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            model,
-            stream: true,
-            temperature: 0.5,
-            max_tokens: maxTokens,
-            messages: providerMessages,
-          }),
-          signal: AbortSignal.timeout(Math.min(maxTokens > 1200 ? 90000 : 25000, Math.max(1200, retryDeadline - Date.now()))),
-        });
-
-        if (response.ok) {
-          upstream = response;
-          selectedKey = key;
-          break outer;
-        }
-
-        lastStatus = response.status;
-        const detail = await response.text().catch(() => '');
-        console.error('Gemini key/model failed:', key.label || 'pool-key', model, response.status, detail.slice(0, 180));
-
-        if (response.status === 429) {
-          await markGeminiKeyLimited(key, model, detail);
-          continue;
-        }
-        if (response.status === 401 || response.status === 403) {
-          // This key may be revoked or restricted; try another enabled key.
-          continue;
-        }
-        if (response.status === 404) {
-          // The model is unavailable on this account; try the next model.
-          break;
-        }
-        if (response.status === 503 || response.status >= 500) {
-          // Provider capacity is temporary; try another key/model before failing.
-          continue;
-        }
-        // A request-level error (for example malformed payload) will not be
-        // repaired by retrying the same payload with another key.
-        break outer;
-      } catch (error) {
-        lastStatus = error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 504 : 502;
-        console.error('Gemini fetch failed for key:', key.label || 'pool-key', error?.message || String(error));
-        continue;
-      }
-    }
-  }
-
-  if (!upstream) {
-    if (lastStatus === 429) {
-      return json({ error: 'The AI service is temporarily at capacity. No usage was charged. Please try again shortly.' }, 429);
-    }
-    if (lastStatus === 503 || lastStatus >= 500 || !lastStatus) {
-      return json({ error: 'The AI service is temporarily unavailable. No usage was charged. Please try again shortly.' }, 503);
-    }
-    return json({ error: `The AI service had a problem (${lastStatus}). Please try again.` }, 502);
-  }
-
-  if (selectedKey) markGeminiKeyUsed(selectedKey).catch(() => {});
-
-  return new Response(upstream.body, { headers: streamHeaders('gemini') });
+  return json({
+    error: 'Groq AI is temporarily unavailable. Configure a valid GROQ_API_KEY in the Cloudflare Worker or enable a Groq key in PRIME CBT, then try again. No usage was charged by PRIME CBT and no other AI provider was used.'
+  }, 503);
 }
 
 }
