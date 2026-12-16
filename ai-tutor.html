@@ -400,6 +400,14 @@ body[data-nav-parent="ai-tutor.html"] .prime-image-lightbox img{max-width:min(94
 body[data-nav-parent="ai-tutor.html"] .prime-image-lightbox button{position:absolute;top:16px;right:18px;width:42px;height:42px;border:1px solid #ffffff40;border-radius:50%;background:#172554;color:white;font-size:27px}
 body[data-nav-parent="ai-tutor.html"] #chatInput{overscroll-behavior:contain}
 </style>
+
+<style id="prime-ai-phase5-response-controls">
+body[data-nav-parent="ai-tutor.html"] .generation-stopped-label{display:inline-flex;align-items:center;gap:6px;margin-right:6px;padding:5px 9px;border:1px solid #3B82F655;border-radius:999px;color:#BFDBFE;background:#17255466;font-size:11px}
+body[data-nav-parent="ai-tutor.html"] .continue-btn{color:#BFDBFE;border:1px solid #3B82F655;border-radius:999px}
+body[data-nav-parent="ai-tutor.html"] .continue-btn:hover{background:#1D4ED833;color:#fff}
+body[data-nav-parent="ai-tutor.html"] .message.assistant[data-generation-state="stopped"]{opacity:.96}
+body[data-nav-parent="ai-tutor.html"] .msg-actions{row-gap:7px}
+</style>
 </head><body data-nav-parent="ai-tutor.html"><div class="app">
 <header class="topbar"><button type="button" class="icon-btn tutor-mobile-menu" id="tutorMenuBtn" aria-label="Open AI Tutor menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a href="/home.html" class="icon-btn" aria-label="Back to home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></a><img class="prime-ai-logo" src="/prime-cbt-app-icon.svg?v=20261130" alt="PRIME AI logo"><div class="topbar-text"><h1>PRIME AI Tutor</h1><p><span class="online">Your personal learning assistant</span></p></div><button type="button" class="icon-btn" id="newChatBtn" aria-label="Start a new chat" title="New chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></header>
 <div class="offline-banner" id="offlineBanner" role="status" aria-live="polite" hidden>You're offline. Reconnect to chat.</div>
