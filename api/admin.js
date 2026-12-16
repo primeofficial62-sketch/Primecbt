@@ -1590,7 +1590,11 @@ function titleScore(c, hay) {
   return hit / toks.length;
 }
 function pickCourse(mat, courses) {
-  const want = normText(mat.course), title = normText(mat.title);
+  // FUNAAB's official course code is STS 201. Older uploads were incorrectly
+  // labelled STA 201; resolve that legacy alias to the canonical STS 201 course.
+  const rawWant = normText(mat.course);
+  const want = rawWant === 'sta 201' ? 'sts 201' : rawWant;
+  const title = normText(mat.title);
   let cands = [];
   if (want) {
     cands = courses.filter(function (c) { return normText(c.title) === want; });
