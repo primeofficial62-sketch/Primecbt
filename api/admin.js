@@ -580,7 +580,7 @@ async function geminiCall(model, body, timeoutMs) {
     });
   };
   let last = null;
-  for (const k of usable.slice(0, 4)) {
+  for (const k of usable.slice(0, 3)) {
     const ck = k.id + '|' + model;
     if (keyCool[ck] && keyCool[ck] > Date.now()) continue;   // this key is at its limit for this model: skip it
     let bd = body;
@@ -728,8 +728,8 @@ async function askGroq(prompt, customBody) {
   // is cooled down/disabled and the same request moves to the next configured key.
   const startedAt = Date.now();
   let response = null, data = {}, selectedGroqKey = null;
-  for (const candidate of groqCandidates.slice(0, 8)) {
-    for (let attempt = 0; attempt < 2; attempt++) {
+  for (const candidate of groqCandidates.slice(0, 3)) {
+    for (let attempt = 0; attempt < 1; attempt++) {
       response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + candidate.key, 'Content-Type': 'application/json' },
@@ -738,11 +738,6 @@ async function askGroq(prompt, customBody) {
       });
       data = await response.json().catch(function () { return {}; });
       if (response.ok) { selectedGroqKey = candidate; break; }
-      if (response.status === 429 && attempt === 0) {
-        const retryHeader = Number(response.headers.get('retry-after') || 0);
-        const retryMs = Math.min(10000, Math.max(1000, retryHeader ? retryHeader * 1000 : 2000));
-        if (timeLeft() >= retryMs + 8000) { await new Promise(function (resolve) { setTimeout(resolve, retryMs); }); continue; }
-      }
       break;
     }
     if (response && response.ok) break;
@@ -807,43 +802,45 @@ async function askGemini(prompt, customBody) {
     generationConfig: { temperature: 0.3, maxOutputTokens: 9000, responseMimeType: 'application/json', responseSchema: QUESTIONS_SCHEMA }
   };
 
-  // Try Groq first for text-only question generation. Any quota, key, model or
-  // network failure falls through to the existing Gemini key rotation.
-  let groqError = null;
-  try {
-    const groqAnswer = await askGroq(prompt, body);
-    if (groqAnswer) return groqAnswer;
-  } catch (error) {
-    groqError = error;
-    console.error('Groq question-generation request failed:', error && error.message ? error.message : String(error));
-  }
-
-  if (groqError && !(await hasKeys())) throw groqError;
+  // Gemini Flash-Lite is the fast primary writer. Groq is a bounded fallback,
+  // not a provider that can delay every request by cycling through a large key pool.
+  const hasInlineData = (body.contents || []).some(function (item) {
+    return (item.parts || []).some(function (part) { return !!(part && part.inlineData); });
+  });
   let lastMsg = '', lastStatus = 0;
-  // One attempt per model; geminiCall is capped at two keys. Quota/busy errors
-  // are never retried across every key, model and round.
   for (const model of geminiModels()) {
     if (deadModel[model] && deadModel[model] > Date.now()) continue;
-    if (timeLeft() < 15000) throw new HttpError(504, 'Ran out of time on this run.');
-    const r = await geminiCall(model, body), res = r.res, data = r.data;
+    if (timeLeft() < 12000) break;
+    const r = await geminiCall(model, body, 18000), res = r.res, data = r.data;
     if (res.ok) {
       const cand = (data.candidates || [])[0];
       if (!cand) {
         const why = data.promptFeedback && data.promptFeedback.blockReason;
-        throw new HttpError(502, 'The question writer returned no answer' + (why ? ' (' + why + ')' : '') + '. Try again.');
+        lastStatus = 502;
+        lastMsg = 'The question writer returned no answer' + (why ? ' (' + why + ')' : '') + '.';
+        continue;
       }
       return ((cand.content && cand.content.parts) || []).map(function (p) { return p.text || ''; }).join('');
     }
     lastStatus = res.status;
     lastMsg = (data && data.error && data.error.message) || 'The question writer is not available.';
     if (res.status === 404) { deadModel[model] = Date.now() + 6 * 3600000; continue; }
-    if (res.status === 403) continue;
-    if (res.status === 429) continue;
-    if (res.status === 503) continue;
-    throw new HttpError(502, lastMsg);
+    if (res.status === 400 || res.status === 403 || res.status === 429 || res.status === 503) continue;
+    break;
   }
-  if (groqError && !lastStatus) throw groqError;
-  throw new HttpError(lastStatus || 502, lastMsg || 'No available AI model is ready. Check the API key status.');
+
+  // Gemini vision is required for scanned pages/images. Text-only work can use
+  // Groq when all usable Gemini models/keys are unavailable or quota-limited.
+  if (!hasInlineData && timeLeft() > 8000) {
+    try {
+      const groqAnswer = await askGroq(prompt, body);
+      if (groqAnswer) return groqAnswer;
+    } catch (error) {
+      console.error('Groq fallback question-generation request failed:', error && error.message ? error.message : String(error));
+      if (!lastMsg) { lastStatus = error.status || 502; lastMsg = error.message || 'Groq fallback failed.'; }
+    }
+  }
+  throw new HttpError(lastStatus || 503, lastMsg || 'No available AI model is ready. Check the API key status.');
 }
 
 // Splits long text into n parts, cutting at a line break where possible.
