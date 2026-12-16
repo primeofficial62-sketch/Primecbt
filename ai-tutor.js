@@ -34,16 +34,62 @@ document.querySelectorAll('[data-tutor-action]').forEach(function(b){b.addEventL
 var observer=new MutationObserver(function(){var assistant=stream.querySelector('.message.assistant');if(assistant&&assistant.textContent.trim()&&document.body.classList.contains('tutor-explain-state')){var typing=stream.querySelector('.typing');if(!typing){actions.hidden=false;document.body.classList.remove('tutor-explain-state');}}});observer.observe(stream,{childList:true,subtree:true,characterData:true});
 $('tutorMenuBtn').addEventListener('click',function(event){
  event.preventDefault();event.stopPropagation();
- var existing=$('tutorMenuPanel');if(existing){existing.remove();return;}
- var p=document.createElement('div');p.id='tutorMenuPanel';p.className='tutor-menu-panel';
- p.innerHTML='<button type="button" id="tutorNewChat">＋ New conversation</button><div class="history-title">Navigate</div><a href="/home.html">Home</a><a href="/practice.html">Practice</a><a href="/materials.html">Materials</a><a href="/ai-tutor.html" aria-current="page">AI Tutor</a><a href="/profile.html">Profile</a><div class="history-title">Conversation history</div><div id="tutorHistory">Loading history…</div><button type="button" id="tutorReset">↻ Change learning selection</button>';
- document.body.appendChild(p);
- $('tutorNewChat').onclick=function(){p.remove();setup.hidden=false;actions.hidden=true;document.body.classList.remove('tutor-explain-state');$('newChatBtn').click();};
- $('tutorReset').onclick=function(){setup.hidden=false;actions.hidden=true;document.body.classList.remove('tutor-explain-state');p.remove();};
- loadHistory().catch(function(error){var host=$('tutorHistory');if(host)host.textContent='Could not load conversation history. Try again.';console.warn('Tutor history:',error);});
+ if($('tutorMenuPanel')){removeMenu();return;}
+ var backdrop=document.createElement('div');backdrop.className='tutor-drawer-backdrop';backdrop.id='tutorDrawerBackdrop';
+ var p=document.createElement('aside');p.id='tutorMenuPanel';p.className='tutor-menu-panel';p.setAttribute('aria-label','PRIME AI navigation');
+ p.innerHTML='<div class="tutor-drawer-head"><div><strong>PRIME AI</strong><small>Your learning workspace</small></div><button type="button" id="tutorDrawerClose" aria-label="Close menu">×</button></div>'+
+ '<button type="button" id="tutorNewChat" class="drawer-primary">＋ New chat</button>'+
+ '<label class="tutor-history-search"><span>Search conversations</span><input id="tutorConversationSearch" type="search" placeholder="Find a chat…"></label>'+
+ '<div class="tutor-drawer-section"><span class="history-title">Workspace</span><a href="/home.html">Home</a><a href="/practice.html">Practice</a><a href="/materials.html">Materials</a><a href="/ai-learning-tools.html">Study and learn · AI tools</a><a href="/ai-tutor.html" aria-current="page">AI Tutor</a></div>'+
+ '<div class="tutor-drawer-section"><div class="tutor-history-heading"><span class="history-title">Your conversations</span><button type="button" id="tutorArchivedToggle">Archived</button></div><div id="tutorHistory">Loading conversations…</div></div>'+
+ '<div class="tutor-account" id="tutorAccount"><div class="tutor-account-avatar">P</div><div><strong>Loading account…</strong><small></small></div><a href="/profile.html">Settings</a></div>';
+ document.body.appendChild(backdrop);document.body.appendChild(p);
+ function closeDrawer(){removeMenu();}
+ backdrop.addEventListener('click',closeDrawer);$('tutorDrawerClose').addEventListener('click',closeDrawer);
+ $('tutorNewChat').onclick=function(){closeDrawer();setup.hidden=false;actions.hidden=true;document.body.classList.remove('tutor-explain-state');if(window.PRIMEAI)window.PRIMEAI.newChat();};
+ var showArchived=false;
+ $('tutorArchivedToggle').onclick=function(){showArchived=!showArchived;this.textContent=showArchived?'Active chats':'Archived';renderHistory();};
+ $('tutorConversationSearch').addEventListener('input',renderHistory);
+ $('tutorReset').onclick=function(){setup.hidden=false;actions.hidden=true;document.body.classList.remove('tutor-explain-state');closeDrawer();};
+ loadAccount();renderHistory();
+ async function loadAccount(){
+  try{
+   var auth=await db.auth.getUser(),u=auth.data&&auth.data.user;if(!u)return;
+   var profile=await db.from('profiles').select('full_name,avatar_url,student_id,level,department').eq('id',u.id).maybeSingle();
+   var host=$('tutorAccount');if(!host)return;
+   var name=profile.data&&profile.data.full_name||u.user_metadata&&u.user_metadata.full_name||'Student';
+   host.querySelector('.tutor-account-avatar').textContent=(name.trim()[0]||'P').toUpperCase();
+   host.querySelector('strong').textContent=name;host.querySelector('small').textContent=u.email||'';
+  }catch(e){console.warn('PRIME AI account details:',e);}
+ }
+ async function renderHistory(){
+  var host=$('tutorHistory');if(!host||!window.PRIMEAI)return;
+  host.innerHTML='<div class="tutor-history-empty">Loading…</div>';
+  try{
+   var rows=await window.PRIMEAI.getConversations(showArchived),q=$('tutorConversationSearch').value.trim().toLowerCase();
+   rows=rows.filter(function(c){return !q||String(c.title||'').toLowerCase().includes(q);});
+   host.innerHTML='';
+   if(!rows.length){host.textContent=q?'No matching conversations.':(showArchived?'No archived conversations.':'No conversations yet.');return;}
+   var now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate()),yesterday=new Date(today.getTime()-86400000),week=new Date(today.getTime()-6*86400000),month=new Date(today.getTime()-29*86400000);
+   var groups=[['Today',[]],['Yesterday',[]],['Previous 7 days',[]],['Previous 30 days',[]],['Older',[]]];
+   rows.forEach(function(c){var d=new Date(c.last_message_at||c.updated_at||c.created_at),day=new Date(d.getFullYear(),d.getMonth(),d.getDate()),ix=day>=today?0:day>=yesterday?1:day>=week?2:day>=month?3:4;groups[ix][1].push(c);});
+   groups.forEach(function(group){if(!group[1].length)return;var heading=document.createElement('div');heading.className='tutor-history-group';heading.textContent=group[0];host.appendChild(heading);
+    group[1].forEach(function(c){
+     var row=document.createElement('div');row.className='tutor-history-row';
+     var open=document.createElement('button');open.type='button';open.className='history-item';open.textContent=c.title||'New chat';open.title=c.title||'New chat';
+     open.onclick=async function(){var ok=await window.PRIMEAI.loadConversation(c.id);if(ok){setup.hidden=true;document.body.classList.remove('tutor-explain-state');closeDrawer();}};
+     var more=document.createElement('button');more.type='button';more.className='history-more';more.textContent='⋯';more.setAttribute('aria-label','Conversation actions');
+     var box=document.createElement('div');box.className='tutor-history-actions';box.hidden=true;more.onclick=function(){box.hidden=!box.hidden;};
+     var rename=document.createElement('button');rename.type='button';rename.textContent='Rename';rename.onclick=async function(){var next=window.prompt('Rename conversation',c.title||'');if(next&&next.trim()){await window.PRIMEAI.renameConversation(c.id,next);renderHistory();}};
+     var archive=document.createElement('button');archive.type='button';archive.textContent=showArchived?'Restore':'Archive';archive.onclick=async function(){if(showArchived)await window.PRIMEAI.restoreConversation(c.id);else await window.PRIMEAI.archiveConversation(c.id);renderHistory();};
+     var del=document.createElement('button');del.type='button';del.textContent='Delete';del.onclick=async function(){if(!window.confirm('Delete this conversation permanently?'))return;await window.PRIMEAI.deleteConversation(c.id);renderHistory();};
+     box.appendChild(rename);box.appendChild(archive);box.appendChild(del);row.appendChild(open);row.appendChild(more);row.appendChild(box);host.appendChild(row);
+    });
+   });
+  }catch(e){host.textContent='Could not load conversations. Please try again.';console.warn('PRIME AI history:',e);}
+ }
 });
-async function loadHistory(){var host=$('tutorHistory'),s=await db.auth.getSession(),u=s.data.session&&s.data.session.user;if(!u){host.textContent='Sign in to view saved conversations.';return;}var r=await db.from('ai_messages').select('id,role,content,created_at').eq('user_id',u.id).eq('role','user').order('created_at',{ascending:false}).limit(12);if(r.error){host.textContent='Saved conversations are unavailable right now.';return;}var seen=new Set();host.innerHTML='';(r.data||[]).forEach(function(m){var label=String(m.content||'').replace(/\s+/g,' ').slice(0,75);if(!label||seen.has(label))return;seen.add(label);var b=document.createElement('button');b.className='history-item';b.textContent=label;b.title=label;b.onclick=function(){$('chatInput').value='Continue this previous learning conversation: '+label;$('chatInput').focus();removeMenu()};host.appendChild(b)});if(!host.children.length)host.textContent='No saved conversations yet.';}
-function removeMenu(){var p=$('tutorMenuPanel');if(p)p.remove()}
-document.addEventListener('click',function(e){var p=$('tutorMenuPanel');if(p&&!p.contains(e.target)&&!(e.target.closest&&e.target.closest('#tutorMenuBtn')))p.remove()});
+function removeMenu(){var p=$('tutorMenuPanel');if(p)p.remove();var b=$('tutorDrawerBackdrop');if(b)b.remove()}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')removeMenu()});
 loadCourses().catch(function(e){console.error('AI Tutor courses:',e)});
 })();
