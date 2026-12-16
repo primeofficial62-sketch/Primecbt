@@ -1867,7 +1867,7 @@ async function processJobs(req) {
       if (claimedJobs.length >= slots) break;
       // Re-check status, retry time, and lease atomically at claim time.
       const claimNow = new Date().toISOString();
-      const claimed = (await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&status=in.(pending,running)&or=(locked_until.is.null,locked_until.lt.' + enc(claimNow) + ')&or=(retry_at.is.null,retry_at.lte.' + enc(claimNow) + ')', {
+      const claimed = (await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&status=in.(pending,running)&and=(or(locked_until.is.null,locked_until.lt.' + enc(claimNow) + '),or(retry_at.is.null,retry_at.lte.' + enc(claimNow) + '))', {
         method: 'PATCH',
         headers: { Prefer: 'return=representation' },
         body: { status: 'running', locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString(), updated_at: claimNow }
