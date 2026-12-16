@@ -59,7 +59,7 @@
       ? ['funaab', 'federaluniversityofagricultureabeokuta', 'federaluniversityofagricultureabeokutafunaab']
       : [institution];
     const department = academic.departmentKey;
-    const departments = department === 'wem'
+    const departments = ['wem', 'forestryandwildlifemanagement'].includes(department)
       ? ['wem', 'forestryandwildlifemanagement']
       : [department];
     const level = academic.levelKey;
