@@ -24,11 +24,11 @@ $('tutorMenuBtn').addEventListener('click',function(event){
  if($('tutorMenuPanel')){removeMenu();return;}
  var backdrop=document.createElement('div');backdrop.className='tutor-drawer-backdrop';backdrop.id='tutorDrawerBackdrop';
  var p=document.createElement('aside');p.id='tutorMenuPanel';p.className='tutor-menu-panel';p.setAttribute('aria-label','Chat navigation');
- p.innerHTML='<div class="tutor-drawer-head"><div><strong>PRIME AI</strong><small>Your conversations</small></div><button type="button" id="tutorDrawerClose" aria-label="Close menu">×</button></div>'+
- '<button type="button" class="tutor-drawer-newchat" id="tutorDrawerNewChat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span></button>'+
- '<button type="button" class="tutor-drawer-search-toggle" id="tutorSearchToggle"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><span>Search chats</span></button>'+
+ p.innerHTML='<div class="tutor-drawer-head"><div><strong>PRIME AI</strong><small>Your conversations</small></div><button type="button" id="tutorDrawerClose" class="tutor-drawer-close" aria-label="Close menu">×</button></div>'+
+ '<button type="button" class="tutor-drawer-newchat tutor-menu-text-item" id="tutorDrawerNewChat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span></button>'+
+ '<button type="button" class="tutor-drawer-search-toggle tutor-menu-text-item" id="tutorSearchToggle"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><span>Search chats</span></button>'+
  '<label class="tutor-history-search" id="tutorHistorySearchWrap"><input id="tutorConversationSearch" type="search" placeholder="Search your chats…" aria-label="Search conversations"></label>'+
- '<div class="tutor-drawer-section"><div class="tutor-history-heading"><span class="history-title">Chats</span><button type="button" id="tutorArchivedToggle">Archived</button></div><div id="tutorHistory">Loading conversations…</div></div>'+
+ '<div class="tutor-drawer-section"><div class="tutor-history-heading"><span class="history-title">Chats</span><button type="button" class="tutor-archive-text" id="tutorArchivedToggle">Archived</button></div><div id="tutorHistory">Loading conversations…</div></div>'+
  '<div class="tutor-account" id="tutorAccount"><div class="tutor-account-avatar">P</div><div><strong>Loading account…</strong><small></small></div><a href="/profile.html">Settings</a></div>';
  document.body.appendChild(backdrop);document.body.appendChild(p);
  function closeDrawer(){removeMenu();}
@@ -64,7 +64,7 @@ $('tutorMenuBtn').addEventListener('click',function(event){
    groups.forEach(function(group){if(!group[1].length)return;var heading=document.createElement('div');heading.className='tutor-history-group';heading.textContent=group[0];host.appendChild(heading);
     group[1].forEach(function(c){
      var row=document.createElement('div');row.className='tutor-history-row';
-     var open=document.createElement('button');open.type='button';open.className='history-item';open.textContent=c.title||'New chat';open.title=c.title||'New chat';
+     var open=document.createElement('button');open.type='button';open.className='history-item tutor-menu-text-item';open.textContent=c.title||'New chat';open.title=c.title||'New chat';
      open.onclick=async function(){var ok=await window.PRIMEAI.loadConversation(c.id);if(ok){setup.hidden=true;document.body.classList.remove('tutor-explain-state');closeDrawer();}};
      var more=document.createElement('button');more.type='button';more.className='history-more';more.textContent='⋯';more.setAttribute('aria-label','Conversation actions');
      var box=document.createElement('div');box.className='tutor-history-actions';box.hidden=true;more.onclick=function(){box.hidden=!box.hidden;};
