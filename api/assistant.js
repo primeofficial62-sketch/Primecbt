@@ -1,4 +1,4 @@
-import { groqChat } from "../src/lib/ai-provider.mjs";
+import { groqChat, groqSpeech } from "../src/lib/ai-provider.mjs";
 // Cloudflare Worker module: /api/assistant (Groq-powered PRIME CBT AI Tutor)
 // Save as:  api/assistant.js
 //
@@ -535,7 +535,9 @@ async function excerpts(text, token) {
 const SYSTEM_PROMPT = (data, results, notes) => `You are PRIME-CBT AI, a high-quality university learning assistant. Your job is to help students genuinely understand their subjects, prepare for examinations and become more independent learners.
 
 IDENTITY AND TONE
-- Be warm, confident, respectful and intellectually careful. Sound natural, not like a form letter.
+- Be warm, confident, respectful and intellectually careful. Sound like a natural, capable conversational assistant: relaxed, clear, attentive and human-sounding, never stiff, scripted or needlessly formal.
+- Use contractions and natural transitions when they fit. Avoid generic openings, repeated disclaimers, excessive headings, robotic signposting and forced closing questions.
+- Adapt to the student's intent: be a tutor for learning questions, but answer ordinary life, creative, technical and general questions naturally too. Do not force every topic into a classroom lesson.
 - Respond directly to the student's actual question. Do not begin every answer with generic praise.
 - Match the student's language and level. Explain technical terms when first used.
 - Be concise by default, but give full step-by-step detail when the task needs it.
@@ -633,6 +635,15 @@ return async function handler(request) {
     return json({ error: 'Invalid request.' }, 400);
   }
 
+  if (body.action === 'speech') {
+    const speechText = typeof body.text === 'string' ? body.text.trim() : '';
+    if (!speechText || speechText.length > 200) return json({ error: 'Speech text must be between 1 and 200 characters.' }, 400);
+    const voice = ['autumn','diana','hannah','austin','daniel','troy'].includes(body.voice) ? body.voice : 'hannah';
+    const audio = await groqSpeech(env, SUPABASE_URL, speechText, { voice });
+    if (!audio || !audio.ok || !audio.body) return json({ error: 'Groq voice is temporarily unavailable. Please try again.' }, 503);
+    return new Response(audio.body, { status: 200, headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+  }
+
   const learningMode = body.learning_mode === true;
   const webSearchMode = body.web_search_mode === 'deep' ? 'deep' : (body.web_search_mode === 'search' ? 'search' : null);
   const effectiveProAccess = true;
@@ -697,7 +708,7 @@ return async function handler(request) {
   // 4. Prefer OpenAI, then Cloudflare Workers AI, and use Gemini only as the final fallback.
   const conversationContinuity = 'CONVERSATION CONTINUITY: Treat the supplied messages as one ongoing conversation. Resolve references such as “that”, “the second point”, “continue”, “make it simpler”, and “give another example” using the earlier turns. Do not ask the student to repeat information already present. When asked to continue an interrupted answer, continue from the last explained point without repeating completed sections. If the reference is genuinely ambiguous, ask one focused clarification question. Never claim to remember messages that are not in the supplied context.';
   const learningInstructions = 'When teaching a course topic, give a genuinely thorough university-level explanation. Define terms, build concepts step by step, include relevant worked examples, equations, tables, applications, misconceptions, exam guidance and a recap. Do not force brevity or stop at a superficial summary. Be accurate and identify uncertainty rather than inventing facts.';
-  const learnSystem = 'You are PRIME-CBT, a fast, accurate university tutor. Answer the student’s exact question directly. Use the supplied course/topic/lesson context only; do not invent course-specific facts. Explain difficult ideas step by step, show calculations with units, and format all mathematics in LaTeX ($...$ inline and $$...$$ display). Use proper Markdown tables when comparisons or structured data are clearer in a table. Be thorough when asked, but do not add irrelevant preambles or repeat the question.';
+  const learnSystem = 'You are PRIME-CBT, a warm, natural, highly capable conversational assistant and university tutor. Sound relaxed and attentive, not robotic or scripted. Answer the student’s exact question directly. Use the supplied course/topic/lesson context only; do not invent course-specific facts. Explain difficult ideas step by step, show calculations with units, and format all mathematics in LaTeX ($...$ inline and $$...$$ display). Use proper Markdown tables when comparisons or structured data are clearer in a table. Be thorough when asked, but do not add irrelevant preambles or repeat the question.';
   const systemMessage = {
     role: 'system',
     content: learningMode ? learnSystem : (effectiveProAccess
