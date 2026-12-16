@@ -207,6 +207,20 @@
       const selectedIds = new Set();
       const drafts = [];
       let catalogue = [];
+      function dedupeCatalogue(rows) {
+        const picked = new Map();
+        (rows || []).forEach((course) => {
+          const code = String(course.course_code_key || course.course_code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          const key = String(course.semester || '') + ':' + code;
+          const score = (selectedIds.has(course.id) ? 8 : 0) +
+            (course.institution_key === academic.institutionKey ? 4 : 0) +
+            (course.department_key === academic.departmentKey ? 2 : 0) +
+            (course.level_key === academic.levelKey ? 1 : 0);
+          const old = picked.get(key);
+          if (!old || score > old.score) picked.set(key, { course, score });
+        });
+        return [...picked.values()].map(x => x.course).sort((a,b) => String(a.course_code || '').localeCompare(String(b.course_code || '')));
+      }
       const draftStorageKey = 'primecbt_course_draft_v1:' + user.id + ':' + academic.institutionKey + ':' + academic.departmentKey + ':' + academic.levelKey;
       function persistDraft() {
         try { const all = JSON.parse(localStorage.getItem(draftStorageKey) || '{}'); all[selectedSemester] = { selectedIds:[...selectedIds], drafts:drafts.map(x=>({course_title:x.course_title,course_code:x.course_code,course_code_key:x.course_code_key})), titleInput:titleInput.value, codeInput:codeInput.value, updatedAt:Date.now() }; localStorage.setItem(draftStorageKey,JSON.stringify(all)); }
@@ -386,7 +400,7 @@
       });
 
       const [result, existingSelections] = await Promise.all([catalogueQuery()
-        .select('id,course_title,course_code,course_code_key,semester')
+        .select('id,course_title,course_code,course_code_key,semester,institution_key,department_key,level_key')
         .eq('semester', selectedSemester)
         .order('course_code', { ascending: true }).limit(250),
         db.from('student_department_courses').select('course_id,department_courses!inner(semester)').eq('user_id', user.id).eq('department_courses.semester', selectedSemester)
@@ -395,8 +409,8 @@
         list.innerHTML = '';
         list.appendChild(make('div', 'pcc-empty', 'We couldn’t load existing courses. You can still add yours below; we’ll check for duplicates when you save.'));
       } else {
-        catalogue = result.data || [];
         (existingSelections.data || []).forEach(row => selectedIds.add(row.course_id));
+        catalogue = dedupeCatalogue(result.data || []);
         restoreDraft();
         renderCatalogue();
         renderDrafts();
@@ -415,8 +429,8 @@
             db.from('student_department_courses').select('course_id,department_courses!inner(semester)').eq('user_id', user.id).eq('department_courses.semester', selectedSemester)
           ]);
           if (courses.error || selected.error) { setFeedback((courses.error || selected.error).message || 'Could not load saved courses.', true); return; }
-          catalogue = courses.data || [];
           (selected.data || []).forEach(x => selectedIds.add(x.course_id));
+          catalogue = dedupeCatalogue(courses.data || []);
           restoreDraft();
           renderCatalogue(); renderDrafts(); updateSaveLabel();
         });
