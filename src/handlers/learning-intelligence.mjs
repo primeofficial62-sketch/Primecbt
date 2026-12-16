@@ -29,6 +29,8 @@ function errorMessage(result, fallback) {
 }
 export async function handleLearningIntelligence(request, env) {
   if (request.method !== "POST" && request.method !== "GET") return json({ error: "Method not allowed." }, 405);
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > 50000) return json({ error: "Learning request is too large." }, 413);
   const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
   const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
