@@ -423,14 +423,39 @@
         pages.push(content.items.map(function(item){return item.str;}).join(' '));
       }
       text=pages.join('\n\n');
-      if(pdf.numPages>25) text+='\n\n[Only the first 25 pages were extracted.]';
+      // Scanned PDFs often contain page images rather than selectable text.
+      // Fall back to OCR instead of rejecting these otherwise valid documents.
+      if(text.replace(/\\s/g,'').length<40) {
+        note('This PDF appears to be scanned. Preparing text recognition…');
+        if(!window.Tesseract) await loadExternalScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+        var worker=await window.Tesseract.createWorker('eng');
+        try {
+          var ocrPages=[];
+          var limit=Math.min(pdf.numPages,15);
+          for(var op=1;op<=limit;op++) {
+            note('Reading scanned PDF page '+op+' of '+limit+'…');
+            var ocrPage=await pdf.getPage(op);
+            var viewport=ocrPage.getViewport({scale:1.65});
+            var canvas=document.createElement('canvas');
+            canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+            var context=canvas.getContext('2d');
+            await ocrPage.render({canvasContext:context,viewport:viewport}).promise;
+            var result=await worker.recognize(canvas);
+            ocrPages.push(result.data&&result.data.text||'');
+            canvas.width=0;canvas.height=0;
+          }
+          text=ocrPages.join('\\n\\n');
+          if(pdf.numPages>limit) text+='\\n\\n[OCR processed the first '+limit+' pages of this PDF.]';
+        } finally { await worker.terminate(); }
+      }
+      if(pdf.numPages>25 && text.replace(/\\s/g,'').length>=40) text+='\\n\\n[Only the first 25 pages were extracted.]';
     } else if(ext==='docx') {
       if(!window.mammoth) await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js');
       var extracted=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
       text=extracted.value||'';
     } else throw new Error('Supported files: PDF, DOCX, TXT, MD and CSV. Upload images using Add an image.');
     text=text.trim();
-    if(!text) throw new Error('No readable text was found in that file. Try a text-based PDF or another copy.');
+    if(!text.replace(/\\s/g,'').length) throw new Error('I could not recognise readable text in this file. If it is a scanned PDF, try a clearer copy or upload the pages as images.');
     if(text.length>28000) text=text.slice(0,28000)+'\n\n[Document text shortened to fit the assistant context.]';
     return {name:name,text:text};
   }
