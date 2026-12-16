@@ -642,19 +642,20 @@ return async function handler(request) {
     const audio = await groqSpeech(env, SUPABASE_URL, speechText, { voice });
     if (!audio || !audio.ok || !audio.body) {
       const status = Number(audio?.status) || 503;
-      console.error('Groq TTS unavailable:', { status, code: audio?.code || 'unknown', message: audio?.message || '' });
+      const providerMessage = String(audio?.message || '').replace(/[\\r\\n]+/g, ' ').slice(0, 220);
+      console.error('Groq TTS unavailable:', { status, code: audio?.code || 'unknown', model: audio?.model || env.GROQ_TTS_MODEL || 'canopylabs/orpheus-v1-english', voice: audio?.voice || voice, message: providerMessage });
       const message = audio?.code === 'no_enabled_groq_keys'
-        ? 'No active Groq API key is available for voice playback. Please ask the PRIME CBT administrator to check the Groq key pool.'
+        ? 'No active Groq API key is available for voice playback. Please check the Groq key pool in PRIME CBT Admin.'
         : status === 403
-          ? 'Groq denied access to its speech model for the available API keys. Check TTS model access in the Groq console.'
+          ? 'Groq denied TTS access for the available API keys. Check model access and billing in the Groq Console.'
           : status === 429
-            ? 'Groq speech is rate-limited right now. Please try again shortly.'
+            ? 'Groq speech is rate-limited. Please try again shortly.'
             : status === 400 || status === 404
-              ? 'Groq rejected the speech model or voice configuration. The administrator needs to verify the TTS model settings.'
-              : 'Groq speech is temporarily unavailable. Please try again shortly.';
-      return json({ error: message, code: audio?.code || 'groq_tts_unavailable' }, 503);
+              ? 'Groq rejected the TTS request' + (providerMessage ? ': ' + providerMessage : '. Verify the model and voice settings.')
+              : 'Groq speech is temporarily unavailable' + (providerMessage ? ': ' + providerMessage : '. Please try again shortly.');
+      return json({ error: message, code: audio?.code || 'groq_tts_unavailable', provider_status: status }, 503);
     }
-    return new Response(audio.body, { status: 200, headers: { 'Content-Type': audio.contentType || 'audio/wav', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+    return new Response(audio.body, { status: 200, headers: { 'Content-Type': audio.contentType || 'audio/wav', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Prime-TTS-Voice': audio.voice || voice } });
   }
 
   const learningMode = body.learning_mode === true;
