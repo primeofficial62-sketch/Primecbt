@@ -535,7 +535,7 @@ test('home startup tolerates removed optional More and AI card controls', () => 
 });
 
 test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /const VERSION = 'v76-prime-ai-chat-parity-20261216'/);
+  assert.match(serviceWorker, /const VERSION = 'v77-prime-ai-course-explainer-20261216'/);
   assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
 });
 
@@ -758,4 +758,21 @@ test('admin dashboard shows all seven unified platform metrics with all-time ana
   assert.match(adminHtml, /'Quizzes Today'/);
   assert.match(adminHtml, /Unique students active since launch/);
   assert.match(adminHtml, /Since midnight · Nigeria time/);
+});
+
+test('AI Tutor exposes one Explain Course action and sequential Groq PDF/topic explanation', async () => {
+  const tutorHtml = await readFile(new URL('../ai-tutor.html', import.meta.url), 'utf8');
+  const tutor = await readFile(new URL('../ai-tutor.js', import.meta.url), 'utf8');
+  const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
+  assert.match(tutorHtml, /id="explainCourseBtn"/);
+  assert.match(tutorHtml, /id="tutorAllPdfs"/);
+  assert.match(tutorHtml, /id="tutorAllTopics"/);
+  assert.match(tutor, /selectedPdfIds/);
+  assert.match(tutor, /selectedTopics/);
+  assert.match(chat, /explainCourseMaterials/);
+  assert.match(chat, /Explaining PDF/);
+  assert.match(chat, /readUploadedDocument\(new File/);
+  assert.match(chat, /submit\(prompt,\{learningMode:true,documentContext:true\}\)/);
+  assert.match(chat, /payload.learning_mode = true/);
+  assert.match(chat, /return await requestReply\(\)/);
 });
