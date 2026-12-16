@@ -104,7 +104,9 @@ async function semanticSearch(env, url, key, token, userId, query, options = {})
   return (result.data || []).filter(row => row && typeof row.content === "string" && row.content.trim());
 }
 
-export { semanticSearch as retrieveCourseKnowledge };\n\nfunction calculateExpression(expression) {
+export { semanticSearch as retrieveCourseKnowledge };
+
+function calculateExpression(expression) {
   const source = String(expression || "").replace(/\s+/g, "");
   if (!source || source.length > 240) throw new Error("Enter a mathematical expression of up to 240 characters.");
   const tokens = source.match(/(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|[a-zA-Z]+|[()+\-*/%^,]/gi) || [];
