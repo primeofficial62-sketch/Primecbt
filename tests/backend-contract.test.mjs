@@ -36,6 +36,8 @@ const aiAccessMigration = await readFile(new URL('../supabase/migrations/2026121
 const basicLockdownMigration = await readFile(new URL('../supabase/migrations/20261216065722_prime_basic_only_launch_lockdown.sql', import.meta.url), 'utf8');
 const basicSecurityMigration = await readFile(new URL('../supabase/migrations/20261216065834_prime_basic_only_security_followup.sql', import.meta.url), 'utf8');
 const basicConcurrencyMigration = await readFile(new URL('../supabase/migrations/20261216065911_prime_basic_session_concurrency.sql', import.meta.url), 'utf8');
+const basicExplanationMigration = await readFile(new URL('../supabase/migrations/20261216070000_prime_basic_explanation_gating.sql', import.meta.url), 'utf8');
+const basicConcurrencyMigration = await readFile(new URL('../supabase/migrations/20261216065911_prime_basic_session_concurrency.sql', import.meta.url), 'utf8');
 const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
 test('all student-facing AI routes and pages are locked to approved testers and Unlimited users', () => {
@@ -885,4 +887,12 @@ test('Basic-only launch lockdown enforces server entitlements, 10-question sessi
   assert.match(basicSecurityMigration, /floor\(length\(coalesce\(lesson_row\.content,''\)\)\*0\.30\)/);
   assert.match(cbtPage, /Retake payloads already contain the answer key/);
   assert.match(cbtPage, /q\.correct_index !== undefined && q\.correct_index !== null/);
+});
+
+
+test('Basic answer feedback keeps correctness but withholds Premium explanations', () => {
+  assert.match(basicConcurrencyMigration, /pg_advisory_xact_lock/);
+  assert.match(basicConcurrencyMigration, /Basic practice sessions are limited to 10 questions/);
+  assert.match(basicExplanationMigration, /detailed_answer_explanations/);
+  assert.match(basicExplanationMigration, /case when v_show_explanation then/);
 });
