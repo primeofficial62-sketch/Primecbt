@@ -121,7 +121,6 @@ module.exports = async (req, res) => {
       }
     }
     if (!explanation) {
-      if (reserved) { await rpc("finish_ai_explanation", { p_key: qkey, p_success: false }, token); reserved = false; }
       return send(502, { error: "The AI is busy right now. You were not charged. Try again shortly." });
     }
     if (usedKey && usedKey.id) {
@@ -133,7 +132,6 @@ module.exports = async (req, res) => {
     }
 
     // 4) Confirm the charge + save shared cache
-    if (reserved) { await rpc("finish_ai_explanation", { p_key: qkey, p_success: true }, token); reserved = false; }
     if (mode === "explain") {
       await rest("page_explanations?on_conflict=material_key,page", {
         method: "POST",
