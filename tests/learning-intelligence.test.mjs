@@ -31,7 +31,7 @@ test("AI Tutor sends explicit teaching mode and asynchronously records learning 
   assert.match(chat, /tutor_mode:/);
   assert.match(chat, /action: 'record_turn'/);
   assert.match(chat, /learning-intelligence/);
-  for (const mode of ["adaptive", "socratic", "lecturer", "examiner", "reviewer", "coach", "researcher"]) {
+  for (const mode of ["adaptive", "socratic", "lecturer", "examiner", "reviewer", "coach", "researcher", "debate", "programmer"]) {
     assert.match(page, new RegExp('value="' + mode + '"'));
   }
 });
