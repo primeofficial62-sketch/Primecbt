@@ -37,6 +37,70 @@ const streamHeaders = (provider) => ({
   'X-Prime-AI-Provider': provider,
 });
 
+// Native Gemini vision fallback for image questions. This avoids routing photos
+// through text-only models and uses Gemini's documented inlineData image format.
+async function geminiVisionStream(env, messages, maxTokens) {
+  const keys = await loadGeminiKeys();
+  if (!keys.length) return null;
+  const system = messages.find((m) => m.role === 'system')?.content || 'You are PRIME-CBT AI, a university tutor. Read the supplied image carefully and answer the student question.';
+  const contents = messages.filter((m) => m.role !== 'system').map((message) => {
+    const parts = [];
+    if (typeof message.content === 'string') parts.push({ text: message.content });
+    else if (Array.isArray(message.content)) {
+      for (const item of message.content) {
+        if (item.type === 'text' && item.text) parts.push({ text: item.text });
+        if (item.type === 'image_url' && item.image_url?.url) {
+          const match = String(item.image_url.url).match(/^data:(image\\/(?:jpeg|png|webp));base64,([\\s\\S]+)$/);
+          if (match) parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
+        }
+      }
+    }
+    return { role: message.role === 'assistant' ? 'model' : 'user', parts };
+  }).filter((item) => item.parts.length);
+  if (!contents.length || !contents.some((item) => item.parts.some((part) => part.inlineData))) return null;
+  const models = [...new Set([env.GEMINI_VISION_MODEL, env.GEMINI_MODEL, ...MODELS].filter(Boolean))];
+  for (const model of models.slice(0, 2)) {
+    for (const key of keys.slice(0, 3)) {
+      try {
+        const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+          method: 'POST',
+          headers: { 'x-goog-api-key': key.key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents,
+            generationConfig: { temperature: 0.4, maxOutputTokens: maxTokens }
+          }),
+          signal: AbortSignal.timeout(60000)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          console.error('Gemini native vision failed:', model, response.status);
+          if (response.status === 429) await markGeminiKeyLimited(key, model, data?.error?.message || '');
+          if (response.status === 429 || response.status === 503 || response.status === 404) break;
+          continue;
+        }
+        const answer = (data.candidates?.[0]?.content?.parts || []).map((part) => part.text || '').join('').trim();
+        if (!answer) continue;
+        await markGeminiKeyUsed(key);
+        const encoder = new TextEncoder();
+        const chunks = answer.match(/[\\s\\S]{1,100}/g) || [answer];
+        const stream = new ReadableStream({
+          start(controller) {
+            controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { role: 'assistant' } }] }) + '\\n\\n'));
+            for (const chunk of chunks) controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { content: chunk } }] }) + '\\n\\n'));
+            controller.enqueue(encoder.encode('data: [DONE]\\n\\n'));
+            controller.close();
+          }
+        });
+        return new Response(stream, { headers: streamHeaders('gemini-vision') });
+      } catch (error) {
+        console.error('Gemini native vision request failed:', error?.message || String(error));
+      }
+    }
+  }
+  return null;
+}
+
 // OpenAI is the preferred assistant provider. A failed/limited request is not retried
 // across multiple OpenAI keys; the request moves to the next provider instead.
 async function openAiStream(env, messages, maxTokens) {
@@ -525,6 +589,13 @@ return async function handler(request) {
 
   const openAiResponse = await openAiStream(env, providerMessages, maxTokens);
   if (openAiResponse) return new Response(openAiResponse.body, { headers: streamHeaders('openai') });
+
+  // Images need a vision-capable provider; never send them to a text-only fallback.
+  if (image) {
+    const visionResponse = await geminiVisionStream(env, providerMessages, maxTokens);
+    if (visionResponse) return visionResponse;
+    return json({ error: 'Image understanding is temporarily unavailable. Please try again shortly.' }, 503);
+  }
 
   if (!image) {
     const cloudflareResponse = await cloudflareAssistantResponse(env, providerMessages, maxTokens);
