@@ -1390,13 +1390,18 @@ html body > #explainSheet .ex-all-complete{
     async function getDocument(url, token, extra) {
       if (currentLoadTask) { try { currentLoadTask.destroy(); } catch {} }
       let source = { url };
-      // If this material was explicitly downloaded, use its IndexedDB copy when offline.
-      // This avoids any network request for the PDF bytes and makes saved files truly readable offline.
-      if (material && material.id && !navigator.onLine && window.PrimeDownloads && PrimeDownloads.get) {
+      const options = Object.assign({}, extra || {});
+      // A supplied cached byte array must replace the URL, not accompany it.
+      if (options.data) {
+        source = { data: options.data };
+        delete options.data;
+      } else if (material && material.id && !navigator.onLine && window.PrimeDownloads && PrimeDownloads.get) {
+        // If this material was explicitly downloaded, use its IndexedDB copy when offline.
+        // This avoids any network request for the PDF bytes and makes saved files truly readable offline.
         const saved = await PrimeDownloads.get(String(material.id)).catch(() => null);
         if (saved && saved.blob) source = { data: new Uint8Array(await saved.blob.arrayBuffer()) };
       }
-      const task = pdfjsLib.getDocument(Object.assign(source, pdfOptions(extra)));
+      const task = pdfjsLib.getDocument(Object.assign(source, pdfOptions(options)));
       currentLoadTask = task;
       task.onProgress = p => {
         if (token !== loadToken) return;
