@@ -723,12 +723,14 @@
     text=text.trim();
     if(!text.replace(/\s/g,'').length && ext!=='pdf') throw new Error('I could not recognise readable text in this file. Try a clearer copy or upload the pages as images.');
     if(text.length>60000) text=text.slice(0,60000)+'\n\n[Document text shortened to fit the assistant context.]';
+    var mime=file.type||({pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',txt:'text/plain',md:'text/markdown',csv:'text/csv'}[ext]||'application/octet-stream');
     var dataUrl=await new Promise(function(resolve,reject) {
       var reader=new FileReader();reader.onload=function(){resolve(String(reader.result||''));};
       reader.onerror=function(){reject(new Error('Could not prepare this file for secure chat storage. Please try again.'));};
       reader.readAsDataURL(file);
     });
-    return {name:name,text:text,data:dataUrl,mime:file.type||({pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',txt:'text/plain',md:'text/markdown',csv:'text/csv'}[ext]||'application/octet-stream'),size:file.size};
+    if(dataUrl.indexOf('data:application/octet-stream;')===0&&mime!=='application/octet-stream') dataUrl=dataUrl.replace('data:application/octet-stream;','data:'+mime+';');
+    return {name:name,text:text,data:dataUrl,mime:mime,size:file.size};
   }
   function clearDocument() {
     pendingDocument=null;
