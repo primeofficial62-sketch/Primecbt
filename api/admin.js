@@ -1868,6 +1868,7 @@ async function getPracticeCourseTopics(course) {
 
   // Match Practice: read already-indexed PDF topics only. PDF extraction and
   // indexing are handled by the material-processing pipeline, not this request.
+  // Return indexed topics immediately; document parsing runs in the material pipeline.
   if (course.code) {
     try {
       const rows = (await sb('/rest/v1/rpc/get_course_topics', { method: 'POST', body: { p_code: String(course.code).trim() } })).data || [];
