@@ -211,21 +211,28 @@
       var attachments = attachmentMap[m.id] || [];
       return { id: m.id, role: m.role, content: m.content, attachments: attachments, hasAttachment: attachments.length > 0 };
     });
-    var latestAttached = entries.slice().reverse().find(function (entry) { return entry.attachments && entry.attachments.length; });
-    if (latestAttached) {
-      var latestFile = latestAttached.attachments[latestAttached.attachments.length - 1];
+    var latestUserAttachment = entries.slice().reverse().find(function (entry) { return entry.role === 'user' && entry.attachments && entry.attachments.length; });
+    var latestAssistantImage = entries.slice().reverse().find(function (entry) {
+      return entry.role === 'assistant' && entry.attachments && entry.attachments.some(function (a) { return a.mime_type.indexOf('image/') === 0; });
+    });
+    async function restoreAttachment(entry, target) {
+      if (!entry) return;
+      var file = target === 'generatedImage'
+        ? entry.attachments.slice().reverse().find(function (a) { return a.mime_type.indexOf('image/') === 0; })
+        : entry.attachments[entry.attachments.length - 1];
+      if (!file) return;
       try {
         var token = await getToken();
-        var fileResponse = await fetch('/api/ai-attachments/' + encodeURIComponent(latestFile.id), { headers: { Authorization: 'Bearer ' + token } });
-        if (fileResponse.ok) {
-          var dataUrl = await blobToDataUrl(await fileResponse.blob());
-          if (latestFile.mime_type.indexOf('image/') === 0) {
-            if (latestAttached.role === 'user') latestAttached.image = dataUrl;
-            else latestAttached.generatedImage = dataUrl;
-          } else if (latestFile.mime_type === 'application/pdf') latestAttached.document = dataUrl;
-        }
-      } catch (error) { console.warn('Could not restore the latest chat attachment:', error); }
+        var response = await fetch('/api/ai-attachments/' + encodeURIComponent(file.id), { headers: { Authorization: 'Bearer ' + token } });
+        if (!response.ok) return;
+        var dataUrl = await blobToDataUrl(await response.blob());
+        if (target === 'generatedImage') entry.generatedImage = dataUrl;
+        else if (file.mime_type.indexOf('image/') === 0) entry.image = dataUrl;
+        else if (file.mime_type === 'application/pdf') entry.document = dataUrl;
+      } catch (error) { console.warn('Could not restore a saved chat attachment:', error); }
     }
+    await restoreAttachment(latestUserAttachment, 'user');
+    await restoreAttachment(latestAssistantImage, 'generatedImage');
     if (controller) controller.abort();
     activeConversationId = id;
     var setupPanel = $('tutorSetup'); if (setupPanel) setupPanel.hidden = true;
