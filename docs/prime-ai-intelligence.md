@@ -10,7 +10,7 @@ This release adds a protected intelligence workspace to PRIME CBT.
 - Private semantic academic memory, kept separate from course-material chunks.
 - Multi-step academic tasks: retrieval, independent lecturer/examiner/reviewer analyses, synthesis, evidence-gap reporting, and persisted task history.
 - A restricted mathematical expression parser and descriptive statistics calculator. It does not evaluate arbitrary JavaScript or Python.
-- A correction to the learning-event constraint so the existing exam-outcome calibration endpoint can save exam results.
+- Integration with the existing exam-outcome calibration events, which remain available to the readiness estimator.
 
 ## Security and access
 
