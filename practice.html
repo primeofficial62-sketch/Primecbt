@@ -425,10 +425,24 @@ async function loadCourses() {
     console.warn('Student course scope unavailable; showing level catalogue.', error);
     return null;
   });
-  const countsPromise = sb.rpc('question_counts')
-    .abortSignal(AbortSignal.timeout(7000))
-    .then(result => result && !result.error && Array.isArray(result.data) ? result.data : [])
-    .catch(() => []);
+  // Question totals are secondary, but never silently turn a slow response
+  // into permanent zero counts. Retry transient network/timeout failures.
+  const countsPromise = (async () => {
+    let lastError = null;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const result = await sb.rpc('question_counts')
+          .abortSignal(AbortSignal.timeout(18000));
+        if (result && !result.error && Array.isArray(result.data)) return result.data;
+        lastError = result && result.error ? result.error : new Error('Question counts returned no data');
+      } catch (error) {
+        lastError = error;
+      }
+      if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 900));
+    }
+    console.error('[practice] question_counts failed after retries:', lastError);
+    return null;
+  })();
   let catalogueResult;
   try {
     catalogueResult = await sb.from('courses')
@@ -459,7 +473,9 @@ async function loadCourses() {
 
   // Hydrate question totals without delaying navigation or the course list.
   countsPromise.then(rows => {
-    if (!rows.length) return;
+    // null means the RPC failed; keep the current catalogue visible and retry
+    // when the page is revisited instead of painting incorrect zero totals.
+    if (!Array.isArray(rows)) return;
     const countByCourse = new Map(rows.map(row => [String(row.course_id), Number(row.n)]));
     courseCountById = countByCourse;
     catalogueCourses = catalogueCourses.map(c => ({ ...c, count: countByCourse.get(String(c.id)) || 0 }));
