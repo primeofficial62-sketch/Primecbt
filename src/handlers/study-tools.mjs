@@ -296,19 +296,15 @@ export async function handleStudyTools(request, env) {
       if (bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46) {
         throw new HttpError(400, "This file does not appear to be a valid PDF.");
       }
-      try {
-        const parsedPdf = await pdfParse(Buffer.from(bytes));
-        materialText = String(parsedPdf.text || "").replace(/\r/g, "").replace(/[ \t]+/g, " ").trim().slice(0, MAX_CHARS);
-      } catch (error) { console.warn("Study-tools PDF text extraction unavailable:", error?.message || String(error)); }
-      if (materialText.replace(/\s+/g, "").length < 200) {
-        let binary = "";
-        for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-          binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
-        }
-        const base64 = btoa(binary);
-        parts.push({ inlineData: { mimeType: "application/pdf", data: base64 } });
-        materialText = "";
+      // Always send the original PDF to Gemini's document-capable endpoint.
+      // This preserves scanned pages, selectable text, diagrams, tables and mixed PDFs
+      // instead of silently summarising only the text layer.
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
       }
+      parts.push({ inlineData: { mimeType: "application/pdf", data: btoa(binary) } });
+      materialText = "";
     } else {
       materialText = (await extractOfficeText(bytes)).replace(/\r/g, "").replace(/[ \t]+/g, " ").trim();
       if (materialText.replace(/\s+/g, "").length < 200) {
