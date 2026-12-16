@@ -122,8 +122,8 @@ async function geminiSearchStream(env, messages, maxTokens, deepResearch) {
   if (!keys.length) return null;
   const baseSystem = messages.find((m) => m.role === 'system')?.content || 'You are PRIME-CBT AI.';
   const searchSystem = baseSystem + (deepResearch
-    ? '\\n\\nDEEP RESEARCH MODE: Treat this as a research assignment. Break the question into multiple research angles, use Google Search to investigate them, compare credible sources, distinguish established facts from disagreement or uncertainty, and produce a structured report with an executive summary, key findings, comparisons where useful, limitations, and a conclusion. Cite sources using the supplied source links. Never invent citations or claim that you searched sources that were not returned.'
-    : '\\n\\nWEB SEARCH MODE: Use Google Search for current information where useful. Answer the exact question, distinguish current facts from background knowledge, and cite the returned sources. Never invent a source or imply a search occurred if no grounding sources are returned.');
+    ? '\n\nDEEP RESEARCH MODE: Treat this as a research assignment. Break the question into multiple research angles, use Google Search to investigate them, compare credible sources, distinguish established facts from disagreement or uncertainty, and produce a structured report with an executive summary, key findings, comparisons where useful, limitations, and a conclusion. Cite sources using the supplied source links. Never invent citations or claim that you searched sources that were not returned.'
+    : '\n\nWEB SEARCH MODE: Use Google Search for current information where useful. Answer the exact question, distinguish current facts from background knowledge, and cite the returned sources. Never invent a source or imply a search occurred if no grounding sources are returned.');
   const contents = messages.filter((m) => m.role !== 'system').map((m) => ({
     role: m.role === 'assistant' ? 'model' : 'user',
     parts: [{ text: String(m.content || '') }]
@@ -157,27 +157,27 @@ async function geminiSearchStream(env, messages, maxTokens, deepResearch) {
         const grounding = candidate?.groundingMetadata || {};
         const seen = new Set();
         const sources = (grounding.groundingChunks || []).map((chunk) => chunk.web).filter((web) => {
-          if (!web?.uri || !/^https?:\\/\\//i.test(web.uri) || seen.has(web.uri)) return false;
+          if (!web?.uri || !/^https?:\/\//i.test(web.uri) || seen.has(web.uri)) return false;
           seen.add(web.uri); return true;
         });
         const queries = Array.isArray(grounding.webSearchQueries) ? grounding.webSearchQueries.filter(Boolean) : [];
         let output = answer;
         if (sources.length) {
-          output += '\\n\\n### Sources\\n' + sources.slice(0, 12).map((source, index) =>
-            (index + 1) + '. ' + (source.title || source.domain || 'Source') + '\\n   ' + source.uri
-          ).join('\\n');
+          output += '\n\n### Sources\n' + sources.slice(0, 12).map((source, index) =>
+            (index + 1) + '. ' + (source.title || source.domain || 'Source') + '\n   ' + source.uri
+          ).join('\n');
         } else {
-          output += '\\n\\n*No verifiable web sources were returned for this response.*';
+          output += '\n\n*No verifiable web sources were returned for this response.*';
         }
-        if (queries.length) output += '\\n\\n**Searches used:** ' + queries.slice(0, 8).join('; ');
+        if (queries.length) output += '\n\n**Searches used:** ' + queries.slice(0, 8).join('; ');
         await markGeminiKeyUsed(key);
         const encoder = new TextEncoder();
-        const chunks = output.match(/[\\s\\S]{1,100}/g) || [output];
+        const chunks = output.match(/[\s\S]{1,100}/g) || [output];
         const stream = new ReadableStream({
           start(controller) {
-            controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { role: 'assistant' } }] }) + '\\n\\n'));
-            for (const chunk of chunks) controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { content: chunk } }] }) + '\\n\\n'));
-            controller.enqueue(encoder.encode('data: [DONE]\\n\\n'));
+            controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { role: 'assistant' } }] }) + '\n\n'));
+            for (const chunk of chunks) controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { content: chunk } }] }) + '\n\n'));
+            controller.enqueue(encoder.encode('data: [DONE]\n\n'));
             controller.close();
           }
         });
@@ -674,7 +674,7 @@ return async function handler(request) {
   const isLessonSection = learningMode && body.learning_part === 'lesson_section';
   const isLessonPreview = learningMode && body.learning_part === 'lesson_preview';
   const isLearnAsk = learningMode && !isLessonSection && !isLessonPreview;
-  const maxTokens = isLessonPreview ? 900 : isLearnAsk ? (effectiveProAccess ? 2400 : 1000) : learningMode ? (isLessonSection ? (effectiveProAccess ? 2500 : 1800) : (effectiveProAccess ? 3000 : 1800)) : (effectiveProAccess ? 1200 : 700);
+  const maxTokens = webSearchMode === 'deep' ? 3000 : webSearchMode === 'search' ? 1800 : (isLessonPreview ? 900 : isLearnAsk ? (effectiveProAccess ? 2400 : 1000) : learningMode ? (isLessonSection ? (effectiveProAccess ? 2500 : 1800) : (effectiveProAccess ? 3000 : 1800)) : (effectiveProAccess ? 1200 : 700));
   const timeoutMs = learningMode || webSearchMode ? 90000 : 35000;
 
   // Documents and grounded search use native Gemini APIs; do not send them through
