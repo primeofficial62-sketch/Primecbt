@@ -282,6 +282,7 @@
       };
       // a photo is sent only with the newest student message
       if (lastEntry && lastEntry.role === 'user' && lastEntry.image) payload.image = lastEntry.image;
+      if (lastEntry && lastEntry.role === 'user' && lastEntry.document) payload.document = lastEntry.document;
 
       var res = await fetch('/api/assistant', {
         method: 'POST',
@@ -357,11 +358,12 @@
     if ((!text && !image && !pendingDocument) || busy || loading) return;
     if (!text) text = image ? 'Please help me with this photo.' : 'Please review the attached document.';
     var documentForSend = pendingDocument;
-    if (documentForSend) text += '\n\n[Attached file: ' + documentForSend.name + ']\n' + documentForSend.text;
+    if (documentForSend) text += '\n\n[Attached file: ' + documentForSend.name + ']' + (documentForSend.data ? ' — the original PDF is attached for full-page reading.' : '\n' + documentForSend.text);
     showIntro(false);
     addUser(text, image);
     var entry = { role: 'user', content: text };
     if (image) entry.image = image;
+    if (documentForSend && documentForSend.data) entry.document = documentForSend.data;
     history.push(entry);
     clearPhoto();
     clearDocument();
@@ -447,7 +449,15 @@
     text=text.trim();
     if(!text.replace(/\s/g,'').length) throw new Error('I could not recognise readable text in this file. If it is a scanned PDF, try a clearer copy or upload the pages as images.');
     if(text.length>60000) text=text.slice(0,60000)+'\n\n[Document text shortened to fit the assistant context.]';
-    return {name:name,text:text};
+    var dataUrl='';
+    if(ext==='pdf') {
+      dataUrl=await new Promise(function(resolve,reject) {
+        var reader=new FileReader();reader.onload=function(){resolve(String(reader.result||''));};
+        reader.onerror=function(){reject(new Error('Could not prepare the PDF for AI reading. Please try again.'));};
+        reader.readAsDataURL(file);
+      });
+    }
+    return {name:name,text:text,data:dataUrl};
   }
   function clearDocument() {
     pendingDocument=null;
