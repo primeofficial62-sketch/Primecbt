@@ -780,15 +780,16 @@ test('admin dashboard shows all seven unified platform metrics with all-time ana
   assert.match(admin, /order=created_at\.asc,id\.asc&limit=1000&offset=/);
   assert.match(admin, /timeZone: 'Africa\/Lagos'/);
   assert.match(admin, /\['test_results', 'user_id'\]/);
+  assert.match(admin, /Dashboard activity source unavailable/);
   assert.match(admin, /quiz_analytics: r\[11\]/);
   assert.match(adminHtml, /'Quiz Attempts'/);
   assert.match(adminHtml, /'Top Score'/);
   assert.match(adminHtml, /'Lowest Score'/);
   assert.match(adminHtml, /'Average Score'/);
   assert.match(adminHtml, /'Question Library'/);
-  assert.match(adminHtml, /'Student Reach'/);
+  assert.match(adminHtml, /'Total Active Users'/);
   assert.match(adminHtml, /'Quizzes Today'/);
-  assert.match(adminHtml, /Unique students active since launch/);
+  assert.match(adminHtml, /Unique users active since PRIME CBT launched/);
   assert.match(adminHtml, /Since midnight · Nigeria time/);
 });
 
