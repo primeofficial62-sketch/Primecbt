@@ -121,7 +121,7 @@ test("AI Intelligence workspace exposes semantic search, memory, tasks and safe 
   assert.ok(handler.includes("RETRIEVAL_DOCUMENT"));
   assert.ok(handler.includes("RETRIEVAL_QUERY"));
   assert.ok(handler.includes("Promise.all(agents.map"));
-  assert.ok(handler.includes("calculateExpression"));
+  assert.ok(handler.includes("calculateExpression"));\n  assert.ok(handler.includes("extract_visual"));\n  assert.ok(handler.includes("gemini-embedding-001"));\n  assert.ok(page.includes("primeOcrFile"));\n  assert.ok(page.includes("primeExtractButton"));
   const assistant = await read("api/assistant.js");
   assert.ok(assistant.includes("retrieveCourseKnowledge"));
   assert.ok(assistant.includes("SEMANTICALLY RETRIEVED COURSE MATERIAL"));
