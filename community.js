@@ -500,8 +500,8 @@ async function initialiseAuth(){
  if(!mySchoolId)copy.school.emptyDescription='Your account is not linked to an institution yet. Global updates will still appear here; select your institution in your profile to receive school-specific posts.';
  await loadCommunityCategories();
  await loadFeed();
- await loadSavedItems();
- startCommunityNotifications();
+ await loadSavedItems().catch(e=>{console.warn('[community saved initial load]',e);toast('Saved is temporarily unavailable.');});
+ renderFeed();startCommunityNotifications();
  channel=db.channel('prime-community-live-social')
  .on('postgres_changes',{event:'*',schema:'public',table:'connect_campus_posts'},()=>{if(!document.hidden)loadFeed()})
  .on('postgres_changes',{event:'*',schema:'public',table:'connect_campus_events'},()=>{if(!document.hidden)loadFeed()})
