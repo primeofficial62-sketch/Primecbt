@@ -4843,7 +4843,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       { id:'ai', label:'PRIME AI Management', icon:'activity', ids:['primecommand'] },
       { id:'premium', label:'PRIME Premium & Monetization', icon:'star', ids:['pro'] },
       { id:'students', label:'Student & Community Management', icon:'users', ids:['students','support','reviews','posts'] },
-      { id:'communication', label:'Communication & Engagement', icon:'bell', ids:['notifications','connectgroups'] },
+      { id:'communication', label:'Communication & Engagement', icon:'bell', ids:['notifications','connectgroups','connectreports'] },
       { id:'analytics', label:'Analytics & Reports', icon:'chart', ids:['results'] },
       { id:'staff', label:'Staff & Platform Rollout', icon:'shield', ids:['staffroles','themerollout'] },
       { id:'system', label:'System Administration', icon:'shield', ids:['security','supabaseusage','maintenance','apikeys','subadmins'] }
@@ -5054,6 +5054,15 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       {key:'sort_order',label:'Display order',type:'number',def:0}
     ],
     row:function(r){return {title:r.name,tag:r.is_active===false?'Hidden':(r.visibility==='private'?'Private':'Public'),tagClass:r.is_active===false?'amber':'green',sub:(r.course?r.course+' · ':'')+(r.description||'').slice(0,110)};}
+  });
+
+  SECTIONS.splice(SECTIONS.length - 1, 0, {
+    id:'connectreports', label:'Connect Reports', group:'Communication & Engagement', icon:'shield', kind:'list',
+    table:'connect_message_reports', noun:'Connect report', editBtn:true, del:false, empty:'No student reports have been submitted.',
+    fields:[
+      {key:'status',label:'Review status',type:'select',opts:[['open','Open'],['reviewing','Reviewing'],['resolved','Resolved'],['dismissed','Dismissed']],def:'open',required:true}
+    ],
+    row:function(r){return {title:(r.reason||'Student report').slice(0,90),tag:r.status||'open',tagClass:r.status==='resolved'?'green':r.status==='dismissed'?'muted':'amber',sub:'Reported user: '+r.reported_user_id+' · '+new Date(r.created_at).toLocaleString()};}
   });
 
   // Keep the storage monitor near the top of the admin menu so it is easy to find.
