@@ -238,7 +238,7 @@ async function saveItems(env, items) {
   const headers = { apikey: key, Authorization: "Bearer " + key };
   const sourceValues = [...new Set(items.map(item => item.sourceUrl))];
   const sourceFilter = "in.(" + sourceValues.map(value => '"' + value.replace(/"/g, '\\"') + '"').join(",") + ")";
-  const sourceQuery = new URLSearchParams({ select: "source_url,title,body,image_url,full_content,application_steps,application_url", source_url: sourceFilter });
+  const sourceQuery = new URLSearchParams({ select: "source_url,title,body,image_url,full_content,application_steps,application_url,application_deadline,opportunity_status,source_verified,category", source_url: sourceFilter });
   const existingResponse = await fetch(base + "/rest/v1/connect_campus_posts?" + sourceQuery.toString(), { headers });
   if (!existingResponse.ok) throw new Error("Could not check duplicate Community source URLs: HTTP " + existingResponse.status);
   const existingRows = await existingResponse.json();
@@ -263,6 +263,19 @@ async function saveItems(env, items) {
       if (item.fullContent && (!old.full_content || old.full_content.length < item.fullContent.length)) patch.full_content = item.fullContent;
       if (item.applicationSteps?.length && (!Array.isArray(old.application_steps) || !old.application_steps.length)) patch.application_steps = item.applicationSteps;
       if (item.applicationUrl && !old.application_url) patch.application_url = item.applicationUrl;
+      if (item.category && item.category !== old.category) patch.category = item.category;
+      if (item.sourceTier === "official" && old.source_verified !== true) patch.source_verified = true;
+      // Refresh opportunity status as publishers update or close applications. Never
+      // downgrade a previously dated opportunity to "deadline_unconfirmed" just
+      // because a later RSS excerpt omits its deadline.
+      if (item.applicationDeadline && item.applicationDeadline !== old.application_deadline) {
+        patch.application_deadline = item.applicationDeadline;
+        patch.opportunity_status = item.opportunityStatus || "open";
+      } else if (item.opportunityStatus === "expired" && old.opportunity_status !== "expired") {
+        patch.opportunity_status = "expired";
+      } else if (!old.opportunity_status && item.opportunityStatus) {
+        patch.opportunity_status = item.opportunityStatus;
+      }
       if (Object.keys(patch).length) {
         const updateUrl = new URL(base + "/rest/v1/connect_campus_posts");
         updateUrl.searchParams.set("source_url", "eq." + item.sourceUrl);
@@ -271,6 +284,9 @@ async function saveItems(env, items) {
       }
       skipped++; continue;
     }
+    // Expired items may update an existing record above, but should never be
+    // introduced as a fresh opportunity into the student feed.
+    if (item.opportunityStatus === "expired") { skipped++; continue; }
     if (existingTitles.has(title) || seenTitles.has(title)) { skipped++; continue; }
     seenTitles.add(title);
     rows.push({
@@ -329,7 +345,8 @@ export async function runCommunityNewsSync(env) {
       const classification = classify(entry.title, entry.description);
       if (!classification) continue;
       const meta = opportunityMeta(entry.title, entry.description, entry.publishedAt);
-      if (meta.opportunityStatus === "expired") continue;
+      // Keep expired records in the sync batch so existing posts can be marked
+      // expired. saveItems prevents expired items from being newly published.
       collected.push({ ...entry, ...classification, ...meta });
     }
   }
