@@ -113,7 +113,9 @@ function classify(title, body) {
   if (/competition|contest|hackathon|challenge|award|prize|innovation call/.test(text)) return { category: "Competitions", tags: ["competition", "students"] };
   if (/event|conference|summit|workshop|webinar|matriculation|convocation|orientation/.test(text)) return { category: "Events & Programmes", tags: ["events", "campus"] };
   if (/university|polytechnic|college|campus|student|education|school|jamb|waec|neco|nelfund|asuu|nans|admission|academic|lecture|examination|nuc/.test(text)) return { category: "Education News", tags: ["education", "students", "Nigeria"] };
-  return null;
+  // Newspaper feeds also contribute broader current affairs so the Community "All" feed
+  // covers the other news categories instead of silently discarding every non-education item.
+  return { category: "News & Updates", tags: ["news", "updates", "Nigeria"] };
 }
 function opportunityMeta(title, body, publishedAt) {
   const text = (title + " " + body).replace(/\s+/g, " ");
