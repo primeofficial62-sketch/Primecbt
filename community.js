@@ -352,7 +352,7 @@ function renderFeed(){
  const rows=currentTab==='saved'?savedRows:[...posts.map(p=>({...p,kind:'post'})),...events.map(e=>({...e,kind:'event',body:e.description,category:e.event_type}))],q=searchTerm.trim().toLowerCase();
  const filtered=rows.filter(item=>currentTab==='saved'?savedKeys.has(item.kind+':'+item.id):matchesTab(item,currentTab))
   .filter(item=>!selectedCategory||String(item.category||item.event_type||'')===selectedCategory)
-  .filter(item=>selectedCategory==='Grant'?!(item.source_url&&['expired','upcoming'].includes(item.opportunity_status)):!(selectedCategory==='Tech'&&item.source_url&&item.opportunity_status==='expired'))
+  .filter(item=>!(item.source_url&&item.opportunity_status==='expired'))
   .filter(item=>item.offer_status!=='expired')
   .filter(item=>!selectedTag||(Array.isArray(item.content_tags)&&item.content_tags.some(tag=>String(tag||'').toLowerCase()===selectedTag.toLowerCase())))
   .filter(item=>!q||[item.title,item.body,item.description,item.category,item.event_type,item.source_tag,...(Array.isArray(item.content_tags)?item.content_tags:[]),item.venue].some(v=>String(v||'').toLowerCase().includes(q)))
