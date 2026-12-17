@@ -699,3 +699,84 @@ html,body,body.community-page{
   .community-post-title{font-size:.96rem!important;line-height:1.45!important}
   .community-post-excerpt{font-size:.82rem!important;line-height:1.6!important}
 }
+
+
+/* Dec 17 final content-sized feed layout: no fixed card or thumbnail dimensions. */
+.community-feed-list{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  gap:18px!important;
+  margin:14px 0 24px!important;
+}
+.community-post-card{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:16px!important;
+  overflow:visible!important;
+  box-sizing:border-box!important;
+}
+.community-post-title{
+  display:block!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  -webkit-line-clamp:unset!important;
+  line-clamp:unset!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  margin:0!important;
+}
+.community-post-image{
+  display:block!important;
+  align-self:stretch!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  max-width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:auto!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  overflow:visible!important;
+  margin:12px 0 0!important;
+  border-radius:10px!important;
+}
+.community-post-excerpt{
+  display:block!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  -webkit-line-clamp:unset!important;
+  line-clamp:unset!important;
+  white-space:pre-wrap!important;
+  overflow-wrap:anywhere!important;
+  margin:10px 0 0!important;
+  line-height:1.6!important;
+}
+.community-post-actions{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  gap:16px!important;
+  margin-top:14px!important;
+  padding-top:10px!important;
+}
+.community-comments-panel{
+  position:static!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin-top:12px!important;
+  transform:none!important;
+}
+@media(max-width:600px){
+  .community-feed-list{gap:16px!important;margin-top:12px!important}
+  .community-post-card{padding:14px!important}
+  .community-post-image{height:auto!important;max-height:none!important}
+}
