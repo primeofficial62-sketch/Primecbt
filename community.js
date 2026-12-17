@@ -127,7 +127,7 @@ async function loadNetwork(reset=true){
   networkConnections=connections.data||[];
   const ids=[...new Set(networkConnections.map(x=>x.requester_id===session.user.id?x.recipient_id:x.requester_id).filter(Boolean))];
   if(ids.length){
-   const {data,error}=await db.from('community_student_profiles').select('profile_id,full_name,avatar_url,bio,institution,college,department,study_level,level,show_academic_details,show_activity,show_bio').in('profile_id',ids);
+   const {data,error}=await db.rpc('prime_community_public_profiles',{p_profile_ids:ids});
    if(error)throw error;networkRelatedProfiles=new Map((data||[]).map(p=>[p.profile_id,p]));
   }else networkRelatedProfiles=new Map();
   networkLoaded=true;
