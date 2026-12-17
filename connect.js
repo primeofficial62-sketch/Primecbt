@@ -341,7 +341,7 @@ function init(){const ann=$('announcementsSpaceTab'),con=$('connectSpaceTab');if
   $('connectUserSearch').addEventListener('input',e=>{directoryQuery=e.target.value.trim();$('connectDirectorySearch').value=directoryQuery;clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadDirectory(true).catch(err=>{console.warn('[Connect student search]',err);toast('Student search failed. Please try again.')}),250)});
  $('connectDirectoryBack').addEventListener('click',closePeopleDirectory);
  $('connectDirectoryMore').addEventListener('click',()=>loadDirectory(false).catch(err=>{console.warn(err);toast('Could not load more students.')}));
- $('connectDirectorySearch').addEventListener('input',e=>{clearTimeout(searchTimer);directoryQuery=e.target.value.trim();searchTimer=setTimeout(()=>loadDirectory(true).catch(err=>{console.warn('[Connect directory search]',err);toast('Student search failed. Please try again.')}),250)});
+ $('connectDirectorySearch').addEventListener('input',e=>{clearTimeout(searchTimer);directoryQuery=e.target.value.trim();$('connectUserSearch').value=directoryQuery;searchTimer=setTimeout(()=>loadDirectory(true).catch(err=>{console.warn('[Connect directory search]',err);toast('Student search failed. Please try again.')}),250)});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('connectDirectoryPanel').hidden)closePeopleDirectory()});
   $('connectGroupsTab').addEventListener('click',()=>setConnectInbox('groups'));
  $('connectMessagesTab').addEventListener('click',()=>setConnectInbox('messages'));
