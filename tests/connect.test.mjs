@@ -98,3 +98,10 @@ test('Connect group invitation, moderation and notifications are integrated with
   assert.match(api,/Only the main administrator can review Connect reports/);
   assert.match(notify,/public\.notifications/);
 });
+
+test('Connect group invite links survive the tab switch and login redirect', () => {
+  const js = read('connect.js');
+  assert.match(js,/params\.set\('tab','connect'\)/);
+  assert.match(js,/location\.search\)\)/);
+  assert.match(js,/connect_accept_group_invite/);
+});
