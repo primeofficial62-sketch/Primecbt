@@ -797,3 +797,18 @@ html,body,body.community-page{
 .community-reader-steps{display:grid;gap:8px;margin:0;padding-left:22px;color:#d9e3f0;font-size:.9rem;line-height:1.65}
 .community-reader-steps li{padding-left:3px}
 .community-reader-application-note{margin:16px 0 0;color:#CBD5E1;font-size:.86rem;line-height:1.6}
+
+
+/* Requested Community refinements — modest separation, transparent comments, chronological thread. */
+.community-feed-list{gap:12px!important;row-gap:12px!important}
+.community-comments-panel,
+.community-comments-list,
+.community-comment,
+.community-comment-row,
+.community-comment-main,
+.community-comment-replies{background:transparent!important;box-shadow:none!important}
+.community-comments-list{display:flex!important;flex-direction:column!important;gap:12px!important}
+.community-comment{padding:0!important;border:0!important;border-radius:0!important}
+.community-comment-replies{margin-top:9px!important}
+.community-composer-wrap{background:transparent!important}
+@media(max-width:600px){.community-feed-list{gap:11px!important;row-gap:11px!important}}
