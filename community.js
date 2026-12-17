@@ -65,8 +65,9 @@ const publishedAt=item.created_at||item.starts_at;
  const actions=document.createElement('div');actions.className='community-post-actions';
  const like=actionButton('like','Like',postLikeCounts.get(item.id)||0,postLikes.has(item.id));like.addEventListener('click',()=>togglePostLike(item.id,card));
  const comment=actionButton('comment','Comments',commentCounts.get(item.id)||0,false);comment.addEventListener('click',()=>toggleComments(item.id,card));
+ const views=actionButton('eye','Views',item.kind==='post'?(postViewCounts.get(item.id)||0):null,false);views.disabled=true;views.classList.add('community-action-views');const viewCount=views.querySelector('.community-action-count');if(viewCount)viewCount.classList.add('community-view-count');
  const share=actionButton('share','Share',null,false);share.addEventListener('click',()=>sharePost(item));
- actions.append(like,comment,share);card.append(actions);
+ actions.append(like,comment,...(item.kind==='post'?[views]:[]),share);card.append(actions);
  if(expandedPosts.has(item.id)){const panel=document.createElement('section');panel.className='community-comments-panel';panel.dataset.commentsFor=item.id;panel.append(textNode('div','community-comments-loading','Loading conversation…'));card.append(panel);loadComments(item.id,panel).catch(e=>{console.error(e);panel.replaceChildren(textNode('p','community-comments-error','Comments could not load. Please try again.'));});}
  return card;
 }
