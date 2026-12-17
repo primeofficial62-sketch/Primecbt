@@ -16,6 +16,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  const studentOpportunityMigration = await read('supabase/migrations/20261218213000_prime_community_student_first_opportunities.sql');
  const upsertMigration = await read('supabase/migrations/20261217204500_prime_community_source_upsert_index.sql');
  const monitorMigration = await read('supabase/migrations/20261218170000_community_news_sync_monitoring.sql');
+ const syncLockMigration = await read('supabase/migrations/20261217221000_prime_community_sync_single_flight_lock.sql');
  const batchMigration = await read('supabase/migrations/20261218180000_prime_community_sync_batch_rpc.sql');
  const intelligenceMigration = await read('supabase/migrations/20261217192000_prime_community_intelligence_control_centre.sql');
  const healthMigration = await read('supabase/migrations/20261217193000_prime_community_intelligence_health.sql');
@@ -153,7 +154,11 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/AbortSignal\.timeout\(8000\)/);
  assert.match(sync,/feedWorkers = Array\.from\(\{ length: 8 \}/);
  assert.match(sync,/attempt <= 2/);
- assert.match(sync,/Marked stale: the previous collection did not write a completion record/);
+ assert.match(sync,/prime_community_start_sync_run/);
+ assert.match(sync,/prime_community_release_sync_run/);
+ assert.match(worker,/collection_already_running/);
+ assert.match(syncLockMigration,/locked_until/);
+ assert.match(syncLockMigration,/prime_community_start_sync_run/);
  assert.match(sync,/AbortSignal\.timeout\(10000\)/);
  assert.match(sync,/prime_community_source_health_batch/);
  assert.match(sync,/community_rejected_items/);
