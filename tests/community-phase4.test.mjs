@@ -91,7 +91,7 @@ test('Community Saved bookmarks persist posts and events for the signed-in stude
 test('Community Network supports student discovery and connection requests', async () => {
  const js=await read('community.js');
  const migration=await read('supabase/migrations/20261218090000_prime_community_saved_network_notifications.sql');
- assert.match(js,/from\('student_public_profiles'\)/);
+ assert.match(js,/prime_community_public_profiles/);
  assert.match(js,/async function loadNetwork\(/);
  assert.match(js,/async function sendConnectionRequest\(/);
  assert.match(js,/async function respondConnection\(/);
