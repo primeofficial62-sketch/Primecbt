@@ -54,13 +54,17 @@ export default {
     if (controller.cron === "*/5 * * * *") {
       const startedAt = new Date().toISOString();
       const runId = await startCommunityNewsSyncRun(env, startedAt);
-      try {
-        const result = await runCommunityNewsSync(env);
-        await finishCommunityNewsSyncRun(env, runId, result, null);
-        console.log("PRIME Community automatic news sync:", { runId, startedAt, ...result });
-      } catch (error) {
-        await finishCommunityNewsSyncRun(env, runId, null, error);
-        console.error("PRIME Community automatic news sync failed:", error?.message || String(error));
+      if (!runId) {
+        console.log("PRIME Community automatic news sync skipped: another collection is already running or the database lock is unavailable.");
+      } else {
+        try {
+          const result = await runCommunityNewsSync(env);
+          await finishCommunityNewsSyncRun(env, runId, result, null);
+          console.log("PRIME Community automatic news sync:", { runId, startedAt, ...result });
+        } catch (error) {
+          await finishCommunityNewsSyncRun(env, runId, null, error);
+          console.error("PRIME Community automatic news sync failed:", error?.message || String(error));
+        }
       }
       try {
         const lifecycle = await processCommunityOpportunityLifecycle(env);
@@ -200,6 +204,7 @@ export default {
       if (incomingUrl.searchParams.get("check") === "1") return new Response(JSON.stringify({ ok: true, route: "community-news-sync", authenticated: true }), { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } });
       const startedAt = new Date().toISOString();
       const runId = await startCommunityNewsSyncRun(env, startedAt);
+      if (!runId) return new Response(JSON.stringify({ ok: true, skipped: true, reason: "collection_already_running" }), { status: 202, headers: { "content-type": "application/json", "cache-control": "no-store", "retry-after": "60" } });
       try {
         const result = await runCommunityNewsSync(env);
         await finishCommunityNewsSyncRun(env, runId, result, null);
