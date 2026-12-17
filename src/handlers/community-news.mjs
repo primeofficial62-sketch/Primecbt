@@ -297,12 +297,12 @@ function extractStructuredOpportunity(item) {
 function opportunityMeta(title, body, publishedAt) {
   const text = (title + " " + body).replace(/\s+/g, " ");
   const lower = text.toLowerCase();
-  const isOpportunity = /scholarship|bursary|grant|fellowship|stipend|startup funding|small business funding|business support|entrepreneurship funding|sme financing|internship|graduate trainee|vacancy|job opening|recruitment|competition|hack|coding challenge|code challenge|programming challenge|developer challenge|buildathon|ideathon|ctf|application|discount|bonanza|promo|offer|sale|cashback|freebies/.test(lower);
+  const isOpportunity = /scholarship|bursary|grant|fellowship|stipend|startup funding|small business funding|business support|entrepreneurship funding|sme financing|internship|graduate trainee|vacancy|job opening|recruitment|competition|hack|coding challenge|code challenge|programming challenge|developer challenge|buildathon|ideathon|ctf|application|discount|bonanza|promo|offer|sale|cashback|freebies|job vacancies/.test(lower);
   if (!isOpportunity) return { applicationDeadline: null, opportunityStatus: null, offerValidUntil: null, offerStatus: null };
   const month = "(January|February|March|April|May|June|July|August|September|October|November|December)";
   const patterns = [
     new RegExp("(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date|valid until|promotion ends|sale ends|offer ends|expires on)[^A-Za-z0-9]{0,18}(\\d{1,2}\\s+" + month + "\\s+20\\d{2})", "i"),
-    new RegExp("(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date)[^A-Za-z0-9]{0,18}(" + month + "\\s+\\d{1,2},?\\s+20\\d{2})", "i"),
+    new RegExp("(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date|valid until|promotion ends|sale ends|offer ends|expires on)[^A-Za-z0-9]{0,18}(" + month + "\\s+\\d{1,2},?\\s+20\\d{2})", "i"),
     /(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date)[^A-Za-z0-9]{0,18}(20\d{2}-\d{2}-\d{2})/i
   ];
   let deadline = "";
@@ -530,7 +530,7 @@ export async function runCommunityNewsSync(env) {
         rejected.push({ source_id: source.id, source_name: source.name, title: String(entry.title || "").slice(0, 500), description: String(entry.description || "").slice(0, 4000), source_url: entry.sourceUrl, rejection_reason: "Outside PRIME CBT's approved education, student opportunity, jobs, technology, campus and student-benefit scope." });
         continue;
       }
-      const meta = opportunityMeta(entry.title, entry.description, entry.publishedAt);
+      const meta = opportunityMeta(entry.title, entry.description, entry.publishedAt, classification.category);
       collected.push({ ...entry, ...classification, ...meta, sourceVerified: !!source.sourceVerified });
     }
   }
@@ -541,7 +541,7 @@ export async function runCommunityNewsSync(env) {
     if (item.fullContent) {
       const refinedCategory = classify(item.title, item.fullContent, item.sourceName);
       if (refinedCategory) Object.assign(item, refinedCategory);
-      Object.assign(item, opportunityMeta(item.title, item.fullContent, item.publishedAt));
+      Object.assign(item, opportunityMeta(item.title, item.fullContent, item.publishedAt, item.category));
     }
     Object.assign(item, extractStructuredOpportunity(item));
   }
