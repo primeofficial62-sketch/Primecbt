@@ -202,7 +202,7 @@ test('Community and Connect use the black and burnt-orange design with no repeat
   const html = read('community.html');
   const communityCss = read('community.css');
   const connectCss = read('connect.css');
-  assert.match(html, /community-burnt-orange-4/);
+  assert.match(html, /community-burnt-orange-5/);
   assert.match(html, /connect-advanced-controls-4/);
   assert.match(communityCss, /#C65D1E/);
   assert.match(connectCss, /#C65D1E/);
