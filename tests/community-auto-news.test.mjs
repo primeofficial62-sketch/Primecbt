@@ -17,6 +17,10 @@ test('automatic Community news sync is scheduled and source attribution is rende
  const upsertMigration = await read('supabase/migrations/20261217204500_prime_community_source_upsert_index.sql');
  const monitorMigration = await read('supabase/migrations/20261218170000_community_news_sync_monitoring.sql');
  const batchMigration = await read('supabase/migrations/20261218180000_prime_community_sync_batch_rpc.sql');
+ const intelligenceMigration = await read('supabase/migrations/20261217192000_prime_community_intelligence_control_centre.sql');
+ const healthMigration = await read('supabase/migrations/20261217193000_prime_community_intelligence_health.sql');
+ const offerMigration = await read('supabase/migrations/20261217194000_prime_community_offer_status_upsert.sql');
+ const sourceRepairMigration = await read('supabase/migrations/20261217195000_prime_community_source_feed_repairs.sql');
  const grantCategoryMigration = await read('supabase/migrations/20261217164705_prime_community_grants_category.sql');
  const techPaginationMigration = await read('supabase/migrations/20261218200000_prime_community_tech_category_and_member_pagination.sql');
  const syncTagMigration = await read('supabase/migrations/20261218210000_prime_community_sync_refresh_tech_tags.sql');
@@ -134,6 +138,17 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(studentOpportunityMigration,/Job Vacancies/);
  assert.match(upsertMigration,/connect_campus_posts_source_url_unique_idx/);
  assert.match(monitorMigration,/community_news_sync_runs/);
+ assert.match(sync,/loadConfiguredFeeds/);
+ assert.match(sync,/prime_community_source_health_batch/);
+ assert.match(sync,/community_rejected_items/);
+ assert.match(sync,/processCommunityOpportunityLifecycle/);
+ assert.match(sync,/extractStructuredOpportunity/);
+ assert.match(intelligenceMigration,/community_rejected_items/);
+ assert.match(intelligenceMigration,/interest_categories/);
+ assert.match(intelligenceMigration,/moderation_status/);
+ assert.match(healthMigration,/prime_community_source_health_batch/);
+ assert.match(offerMigration,/offerStatus/);
+ assert.match(sourceRepairMigration,/NELFUND Official Updates Monitor/);
  assert.match(monitorMigration,/enable row level security/);
  assert.match(monitorMigration,/community_news_sync_runs/);
 });
