@@ -125,10 +125,10 @@ export default {
     const incomingUrl = new URL(request.url);
 
     // Public invite preview: expose only group name, description and cover image for valid invite tokens.
-    const inviteMatch = incomingUrl.pathname.match(/^\\/community-invite\\/([0-9a-f-]{36})\\/?$/i);
+    const inviteMatch = incomingUrl.pathname.match(/^\/community-invite\/([0-9a-f-]{36})\/?$/i);
     if (inviteMatch) {
       const token = inviteMatch[1];
-      const supabaseUrl = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\\/$/, "");
+      const supabaseUrl = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
       const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
       try {
         const lookup = await fetch(supabaseUrl + "/rest/v1/rpc/connect_public_invite_preview", {
@@ -146,7 +146,7 @@ export default {
         const escapeMeta = (value) => String(value || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         const title = escapeMeta(group.name + " | PRIME CBT Community");
         const description = escapeMeta(group.description || "Join this student community on PRIME CBT.");
-        const imageUrl = /^https?:\\/\\//i.test(String(group.image || "")) ? String(group.image) : "";
+        const imageUrl = /^https?:\/\//i.test(String(group.image || "")) ? String(group.image) : "";
         const imageTag = imageUrl ? '<meta property="og:image" content="' + escapeMeta(imageUrl) + '">' : "";
         const metadata = '<meta property="og:type" content="website"><meta property="og:title" content="' + title + '"><meta property="og:description" content="' + description + '"><meta property="og:url" content="' + escapeMeta(incomingUrl.href) + '">' + imageTag + '<meta name="twitter:card" content="' + (imageUrl ? "summary_large_image" : "summary") + '"><meta name="twitter:title" content="' + title + '"><meta name="twitter:description" content="' + description + '">';
         return new HTMLRewriter()
