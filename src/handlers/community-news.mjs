@@ -327,7 +327,7 @@ function parseFeed(xml, source) {
     const title = tag(block, "title");
     let link = tag(block, "link");
     if (!link) link = block.match(/<(?:[\w.-]+:)?link\b[^>]*href=["']([^"']+)["']/i)?.[1] || "";
-    const sourceUrl = validSourceUrl(link, source.host);
+    const sourceUrl = validSourceUrl(link, source.host, !!source.allowExternalLinks);
     const descriptionRaw = rawTag(block, "description") || rawTag(block, "summary") || rawTag(block, "encoded") || rawTag(block, "content");
     const description = decodeXml(descriptionRaw).slice(0, 900);
     const published = tag(block, "pubDate") || tag(block, "published") || tag(block, "updated") || tag(block, "date");
@@ -335,9 +335,16 @@ function parseFeed(xml, source) {
     return { title, sourceUrl, description, publishedAt: date && Number.isFinite(date.getTime()) ? date.toISOString() : "", imageUrl: extractImage(block), sourceName: source.name, sourceId: source.id || null, sourceTier: source.tier, sourceVerified: !!source.sourceVerified };
   }).filter(item => item.title && item.sourceUrl);
 }
-function validSourceUrl(raw, host) {
-  try { const url = new URL(raw); return url.protocol === "https:" && (url.hostname === host || url.hostname.endsWith("." + host)) ? url.href : ""; }
-  catch { return ""; }
+export function validSourceUrl(raw, host, allowExternal = false) {
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" || url.username || url.password) return "";
+    const normalizeHost = value => String(value || "").toLowerCase().replace(/^www\./, "");
+    const actualHost = normalizeHost(url.hostname);
+    const expectedHost = normalizeHost(host);
+    if (actualHost === expectedHost || actualHost.endsWith("." + expectedHost)) return url.href;
+    return allowExternal ? url.href : "";
+  } catch { return ""; }
 }
 async function fetchFeed(source) {
   let lastError;
@@ -466,7 +473,8 @@ async function loadConfiguredFeeds(env) {
     if (url.protocol !== "https:") return null;
     const verified = row.verification_status === "verified";
     const official = verified && row.source_type === "official";
-    return { id: row.id, name: row.name, url: url.href, host: url.hostname, tier: official ? "official" : "publisher", sourceVerified: official, category: row.category, sourceType: row.source_type, checkInterval: Math.max(15, Number(row.check_interval_minutes) || 15), lastCheckedAt: row.last_checked_at };
+    const allowExternalLinks = /(^|\\.)bing\\.com$/i.test(url.hostname) || /(^|\\.)news\\.google\\.com$/i.test(url.hostname) || /(^|\\.)hnrss\\.org$/i.test(url.hostname);
+    return { id: row.id, name: row.name, url: url.href, host: url.hostname, allowExternalLinks, tier: official ? "official" : "publisher", sourceVerified: official, category: row.category, sourceType: row.source_type, checkInterval: Math.max(15, Number(row.check_interval_minutes) || 15), lastCheckedAt: row.last_checked_at };
   }).filter(Boolean);
 }
 
