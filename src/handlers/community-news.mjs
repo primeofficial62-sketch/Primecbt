@@ -1,84 +1,152 @@
+// PRIME CBT Community automatic education and opportunity collector.
+// Additive extension of the existing 15-minute RSS collection workflow.
 const FEEDS = [
-  { url: "https://myschool.ng/news/feeds", name: "Myschool.ng", host: "myschool.ng", trust: "student education publisher" },
-  { url: "https://campusportalng.com/feed", name: "Campus Portal", host: "campusportalng.com", trust: "student education publisher" },
-  { url: "https://fmino.gov.ng/feed/", name: "Federal Ministry of Information", host: "fmino.gov.ng", trust: "official government source" },
-  { url: "https://scholarshipregion.com/feed/", name: "Scholarship Region", host: "scholarshipregion.com", trust: "scholarship publisher" },
-  { url: "https://en.unesco.org/rss.xml", name: "UNESCO", host: "unesco.org", trust: "international education organisation" }
+  { url: "https://myschool.ng/news/feeds", name: "Myschool.ng", host: "myschool.ng", tier: "publisher" },
+  { url: "https://campusportalng.com/feed", name: "Campus Portal", host: "campusportalng.com", tier: "publisher" },
+  { url: "https://fmino.gov.ng/feed/", name: "Federal Ministry of Information", host: "fmino.gov.ng", tier: "official" },
+  { url: "https://scholarshipregion.com/feed/", name: "Scholarship Region", host: "scholarshipregion.com", tier: "publisher" },
+  { url: "https://en.unesco.org/rss.xml", name: "UNESCO", host: "unesco.org", tier: "official" },
+  { url: "https://flashlearners.com/feed/", name: "FlashLearners", host: "flashlearners.com", tier: "publisher" },
+  { url: "https://studentship.com.ng/feed/", name: "Studentship", host: "studentship.com.ng", tier: "publisher" },
+  { url: "https://schoolnews.com.ng/feed/", name: "Nigeria School News", host: "schoolnews.com.ng", tier: "publisher" },
+  { url: "https://www.dailytrust.com/feed/", name: "Daily Trust", host: "dailytrust.com", tier: "publisher" },
+  { url: "https://punchng.com/topics/education/feed/", name: "Punch Education", host: "punchng.com", tier: "publisher" },
+  // Official institutional endpoints are attempted independently. A broken endpoint
+  // is reported in the sync log and never blocks the other sources.
+  { url: "https://education.gov.ng/feed/", name: "Federal Ministry of Education", host: "education.gov.ng", tier: "official" },
+  { url: "https://nelf.gov.ng/feed/", name: "NELFUND", host: "nelf.gov.ng", tier: "official" },
+  { url: "https://nanshq.org/feed/", name: "NANS National Headquarters", host: "nanshq.org", tier: "official" },
+  { url: "https://asuu.org.ng/feed/", name: "ASUU", host: "asuu.org.ng", tier: "official" },
+  { url: "https://jamb.gov.ng/feed/", name: "JAMB", host: "jamb.gov.ng", tier: "official" },
+  { url: "https://nuc.edu.ng/feed/", name: "National Universities Commission", host: "nuc.edu.ng", tier: "official" }
 ];
 const MAX_ITEMS_PER_FEED = 12;
 const MAX_AGE_DAYS = 30;
+const MAX_ARTICLE_IMAGE_LOOKUPS = 30;
 const enc = encodeURIComponent;
 
 function decodeXml(value = "") {
-  return String(value).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+  return String(value).replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
     .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-    .replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
 }
-function tag(xml, name) {
+function rawTag(xml, name) {
   const re = new RegExp("<(?:[\\w.-]+:)?" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?" + name + "\\s*>", "i");
-  return decodeXml(xml.match(re)?.[1] || "");
+  return xml.match(re)?.[1] || "";
+}
+function tag(xml, name) { return decodeXml(rawTag(xml, name)); }
+function validHttpsImage(raw) {
+  try { const u = new URL(decodeXml(raw)); return u.protocol === "https:" ? u.href : ""; } catch { return ""; }
+}
+function extractImage(block) {
+  const candidates = [
+    block.match(/<(?:media:content|media:thumbnail|enclosure)\\b[^>]*(?:url|href)=["']([^"']+)["']/i)?.[1],
+    block.match(/<img\\b[^>]*src=["']([^"']+)["']/i)?.[1],
+    block.match(/<img\\b[^>]*data-src=["']([^"']+)["']/i)?.[1]
+  ];
+  for (const candidate of candidates) { const image = validHttpsImage(candidate || ""); if (image) return image; }
+  return "";
 }
 function classify(title, body) {
   const text = (title + " " + body).toLowerCase();
-  if (/scholarship|bursary|grant|fellowship|stipend|student loan/.test(text)) return { category: "Scholarships & Grants", tags: ["scholarship", "funding", "opportunity"] };
-  if (/internship|intern\b|graduate trainee|vacancy|job opening|recruitment|career opportunity/.test(text)) return { category: "Jobs & Internships", tags: ["jobs", "internships", "career"] };
-  if (/competition|contest|hackathon|challenge|award|prize/.test(text)) return { category: "Competitions", tags: ["competition", "students"] };
+  if (/scholarship|bursary|grant|fellowship|stipend|student loan|financial aid/.test(text)) return { category: "Scholarships & Grants", tags: ["scholarship", "funding", "opportunity"] };
+  if (/internship|intern\\b|graduate trainee|vacancy|job opening|recruitment|career opportunity|siwes/.test(text)) return { category: "Jobs & Internships", tags: ["jobs", "internships", "career"] };
+  if (/competition|contest|hackathon|challenge|award|prize|innovation call/.test(text)) return { category: "Competitions", tags: ["competition", "students"] };
   if (/event|conference|summit|workshop|webinar|matriculation|convocation|orientation/.test(text)) return { category: "Events & Programmes", tags: ["events", "campus"] };
-  if (/university|polytechnic|college|campus|student|education|school|jamb|waec|neco|nelfund|admission|academic|lecture|examination/.test(text)) return { category: "Education News", tags: ["education", "students", "Nigeria"] };
+  if (/university|polytechnic|college|campus|student|education|school|jamb|waec|neco|nelfund|asuu|nans|admission|academic|lecture|examination|nuc/.test(text)) return { category: "Education News", tags: ["education", "students", "Nigeria"] };
   return null;
 }
-function validSourceUrl(raw, host) {
-  try {
-    const url = new URL(raw);
-    return url.protocol === "https:" && (url.hostname === host || url.hostname.endsWith("." + host)) ? url.href : "";
-  } catch { return ""; }
+function opportunityMeta(title, body, publishedAt) {
+  const text = (title + " " + body).replace(/\\s+/g, " ");
+  const lower = text.toLowerCase();
+  const isOpportunity = /scholarship|bursary|grant|fellowship|stipend|internship|graduate trainee|vacancy|job opening|recruitment|competition|hackathon|application/.test(lower);
+  if (!isOpportunity) return { applicationDeadline: null, opportunityStatus: null };
+  const month = "(January|February|March|April|May|June|July|August|September|October|November|December)";
+  const patterns = [
+    new RegExp("(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date)[^A-Za-z0-9]{0,18}(\\d{1,2}\\s+" + month + "\\s+20\\d{2})", "i"),
+    new RegExp("(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date)[^A-Za-z0-9]{0,18}(" + month + "\\s+\\d{1,2},?\\s+20\\d{2})", "i"),
+    /(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date)[^A-Za-z0-9]{0,18}(20\\d{2}-\\d{2}-\\d{2})/i
+  ];
+  let deadline = "";
+  for (const pattern of patterns) { const match = text.match(pattern); if (match) { deadline = match[1]; break; } }
+  let deadlineDate = null;
+  if (deadline) {
+    const parsed = new Date(deadline);
+    if (Number.isFinite(parsed.getTime())) deadlineDate = parsed.toISOString().slice(0, 10);
+  }
+  const now = new Date();
+  const published = new Date(publishedAt);
+  const upcoming = /applications? (?:will|to) open|opens? on|opening date/.test(lower) && !/applications? (?:are )?open/.test(lower);
+  if (deadlineDate && new Date(deadlineDate + "T23:59:59Z").getTime() < now.getTime()) return { applicationDeadline: deadlineDate, opportunityStatus: "expired" };
+  if (upcoming) return { applicationDeadline: deadlineDate, opportunityStatus: "upcoming" };
+  if (deadlineDate) return { applicationDeadline: deadlineDate, opportunityStatus: "open" };
+  // Never claim that an opportunity is open when the source does not provide a deadline.
+  return { applicationDeadline: null, opportunityStatus: "deadline_unconfirmed" };
 }
 function parseFeed(xml, source) {
-  const blocks = [...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)].map(x => x[2]);
+  const blocks = [...xml.matchAll(/<(item|entry)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1>/gi)].map(x => x[2]);
   return blocks.slice(0, 30).map(block => {
     const title = tag(block, "title");
     let link = tag(block, "link");
-    if (!link) {
-      const href = block.match(/<(?:[\w.-]+:)?link\b[^>]*href=["']([^"']+)["']/i);
-      link = href?.[1] || "";
-    }
+    if (!link) link = block.match(/<(?:[\\w.-]+:)?link\\b[^>]*href=["']([^"']+)["']/i)?.[1] || "";
     const sourceUrl = validSourceUrl(link, source.host);
-    const description = tag(block, "description") || tag(block, "summary") || tag(block, "encoded") || tag(block, "content");
+    const descriptionRaw = rawTag(block, "description") || rawTag(block, "summary") || rawTag(block, "encoded") || rawTag(block, "content");
+    const description = decodeXml(descriptionRaw).slice(0, 900);
     const published = tag(block, "pubDate") || tag(block, "published") || tag(block, "updated") || tag(block, "date");
-    const imageMatch = block.match(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*(?:url|href)=["']([^"']+)["']/i);
-    let imageUrl = "";
-    if (imageMatch) {
-      try { const u = new URL(imageMatch[1]); if (u.protocol === "https:") imageUrl = u.href; } catch {}
-    }
     const date = published ? new Date(published) : null;
-    return { title, sourceUrl, description: description.slice(0, 900), publishedAt: date && Number.isFinite(date.getTime()) ? date.toISOString() : "", imageUrl };
+    return { title, sourceUrl, description, publishedAt: date && Number.isFinite(date.getTime()) ? date.toISOString() : "", imageUrl: extractImage(block), sourceName: source.name, sourceTier: source.tier };
   }).filter(item => item.title && item.sourceUrl);
+}
+function validSourceUrl(raw, host) {
+  try { const url = new URL(raw); return url.protocol === "https:" && (url.hostname === host || url.hostname.endsWith("." + host)) ? url.href : ""; }
+  catch { return ""; }
 }
 async function fetchFeed(source) {
   const response = await fetch(source.url, {
-    headers: { "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml", "User-Agent": "PRIME-CBT-CommunityBot/1.0 (+https://prime-cbt.name.ng)" },
+    headers: { "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml", "User-Agent": "PRIME-CBT-CommunityBot/1.1 (+https://prime-cbt.name.ng)" },
     signal: AbortSignal.timeout(12000)
   });
   if (!response.ok) throw new Error(source.name + " feed returned HTTP " + response.status);
   return parseFeed(await response.text(), source);
 }
+async function articleImage(item) {
+  if (item.imageUrl) return item.imageUrl;
+  try {
+    const response = await fetch(item.sourceUrl, { headers: { "Accept": "text/html", "User-Agent": "PRIME-CBT-CommunityBot/1.1 (+https://prime-cbt.name.ng)" }, signal: AbortSignal.timeout(7000) });
+    if (!response.ok) return "";
+    const html = (await response.text()).slice(0, 350000);
+    const match = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i)
+      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/i)
+      || html.match(/<img[^>]+(?:src|data-src)=["']([^"']+)["']/i);
+    if (!match) return "";
+    const candidate = new URL(decodeXml(match[1]), item.sourceUrl);
+    return candidate.protocol === "https:" ? candidate.href : "";
+  } catch { return ""; }
+}
+async function enrichThumbnails(items) {
+  const targets = items.filter(item => !item.imageUrl).slice(0, MAX_ARTICLE_IMAGE_LOOKUPS);
+  let cursor = 0;
+  const workers = Array.from({ length: 4 }, async () => {
+    while (cursor < targets.length) {
+      const item = targets[cursor++];
+      item.imageUrl = await articleImage(item);
+    }
+  });
+  await Promise.all(workers);
+}
 async function saveItems(env, items) {
-  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
+  const base = String(env.SUPABASE_URL || "").replace(/\\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) throw new Error("SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured.");
   let inserted = 0, skipped = 0;
   for (const item of items) {
-    const existing = await fetch(base + "/rest/v1/connect_campus_posts?source_url=eq." + enc(item.sourceUrl) + "&select=id&limit=1", {
-      headers: { apikey: key, Authorization: "Bearer " + key }
-    });
+    const existing = await fetch(base + "/rest/v1/connect_campus_posts?source_url=eq." + enc(item.sourceUrl) + "&select=id&limit=1", { headers: { apikey: key, Authorization: "Bearer " + key } });
     if (!existing.ok) throw new Error("Could not check duplicate source item: HTTP " + existing.status);
     if ((await existing.json()).length) { skipped++; continue; }
-    const sameTitle = await fetch(base + "/rest/v1/connect_campus_posts?title=eq." + enc(item.title.slice(0, 240)) + "&created_at=gte." + enc(new Date(Date.now() - MAX_AGE_DAYS * 86400000).toISOString()) + "&select=id&limit=1", {
-      headers: { apikey: key, Authorization: "Bearer " + key }
-    });
+    const sameTitle = await fetch(base + "/rest/v1/connect_campus_posts?title=eq." + enc(item.title.slice(0, 240)) + "&created_at=gte." + enc(new Date(Date.now() - MAX_AGE_DAYS * 86400000).toISOString()) + "&select=id&limit=1", { headers: { apikey: key, Authorization: "Bearer " + key } });
     if (!sameTitle.ok) throw new Error("Could not check duplicate Community title: HTTP " + sameTitle.status);
     if ((await sameTitle.json()).length) { skipped++; continue; }
     const row = {
@@ -89,10 +157,13 @@ async function saveItems(env, items) {
       created_by: "PRIME CBT • Automatic update",
       audience_scope: "global",
       school_id: null,
-      source_tag: "Automatic • " + item.sourceName,
-      content_tags: item.tags,
+      source_tag: (item.sourceTier === "official" ? "Official source • " : "Verified publisher • ") + item.sourceName,
+      content_tags: [...item.tags, "automatic", item.sourceTier === "official" ? "official-source" : "publisher-reviewed"],
       is_published: true,
       source_url: item.sourceUrl,
+      application_deadline: item.applicationDeadline || null,
+      opportunity_status: item.opportunityStatus || null,
+      source_verified: item.sourceTier === "official",
       created_at: item.publishedAt
     };
     const response = await fetch(base + "/rest/v1/connect_campus_posts", {
@@ -117,7 +188,9 @@ export async function runCommunityNewsSync(env) {
         if (!Number.isFinite(published) || published > now + 86400000 || published < cutoff) continue;
         const classification = classify(entry.title, entry.description);
         if (!classification) continue;
-        collected.push({ ...entry, ...classification, sourceName: source.name });
+        const meta = opportunityMeta(entry.title, entry.description, entry.publishedAt);
+        if (meta.opportunityStatus === "expired") continue;
+        collected.push({ ...entry, ...classification, ...meta });
       }
     } catch (error) {
       failures.push({ source: source.name, error: error?.message || String(error) });
@@ -127,6 +200,7 @@ export async function runCommunityNewsSync(env) {
   const unique = [...new Map(collected.map(item => [item.sourceUrl, item])).values()]
     .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
     .slice(0, MAX_ITEMS_PER_FEED * FEEDS.length);
+  await enrichThumbnails(unique);
   const saved = unique.length ? await saveItems(env, unique) : { inserted: 0, skipped: 0 };
-  return { sources: FEEDS.length, collected: unique.length, ...saved, failures };
+  return { sources: FEEDS.length, collected: unique.length, withThumbnails: unique.filter(x => x.imageUrl).length, ...saved, failures };
 }
