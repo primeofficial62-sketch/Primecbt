@@ -289,7 +289,7 @@ async function loadCommunityCategories(){
 function renderFilterOptions(){
  const categorySelect=$('communityCategoryFilter'),tagSelect=$('communityTagFilter');if(!categorySelect||!tagSelect)return;
  const rows=[...posts.map(p=>({...p,kind:'post'})),...events.map(e=>({...e,kind:'event'}))];
- const categoryValues=[...new Set(rows.map(item=>String(item.category||item.event_type||'').trim()).filter(Boolean))];
+ const categoryValues=[...new Set([...rows.map(item=>String(item.category||item.event_type||'').trim()).filter(Boolean),...communityCategories.filter(row=>row.slug==='Grant'&&row.is_active&&row.content_type!=='event').map(row=>row.slug)])];
  const categories=categoryValues.sort((a,b)=>(categoryLabels.get(a)||a).localeCompare(categoryLabels.get(b)||b));
  const previousCategory=selectedCategory||categorySelect.value;
  categorySelect.replaceChildren(new Option('All categories',''));
@@ -325,6 +325,7 @@ function renderFeed(){
  const rows=currentTab==='saved'?savedRows:[...posts.map(p=>({...p,kind:'post'})),...events.map(e=>({...e,kind:'event',body:e.description,category:e.event_type}))],q=searchTerm.trim().toLowerCase();
  const filtered=rows.filter(item=>currentTab==='saved'?savedKeys.has(item.kind+':'+item.id):matchesTab(item,currentTab))
   .filter(item=>!selectedCategory||String(item.category||item.event_type||'')===selectedCategory)
+  .filter(item=>!(selectedCategory==='Grant'&&item.source_url&&['expired','upcoming'].includes(item.opportunity_status)))
   .filter(item=>!selectedTag||(Array.isArray(item.content_tags)&&item.content_tags.some(tag=>String(tag||'').toLowerCase()===selectedTag.toLowerCase())))
   .filter(item=>!q||[item.title,item.body,item.description,item.category,item.event_type,item.source_tag,...(Array.isArray(item.content_tags)?item.content_tags:[]),item.venue].some(v=>String(v||'').toLowerCase().includes(q)))
   .sort((a,b)=>Number(Boolean(b.is_pinned))-Number(Boolean(a.is_pinned))||new Date(b.created_at||b.starts_at||0)-new Date(a.created_at||a.starts_at||0));
