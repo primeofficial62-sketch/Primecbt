@@ -138,3 +138,52 @@ begin
  else raise exception 'You cannot edit this message.'; end if;
  return new;
 end; $$;
+
+-- Link poll message rows to their poll and validate same-group ownership.
+alter table public.connect_group_messages drop constraint if exists connect_group_messages_poll_id_fkey;
+alter table public.connect_group_messages add constraint connect_group_messages_poll_id_fkey
+ foreign key(poll_id) references public.connect_group_polls(id) on delete set null;
+create or replace function public.connect_guard_group_message() returns trigger language plpgsql security definer set search_path=public,auth,pg_temp as $$
+declare g public.connect_groups%rowtype; v_admin boolean; v_mention text;
+begin
+ select * into g from public.connect_groups where id=new.group_id;
+ if not found or not public.connect_can_access() or not public.connect_is_group_member(new.group_id) then raise exception 'Join this group before sending messages.'; end if;
+ v_admin:=public.connect_is_group_admin(new.group_id);
+ if g.send_messages_mode='admins' and not v_admin then raise exception 'Only group admins can send messages.'; end if;
+ if new.attachment_url is not null and g.attachments_mode='admins' and not v_admin then raise exception 'Only group admins can share attachments.'; end if;
+ if new.poll_id is not null then
+  if g.polls_mode='admins' and not v_admin then raise exception 'Only group admins can create polls.'; end if;
+  if not exists(select 1 from public.connect_group_polls p where p.id=new.poll_id and p.group_id=new.group_id and p.created_by=new.author_id) then raise exception 'This poll does not belong to this group or author.'; end if;
+ end if;
+ for v_mention in select value from jsonb_array_elements_text(coalesce(new.mentions,'[]'::jsonb)) x(value) loop
+  if v_mention='all' then
+   if not v_admin or not g.allow_mentions_all then raise exception 'Only group admins can mention everyone.'; end if;
+   if exists(select 1 from public.connect_group_messages m where m.group_id=new.group_id and m.author_id=new.author_id and m.mentions ? 'all' and m.created_at>now()-interval '5 minutes') then raise exception 'Please wait before using @all again.'; end if;
+  elsif not exists(select 1 from public.connect_group_members gm where gm.group_id=new.group_id and gm.user_id=v_mention::uuid) then raise exception 'You can only mention members of this group.'; end if;
+ end loop;
+ return new;
+end; $$;
+
+-- Keep typing, mutes and poll results scoped to active authenticated Community access.
+drop policy if exists connect_group_typing_read on public.connect_group_typing;
+create policy connect_group_typing_read on public.connect_group_typing for select to authenticated
+using(public.connect_can_access() and public.connect_is_group_member(group_id));
+drop policy if exists connect_group_mutes_read on public.connect_group_mutes;
+create policy connect_group_mutes_read on public.connect_group_mutes for select to authenticated
+using(public.connect_can_access() and user_id=auth.uid() and public.connect_is_group_member(group_id));
+drop policy if exists connect_group_mutes_add on public.connect_group_mutes;
+create policy connect_group_mutes_add on public.connect_group_mutes for insert to authenticated
+with check(public.connect_can_access() and user_id=auth.uid() and public.connect_is_group_member(group_id));
+drop policy if exists connect_group_mutes_remove on public.connect_group_mutes;
+create policy connect_group_mutes_remove on public.connect_group_mutes for delete to authenticated
+using(public.connect_can_access() and user_id=auth.uid() and public.connect_is_group_member(group_id));
+drop policy if exists connect_poll_votes_read on public.connect_group_poll_votes;
+create policy connect_poll_votes_read on public.connect_group_poll_votes for select to authenticated
+using(public.connect_can_access() and exists(select 1 from public.connect_group_polls p where p.id=poll_id and public.connect_is_group_member(p.group_id)));
+drop policy if exists connect_poll_votes_add on public.connect_group_poll_votes;
+create policy connect_poll_votes_add on public.connect_group_poll_votes for insert to authenticated
+with check(public.connect_can_access() and user_id=auth.uid() and exists(select 1 from public.connect_group_polls p where p.id=poll_id and public.connect_is_group_member(p.group_id) and (p.closes_at is null or p.closes_at>now()) and (p.multiple_allowed or cardinality(option_indices)=1) and (select bool_and(i>=0 and i<cardinality(p.options)) from unnest(option_indices) i)));
+drop policy if exists connect_poll_votes_update on public.connect_group_poll_votes;
+create policy connect_poll_votes_update on public.connect_group_poll_votes for update to authenticated
+using(public.connect_can_access() and user_id=auth.uid() and exists(select 1 from public.connect_group_polls p where p.id=poll_id and public.connect_is_group_member(p.group_id)))
+with check(public.connect_can_access() and user_id=auth.uid() and exists(select 1 from public.connect_group_polls p where p.id=poll_id and public.connect_is_group_member(p.group_id)));
