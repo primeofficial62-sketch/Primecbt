@@ -13,7 +13,7 @@ const equal = (a, b) => {
 const safeKey = (raw) => {
   let key = "";
   try { key = decodeURIComponent(raw || ""); } catch { return ""; }
-  return /^course-materials\/[A-Za-z0-9_-]+\.(pdf|pptx?|docx?|txt)$/.test(key) ? key : "";
+  return /^(?:course-materials\/[A-Za-z0-9_-]+\.(pdf|pptx?|docx?|txt)|community-media\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|gif))$/.test(key) ? key : "";
 };
 
 export async function handleR2Upload(request, env) {
@@ -29,14 +29,16 @@ export async function handleR2Upload(request, env) {
   if (!env.PDF_BUCKET || typeof env.PDF_BUCKET.put !== "function") return json({ error: "PDF_BUCKET R2 binding is missing." }, 503);
   const type = request.headers.get("content-type") || "";
   const ext = key.split(".").pop().toLowerCase();
-  const mimeByExt = { pdf: "application/pdf", ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", txt: "text/plain" };
+  const mimeByExt = { pdf: "application/pdf", ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", txt: "text/plain", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" };
   const expectedType = mimeByExt[ext];
   if (!expectedType || type.split(";")[0].trim().toLowerCase() !== expectedType) return json({ error: "The file type does not match the selected document format." }, 415);
   try {
     // Verify the complete upload before writing anything to R2. Buffering also avoids
     // failures caused by forwarding an unknown-length request stream into R2Bucket.put.
     const bytes = await request.arrayBuffer();
-    if (bytes.byteLength > 95 * 1024 * 1024) return json({ error: "Document exceeds the 95 MB direct-upload limit. Split the file and retry." }, 413);
+    const isCommunityImage = key.startsWith("community-media/");
+    const maxBytes = isCommunityImage ? 12 * 1024 * 1024 : 95 * 1024 * 1024;
+    if (bytes.byteLength > maxBytes) return json({ error: isCommunityImage ? "Image exceeds the 12 MB upload limit." : "Document exceeds the 95 MB direct-upload limit. Split the file and retry." }, 413);
     const actualHash = crypto.createHash("sha256").update(Buffer.from(bytes)).digest("hex");
     if (actualHash !== expectedHash) {
       return json({ error: "The uploaded file fingerprint did not match. Nothing was saved; please retry." }, 422);
