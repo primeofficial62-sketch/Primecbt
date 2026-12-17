@@ -37,3 +37,12 @@ test('Community page loads versioned Phase 2 feed assets', async () => {
   assert.match(html, /community\.css\?v=20261217-phase4-social-interactions-1/);
   assert.match(html, /id="feedList"/);
 });
+
+test('Campus event and live-class optional timestamps are normalized before database writes', async () => {
+  const admin = await read('admin/admin.html');
+  assert.match(admin, /if \(f\.key === 'starts_at' \|\| f\.key === 'ends_at'\)/);
+  assert.match(admin, /if \(val === ''\)\s*\{\s*val = null;/);
+  assert.match(admin, /new Date\(val\)/);
+  assert.match(admin, /parsedTimestamp\.toISOString\(\)/);
+  assert.match(admin, /leave it blank\./);
+});
