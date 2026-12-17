@@ -412,7 +412,8 @@ async function articleDetails(item) {
   return details;
 }
 async function enrichThumbnails(items) {
-  const targets = items.slice(0, MAX_ARTICLE_IMAGE_LOOKUPS);
+  const priority = items.filter(item => ["Job Vacancies","Deals & Bonanzas","Grant","Scholarships & Grants"].includes(item.category));
+  const targets = [...priority.slice(0, MAX_ARTICLE_IMAGE_LOOKUPS), ...items.filter(item => !priority.includes(item)).slice(0, Math.max(0, MAX_ARTICLE_IMAGE_LOOKUPS - priority.length))];
   let cursor = 0;
   const workers = Array.from({ length: 4 }, async () => {
     while (cursor < targets.length) {
