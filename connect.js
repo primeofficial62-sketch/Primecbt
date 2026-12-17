@@ -125,7 +125,14 @@ function updateComposerPreviews(){
  $('connectReplyText').textContent=replyTarget?'Replying to '+replyTarget.author+': '+replyTarget.text:'';
  const ap=$('connectAttachmentPreview');ap.hidden=!pendingFile;
  $('connectAttachmentName').textContent=pendingFile?pendingFile.name+(pendingFile.size?' · '+formatFileSize(pendingFile.size):''):'';
- const img=$('connectAttachmentPreviewImage');if(img){if(attachmentPreviewUrl){URL.revokeObjectURL(attachmentPreviewUrl);attachmentPreviewUrl=null}if(pendingFile&&pendingFile.type.startsWith('image/')){attachmentPreviewUrl=URL.createObjectURL(pendingFile);img.src=attachmentPreviewUrl;img.hidden=false}else{img.removeAttribute('src');img.hidden=true}}
+ const img=$('connectAttachmentPreviewImage');
+ if(img){
+  if(attachmentPreviewUrl){URL.revokeObjectURL(attachmentPreviewUrl);attachmentPreviewUrl=null}
+  img.removeAttribute('src');img.hidden=true;
+  if(pendingFile&&pendingFile.type.startsWith('image/')){
+   attachmentPreviewUrl=URL.createObjectURL(pendingFile);img.src=attachmentPreviewUrl;img.alt='Preview of '+pendingFile.name;img.hidden=false;
+  }
+ }
 }
 function formatFileSize(bytes){if(!Number.isFinite(Number(bytes))||Number(bytes)<0)return '';const n=Number(bytes);return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB'}
 async function openDM(p){
@@ -133,14 +140,14 @@ async function openDM(p){
  const allowed=await db.rpc('connect_can_message_user',{p_target_id:id});
  if(allowed.error||allowed.data!==true){toast('Private messaging is not available for this student.');return}
  clearTimeout(typingTimer);if(active)setTypingPresence(false).catch(()=>{});history.pushState({primeConnectChat:true,kind:'dm',id},'',location.pathname+'?tab=connect&chat='+encodeURIComponent(id));active={kind:'dm',id,person:p};if(!dmContacts.some(x=>x.profile_id===id))dmContacts.push(p);setChatHeader(p.full_name||'PRIME CBT Student',[p.department,p.institution].filter(Boolean).join(' · ')||'Private conversation',p.avatar_url,'');
- await loadMessages();subscribeChat();loadTyping().catch(()=>{});$('connectMessageInput').focus({preventScroll:true});
+ await loadMessages();subscribeChat();loadTyping().catch(()=>{});
 }
 async function openGroup(g){
  const {data:member,error:meErr}=await db.from('connect_group_members').select('group_id').eq('group_id',g.id).eq('user_id',me.id).maybeSingle();
  if(meErr)throw meErr;
  if(!member){const joined=await db.from('connect_group_members').insert({group_id:g.id,user_id:me.id});if(joined.error&&joined.error.code!=='23505')throw joined.error}
  clearTimeout(typingTimer);if(active)setTypingPresence(false).catch(()=>{});history.pushState({primeConnectChat:true,kind:'group',id:g.id},'',location.pathname+'?tab=connect&chat='+encodeURIComponent(g.id));active={kind:'group',id:g.id,group:g};const role=await db.rpc('connect_is_group_admin',{p_group_id:g.id});canManageActiveGroup=isSuperAdmin||role.data===true;setChatHeader(g.name,'Tap here for group information',g.cover_image_url,g.description);
- await loadMessages();subscribeChat();loadTyping().catch(()=>{});$('connectMessageInput').focus({preventScroll:true});
+ await loadMessages();subscribeChat();loadTyping().catch(()=>{});
 }
 async function signedAttachment(path){
  if(!path)return null;const {data,error}=await db.storage.from('connect-attachments').createSignedUrl(path,3600);
@@ -324,7 +331,7 @@ async function regenerateGroupInvite(){if(!canManageActiveGroup||!confirm('Revok
 
 async function renderVoiceWaveform(blob){const host=$('connectVoiceWaveform');host.replaceChildren();const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;const ctx=new AudioCtx();try{const buffer=await ctx.decodeAudioData(await blob.arrayBuffer());const samples=buffer.getChannelData(0),bars=24,step=Math.max(1,Math.floor(samples.length/bars));for(let i=0;i<bars;i++){let peak=0;for(let k=i*step;k<Math.min(samples.length,(i+1)*step);k++)peak=Math.max(peak,Math.abs(samples[k]));const bar=document.createElement('i');bar.style.height=(5+peak*23)+'px';host.append(bar)}}finally{await ctx.close().catch(()=>{})}}
 
-function bindVoiceRecording(){const b=$('connectRecordButton');b.addEventListener('pointerdown',startVoicePointer);b.addEventListener('pointermove',moveVoicePointer);b.addEventListener('pointerup',endVoicePointer);b.addEventListener('pointercancel',cancelVoicePointer);b.addEventListener('click',()=>{if(ignoreVoiceClick){ignoreVoiceClick=false;return}if(recordLocked&&mediaRecorder?.state==='recording')stopVoiceRecording(false)});}
+function bindVoiceRecording(){const b=$('connectRecordButton');b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('pointerdown',startVoicePointer);b.addEventListener('pointermove',moveVoicePointer);b.addEventListener('pointerup',endVoicePointer);b.addEventListener('pointercancel',cancelVoicePointer);b.addEventListener('lostpointercapture',()=>{if(mediaRecorder?.state==='recording'&&!recordLocked)stopVoiceRecording(true)});b.addEventListener('click',()=>{if(ignoreVoiceClick){ignoreVoiceClick=false;return}if(recordLocked&&mediaRecorder?.state==='recording')stopVoiceRecording(false)});}
 async function startVoicePointer(e){
  if(mediaRecorder?.state==='recording'||voicePermissionPending)return;
  if(pendingFile&&pendingFile.type.startsWith('audio/'))return;
@@ -341,7 +348,7 @@ async function startVoicePointer(e){
   mediaRecorder.ondataavailable=event=>{if(event.data?.size)recordChunks.push(event.data)};
   mediaRecorder.onstop=async()=>{
    const recorder=mediaRecorder,recordedType=recorder?.mimeType||recordChunks[0]?.type||'audio/webm',type=recordedType.split(';')[0].trim()||'audio/webm',blob=new Blob(recordChunks,{type:recordedType});
-   recordStream?.getTracks().forEach(track=>track.stop());recordStream=null;mediaRecorder=null;button.classList.remove('recording','record-locked');button.textContent='🎙';button.title='Record voice note';
+   recordStream?.getTracks().forEach(track=>track.stop());recordStream=null;mediaRecorder=null;button.classList.remove('recording','record-locked','record-cancelling');button.textContent='🎙';button.title='Record voice note';
    if(recordCancelled||!blob.size){recordChunks=[];return}
    const extension=type.includes('ogg')?'ogg':type.includes('mp4')?'m4a':'webm';
    pendingFile=new File([blob],'Voice note.'+extension,{type});
@@ -351,7 +358,7 @@ async function startVoicePointer(e){
    const secs=Math.max(1,Math.round((Date.now()-recordStartedAt)/1000));
    $('connectVoiceDuration').textContent=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
    $('connectVoicePreview').hidden=false;updateComposerPreviews();
-   if(!recordLocked)await sendMessage(new Event('submit',{cancelable:true}));
+   if(!recordLocked)await sendMessage(new Event('submit',{cancelable:true}));else toast('Voice note ready. Review it, then tap Send.');
    recordChunks=[];
   };
   mediaRecorder.start(250);button.classList.add('recording');button.textContent='●';button.title='Slide left to cancel · Slide up to lock';
@@ -359,10 +366,10 @@ async function startVoicePointer(e){
   else toast('Recording… slide left to cancel or up to lock.');
  }catch(err){voicePermissionPending=false;recordStream?.getTracks().forEach(track=>track.stop());recordStream=null;voicePointerHeld=false;console.warn('[Connect voice recording]',err);toast(err.name==='NotAllowedError'?'Allow microphone access to record a voice note.':'Voice recording could not start. Please try again.');}
 }
-function moveVoicePointer(e){if(mediaRecorder?.state!=='recording')return;const dx=e.clientX-recordStartX,dy=e.clientY-recordStartY;if(dx<-75){recordCancelled=true;stopVoiceRecording(true)}else if(dy<-70){recordLocked=true;voiceLockReleasePending=true;$('connectRecordButton').classList.add('record-locked');$('connectRecordButton').textContent='Finish';toast('Recording locked. Tap Finish when ready.');}}
+function moveVoicePointer(e){if(mediaRecorder?.state!=='recording')return;const dx=e.clientX-recordStartX,dy=e.clientY-recordStartY;if(dx<-75){recordCancelled=true;$('connectRecordButton').classList.add('record-cancelling');toast('Release to cancel voice note.');stopVoiceRecording(true)}else if(dy<-70){recordLocked=true;voiceLockReleasePending=true;$('connectRecordButton').classList.add('record-locked');$('connectRecordButton').textContent='Finish';$('connectRecordButton').title='Tap to finish recording';toast('Recording locked. Tap Finish when ready.');}}
 function endVoicePointer(){voicePointerHeld=false;if(mediaRecorder?.state==='recording'&&recordLocked&&voiceLockReleasePending){ignoreVoiceClick=true;voiceLockReleasePending=false;return}if(mediaRecorder?.state==='recording'&&!recordLocked)stopVoiceRecording(false);}
 function cancelVoicePointer(){voicePointerHeld=false;if(voicePermissionPending){recordCancelled=true;return}if(mediaRecorder?.state==='recording'&&!recordLocked){recordCancelled=true;stopVoiceRecording(true)}}
-function stopVoiceRecording(cancel){recordCancelled=!!cancel;const b=$('connectRecordButton');b.classList.remove('recording','record-locked');b.textContent='🎙';b.title='Record voice note';if(mediaRecorder?.state==='recording')mediaRecorder.stop();}
+function stopVoiceRecording(cancel){recordCancelled=!!cancel;const b=$('connectRecordButton');b.classList.remove('recording','record-locked','record-cancelling');b.textContent='🎙';b.title='Record voice note';if(mediaRecorder?.state==='recording')mediaRecorder.stop();}
 function discardVoicePreview(){pendingFile=null;if(voicePreviewUrl)URL.revokeObjectURL(voicePreviewUrl);voicePreviewUrl=null;$('connectVoicePreview').hidden=true;$('connectVoicePreviewAudio').removeAttribute('src');$('connectRecordButton').textContent='🎙';updateComposerPreviews();}
 
 async function searchGroupMessages(query){
