@@ -523,3 +523,6 @@ html,body,body.community-page{
   .community-post-image{height:48px!important;max-height:48px!important}
   .community-post-actions{margin-top:3px!important;padding-top:3px!important}
 }
+
+/* Automatic source attribution */
+.community-source-badge{display:inline-flex;align-items:center;margin-left:7px;padding:3px 7px;border:1px solid rgba(0,185,142,.22);border-radius:999px;color:#6ed8ba;background:rgba(0,185,142,.08);font-size:10px;font-weight:700;line-height:1.35;vertical-align:middle}.community-source-link{display:inline-flex;margin:4px 0 10px;color:#6ed8ba;font-size:12px;font-weight:700;text-decoration:none}.community-source-link:hover{text-decoration:underline}
