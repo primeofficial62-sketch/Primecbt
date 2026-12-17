@@ -44,7 +44,7 @@ async function init(){
   const applyUrl=safeUrl(data.application_url);
   if(applyUrl){$('readerAction').href=applyUrl;$('readerAction').textContent='Apply Now';$('readerAction').hidden=false;}
  }
- if(type==='post'){const sourceUrl=safeUrl(data.source_url);if(sourceUrl){const sourceLink=node('a','community-reader-link','View Official Source');sourceLink.href=sourceUrl;sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';$('readerBody').insertAdjacentElement('afterend',sourceLink);}}
+ if(type==='post'){const sourceUrl=safeUrl(data.source_url);if(sourceUrl){const sourceLink=node('a','community-reader-link','View Official Source');sourceLink.href=sourceUrl;sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';$('readerTags').insertAdjacentElement('beforebegin',sourceLink);}}
  if(type==='event'){
   const details=$('readerEventDetails');details.hidden=false;
   if(data.starts_at)details.append(node('div','', 'Starts: '+dateLabel(data.starts_at,true)));
