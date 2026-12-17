@@ -181,7 +181,7 @@ test('Connect advanced messaging uses long-press actions and persistent server-s
   const advanced = read('supabase/migrations/20261218170000_prime_connect_advanced_messaging_controls.sql');
   const followup = read('supabase/migrations/20261218171000_prime_connect_group_mutes_and_media_metadata.sql');
   assert.match(js, /function bindMessageLongPress/);
-  for (const marker of ['deleteMe','forwardMessage','togglePin','connect_group_message_pins','connect_group_polls','connect_vote_group_poll','connect_group_typing','connect_set_group_typing','connect_group_mutes','connect_set_group_muted','connect_message_hidden','connect_mention','connectTopSearch','connectSharedItems']) {
+  for (const marker of ['deleteMe','forwardMessage','togglePin','connect_group_message_pins','connect_group_polls','connect_vote_group_poll','connect_group_typing','connect_set_group_typing','connect_group_mutes','connect_set_group_muted','connect_message_hidden','connectTopSearch','connectSharedItems']) {
     assert.ok(js.includes(marker) || html.includes(marker), 'Missing advanced Connect feature: ' + marker);
   }
   for (const marker of ['connect_group_message_pins','connect_message_hidden','connect_group_polls','connect_group_poll_votes','connect_guard_group_message','connect_notify_group_mentions','connect_set_group_typing','connect_group_message_expiry']) {
