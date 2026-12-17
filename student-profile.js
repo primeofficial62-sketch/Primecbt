@@ -19,11 +19,11 @@ async function connectionAction(){
 async function load(){
  db=window.supabase.createClient(URL,KEY);const auth=await db.auth.getSession();user=auth.data?.session?.user;if(!user){location.replace('auth.html?mode=login&next='+encodeURIComponent(location.pathname+location.search));return}
  const id=new URLSearchParams(location.search).get('id');if(!id){status('No student profile was selected.');return}
- const result=await db.from('community_student_profiles').select('profile_id,full_name,avatar_url,bio,institution,college,department,study_level,level,is_visible,show_academic_details,show_activity').eq('profile_id',id).maybeSingle();
+ const result=await db.from('community_student_profiles').select('profile_id,full_name,avatar_url,bio,institution,college,department,study_level,level,is_visible,show_academic_details,show_activity,show_bio').eq('profile_id',id).maybeSingle();
  if(result.error)throw result.error;if(!result.data){status('This profile is unavailable or the student has chosen to hide it.');return}
  profile=result.data;const card=$('profileCard');card.hidden=false;card.replaceChildren();
  const hero=node('div','community-profile-hero','');hero.append(avatar(profile));const identity=document.createElement('div');identity.append(node('h2','community-profile-name',profile.full_name||'PRIME CBT Student'));identity.append(node('p','community-profile-meta',profile.show_academic_details?[profile.institution,profile.college,profile.department,profile.study_level||profile.level].filter(Boolean).join(' · '):'PRIME CBT student'));hero.append(identity);card.append(hero);
- if(profile.bio)card.append(node('p','community-profile-bio',profile.bio));
+ if(profile.show_bio!==false&&profile.bio)card.append(node('p','community-profile-bio',profile.bio));
  const actions=node('div','community-profile-actions','');actions.id='profileActions';card.append(actions);await connectionAction();
  if(profile.show_activity){$('activityPanel').hidden=false;const activity=$('profileActivity');const posts=await db.from('connect_campus_posts').select('id,title,body,created_at').eq('created_by',id).eq('is_published',true).order('created_at',{ascending:false}).limit(12);if(posts.error)throw posts.error;
   if(!posts.data?.length)activity.append(node('p','community-profile-meta','No public Community posts yet.'));
