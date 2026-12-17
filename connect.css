@@ -402,3 +402,19 @@
   .connect-chat-view{width:100vw!important;transform:none!important}
   .connect-composer{padding-left:8px!important;padding-right:8px!important}
 }
+
+/* Reliable tap-to-record voice-note controls */
+.connect-voice-recording{display:flex;align-items:center;gap:8px;min-width:0;padding:9px 10px;border-top:1px solid #20304E;background:#0B1530;color:#f5f5f5}
+.connect-voice-recording[hidden]{display:none!important}
+.connect-voice-live-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#e35d68;animation:connectRecordPulse 1s infinite}
+.connect-voice-record-status{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d9e5f2;font-size:.68rem}
+.connect-voice-recording strong{font-variant-numeric:tabular-nums;font-size:.72rem}
+.connect-voice-live-wave{display:flex;align-items:center;gap:2px;height:28px;flex:1;min-width:20px;overflow:hidden}
+.connect-voice-live-wave i{width:3px;height:7px;border-radius:4px;background:#00B98E;animation:connectLiveWave .7s ease-in-out infinite alternate}
+.connect-voice-live-wave i:nth-child(2n){animation-delay:.18s}.connect-voice-live-wave i:nth-child(3n){animation-delay:.34s}
+.connect-voice-recording[data-state="paused"] .connect-voice-live-wave i{animation-play-state:paused;opacity:.45}
+.connect-voice-recording button{width:auto!important;height:34px!important;min-width:34px;flex:0 0 auto!important;padding:0 9px!important;border:1px solid #20304E!important;border-radius:9px!important;background:#142038!important;color:#f5f5f5!important;font-size:.65rem!important}
+.connect-voice-recording #connectVoiceCancel{min-width:30px;color:#ffc3ca!important}
+@keyframes connectLiveWave{from{height:5px}to{height:24px}}
+.connect-composer textarea{height:43px;min-height:43px;max-height:112px;white-space:nowrap;overflow-x:auto;overflow-y:hidden;overflow-wrap:normal;word-break:normal}
+.connect-reply-preview[hidden],.connect-attachment-preview[hidden],.connect-voice-preview[hidden]{display:none!important}
