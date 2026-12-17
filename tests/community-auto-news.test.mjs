@@ -45,6 +45,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
   assert.match(batchMigration,/\x27global\x27/);
  assert.match(migration,/connect_campus_posts_source_url_uidx/);
  assert.match(client,/source_url/);
+ assert.match(client,/window\.setInterval\(\(\)=>\{if\(!document\.hidden&&db&&session&&!refreshing\)loadFeed\(\)/);
  assert.match(client,/chronological=/);
  assert.match(client,/application_deadline/);
  assert.match(client,/community-opportunity-meta/);
