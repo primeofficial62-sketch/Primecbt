@@ -120,7 +120,17 @@ function setChatHeader(title,subtitle,icon,description){pendingMentions=[];pendi
  $('connectHome').hidden=true;$('connectChatView').hidden=false;$('connectMessageInput').placeholder='Message…';
  $('connectGroupInfoTrigger').hidden=false;$('connectChatSearchToggle').hidden=active?.kind==='group';$('connectChatMore').hidden=active?.kind==='group';$('connectGroupDetails').hidden=true;replyTarget=null;pendingFile=null;updateComposerPreviews();
 }
-function syncComposerMode(){const field=$('connectMessageInput'),send=$('connectSendButton'),record=$('connectRecordButton');if(!field||!send||!record)return;const hasContent=!!field.value.trim()||!!pendingFile;send.hidden=!hasContent;record.hidden=hasContent;}
+function syncComposerMode(){
+ const field=$('connectMessageInput'),button=$('connectSendButton'),recording=!!mediaRecorder,preview=!!voicePreviewUrl&&!!pendingFile;
+ if(!field||!button)return;
+ const mode=recording?'stop':(preview||!!field.value.trim()||!!pendingFile?'send':'mic');
+ button.dataset.mode=mode;button.setAttribute('aria-label',mode==='mic'?'Record voice note':mode==='stop'?'Finish voice recording':'Send message');
+ button.innerHTML=mode==='mic'?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>':mode==='stop'?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ field.hidden=recording||preview;
+ const live=$('connectVoiceRecording');if(live)live.hidden=!recording;
+ const voicePreview=$('connectVoicePreview');if(voicePreview)voicePreview.hidden=!preview;
+ button.disabled=loading;
+}
 function updateComposerPreviews(){
  const rp=$('connectReplyPreview');rp.hidden=!replyTarget;
  $('connectReplyText').textContent=replyTarget?'Replying to '+replyTarget.author+': '+replyTarget.text:'';
@@ -303,8 +313,11 @@ async function uploadAttachment(file){
  if(error)throw error;return {path,name:file.name,type:file.type||'application/octet-stream',size:file.size};
 }
 async function sendMessage(e){
- e.preventDefault();if(loading||!active)return;const field=$('connectMessageInput'),body=field.value.trim(),file=pendingFile;
- if(!body&&!file)return;loading=true;$('connectSendButton').disabled=true;
+ e.preventDefault();if(!active)return;
+ if(mediaRecorder){finishVoiceRecording(false);return}
+ if(voicePermissionPending||loading)return;
+ const field=$('connectMessageInput'),body=field.value.trim(),file=pendingFile;
+ if(!body&&!file){startVoiceRecording();return}loading=true;$('connectSendButton').disabled=true;
  try{
   const attachment=file?await uploadAttachment(file):null;
   const payload={attachment_url:attachment?.path||null,attachment_name:attachment?.name||null,attachment_type:attachment?.type||null,attachment_size:attachment?.size||null,reply_to_id:replyTarget?.id||null,mentions:pendingMentions.filter(id=>body.includes('@'+(pendingMentionLabels[id]||'')))};
@@ -312,7 +325,7 @@ async function sendMessage(e){
   if(active.kind==='group')result=await db.from('connect_group_messages').insert({group_id:active.id,author_id:me.id,body:body||'[Attachment]',...payload});
   else result=await db.from('messages').insert({sender_id:me.id,receiver_id:active.id,content:body||'[Attachment]',...payload});
   if(result.error)throw result.error;
-  field.value='';field.style.height='auto';pendingFile=null;syncComposerMode();replyTarget=null;pendingMentions=[];pendingMentionLabels={};$('connectMentionSuggestions').hidden=true;if(voicePreviewUrl){URL.revokeObjectURL(voicePreviewUrl);voicePreviewUrl=null}$('connectVoicePreview').hidden=true;$('connectVoicePreviewAudio').removeAttribute('src');$('connectVoiceDuration').textContent='0:00';updateComposerPreviews();await loadMessages();
+  field.value='';field.style.height='auto';pendingFile=null;syncComposerMode();replyTarget=null;pendingMentions=[];pendingMentionLabels={};$('connectMentionSuggestions').hidden=true;if(voicePreviewUrl){URL.revokeObjectURL(voicePreviewUrl);voicePreviewUrl=null}$('connectVoicePreview').hidden=true;$('connectVoicePreviewAudio').removeAttribute('src');$('connectVoiceDuration').textContent='0:00';updateComposerPreviews();syncComposerMode();await loadMessages();
  }catch(error){toast(error.message||'Message could not be sent.')}
  finally{loading=false;$('connectSendButton').disabled=false}
 }
@@ -337,19 +350,14 @@ async function renderVoiceWaveform(blob){const host=$('connectVoiceWaveform');ho
 let voiceTimerHandle=null,voiceElapsedMs=0,voiceRunStartedAt=0;
 function voiceClock(){const ms=voiceElapsedMs+(mediaRecorder?.state==='recording'?Date.now()-voiceRunStartedAt:0),sec=Math.floor(ms/1000);$('connectVoiceRecordTimer').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
 function setVoiceRecordUI(mode){
- const panel=$('connectVoiceRecording'),pause=$('connectVoicePause'),finish=$('connectVoiceFinish');
- panel.hidden=mode==='hidden';
- $('connectVoiceRecording').dataset.state=mode;
- pause.hidden=mode==='hidden'||mode==='finishing';
- finish.hidden=mode==='hidden'||mode==='finishing';
- pause.textContent=mode==='paused'?'Resume':'Pause';
+ const panel=$('connectVoiceRecording'),pause=$('connectVoicePause');
+ panel.hidden=mode==='hidden';panel.dataset.state=mode;
+ pause.hidden=mode==='hidden'||mode==='finishing';pause.textContent=mode==='paused'?'Resume':'Pause';
  $('connectVoiceRecordStatus').textContent=mode==='paused'?'Recording paused':mode==='recording'?'Recording voice note…':'';
- $('connectRecordButton').hidden=mode!=='hidden';
+ syncComposerMode();
 }
 function bindVoiceRecording(){
- $('connectRecordButton').addEventListener('click',()=>{if(!mediaRecorder&&!voicePermissionPending)startVoiceRecording()});
  $('connectVoicePause').addEventListener('click',toggleVoicePause);
- $('connectVoiceFinish').addEventListener('click',()=>finishVoiceRecording(false));
  $('connectVoiceCancel').addEventListener('click',()=>finishVoiceRecording(true));
 }
 async function startVoiceRecording(){
@@ -378,7 +386,7 @@ async function startVoiceRecording(){
    renderVoiceWaveform(blob).catch(err=>console.warn('[Connect voice waveform]',err));
    const secs=Math.max(1,Math.round(voiceElapsedMs/1000));
    $('connectVoiceDuration').textContent=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
-   $('connectVoicePreview').hidden=false;setVoiceRecordUI('hidden');updateComposerPreviews();
+   $('connectVoicePreview').hidden=false;setVoiceRecordUI('hidden');updateComposerPreviews();syncComposerMode();
    recordChunks=[];
   };
   mediaRecorder.start(250);voiceRunStartedAt=Date.now();voicePermissionPending=false;
@@ -500,6 +508,9 @@ function init(){if(connectInitStarted)return;connectInitStarted=true;const ann=$
  $('connectAttachmentCancel').addEventListener('click',()=>{pendingFile=null;updateComposerPreviews()});
  $('connectAttachButton').addEventListener('click',()=>{$('connectAttachmentSheet').hidden=!$('connectAttachmentSheet').hidden});$('connectChooseMedia').addEventListener('click',()=>{$('connectAttachmentSheet').hidden=true;$('connectAttachmentInput').accept='image/*,video/mp4,video/webm';$('connectAttachmentInput').click()});$('connectChooseDocument').addEventListener('click',()=>{$('connectAttachmentSheet').hidden=true;$('connectAttachmentInput').accept='.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt';$('connectAttachmentInput').click()});
  $('connectAttachmentInput').addEventListener('change',e=>{pendingFile=e.target.files?.[0]||null;updateComposerPreviews()});$('connectCreatePoll').addEventListener('click',()=>createGroupPoll().catch(e=>toast(e.message||'Poll could not be created.')));
- bindVoiceRecording();$('connectVoiceDiscard').addEventListener('click',discardVoicePreview);$('connectVoicePreviewSpeed').addEventListener('click',()=>{previewSpeedIndex=(previewSpeedIndex+1)%3;$('connectVoicePreviewAudio').playbackRate=[1,1.5,2][previewSpeedIndex];$('connectVoicePreviewSpeed').textContent=['1×','1.5×','2×'][previewSpeedIndex]});$('connectMessageInput').addEventListener('input',e=>{syncComposerMode();e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,112)+'px';mentionCandidates();if(active){setTypingPresence(true).catch(()=>{});loadTyping().catch(()=>{});clearTimeout(typingTimer);typingTimer=setTimeout(()=>setTypingPresence(false).catch(()=>{}),2400)}});$('connectMessageInput').addEventListener('blur',()=>{clearTimeout(typingTimer);if(active)setTypingPresence(false).catch(()=>{})});document.querySelectorAll('[data-shared-kind]').forEach(btn=>btn.addEventListener('click',()=>loadSharedItems(btn.dataset.sharedKind).catch(console.warn)));warmConnectData();if(new URLSearchParams(location.search).get('tab')==='connect')switchSpace('connect');}
+ bindVoiceRecording();$('connectVoiceDiscard').addEventListener('click',discardVoicePreview);
+ $('connectEmojiButton').addEventListener('click',()=>{$('connectComposerEmojiPicker').hidden=!$('connectComposerEmojiPicker').hidden});
+ $('connectComposerEmojiPicker').addEventListener('click',e=>{const choice=e.target.closest('[data-emoji]');if(!choice)return;const field=$('connectMessageInput'),emoji=choice.dataset.emoji,start=field.selectionStart,end=field.selectionEnd;field.value=field.value.slice(0,start)+emoji+field.value.slice(end);field.focus();field.setSelectionRange(start+emoji.length,start+emoji.length);field.dispatchEvent(new Event('input',{bubbles:true}));$('connectComposerEmojiPicker').hidden=true});
+ document.addEventListener('click',e=>{if(!e.target.closest('#connectEmojiButton')&&!e.target.closest('#connectComposerEmojiPicker'))$('connectComposerEmojiPicker').hidden=true});$('connectVoicePreviewSpeed').addEventListener('click',()=>{previewSpeedIndex=(previewSpeedIndex+1)%3;$('connectVoicePreviewAudio').playbackRate=[1,1.5,2][previewSpeedIndex];$('connectVoicePreviewSpeed').textContent=['1×','1.5×','2×'][previewSpeedIndex]});$('connectMessageInput').addEventListener('input',e=>{syncComposerMode();e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,112)+'px';mentionCandidates();if(active){setTypingPresence(true).catch(()=>{});loadTyping().catch(()=>{});clearTimeout(typingTimer);typingTimer=setTimeout(()=>setTypingPresence(false).catch(()=>{}),2400)}});$('connectMessageInput').addEventListener('blur',()=>{clearTimeout(typingTimer);if(active)setTypingPresence(false).catch(()=>{})});document.querySelectorAll('[data-shared-kind]').forEach(btn=>btn.addEventListener('click',()=>loadSharedItems(btn.dataset.sharedKind).catch(console.warn)));warmConnectData();if(new URLSearchParams(location.search).get('tab')==='connect')switchSpace('connect');}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
