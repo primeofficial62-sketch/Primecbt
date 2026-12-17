@@ -200,62 +200,62 @@
 
 @media(min-width:760px){.connect-chat-view{top:50%;}}
 
-/* PRIME CBT Community messaging: black, burnt orange and neutral grey. */
-.connect-chat-view,.connect-group-details{background:#050B1A!important;color:#f7f7f7!important}.connect-chat-header,.connect-composer,.connect-voice-preview,.connect-chat-searchbar{background:#111!important;border-color:#20304E!important}.connect-chat-description{background:#142038!important;border-color:rgba(0,185,142,.28)!important;color:#f0d6c6!important}.connect-message-body{background:#142038!important;border-color:#20304E!important;color:#f4f4f4!important}.connect-message.mine .connect-message-body{background:#142038!important;border-color:#8f431b!important}.connect-message-author,.connect-reaction,.connect-message-action:active{color:#ffb17d!important}.connect-composer textarea{background:#050B1A!important;border-color:#393939!important;color:#fff!important}.connect-composer textarea:focus{border-color:#00B98E!important}.connect-composer button{background:#00B98E!important;color:#fff!important}.connect-composer-tool{background:#142038!important;border-color:#393939!important;color:#f3b28b!important}.connect-chat-tool{background:#142038!important;border-color:#393939!important;color:#f3b28b!important}.connect-message-actions{opacity:1}.connect-message-action-menu{display:flex;position:relative;z-index:8;flex-wrap:wrap;gap:5px;margin-top:5px;padding:8px;border:1px solid #444;border-radius:12px;background:#111;box-shadow:0 8px 28px #000b}.connect-message-action{border-color:#414141;background:#1c1c1c;color:#f0f0f0;font-size:.66rem;padding:7px 9px}.connect-message-action-menu .connect-message-action:hover{border-color:#00B98E;color:#fff}.connect-message-highlight .connect-message-body{outline:2px solid #00B98E}.connect-pinned-banner{flex:0 0 auto;margin:7px 10px 0;padding:10px 12px;border:1px solid rgba(0,185,142,.4);border-radius:10px;background:#1b120d;color:#ffc29e;text-align:left;font-size:.72rem}.connect-pinned-banner[hidden],.connect-mention-suggestions[hidden]{display:none!important}.connect-mention-suggestions{position:absolute;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:30;display:grid;max-height:220px;overflow:auto;padding:7px;border:1px solid #444;border-radius:13px;background:#111;box-shadow:0 10px 35px #000b}.connect-mention-option{width:100%;text-align:left;padding:9px;border:0;background:transparent;color:#fff}.connect-poll-card{display:grid;gap:7px;margin:8px 0;padding:10px;border:1px solid #4a3325;border-radius:12px;background:#17110d}.connect-poll-card>strong{font-size:.78rem;color:#fff}.connect-poll-option{width:100%;text-align:left;padding:8px 10px;border:1px solid #4a4039;background:#211b17;color:#f5f5f5;border-radius:9px}.connect-poll-option.is-selected{border-color:#00B98E;background:#0C3029;color:#ffc29e}.connect-poll-card>small,.connect-forwarded-label{color:#d3a88e;font-size:.62rem}.connect-poll-card>small{margin-top:2px}
+/* PRIME CBT Community messaging — original deep navy and emerald palette. */
+.connect-chat-view,.connect-group-details{background:#050B1A!important;color:#f7f7f7!important}.connect-chat-header,.connect-composer,.connect-voice-preview,.connect-chat-searchbar{background:#0B1530!important;border-color:#20304E!important}.connect-chat-description{background:#142038!important;border-color:rgba(0,185,142,.28)!important;color:#D8D8D8!important}.connect-message-body{background:#142038!important;border-color:#20304E!important;color:#f4f4f4!important}.connect-message.mine .connect-message-body{background:#142038!important;border-color:#009F79!important}.connect-message-author,.connect-reaction,.connect-message-action:active{color:#6ed8ba!important}.connect-composer textarea{background:#050B1A!important;border-color:#20304E!important;color:#fff!important}.connect-composer textarea:focus{border-color:#00B98E!important}.connect-composer button{background:#00B98E!important;color:#fff!important}.connect-composer-tool{background:#142038!important;border-color:#20304E!important;color:#6ed8ba!important}.connect-chat-tool{background:#142038!important;border-color:#20304E!important;color:#6ed8ba!important}.connect-message-actions{opacity:1}.connect-message-action-menu{display:flex;position:relative;z-index:8;flex-wrap:wrap;gap:5px;margin-top:5px;padding:8px;border:1px solid #20304E;border-radius:12px;background:#0B1530;box-shadow:0 8px 28px #000b}.connect-message-action{border-color:#20304E;background:#142038;color:#f0f0f0;font-size:.66rem;padding:7px 9px}.connect-message-action-menu .connect-message-action:hover{border-color:#00B98E;color:#fff}.connect-message-highlight .connect-message-body{outline:2px solid #00B98E}.connect-pinned-banner{flex:0 0 auto;margin:7px 10px 0;padding:10px 12px;border:1px solid rgba(0,185,142,.4);border-radius:10px;background:#1b120d;color:#6ed8ba;text-align:left;font-size:.72rem}.connect-pinned-banner[hidden],.connect-mention-suggestions[hidden]{display:none!important}.connect-mention-suggestions{position:absolute;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:30;display:grid;max-height:220px;overflow:auto;padding:7px;border:1px solid #20304E;border-radius:13px;background:#0B1530;box-shadow:0 10px 35px #000b}.connect-mention-option{width:100%;text-align:left;padding:9px;border:0;background:transparent;color:#fff}.connect-poll-card{display:grid;gap:7px;margin:8px 0;padding:10px;border:1px solid rgba(0,185,142,.28);border-radius:12px;background:#0B1530}.connect-poll-card>strong{font-size:.78rem;color:#fff}.connect-poll-option{width:100%;text-align:left;padding:8px 10px;border:1px solid #20304E;background:#211b17;color:#f5f5f5;border-radius:9px}.connect-poll-option.is-selected{border-color:#00B98E;background:#0C3029;color:#6ed8ba}.connect-poll-card>small,.connect-forwarded-label{color:#AFC0D8;font-size:.62rem}.connect-poll-card>small{margin-top:2px}
 
-/* PRIME CBT Community messaging: black, burnt orange and neutral grey. */
+/* PRIME CBT Community messaging — original deep navy and emerald palette. */
 .connect-chat-view,.connect-group-details{background:#050B1A!important;color:#f7f7f7!important}
-.connect-chat-header,.connect-composer,.connect-voice-preview,.connect-chat-searchbar{background:#111!important;border-color:#20304E!important}
-.connect-chat-description{background:#142038!important;border-color:rgba(0,185,142,.28)!important;color:#f0d6c6!important}
+.connect-chat-header,.connect-composer,.connect-voice-preview,.connect-chat-searchbar{background:#0B1530!important;border-color:#20304E!important}
+.connect-chat-description{background:#142038!important;border-color:rgba(0,185,142,.28)!important;color:#D8D8D8!important}
 .connect-message-body{background:#142038!important;border-color:#20304E!important;color:#f4f4f4!important}
-.connect-message.mine .connect-message-body{background:#142038!important;border-color:#8f431b!important}
-.connect-message-author,.connect-reaction,.connect-message-action:active{color:#ffb17d!important}
-.connect-composer textarea{background:#050B1A!important;border-color:#393939!important;color:#fff!important}
+.connect-message.mine .connect-message-body{background:#142038!important;border-color:#009F79!important}
+.connect-message-author,.connect-reaction,.connect-message-action:active{color:#6ed8ba!important}
+.connect-composer textarea{background:#050B1A!important;border-color:#20304E!important;color:#fff!important}
 .connect-composer textarea:focus{border-color:#00B98E!important}
 .connect-composer button{background:#00B98E!important;color:#fff!important}
-.connect-composer-tool,.connect-chat-tool{background:#142038!important;border-color:#393939!important;color:#f3b28b!important}
+.connect-composer-tool,.connect-chat-tool{background:#142038!important;border-color:#20304E!important;color:#6ed8ba!important}
 .connect-message-actions{opacity:1}
-.connect-message-action-menu{display:flex;position:relative;z-index:8;flex-wrap:wrap;gap:5px;margin-top:5px;padding:8px;border:1px solid #444;border-radius:12px;background:#111;box-shadow:0 8px 28px #000b}
-.connect-message-action{border-color:#414141;background:#1c1c1c;color:#f0f0f0;font-size:.66rem;padding:7px 9px}
+.connect-message-action-menu{display:flex;position:relative;z-index:8;flex-wrap:wrap;gap:5px;margin-top:5px;padding:8px;border:1px solid #20304E;border-radius:12px;background:#0B1530;box-shadow:0 8px 28px #000b}
+.connect-message-action{border-color:#20304E;background:#142038;color:#f0f0f0;font-size:.66rem;padding:7px 9px}
 .connect-message-highlight .connect-message-body{outline:2px solid #00B98E}
-.connect-pinned-banner{flex:0 0 auto;margin:7px 10px 0;padding:10px 12px;border:1px solid rgba(0,185,142,.4);border-radius:10px;background:#1b120d;color:#ffc29e;text-align:left;font-size:.72rem}
+.connect-pinned-banner{flex:0 0 auto;margin:7px 10px 0;padding:10px 12px;border:1px solid rgba(0,185,142,.4);border-radius:10px;background:#1b120d;color:#6ed8ba;text-align:left;font-size:.72rem}
 .connect-pinned-banner[hidden],.connect-mention-suggestions[hidden]{display:none!important}
-.connect-mention-suggestions{position:absolute;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:30;display:grid;max-height:220px;overflow:auto;padding:7px;border:1px solid #444;border-radius:13px;background:#111;box-shadow:0 10px 35px #000b}
+.connect-mention-suggestions{position:absolute;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:30;display:grid;max-height:220px;overflow:auto;padding:7px;border:1px solid #20304E;border-radius:13px;background:#0B1530;box-shadow:0 10px 35px #000b}
 .connect-mention-option{width:100%;text-align:left;padding:9px;border:0;background:transparent;color:#fff}
-.connect-poll-card{display:grid;gap:7px;margin:8px 0;padding:10px;border:1px solid #4a3325;border-radius:12px;background:#17110d}
-.connect-poll-option{width:100%;text-align:left;padding:8px 10px;border:1px solid #4a4039;background:#211b17;color:#f5f5f5;border-radius:9px}
-.connect-poll-option.is-selected{border-color:#00B98E;background:#0C3029;color:#ffc29e}
-.connect-poll-card>small,.connect-forwarded-label{color:#d3a88e;font-size:.62rem}
-.connect-typing-indicator{flex:0 0 auto;padding:5px 14px;background:#111;color:#d9a07b;font-size:.65rem}
+.connect-poll-card{display:grid;gap:7px;margin:8px 0;padding:10px;border:1px solid rgba(0,185,142,.28);border-radius:12px;background:#0B1530}
+.connect-poll-option{width:100%;text-align:left;padding:8px 10px;border:1px solid #20304E;background:#211b17;color:#f5f5f5;border-radius:9px}
+.connect-poll-option.is-selected{border-color:#00B98E;background:#0C3029;color:#6ed8ba}
+.connect-poll-card>small,.connect-forwarded-label{color:#AFC0D8;font-size:.62rem}
+.connect-typing-indicator{flex:0 0 auto;padding:5px 14px;background:#0B1530;color:#6ed8ba;font-size:.65rem}
 .connect-typing-indicator[hidden]{display:none!important}
 .connect-attachment-video{display:block;width:min(280px,70vw);max-height:260px;margin:7px 0;border-radius:12px;background:#000}
 .connect-shared-tabs{display:flex;gap:8px;margin:9px 0}
-.connect-shared-tabs button{padding:7px 10px;border:1px solid #444;border-radius:9px;background:#1a1a1a;color:#eee;font-size:.68rem}
+.connect-shared-tabs button{padding:7px 10px;border:1px solid #20304E;border-radius:9px;background:#0B1530;color:#eee;font-size:.68rem}
 .connect-shared-items{display:grid;gap:7px}
-.connect-shared-item{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #333;border-radius:10px;background:#121212;color:#eee;text-decoration:none;font-size:.72rem}
+.connect-shared-item{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #20304E;border-radius:10px;background:#0B1530;color:#eee;text-decoration:none;font-size:.72rem}
 .connect-shared-item small{display:block;color:#aaa}
 
 .connect-root,.connect-home{background:#050B1A!important;color:#f5f5f5!important}
-.connect-list-row{background:#121212!important;border-color:#20304E!important;color:#f4f4f4!important}
+.connect-list-row{background:#0B1530!important;border-color:#20304E!important;color:#f4f4f4!important}
 .connect-list-title{color:#fff!important}.connect-list-preview,.connect-list-time,.connect-list-meta{color:#aaa!important}
-.connect-group-avatar,.connect-dm-avatar,.connect-directory-avatar{background:#26170f!important;color:#ffc29e!important}
+.connect-group-avatar,.connect-dm-avatar,.connect-directory-avatar{background:#142038!important;color:#6ed8ba!important}
 .connect-inbox-tab{color:#aaa!important}.connect-inbox-tab.is-active{color:#00B98E!important;border-color:#00B98E!important}
-.connect-user-search,.connect-directory-search{background:#111!important;border-color:#333!important;color:#fff!important}
+.connect-user-search,.connect-directory-search{background:#0B1530!important;border-color:#20304E!important;color:#fff!important}
 .connect-user-search input,.connect-directory-search input{color:#fff!important}
 .connect-directory-panel{background:#050B1A!important;color:#fff!important}
-.connect-details-section,.connect-details-profile{background:#111!important;border-color:#333!important}
+.connect-details-section,.connect-details-profile{background:#0B1530!important;border-color:#20304E!important}
 .connect-details-section label,.connect-details-section strong{color:#eee!important}
-.connect-details-section input,.connect-details-section textarea,.connect-details-section select{background:#050B1A!important;border-color:#3a3a3a!important;color:#fff!important}
+.connect-details-section input,.connect-details-section textarea,.connect-details-section select{background:#050B1A!important;border-color:#20304E!important;color:#fff!important}
 .connect-details-primary,.connect-add-member-actions button,.connect-invite-actions button{background:#00B98E!important;border-color:#00B98E!important;color:#fff!important}
-.connect-details-danger{background:#24130c!important;border-color:#9b481b!important;color:#ffb17d!important}
+.connect-details-danger{background:#142038!important;border-color:#009F79!important;color:#6ed8ba!important}
 .connect-official{color:#6ed8ba!important}
 .connect-unread{background:#00B98E!important;color:#fff!important}
 .connect-space-search{color:#00B98E!important}
-.connect-message-link{color:#ffb17d!important;text-decoration:underline}
-.connect-reply-quote{display:block;width:100%;border:0;border-left:3px solid #00B98E;background:#142038;color:#f4c6a6;text-align:left;padding:7px 9px;border-radius:5px}
+.connect-message-link{color:#6ed8ba!important;text-decoration:underline}
+.connect-reply-quote{display:block;width:100%;border:0;border-left:3px solid #00B98E;background:#142038;color:#6ed8ba;text-align:left;padding:7px 9px;border-radius:5px}
 
 .connect-attachment-preview img{width:54px;height:54px;object-fit:cover;border-radius:8px}.connect-attachment-size{display:block;color:#aaa;font-size:.62rem;margin-top:4px}.connect-attachment-preview{display:flex;align-items:center;gap:8px}
 
-.connect-new-messages-divider{display:flex;align-items:center;gap:10px;margin:12px 8px;color:#6ed8ba;font-size:.65rem;font-weight:700}.connect-new-messages-divider:before,.connect-new-messages-divider:after{content:'';height:1px;flex:1;background:#55321e}
+.connect-new-messages-divider{display:flex;align-items:center;gap:10px;margin:12px 8px;color:#6ed8ba;font-size:.65rem;font-weight:700}.connect-new-messages-divider:before,.connect-new-messages-divider:after{content:'';height:1px;flex:1;background:#20304E}
 
-.connect-group-search-results{display:grid;gap:7px;margin-top:9px}.connect-group-search-result{display:grid;gap:4px;width:100%;padding:10px;border:1px solid #333;border-radius:9px;background:#142038;color:#eee;text-align:left}.connect-group-search-result strong{color:#6ed8ba;font-size:.76rem}.connect-group-search-result span{font-size:.74rem;overflow-wrap:anywhere}.connect-group-search-result small,.connect-search-hint{color:#999;font-size:.64rem}
+.connect-group-search-results{display:grid;gap:7px;margin-top:9px}.connect-group-search-result{display:grid;gap:4px;width:100%;padding:10px;border:1px solid #20304E;border-radius:9px;background:#142038;color:#eee;text-align:left}.connect-group-search-result strong{color:#6ed8ba;font-size:.76rem}.connect-group-search-result span{font-size:.74rem;overflow-wrap:anywhere}.connect-group-search-result small,.connect-search-hint{color:#999;font-size:.64rem}
