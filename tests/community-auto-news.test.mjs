@@ -136,6 +136,8 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(worker,/x-community-sync-secret/);
  assert.match(worker,/async function primeAiAccessResponse[\s\S]*?request.headers.get\("authorization"\)/);
  assert.match(deployWorkflow,/X-Community-Sync-Secret/);
+ assert.match(deployWorkflow,/Authorization: Bearer \\$COMMUNITY_SYNC_SECRET/);
+ assert.match(deployWorkflow,/--retry 4 --retry-delay 5 --retry-all-errors/);
  assert.match(worker,/api\/community-image/);
  assert.match(sync,/handleCommunityImage/);
  assert.match(metadataMigration,/application_deadline date/);
