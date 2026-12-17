@@ -23,6 +23,7 @@ alter table public.connect_message_reports
   add constraint connect_message_reports_resolution_note_check
   check (resolution_note is null or char_length(resolution_note) <= 2000);
 
+drop index if exists public.connect_reports_status_idx;
 create index if not exists connect_message_reports_reviewed_idx
   on public.connect_message_reports(status, created_at desc);
 
