@@ -465,7 +465,8 @@ async function loadConfiguredFeeds(env) {
     try { url = new URL(row.feed_url); } catch { return null; }
     if (url.protocol !== "https:") return null;
     const verified = row.verification_status === "verified";
-    return { id: row.id, name: row.name, url: url.href, host: url.hostname, tier: verified ? "official" : "publisher", sourceVerified: verified, category: row.category, sourceType: row.source_type, checkInterval: Math.max(15, Number(row.check_interval_minutes) || 15), lastCheckedAt: row.last_checked_at };
+    const official = verified && row.source_type === "official";
+    return { id: row.id, name: row.name, url: url.href, host: url.hostname, tier: official ? "official" : "publisher", sourceVerified: official, category: row.category, sourceType: row.source_type, checkInterval: Math.max(15, Number(row.check_interval_minutes) || 15), lastCheckedAt: row.last_checked_at };
   }).filter(Boolean);
 }
 
