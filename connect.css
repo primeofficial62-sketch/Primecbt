@@ -55,7 +55,7 @@
 .connect-composer textarea:focus{border-color:#009F79}
 .connect-composer button{width:44px;height:44px;flex:0 0 44px;border:0;border-radius:50%;background:#00B98E;color:#050B1A;font-size:1.1rem;font-weight:900}
 .connect-composer button:disabled{opacity:.45}
-@media(min-width:760px){.connect-chat-view{inset:50% auto auto 50%;width:min(720px,calc(100vw - 40px));height:min(820px,calc(100dvh - 40px));transform:translate(-50%,-50%);border:1px solid #263d5a;border-radius:20px;overflow:hidden;box-shadow:0 24px 90px #0009}.connect-chat-view:before{content:"";position:fixed;inset:-100vh -100vw;z-index:-1;background:rgba(0,5,15,.72);backdrop-filter:blur(5px)}}
+@media(min-width:760px){.connect-chat-view{inset:50% auto auto 50%;width:min(720px,calc(100vw - 40px));height:min(820px,calc(100dvh - 40px));transform:translate(-50%,-50%);border:1px solid #263d5a;border-radius:20px;overflow:hidden;box-shadow:0 24px 90px #0009;isolation:isolate}}
 @media(prefers-reduced-motion:no-preference){.connect-list-row,.connect-person-avatar,.connect-space-tab{transition:background .16s,border-color .16s,transform .16s}.connect-person:active .connect-person-avatar{transform:scale(.94)}}
 
 .connect-chat-tool{flex:0 0 auto;min-height:34px;padding:0 10px;border:1px solid rgba(0,185,142,.25);border-radius:10px;background:#142038;color:#6ed8ba;font-size:.65rem;font-weight:750}
@@ -174,7 +174,7 @@
 .connect-inbox-tabs{margin-top:2px}
 
 .connect-chat-info-trigger{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:left}.connect-chat-info-trigger[hidden],.connect-chat-tool[hidden]{display:none!important}
-.connect-group-details{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);background:#050B1A;overflow-y:auto;overscroll-behavior:contain}.connect-group-details[hidden]{display:none!important}
+.connect-group-details{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);background:#050B1A;overflow-y:auto;overscroll-behavior:contain}.connect-group-details[hidden]{display:none!important}
 .connect-details-top{display:flex;align-items:center;gap:14px;min-height:42px}.connect-details-top button{width:38px;height:38px;border:0;border-radius:50%;background:#142038;color:#fff;font-size:1.35rem}.connect-details-profile{display:grid;gap:12px;justify-items:center;padding:8px 0 14px;border-bottom:1px solid #20304E}
 .connect-cover-picker{width:92px;height:92px;display:grid;place-items:center;position:relative;overflow:hidden;border-radius:50%;background:#20304E;color:#6ed8ba;cursor:pointer}.connect-cover-picker img{width:100%;height:100%;object-fit:cover}.connect-cover-picker span{position:absolute;inset:auto 0 0;padding:5px 2px;background:#041a14d9;color:#fff;text-align:center;font-size:.58rem}
 .connect-details-profile label:not(.connect-cover-picker){display:grid;gap:6px;width:100%;color:#a9a9a9;font-size:.68rem}.connect-details-profile input,.connect-details-profile textarea,.connect-details-section input[type=search]{width:100%;min-width:0;border:1px solid #20304E;border-radius:11px;background:#0B1530;color:#f5f5f5;padding:11px;font:500 .8rem Inter,system-ui,sans-serif;outline:0}
@@ -261,3 +261,28 @@
 .connect-new-messages-divider{display:flex;align-items:center;gap:10px;margin:12px 8px;color:#6ed8ba;font-size:.65rem;font-weight:700}.connect-new-messages-divider:before,.connect-new-messages-divider:after{content:'';height:1px;flex:1;background:#20304E}
 
 .connect-group-search-results{display:grid;gap:7px;margin-top:9px}.connect-group-search-result{display:grid;gap:4px;width:100%;padding:10px;border:1px solid #20304E;border-radius:9px;background:#142038;color:#eee;text-align:left}.connect-group-search-result strong{color:#6ed8ba;font-size:.76rem}.connect-group-search-result span{font-size:.74rem;overflow-wrap:anywhere}.connect-group-search-result small,.connect-search-hint{color:#999;font-size:.64rem}
+
+/* Refined Community group settings controls: deep navy surfaces and emerald labels. */
+#connectGroupSettings select,#connectInviteExpiry select{
+ appearance:none;-webkit-appearance:none;width:100%;min-height:44px;padding:0 42px 0 13px;
+ border:1px solid #263B5D;border-radius:12px;
+ background-color:#0B1530;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2300B98E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-position:right 13px center;
+ color:#6ED8BA;font:600 .78rem Inter,system-ui,sans-serif;outline:none;
+}
+#connectGroupSettings select:focus,#connectInviteExpiry select:focus{border-color:#00B98E;box-shadow:0 0 0 3px rgba(0,185,142,.13)}
+#connectGroupSettings select option,#connectInviteExpiry select option{background:#0B1530;color:#6ED8BA}
+.connect-details-primary,.connect-add-member-actions button,.connect-invite-actions button,
+.connect-details-top button,.connect-member-remove,.connect-member-role{
+ border:1px solid #263B5D!important;border-radius:11px!important;
+ background:#0B1530!important;color:#00B98E!important;
+ font-weight:750!important;transition:background .18s,border-color .18s,transform .18s;
+}
+.connect-details-primary:hover,.connect-add-member-actions button:hover,.connect-invite-actions button:hover,
+.connect-details-top button:hover{background:#142038!important;border-color:#00B98E!important}
+.connect-details-primary:active,.connect-add-member-actions button:active,.connect-invite-actions button:active{transform:scale(.98)}
+.connect-details-primary:disabled,.connect-add-member-actions button:disabled,.connect-invite-actions button:disabled{opacity:.45}
+#connectLeaveGroup{border-color:#70404a!important;background:#321b27!important;color:#ffc3ca!important}
+.connect-details-section>label:not(.connect-setting-toggle){gap:8px}
+.connect-details-section input[type=search]:focus,.connect-details-profile input:focus,.connect-details-profile textarea:focus{border-color:#00B98E;box-shadow:0 0 0 3px rgba(0,185,142,.1)}
