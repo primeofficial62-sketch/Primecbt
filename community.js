@@ -106,7 +106,7 @@ async function loadSavedItems(){
  const rows=data||[];savedKeys=new Set(rows.map(x=>savedKey(x.item_type,x.item_id)));
  const postIds=rows.filter(x=>x.item_type==='post').map(x=>x.item_id),eventIds=rows.filter(x=>x.item_type==='event').map(x=>x.item_id);
  const [p,e]=await Promise.all([
-  postIds.length?db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status').in('id',postIds).eq('is_published',true):Promise.resolve({data:[],error:null}),
+  postIds.length?db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified,application_url,employer_name,job_location,job_state,job_type,job_work_mode,job_industry,job_qualifications,job_experience,salary_range,eligibility_text,offer_business_name,offer_discount,offer_valid_until,offer_terms,offer_status').in('id',postIds).eq('is_published',true):Promise.resolve({data:[],error:null}),
   eventIds.length?db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').in('id',eventIds).eq('is_published',true):Promise.resolve({data:[],error:null})
  ]);
  if(p.error||e.error)throw(p.error||e.error);
