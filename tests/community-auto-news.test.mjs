@@ -153,6 +153,8 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/AbortSignal\.timeout\(8000\)/);
  assert.match(sync,/feedWorkers = Array\.from\(\{ length: 8 \}/);
  assert.match(sync,/attempt <= 2/);
+ assert.match(sync,/Marked stale: the previous collection did not write a completion record/);
+ assert.match(sync,/AbortSignal\.timeout\(10000\)/);
  assert.match(sync,/prime_community_source_health_batch/);
  assert.match(sync,/community_rejected_items/);
  assert.match(sync,/processCommunityOpportunityLifecycle/);
