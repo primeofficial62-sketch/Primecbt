@@ -322,7 +322,7 @@ function bindCommunityFilters(){
  if(category)category.addEventListener('change',()=>{selectedCategory=category.value;renderFeed();if(clear)clear.hidden=!selectedCategory&&!selectedTag;updateFilterTrigger();});
  if(sort)sort.addEventListener('change',()=>{selectedSort=sort.value||'latest';renderFeed();updateFilterTrigger();});
  if(tag)tag.addEventListener('change',()=>{selectedTag=tag.value;renderFeed();if(clear)clear.hidden=!selectedCategory&&!selectedTag;updateFilterTrigger();});
- if(clear)clear.addEventListener('click',()=>{selectedCategory='';selectedTag='';selectedSort='personalized';if(category)category.value='';if(tag)tag.value='';if(sort)sort.value='latest';clear.hidden=true;renderFeed();updateFilterTrigger();});
+ if(clear)clear.addEventListener('click',()=>{selectedCategory='';selectedTag='';selectedSort='personalized';if(category)category.value='';if(tag)tag.value='';if(sort)sort.value='personalized';clear.hidden=true;renderFeed();updateFilterTrigger();});
  const trigger=$('communityFilterTrigger'),panel=$('communityFilterPanel'),backdrop=$('communityFilterBackdrop');
  const open=()=>{if(!panel)return;panel.hidden=false;if(backdrop)backdrop.hidden=false;document.body.classList.add('community-filter-open');if(trigger){trigger.setAttribute('aria-expanded','true');}const first=panel.querySelector('button,select');if(first)first.focus();};
  if(trigger)trigger.addEventListener('click',()=>panel&&panel.hidden?open():closeCommunityFilter());
