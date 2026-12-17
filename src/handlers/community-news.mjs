@@ -3,32 +3,11 @@
 const FEEDS = [
   // Nigerian newspapers and publishers. Each endpoint is isolated: an unavailable feed
   // is logged and skipped without preventing the remaining publishers from syncing.
-  { url: "https://punchng.com/feed/", name: "Punch", host: "punchng.com", tier: "publisher" },
-  { url: "https://www.vanguardngr.com/feed/", name: "Vanguard", host: "vanguardngr.com", tier: "publisher" },
-  { url: "https://guardian.ng/feed/", name: "The Guardian Nigeria", host: "guardian.ng", tier: "publisher" },
-  { url: "https://thenationonlineng.net/feed/", name: "The Nation", host: "thenationonlineng.net", tier: "publisher" },
-  { url: "https://www.thisdaylive.com/feed/", name: "ThisDay", host: "thisdaylive.com", tier: "publisher" },
-  { url: "https://tribuneonlineng.com/feed/", name: "Nigerian Tribune", host: "tribuneonlineng.com", tier: "publisher" },
-  { url: "https://dailytrust.com/feed/", name: "Daily Trust", host: "dailytrust.com", tier: "publisher" },
-  { url: "https://leadership.ng/feed/", name: "Leadership", host: "leadership.ng", tier: "publisher" },
-  { url: "https://sunnewsonline.com/feed/", name: "Daily Sun", host: "sunnewsonline.com", tier: "publisher" },
-  { url: "https://independent.ng/feed/", name: "Daily Independent", host: "independent.ng", tier: "publisher" },
-  { url: "https://newtelegraphng.com/feed/", name: "New Telegraph", host: "newtelegraphng.com", tier: "publisher" },
-  { url: "https://blueprint.ng/feed/", name: "Blueprint", host: "blueprint.ng", tier: "publisher" },
-  { url: "https://championnews.com.ng/feed/", name: "Daily Champion", host: "championnews.com.ng", tier: "publisher" },
-  { url: "https://businessday.ng/feed/", name: "BusinessDay", host: "businessday.ng", tier: "publisher" },
-  { url: "https://newnigerian.news/feed/", name: "New Nigerian", host: "newnigerian.news", tier: "publisher" },
-  { url: "https://www.thetidenewsonline.com/feed/", name: "The Tide", host: "thetidenewsonline.com", tier: "publisher" },
-  { url: "https://thepointernewsonline.com/feed/", name: "The Pointer", host: "thepointernewsonline.com", tier: "publisher" },
-  { url: "https://www.premiumtimesng.com/feed", name: "Premium Times", host: "premiumtimesng.com", tier: "publisher" },
-  { url: "https://www.thecable.ng/feed", name: "TheCable", host: "thecable.ng", tier: "publisher" },
-  { url: "https://dailypost.ng/feed/", name: "Daily Post", host: "dailypost.ng", tier: "publisher" },
   // Education and student information.
   { url: "https://myschool.ng/news/feeds", name: "Myschool.ng", host: "myschool.ng", tier: "publisher" },
   { url: "https://myschoolgist.com/feed/", name: "MySchoolGist", host: "myschoolgist.com", tier: "publisher" },
   { url: "https://campusportalng.com/feed", name: "Campus Portal", host: "campusportalng.com", tier: "publisher" },
   { url: "https://education.gov.ng/feed/", name: "Federal Ministry of Education", host: "education.gov.ng", tier: "official" },
-  { url: "https://fmino.gov.ng/feed/", name: "Federal Ministry of Information", host: "fmino.gov.ng", tier: "official" },
   { url: "https://jamb.gov.ng/feed/", name: "JAMB", host: "jamb.gov.ng", tier: "official" },
   { url: "https://nuc.edu.ng/feed/", name: "National Universities Commission", host: "nuc.edu.ng", tier: "official" },
   { url: "https://nelf.gov.ng/feed/", name: "NELFUND", host: "nelf.gov.ng", tier: "official" },
@@ -53,6 +32,18 @@ const FEEDS = [
   { url: "https://www.bing.com/news/search?q=student+grants+OR+funding+OR+fully+funded+programmes+Africa&format=rss&setmkt=en-NG", name: "Student Funding Monitor", host: "www.bing.com", tier: "publisher" },
   { url: "https://www.bing.com/news/search?q=internships+OR+graduate+trainee+OR+student+jobs+Nigeria&format=rss&setmkt=en-NG", name: "Student Jobs Monitor", host: "www.bing.com", tier: "publisher" },
   { url: "https://www.bing.com/news/search?q=remote+jobs+OR+entry+level+jobs+Africa&format=rss&setmkt=en-NG", name: "Remote Careers Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=jobs+vacancies+Nigeria+Lagos+Abuja+Port+Harcourt+Kano+Ibadan&format=rss&setmkt=en-NG", name: "Nigeria Nationwide Jobs Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=graduate+trainee+OR+entry+level+jobs+Nigeria+2026&format=rss&setmkt=en-NG", name: "Graduate Trainee Jobs Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=NYSC+PPA+OR+corps+member+jobs+Nigeria&format=rss&setmkt=en-NG", name: "NYSC and PPA Jobs Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=SIWES+OR+industrial+training+OR+student+internship+Nigeria&format=rss&setmkt=en-NG", name: "SIWES and Internship Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=remote+work+OR+work+from+home+jobs+accepting+Nigerians&format=rss&setmkt=en-NG", name: "Nigeria Remote Work Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=government+recruitment+OR+civil+service+vacancy+Nigeria&format=rss&setmkt=en-NG", name: "Government Recruitment Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=NGO+jobs+OR+international+organization+vacancies+Nigeria&format=rss&setmkt=en-NG", name: "NGO and International Jobs Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=Nigeria+Christmas+bonanza+OR+Christmas+discounts+OR+holiday+sales+2026&format=rss&setmkt=en-NG", name: "Christmas Bonanza Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=Nigeria+student+discounts+OR+student+deals+OR+freebies&format=rss&setmkt=en-NG", name: "Student Deals Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=Jumia+Nigeria+sale+OR+Konga+discount+OR+Slot+Nigeria+promo&format=rss&setmkt=en-NG", name: "Retail and Gadget Deals Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=bank+fintech+cashback+OR+telecom+data+bonus+Nigeria+offer&format=rss&setmkt=en-NG", name: "Finance and Telecom Offers Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=free+online+courses+OR+free+certification+OR+free+student+training&format=rss&setmkt=en-NG", name: "Free Learning and Certification Monitor", host: "www.bing.com", tier: "publisher" },
   { url: "https://www.bing.com/news/search?q=Nigerian+universities+OR+FUNAAB+OR+JAMB+OR+NUC+education&format=rss&setmkt=en-NG", name: "Nigerian Higher Education Monitor", host: "www.bing.com", tier: "publisher" },
   { url: "https://www.bing.com/news/search?q=university+admission+OR+academic+calendar+OR+ASUU+Nigeria&format=rss&setmkt=en-NG", name: "University Updates Monitor", host: "www.bing.com", tier: "publisher" },
   { url: "https://www.bing.com/news/search?q=technology+training+OR+bootcamp+OR+hackathon+Africa+students&format=rss&setmkt=en-NG", name: "Student Skills Monitor", host: "www.bing.com", tier: "publisher" },
@@ -146,6 +137,14 @@ const SOURCE_DIRECTORY = [
   ["PeoplePerHour","https://www.peopleperhour.com/","freelance-platform"],
   ["Toptal","https://www.toptal.com/","freelance-platform"],
   ["Micro1","https://www.micro1.ai/","job-platform"],
+  ["Federal Civil Service Commission","https://fedcivilservice.gov.ng/","official-jobs"],
+  ["Nigeria Police Recruitment","https://apply.policerecruitment.gov.ng/","official-jobs"],
+  ["Nigerian Army Recruitment","https://recruitment.army.mil.ng/","official-jobs"],
+  ["Jumia Nigeria","https://www.jumia.com.ng/","retail-offers"],
+  ["Konga","https://www.konga.com/","retail-offers"],
+  ["Slot Nigeria","https://slot.ng/","retail-offers"],
+  ["MTN Nigeria","https://www.mtn.ng/","student-benefits"],
+  ["Airtel Nigeria","https://www.airtel.com.ng/","student-benefits"],
   ["Mecor",null,"needs-identification"],
   ["Devpost Hackathons","https://devpost.com/hackathons","platform"],
   ["Major League Hacking","https://mlh.io/","official"],
@@ -207,7 +206,7 @@ export function classify(title, body, sourceName = "") {
   const titleHasTech = techTerm.test(titleText);
   techTerm.lastIndex = 0;
   const explicitTechActivity = /\b(hackathons?|hack|buildathons?|ideathons?|coding challenges?|code challenges?|programming challenges?|developer challenges?|coding competitions?|programming contests?|capture the flag|ctf|devfest|tech fests?|tech meetups?|tech conferences?)\b/.test(text);
-  const knownTechSource = /techcabal|techpoint africa|techcrunch|github blog|google developers|mozilla hacks|microsoft developer|aws what's new|mit technology review|hacker news|hackathon monitor|tech events monitor|tech jobs monitor|technology news monitor|tech startup opportunities|ai and cybersecurity challenges|developer challenge monitor|data science challenge monitor|global hackathon platform monitor|tech conference and festival monitor|developer fellowship and internship monitor/.test(source);
+  const knownTechSource = /github blog|google developers|mozilla hacks|microsoft developer|aws|hackathon monitor|tech events monitor|tech jobs monitor|technology news monitor|tech startup opportunities|ai and cybersecurity challenges|developer challenge monitor|data science challenge monitor|global hackathon platform monitor|tech conference and festival monitor|developer fellowship and internship monitor/.test(source);
   const isTech = titleHasTech || explicitTechActivity || knownTechSource;
   if (isTech) {
     const tags = ["technology", "tech"];
@@ -223,11 +222,13 @@ export function classify(title, body, sourceName = "") {
   // Keep education awards separate from business and enterprise grants.
   if (/\b(scholarships?|bursaries|fellowships?|stipends?|student loans?|financial aid|tuition funding)\b/.test(text)) return { category: "Scholarships & Grants", tags: ["scholarship", "funding", "opportunity"] };
   if (/\b(grants?|seed funding|startup funding|small business funding|business support|entrepreneurship funding|sme financing|innovation fund|founder funding|non[- ]dilutive funding|enterprise support|agribusiness funding)\b/.test(text)) return { category: "Grant", tags: ["grant", "entrepreneurship", "startup", "business funding"] };
-  if (/internship|intern\b|graduate trainee|vacancy|job opening|recruitment|career opportunity|siwes/.test(text)) return { category: "Jobs & Internships", tags: ["jobs", "internships", "career"] };
+  if (/internship|intern\b|graduate trainee|vacancy|job opening|recruitment|career opportunity|siwes|nysc ppa|entry.level role|full.time role|part.time role|hiring now|job vacancy/.test(text)) return { category: "Job Vacancies", tags: ["jobs", "careers", "Nigeria"] };
+  if (/christmas bonanza|christmas sale|holiday sale|discount|promo code|cashback|student deal|student discount|freebie|free data|data bonus|price slash|flash sale|black friday|new year sale|back.to.school sale/.test(text)) return { category: "Deals & Bonanzas", tags: ["deals", "bonanza", "student benefits"] };
   if (/competition|contest|hackathon|challenge|award|prize|innovation call/.test(text)) return { category: "Competitions", tags: ["competition", "students"] };
   if (/event|conference|summit|workshop|webinar|matriculation|convocation|orientation/.test(text)) return { category: "Events & Programmes", tags: ["events", "campus"] };
-  if (/university|polytechnic|college|campus|student|education|school|jamb|waec|neco|nelfund|asuu|nans|admission|academic|lecture|examination|nuc/.test(text)) return { category: "Education News", tags: ["education", "students", "Nigeria"] };
-  return { category: "News & Updates", tags: ["news", "updates", "Nigeria"] };
+  if (/university|polytechnic|college|campus|student|education|school|jamb|waec|neco|nelfund|asuu|nans|admission|academic|lecture|examination|nuc|school fees|academic calendar|matriculation|convocation/.test(text)) return { category: "Education News", tags: ["education", "students", "Nigeria"] };
+  // Strict allow-list: irrelevant politics, crime, entertainment and general national headlines are never published.
+  return null;
 }
 function opportunityMeta(title, body, publishedAt) {
   const text = (title + " " + body).replace(/\s+/g, " ");
