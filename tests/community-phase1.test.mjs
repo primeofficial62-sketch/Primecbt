@@ -27,7 +27,8 @@ test('Community provides all six horizontal navigation tabs and Phase 1 controls
   }
   assert.match(html, /id="openSearch"/);
   assert.match(html, /id="openNotifications"/);
-  assert.match(html, /id="refreshFeed"/);
+  assert.doesNotMatch(html, /id="refreshFeed"|class="community-refresh"/);
+  assert.match((await read('community.js')), /dy>90&&Math\.abs\(dx\)<55/);
   assert.match(html, /id="feedLoading"/);
   assert.match(html, /id="feedEmpty"/);
 });
@@ -36,7 +37,8 @@ test('Community client checks PRIME CBT authentication and never inserts mock fe
   const js = await read('community.js');
   assert.match(js, /db\.auth\.getSession\(\)/);
   assert.match(js, /auth\.html\?mode=login/);
-  assert.doesNotMatch(js, /insert\(\{[^}]*post/i);
+  assert.doesNotMatch(js, /from\('connect_campus_posts'\)\.insert/i);
+  assert.match(js, /from\('connect_campus_post_comments'\)\.insert\(row\)/);
 });
 
 test('service worker prewarms the Community shell and invalidates old cache version', async () => {
