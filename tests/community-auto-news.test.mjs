@@ -34,6 +34,8 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(client,/chronological=/);
  assert.match(client,/application_deadline/);
  assert.match(client,/community-opportunity-meta/);
+ assert.match(client,/item\.opportunity_status==='expired'/);
+ assert.doesNotMatch(client,/!\['open','upcoming'\]\.includes\(item\.opportunity_status\)/);
  assert.doesNotMatch(client,/View original source/);
  assert.match(client,/noopener noreferrer/);
  assert.match(reader,/application_deadline/);
