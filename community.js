@@ -11,7 +11,7 @@ const copy={
  events:{eyebrow:'CAMPUS ACTIVITIES',title:'Events',description:'Discover upcoming programmes and events.',label:'CAMPUS EVENTS',emptyTitle:'No upcoming events',emptyDescription:'Published campus events will appear here with their dates, venues and registration links.'},
  saved:{eyebrow:'YOUR BOOKMARKS',title:'Saved',description:'Keep useful community information close at hand.',label:'SAVED INFORMATION',emptyTitle:'Saved posts are coming next',emptyDescription:'A synced bookmark feature will be added in a later Community phase.'}
 };
-let currentTab='all',modalToClose=null,toastTimer=null,refreshing=false,db=null,session=null,posts=[],events=[],channel=null,searchTerm='';
+let currentTab='all',modalToClose=null,toastTimer=null,refreshing=false,db=null,session=null,posts=[],events=[],channel=null,searchTerm='',mySchoolId=null;
 function toast(message){const node=$('communityToast');if(!node)return;node.textContent=message;node.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove('show'),2600)}
 function textNode(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=String(value??'');return el}
 function safeUrl(value){try{const u=new URL(String(value||''),location.href);return ['https:','http:'].includes(u.protocol)?u.href:''}catch(e){return''}}
@@ -19,7 +19,7 @@ function dateLabel(value,withTime){const d=new Date(value);if(!Number.isFinite(d
 function categoryKey(value){return String(value||'').toLowerCase()}
 function matchesTab(item,tab){
  const category=categoryKey(item.category||item.event_type);
- if(tab==='school')return /school|campus|academic|department|faculty|university|notice/.test(category);
+ if(tab==='school')return item.audience_scope==='global'||(item.audience_scope==='school'&&String(item.school_id||'')===String(mySchoolId||''));
  if(tab==='opportunities')return /opportun|scholar|grant|intern|job|career|nelfund|bursar|fellow/.test(category);
  if(tab==='events')return item.kind==='event'||/event|seminar|workshop|conference|competition/.test(category);
  return true;
@@ -28,9 +28,11 @@ function cardFor(item){
  const card=document.createElement('article');card.className='community-post-card';
  const meta=document.createElement('div');meta.className='community-post-meta';
  meta.append(textNode('span','community-post-category',item.category||item.event_type||'Community update'));
+ meta.append(textNode('span','community-post-source',item.source_tag||'PRIME CBT'));
  meta.append(textNode('time','community-post-date',dateLabel(item.starts_at||item.created_at,item.kind==='event')));
  card.append(meta);
  card.append(textNode('h3','community-post-title',item.title));
+ if(Array.isArray(item.content_tags)&&item.content_tags.length){const tags=textNode('div','community-content-tags','');item.content_tags.slice(0,8).forEach(tag=>tags.append(textNode('span','community-content-tag',tag)));card.append(tags);}
  if(item.body||item.description)card.append(textNode('p','community-post-body',item.body||item.description));
  const image=safeUrl(item.image_url);
  if(image){const img=document.createElement('img');img.className='community-post-image';img.src=image;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';card.append(img)}
@@ -70,8 +72,8 @@ async function loadFeed(){
  $('feedLoading').hidden=false;$('feedEmpty').hidden=true;$('feedList').hidden=true;
  const now=new Date().toISOString();
  const [postResult,eventResult]=await Promise.all([
-  db.from('connect_campus_posts').select('id,title,body,image_url,category,created_by,created_at,updated_at').eq('is_published',true).order('created_at',{ascending:false}).limit(100),
-  db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at').eq('is_published',true).gte('starts_at',now).order('starts_at',{ascending:true}).limit(100)
+  db.from('connect_campus_posts').select('id,title,body,image_url,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).order('created_at',{ascending:false}).limit(100),
+  db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).gte('starts_at',now).order('starts_at',{ascending:true}).limit(100)
  ]);
  $('feedLoading').hidden=true;
  if(postResult.error||eventResult.error){
@@ -104,6 +106,10 @@ async function initialiseAuth(){
  const {data,error}=await db.auth.getSession();
  if(error||!data?.session){const next=location.pathname+location.search;location.replace('auth.html?mode=login&next='+encodeURIComponent(next));return}
  session=data.session;
+ const profileResult=await db.from('profiles').select('school_id').eq('id',session.user.id).maybeSingle();
+ if(profileResult.error)console.warn('[community] institution lookup failed',profileResult.error.message);
+ mySchoolId=profileResult.data?.school_id||null;
+ if(!mySchoolId){copy.school.emptyDescription='Your account is not linked to an institution yet. Global updates will still appear here; select your institution in your profile to receive school-specific posts.';}
  await loadFeed();
  channel=db.channel('prime-community-published-feed')
   .on('postgres_changes',{event:'*',schema:'public',table:'connect_campus_posts'},()=>{if(!document.hidden)loadFeed()})
