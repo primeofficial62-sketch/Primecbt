@@ -93,7 +93,13 @@ const FEEDS = [
   { url: "https://www.bing.com/news/search?q=technology+internships+OR+software+developer+jobs+OR+remote+tech+jobs+Africa&format=rss&setmkt=en-NG", name: "Africa Tech Jobs Monitor", host: "www.bing.com", tier: "publisher" },
   { url: "https://www.bing.com/news/search?q=AI+OR+cybersecurity+OR+cloud+computing+OR+software+development+news&format=rss&setmkt=en-NG", name: "Technology News Monitor", host: "www.bing.com", tier: "publisher" },
   { url: "https://www.bing.com/news/search?q=tech+startup+accelerator+OR+developer+grants+OR+technology+funding+Africa&format=rss&setmkt=en-NG", name: "Tech Startup Opportunities Monitor", host: "www.bing.com", tier: "publisher" },
-  { url: "https://www.bing.com/news/search?q=AI+challenge+OR+robotics+competition+OR+cybersecurity+CTF+2026&format=rss&setmkt=en-NG", name: "AI and Cybersecurity Challenges Monitor", host: "www.bing.com", tier: "publisher" }
+  { url: "https://www.bing.com/news/search?q=AI+challenge+OR+robotics+competition+OR+cybersecurity+CTF+2026&format=rss&setmkt=en-NG", name: "AI and Cybersecurity Challenges Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=site%3Atechpoint.africa+technology+startups+Nigeria+Africa&format=rss&setmkt=en-NG", name: "Techpoint Africa News Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=AI+hackathon+OR+coding+challenge+OR+developer+challenge+OR+DevFest+2026&format=rss&setmkt=en-NG", name: "AI and Developer Challenge Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=Zindi+competition+OR+Kaggle+competition+OR+data+science+challenge+2026&format=rss&setmkt=en-NG", name: "Data Science Challenge Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=Devfolio+hackathon+OR+DoraHacks+OR+ETHGlobal+OR+AngelHack&format=rss&setmkt=en-NG", name: "Global Hackathon Platform Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=technology+conference+OR+tech+fest+OR+developer+meetup+Nigeria+Africa+2026&format=rss&setmkt=en-NG", name: "Tech Conference and Festival Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=developer+fellowship+OR+software+engineering+internship+OR+tech+graduate+program+Africa&format=rss&setmkt=en-NG", name: "Developer Fellowship and Internship Monitor", host: "www.bing.com", tier: "publisher" }
 ];
 const SOURCE_DIRECTORY = [
   ["Chevening","https://www.chevening.org/","official"],
@@ -152,8 +158,12 @@ const SOURCE_DIRECTORY = [
   ["AWS Events","https://aws.amazon.com/events/","official"],
   ["TechCabal","https://techcabal.com/","publisher"],
   ["Techpoint Africa","https://techpoint.africa/","publisher"],
-  ["Tech Faculty Nigeria","https://techfaculty.ng/events","publisher"],
-  ["Cyber Palava","https://cyberpalava.com/events","publisher"]
+  ["Devfolio Hackathons","https://devfolio.co/hackathons","platform"],
+  ["DoraHacks","https://dorahacks.io/","platform"],
+  ["Zindi Africa Challenges","https://zindi.africa/competitions","platform"],
+  ["Kaggle Competitions","https://www.kaggle.com/competitions","platform"],
+  ["AngelHack","https://angelhack.com/","platform"],
+  ["ETHGlobal Events","https://ethglobal.com/events","platform"]
 ];
 const MAX_ITEMS_PER_FEED = 20;
 const MAX_TOTAL_ITEMS = 250;
@@ -189,10 +199,10 @@ function extractImage(block) {
 function classify(title, body) {
   const text = (title + " " + body).toLowerCase();
   // Keep technology-specific jobs, events, challenges and funding together.
-  const isTech = /\b(tech|technology|hackathons?|hackathon challenges?|tech fests?|developer events?|coding competitions?|programming contests?|software|programming|cybersecurity|cyber security|artificial intelligence|machine learning|data science|cloud computing|blockchain|web3|robotics|fintech|devops|open source|app development|web development|mobile development|computer science|information technology|ict|capture the flag|ctf)\b/.test(text);
+  const isTech = /\b(tech|technology|ai|hack|hackathons?|hackathon challenges?|tech fests?|tech meetups?|developer|devfest|developer events?|developer challenges?|coding challenges?|code challenges?|programming challenges?|coding competitions?|programming contests?|buildathons?|ideathons?|software|programming|cybersecurity|cyber security|artificial intelligence|machine learning|data science|cloud computing|blockchain|web3|robotics|fintech|devops|open source|app development|web development|mobile development|computer science|information technology|ict|internet of things|iot|virtual reality|augmented reality|quantum computing|digital skills|capture the flag|ctf)\b/.test(text);
   if (isTech) {
     const tags = ["technology", "tech"];
-    if (/hackathon|hack challenge|buildathon|coding competition|programming contest|ideathon|ctf|capture the flag/.test(text)) tags.push("hackathons", "challenges");
+    if (/hack|buildathon|coding challenge|code challenge|programming challenge|coding competition|programming contest|ideathon|ctf|capture the flag/.test(text)) tags.push("hackathons", "challenges");
     if (/job|career|hiring|recruit|vacancy|internship|intern\b/.test(text)) tags.push("tech jobs", "internships");
     if (/event|fest|conference|summit|meetup|webinar|workshop|devfest/.test(text)) tags.push("tech events");
     if (/grant|funding|accelerator|incubat|startup|fellowship/.test(text)) tags.push("tech opportunities", "startups");
@@ -214,7 +224,7 @@ function classify(title, body) {
 function opportunityMeta(title, body, publishedAt) {
   const text = (title + " " + body).replace(/\s+/g, " ");
   const lower = text.toLowerCase();
-  const isOpportunity = /scholarship|bursary|grant|fellowship|stipend|startup funding|small business funding|business support|entrepreneurship funding|sme financing|internship|graduate trainee|vacancy|job opening|recruitment|competition|hackathon|application/.test(lower);
+  const isOpportunity = /scholarship|bursary|grant|fellowship|stipend|startup funding|small business funding|business support|entrepreneurship funding|sme financing|internship|graduate trainee|vacancy|job opening|recruitment|competition|hack|coding challenge|code challenge|programming challenge|developer challenge|buildathon|ideathon|ctf|application/.test(lower);
   if (!isOpportunity) return { applicationDeadline: null, opportunityStatus: null };
   const month = "(January|February|March|April|May|June|July|August|September|October|November|December)";
   const patterns = [
