@@ -26,7 +26,7 @@ test('Community cards show excerpts and open full reader with scroll restoration
  const readerJs=await read('community-read.js');
  const css=await read('community.css');
  assert.match(js,/shortText\(value,max\)/);
- assert.match(js,/shortText\(fullText,260\)/);
+ assert.match(js,/shortText\(fullText,220\)/);
  assert.match(js,/community-read\.html\?type=/);
  assert.match(js,/primeCommunityReturn/);
  assert.match(js,/window\.scrollTo/);
