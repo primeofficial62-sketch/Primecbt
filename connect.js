@@ -142,7 +142,11 @@ async function loadMessages(){
 function subscribeChat(){
  if(chatChannel)db.removeChannel(chatChannel);
  const table=active.kind==='group'?'connect_group_messages':'messages';
- chatChannel=db.channel('prime-connect-'+active.kind+'-'+active.id).on('postgres_changes',{event:'*',schema:'public',table},()=>{if(!document.hidden&&active)loadMessages().catch(console.warn)}).subscribe();
+ const channel=db.channel('prime-connect-'+active.kind+'-'+active.id).on('postgres_changes',{event:'*',schema:'public',table},()=>{if(!document.hidden&&active)loadMessages().catch(console.warn)});
+ const reactionTable=active.kind==='group'?'connect_group_message_reactions':'connect_message_reactions';
+ channel.on('postgres_changes',{event:'*',schema:'public',table:reactionTable},()=>{if(!document.hidden&&active)loadMessages().catch(console.warn)});
+ if(active.kind==='group')channel.on('postgres_changes',{event:'*',schema:'public',table:'connect_group_message_reads'},()=>{if(!document.hidden&&active)loadMessages().catch(console.warn)});
+ chatChannel=channel.subscribe();
 }
 async function uploadAttachment(file){
  if(!file)return null;if(file.size>20*1024*1024)throw new Error('Files must be 20 MB or smaller.');
