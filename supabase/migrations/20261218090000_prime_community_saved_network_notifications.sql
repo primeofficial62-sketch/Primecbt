@@ -137,6 +137,23 @@ drop trigger if exists prime_community_like_notification on public.connect_campu
 create trigger prime_community_like_notification after insert on public.connect_campus_post_likes
  for each row execute function public.prime_community_like_notification();
 
+create or replace function public.prime_community_comment_like_notification()
+returns trigger language plpgsql security definer set search_path=public,pg_temp
+as $
+declare v_author uuid; v_post_id uuid;
+begin
+ select c.user_id,c.post_id into v_author,v_post_id
+ from public.connect_campus_post_comments c where c.id=new.comment_id;
+ if v_author is not null and v_author<>new.user_id then
+  perform public.prime_community_notify(v_author,'Someone liked your comment','A student liked your Community comment.','/community-read.html?type=post&id='||v_post_id::text);
+ end if;
+ return new;
+end;
+$;
+drop trigger if exists prime_community_comment_like_notification on public.connect_campus_post_comment_likes;
+create trigger prime_community_comment_like_notification after insert on public.connect_campus_post_comment_likes
+ for each row execute function public.prime_community_comment_like_notification();
+
 create or replace function public.prime_community_connection_notification()
 returns trigger language plpgsql security definer set search_path=public,pg_temp
 as $$
