@@ -378,11 +378,12 @@ function bindVoiceRecording(){
  const release=e=>{
   if(!holdActive)return;holdActive=false;clearHold();
   if(holdStarted&&mediaRecorder)finishVoiceRecording(button.dataset.voiceCancel==='true');
+  if(holdStarted)button.dataset.voiceHandled='true';
   holdStarted=false;delete button.dataset.voiceCancel;
  };
  button.addEventListener('pointerup',release);
  button.addEventListener('pointercancel',()=>{if(holdStarted&&mediaRecorder)finishVoiceRecording(true);holdActive=false;holdStarted=false;clearHold()});
- button.addEventListener('click',e=>{if(button.dataset.mode==='mic'&&holdStarted)e.preventDefault()});
+ button.addEventListener('click',e=>{if(button.dataset.voiceHandled==='true'){e.preventDefault();e.stopImmediatePropagation();delete button.dataset.voiceHandled}});
 }
 async function startVoiceRecording(){
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice recording is not supported in this browser.');return}
