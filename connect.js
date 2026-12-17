@@ -372,7 +372,7 @@ function bindVoiceRecording(){
  button.addEventListener('pointermove',e=>{
   if(!holdActive||!holdStarted)return;
   const dx=e.clientX-holdX,dy=e.clientY-holdY;
-  if(dx < -75 || dy < -70){recordCancelled=true;button.dataset.voiceCancel='true';$('connectVoiceRecordStatus').textContent='Release to cancel';}
+  if(dx<-75 || dy<-70){recordCancelled=true;button.dataset.voiceCancel='true';$('connectVoiceRecordStatus').textContent='Release to cancel';}
   else{button.dataset.voiceCancel='false';if(mediaRecorder)$('connectVoiceRecordStatus').textContent='Recording voice note…';}
  });
  const release=e=>{
