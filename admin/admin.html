@@ -1557,7 +1557,12 @@ async function sendReviewRequest() {
       if (f.required && val === '') throw new Error('Please fill in "' + f.label + '".');
       if (f.type === 'number') val = val === '' ? null : Number(val);
       if (f.type === 'hidden' && val === '') val = null;
+      if (f.key === 'content_tags') val = val ? val.split(',').map(function (tag) { return tag.trim(); }).filter(Boolean).slice(0,20) : [];
       data[f.key] = val;
+    }
+    if (Object.prototype.hasOwnProperty.call(data, 'audience_scope')) {
+      if (data.audience_scope === 'school' && !data.school_id) throw new Error('Choose the target institution for institution-only content.');
+      if (data.audience_scope === 'global') data.school_id = null;
     }
     return data;
   }
@@ -2826,11 +2831,15 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       fields: [
         { key: 'title', label: 'Post title', type: 'text', required: true },
         { key: 'body', label: 'Post content', type: 'textarea', rows: 5 },
-        { key: 'category', label: 'Category', type: 'text', def: 'Campus notice' },
+        { key: 'category', label: 'Content category', type: 'text', def: 'Campus notice' },
+        { key: 'source_tag', label: 'Source / publisher tag', type: 'text', def: 'PRIME CBT' },
+        { key: 'content_tags', label: 'Content tags (comma-separated)', type: 'text', hint: 'Example: admission, academic, deadline, scholarship' },
+        { key: 'audience_scope', label: 'Who can see this post?', type: 'select', opts: [['global','Global — all institutions'],['school','One institution only']], def: 'global', required: true },
+        { key: 'school_id', label: 'Target institution', type: 'select', lookup: 'schools', lookupLabel: 'name', hint: 'Required only when audience is One institution. Leave blank for Global.' },
         { key: 'image_url', label: 'Thumbnail image URL', type: 'text' },
         { key: 'is_published', label: 'Publish to Campus Feed', type: 'bool', def: false }
       ],
-      row: function (r) { return { title: r.title, tag: r.is_published ? 'Published' : 'Draft', tagClass: r.is_published ? 'green' : 'amber', sub: r.category + ' · ' + clip(r.body, 100) }; }
+      row: function (r) { return { title: r.title, tag: r.is_published ? 'Published' : 'Draft', tagClass: r.is_published ? 'green' : 'amber', sub: (r.audience_scope === 'school' ? 'Institution-only' : 'Global') + ' · ' + r.category + ' · ' + clip(r.body, 85) }; }
     },
     {
       id: 'campus-events', label: 'Campus Events', group: 'CONNECT', icon: 'calendar', kind: 'list',
@@ -2844,9 +2853,13 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         { key: 'venue', label: 'Venue / online location', type: 'text' },
         { key: 'image_url', label: 'Thumbnail image URL', type: 'text' },
         { key: 'registration_url', label: 'Registration link', type: 'text' },
+        { key: 'source_tag', label: 'Source / publisher tag', type: 'text', def: 'PRIME CBT' },
+        { key: 'content_tags', label: 'Content tags (comma-separated)', type: 'text', hint: 'Example: orientation, academic, deadline, scholarship' },
+        { key: 'audience_scope', label: 'Who can see this event?', type: 'select', opts: [['global','Global — all institutions'],['school','One institution only']], def: 'global', required: true },
+        { key: 'school_id', label: 'Target institution', type: 'select', lookup: 'schools', lookupLabel: 'name', hint: 'Required only when audience is One institution. Leave blank for Global.' },
         { key: 'is_published', label: 'Publish event', type: 'bool', def: false }
       ],
-      row: function (r) { return { title: r.title, tag: r.is_published ? 'Published' : 'Draft', tagClass: r.is_published ? 'green' : 'amber', sub: r.event_type + ' · ' + r.venue + ' · ' + fmtDate(r.starts_at) }; }
+      row: function (r) { return { title: r.title, tag: r.is_published ? 'Published' : 'Draft', tagClass: r.is_published ? 'green' : 'amber', sub: (r.audience_scope === 'school' ? 'Institution-only' : 'Global') + ' · ' + r.event_type + ' · ' + fmtDate(r.starts_at) }; }
     },
     {
       id: 'results', label: 'Test results', group: 'Communication', icon: 'chart', kind: 'list', table: 'test_results', noun: 'result', add: false, del: false, edit: false, tab: 'Results',
