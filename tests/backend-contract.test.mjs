@@ -151,8 +151,8 @@ test('all homepage reviews and support complaints continue through WhatsApp, not
   assert.doesNotMatch(home, /Email: ' \+ email/);
 });
 
-test('PRIME Connect is retired and its route returns students to the home dashboard', () => {
-  assert.match(connectRoute, /location\.replace\("home\.html"\)/);
+test('legacy PRIME Connect route opens the new Community Connect workspace', () => {
+  assert.match(connectRoute, /community\.html\?tab=connect/);
   assert.doesNotMatch(home, /connect\.html|>Connect</);
 });
 
