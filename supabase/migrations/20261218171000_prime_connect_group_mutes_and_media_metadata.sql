@@ -291,3 +291,19 @@ begin
 end; $$;
 revoke all on function public.connect_get_group_poll_results(uuid) from public,anon;
 grant execute on function public.connect_get_group_poll_results(uuid) to authenticated;
+
+create or replace function public.connect_guard_group_message_update() returns trigger language plpgsql security definer set search_path=public,auth,pg_temp as $$
+begin
+ if auth.uid()=old.author_id then
+  if new.id is distinct from old.id or new.group_id is distinct from old.group_id or new.author_id is distinct from old.author_id
+   or new.created_at is distinct from old.created_at or new.poll_id is distinct from old.poll_id
+   or new.forwarded_from_id is distinct from old.forwarded_from_id or new.expires_at is distinct from old.expires_at then
+   raise exception 'Message identity, poll link and expiry cannot be changed.';
+  end if;
+ elsif public.connect_is_group_admin(old.group_id) then
+  if new.deleted_at is null or (to_jsonb(new)-array['body','attachment_url','attachment_name','attachment_type','deleted_at']) is distinct from (to_jsonb(old)-array['body','attachment_url','attachment_name','attachment_type','deleted_at']) then
+   raise exception 'Group admins may only delete another member’s message.';
+  end if;
+ else raise exception 'You cannot edit this message.'; end if;
+ return new;
+end; $$;
