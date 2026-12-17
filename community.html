@@ -35,7 +35,25 @@
   <script src="/prime-motion.js?v=1" defer></script>
   <script src="/community.js?v=20261218-community-social-1" defer></script>
   <script src="/nav.js?v=20261217-community" defer></script>
-</head>
+<style id="prime-community-phase5-search">
+.community-modal:has(.community-search-controls){max-height:min(88vh,900px);overflow-y:auto}
+.community-search-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.community-search-controls label{display:grid;gap:5px;color:#9eacc6;font-size:12px}
+.community-search-controls select,.community-search-controls input[type=search]{width:100%;min-width:0;border:1px solid rgba(148,163,184,.2);border-radius:11px;background:#0b1530;color:#f5f7fb;padding:11px;font:inherit}
+.community-search-controls .community-search-school{display:flex;align-items:center;gap:8px;grid-column:1/-1}
+.community-search-controls .community-search-school input{accent-color:#00b98e}
+#communitySearchClear,.community-search-more{border:1px solid rgba(0,185,142,.35);border-radius:10px;background:rgba(0,185,142,.1);color:#70e0c0;padding:10px 12px;font:inherit}
+.community-search-discovery{display:grid;gap:13px;margin:12px 0 16px}
+.community-search-discovery>div>span{display:block;color:#9eacc6;font-size:12px;font-weight:700;margin-bottom:7px}
+.community-discovery-chips{display:flex;flex-wrap:wrap;gap:7px}
+.community-discovery-chip{border:1px solid rgba(148,163,184,.2);border-radius:999px;background:#101e3b;color:#e8f3f5;padding:7px 11px;font-size:12px}
+.community-search-count{font-size:13px;color:#a9b8ce;margin:12px 0}
+.community-search-loading,.community-search-empty{color:#a9b8ce;text-align:center;padding:18px 10px;font-size:13px}
+.community-search-results{display:grid;gap:12px}
+.community-search-results .community-post-card{margin:0}
+.community-search-more{width:100%;margin:14px 0}
+@media(max-width:420px){.community-search-controls{grid-template-columns:1fr}.community-search-controls .community-search-school{grid-column:auto}}
+</style></head>
 <body class="community-page pn-has-bottom pn-shared-nav-ready">
   <main class="community-main" id="communityMain">
     <header class="community-header">
@@ -147,10 +165,20 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
         <input id="communitySearchInput" type="search" placeholder="Search NELFUND, scholarships, your school…" autocomplete="off">
       </label>
-      <p class="community-dialog-hint" id="searchHint">Search will become available as community updates are published.</p>
-      <div class="community-search-suggestions">
-        <span>Popular searches</span><div><b>NELFUND</b><b>Scholarships</b><b>School updates</b><b>Campus events</b></div>
+      <p class="community-dialog-hint" id="searchHint">Search all published school updates, opportunities and events.</p>
+      <div class="community-search-controls">
+        <label><span>Content type</span><select id="communitySearchKind"><option value="all">All information</option><option value="opportunities">Opportunities</option><option value="events">Events</option><option value="posts">School updates &amp; posts</option></select></label>
+        <label><span>Category</span><select id="communitySearchCategory"><option value="">All categories</option></select></label>
+        <label><span>Tag</span><input id="communitySearchTag" type="search" placeholder="Filter by tag"></label>
+        <label class="community-search-school"><input id="communitySearchSchool" type="checkbox"><span>Prioritise my school</span></label>
+        <button type="button" id="communitySearchClear">Clear filters</button>
       </div>
+      <div class="community-search-discovery"><div><span id="communitySearchSuggestionsTitle">Explore topics</span><div id="communitySearchSuggestions" class="community-discovery-chips"></div></div><div><span>Trending topics</span><div id="communitySearchTrending" class="community-discovery-chips"></div></div></div>
+      <p class="community-search-count" id="communitySearchCount" hidden>0 results</p>
+      <p class="community-search-loading" id="communitySearchLoading" hidden>Searching published information…</p>
+      <div id="communitySearchResults" class="community-search-results" hidden></div>
+      <p class="community-search-empty" id="communitySearchEmpty" hidden>No matching published information.</p>
+      <button type="button" class="community-search-more" id="communitySearchMore" hidden>Load more results</button>
     </section>
   </div>
 
