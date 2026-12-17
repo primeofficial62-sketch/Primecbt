@@ -147,7 +147,7 @@ async function loadFeed(){
  if(!hasCache)showFeedSkeleton();
  const now=new Date().toISOString();
  const [postResult,eventResult]=await Promise.all([
-  db.from('connect_campus_posts').select('id,title,body,image_url,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url').eq('is_published',true).order('created_at',{ascending:false}).range(0,FEED_PAGE_SIZE-1),
+  db.from('connect_campus_posts').select('id,title,body,image_url,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified').eq('is_published',true).order('created_at',{ascending:false}).range(0,FEED_PAGE_SIZE-1),
   db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).gte('starts_at',now).order('starts_at',{ascending:true}).range(0,FEED_PAGE_SIZE-1)
  ]);
  if(postResult.error||eventResult.error){
