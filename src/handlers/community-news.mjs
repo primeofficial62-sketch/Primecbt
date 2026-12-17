@@ -20,9 +20,10 @@ const FEEDS = [
   { url: "https://jamb.gov.ng/feed/", name: "JAMB", host: "jamb.gov.ng", tier: "official" },
   { url: "https://nuc.edu.ng/feed/", name: "National Universities Commission", host: "nuc.edu.ng", tier: "official" }
 ];
-const MAX_ITEMS_PER_FEED = 12;
+const MAX_ITEMS_PER_FEED = 6;
+const MAX_TOTAL_ITEMS = 25;
 const MAX_AGE_DAYS = 30;
-const MAX_ARTICLE_IMAGE_LOOKUPS = 30;
+const MAX_ARTICLE_IMAGE_LOOKUPS = 15;
 const enc = encodeURIComponent;
 
 function decodeXml(value = "") {
@@ -141,16 +142,30 @@ async function saveItems(env, items) {
   const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) throw new Error("SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured.");
-  let inserted = 0, skipped = 0;
+  if (!items.length) return { inserted: 0, skipped: 0 };
+  const headers = { apikey: key, Authorization: "Bearer " + key };
+  const sourceValues = [...new Set(items.map(item => item.sourceUrl))];
+  const sourceFilter = "in.(" + sourceValues.map(value => '"' + value.replace(/"/g, '\\"') + '"').join(",") + ")";
+  const sourceQuery = new URLSearchParams({ select: "source_url", source_url: sourceFilter });
+  const existingResponse = await fetch(base + "/rest/v1/connect_campus_posts?" + sourceQuery.toString(), { headers });
+  if (!existingResponse.ok) throw new Error("Could not check duplicate Community source URLs: HTTP " + existingResponse.status);
+  const existingUrls = new Set((await existingResponse.json()).map(row => row.source_url));
+  const cutoff = new Date(Date.now() - MAX_AGE_DAYS * 86400000).toISOString();
+  const titleValues = [...new Set(items.map(item => item.title.slice(0, 240)))];
+  const titleFilter = "in.(" + titleValues.map(value => '"' + value.replace(/"/g, '\\"') + '"').join(",") + ")";
+  const titleQuery = new URLSearchParams({ select: "title", title: titleFilter, created_at: "gte." + cutoff });
+  const titleResponse = await fetch(base + "/rest/v1/connect_campus_posts?" + titleQuery.toString(), { headers });
+  if (!titleResponse.ok) throw new Error("Could not check duplicate Community titles: HTTP " + titleResponse.status);
+  const existingTitles = new Set((await titleResponse.json()).map(row => row.title));
+  const seenTitles = new Set();
+  const rows = [];
+  let skipped = 0;
   for (const item of items) {
-    const existing = await fetch(base + "/rest/v1/connect_campus_posts?source_url=eq." + enc(item.sourceUrl) + "&select=id&limit=1", { headers: { apikey: key, Authorization: "Bearer " + key } });
-    if (!existing.ok) throw new Error("Could not check duplicate source item: HTTP " + existing.status);
-    if ((await existing.json()).length) { skipped++; continue; }
-    const sameTitle = await fetch(base + "/rest/v1/connect_campus_posts?title=eq." + enc(item.title.slice(0, 240)) + "&created_at=gte." + enc(new Date(Date.now() - MAX_AGE_DAYS * 86400000).toISOString()) + "&select=id&limit=1", { headers: { apikey: key, Authorization: "Bearer " + key } });
-    if (!sameTitle.ok) throw new Error("Could not check duplicate Community title: HTTP " + sameTitle.status);
-    if ((await sameTitle.json()).length) { skipped++; continue; }
-    const row = {
-      title: item.title.slice(0, 240),
+    const title = item.title.slice(0, 240);
+    if (existingUrls.has(item.sourceUrl) || existingTitles.has(title) || seenTitles.has(title)) { skipped++; continue; }
+    seenTitles.add(title);
+    rows.push({
+      title,
       body: item.description || ("Read the original announcement from " + item.sourceName + "."),
       image_url: item.imageUrl || null,
       category: item.category,
@@ -165,42 +180,14 @@ async function saveItems(env, items) {
       opportunity_status: item.opportunityStatus || null,
       source_verified: item.sourceTier === "official",
       created_at: item.publishedAt
-    };
-    const response = await fetch(base + "/rest/v1/connect_campus_posts", {
-      method: "POST",
-      headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify(row)
     });
-    if (response.ok) inserted++;
-    else if (response.status === 409) skipped++;
-    else throw new Error("Could not save feed item (" + response.status + "): " + (await response.text()).slice(0, 300));
   }
-  return { inserted, skipped };
-}
-export async function runCommunityNewsSync(env) {
-  const now = Date.now(), cutoff = now - MAX_AGE_DAYS * 86400000;
-  const collected = [], failures = [];
-  for (const source of FEEDS) {
-    try {
-      const entries = await fetchFeed(source);
-      for (const entry of entries) {
-        const published = new Date(entry.publishedAt).getTime();
-        if (!Number.isFinite(published) || published > now + 86400000 || published < cutoff) continue;
-        const classification = classify(entry.title, entry.description);
-        if (!classification) continue;
-        const meta = opportunityMeta(entry.title, entry.description, entry.publishedAt);
-        if (meta.opportunityStatus === "expired") continue;
-        collected.push({ ...entry, ...classification, ...meta });
-      }
-    } catch (error) {
-      failures.push({ source: source.name, error: error?.message || String(error) });
-      console.error("[community-news] source failed:", source.name, error?.message || String(error));
-    }
-  }
-  const unique = [...new Map(collected.map(item => [item.sourceUrl, item])).values()]
-    .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
-    .slice(0, MAX_ITEMS_PER_FEED * FEEDS.length);
-  await enrichThumbnails(unique);
-  const saved = unique.length ? await saveItems(env, unique) : { inserted: 0, skipped: 0 };
-  return { sources: FEEDS.length, collected: unique.length, withThumbnails: unique.filter(x => x.imageUrl).length, ...saved, failures };
+  if (!rows.length) return { inserted: 0, skipped };
+  const response = await fetch(base + "/rest/v1/connect_campus_posts?on_conflict=source_url", {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=minimal" },
+    body: JSON.stringify(rows)
+  });
+  if (!response.ok) throw new Error("Could not save Community feed batch (" + response.status + "): " + (await response.text()).slice(0, 400));
+  return { inserted: rows.length, skipped };
 }
