@@ -91,7 +91,7 @@ async function loadGroups(q=''){
  const state=$('connectGroupsState');state.textContent='Loading groups…';state.hidden=false;
  const {data,error}=await db.from('connect_groups').select('id,name,description,course,visibility,cover_image_url,created_at,owner_id,allow_member_invites').eq('is_active',true).order('sort_order',{ascending:true}).order('created_at',{ascending:false}).limit(100);
  if(error)throw error;
- let groupsData=data||[];if(!isSuperAdmin) groupsData=groupsData.filter(g=>g.visibility==='public');
+ const groupsData=data||[]; // RLS already limits ordinary users to public, owned, or joined groups.
  groups=groupsData.filter(g=>!q||[g.name,g.description,g.course].join(' ').toLowerCase().includes(q.toLowerCase()));
  const list=$('connectGroupsList');
  // Show the actual group directory as soon as its primary query returns.
