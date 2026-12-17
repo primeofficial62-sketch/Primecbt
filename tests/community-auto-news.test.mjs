@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { classify } from '../src/handlers/community-news.mjs';
+import { classify, extractStructuredOpportunity, opportunityMeta } from '../src/handlers/community-news.mjs';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('automatic Community news sync is scheduled and source attribution is rendered', async () => {
@@ -153,6 +153,29 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sourceRepairMigration,/NELFUND Official Updates Monitor/);
  assert.match(monitorMigration,/enable row level security/);
  assert.match(monitorMigration,/community_news_sync_runs/);
+});
+
+test('job and offer metadata extraction returns structured, evidence-backed fields', () => {
+ const job = extractStructuredOpportunity({
+  category: 'Job Vacancies',
+  title: 'Acme is hiring a Software Engineer in Lagos',
+  description: 'Full-time remote role. Salary: ₦250,000 per month. Requirements: BSc Computer Science with 2 years experience.'
+ });
+ assert.equal(job.employerName, 'Acme');
+ assert.equal(job.jobState, 'Lagos');
+ assert.equal(job.jobLocation, 'Lagos State, Nigeria');
+ assert.equal(job.jobType, 'Full-time');
+ assert.equal(job.jobWorkMode, 'Remote');
+ assert.equal(job.jobIndustry, 'Technology');
+ assert.match(job.salaryRange, /₦250,000/);
+ assert.match(job.jobQualifications, /BSc/);
+ assert.match(job.jobExperience, /2 years/);
+ const offer = extractStructuredOpportunity({ category: 'Deals & Bonanzas', title: 'Jumia Christmas Bonanza: 20% off', description: 'Limited offer.' });
+ assert.equal(offer.offerBusinessName, 'Jumia');
+ assert.equal(offer.offerDiscount, '20% off');
+ const deadline = opportunityMeta('Jumia Christmas Bonanza: offer valid until 2026-12-31', '', '2026-12-17', 'Deals & Bonanzas');
+ assert.equal(deadline.offerValidUntil, '2026-12-31');
+ assert.equal(deadline.offerStatus, 'active');
 });
 
 test('Tech classifier captures AI and developer challenges without mistaking campus names for technology news', () => {
