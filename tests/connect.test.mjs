@@ -44,3 +44,17 @@ test('Legacy Connect URL opens the new Community Connect tab', () => {
   assert.match(html, /community\.html\?tab=connect/);
   assert.doesNotMatch(html, /url=home\.html/);
 });
+
+test('Connect group RLS requires admin creation and membership-scoped group messages', () => {
+  const migration = read('supabase/migrations/20261217184000_prime_connect_group_membership_security.sql');
+  assert.match(migration, /drop policy if exists connect_private_preview_gate on public\.connect_groups/);
+  assert.match(migration, /connect_group_messages_read[\s\S]*?connect_is_group_member|connect_group_messages_read[\s\S]*?connect_group_members/);
+  const adminPolicy = read('supabase/migrations/20261217180000_prime_connect_admin_group_controls.sql');
+  assert.match(adminPolicy, /imodumicheal519@gmail\.com/);
+});
+
+test('Private message notifications use the existing Home notifications table', () => {
+  const migration = read('supabase/migrations/20261217183000_prime_connect_private_message_notifications.sql');
+  assert.match(migration, /insert into public\.notifications/);
+  assert.match(migration, /community\.html\?tab=connect/);
+});
