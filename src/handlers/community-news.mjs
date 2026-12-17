@@ -76,6 +76,11 @@ async function saveItems(env, items) {
     });
     if (!existing.ok) throw new Error("Could not check duplicate source item: HTTP " + existing.status);
     if ((await existing.json()).length) { skipped++; continue; }
+    const sameTitle = await fetch(base + "/rest/v1/connect_campus_posts?title=eq." + enc(item.title.slice(0, 240)) + "&created_at=gte." + enc(new Date(Date.now() - MAX_AGE_DAYS * 86400000).toISOString()) + "&select=id&limit=1", {
+      headers: { apikey: key, Authorization: "Bearer " + key }
+    });
+    if (!sameTitle.ok) throw new Error("Could not check duplicate Community title: HTTP " + sameTitle.status);
+    if ((await sameTitle.json()).length) { skipped++; continue; }
     const row = {
       title: item.title.slice(0, 240),
       body: item.description || ("Read the original announcement from " + item.sourceName + "."),
