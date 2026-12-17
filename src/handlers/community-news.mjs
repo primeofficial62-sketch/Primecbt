@@ -76,7 +76,24 @@ const FEEDS = [
   { url: "https://freetender.net/feed.xml", name: "FreeTender Open Grants Monitor", host: "freetender.net", tier: "publisher" },
   { url: "https://www.grants.gov/rss/GG_OppModByCategory.xml", name: "Grants.gov Federal Opportunities", host: "www.grants.gov", tier: "official" },
   { url: "https://www.ukri.org/opportunity/feed/", name: "UKRI Research Funding Opportunities", host: "www.ukri.org", tier: "official" },
-  { url: "https://idrc-crdi.ca/en/funding/rss.xml", name: "IDRC Global South Funding", host: "idrc-crdi.ca", tier: "official" }
+  { url: "https://idrc-crdi.ca/en/funding/rss.xml", name: "IDRC Global South Funding", host: "idrc-crdi.ca", tier: "official" },
+  // Dedicated technology ecosystem feeds: hackathons, developer challenges, jobs, events and product/news updates.
+  { url: "https://techcabal.com/feed/", name: "TechCabal", host: "techcabal.com", tier: "publisher" },
+  { url: "https://techpoint.africa/feed/", name: "Techpoint Africa", host: "techpoint.africa", tier: "publisher" },
+  { url: "https://techcrunch.com/feed/", name: "TechCrunch", host: "techcrunch.com", tier: "publisher" },
+  { url: "https://github.blog/feed/", name: "GitHub Blog", host: "github.blog", tier: "official" },
+  { url: "https://developers.googleblog.com/feeds/posts/default?alt=rss", name: "Google Developers Blog", host: "developers.googleblog.com", tier: "official" },
+  { url: "https://hacks.mozilla.org/feed/", name: "Mozilla Hacks", host: "hacks.mozilla.org", tier: "official" },
+  { url: "https://devblogs.microsoft.com/feed/", name: "Microsoft Developer Blogs", host: "devblogs.microsoft.com", tier: "official" },
+  { url: "https://aws.amazon.com/about-aws/whats-new/recent/feed/", name: "AWS What's New", host: "aws.amazon.com", tier: "official" },
+  { url: "https://www.technologyreview.com/feed/", name: "MIT Technology Review", host: "technologyreview.com", tier: "publisher" },
+  { url: "https://hnrss.org/frontpage", name: "Hacker News", host: "hnrss.org", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=hackathons+OR+hackathon+challenges+OR+coding+competitions+worldwide&format=rss&setmkt=en-NG", name: "Global Hackathon Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=hackathons+OR+tech+fests+OR+developer+events+Nigeria+OR+Africa&format=rss&setmkt=en-NG", name: "Africa Tech Events Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=technology+internships+OR+software+developer+jobs+OR+remote+tech+jobs+Africa&format=rss&setmkt=en-NG", name: "Africa Tech Jobs Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=AI+OR+cybersecurity+OR+cloud+computing+OR+software+development+news&format=rss&setmkt=en-NG", name: "Technology News Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=tech+startup+accelerator+OR+developer+grants+OR+technology+funding+Africa&format=rss&setmkt=en-NG", name: "Tech Startup Opportunities Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=AI+challenge+OR+robotics+competition+OR+cybersecurity+CTF+2026&format=rss&setmkt=en-NG", name: "AI and Cybersecurity Challenges Monitor", host: "www.bing.com", tier: "publisher" }
 ];
 const SOURCE_DIRECTORY = [
   ["Chevening","https://www.chevening.org/","official"],
@@ -104,7 +121,7 @@ const SOURCE_DIRECTORY = [
   ["GrantPilot Nigeria","https://grantpilot.com.ng/","publisher"],
   ["LEAF Africa Funding Opportunities","https://www.leafafrica.org/grants","publisher"],
   ["Africa Startup Portal","https://startups.nuvanta.africa/","publisher"],
-  ["Funds for NGOs","https://www2.fundsforngos.org/","publisher"]
+  ["Funds for NGOs","https://www2.fundsforngos.org/","publisher"],
   ["Jobberman","https://www.jobberman.com/","job-platform"],
   ["MyJobMag","https://www.myjobmag.com/","job-platform"],
   ["HotNigerianJobs","https://hotnigerianjobs.com/","job-platform"],
@@ -123,7 +140,20 @@ const SOURCE_DIRECTORY = [
   ["PeoplePerHour","https://www.peopleperhour.com/","freelance-platform"],
   ["Toptal","https://www.toptal.com/","freelance-platform"],
   ["Micro1","https://www.micro1.ai/","job-platform"],
-  ["Mecor",null,"needs-identification"]
+  ["Mecor",null,"needs-identification"],
+  ["Devpost Hackathons","https://devpost.com/hackathons","platform"],
+  ["Major League Hacking","https://mlh.io/","official"],
+  ["HackerEarth Challenges","https://www.hackerearth.com/challenges/","platform"],
+  ["HackerRank Contests","https://www.hackerrank.com/contests","platform"],
+  ["Unstop Tech Competitions","https://unstop.com/competitions","platform"],
+  ["Hack Club","https://hackclub.com/","community"],
+  ["Google Developer Groups","https://developers.google.com/community/gdg","official"],
+  ["Microsoft Learn Events","https://learn.microsoft.com/events/","official"],
+  ["AWS Events","https://aws.amazon.com/events/","official"],
+  ["TechCabal","https://techcabal.com/","publisher"],
+  ["Techpoint Africa","https://techpoint.africa/","publisher"],
+  ["Tech Faculty Nigeria","https://techfaculty.ng/events","publisher"],
+  ["Cyber Palava","https://cyberpalava.com/events","publisher"]
 ];
 const MAX_ITEMS_PER_FEED = 20;
 const MAX_TOTAL_ITEMS = 250;
@@ -158,6 +188,18 @@ function extractImage(block) {
 }
 function classify(title, body) {
   const text = (title + " " + body).toLowerCase();
+  // Keep technology-specific jobs, events, challenges and funding together.
+  const isTech = /\b(tech|technology|hackathons?|hackathon challenges?|tech fests?|developer events?|coding competitions?|programming contests?|software|programming|cybersecurity|cyber security|artificial intelligence|machine learning|data science|cloud computing|blockchain|web3|robotics|fintech|devops|open source|app development|web development|mobile development|computer science|information technology|ict|capture the flag|ctf)\b/.test(text);
+  if (isTech) {
+    const tags = ["technology", "tech"];
+    if (/hackathon|hack challenge|buildathon|coding competition|programming contest|ideathon|ctf|capture the flag/.test(text)) tags.push("hackathons", "challenges");
+    if (/job|career|hiring|recruit|vacancy|internship|intern\b/.test(text)) tags.push("tech jobs", "internships");
+    if (/event|fest|conference|summit|meetup|webinar|workshop|devfest/.test(text)) tags.push("tech events");
+    if (/grant|funding|accelerator|incubat|startup|fellowship/.test(text)) tags.push("tech opportunities", "startups");
+    if (/artificial intelligence|\bai\b|machine learning|llm|generative/.test(text)) tags.push("AI");
+    if (/cybersecurity|cyber security|\bctf\b|capture the flag/.test(text)) tags.push("cybersecurity");
+    return { category: "Tech", tags: [...new Set(tags)] };
+  }
   // Keep education awards separate from business and enterprise grants.
   if (/\b(scholarships?|bursaries|fellowships?|stipends?|student loans?|financial aid|tuition funding)\b/.test(text)) return { category: "Scholarships & Grants", tags: ["scholarship", "funding", "opportunity"] };
   if (/\b(grants?|seed funding|startup funding|small business funding|business support|entrepreneurship funding|sme financing|innovation fund|founder funding|non[- ]dilutive funding|enterprise support|agribusiness funding)\b/.test(text)) return { category: "Grant", tags: ["grant", "entrepreneurship", "startup", "business funding"] };

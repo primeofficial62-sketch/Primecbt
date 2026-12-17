@@ -15,6 +15,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  const monitorMigration = await read('supabase/migrations/20261218170000_community_news_sync_monitoring.sql');
  const batchMigration = await read('supabase/migrations/20261218180000_prime_community_sync_batch_rpc.sql');
  const grantCategoryMigration = await read('supabase/migrations/20261217164705_prime_community_grants_category.sql');
+ const techPaginationMigration = await read('supabase/migrations/20261218200000_prime_community_tech_category_and_member_pagination.sql');
  assert.match(worker,/runCommunityNewsSync/);
  assert.match(worker,/controller\.cron === "\*\/5 \* \* \* \*"/);
  assert.match(config,/"\*\/5 \* \* \* \*"/);
@@ -44,6 +45,12 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/sourceBatches: 3/);
  assert.match(sync,/prime_community_sync_upsert/);
  assert.match(sync,/category: "Grant"/);
+ assert.match(sync,/category: "Tech"/);
+ assert.match(sync,/TechCabal/);
+ assert.match(sync,/Techpoint Africa/);
+ assert.match(sync,/Global Hackathon Monitor/);
+ assert.match(sync,/Africa Tech Jobs Monitor/);
+ assert.match(sync,/Devpost Hackathons/);
  assert.match(sync,/FreeTender Open Grants Monitor/);
  assert.match(sync,/Grants.gov Federal Opportunities/);
  assert.match(sync,/UKRI Research Funding Opportunities/);
@@ -56,7 +63,10 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/Tony Elumelu Foundation/);
  assert.match(sync,/Africa Enterprise Challenge Fund/);
  assert.match(client,/selectedCategory==='Grant'/);
- assert.match(client,/row.slug==='Grant'/);
+ assert.ok(client.includes("communityCategories.filter(row=>row.is_active&&row.content_type!=='event')"));
+ assert.match(client,/selectedCategory==='Tech'/);
+ assert.ok(techPaginationMigration.includes("values ('Tech','Tech','both',85,true)"));
+ assert.ok(techPaginationMigration.includes('connect_group_member_profiles_page'));
  assert.match(grantCategoryMigration,/values \('Grant', 'Grant', 'post', 75, true\)/);
  assert.match(sync,/Scholarship News Monitor/);
  assert.match(sync,/Remote Careers Monitor/);

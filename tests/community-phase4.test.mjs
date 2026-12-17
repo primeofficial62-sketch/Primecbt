@@ -46,7 +46,7 @@ test('Community cards show excerpts and open full reader with scroll restoration
  assert.match(readerJs,/connect_campus_events/);
  assert.match(css,/community-post-excerpt/);
  assert.match(css,/community-reader-article/);
- assert.match(html,/community\.js\?v=20261218-community-navy-emerald-fix-3/);
+ assert.match(html,/community\.js\?v=20261218-tech-category-1/);
 });
 
 

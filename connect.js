@@ -5,6 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const initials=s=>String(s||'Student').trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'S';
 const stamp=s=>{const d=new Date(s);return Number.isNaN(d.getTime())?'':d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
 const day=s=>new Date(s).toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'});
+let groupMembersOffset=0,groupMembersTotal=0,groupMembersLoading=false;
 let connectInitStarted=false,me=null,isSuperAdmin=false,canManageActiveGroup=false,voicePointerHeld=false,voicePermissionPending=false,voiceLockReleasePending=false,ignoreVoiceClick=false,recordStartedAt=0,messageLoadSeq=0,pendingMentions=[],pendingMentionLabels={},attachmentPreviewUrl=null,typingTimer=null,mentionSearchTimer=null,showOnline=true,groupSearchTimer=null,focusMessageId=null,groups=[],dmContacts=[],active=null,chatChannel=null,searchTimer=null,loading=false,connectAccessChecked=false,connectAccessAllowed=false,connectDataLoaded=false,connectDataPromise=null,directoryOffset=0,directoryHasMore=false,directoryQuery='',directoryLoading=false,directoryReloadPending=false,replyTarget=null,pendingFile=null,mediaRecorder=null,recordChunks=[],recordStream=null,recordLocked=false,recordCancelled=false,recordStartX=0,recordStartY=0,voicePreviewUrl=null,memberSearchTimer=null,memberSearchResults=[],memberSearchOffset=0,memberSearchTotal=0,memberSearchHasMore=false,previewSpeedIndex=0;
 function toast(s){const n=$('communityToast');if(!n)return;n.textContent=s;n.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.remove('show'),2500)}
 function avatarSrc(value){const raw=String(value||'').trim();if(/^https?:\/\//i.test(raw)||raw.startsWith('/')||raw.startsWith('data:'))return raw;if(raw&&!raw.includes('://')){try{return db.storage.from('avatars').getPublicUrl(raw).data.publicUrl||''}catch(e){}}return ''}
@@ -457,25 +458,38 @@ async function searchGroupMessages(query){
  const people=await db.rpc('prime_community_public_profiles',{p_profile_ids:[...new Set(rows.map(m=>m.author_id))]});const names=new Map((people.data||[]).map(p=>[p.profile_id,p.full_name]));
  rows.forEach(m=>{const btn=document.createElement('button');btn.type='button';btn.className='connect-group-search-result';const author=document.createElement('strong');author.textContent=names.get(m.author_id)||'Student';const snippet=document.createElement('span');snippet.textContent=m.body||m.attachment_name||'[Attachment]';const date=document.createElement('small');date.textContent=new Date(m.created_at).toLocaleString();btn.append(author,snippet,date);btn.addEventListener('click',async()=>{const id=m.id;$('connectDetailsBack').click();focusMessageId=id;await loadMessages();const node=document.querySelector('[data-message-id="'+id+'"]');node?.scrollIntoView({behavior:'smooth',block:'center'});node?.classList.add('connect-message-highlight');setTimeout(()=>node?.classList.remove('connect-message-highlight'),1400)});box.append(btn)});
 }
-async function loadGroupMembers(){
- if(!active||active.kind!=='group')return;
- const {data:members,error}=await db.rpc('connect_group_member_profiles',{p_group_id:active.id});
- if(error){toast('Could not load group members.');return}
- const list=$('connectMembersList');list.replaceChildren();
- const isOwner=active.group.owner_id===me.id;$('connectDetailsMemberCount').textContent=(members||[]).length+' members';
- (members||[]).forEach(m=>{
-  const row=document.createElement('div');row.className='connect-member-row';
-  row.append(imageNode(m.avatar_url,'connect-member-avatar',m.full_name));
-  const name=document.createElement('span');name.className='connect-member-name';name.textContent=m.full_name||'PRIME CBT Student';
-  const role=document.createElement('small');role.textContent=m.profile_id===me.id&&isSuperAdmin?'Super Admin':m.role==='owner'?'Owner':m.role==='admin'?'Group admin':'Member';name.append(role);row.append(name);
-  if(canManageActiveGroup&&m.profile_id!==me.id&&m.role!=='owner'){
-   row.append(makeAction('Remove',async()=>{if(!confirm('Remove this member from the group?'))return;const {error}=await db.from('connect_group_members').delete().eq('group_id',active.id).eq('user_id',m.profile_id);toast(error?'Could not remove member.':'Member removed.');loadGroupMembers()},'connect-member-remove'));
-  }
-  if(canManageActiveGroup&&m.profile_id!==me.id&&m.role!=='owner'){
-   row.append(makeAction(m.role==='admin'?'Demote':'Make admin',async()=>{const {error}=await db.from('connect_group_members').update({role:m.role==='admin'?'member':'admin'}).eq('group_id',active.id).eq('user_id',m.profile_id);toast(error?'Could not update role.':'Member role updated.');loadGroupMembers()},'connect-member-role'));
-  }
-  list.append(row);
- });
+async function loadGroupMembers(reset=true){
+ if(!active||active.kind!=='group'||groupMembersLoading)return;
+ const list=$('connectMembersList');
+ let more=$('connectMembersMore');
+ if(reset){groupMembersOffset=0;groupMembersTotal=0;list.replaceChildren();more?.remove();more=null;}
+ groupMembersLoading=true;
+ if(more)more.disabled=true;
+ try{
+  const {data:members,error}=await db.rpc('connect_group_member_profiles_page',{p_group_id:active.id,p_limit:60,p_offset:groupMembersOffset});
+  if(error)throw error;
+  const rows=members||[];
+  if(rows.length)groupMembersTotal=Number(rows[0].total_count)||groupMembersTotal;
+  const isOwner=active.group.owner_id===me.id;
+  $('connectDetailsMemberCount').textContent=groupMembersTotal.toLocaleString()+' members';
+  rows.forEach(m=>{
+   const row=document.createElement('div');row.className='connect-member-row';
+   row.append(imageNode(m.avatar_url,'connect-member-avatar',m.full_name));
+   const name=document.createElement('span');name.className='connect-member-name';name.textContent=m.full_name||'PRIME CBT Student';
+   const role=document.createElement('small');role.textContent=m.profile_id===me.id&&isSuperAdmin?'Super Admin':m.role==='owner'?'Owner':m.role==='admin'?'Group admin':'Member';name.append(role);row.append(name);
+   if(canManageActiveGroup&&m.profile_id!==me.id&&m.role!=='owner'){
+    row.append(makeAction('Remove',async()=>{if(!confirm('Remove this member from the group?'))return;const {error}=await db.from('connect_group_members').delete().eq('group_id',active.id).eq('user_id',m.profile_id);toast(error?'Could not remove member.':'Member removed.');loadGroupMembers(true)},'connect-member-remove'));
+    row.append(makeAction(m.role==='admin'?'Demote':'Make admin',async()=>{const {error}=await db.from('connect_group_members').update({role:m.role==='admin'?'member':'admin'}).eq('group_id',active.id).eq('user_id',m.profile_id);toast(error?'Could not update role.':'Member role updated.');loadGroupMembers(true)},'connect-member-role'));
+   }
+   list.append(row);
+  });
+  groupMembersOffset+=rows.length;
+  if(!more){more=makeAction('Load more members',()=>loadGroupMembers(false),'connect-member-more');more.id='connectMembersMore';list.insertAdjacentElement('afterend',more);}
+  const remaining=Math.max(0,groupMembersTotal-groupMembersOffset);
+  more.hidden=remaining===0;
+  more.textContent=remaining?'Load more members · '+remaining.toLocaleString()+' remaining':'All members loaded';
+ }catch(error){toast(error.message||'Could not load group members.');}
+ finally{groupMembersLoading=false;if(more)more.disabled=false;}
 }
 async function leaveCurrentGroup(){
  if(!active||active.kind!=='group'||!confirm('Leave '+active.group.name+'? You can join again later while this group is public.'))return;
