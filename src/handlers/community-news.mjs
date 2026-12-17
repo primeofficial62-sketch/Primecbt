@@ -292,7 +292,7 @@ export async function runCommunityNewsSync(env) {
   for (const { entries } of sourceResults) {
     for (const entry of entries) {
       const published = new Date(entry.publishedAt).getTime();
-      if (!Number.isFinite(published) || published > now + 86400000 || published < cutoff) continue;
+      if (!Number.isFinite(published) || published > now + 5 * 60 * 1000 || published < cutoff) continue;
       const classification = classify(entry.title, entry.description);
       if (!classification) continue;
       const meta = opportunityMeta(entry.title, entry.description, entry.publishedAt);
@@ -310,7 +310,7 @@ export async function runCommunityNewsSync(env) {
     .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
     .slice(0, MAX_TOTAL_ITEMS);
   const saved = canonical.length ? await saveItems(env, canonical) : { inserted: 0, updated: 0, skipped: 0 };
-  const result = { sources: activeFeeds.length, sourceBatch: sourceBatch + 1, sourceBatches: 3, registeredSources: FEEDS.length + SOURCE_DIRECTORY.length, nonFeedDirectories: SOURCE_DIRECTORY.length, collected: canonical.length, withThumbnails: canonical.filter(item => item.imageUrl).length, ...saved, failedSources: failures.length, failures };
+  const result = { sources: activeFeeds.length, sourceBatch: sourceBatch + 1, sourceBatches: 3, registeredSources: FEEDS.length, referenceDirectorySources: SOURCE_DIRECTORY.length, collected: canonical.length, withThumbnails: canonical.filter(item => item.imageUrl).length, ...saved, failedSources: failures.length, failures };
   console.log("[community-news] completed scheduled cycle:", JSON.stringify({ at: new Date().toISOString(), ...result }));
   return result;
 }
