@@ -89,7 +89,7 @@ function opportunityMeta(title, body, publishedAt) {
 }
 function parseFeed(xml, source) {
   const blocks = [...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)].map(x => x[2]);
-  return blocks.slice(0, 30).map(block => {
+  return blocks.slice(0, MAX_ITEMS_PER_FEED).map(block => {
     const title = tag(block, "title");
     let link = tag(block, "link");
     if (!link) link = block.match(/<(?:[\w.-]+:)?link\b[^>]*href=["']([^"']+)["']/i)?.[1] || "";
@@ -190,4 +190,35 @@ async function saveItems(env, items) {
   });
   if (!response.ok) throw new Error("Could not save Community feed batch (" + response.status + "): " + (await response.text()).slice(0, 400));
   return { inserted: rows.length, skipped };
+}
+
+
+export async function runCommunityNewsSync(env) {
+  const now = Date.now(), cutoff = now - MAX_AGE_DAYS * 86400000;
+  const collected = [], failures = [];
+  const sourceResults = await Promise.all(FEEDS.map(async source => {
+    try { return { source, entries: await fetchFeed(source) }; }
+    catch (error) {
+      failures.push({ source: source.name, error: error?.message || String(error) });
+      console.error("[community-news] source failed:", source.name, error?.message || String(error));
+      return { source, entries: [] };
+    }
+  }));
+  for (const { entries } of sourceResults) {
+    for (const entry of entries) {
+      const published = new Date(entry.publishedAt).getTime();
+      if (!Number.isFinite(published) || published > now + 86400000 || published < cutoff) continue;
+      const classification = classify(entry.title, entry.description);
+      if (!classification) continue;
+      const meta = opportunityMeta(entry.title, entry.description, entry.publishedAt);
+      if (meta.opportunityStatus === "expired") continue;
+      collected.push({ ...entry, ...classification, ...meta });
+    }
+  }
+  const unique = [...new Map(collected.map(item => [item.sourceUrl, item])).values()]
+    .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
+    .slice(0, MAX_TOTAL_ITEMS);
+  await enrichThumbnails(unique);
+  const saved = unique.length ? await saveItems(env, unique) : { inserted: 0, skipped: 0 };
+  return { sources: FEEDS.length, collected: unique.length, withThumbnails: unique.filter(item => item.imageUrl).length, ...saved, failures };
 }
