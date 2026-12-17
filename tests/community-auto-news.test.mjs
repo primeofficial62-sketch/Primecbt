@@ -118,7 +118,8 @@ test('automatic Community news sync is scheduled and source attribution is rende
 
 test('Tech classifier captures AI and developer challenges without mistaking campus names for technology news', () => {
   assert.equal(classify('FG upgrades YABATECH and KADPOLY to universities', 'The institutions will expand teaching and student access to technology.', 'Nigerian Tribune').category, 'Education News');
-  assert.equal(classify('AI coding challenge opens for university students', 'Build a prototype using machine learning.', 'Global Hackathon Monitor').category, 'Tech');
+  assert.equal(classify('AI coding challenge opens for university students', 'Build a prototype using machine learning.', 'Unknown Publisher').category, 'Tech');
+  assert.equal(classify('Coding challenge for student developers', 'Build a working prototype.', 'Unknown Publisher').category, 'Tech');
   assert.equal(classify('Amazon ElastiCache now supports Valkey 9.2', 'The AWS service update is available to developers.', "AWS What's New").category, 'Tech');
   assert.equal(classify('Software developer internship programme opens', 'Applications are invited from engineering students.', 'Africa Tech Jobs Monitor').category, 'Tech');
 });
