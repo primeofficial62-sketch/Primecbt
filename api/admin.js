@@ -3201,6 +3201,18 @@ const actions = {
       }
       if (data.name != null) data.name = String(data.name).trim().slice(0,120);
       if (data.source_type != null && !['official','publisher','job-platform','platform','retail','telecom','freelance-platform'].includes(data.source_type)) throw new HttpError(400, 'Choose a valid source type.');
+      if (b.id && (data.feed_url != null || data.website_url != null || data.source_type != null)) {
+        const current = ((await sb('/rest/v1/community_opportunity_sources?id=eq.' + enc(b.id) + '&select=feed_url,website_url,source_type&limit=1')).data || [])[0];
+        if (current && ((data.feed_url != null && data.feed_url !== current.feed_url) || (data.website_url != null && data.website_url !== current.website_url) || (data.source_type != null && data.source_type !== current.source_type))) {
+          data.verification_status = 'pending';
+          data.verified_at = null;
+          data.last_checked_at = null;
+          data.last_http_status = null;
+          data.last_items_found = 0;
+          data.last_success_at = null;
+          data.last_error = null;
+        }
+      }
     }
     if (!Object.keys(data).length) throw new HttpError(400, 'Nothing to save.');
     // API keys: trim spaces so a pasted key never has hidden characters.
