@@ -38,3 +38,40 @@ test('Community cards show excerpts and open full reader with scroll restoration
  assert.match(css,/community-reader-article/);
  assert.match(html,/community\.js\?v=20261217-phase3-filter-drawer-1/);
 });
+
+
+test('Community post likes persist safely and roll back failed requests', async () => {
+ const js=await read('community.js');
+ assert.match(js,/async function togglePostLike\(postId,card\)/);
+ assert.match(js,/if\(button\)button\.disabled=true/);
+ assert.match(js,/connect_campus_post_likes'\)\.insert\(\{post_id:postId,user_id:session\.user\.id\}\)/);
+ assert.match(js,/postLikeCounts\.set\(postId,previousCount\);paint\(\)/);
+ assert.match(js,/finally\{if\(button\)button\.disabled=false;\}/);
+});
+
+test('Community comments support threaded replies, safe sending and comment likes', async () => {
+ const js=await read('community.js');
+ assert.match(js,/parent_comment_id:wrap\.dataset\.parentId\|\|null/);
+ assert.match(js,/order\('created_at',\{ascending:true\}\)/);
+ assert.match(js,/async function toggleCommentLike\(commentId,postId,item,likes\)/);
+ assert.match(js,/connect_campus_post_comment_likes'\)\.insert\(\{comment_id:commentId,user_id:session\.user\.id\}\)/);
+ assert.match(js,/likes\.set\(commentId\+'_count',previousCount\);paint\(\)/);
+ assert.match(js,/Comment sent, but the conversation could not refresh/);
+});
+
+test('Community comment deletion preserves reply threads as a tombstone', async () => {
+ const js=await read('community.js');
+ const migration=await read('supabase/migrations/20261217140000_prime_community_threaded_social_interactions.sql');
+ assert.match(migration,/add column if not exists deleted_at timestamptz/);
+ assert.match(migration,/prime_community_comments_update_own/);
+ assert.match(js,/\.update\(\{deleted_at:new Date\(\)\.toISOString\(\)\}\)/);
+ assert.match(js,/This comment was deleted\./);
+ assert.doesNotMatch(js,/from\('connect_campus_post_comments'\)\s*\.delete\(/);
+});
+
+test('Community social interactions refresh from Supabase Realtime', async () => {
+ const js=await read('community.js');
+ assert.match(js,/table:'connect_campus_post_comments'/);
+ assert.match(js,/table:'connect_campus_post_likes'/);
+ assert.match(js,/table:'connect_campus_post_comment_likes'/);
+});
