@@ -45,8 +45,8 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/prime_community_sync_upsert/);
  assert.match(sync,/category: "Grant"/);
  assert.match(sync,/Nigeria Business Grants Monitor/);
- assert.match(sync,/www\\.bing\\.com\\/news\\/search/);
- assert.doesNotMatch(sync,/news\\.google\\.com\\/rss\\/search/);
+ assert.ok(sync.includes('https://www.bing.com/news/search'));
+ assert.ok(!sync.includes('news.google.com/rss/search'));
  assert.match(sync,/African Startup Grants Monitor/);
  assert.match(sync,/Women Entrepreneurs Grants Monitor/);
  assert.match(sync,/Tony Elumelu Foundation/);
