@@ -520,7 +520,7 @@ function init(){
  bindDialogs();bindCommunityFilters();let startY=0,startX=0;const scroller=$('communityMain');
  scroller.addEventListener('touchstart',event=>{if(window.scrollY<=2){startY=event.touches[0].clientY;startX=event.touches[0].clientX}},{passive:true});
  scroller.addEventListener('touchend',event=>{if(!startY)return;const dy=event.changedTouches[0].clientY-startY,dx=event.changedTouches[0].clientX-startX;if(dy>90&&Math.abs(dx)<55&&window.scrollY<=2)refreshFeed();startY=0;startX=0},{passive:true});
- setTab('all');initialiseAuth().catch(error=>{console.error('[community] initialisation failed',error);toast('Could not connect to Community. Pull down to try again.')});
+ const requestedTab=new URLSearchParams(location.search).get('tab');if(copy[requestedTab])currentTab=requestedTab;setTab(currentTab);initialiseAuth().catch(error=>{console.error('[community] initialisation failed',error);toast('Could not connect to Community. Pull down to try again.')});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
