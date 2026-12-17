@@ -36,7 +36,7 @@ function actionButton(kind,label,count,active){const b=document.createElement('b
 function makeTags(item){const wrap=textNode('div','community-content-tags','');wrap.append(textNode('span','community-content-tag',String(item.category||item.event_type||'Community update').trim()));return wrap;}
 function cleanPreview(value){return String(value||'').replace(/\r/g,'').replace(/\*\*|__|~~|^\s{0,3}#{1,6}\s*/gm,'').replace(/^\s*[-*+]\s+/gm,'').replace(/^\s*>\s?/gm,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/\s+/g,' ').trim();}
 function shortText(value,max){const s=cleanPreview(value);if(s.length<=max)return s;return s.slice(0,max).replace(/\s+\S*$/,'')+'…'}
-function thumbnailUrl(value){const url=safeUrl(value);return url?"/api/community-image?url="+encodeURIComponent(url):"";}
+function thumbnailUrl(value){const url=safeUrl(value);if(!url)return"";try{const parsed=new URL(url);return parsed.origin===location.origin?url:"/api/community-image?url="+encodeURIComponent(url)}catch(e){return""}}
 function bindDoubleTapLike(node,postId,card){let last=0;node.addEventListener('click',event=>{if(event.target.closest('a,button'))return;const now=Date.now();if(last&&now-last<330){togglePostLike(postId,card);last=0;}else last=now;});}
 function cardFor(item){
  const card=document.createElement('article');card.className='community-post-card';card.dataset.postId=item.kind==='post'?item.id:'';
