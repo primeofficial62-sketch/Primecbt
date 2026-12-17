@@ -32,7 +32,7 @@ const FEEDS = [
   { url: "https://jamb.gov.ng/feed/", name: "JAMB", host: "jamb.gov.ng", tier: "official" },
   { url: "https://nuc.edu.ng/feed/", name: "National Universities Commission", host: "nuc.edu.ng", tier: "official" },
   { url: "https://nelf.gov.ng/feed/", name: "NELFUND", host: "nelf.gov.ng", tier: "official" },
-  { url: "https://unaab.edu.ng/feed/", name: "FUNAAB", host: "unaab.edu.ng", tier: "official" },
+  { url: "https://funaab.edu.ng/feed/", name: "FUNAAB", host: "funaab.edu.ng", tier: "official" },
   { url: "https://ptdf.gov.ng/feed/", name: "PTDF", host: "ptdf.gov.ng", tier: "official" },
   { url: "https://nysc.gov.ng/feed/", name: "NYSC", host: "nysc.gov.ng", tier: "official" },
   { url: "https://nanshq.org/feed/", name: "NANS National Headquarters", host: "nanshq.org", tier: "official" },
@@ -72,7 +72,8 @@ const SOURCE_DIRECTORY = [
   ["Contra","https://contra.com/","freelance-platform"],
   ["PeoplePerHour","https://www.peopleperhour.com/","freelance-platform"],
   ["Toptal","https://www.toptal.com/","freelance-platform"],
-  ["Micro1","https://www.micro1.ai/","job-platform"]
+  ["Micro1","https://www.micro1.ai/","job-platform"],
+  ["Mecor",null,"needs-identification"]
 ];
 const MAX_ITEMS_PER_FEED = 6;
 const MAX_TOTAL_ITEMS = 60;
