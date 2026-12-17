@@ -21,7 +21,9 @@ async function init(){
  const {data,error}=await db.from(table).select(columns).eq('id',id).eq('is_published',true).maybeSingle();
  if(error||!data){state('This update is unavailable','It may have been removed, unpublished, or is not available to your account.');return;}
  $('readerState').hidden=true;$('readerArticle').hidden=false;
- $('readerMeta').append(node('span','community-reader-category',type==='event'?(data.event_type||'Event'):(data.category||'Community update')));
+ const categoryValue=String(type==='event'?(data.event_type||'Event'):(data.category||'Community update'));
+ const categoryResult=await db.from('community_categories').select('name').eq('slug',categoryValue).maybeSingle();
+ $('readerMeta').append(node('span','community-reader-category',categoryResult.data?.name||categoryValue));
  $('readerMeta').append(node('span','',data.source_tag||'PRIME CBT'));
  $('readerMeta').append(node('time','',dateLabel(type==='event'?data.starts_at:data.created_at,type==='event')));
  $('readerTitle').textContent=data.title||'Community update';
