@@ -12,7 +12,7 @@ const copy={
  saved:{eyebrow:'YOUR BOOKMARKS',title:'Saved',description:'Keep useful community information close at hand.',label:'SAVED INFORMATION',emptyTitle:'Nothing saved yet',emptyDescription:'Bookmark a Community post or event and it will be kept here.'}
 };
 let currentTab='all',modalToClose=null,toastTimer=null,refreshing=false,db=null,session=null,posts=[],events=[],channel=null,searchTerm='',mySchoolId=null,savedRows=[],savedKeys=new Set(),networkProfiles=[],networkConnections=[],networkRelatedProfiles=new Map(),networkLoading=false,networkLoaded=false,networkOffset=0,networkTotal=0,networkHasMore=false,networkView='discover',networkQuery='',networkInstitution='',networkDepartment='',networkLevel='',networkSearchTimer=null,notificationChannel=null,notificationPopupTimer=null;
-let communityCategories=[],categoryLabels=new Map(),selectedCategory='',selectedTag='';
+let communityCategories=[],categoryLabels=new Map(),selectedCategory='',selectedTag='',selectedSort='latest';
 const FEED_PAGE_SIZE=10,FEED_CACHE_PREFIX='prime-community-feed-v3:';
 let feedCacheKey='',postOffset=0,eventOffset=0,hasMorePosts=true,hasMoreEvents=true,loadingMore=false,feedMoreObserver=null;
 let postLikes=new Map(),postLikeCounts=new Map(),commentCounts=new Map(),postViewCounts=new Map(),viewedPostIds=new Set(),expandedPosts=new Set(),commentChannels=null;
@@ -263,7 +263,7 @@ function startCommunityNotifications(){
 }
 
 function updateFilterTrigger(){
- const count=(currentTab!=='all'?1:0)+(selectedCategory?1:0)+(selectedTag?1:0),badge=$('communityFilterCount'),trigger=$('communityFilterTrigger');
+ const count=(currentTab!=='all'?1:0)+(selectedCategory?1:0)+(selectedTag?1:0)+(selectedSort!=='latest'?1:0),badge=$('communityFilterCount'),trigger=$('communityFilterTrigger');
  if(badge){badge.textContent=String(count);badge.hidden=count===0;}
  if(trigger)trigger.setAttribute('aria-label',count?'Filter community feed, '+count+' active':'Filter community feed');
 }
@@ -306,10 +306,11 @@ function renderFilterOptions(){
  updateFilterTrigger();
 }
 function bindCommunityFilters(){
- const category=$('communityCategoryFilter'),tag=$('communityTagFilter'),clear=$('clearCommunityFilters');
+ const category=$('communityCategoryFilter'),tag=$('communityTagFilter'),sort=$('communitySortFilter'),clear=$('clearCommunityFilters');
  if(category)category.addEventListener('change',()=>{selectedCategory=category.value;renderFeed();if(clear)clear.hidden=!selectedCategory&&!selectedTag;updateFilterTrigger();});
+ if(sort)sort.addEventListener('change',()=>{selectedSort=sort.value||'latest';renderFeed();updateFilterTrigger();});
  if(tag)tag.addEventListener('change',()=>{selectedTag=tag.value;renderFeed();if(clear)clear.hidden=!selectedCategory&&!selectedTag;updateFilterTrigger();});
- if(clear)clear.addEventListener('click',()=>{selectedCategory='';selectedTag='';if(category)category.value='';if(tag)tag.value='';clear.hidden=true;renderFeed();updateFilterTrigger();});
+ if(clear)clear.addEventListener('click',()=>{selectedCategory='';selectedTag='';selectedSort='latest';if(category)category.value='';if(tag)tag.value='';if(sort)sort.value='latest';clear.hidden=true;renderFeed();updateFilterTrigger();});
  const trigger=$('communityFilterTrigger'),panel=$('communityFilterPanel'),backdrop=$('communityFilterBackdrop');
  const open=()=>{if(!panel)return;panel.hidden=false;if(backdrop)backdrop.hidden=false;document.body.classList.add('community-filter-open');if(trigger){trigger.setAttribute('aria-expanded','true');}const first=panel.querySelector('button,select');if(first)first.focus();};
  if(trigger)trigger.addEventListener('click',()=>panel&&panel.hidden?open():closeCommunityFilter());
@@ -328,7 +329,10 @@ function renderFeed(){
   .filter(item=>selectedCategory==='Grant'?!(item.source_url&&['expired','upcoming'].includes(item.opportunity_status)):!(selectedCategory==='Tech'&&item.source_url&&item.opportunity_status==='expired'))
   .filter(item=>!selectedTag||(Array.isArray(item.content_tags)&&item.content_tags.some(tag=>String(tag||'').toLowerCase()===selectedTag.toLowerCase())))
   .filter(item=>!q||[item.title,item.body,item.description,item.category,item.event_type,item.source_tag,...(Array.isArray(item.content_tags)?item.content_tags:[]),item.venue].some(v=>String(v||'').toLowerCase().includes(q)))
-  .sort((a,b)=>Number(Boolean(b.is_pinned))-Number(Boolean(a.is_pinned))||new Date(b.created_at||b.starts_at||0)-new Date(a.created_at||a.starts_at||0));
+  .filter(item=>selectedSort!=='closing'||(item.application_deadline&&new Date(item.application_deadline+'T23:59:59Z').getTime()>=Date.now()&&new Date(item.application_deadline+'T23:59:59Z').getTime()<=Date.now()+7*86400000))
+  .sort((a,b)=>selectedSort==='closing'
+    ?new Date(a.application_deadline||'9999-12-31')-new Date(b.application_deadline||'9999-12-31')
+    :Number(Boolean(b.is_pinned))-Number(Boolean(a.is_pinned))||new Date(b.created_at||b.starts_at||0)-new Date(a.created_at||a.starts_at||0));
  filtered.forEach(item=>host.append(cardFor(item)));
  $('feedEmpty').hidden=filtered.length>0;host.hidden=filtered.length===0;
  const more=$('feedLoadMore');if(more){more.hidden=!(hasMorePosts||hasMoreEvents)||!!searchTerm||currentTab==='network'||currentTab==='saved';more.textContent=loadingMore?'Loading more announcements…':'Scroll for more';}
