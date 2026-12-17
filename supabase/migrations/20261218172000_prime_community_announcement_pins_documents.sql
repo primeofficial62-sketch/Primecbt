@@ -19,3 +19,7 @@ end; $$;
 drop trigger if exists connect_campus_post_pin_time on public.connect_campus_posts;
 create trigger connect_campus_post_pin_time before insert or update of is_pinned on public.connect_campus_posts
 for each row execute function public.connect_set_campus_post_pin_time();
+
+-- The public feed is read-only for students. Admin writes are routed through the
+-- permission-checked admin API (service role); never allow students to edit pins.
+drop policy if exists connect_private_preview_gate on public.connect_campus_posts;
