@@ -44,8 +44,11 @@ test('service worker cache is refreshed for the unified theme deployment', () =>
   assert.doesNotMatch(serviceWorker, /v95-wem-topic-counts-catalogue-merge-20261216/);
 });
 
-test('Community shared navigation uses burnt-orange active styling', async () => {
+test('Community shared navigation uses the same emerald active styling as the rest of the app', async () => {
   const navCss = await readFile(new URL('../nav.css', import.meta.url), 'utf8');
-  assert.ok(navCss.includes('body.community-page.pn-has-bottom nav.pn-bottom .pn-item.is-active'));
-  assert.ok(navCss.includes('color:#C65D1E!important'));
+  // Community intentionally inherits the shared bottom-navigation active state.
+  assert.ok(navCss.includes('html body.pn-has-bottom nav.pn-bottom .pn-item.is-active'));
+  assert.ok(navCss.includes('color:#00E5B0!important'));
+  assert.ok(navCss.includes('body.community-page .pn-link.is-active{background:#142038!important;color:#00B98E!important}'));
+  assert.equal(navCss.includes('body.community-page.pn-has-bottom nav.pn-bottom .pn-item.is-active{color:#C65D1E!important}'), false);
 });
