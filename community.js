@@ -130,7 +130,7 @@ async function loadComments(postId,panel){
 }
 function buildComposer(postId){
  const wrap=document.createElement('div');wrap.className='community-composer-wrap';wrap.dataset.composerFor=postId;
- const replyLine=textNode('div','community-replying-to','');replyLine.hidden=true;const cancel=textNode('button','community-cancel-reply','Cancel');cancel.type='button';cancel.addEventListener('click',()=>{wrap.dataset.parentId='';replyLine.hidden=true;replyLine.textContent='';wrap.querySelector('textarea').placeholder='Write a comment…'});replyLine.append(cancel);wrap.append(replyLine);
+ const replyLine=textNode('div','community-replying-to','');replyLine.hidden=true;const replyLabel=textNode('span','community-replying-label','');const cancel=textNode('button','community-cancel-reply','Cancel');cancel.type='button';cancel.addEventListener('click',()=>{wrap.dataset.parentId='';replyLine.hidden=true;replyLabel.textContent='';wrap.querySelector('textarea').placeholder='Write a comment…'});replyLine.append(replyLabel,cancel);wrap.append(replyLine);
  const preview=textNode('div','community-attachment-preview','');preview.hidden=true;wrap.append(preview);
  const tools=document.createElement('div');tools.className='community-composer';
  const emoji=textNode('button','community-composer-icon','');emoji.type='button';emoji.setAttribute('aria-label','Add emoji');emoji.innerHTML=icon('smile');
@@ -148,7 +148,7 @@ function buildComposer(postId){
  tools.append(emoji,input,image,gif,send);wrap.append(tools,emojiPanel,gifPanel,file);return wrap;
 }
 function setReplyTarget(postId,commentId,name){
- const panel=document.querySelector('[data-comments-for="'+postId+'"]');if(!panel)return;const composer=panel.querySelector('.community-composer-wrap');if(!composer)return;composer.dataset.parentId=commentId;const line=composer.querySelector('.community-replying-to');line.hidden=false;line.textContent='Replying to '+name+' ';line.append(composer.querySelector('.community-cancel-reply'));composer.querySelector('textarea').placeholder='Write your reply…';composer.querySelector('textarea').focus();
+ const panel=document.querySelector('[data-comments-for="'+postId+'"]');if(!panel)return;const composer=panel.querySelector('.community-composer-wrap');if(!composer)return;composer.dataset.parentId=commentId;const line=composer.querySelector('.community-replying-to');line.hidden=false;line.querySelector('.community-replying-label').textContent='Replying to '+name;composer.querySelector('textarea').placeholder='Write your reply…';composer.querySelector('textarea').focus();
 }
 async function uploadCommentImage(file){
  const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');const path=session.user.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,9)+'.'+ext;
