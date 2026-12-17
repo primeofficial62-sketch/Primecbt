@@ -54,6 +54,9 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/category: "Deals & Bonanzas"/);
  assert.match(sync,/Nigeria Nationwide Jobs Monitor/);
  assert.match(sync,/Christmas Bonanza Monitor/);
+ assert.match(sync,/JAMB Official Updates Monitor/);
+ assert.match(sync,/FUNAAB Official Updates Monitor/);
+ assert.match(sync,/NANS Official Updates Monitor/);
  assert.ok(!sync.includes('https://punchng.com/feed/'));
  assert.ok(!sync.includes('https://www.vanguardngr.com/feed/'));
  assert.match(sync,/return null;/);
