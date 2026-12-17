@@ -114,8 +114,6 @@ jobs:
           echo "Community collector service credential is present (value not displayed)."
 
       - name: Run an immediate Community information sync
-        env:
-          COMMUNITY_SYNC_SECRET: ${{ env.COMMUNITY_SYNC_SECRET }}
         run: |
           set -eu
           if [ -z "${COMMUNITY_SYNC_SECRET:-}" ]; then
