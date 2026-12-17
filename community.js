@@ -94,7 +94,7 @@ async function loadSavedItems(){
  const rows=data||[];savedKeys=new Set(rows.map(x=>savedKey(x.item_type,x.item_id)));
  const postIds=rows.filter(x=>x.item_type==='post').map(x=>x.item_id),eventIds=rows.filter(x=>x.item_type==='event').map(x=>x.item_id);
  const [p,e]=await Promise.all([
-  postIds.length?db.from('connect_campus_posts').select('id,title,body,image_url,category,created_by,created_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status').in('id',postIds).eq('is_published',true):Promise.resolve({data:[],error:null}),
+  postIds.length?db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status').in('id',postIds).eq('is_published',true):Promise.resolve({data:[],error:null}),
   eventIds.length?db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').in('id',eventIds).eq('is_published',true):Promise.resolve({data:[],error:null})
  ]);
  if(p.error||e.error)throw(p.error||e.error);
@@ -359,7 +359,7 @@ async function loadMoreFeed(){
  try{
   const now=new Date().toISOString();
   const [pr,er]=await Promise.all([
-   hasMorePosts?db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified').eq('is_published',true).order('created_at',{ascending:false}).range(postOffset,postOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null}),
+   hasMorePosts?db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified').eq('is_published',true).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).range(postOffset,postOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null}),
    hasMoreEvents?db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).or('starts_at.is.null,starts_at.gte.'+now).order('starts_at',{ascending:true,nullsFirst:false}).range(eventOffset,eventOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null})
   ]);
   if(pr.error||er.error)throw(pr.error||er.error);
@@ -396,7 +396,7 @@ async function loadFeed(){
  if(!hasCache)showFeedSkeleton();
  const now=new Date().toISOString();
  const [postResult,eventResult]=await Promise.all([
-  db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified').eq('is_published',true).order('created_at',{ascending:false}).range(0,FEED_PAGE_SIZE-1),
+  db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified').eq('is_published',true).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).range(0,FEED_PAGE_SIZE-1),
   db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).or('starts_at.is.null,starts_at.gte.'+now).order('starts_at',{ascending:true,nullsFirst:false}).range(0,FEED_PAGE_SIZE-1)
  ]);
  if(postResult.error||eventResult.error){
