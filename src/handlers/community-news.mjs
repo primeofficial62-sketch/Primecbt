@@ -205,12 +205,25 @@ function validSourceUrl(raw, host) {
   catch { return ""; }
 }
 async function fetchFeed(source) {
-  const response = await fetch(source.url, {
-    headers: { "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml", "User-Agent": "PRIME-CBT-CommunityBot/1.1 (+https://prime-cbt.name.ng)" },
-    signal: AbortSignal.timeout(12000)
-  });
-  if (!response.ok) throw new Error(source.name + " feed returned HTTP " + response.status);
-  return parseFeed(await response.text(), source);
+  let lastError;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const response = await fetch(source.url, {
+        headers: { "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml", "User-Agent": "PRIME-CBT-CommunityBot/1.2 (+https://prime-cbt.name.ng)" },
+        signal: AbortSignal.timeout(12000)
+      });
+      if (response.ok) return parseFeed(await response.text(), source);
+      lastError = new Error(source.name + " feed returned HTTP " + response.status);
+      if (![408, 425, 429, 500, 502, 503, 504].includes(response.status)) throw lastError;
+    } catch (error) {
+      lastError = error;
+      const transient = error?.name === "TimeoutError" || error?.name === "AbortError" ||
+        /fetch failed|network|temporarily/i.test(error?.message || "");
+      if (!transient) throw error;
+    }
+    if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 700));
+  }
+  throw lastError || new Error(source.name + " feed could not be reached.");
 }
 function stripArticleHtml(html) {
   return decodeXml(String(html || "")
@@ -310,7 +323,7 @@ export async function runCommunityNewsSync(env) {
   const collected = [], failures = [];
   let feedCursor = 0;
   const sourceResults = [];
-  const feedWorkers = Array.from({ length: 8 }, async () => {
+  const feedWorkers = Array.from({ length: 5 }, async () => {
     while (feedCursor < activeFeeds.length) {
       const source = activeFeeds[feedCursor++];
       try { sourceResults.push({ source, entries: await fetchFeed(source) }); }
