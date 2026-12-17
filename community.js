@@ -16,6 +16,7 @@ let communityCategories=[],categoryLabels=new Map(),selectedCategory='',selected
 const FEED_PAGE_SIZE=10,FEED_CACHE_PREFIX='prime-community-feed-v3:';
 let feedCacheKey='',postOffset=0,eventOffset=0,hasMorePosts=true,hasMoreEvents=true,loadingMore=false,feedMoreObserver=null;
 let postLikes=new Map(),postLikeCounts=new Map(),commentCounts=new Map(),postViewCounts=new Map(),viewedPostIds=new Set(),expandedPosts=new Set(),commentChannels=null;
+let opportunityPreferences={location_state:'',interest_categories:[],preferred_job_types:[],personalized_feed:true,deadline_reminders:true};
 const EMOJIS=['😀','😂','🥰','😍','😭','😊','🔥','❤️','👏','🙌','🙏','💯','🎉','🤔','😎','🥳','😢','👍','👎','✨','💪','🤝','💖','🤣','😅','😉','🤗','😮','😴','💀','✅','📚','🎓','🚀','💡','🌟'];
 function toast(message){const node=$('communityToast');if(!node)return;node.textContent=message;node.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove('show'),2600)}
 function textNode(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=String(value??'');return el}
@@ -73,6 +74,17 @@ const publishedAt=item.created_at||item.starts_at;
  const read=document.createElement('a');read.className='community-read-more';read.href='community-read.html?type='+encodeURIComponent(item.kind)+'&id='+encodeURIComponent(item.id);read.textContent='Read more';read.rel='noopener noreferrer';
  read.addEventListener('click',()=>{try{sessionStorage.setItem('primeCommunityReturn',JSON.stringify({scrollY:window.scrollY,tab:currentTab}));}catch(e){}});
  card.append(read);
+ if(item.job_type||item.employer_name||item.job_location||item.job_state||item.salary_range){
+  const details=document.createElement('div');details.className='community-opportunity-details community-job-details';
+  const fields=[['Employer',item.employer_name],['Location',item.job_location||item.job_state],['Role type',item.job_type],['Work mode',item.job_work_mode],['Industry',item.job_industry],['Experience',item.job_experience],['Salary',item.salary_range],['Qualifications',item.job_qualifications],['Eligibility',item.eligibility_text]];
+  fields.forEach(([label,value])=>{if(!value)return;const line=document.createElement('div');line.className='community-opportunity-detail';line.append(textNode('strong','',label),textNode('span','',value));details.append(line)});
+  card.insertBefore(details,read);
+ }
+ if(item.offer_business_name||item.offer_discount||item.offer_valid_until||item.offer_terms){
+  const details=document.createElement('div');details.className='community-opportunity-details community-offer-details';
+  [['Business',item.offer_business_name],['Offer',item.offer_discount],['Valid until',item.offer_valid_until?dateLabel(item.offer_valid_until,false):''],['Terms',item.offer_terms]].forEach(([label,value])=>{if(!value)return;const line=document.createElement('div');line.className='community-opportunity-detail';line.append(textNode('strong','',label),textNode('span','',value));details.append(line)});
+  card.insertBefore(details,read);
+ }
  if(item.opportunity_status||item.application_deadline){const info=document.createElement('div');info.className='community-opportunity-meta';if(item.opportunity_status){const status=textNode('span','community-opportunity-status status-'+String(item.opportunity_status).replace(/[^a-z_]/g,''),({open:'Applications open',upcoming:'Upcoming',expired:'Expired',deadline_unconfirmed:'Deadline unconfirmed'}[item.opportunity_status]||'Opportunity'));info.append(status);}if(item.application_deadline){info.append(textNode('span','community-opportunity-deadline','Deadline: '+dateLabel(item.application_deadline,false)));}card.insertBefore(info,read);}
  const actions=document.createElement('div');actions.className='community-post-actions';
  const like=actionButton('like','Like',postLikeCounts.get(item.id)||0,postLikes.has(item.id));like.addEventListener('click',()=>togglePostLike(item.id,card));
@@ -320,6 +332,20 @@ function bindCommunityFilters(){
  if(backdrop)backdrop.addEventListener('click',closeCommunityFilter);
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&panel&&!panel.hidden)closeCommunityFilter();});
 }
+function opportunityMatchScore(item){
+ if(!opportunityPreferences||!opportunityPreferences.personalized_feed)return 0;
+ let score=0;
+ const interests=Array.isArray(opportunityPreferences.interest_categories)?opportunityPreferences.interest_categories:[];
+ const category=String(item.category||item.event_type||'').toLowerCase();
+ if(interests.length&&interests.some(value=>String(value).toLowerCase()===category))score+=5;
+ const state=String(opportunityPreferences.location_state||'').toLowerCase();
+ if(state&&item.job_state){const itemState=String(item.job_state).toLowerCase();if(itemState===state||itemState==='remote')score+=4;}
+ const types=Array.isArray(opportunityPreferences.preferred_job_types)?opportunityPreferences.preferred_job_types:[];
+ if(types.length&&item.job_type&&types.some(value=>String(value).toLowerCase()===String(item.job_type).toLowerCase()))score+=3;
+ const institution=String(mySchoolId||'');
+ if(institution&&item.audience_scope==='school'&&String(item.school_id||'')===institution)score+=2;
+ return score;
+}
 function renderFeed(){
  const host=$('feedList');if(!host)return;host.replaceChildren();
  if(currentTab==='network'){renderNetwork(host);return;}
@@ -332,7 +358,9 @@ function renderFeed(){
   .filter(item=>selectedSort!=='closing'||(item.application_deadline&&new Date(item.application_deadline+'T23:59:59Z').getTime()>=Date.now()&&new Date(item.application_deadline+'T23:59:59Z').getTime()<=Date.now()+7*86400000))
   .sort((a,b)=>selectedSort==='closing'
     ?new Date(a.application_deadline||'9999-12-31')-new Date(b.application_deadline||'9999-12-31')
-    :Number(Boolean(b.is_pinned))-Number(Boolean(a.is_pinned))||new Date(b.created_at||b.starts_at||0)-new Date(a.created_at||a.starts_at||0));
+    :selectedSort==='personalized'
+      ?opportunityMatchScore(b)-opportunityMatchScore(a)||Number(Boolean(b.is_pinned))-Number(Boolean(a.is_pinned))||new Date(b.created_at||b.starts_at||0)-new Date(a.created_at||a.starts_at||0)
+      :Number(Boolean(b.is_pinned))-Number(Boolean(a.is_pinned))||new Date(b.created_at||b.starts_at||0)-new Date(a.created_at||a.starts_at||0));
  filtered.forEach(item=>host.append(cardFor(item)));
  $('feedEmpty').hidden=filtered.length>0;host.hidden=filtered.length===0;
  const more=$('feedLoadMore');if(more){more.hidden=!(hasMorePosts||hasMoreEvents)||!!searchTerm||currentTab==='network'||currentTab==='saved';more.textContent=loadingMore?'Loading more announcements…':'Scroll for more';}
@@ -364,7 +392,7 @@ async function loadMoreFeed(){
  try{
   const now=new Date().toISOString();
   const [pr,er]=await Promise.all([
-   hasMorePosts?db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified').eq('is_published',true).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).range(postOffset,postOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null}),
+   hasMorePosts?db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified,application_url,employer_name,job_location,job_state,job_type,job_work_mode,job_industry,job_qualifications,job_experience,salary_range,eligibility_text,offer_business_name,offer_discount,offer_valid_until,offer_terms,offer_status').eq('is_published',true).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).range(postOffset,postOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null}),
    hasMoreEvents?db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).or('starts_at.is.null,starts_at.gte.'+now).order('starts_at',{ascending:true,nullsFirst:false}).range(eventOffset,eventOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null})
   ]);
   if(pr.error||er.error)throw(pr.error||er.error);
@@ -401,7 +429,7 @@ async function loadFeed(){
  if(!hasCache)showFeedSkeleton();
  const now=new Date().toISOString();
  const [postResult,eventResult]=await Promise.all([
-  db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified').eq('is_published',true).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).range(0,FEED_PAGE_SIZE-1),
+  db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified,application_url,employer_name,job_location,job_state,job_type,job_work_mode,job_industry,job_qualifications,job_experience,salary_range,eligibility_text,offer_business_name,offer_discount,offer_valid_until,offer_terms,offer_status').eq('is_published',true).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).range(0,FEED_PAGE_SIZE-1),
   db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).or('starts_at.is.null,starts_at.gte.'+now).order('starts_at',{ascending:true,nullsFirst:false}).range(0,FEED_PAGE_SIZE-1)
  ]);
  if(postResult.error||eventResult.error){
@@ -582,9 +610,10 @@ async function initialiseAuth(){
   if(!mySchoolId)copy.school.emptyDescription='Your account is not linked to an institution yet. Global updates will still appear here; select your institution in your profile to receive school-specific posts.';
  }).catch(error=>console.warn('[community] institution lookup failed',error));
  const categoriesTask=loadCommunityCategories().catch(error=>console.warn('[community categories initial load]',error));
+ const preferencesTask=db.from('community_student_profiles').select('location_state,interest_categories,preferred_job_types,personalized_feed,deadline_reminders').eq('profile_id',session.user.id).maybeSingle().then(result=>{if(result.error)throw result.error;if(result.data)opportunityPreferences=Object.assign(opportunityPreferences,result.data)}).catch(error=>console.warn('[community preferences]',error));
  const feedTask=loadFeed().catch(error=>{console.error('[community feed initial load]',error);$('feedLoading').hidden=true;if(!hasCachedFeed){$('feedEmpty').hidden=false;$('emptyTitle').textContent='Community updates could not load';$('emptyDescription').textContent='Please check your connection and try again.';}});
  const savedTask=loadSavedItems().catch(e=>console.warn('[community saved initial load]',e));
- await Promise.allSettled([profileTask,categoriesTask,feedTask,savedTask]);
+ await Promise.allSettled([profileTask,categoriesTask,feedTask,savedTask,preferencesTask]);
  if(currentTab==='network')loadNetwork(true).then(renderFeed).catch(e=>{console.warn('[community network initial load]',e);toast('Student Network could not load.');});
  renderFeed();startCommunityNotifications();
  channel=db.channel('prime-community-live-social')
