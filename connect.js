@@ -176,9 +176,9 @@ async function toggleReaction(messageId,emoji,table){
  const result=existing?await db.from(table).delete().eq('id',existing.id):await db.from(table).insert({message_id:messageId,user_id:me.id,emoji});
  if(result.error)toast('Reaction could not be saved.');else loadMessages().catch(console.warn);
 }
-async function reportUser(userId,messageId){
+async function reportUser(userId,messageId,reportedContent){
  const reason=window.prompt('Why are you reporting this message or student?');if(!reason||reason.trim().length<3)return;
- const {error}=await db.from('connect_message_reports').insert({reporter_id:me.id,reported_user_id:userId,message_id:messageId||null,group_id:active.kind==='group'?active.id:null,reason:reason.trim()});
+ const {error}=await db.from('connect_message_reports').insert({reporter_id:me.id,reported_user_id:userId,message_id:messageId||null,group_id:active?.kind==='group'?active.id:null,conversation_kind:active?.kind==='dm'?'dm':'group',reported_content:String(reportedContent||'').slice(0,4000)||null,reason:reason.trim()});
  toast(error?'Report could not be submitted.':'Report sent to PRIME CBT administrators.');
 }
 async function messageAction(action,m,authorId){
@@ -198,7 +198,7 @@ async function messageAction(action,m,authorId){
  if(action==='forward'){await forwardMessage(m);return}
  if(action==='pin'||action==='unpin'){await togglePin(m,action==='pin');return}
  if(action==='delete'&&(own||admin)&&!m.deleted_at){if(!confirm('Delete this message for everyone?'))return;const payload=active.kind==='group'?{body:'This message was deleted',attachment_url:null,attachment_name:null,attachment_type:null,deleted_at:new Date().toISOString()}:{content:'This message was deleted',attachment_url:null,attachment_name:null,attachment_type:null,deleted_at:new Date().toISOString()};const {error}=await db.from(table).update(payload).eq('id',m.id);toast(error?'Message could not be deleted.':'Message deleted for everyone.');await loadMessages();return}
- if(action==='report'&&!own){await reportUser(authorId,m.id);return}
+ if(action==='report'&&!own){await reportUser(authorId,m.id,active.kind==='group'?m.body:m.content);return}
 }
 async function loadMessages(){
  if(!active)return;const current=active;$('connectPinnedBanner').hidden=true;$('connectTypingIndicator').hidden=true;const area=$('connectMessages');area.replaceChildren();

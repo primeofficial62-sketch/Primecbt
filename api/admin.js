@@ -205,7 +205,7 @@ const TABLES = {
   connect_campus_posts: { cols: ['title','body','image_url','attachment_url','attachment_name','attachment_type','attachment_size','is_pinned','category','audience_scope','school_id','source_tag','content_tags','is_published'], search: ['title','body','category','source_tag'], order: 'created_at', del: true },
   connect_campus_events: { cols: ['title','description','event_type','starts_at','ends_at','venue','image_url','registration_url','audience_scope','school_id','source_tag','content_tags','is_published'], search: ['title','description','venue','source_tag'], order: 'starts_at', del: true },
   connect_groups: { cols: ['name','description','course','visibility','cover_image_url','is_active','sort_order'], search: ['name','description','course'], order: 'sort_order', asc: true, del: false },
-  connect_message_reports: { cols: ['status'], search: ['reason'], order: 'created_at', del: false },
+  connect_message_reports: { cols: ['status','resolution_note','reviewed_at','conversation_kind','reported_content'], search: ['reason','reported_content'], order: 'created_at', del: false },
   community_categories: { cols: ['slug','name','content_type','sort_order','is_active'], search: ['slug','name'], order: 'sort_order', asc: true, del: false },
   discussion_replies: { cols: [], search: ['body'], order: 'created_at', asc: true, del: true },
   test_results: { cols: [], search: ['course_title', 'course_code'], order: 'created_at', del: false },

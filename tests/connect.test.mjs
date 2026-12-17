@@ -212,3 +212,20 @@ test('Community and Connect preserve the original navy and emerald design with n
   assert.doesNotMatch(html, /community-brand-copy|community-eyebrow/);
   assert.doesNotMatch(html, /connectDirectoryOpen|>＋</);
 });
+
+
+test('Phase 10 moderation centre preserves report evidence and records moderator outcomes', () => {
+  const js = read('connect.js');
+  const admin = read('admin/admin.html');
+  const api = read('api/admin.js');
+  const migration = read('supabase/migrations/20261217194500_prime_connect_phase10_moderation_audit.sql');
+  assert.match(js, /conversation_kind:active\?\.kind/);
+  assert.match(js, /reported_content:String\(reportedContent\|\|''\)\.slice\(0,4000\)/);
+  assert.match(admin, /label:'Moderation Centre'/);
+  assert.match(admin, /resolution_note/);
+  assert.match(admin, /Reported content:/);
+  assert.match(api, /resolution_note/);
+  assert.match(migration, /reviewed_at/);
+  assert.match(migration, /resolution_note/);
+  assert.match(migration, /connect_message_reports_reviewed_idx/);
+});
