@@ -1581,6 +1581,8 @@ async function sendReviewRequest() {
       if (f.required && val === '') throw new Error('Please fill in "' + f.label + '".');
       if (f.type === 'number') val = val === '' ? null : Number(val);
       if (f.type === 'hidden' && val === '') val = null;
+      // An omitted Campus Event start time must be stored as SQL NULL, not an empty timestamp string.
+      if (f.key === 'starts_at' && val === '' ) val = null;
       if (f.key === 'content_tags') val = val ? val.split(',').map(function (tag) { return tag.trim(); }).filter(Boolean).slice(0,20) : [];
       data[f.key] = val;
     }
@@ -2903,7 +2905,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         { key: 'title', label: 'Event title', type: 'text', required: true },
         { key: 'description', label: 'Description', type: 'textarea', rows: 4 },
         { key: 'event_type', label: 'Event category', type: 'select', lookup: 'community_categories', lookupLabel: 'name', lookupValueKey: 'slug', lookupContentType: 'event', def: 'academic', required: true },
-        { key: 'starts_at', label: 'Starts at (ISO date/time)', type: 'text', ph: '2026-12-10T10:00:00+01:00' },
+        { key: 'starts_at', label: 'Start time (optional)', type: 'text', ph: 'Leave blank if no start time is needed', hint: 'Optional. You can publish an event without a start date, time, or timezone.' },
         { key: 'ends_at', label: 'Ends at (optional)', type: 'text' },
         { key: 'venue', label: 'Venue / online location', type: 'text' },
         { key: 'image_url', label: 'Event image', type: 'image_upload', hint: 'Upload JPG, PNG, WEBP or GIF · Max 12 MB.' },
