@@ -23,7 +23,7 @@ const FEEDS = [
 const MAX_ITEMS_PER_FEED = 6;
 const MAX_TOTAL_ITEMS = 25;
 const MAX_AGE_DAYS = 30;
-const MAX_ARTICLE_IMAGE_LOOKUPS = 15;
+const MAX_ARTICLE_IMAGE_LOOKUPS = 25;
 const enc = encodeURIComponent;
 
 function decodeXml(value = "") {
