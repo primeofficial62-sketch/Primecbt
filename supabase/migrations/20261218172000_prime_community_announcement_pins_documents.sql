@@ -23,3 +23,15 @@ for each row execute function public.connect_set_campus_post_pin_time();
 -- The public feed is read-only for students. Admin writes are routed through the
 -- permission-checked admin API (service role); never allow students to edit pins.
 drop policy if exists connect_private_preview_gate on public.connect_campus_posts;
+
+create or replace function public.connect_set_campus_post_pin_time() returns trigger
+language plpgsql set search_path=public,pg_temp as $$
+begin
+ if new.is_pinned and (tg_op='INSERT' or not old.is_pinned) then new.pinned_at:=now();
+ elsif not new.is_pinned then new.pinned_at:=null; end if;
+ return new;
+end; $$;
+revoke all on function public.connect_set_campus_post_pin_time() from public,anon,authenticated;
+-- Community access status is only meaningful for a signed-in student.
+revoke all on function public.connect_access_status() from public,anon;
+grant execute on function public.connect_access_status() to authenticated;
