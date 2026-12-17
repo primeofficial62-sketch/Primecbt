@@ -26,7 +26,7 @@ function switchSpace(space){
  main?.classList.toggle('is-connect-mode',connect);
  if(feed){feed.hidden=connect;feed.style.display=connect?'none':'';}
  if(root){root.hidden=!connect;root.style.display=connect?'block':'none';}
- const globalSearch=$('openSearch');if(globalSearch)globalSearch.hidden=connect;
+ const globalSearch=$('openSearch');if(globalSearch)globalSearch.hidden=connect;$('connectTopSearch').hidden=!connect;
  $('communityFilterBar')?.toggleAttribute('hidden',connect);
  document.querySelector('.community-filter-bar')?.toggleAttribute('hidden',connect);
  $('communityFilterPanel')?.setAttribute('hidden','');
