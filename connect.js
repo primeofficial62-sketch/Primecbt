@@ -222,6 +222,12 @@ async function loadBlockedUsers(){
  (blocks||[]).forEach(item=>{const p=byId.get(item.blocked_id)||{full_name:'PRIME CBT Student'},row=document.createElement('div');row.className='connect-member-row';row.append(imageNode(p.avatar_url,'connect-member-avatar',p.full_name));const name=document.createElement('span');name.className='connect-member-name';name.textContent=p.full_name||'PRIME CBT Student';row.append(name);row.append(makeAction('Unblock',async()=>{const {error}=await db.from('connect_user_blocks').delete().eq('blocker_id',me.id).eq('blocked_id',item.blocked_id);toast(error?'Could not unblock student.':'Student unblocked.');loadBlockedUsers()},'connect-member-role'));list.append(row)});
  state.textContent=blocks?.length?'':'You have not blocked anyone.';state.hidden=!!blocks?.length;
 }
+async function leaveCurrentGroup(){
+ if(!active||active.kind!=='group'||!confirm('Leave '+active.group.name+'? You can join again later while this group is public.'))return;
+ const {error}=await db.from('connect_group_members').delete().eq('group_id',active.id).eq('user_id',me.id);
+ if(error){toast('Could not leave this group.');return}
+ toast('You left the group.');back();
+}
 async function createGroupInvite(){
  if(!active||active.kind!=='group')return;
  const {data,error}=await db.from('connect_group_invites').insert({group_id:active.id,created_by:me.id}).select('token').single();
@@ -268,7 +274,7 @@ function init(){const ann=$('announcementsSpaceTab'),con=$('connectSpaceTab');if
  $('connectChatMembers').addEventListener('click',()=>conversationOptions().catch(console.warn));$('connectChatSearchToggle').addEventListener('click',toggleChatSearch);$('connectChatSearchInput').addEventListener('input',filterChatMessages);$('connectChatSearchClear').addEventListener('click',()=>{$('connectChatSearchInput').value='';filterChatMessages();$('connectChatSearchInput').focus()});
  $('connectChatMore').addEventListener('click',()=>conversationOptions().catch(console.warn));
  $('connectMembersClose').addEventListener('click',()=>$('connectMembersPanel').hidden=true);
- $('connectInviteButton').addEventListener('click',()=>createGroupInvite().catch(console.warn));
+ $('connectInviteButton').addEventListener('click',()=>createGroupInvite().catch(console.warn));$('connectLeaveGroup').addEventListener('click',()=>leaveCurrentGroup().catch(console.warn));
  $('connectReplyCancel').addEventListener('click',()=>{replyTarget=null;updateComposerPreviews()});
  $('connectAttachmentCancel').addEventListener('click',()=>{pendingFile=null;updateComposerPreviews()});
  $('connectAttachButton').addEventListener('click',()=>$('connectAttachmentInput').click());
