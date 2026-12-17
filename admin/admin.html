@@ -2214,7 +2214,13 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
             optsMap[f.key] = co;
           } else {
             optsMap[f.key] = f.lookup ? await lookup(f.lookup, f.lookupLabel, f.lookupValueKey, f.lookupContentType) : (f.opts || []).slice();
-            if (row && row[f.key] && f.opts && !optsMap[f.key].some(function (o) { return o[0] === row[f.key]; })) optsMap[f.key].push([row[f.key], row[f.key]]);
+            if (row && row[f.key] && !optsMap[f.key].some(function (o) { return String(o[0]) === String(row[f.key]); })) {
+              if (f.lookup) {
+                var currentRows = (await fetchAllRows(f.lookup)).rows || [];
+                var currentRow = currentRows.filter(function (item) { return String(item[f.lookupValueKey || 'id']) === String(row[f.key]); })[0];
+                optsMap[f.key].push([row[f.key], currentRow ? (currentRow[f.lookupLabel] || currentRow.name || row[f.key]) : row[f.key]]);
+              } else if (f.opts) optsMap[f.key].push([row[f.key], row[f.key]]);
+            }
           }
         }
       }
