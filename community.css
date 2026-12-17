@@ -1009,3 +1009,12 @@ body.community-filter-open{overflow:hidden}
 }
 
 .community-top-switch{display:flex;align-items:center;gap:26px;min-height:42px;border:0!important;background:transparent!important;padding:0 2px!important}.community-space-tab{min-height:38px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#999!important;box-shadow:none!important;font-size:.9rem!important;font-weight:650!important}.community-space-tab.is-active,.community-space-tab[aria-selected=true]{color:#C65D1E!important;background:transparent!important;border:0!important;box-shadow:none!important}.community-brand-row{justify-content:space-between}.community-brand-mark{background:transparent!important;box-shadow:none!important}.community-header{padding-bottom:10px!important}.community-bottom-note{display:none!important}
+
+.community-top-switch{display:flex;align-items:center;gap:26px;min-height:42px;border:0!important;background:transparent!important;padding:0 2px!important}
+.community-space-tab{min-height:38px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#999!important;box-shadow:none!important;font-size:.9rem!important;font-weight:650!important}
+.community-space-tab.is-active,.community-space-tab[aria-selected=true]{color:#C65D1E!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.community-brand-row{justify-content:space-between}
+.community-brand-mark{background:transparent!important;box-shadow:none!important}
+.community-header{padding-bottom:10px!important}
+.community-bottom-note{display:none!important}
+.community-space-search{margin-left:auto;border:0!important;background:transparent!important;color:#C65D1E!important;font-size:1.4rem!important;padding:4px 7px!important}
