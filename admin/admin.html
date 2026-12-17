@@ -3005,12 +3005,13 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         { key: 'title', label: 'Original headline', type: 'static' },
         { key: 'source_name', label: 'Source', type: 'static' },
         { key: 'rejection_reason', label: 'Why it was rejected', type: 'static' },
+        { key: 'review_category', label: 'Category to restore under', type: 'text', ph: 'e.g. Job Vacancies, Tech, Scholarships & Grants' },
         { key: 'status', label: 'Review status', type: 'select', opts: [['pending','Pending'],['restored','Restored'],['dismissed','Dismissed']], def: 'pending' },
         { key: 'review_note', label: 'Review note', type: 'textarea', rows: 3 }
       ],
       row: function (r) { return { title: r.title, tag: r.status, tagClass: r.status === 'restored' ? 'green' : 'amber', sub: r.source_name + ' · ' + clip(r.rejection_reason, 100), sub2: clip(r.description, 120) }; },
       actions: [
-        { label: 'Restore to moderation', run: async function (r, done) { try { await api('community_rejected_restore', { id: r.id, category: 'Education News' }); toast('Restored as a draft. Review its category before publishing.'); done(); } catch (e) { toast(e.message, true); } } },
+        { label: 'Restore to moderation', run: async function (r, done) { try { await api('community_rejected_restore', { id: r.id }); toast('Restored as a draft. Review its category before publishing.'); done(); } catch (e) { toast(e.message, true); } } },
         { label: 'Dismiss', run: async function (r, done) { try { await api('save', { table: 'community_rejected_items', id: r.id, data: { status: 'dismissed', review_note: 'Dismissed by PRIME CBT admin.', reviewed_at: new Date().toISOString() } }); toast('Rejected item dismissed.'); done(); } catch (e) { toast(e.message, true); } } }
       ]
     },
