@@ -45,7 +45,7 @@ function cardFor(item){
  author.append(textNode('span','community-avatar'+(isPrimeAdmin?' community-admin-avatar':''),isPrimeAdmin?'P':(authorName.charAt(0).toUpperCase()||'P')));
  const authorCopy=textNode('div','community-author-copy',''),nameRow=textNode('div','community-author-name-row','');
  nameRow.append(textNode('strong','',isPrimeAdmin?'PRIME ADMIN':authorName));
- if(item.source_tag){const sourceBadge=textNode('span','community-source-badge',item.source_tag);nameRow.append(sourceBadge);}
+ if(item.source_tag){const sourceName=String(item.source_tag).replace(/^(?:Official source|Verified publisher)\s*[•·:-]\s*/i,'').trim();const sourceBadge=textNode('span','community-source-badge',sourceName);nameRow.append(sourceBadge);}
  if(isPrimeAdmin)nameRow.append(textNode('span','community-admin-badge','ADMIN'));
  authorCopy.append(nameRow,textNode('time','community-author-time',timeAgo(item.created_at||item.starts_at)));
 const publishedAt=item.created_at||item.starts_at;
@@ -59,8 +59,7 @@ const publishedAt=item.created_at||item.starts_at;
  const read=document.createElement('a');read.className='community-read-more';read.href='community-read.html?type='+encodeURIComponent(item.kind)+'&id='+encodeURIComponent(item.id);read.textContent='Read more';read.rel='noopener noreferrer';
  read.addEventListener('click',()=>{try{sessionStorage.setItem('primeCommunityReturn',JSON.stringify({scrollY:window.scrollY,tab:currentTab}));}catch(e){}});
  card.append(read);
- if(item.opportunity_status||item.application_deadline||item.source_verified){const info=document.createElement('div');info.className='community-opportunity-meta';if(item.opportunity_status){const status=textNode('span','community-opportunity-status status-'+String(item.opportunity_status).replace(/[^a-z_]/g,''),({open:'Applications open',upcoming:'Upcoming',expired:'Expired',deadline_unconfirmed:'Deadline unconfirmed'}[item.opportunity_status]||'Opportunity'));info.append(status);}if(item.application_deadline){info.append(textNode('span','community-opportunity-deadline','Deadline: '+dateLabel(item.application_deadline,false)));}if(item.source_verified)info.append(textNode('span','community-official-source','Official source'));card.insertBefore(info,read);}
- const originalUrl=safeUrl(item.source_url);if(originalUrl){const sourceLink=document.createElement('a');sourceLink.className='community-source-link';sourceLink.href=originalUrl;sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';sourceLink.textContent='View original source';card.append(sourceLink);}
+ if(item.opportunity_status||item.application_deadline){const info=document.createElement('div');info.className='community-opportunity-meta';if(item.opportunity_status){const status=textNode('span','community-opportunity-status status-'+String(item.opportunity_status).replace(/[^a-z_]/g,''),({open:'Applications open',upcoming:'Upcoming',expired:'Expired',deadline_unconfirmed:'Deadline unconfirmed'}[item.opportunity_status]||'Opportunity'));info.append(status);}if(item.application_deadline){info.append(textNode('span','community-opportunity-deadline','Deadline: '+dateLabel(item.application_deadline,false)));}card.insertBefore(info,read);}
  const actions=document.createElement('div');actions.className='community-post-actions';
  const like=actionButton('like','Like',postLikeCounts.get(item.id)||0,postLikes.has(item.id));like.addEventListener('click',()=>togglePostLike(item.id,card));
  const comment=actionButton('comment','Comments',commentCounts.get(item.id)||0,false);comment.addEventListener('click',()=>toggleComments(item.id,card));
