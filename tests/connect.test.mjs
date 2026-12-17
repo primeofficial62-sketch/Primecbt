@@ -10,7 +10,7 @@ test('Connect is a top-level Community space, separate from Announcements', () =
   assert.match(html, /id="connectSpaceTab"/);
   assert.match(html, /id="connectRoot"/);
   assert.match(html, /connect\.js\?v=/);
-  assert.match(html, /connect\.js\?v=20261217-phase10-moderation-1/);
+  assert.match(html, /connect\.js\?v=20261218-group-member-pagination-2/);
   assert.match(html, /connect\.css\?v=/);
 });
 
@@ -237,8 +237,8 @@ test('Large group member lists are loaded through a bounded authenticated page R
   assert.match(source, /connect_group_member_profiles_page/);
   assert.match(source, /p_limit:60,p_offset:groupMembersOffset/);
   assert.match(source, /Load more members/);
-  assert.match(migration, /greatest\\(1,least\\(coalesce\\(p_limit,60\\),100\\)\\)/);
-  assert.match(migration, /connect_is_group_member\\(p_group_id\\)/);
+  assert.ok(migration.includes('greatest(1,least(coalesce(p_limit,60),100))'));
+  assert.ok(migration.includes('connect_is_group_member(p_group_id)'));
 });
 
 test('Connect keeps voice notes, attachment uploads, reports and browser back navigation wired', () => {
