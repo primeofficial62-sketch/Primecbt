@@ -17,7 +17,7 @@ async function init(){
  const table=type==='event'?'connect_campus_events':'connect_campus_posts';
  const columns=type==='event'
   ? 'id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,source_tag,content_tags'
-  : 'id,title,body,category,image_url,created_by,created_at,source_tag,source_url,content_tags,application_deadline,opportunity_status,source_verified';
+  : 'id,title,body,full_content,application_steps,application_url,category,image_url,created_by,created_at,source_tag,source_url,content_tags,application_deadline,opportunity_status,source_verified';
  const {data,error}=await db.from(table).select(columns).eq('id',id).eq('is_published',true).maybeSingle();
  if(error||!data){state('This update is unavailable','It may have been removed, unpublished, or is not available to your account.');return;}
  $('readerState').hidden=true;$('readerArticle').hidden=false;
@@ -27,8 +27,23 @@ async function init(){
  $('readerTitle').textContent=data.title||'Community update';
  if(data.opportunity_status||data.application_deadline||data.source_verified){const details=$('readerEventDetails');details.hidden=false;if(data.opportunity_status)details.append(node('div','',({open:'Applications open',upcoming:'Applications upcoming',expired:'Applications expired',deadline_unconfirmed:'Application deadline not confirmed'}[data.opportunity_status]||'Opportunity status')));if(data.application_deadline)details.append(node('div','','Application deadline: '+dateLabel(data.application_deadline)));if(data.source_verified)details.append(node('div','','Official source'));}
  const image=safeUrl(data.image_url);
- if(image){$('readerImage').src=image;$('readerImage').alt=data.title||'Community image';$('readerImage').hidden=false;}
- $('readerBody').textContent=type==='event'?(data.description||'No additional description was provided.'): (data.body||'No additional information was provided.');
+ if(image){$('readerImage').src='/api/community-image?url='+encodeURIComponent(image);$('readerImage').addEventListener('error',()=>{$('readerImage').src=image;},{once:true});$('readerImage').alt=data.title||'Community image';$('readerImage').hidden=false;}
+ $('readerBody').textContent=type==='event'?(data.description||'No additional description was provided.'): (data.full_content||data.body||'No additional information was provided.');
+ if(type==='post'){
+  const steps=Array.isArray(data.application_steps)?data.application_steps.filter(x=>typeof x==='string'&&x.trim()):[];
+  if(steps.length){
+   const section=node('section','community-reader-application','');
+   section.append(node('h2','community-reader-section-title','How to Apply'));
+   const list=document.createElement('ol');list.className='community-reader-steps';
+   steps.forEach(step=>list.append(node('li','',step)));
+   section.append(list);$('readerBody').insertAdjacentElement('afterend',section);
+  } else if(/scholarship|bursary|grant|fellowship|internship|vacancy|recruitment|competition/i.test((data.category||'')+' '+(data.title||''))){
+   const note=node('p','community-reader-application-note','The publisher did not provide complete application steps in the information PRIME CBT could retrieve. Please review the official source for the latest instructions.');
+   $('readerBody').insertAdjacentElement('afterend',note);
+  }
+  const applyUrl=safeUrl(data.application_url);
+  if(applyUrl){$('readerAction').href=applyUrl;$('readerAction').textContent='Apply Now';$('readerAction').hidden=false;}
+ }
  if(type==='post'){const sourceUrl=safeUrl(data.source_url);if(sourceUrl){const sourceLink=node('a','community-reader-link','View Official Source');sourceLink.href=sourceUrl;sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';$('readerBody').insertAdjacentElement('afterend',sourceLink);}}
  if(type==='event'){
   const details=$('readerEventDetails');details.hidden=false;
