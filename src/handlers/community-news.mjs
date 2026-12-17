@@ -598,6 +598,13 @@ export async function startCommunityNewsSyncRun(env, startedAt) {
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) return null;
   try {
+    const staleBefore = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    await fetch(base + "/rest/v1/community_news_sync_runs?status=eq.running&started_at=lt." + encodeURIComponent(staleBefore), {
+      method: "PATCH",
+      headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ status: "failed", finished_at: startedAt, error_message: "Marked stale: the previous collection did not write a completion record within 10 minutes." }),
+      signal: AbortSignal.timeout(5000)
+    });
     const response = await fetch(base + "/rest/v1/community_news_sync_runs", {
       method: "POST",
       headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=representation" },
