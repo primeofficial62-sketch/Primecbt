@@ -10,6 +10,7 @@ import { handleAIAttachments } from "./handlers/ai-attachments.mjs";
 import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
 import { handleAdmin } from "./handlers/admin.mjs";
 import { handleR2Upload, handleR2Pdf } from "./handlers/r2-materials.mjs";
+import { runCommunityNewsSync } from "./handlers/community-news.mjs";
 
 const AI_PROTECTED_PATHS = new Set([
   "/api/assistant", "/api/lesson-image", "/api/explain", "/api/study-tools",
@@ -49,6 +50,16 @@ async function primeAiAccessResponse(request, env) {
 export default {
   async scheduled(controller, env, ctx) {
     const secret = env.CRON_SECRET || "";
+
+    if (controller.cron === "*/15 * * * *") {
+      try {
+        const result = await runCommunityNewsSync(env);
+        console.log("PRIME Community automatic news sync:", result);
+      } catch (error) {
+        console.error("PRIME Community automatic news sync failed:", error?.message || String(error));
+      }
+      return;
+    }
 
     // This private Worker call processes queued PDF/course question jobs and saves progress between runs.
     if (controller.cron !== "0 7 * * *") {
