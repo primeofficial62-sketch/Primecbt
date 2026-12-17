@@ -303,7 +303,7 @@ export function opportunityMeta(title, body, publishedAt, category) {
   const patterns = [
     new RegExp("(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date|valid until|promotion ends|sale ends|offer ends|expires on)[^A-Za-z0-9]{0,18}(\\d{1,2}\\s+" + month + "\\s+20\\d{2})", "i"),
     new RegExp("(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date|valid until|promotion ends|sale ends|offer ends|expires on)[^A-Za-z0-9]{0,18}(" + month + "\\s+\\d{1,2},?\\s+20\\d{2})", "i"),
-    /(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date)[^A-Za-z0-9]{0,18}(20\d{2}-\d{2}-\d{2})/i
+    /(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date|valid until|promotion ends|sale ends|offer ends|expires on)[^A-Za-z0-9]{0,18}(20\d{2}-\d{2}-\d{2})/i
   ];
   let deadline = "";
   for (const pattern of patterns) { const match = text.match(pattern); if (match) { deadline = match[1]; break; } }
