@@ -165,7 +165,7 @@ async function enrichThumbnails(items) {
     while (cursor < targets.length) {
       const item = targets[cursor++];
       const details = await articleDetails(item);
-      if (!item.imageUrl && details.imageUrl) item.imageUrl = details.imageUrl;
+      if (details.imageUrl) item.imageUrl = details.imageUrl;
       item.fullContent = details.fullContent;
       item.applicationSteps = details.applicationSteps;
       item.applicationUrl = details.applicationUrl;
@@ -202,7 +202,7 @@ async function saveItems(env, items) {
     if (existingUrls.has(item.sourceUrl)) {
       const old = existingByUrl.get(item.sourceUrl);
       const patch = {};
-      if (item.imageUrl && !old.image_url) patch.image_url = item.imageUrl;
+      if (item.imageUrl && item.imageUrl !== old.image_url) patch.image_url = item.imageUrl;
       if (item.fullContent && (!old.full_content || old.full_content.length < item.fullContent.length)) patch.full_content = item.fullContent;
       if (item.applicationSteps?.length && (!Array.isArray(old.application_steps) || !old.application_steps.length)) patch.application_steps = item.applicationSteps;
       if (item.applicationUrl && !old.application_url) patch.application_url = item.applicationUrl;
