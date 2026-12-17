@@ -471,3 +471,55 @@ html,body,body.community-page{
 .community-action{font-size:.64rem!important;gap:4px!important}
 .community-action svg{width:15px!important;height:15px!important}
 @media(max-width:600px){.community-post-card{padding:8px!important}.community-post-image{height:68px!important;max-height:68px!important}.community-post-actions{margin-top:4px!important;padding-top:4px!important}}
+
+
+/* Dec 17 — ultra-compact announcement cards: reduce the overall card footprint. */
+.community-feed-list{gap:7px!important;margin-top:8px!important}
+.community-post-card{
+  padding:6px!important;
+  border-radius:10px!important;
+  box-shadow:0 3px 10px rgba(0,7,22,.16)!important;
+}
+.community-post-authorline{gap:6px!important;margin:0 0 3px!important}
+.community-avatar{width:23px!important;height:23px!important;flex-basis:23px!important}
+.community-author-copy{gap:3px!important}
+.community-author-copy strong{font-size:.64rem!important}
+.community-author-copy time,.community-author-time{font-size:.53rem!important}
+.community-admin-badge{padding:2px 4px!important;font-size:.48rem!important}
+.community-content-tags{gap:3px!important;margin:0 0 3px!important}
+.community-content-tag{padding:2px 5px!important;font-size:.49rem!important;line-height:1.2!important}
+.community-post-title{
+  font-size:.76rem!important;
+  line-height:1.16!important;
+  max-height:1.8em!important;
+  -webkit-line-clamp:2!important;
+}
+.community-post-image{
+  height:52px!important;
+  max-height:52px!important;
+  min-height:0!important;
+  margin:3px 0 0!important;
+  border-radius:6px!important;
+  object-fit:contain!important;
+}
+.community-post-excerpt{
+  margin:3px 0 0!important;
+  font-size:.61rem!important;
+  line-height:1.22!important;
+  -webkit-line-clamp:1!important;
+  max-height:1.22em!important;
+}
+.community-read-more{margin:2px 0 0!important;font-size:.59rem!important}
+.community-post-actions{
+  margin-top:3px!important;
+  padding-top:3px!important;
+  gap:12px!important;
+}
+.community-action{font-size:.58rem!important;gap:3px!important}
+.community-action svg{width:13px!important;height:13px!important}
+@media(max-width:600px){
+  .community-feed-list{gap:6px!important}
+  .community-post-card{padding:6px!important}
+  .community-post-image{height:48px!important;max-height:48px!important}
+  .community-post-actions{margin-top:3px!important;padding-top:3px!important}
+}
