@@ -51,7 +51,7 @@ export default {
   async scheduled(controller, env, ctx) {
     const secret = env.CRON_SECRET || "";
 
-    if (controller.cron === "*/15 * * * *") {
+    if (controller.cron === "*/10 * * * *") {
       try {
         const result = await runCommunityNewsSync(env);
         console.log("PRIME Community automatic news sync:", result);
