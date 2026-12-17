@@ -116,3 +116,11 @@ test('Connect chat has in-conversation search and WhatsApp-style group unread pr
   assert.match(js,/groupMeta\.unread/);
   assert.match(js,/You: /);
 });
+
+test('Group member names and avatars are exposed only to members and group administrators', () => {
+  const migration = read('supabase/migrations/20261217194000_prime_connect_group_member_profile_scope.sql');
+  const js = read('connect.js');
+  assert.match(migration,/connect_is_group_member\(p_group_id\) or public\.connect_is_group_admin\(p_group_id\)/);
+  assert.match(migration,/revoke all on function public\.connect_group_member_profiles\(uuid\) from public,anon/);
+  assert.match(js,/connect_group_member_profiles/);
+});
