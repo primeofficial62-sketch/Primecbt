@@ -160,3 +160,10 @@
  .connect-blocked-toggle{padding:0 8px}
  .connect-list-time{font-size:.54rem}
 }
+
+
+/* Tighten Connect's top placement and remove the standalone search-row spacing. */
+.connect-root{margin-top:-8px!important;padding-top:0!important}
+.connect-home{gap:11px!important}
+.connect-heading{padding-top:0!important;margin-top:0!important}
+.connect-heading h2{margin-top:0!important}
