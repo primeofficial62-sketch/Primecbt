@@ -1,0 +1,44 @@
+(()=>{'use strict';
+const URL_BASE='https://ibuqvaqlkpcqqreybiec.supabase.co';
+const KEY='sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const type=params.get('type'),id=params.get('id');
+function node(tag,cls,value){const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=String(value??'');return n;}
+function safeUrl(value){try{const u=new URL(String(value||''),location.href);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch(e){return'';}}
+function dateLabel(value,withTime){const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleString([],withTime?{dateStyle:'full',timeStyle:'short'}:{dateStyle:'medium'}):'';}
+function state(title,description){const host=$('readerState');host.replaceChildren(node('h2','',title),node('p','',description));host.hidden=false;$('readerArticle').hidden=true;}
+async function init(){
+ if(!['post','event'].includes(type)||!id){state('Update not found','The link is missing a valid post or event reference.');return;}
+ if(!window.supabase?.createClient){state('Connection unavailable','Refresh this page to try again.');return;}
+ const db=window.supabase.createClient(URL_BASE,KEY);
+ const {data:auth}=await db.auth.getSession();
+ if(!auth?.session){location.replace('auth.html?mode=login&next='+encodeURIComponent(location.pathname+location.search));return;}
+ const table=type==='event'?'connect_campus_events':'connect_campus_posts';
+ const columns=type==='event'
+  ? 'id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,source_tag,content_tags'
+  : 'id,title,body,category,image_url,created_by,created_at,source_tag,content_tags';
+ const {data,error}=await db.from(table).select(columns).eq('id',id).eq('is_published',true).maybeSingle();
+ if(error||!data){state('This update is unavailable','It may have been removed, unpublished, or is not available to your account.');return;}
+ $('readerState').hidden=true;$('readerArticle').hidden=false;
+ $('readerMeta').append(node('span','community-reader-category',type==='event'?(data.event_type||'Event'):(data.category||'Community update')));
+ $('readerMeta').append(node('span','',data.source_tag||'PRIME CBT'));
+ $('readerMeta').append(node('time','',dateLabel(type==='event'?data.starts_at:data.created_at,type==='event')));
+ $('readerTitle').textContent=data.title||'Community update';
+ const image=safeUrl(data.image_url);
+ if(image){$('readerImage').src=image;$('readerImage').alt=data.title||'Community image';$('readerImage').hidden=false;}
+ $('readerBody').textContent=type==='event'?(data.description||'No additional description was provided.'): (data.body||'No additional information was provided.');
+ if(type==='event'){
+  const details=$('readerEventDetails');details.hidden=false;
+  if(data.starts_at)details.append(node('div','', 'Starts: '+dateLabel(data.starts_at,true)));
+  if(data.ends_at)details.append(node('div','', 'Ends: '+dateLabel(data.ends_at,true)));
+  if(data.venue)details.append(node('div','', 'Venue: '+data.venue));
+  const link=safeUrl(data.registration_url);
+  if(link){$('readerAction').href=link;$('readerAction').textContent='Register for this event';$('readerAction').hidden=false;}
+ }
+ if(data.created_by)$('readerMeta').append(node('span','','Published by '+data.created_by));
+ (Array.isArray(data.content_tags)?data.content_tags:[]).forEach(tag=>$('readerTags').append(node('span','community-content-tag',tag)));
+}
+$('readerBack').addEventListener('click',event=>{event.preventDefault();location.href='community.html';});
+init().catch(error=>{console.error('[community reader]',error);state('Could not open this update','Check your connection and try again.');});
+})();
