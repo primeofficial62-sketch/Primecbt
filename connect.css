@@ -192,3 +192,8 @@
 .connect-invite-expiry{display:grid;gap:5px;color:#91a5bd;font-size:.65rem}.connect-invite-expiry select{width:100%;min-height:38px;padding:0 10px;border:1px solid #29415d;border-radius:9px;background:#0b1830;color:#eaf4ff;font:600 .7rem Inter,system-ui,sans-serif}
 .connect-waveform{display:flex;align-items:center;gap:2px;flex:0 1 100px;height:30px;overflow:hidden}.connect-waveform i{display:block;width:2px;height:var(--wave,10px);border-radius:3px;background:#00b98e;opacity:.9}
 .connect-voice-speed{margin-top:5px;border:1px solid #31506b;border-radius:7px;background:#0b1b30;color:#bfeedd;font-size:.58rem}
+
+#connectGroupSettings>label:not(.connect-setting-toggle){display:grid;gap:6px;color:#9eb0c7;font-size:.68rem}
+#connectGroupVisibility{width:100%;min-height:40px;padding:0 10px;border:1px solid #29415d;border-radius:10px;background:#0b1830;color:#f4f7fc;font:500 .75rem Inter,system-ui,sans-serif}
+.connect-setting-toggle{display:flex;align-items:center;gap:9px;color:#dce8f5;font-size:.72rem}.connect-setting-toggle input{width:18px;height:18px;accent-color:#00b98e}
+.connect-invite-actions button:disabled{opacity:.42;cursor:not-allowed}
