@@ -9,7 +9,7 @@ test('Community Phase 2 loads only published campus posts and upcoming events', 
   assert.match(js, /from\('connect_campus_posts'\)/);
   assert.match(js, /from\('connect_campus_events'\)/);
   assert.match(js, /eq\('is_published',true\)/);
-  assert.match(js, /gte\('starts_at',now\)/);
+  assert.match(js, /or\('starts_at\.is\.null,starts_at\.gte\.'\+now\)/);
   assert.match(js, /order\('created_at'/);
   assert.match(js, /order\('starts_at'/);
 });
