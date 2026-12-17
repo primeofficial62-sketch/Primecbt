@@ -131,19 +131,19 @@ test('Community header uses the logo without repeating the PRIME CBT name and ha
   const html = read('community.html');
   assert.doesNotMatch(html, /community-brand-copy|community-eyebrow/);
   assert.doesNotMatch(html, /connectDirectoryOpen|>＋</);
-  assert.match(html, /prime-cbt-app-icon\\.svg/);
+  assert.match(html, /prime-cbt-app-icon\.svg/);
 });
 test('Connect Super Admin is server-enforced and can manage groups across the directory', () => {
   const migration = read('supabase/migrations/20261218160000_prime_connect_super_admin_group_management.sql');
-  assert.match(migration, /auth\\.users/);
-  assert.match(migration, /imodumicheal519@gmail\\.com/);
+  assert.match(migration, /auth\.users/);
+  assert.match(migration, /imodumicheal519@gmail\.com/);
   assert.match(migration, /connect_add_group_members/);
   assert.match(migration, /connect_public_invite_preview/);
   assert.match(migration, /connect_is_group_admin/);
   const js = read('connect.js');
   assert.match(js, /connect_is_super_admin/);
   assert.match(js, /connect_add_group_members/);
-  assert.match(js, /confirm\\('Join /);
+  assert.match(js, /confirm\('Join /);
 });
 test('Connect invite URLs have server-rendered group previews', () => {
   const worker = read('src/index.mjs');
@@ -152,7 +152,7 @@ test('Connect invite URLs have server-rendered group previews', () => {
   assert.match(worker, /og:title/);
   assert.match(worker, /og:description/);
   assert.match(worker, /connect_public_invite_preview/);
-  assert.match(js, /community-invite\\//);
+  assert.match(js, /community-invite\//);
 });
 test('Voice notes use press-hold, slide cancel and lock interactions rather than tap-to-record', () => {
   const js = read('connect.js');
@@ -160,6 +160,6 @@ test('Voice notes use press-hold, slide cancel and lock interactions rather than
   assert.match(js, /pointermove/);
   assert.match(js, /dx<-75/);
   assert.match(js, /dy<-70/);
-  assert.match(js, /audio\\.playbackRate/);
+  assert.match(js, /audio\.playbackRate/);
   assert.doesNotMatch(js, /function startVoiceNote/);
 });
