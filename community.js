@@ -175,6 +175,7 @@ function networkProfileCard(profile,mode='discover'){
 function renderNetwork(host){
  host.hidden=false;
  const toolbar=document.createElement('section');toolbar.className='community-network-toolbar';
+ const privacyLink=document.createElement('a');privacyLink.href='community-profile-settings.html';privacyLink.className='community-network-privacy-link';privacyLink.textContent='Profile privacy settings';toolbar.append(privacyLink);
  const search=document.createElement('input');search.type='search';search.className='community-network-search';search.placeholder='Find students by name, school or department';search.value=networkQuery;search.setAttribute('aria-label','Search students');
  const filters=document.createElement('div');filters.className='community-network-filters';
  const institution=document.createElement('input');institution.placeholder='Institution';institution.value=networkInstitution;institution.setAttribute('aria-label','Filter by institution');
