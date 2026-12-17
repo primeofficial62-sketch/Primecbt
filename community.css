@@ -440,3 +440,15 @@ html,body,body.community-page{
   line-height:1.2!important;
 }
 .community-post-card svg{max-width:20px;max-height:20px}
+
+
+/* Compact feed cards — Dec 17: reduce vertical height while keeping image fully visible. */
+.community-post-card{padding:11px!important;border-radius:15px!important}
+.community-post-authorline{margin-bottom:5px!important}
+.community-content-tags{margin-bottom:5px!important}
+.community-post-title{font-size:.9rem!important;line-height:1.28!important}
+.community-post-image{width:100%!important;height:112px!important;max-height:112px!important;min-height:0!important;object-fit:contain!important;margin:7px 0 0!important}
+.community-post-excerpt{margin:5px 0 0!important;font-size:.73rem!important;line-height:1.4!important;-webkit-line-clamp:2!important;max-height:2.8em!important}
+.community-read-more{min-height:0!important;margin:5px 0 0!important;font-size:.7rem!important}
+.community-post-actions{margin-top:7px!important;padding-top:6px!important;gap:18px!important}
+@media(max-width:600px){.community-post-card{padding:10px!important}.community-post-image{height:100px!important;max-height:100px!important}.community-post-authorline{margin-bottom:4px!important}}
