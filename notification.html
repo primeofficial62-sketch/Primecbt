@@ -573,10 +573,12 @@
         sheetBody.style.display = n.body ? '' : 'none';
         const openLink = document.getElementById('nSheetOpen');
         let destination = '';
-        try {
-          const parsed = new URL(n.action_url || '', window.location.origin);
-          if (parsed.origin === window.location.origin && /^https?:$/.test(parsed.protocol)) destination = parsed.href;
-        } catch (e) {}
+        if (n.action_url) {
+          try {
+            const parsed = new URL(n.action_url, window.location.origin);
+            if (parsed.origin === window.location.origin && /^https?:$/.test(parsed.protocol)) destination = parsed.href;
+          } catch (e) {}
+        }
         openLink.hidden = !destination;
         if (destination) openLink.href = destination;
         sheetBackdrop.classList.add('show');
