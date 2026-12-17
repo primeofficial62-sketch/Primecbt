@@ -64,7 +64,13 @@ async function reportUser(userId,messageId){
 async function messageAction(action,m,authorId){
  const table=active.kind==='group'?'connect_group_messages':'messages',own=authorId===me.id;
  if(action==='reply'){replyTarget={id:m.id,author:own?'you':(m.author_name||'Student'),text:m.deleted_at?'Deleted message':(active.kind==='group'?m.body:m.content)};updateComposerPreviews();$('connectMessageInput').focus();return}
- if(action==='react'){const choice=window.prompt('React with an emoji: 👍 ❤️ 😂 😮 🙏 🔥','👍');if(choice)await toggleReaction(m.id,choice.trim().slice(0,8),active.kind==='group'?'connect_group_message_reactions':'connect_message_reactions');return}
+ if(action==='react'){
+  const line=[...document.querySelectorAll('.connect-message')].find(node=>node.dataset.messageId===m.id);if(!line)return;
+  const old=line.querySelector('.connect-emoji-picker');if(old){old.remove();return}
+  const picker=document.createElement('div');picker.className='connect-emoji-picker';
+  ['👍','❤️','😂','😮','🙏','🔥'].forEach(emoji=>picker.append(makeAction(emoji,()=>{toggleReaction(m.id,emoji,active.kind==='group'?'connect_group_message_reactions':'connect_message_reactions');picker.remove()},'connect-emoji-choice')));
+  line.append(picker);return
+}
  if(action==='edit'&&own&&!m.deleted_at){const old=active.kind==='group'?m.body:m.content;const next=window.prompt('Edit your message',old);if(next===null||!next.trim()||next.trim()===old)return;const payload=active.kind==='group'?{body:next.trim(),edited_at:new Date().toISOString()}:{content:next.trim(),edited_at:new Date().toISOString()};const {error}=await db.from(table).update(payload).eq('id',m.id);toast(error?'Message could not be edited.':'Message updated.');await loadMessages();return}
  if(action==='delete'&&own&&!m.deleted_at){if(!window.confirm('Delete this message for everyone?'))return;const payload=active.kind==='group'?{body:'This message was deleted',attachment_url:null,deleted_at:new Date().toISOString()}:{content:'This message was deleted',attachment_url:null,deleted_at:new Date().toISOString()};const {error}=await db.from(table).update(payload).eq('id',m.id);toast(error?'Message could not be deleted.':'Message deleted.');await loadMessages();return}
  if(action==='report'&&!own){await reportUser(authorId,m.id);return}
@@ -100,7 +106,7 @@ async function loadMessages(){
  for(const m of rows){
   const date=day(m.created_at);if(date!==last){const sep=document.createElement('div');sep.className='connect-day';sep.textContent=date;area.append(sep);last=date}
   const author=current.kind==='group'?m.author_id:m.sender_id,mine=author===me.id,p=byId.get(author)||{full_name:'Student'};
-  const line=document.createElement('article');line.className='connect-message'+(mine?' mine':'');
+  const line=document.createElement('article');line.className='connect-message'+(mine?' mine':'');line.dataset.messageId=m.id;
   if(current.kind==='group'&&!mine)line.append(imageNode(p.avatar_url,'connect-message-avatar',p.full_name));
   const body=document.createElement('div');body.className='connect-message-body';
   if(current.kind==='group'&&!mine){const name=document.createElement('strong');name.className='connect-message-author';name.textContent=p.full_name||'Student';body.append(name)}
