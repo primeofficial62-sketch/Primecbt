@@ -219,9 +219,9 @@ export default {
         const isCommunityPage = incomingUrl.pathname === "/community.html" || incomingUrl.pathname === "/community";
         return new HTMLRewriter().on("head", {
           element(element) {
-            // Community owns its black-and-burnt-orange palette; all other routes keep the unified app theme.
+            // Community keeps its established deep-navy and emerald palette; all other routes keep the unified app theme.
             const themeStyles = isCommunityPage
-              ? '<link rel="stylesheet" href="/nav.css?v=20261218-community-burnt-orange-3">'
+              ? '<link rel="stylesheet" href="/nav.css?v=20261217-community-navy-emerald-2">'
               : '<link rel="stylesheet" href="/prime-unified-theme.css?v=9"><link rel="stylesheet" href="/nav.css?v=20261215-unified-nav-v1">';
             const themeScripts = (isDedicatedAuthPage || isCommunityPage) ? "" : '<script src="/prime-theme.js?v=7" defer></script>';
             const aiGateScript = '<script src="/prime-ai-access.js?v=20261216-lock" defer></script>';
@@ -229,7 +229,7 @@ export default {
           }
         })
         .on('meta[name="theme-color"]', {
-          element(element) { element.setAttribute("content", isCommunityPage ? "#080808" : "#050B1A"); }
+          element(element) { element.setAttribute("content", isCommunityPage ? "#050B1A" : "#050B1A"); }
         })
         .on('meta[name="color-scheme"]', {
           element(element) { element.setAttribute("content", "dark"); }
