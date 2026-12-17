@@ -145,6 +145,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(upsertMigration,/connect_campus_posts_source_url_unique_idx/);
  assert.match(monitorMigration,/community_news_sync_runs/);
  assert.match(sync,/loadConfiguredFeeds/);
+ assert.match(sync,/sourceVerified: official/);
  assert.match(sync,/prime_community_source_health_batch/);
  assert.match(sync,/community_rejected_items/);
  assert.match(sync,/processCommunityOpportunityLifecycle/);
