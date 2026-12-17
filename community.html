@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/prime-motion.css?v=1">
   <link rel="stylesheet" href="/nav.css?v=20261217-community-emerald-final-2">
-  <link rel="stylesheet" href="/community.css?v=20261217-phase4-social-interactions-1">
+  <link rel="stylesheet" href="/community.css?v=20261218-community-social-1">
   <style id="prime-community-nav-emerald-final">
     /* Highest-priority Community nav state: match the shared emerald navigation. */
     html body.community-page.pn-has-bottom nav.pn-bottom .pn-item.is-active,
@@ -33,7 +33,7 @@
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="/prime-motion.js?v=1" defer></script>
-  <script src="/community.js?v=20261217-phase4-social-interactions-1" defer></script>
+  <script src="/community.js?v=20261218-community-social-1" defer></script>
   <script src="/nav.js?v=20261217-community" defer></script>
 </head>
 <body class="community-page pn-has-bottom pn-shared-nav-ready">
@@ -49,10 +49,10 @@
           <button class="community-icon-btn" id="openSearch" type="button" aria-label="Search community" title="Search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
           </button>
-          <button class="community-icon-btn notification-trigger" id="openNotifications" type="button" aria-label="Notifications" title="Notifications">
+          <a class="community-icon-btn notification-trigger" id="openNotifications" href="notification.html" aria-label="Notifications" title="Notifications">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
             <span class="notification-dot" hidden></span>
-          </button>
+          </a>
         </div>
       </div>
     </header>
@@ -154,20 +154,10 @@
     </section>
   </div>
 
-  <div class="community-modal-backdrop" id="notificationDialog" hidden>
-    <section class="community-modal" role="dialog" aria-modal="true" aria-labelledby="notificationTitle">
-      <div class="community-modal-head">
-        <div><span class="community-section-label">YOUR ACTIVITY</span><h2 id="notificationTitle">Notifications</h2></div>
-        <button class="community-close" type="button" data-close-dialog aria-label="Close notifications">×</button>
-      </div>
-      <div class="notification-empty">
-        <div class="notification-empty-icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
-        </div>
-        <h3>You're all caught up</h3>
-        <p>School alerts, important updates, replies, group activity and opportunity reminders will appear here.</p>
-      </div>
-    </section>
+  <div class="community-live-notification" id="communityLiveNotification" hidden role="status" aria-live="polite">
+    <div class="community-live-notification-icon">🔔</div>
+    <div class="community-live-notification-copy"><strong id="communityLiveNotificationTitle">PRIME CBT notification</strong><span id="communityLiveNotificationBody"></span></div>
+    <button type="button" id="communityLiveNotificationClose" aria-label="Dismiss notification">×</button>
   </div>
 
   <div class="community-toast" id="communityToast" role="status" aria-live="polite"></div>
