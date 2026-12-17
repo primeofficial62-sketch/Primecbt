@@ -105,3 +105,14 @@ test('Connect group invite links survive the tab switch and login redirect', () 
   assert.match(js,/location\.search\)\)/);
   assert.match(js,/connect_accept_group_invite/);
 });
+
+test('Connect chat has in-conversation search and WhatsApp-style group unread previews', () => {
+  const html = read('community.html');
+  const js = read('connect.js');
+  assert.ok(html.includes('id="connectChatSearchToggle"'));
+  assert.ok(html.includes('id="connectChatSearchInput"'));
+  assert.match(js,/function filterChatMessages/);
+  assert.match(js,/connect_group_message_reads/);
+  assert.match(js,/groupMeta\.unread/);
+  assert.match(js,/You: /);
+});
