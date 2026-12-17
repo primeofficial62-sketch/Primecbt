@@ -1515,7 +1515,8 @@ async function sendReviewRequest() {
         '<div class="hint" id="f_image_status">' + esc(f.hint || 'Upload an image · Max 12 MB.') + '</div>' +
         (currentImage ? '<button type="button" class="btn small" id="f_image_remove">Remove image</button>' : '') + hint + '</div>';
     }
-    if (f.type === 'upload') {
+    if (f.type === 'document_upload') {\n      var docUrl=String(v||''),docName=String(row&&row.attachment_name||''),docType=String(row&&row.attachment_type||''),docSize=String(row&&row.attachment_size||'');\n      var docCurrent=docUrl?'<div class="curfile" id="communityDocCurrent"><span class="ic">'+icon('file')+'</span><span class="nm">'+esc(docName||fileNameFromUrl(docUrl))+'</span><a href="'+esc(docUrl)+'" target="_blank" rel="noopener">Open</a></div>':'';\n      return '<div class="fld pdf-upload-field"><label for="f_attachment_file">'+esc(f.label)+'</label>'+docCurrent+'<input type="hidden" id="'+id+'" value="'+esc(docUrl)+'"><input type="hidden" id="f_attachment_name" value="'+esc(docName)+'"><input type="hidden" id="f_attachment_type" value="'+esc(docType)+'"><input type="hidden" id="f_attachment_size" value="'+esc(docSize)+'"><input type="file" id="f_attachment_file" accept=".pdf,.ppt,.pptx,.doc,.docx,.txt,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"><div class="hint" id="f_attachment_status">'+esc(f.hint||'PDF, DOC, DOCX, PPT, PPTX or TXT · Max 25 MB.')+'</div>'+(docUrl?'<button type="button" class="btn small" id="f_attachment_remove">Remove attachment</button>':'')+'</div>';
+    }\n    if (f.type === 'upload') {
       // When editing, show the file that is already attached so the field is never "empty".
       var cur = row && row.file_url ? String(row.file_url) : '';
       var curHtml = cur
@@ -2170,7 +2171,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     });
   }
 
-  function wireCommunityImageUpload() {
+  function wireCommunityDocumentUpload(){\n    var input=$('f_attachment_file');if(!input)return;var urlField=$('f_attachment_url'),nameField=$('f_attachment_name'),typeField=$('f_attachment_type'),sizeField=$('f_attachment_size'),status=$('f_attachment_status');\n    var remove=function(){urlField.value='';nameField.value='';typeField.value='';sizeField.value='';input.value='';var old=$('communityDocCurrent');if(old)old.remove();status.textContent='Attachment removed. Save changes to remove it.';var btn=$('f_attachment_remove');if(btn)btn.remove()};\n    var removeBtn=$('f_attachment_remove');if(removeBtn)removeBtn.onclick=remove;\n    input.addEventListener('change',async function(){var file=input.files&&input.files[0];if(!file)return;var ext=(file.name.split('.').pop()||'').toLowerCase();var mime=(file.type||({pdf:'application/pdf',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',txt:'text/plain'}[ext]||'')).toLowerCase();var allowed=['pdf','ppt','pptx','doc','docx','txt'];if(allowed.indexOf(ext)<0){toast('Choose a PDF, DOC, DOCX, PPT, PPTX or TXT file.',true);input.value='';return}if(file.size>25*1024*1024){toast('Announcement documents must be 25 MB or smaller.',true);input.value='';return}upBusy=true;try{status.textContent='Preparing document upload…';var hash=await hashFile(file);var url=await uploadFile(file,function(pct){status.textContent='Uploading announcement document to Cloudflare R2… '+pct+'%';},hash,'community-document');urlField.value=url;nameField.value=file.name;typeField.value=mime;sizeField.value=String(file.size);status.textContent='Document uploaded. Save the announcement to publish it.';toast('Announcement document uploaded');if(!$('f_attachment_remove')){var btn=document.createElement('button');btn.type='button';btn.className='btn small';btn.id='f_attachment_remove';btn.textContent='Remove attachment';btn.onclick=remove;status.parentNode.insertBefore(btn,status.nextSibling)}}catch(error){status.textContent='Document upload failed: '+error.message;toast(error.message,true);input.value=''}finally{upBusy=false}});\n  }\n\n  function wireCommunityImageUpload() {
     var input=$('f_image_file'); if(!input)return;
     var hidden=$('f_image_url'),status=$('f_image_status'),wrap=document.querySelector('.community-admin-image-preview-wrap');
     function show(url){if(wrap)wrap.innerHTML=url?'<img class="community-admin-image-preview" src="'+esc(url)+'" alt="Selected image preview">':'<div class="community-admin-image-placeholder">Image preview will appear here</div>';}
@@ -2245,7 +2246,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<button class="btn" id="fCancel">' + (editable ? 'Cancel' : 'Close') + '</button>' + (editable ? '<button class="btn primary" id="fSave">Save changes</button>' : ''));
     $('fCancel').onclick = function () { closeSheet(); };
     wireUpload();
-    wireCommunityImageUpload();
+    wireCommunityImageUpload();\n    wireCommunityDocumentUpload();
     if (!isEdit && sec.id === 'materials') {
       var bodyEl = $('sheetBody');
       if (draft) Object.keys(draft).forEach(function (k) { var el = $(k); if (el) el.value = draft[k]; });
