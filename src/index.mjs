@@ -17,7 +17,7 @@ const AI_PROTECTED_PATHS = new Set([
   "/api/learning-intelligence", "/api/ai-intelligence", "/api/ai-attachments"
 ]);
 async function primeAiAccessResponse(request, env) {
-  const token = (request.headers.get("x-community-sync-secret") || request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const json = (body, status) => new Response(JSON.stringify(body), {
     status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
   });
