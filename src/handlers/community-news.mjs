@@ -473,7 +473,7 @@ async function loadConfiguredFeeds(env) {
     if (url.protocol !== "https:") return null;
     const verified = row.verification_status === "verified";
     const official = verified && row.source_type === "official";
-    const allowExternalLinks = /(^|\\.)bing\\.com$/i.test(url.hostname) || /(^|\\.)news\\.google\\.com$/i.test(url.hostname) || /(^|\\.)hnrss\\.org$/i.test(url.hostname);
+    const allowExternalLinks = url.hostname === "bing.com" || url.hostname.endsWith(".bing.com") || url.hostname === "news.google.com" || url.hostname.endsWith(".news.google.com") || url.hostname === "hnrss.org" || url.hostname.endsWith(".hnrss.org");
     return { id: row.id, name: row.name, url: url.href, host: url.hostname, allowExternalLinks, tier: official ? "official" : "publisher", sourceVerified: official, category: row.category, sourceType: row.source_type, checkInterval: Math.max(15, Number(row.check_interval_minutes) || 15), lastCheckedAt: row.last_checked_at };
   }).filter(Boolean);
 }
