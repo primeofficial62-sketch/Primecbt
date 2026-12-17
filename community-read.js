@@ -17,7 +17,7 @@ async function init(){
  const table=type==='event'?'connect_campus_events':'connect_campus_posts';
  const columns=type==='event'
   ? 'id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,source_tag,content_tags'
-  : 'id,title,body,category,image_url,created_by,created_at,source_tag,content_tags,application_deadline,opportunity_status,source_verified';
+  : 'id,title,body,category,image_url,created_by,created_at,source_tag,source_url,content_tags,application_deadline,opportunity_status,source_verified';
  const {data,error}=await db.from(table).select(columns).eq('id',id).eq('is_published',true).maybeSingle();
  if(error||!data){state('This update is unavailable','It may have been removed, unpublished, or is not available to your account.');return;}
  $('readerState').hidden=true;$('readerArticle').hidden=false;
@@ -29,6 +29,7 @@ async function init(){
  const image=safeUrl(data.image_url);
  if(image){$('readerImage').src=image;$('readerImage').alt=data.title||'Community image';$('readerImage').hidden=false;}
  $('readerBody').textContent=type==='event'?(data.description||'No additional description was provided.'): (data.body||'No additional information was provided.');
+ if(type==='post'){const sourceUrl=safeUrl(data.source_url);if(sourceUrl){const sourceLink=node('a','community-reader-link','View Official Source');sourceLink.href=sourceUrl;sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';$('readerBody').insertAdjacentElement('afterend',sourceLink);}}
  if(type==='event'){
   const details=$('readerEventDetails');details.hidden=false;
   if(data.starts_at)details.append(node('div','', 'Starts: '+dateLabel(data.starts_at,true)));
