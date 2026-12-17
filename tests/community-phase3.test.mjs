@@ -27,7 +27,7 @@ test('Community Phase 3 exposes source and content tags and institution targetin
   assert.match(admin, /One institution only/);
   assert.match(admin, /Required only when audience is One institution/);
   assert.match(admin, /data\.audience_scope === 'school'/);
-  assert.match(api, /'audience_scope','school_id','source_tag','content_tags'/);
+  assert.match(api, /'audience_scope','school_id','source_tag','content_tags'/);\n  assert.match(api, /has\('campus-feed_add'\).*has\('campus-events_edit'\)/);
 });
 
 test('Community Phase 3 keeps the directory-backed school selector and versioned assets', async () => {
