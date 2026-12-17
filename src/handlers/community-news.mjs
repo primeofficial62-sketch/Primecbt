@@ -284,7 +284,7 @@ function extractStructuredOpportunity(item) {
   const offerTerms = /deals & bonanzas/i.test(String(item.category || "")) ? (text.match(/(?:terms and conditions|promo code|valid (?:until|till)|offer applies to)[^.!?]{0,220}/i)?.[0] || "") : "";
   return {
     employerName: employer.trim() || null,
-    jobLocation: isJob ? (remote && !state ? "Remote — Nigeria eligible (confirm on source)" : state ? state + (state === "FCT" ? "" : " State") + ", Nigeria" : null) : null,
+    jobLocation: isJob ? (remote && !state ? "Remote (confirm eligible countries on source)" : state ? state + (state === "FCT" ? "" : " State") + ", Nigeria" : null) : null,
     jobState: state || (remote ? "Remote" : null),
     jobType: jobType || null, jobWorkMode: workMode || null, jobIndustry: industry || null,
     jobQualifications: qualifications.trim() || null, jobExperience: experience.trim() || null,
@@ -297,11 +297,11 @@ function extractStructuredOpportunity(item) {
 function opportunityMeta(title, body, publishedAt) {
   const text = (title + " " + body).replace(/\s+/g, " ");
   const lower = text.toLowerCase();
-  const isOpportunity = /scholarship|bursary|grant|fellowship|stipend|startup funding|small business funding|business support|entrepreneurship funding|sme financing|internship|graduate trainee|vacancy|job opening|recruitment|competition|hack|coding challenge|code challenge|programming challenge|developer challenge|buildathon|ideathon|ctf|application/.test(lower);
-  if (!isOpportunity) return { applicationDeadline: null, opportunityStatus: null };
+  const isOpportunity = /scholarship|bursary|grant|fellowship|stipend|startup funding|small business funding|business support|entrepreneurship funding|sme financing|internship|graduate trainee|vacancy|job opening|recruitment|competition|hack|coding challenge|code challenge|programming challenge|developer challenge|buildathon|ideathon|ctf|application|discount|bonanza|promo|offer|sale|cashback|freebies/.test(lower);
+  if (!isOpportunity) return { applicationDeadline: null, opportunityStatus: null, offerValidUntil: null, offerStatus: null };
   const month = "(January|February|March|April|May|June|July|August|September|October|November|December)";
   const patterns = [
-    new RegExp("(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date)[^A-Za-z0-9]{0,18}(\\d{1,2}\\s+" + month + "\\s+20\\d{2})", "i"),
+    new RegExp("(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date|valid until|promotion ends|sale ends|offer ends|expires on)[^A-Za-z0-9]{0,18}(\\d{1,2}\\s+" + month + "\\s+20\\d{2})", "i"),
     new RegExp("(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date)[^A-Za-z0-9]{0,18}(" + month + "\\s+\\d{1,2},?\\s+20\\d{2})", "i"),
     /(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date)[^A-Za-z0-9]{0,18}(20\d{2}-\d{2}-\d{2})/i
   ];
@@ -453,7 +453,7 @@ async function loadConfiguredFeeds(env) {
   const base = String(env.SUPABASE_URL || "").replace(/\\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) throw new Error("SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured.");
-  const response = await fetch(base + "/rest/v1/community_opportunity_sources?select=id,name,website_url,feed_url,source_type,category,is_active,verification_status,check_interval_minutes,last_checked_at&is_active=eq.true&feed_url=not.is.null&order=name.asc", {
+  const response = await fetch(base + "/rest/v1/community_opportunity_sources?select=id,name,website_url,feed_url,source_type,category,is_active,verification_status,check_interval_minutes,last_checked_at&is_active=eq.true&feed_url=not.is.null&verification_status=neq.rejected&order=name.asc", {
     headers: { apikey: key, Authorization: "Bearer " + key },
     signal: AbortSignal.timeout(12000)
   });
