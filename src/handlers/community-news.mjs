@@ -206,10 +206,9 @@ export function classify(title, body, sourceName = "") {
   const techTerm = /\b(tech|technology|ai|hack|hackathons?|developer|devfest|coding|programming|software|cybersecurity|cyber security|artificial intelligence|machine learning|data science|cloud computing|blockchain|web3|robotics|fintech|devops|open source|app development|web development|mobile development|computer science|information technology|ict|internet of things|iot|virtual reality|augmented reality|quantum computing|digital skills|capture the flag|ctf|engineering biology)\b/gi;
   const titleHasTech = techTerm.test(titleText);
   techTerm.lastIndex = 0;
-  const bodyTechTerms = new Set((bodyText.match(techTerm) || []).map(term => term.toLowerCase()));
   const explicitTechActivity = /\b(hackathons?|hack|buildathons?|ideathons?|coding challenges?|code challenges?|programming challenges?|developer challenges?|coding competitions?|programming contests?|capture the flag|ctf|devfest|tech fests?|tech meetups?|tech conferences?)\b/.test(text);
   const knownTechSource = /techcabal|techpoint africa|techcrunch|github blog|google developers|mozilla hacks|microsoft developer|aws what's new|mit technology review|hacker news|hackathon monitor|tech events monitor|tech jobs monitor|technology news monitor|tech startup opportunities|ai and cybersecurity challenges|developer challenge monitor|data science challenge monitor|global hackathon platform monitor|tech conference and festival monitor|developer fellowship and internship monitor/.test(source);
-  const isTech = titleHasTech || explicitTechActivity || knownTechSource || bodyTechTerms.size >= 2;
+  const isTech = titleHasTech || explicitTechActivity || knownTechSource;
   if (isTech) {
     const tags = ["technology", "tech"];
     if (/hack|buildathon|coding challenge|code challenge|programming challenge|coding competition|programming contest|ideathon|ctf|capture the flag/.test(text + " " + source)) tags.push("hackathons", "challenges");
