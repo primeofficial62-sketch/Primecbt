@@ -896,3 +896,30 @@ html,body,body.community-page{
 body.community-filter-open{overflow:hidden}
 @media(min-width:760px){.community-filter-panel{top:18px;right:18px;bottom:18px;height:calc(100dvh - 36px);border:1px solid #29415F;border-radius:18px}}
 @media(prefers-reduced-motion:reduce){.community-filter-panel{animation:none}}
+
+
+/* Phase 4 — saved Community items and student network */
+.community-action-save{color:#a9bad0}
+.community-action-save.is-active{color:#00B98E;border-color:rgba(0,185,142,.35);background:rgba(0,185,142,.1)}
+.community-network-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;width:100%}
+.community-network-card{min-width:0;display:flex;flex-direction:column;align-items:center;padding:17px 12px 13px;border:1px solid var(--community-line);border-radius:16px;background:linear-gradient(155deg,#101d35,#0b1529);text-align:center}
+.community-network-avatar{width:58px;height:58px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(0,185,142,.3);border-radius:50%;background:#142038;color:#d9fff3;font-size:1.15rem;font-weight:800}
+.community-network-avatar img{width:100%;height:100%;object-fit:cover}
+.community-network-name{margin:11px 0 0;color:#fff;font-size:.82rem;line-height:1.35;overflow-wrap:anywhere}
+.community-network-details{min-height:32px;margin:6px 0 12px;color:#9fb2c9;font-size:.66rem;line-height:1.5}
+.community-network-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;width:100%;margin-top:auto}
+.community-network-button,.community-network-secondary{min-height:34px;padding:0 12px;border:1px solid rgba(0,185,142,.35);border-radius:9px;background:rgba(0,185,142,.12);color:#78e8c9;font-size:.68rem;font-weight:800}
+.community-network-button.is-connected{border-color:#33445f;background:#142038;color:#cbd5e1}
+.community-network-button.is-pending{border-color:#33445f;background:#101d35;color:#9fb2c9}
+.community-network-secondary{border-color:#34445d;background:#111d31;color:#cbd5e1}
+.community-network-state{padding:24px;color:#a8b8cd;text-align:center;font-size:.8rem}
+.community-live-notification{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;right:12px;z-index:100002;display:flex;align-items:center;gap:11px;padding:13px 14px;border:1px solid rgba(0,185,142,.45);border-radius:15px;background:#0b1530;box-shadow:0 12px 34px rgba(0,0,0,.38);opacity:0;transform:translateY(-16px);transition:opacity .22s,transform .22s;cursor:pointer}
+.community-live-notification[hidden]{display:none}
+.community-live-notification.show{opacity:1;transform:none}
+.community-live-notification-icon{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:11px;background:rgba(0,185,142,.12);font-size:1.1rem}
+.community-live-notification-copy{display:grid;gap:3px;flex:1;min-width:0}
+.community-live-notification-copy strong{color:#fff;font-size:.78rem}
+.community-live-notification-copy span{color:#b9c8dc;font-size:.69rem;line-height:1.4}
+.community-live-notification>button{border:0;background:none;color:#9fb2c9;font-size:1.15rem;padding:5px}
+@media(max-width:390px){.community-network-grid{gap:8px}.community-network-card{padding:14px 9px 11px}}
+@media(min-width:760px){.community-network-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
