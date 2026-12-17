@@ -132,15 +132,15 @@ async function openDM(p){
  const id=p.profile_id||p.id;if(!id||id===me.id)return;
  const allowed=await db.rpc('connect_can_message_user',{p_target_id:id});
  if(allowed.error||allowed.data!==true){toast('Private messaging is not available for this student.');return}
- active={kind:'dm',id,person:p};if(!dmContacts.some(x=>x.profile_id===id))dmContacts.push(p);setChatHeader(p.full_name||'PRIME CBT Student',[p.department,p.institution].filter(Boolean).join(' · ')||'Private conversation',p.avatar_url,'');
+ clearTimeout(typingTimer);if(active)setTypingPresence(false).catch(()=>{});active={kind:'dm',id,person:p};if(!dmContacts.some(x=>x.profile_id===id))dmContacts.push(p);setChatHeader(p.full_name||'PRIME CBT Student',[p.department,p.institution].filter(Boolean).join(' · ')||'Private conversation',p.avatar_url,'');
  await loadMessages();subscribeChat();loadTyping().catch(()=>{});$('connectMessageInput').focus({preventScroll:true});
 }
 async function openGroup(g){
  const {data:member,error:meErr}=await db.from('connect_group_members').select('group_id').eq('group_id',g.id).eq('user_id',me.id).maybeSingle();
  if(meErr)throw meErr;
  if(!member){const joined=await db.from('connect_group_members').insert({group_id:g.id,user_id:me.id});if(joined.error&&joined.error.code!=='23505')throw joined.error}
- active={kind:'group',id:g.id,group:g};const role=await db.rpc('connect_is_group_admin',{p_group_id:g.id});canManageActiveGroup=isSuperAdmin||role.data===true;setChatHeader(g.name,'Tap here for group information',g.cover_image_url,g.description);
- await loadMessages();subscribeChat();$('connectMessageInput').focus({preventScroll:true});
+ clearTimeout(typingTimer);if(active)setTypingPresence(false).catch(()=>{});active={kind:'group',id:g.id,group:g};const role=await db.rpc('connect_is_group_admin',{p_group_id:g.id});canManageActiveGroup=isSuperAdmin||role.data===true;setChatHeader(g.name,'Tap here for group information',g.cover_image_url,g.description);
+ await loadMessages();subscribeChat();loadTyping().catch(()=>{});$('connectMessageInput').focus({preventScroll:true});
 }
 async function signedAttachment(path){
  if(!path)return null;const {data,error}=await db.storage.from('connect-attachments').createSignedUrl(path,3600);
