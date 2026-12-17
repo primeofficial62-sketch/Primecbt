@@ -229,7 +229,7 @@ export default {
           }
         })
         .on('meta[name="theme-color"]', {
-          element(element) { element.setAttribute("content", "#050B1A"); }
+          element(element) { element.setAttribute("content", isCommunityPage ? "#080808" : "#050B1A"); }
         })
         .on('meta[name="color-scheme"]', {
           element(element) { element.setAttribute("content", "dark"); }
