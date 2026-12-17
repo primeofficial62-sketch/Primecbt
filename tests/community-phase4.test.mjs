@@ -25,7 +25,8 @@ test('Community cards show excerpts and open full reader with scroll restoration
  const reader=await read('community-read.html');
  const readerJs=await read('community-read.js');
  const css=await read('community.css');
- assert.match(js,/words\.length>42/);
+ assert.match(js,/shortText\(value,max\)/);
+ assert.match(js,/shortText\(fullText,260\)/);
  assert.match(js,/community-read\.html\?type=/);
  assert.match(js,/primeCommunityReturn/);
  assert.match(js,/window\.scrollTo/);
@@ -35,5 +36,5 @@ test('Community cards show excerpts and open full reader with scroll restoration
  assert.match(readerJs,/connect_campus_events/);
  assert.match(css,/community-post-excerpt/);
  assert.match(css,/community-reader-article/);
- assert.match(html,/community\.js\?v=20261217-community-reading-upload/);
+ assert.match(html,/community\.js\?v=20261217-threaded-community-2/);
 });
