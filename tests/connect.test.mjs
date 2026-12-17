@@ -21,12 +21,13 @@ test('Connect client code parses and implements the people, group and DM views',
   }
 });
 
-test('People row is horizontally swipeable without forcing page width', () => {
+test('Student discovery uses the full-height directory instead of a horizontal profile strip', () => {
+  const html = read('community.html');
   const css = read('connect.css');
-  assert.match(css, /\.connect-people-viewport[\s\S]*?overflow-x:auto/);
-  assert.match(css, /scroll-snap-type:x proximity/);
-  assert.match(css, /min-width:0/);
-  assert.match(css, /-webkit-overflow-scrolling:touch/);
+  assert.ok(html.includes('id="connectDirectoryPanel"'));
+  assert.ok(html.includes('id="connectDirectorySearch"'));
+  assert.match(css, /connect-directory-panel/);
+  assert.doesNotMatch(html, /connectPeopleRow|connect-people-viewport/);
 });
 
 test('Main admin can manage group names, descriptions, icons and visibility', () => {
