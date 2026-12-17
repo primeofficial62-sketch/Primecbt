@@ -197,3 +197,5 @@
 #connectGroupVisibility{width:100%;min-height:40px;padding:0 10px;border:1px solid #29415d;border-radius:10px;background:#0b1830;color:#f4f7fc;font:500 .75rem Inter,system-ui,sans-serif}
 .connect-setting-toggle{display:flex;align-items:center;gap:9px;color:#dce8f5;font-size:.72rem}.connect-setting-toggle input{width:18px;height:18px;accent-color:#00b98e}
 .connect-invite-actions button:disabled{opacity:.42;cursor:not-allowed}
+
+@media(min-width:760px){.connect-chat-view{top:50%;}}
