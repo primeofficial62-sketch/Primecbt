@@ -40,7 +40,7 @@ create table if not exists public.community_connections (
  constraint community_connections_not_self check(requester_id<>recipient_id)
 );
 create unique index if not exists community_connections_pair_unique
- on public.community_connections(least(requester_id,recipient_id),greatest(requester_id,recipient_id));
+ on public.community_connections(least(requester_id,recipient_id),greatest(requester_id,recipient_id)) where status in ('pending','accepted');
 create index if not exists community_connections_recipient_status_idx
  on public.community_connections(recipient_id,status,created_at desc);
 create index if not exists community_connections_requester_status_idx
