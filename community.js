@@ -59,7 +59,7 @@ const publishedAt=item.created_at||item.starts_at;
  const read=document.createElement('a');read.className='community-read-more';read.href='community-read.html?type='+encodeURIComponent(item.kind)+'&id='+encodeURIComponent(item.id);read.textContent='Read more';read.rel='noopener noreferrer';
  read.addEventListener('click',()=>{try{sessionStorage.setItem('primeCommunityReturn',JSON.stringify({scrollY:window.scrollY,tab:currentTab}));}catch(e){}});
  card.append(read);
- const originalUrl=safeUrl(item.source_url);if(originalUrl){const sourceLink=document.createElement('a');sourceLink.className='community-source-link';sourceLink.href=originalUrl;sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';sourceLink.textContent='View original source';card.append(sourceLink);}
+ if(item.opportunity_status||item.application_deadline||item.source_verified){const info=document.createElement('div');info.className='community-opportunity-meta';if(item.opportunity_status){const status=textNode('span','community-opportunity-status status-'+String(item.opportunity_status).replace(/[^a-z_]/g,''),({open:'Applications open',upcoming:'Upcoming',expired:'Expired',deadline_unconfirmed:'Deadline unconfirmed'}[item.opportunity_status]||'Opportunity'));info.append(status);}if(item.application_deadline){info.append(textNode('span','community-opportunity-deadline','Deadline: '+dateLabel(item.application_deadline,false)));}if(item.source_verified)info.append(textNode('span','community-official-source','Official source'));card.append(info);}\n const originalUrl=safeUrl(item.source_url);if(originalUrl){const sourceLink=document.createElement('a');sourceLink.className='community-source-link';sourceLink.href=originalUrl;sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';sourceLink.textContent='View original source';card.append(sourceLink);}
  const actions=document.createElement('div');actions.className='community-post-actions';
  const like=actionButton('like','Like',postLikeCounts.get(item.id)||0,postLikes.has(item.id));like.addEventListener('click',()=>togglePostLike(item.id,card));
  const comment=actionButton('comment','Comments',commentCounts.get(item.id)||0,false);comment.addEventListener('click',()=>toggleComments(item.id,card));
@@ -111,7 +111,7 @@ async function loadMoreFeed(){
  try{
   const now=new Date().toISOString();
   const [pr,er]=await Promise.all([
-   hasMorePosts?db.from('connect_campus_posts').select('id,title,body,image_url,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url').eq('is_published',true).order('created_at',{ascending:false}).range(postOffset,postOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null}),
+   hasMorePosts?db.from('connect_campus_posts').select('id,title,body,image_url,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified').eq('is_published',true).order('created_at',{ascending:false}).range(postOffset,postOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null}),
    hasMoreEvents?db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).gte('starts_at',now).order('starts_at',{ascending:true}).range(eventOffset,eventOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null})
   ]);
   if(pr.error||er.error)throw(pr.error||er.error);
