@@ -179,19 +179,7 @@ html body[data-nav="bottom-only"].pn-has-bottom nav.pn-bottom{
 }
 
 
-/* PRIME COMMUNITY uses the same emerald interaction state as every other section. */
-body.community-page.pn-has-bottom nav.pn-bottom .pn-item.is-active,
-body.community-page.pn-has-bottom nav.pn-bottom .pn-item[aria-current="page"]{
-  color:#00B98E!important;
-  border-color:rgba(0,185,142,.44)!important;
-  background:linear-gradient(145deg,rgba(0,185,142,.20),rgba(0,185,142,.07))!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 12px rgba(0,185,142,.10)!important;
-}
-body.community-page.pn-has-bottom nav.pn-bottom .pn-item:active{
-  color:#00B98E!important;
-  border-color:rgba(0,185,142,.48)!important;
-  background:rgba(0,185,142,.16)!important;
-}
+/* Community inherits the exact shared emerald active, pressed and hover states. */
 body.community-page .pn-link:hover,
 body.community-page .pn-link.is-active{background:#142038!important;color:#00B98E!important}
 body.community-page .pn-burger:focus-visible,
