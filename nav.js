@@ -51,20 +51,11 @@
   // Older pages render their own bottom-nav markup. Keep them in sync with
   // the shared destinations without removing the Home-page AI Tutor launcher.
   if (existingBottom) {
-    const oldTutorItem = existingBottom.querySelector('a[href="ai-tutor.html"]');
-    if (oldTutorItem) {
-      oldTutorItem.href = 'community.html';
-      oldTutorItem.innerHTML = I.community + '<span>Community</span>';
-      oldTutorItem.classList.remove('is-active');
-      oldTutorItem.removeAttribute('aria-current');
-    }
-    const communityItem = existingBottom.querySelector('a[href="community.html"]');
-    if (communityItem) {
-      const selected = cur === 'community.html';
-      communityItem.classList.toggle('is-active', selected);
-      if (selected) communityItem.setAttribute('aria-current', 'page');
-      else communityItem.removeAttribute('aria-current');
-    }
+    // Normalize legacy page-specific bars to the five canonical destinations.
+    // This removes stale AI Tutor/duplicate entries from older cached markup.
+    existingBottom.innerHTML = BOTTOM.map(([h, t, ic]) =>
+      `<a href="${h}" class="pn-item${act(h)}"${cp(h)}>${ic}<span>${t}</span></a>`
+    ).join('');
   }
   const bottom = (!wantBottom || existingBottom) ? '' : `
     <nav class="pn-bottom" aria-label="Main">
