@@ -59,11 +59,6 @@
 @media(prefers-reduced-motion:no-preference){.connect-list-row,.connect-person-avatar,.connect-space-tab{transition:background .16s,border-color .16s,transform .16s}.connect-person:active .connect-person-avatar{transform:scale(.94)}}
 
 .connect-chat-tool{flex:0 0 auto;min-height:34px;padding:0 10px;border:1px solid rgba(0,185,142,.25);border-radius:10px;background:#102b2a;color:#b7f3df;font-size:.65rem;font-weight:750}
-.connect-members-panel{flex:0 0 auto;max-height:42dvh;overflow:auto;padding:10px 12px;border-bottom:1px solid #20334f;background:#0b1830}
-.connect-members-panel[hidden],.connect-reply-preview[hidden],.connect-attachment-preview[hidden]{display:none!important}
-.connect-panel-heading{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:#f3f7ff;font-size:.78rem}
-.connect-panel-heading strong{flex:1}
-.connect-panel-heading button{padding:6px 10px;border:1px solid #28435c;border-radius:9px;background:#10243b;color:#c8f6e6;font-size:.65rem}
 .connect-members-list{display:grid;gap:7px}
 .connect-member-row{display:flex;align-items:center;gap:9px;min-width:0;padding:5px 0}
 .connect-member-avatar{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#17334a;color:#c9f7e9;font-size:.65rem;font-weight:800}
@@ -144,8 +139,6 @@
 /* WhatsApp-style full student directory opened from the People plus action. */
 .connect-people-heading{display:flex;align-items:center;gap:9px;min-width:0;width:100%}
 .connect-people-heading-actions{display:flex;align-items:center;gap:12px;flex:0 0 auto}
-.connect-directory-open{width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:50%;background:#00b98e;color:#041b17;font:500 1.65rem/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 5px 16px rgba(0,185,142,.16)}
-.connect-directory-open:active{transform:scale(.96)}
 .connect-directory-panel{position:fixed;inset:0;z-index:10050;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 18px) max(14px,env(safe-area-inset-left,0px));background:#050b1a;color:#f4f7fc;overflow-y:auto;overscroll-behavior:contain;transform:translateX(100%);transition:transform .24s ease}
 .connect-directory-panel[hidden]{display:none!important}
 .connect-directory-panel.is-open{transform:translateX(0)}
@@ -191,3 +184,8 @@
 .connect-voice-preview{display:flex;align-items:center;gap:8px;padding:8px 11px;border-top:1px solid #20334f;background:#0d2037}.connect-voice-preview[hidden]{display:none!important}.connect-voice-preview audio{flex:1;min-width:0;height:34px}.connect-voice-preview button{width:auto!important;height:auto!important;flex:0 0 auto!important;padding:7px 9px;border:1px solid #70404a!important;border-radius:9px!important;background:#321b27!important;color:#ffc3ca!important;font-size:.62rem!important}
 .connect-composer{position:relative;z-index:2;padding-bottom:max(10px,env(safe-area-inset-bottom))}.connect-chat-view{height:var(--connect-viewport-height,100dvh);max-height:var(--connect-viewport-height,100dvh)}.connect-composer textarea{max-height:112px;overflow-y:auto;overscroll-behavior:contain}.connect-composer-tool{touch-action:none;user-select:none;-webkit-user-select:none}
 @media(max-width:759px){.connect-chat-view{inset:0;height:var(--connect-viewport-height,100dvh)}}
+
+.connect-attachment-sheet{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 66px);z-index:6;display:grid;gap:5px;min-width:180px;padding:8px;border:1px solid #29415d;border-radius:14px;background:#0b1830;box-shadow:0 12px 35px #0008}
+.connect-attachment-sheet[hidden]{display:none!important}.connect-attachment-sheet button{min-height:42px;padding:0 12px;border:0;border-radius:9px;background:#13243b;color:#eaf4ff;text-align:left;font:650 .72rem Inter,system-ui,sans-serif}
+.connect-voice-preview{flex:0 0 auto;min-height:52px}.connect-voice-preview audio{max-width:100%}
+.connect-composer{flex:0 0 auto;min-width:0}.connect-composer textarea{min-width:0}
