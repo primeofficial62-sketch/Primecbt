@@ -113,27 +113,61 @@ async function fetchFeed(source) {
   if (!response.ok) throw new Error(source.name + " feed returned HTTP " + response.status);
   return parseFeed(await response.text(), source);
 }
-async function articleImage(item) {
-  if (item.imageUrl) return item.imageUrl;
+function stripArticleHtml(html) {
+  return decodeXml(String(html || "")
+    .replace(/<(script|style|noscript|svg|nav|header|footer|form|aside)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<br\s*\/?\s*>|<\/(?:p|div|h[1-6]|li|section|article)>/gi, "\n")
+    .replace(/<[^>]+>/g, " "))
+    .replace(/[ \t]+/g, " ").replace(/\n[ \t]+/g, "\n")
+    .replace(/\n{3,}/g, "\n\n").trim();
+}
+async function articleDetails(item) {
+  const details = { fullContent: "", applicationSteps: [], applicationUrl: "", imageUrl: "" };
   try {
-    const response = await fetch(item.sourceUrl, { headers: { "Accept": "text/html", "User-Agent": "PRIME-CBT-CommunityBot/1.1 (+https://prime-cbt.name.ng)" }, signal: AbortSignal.timeout(7000) });
-    if (!response.ok) return "";
-    const html = (await response.text()).slice(0, 350000);
-    const match = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i)
-      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/i)
-      || html.match(/<img[^>]+(?:src|data-src)=["']([^"']+)["']/i);
-    if (!match) return "";
-    const candidate = new URL(decodeXml(match[1]), item.sourceUrl);
-    return candidate.protocol === "https:" ? candidate.href : "";
-  } catch { return ""; }
+    const response = await fetch(item.sourceUrl, { headers: { "Accept": "text/html", "User-Agent": "PRIME-CBT-CommunityBot/1.2 (+https://prime-cbt.name.ng)" }, signal: AbortSignal.timeout(9000) });
+    if (!response.ok) return details;
+    const html = (await response.text()).slice(0, 500000);
+    const metaImage = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["'][^>]*>/i)
+      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*>/i);
+    const imageMatch = metaImage || html.match(/<(?:img|source)\b[^>]*(?:src|data-src|srcset)=["']([^"']+)["']/i);
+    if (imageMatch) {
+      const candidate = new URL(decodeXml(imageMatch[1]).split(",")[0].trim().split(" ")[0], item.sourceUrl);
+      if (candidate.protocol === "https:") details.imageUrl = candidate.href;
+    }
+    const articleHtml = html.match(/<(?:article|main)\b[^>]*>([\s\S]*?)<\/(?:article|main)>/i)?.[1] || "";
+    const contentHtml = articleHtml || html.match(/<(?:div|section)[^>]*(?:class|id)=["'][^"']*(?:entry-content|post-content|article-content|content-area)[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|section)>/i)?.[1] || "";
+    const full = stripArticleHtml(contentHtml).slice(0, 14000);
+    if (full.length > Math.max(500, (item.description || "").length + 120)) details.fullContent = full;
+    const textContent = stripArticleHtml(articleHtml || contentHtml || "");
+    const applyAnchor = [...html.matchAll(/<a\b([^>]*?)href=["']([^"']+)["']([^>]*)>([\s\S]*?)<\/a>/gi)]
+      .map(match => ({ href: match[2], label: stripArticleHtml(match[4]) }))
+      .find(link => /apply|application portal|submit application|register now|apply now/i.test(link.label));
+    if (applyAnchor) {
+      try { const u = new URL(decodeXml(applyAnchor.href), item.sourceUrl); if (u.protocol === "https:") details.applicationUrl = u.href; } catch {}
+    }
+    const howIndex = textContent.search(/how to apply|application process|application procedure|how to submit/i);
+    if (howIndex >= 0) {
+      const section = textContent.slice(howIndex, howIndex + 4200);
+      const afterHeading = section.replace(/^how to apply[^\n]*|^application (?:process|procedure)[^\n]*/i, "").trim();
+      const numbered = [...afterHeading.matchAll(/(?:^|\n)\s*(?:\d+[.)]|step\s+\d+[:.)-]?)\s*([^\n]{12,320})/g)].map(x => x[1].trim());
+      const bullets = [...afterHeading.matchAll(/(?:^|\n)\s*[•*-]\s*([^\n]{12,320})/g)].map(x => x[1].trim());
+      details.applicationSteps = [...new Set([...numbered, ...bullets])].slice(0, 10);
+      if (!details.applicationSteps.length) details.applicationSteps = afterHeading.split(/(?<=[.!?])\s+/).filter(s => /apply|visit|submit|complete|upload|register|send|fill|provide/i.test(s) && s.length > 25 && s.length < 320).slice(0, 7);
+    }
+  } catch (error) { console.warn("[community-news] article enrichment failed:", item.sourceUrl, error?.message || String(error)); }
+  return details;
 }
 async function enrichThumbnails(items) {
-  const targets = items.filter(item => !item.imageUrl).slice(0, MAX_ARTICLE_IMAGE_LOOKUPS);
+  const targets = items.slice(0, MAX_ARTICLE_IMAGE_LOOKUPS);
   let cursor = 0;
   const workers = Array.from({ length: 4 }, async () => {
     while (cursor < targets.length) {
       const item = targets[cursor++];
-      item.imageUrl = await articleImage(item);
+      const details = await articleDetails(item);
+      if (!item.imageUrl && details.imageUrl) item.imageUrl = details.imageUrl;
+      item.fullContent = details.fullContent;
+      item.applicationSteps = details.applicationSteps;
+      item.applicationUrl = details.applicationUrl;
     }
   });
   await Promise.all(workers);
@@ -146,10 +180,12 @@ async function saveItems(env, items) {
   const headers = { apikey: key, Authorization: "Bearer " + key };
   const sourceValues = [...new Set(items.map(item => item.sourceUrl))];
   const sourceFilter = "in.(" + sourceValues.map(value => '"' + value.replace(/"/g, '\\"') + '"').join(",") + ")";
-  const sourceQuery = new URLSearchParams({ select: "source_url", source_url: sourceFilter });
+  const sourceQuery = new URLSearchParams({ select: "source_url,title,body,image_url,full_content,application_steps,application_url", source_url: sourceFilter });
   const existingResponse = await fetch(base + "/rest/v1/connect_campus_posts?" + sourceQuery.toString(), { headers });
   if (!existingResponse.ok) throw new Error("Could not check duplicate Community source URLs: HTTP " + existingResponse.status);
-  const existingUrls = new Set((await existingResponse.json()).map(row => row.source_url));
+  const existingRows = await existingResponse.json();
+  const existingByUrl = new Map(existingRows.map(row => [row.source_url, row]));
+  const existingUrls = new Set(existingByUrl.keys());
   const cutoff = new Date(Date.now() - MAX_AGE_DAYS * 86400000).toISOString();
   const titleValues = [...new Set(items.map(item => item.title.slice(0, 240)))];
   const titleFilter = "in.(" + titleValues.map(value => '"' + value.replace(/"/g, '\\"') + '"').join(",") + ")";
@@ -162,11 +198,29 @@ async function saveItems(env, items) {
   let skipped = 0;
   for (const item of items) {
     const title = item.title.slice(0, 240);
-    if (existingUrls.has(item.sourceUrl) || existingTitles.has(title) || seenTitles.has(title)) { skipped++; continue; }
+    if (existingUrls.has(item.sourceUrl)) {
+      const old = existingByUrl.get(item.sourceUrl);
+      const patch = {};
+      if (item.imageUrl && !old.image_url) patch.image_url = item.imageUrl;
+      if (item.fullContent && (!old.full_content || old.full_content.length < item.fullContent.length)) patch.full_content = item.fullContent;
+      if (item.applicationSteps?.length && (!Array.isArray(old.application_steps) || !old.application_steps.length)) patch.application_steps = item.applicationSteps;
+      if (item.applicationUrl && !old.application_url) patch.application_url = item.applicationUrl;
+      if (Object.keys(patch).length) {
+        const updateUrl = new URL(base + "/rest/v1/connect_campus_posts");
+        updateUrl.searchParams.set("source_url", "eq." + item.sourceUrl);
+        const update = await fetch(updateUrl, { method: "PATCH", headers: { ...headers, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(patch) });
+        if (!update.ok) console.error("[community-news] existing post enrichment failed:", update.status, (await update.text()).slice(0, 180));
+      }
+      skipped++; continue;
+    }
+    if (existingTitles.has(title) || seenTitles.has(title)) { skipped++; continue; }
     seenTitles.add(title);
     rows.push({
       title,
       body: item.description || ("Read the original announcement from " + item.sourceName + "."),
+      full_content: item.fullContent || null,
+      application_steps: item.applicationSteps || [],
+      application_url: item.applicationUrl || null,
       image_url: item.imageUrl || null,
       category: item.category,
       created_by: "PRIME CBT • Automatic update",
