@@ -160,7 +160,17 @@ async function toggleCommentLike(commentId,postId,item,likes){
  if(r.error){toast('Could not update this like.');const panel=document.querySelector('[data-comments-for="'+postId+'"]');if(panel)loadComments(postId,panel);}
 }
 async function deleteComment(commentId,postId){
- const r=await db.from('connect_campus_post_comments').update({body:'',image_url:null,gif_url:null,deleted_at:new Date().toISOString()}).eq('id',commentId).eq('user_id',session.user.id);if(r.error){toast('Could not delete your comment.');return;}const panel=document.querySelector('[data-comments-for="'+postId+'"]');if(panel)await loadComments(postId,panel);toast('Your comment was deleted.');
+ if(!session||!session.user||!commentId||!postId)return;
+ const confirmed=window.confirm('Delete this comment? This cannot be undone.');
+ if(!confirmed)return;
+ const {data,error}=await db.from('connect_campus_post_comments')
+  .update({body:'',deleted_at:new Date().toISOString()})
+  .eq('id',commentId).eq('user_id',session.user.id).select('id').maybeSingle();
+ if(error){console.error('[community delete comment]',error);toast('Could not delete your comment. Please try again.');return;}
+ if(!data){toast('You can only delete your own comments.');return;}
+ const panel=document.querySelector('[data-comments-for="'+postId+'"]');
+ if(panel)await loadComments(postId,panel);
+ toast('Your comment was deleted.');
 }
 async function reshareComment(postId,commentId,body){
  const {error}=await db.from('connect_campus_post_reshares').insert({post_id:postId,comment_id:commentId,user_id:session.user.id});if(error&&error.code!=='23505'){toast('Could not reshare this reply.');return;}
