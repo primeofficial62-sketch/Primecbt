@@ -64,9 +64,12 @@ test('Connect supports attachments, voice notes, replies, reactions and read rec
   const html = read('community.html');
   const js = read('connect.js');
   const css = read('connect.css');
-  for (const id of ['connectAttachmentInput','connectAttachButton','connectRecordButton','connectReplyPreview','connectGroupDetails','connectGroupInfoTrigger','connectAddAll','connectInviteWhatsApp','connectInviteRegenerate','connectVoicePreview','connectVoiceWaveform','connectChooseMedia','connectChooseDocument','connectAllowMemberInvites','connectGroupVisibility']) {
+  for (const id of ['connectAttachmentInput','connectAttachButton','connectRecordButton','connectReplyPreview','connectGroupDetails','connectGroupInfoTrigger','connectAddAll','connectInviteCopy','connectInviteRegenerate','connectInviteRevoke','connectVoicePreview','connectVoiceWaveform','connectChooseMedia','connectChooseDocument','connectAllowMemberInvites','connectGroupVisibility']) {
     assert.ok(html.includes('id="'+id+'"'), 'Missing Connect control: '+id);
   }
+  assert.doesNotMatch(html, /id="connectInviteWhatsApp"|id="connectInviteShare"/);
+  assert.match(js, /messageLoadSeq/);
+  assert.match(js, /primeConnectChat/);
   for (const marker of ['connect-attachments','createSignedUrl','MediaRecorder','reply_to_id','connect_group_message_reactions','connect_message_reactions','connect_group_message_reads','delivered_at','read_at']) {
     assert.ok(js.includes(marker), 'Missing Connect messaging feature: '+marker);
   }
@@ -195,15 +198,15 @@ test('Connect advanced messaging uses long-press actions and persistent server-s
   assert.ok(html.includes('id="connectTypingIndicator"'));
   assert.ok(html.includes('id="connectMentionSuggestions"'));
   assert.ok(html.includes('id="connectCreatePoll"'));
-  assert.match(html, /connect-navy-emerald-2/);
+  assert.match(html, /connect-repair-1/);
 });
 
-test('Community and Connect preserve the original navy and emerald design with no repeated header name, () => {
+test('Community and Connect preserve the original navy and emerald design with no repeated header name', () => {
   const html = read('community.html');
   const communityCss = read('community.css');
   const connectCss = read('connect.css');
-  assert.match(html, /community-navy-emerald-2/);
-  assert.match(html, /connect-navy-emerald-2/);
+  assert.match(html, /community-navy-emerald-fix-3/);
+  assert.match(html, /connect-repair-1/);
   assert.match(communityCss, /#00B98E/);
   assert.match(connectCss, /#00B98E/);
   assert.doesNotMatch(html, /community-brand-copy|community-eyebrow/);
