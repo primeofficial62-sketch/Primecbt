@@ -137,9 +137,10 @@ function networkRelation(userId){
  return networkConnections.filter(x=>x.requester_id===userId||x.recipient_id===userId)
   .sort((a,b)=>({pending:3,accepted:2,rejected:1}[b.status]||0)-({pending:3,accepted:2,rejected:1}[a.status]||0))[0]||null;
 }
+function communityAvatarUrl(value){const direct=safeUrl(value);if(direct)return direct;const path=String(value||'').trim();if(path&&!path.includes('://')){try{return db.storage.from('avatars').getPublicUrl(path).data.publicUrl||'';}catch(e){}}return '';}
 function networkAvatar(profile){
  const wrap=document.createElement('div');wrap.className='community-network-avatar';
- const url=safeUrl(profile.avatar_url);
+ const url=communityAvatarUrl(profile.avatar_url);
  if(url){const img=document.createElement('img');img.src=url;img.alt='';img.loading='lazy';wrap.append(img);}
  else wrap.textContent=String(profile.full_name||'S').trim().charAt(0).toUpperCase();
  return wrap;
