@@ -234,11 +234,14 @@ test('Phase 10 moderation centre preserves report evidence and records moderator
 test('Large group member lists are loaded through a bounded authenticated page RPC', () => {
   const source = read('connect.js');
   const migration = read('supabase/migrations/20261218200000_prime_community_tech_category_and_member_pagination.sql');
+  const autoJoin = read('supabase/migrations/20261218220000_prime_connect_auto_join_main_community.sql');
   assert.match(source, /connect_group_member_profiles_page/);
   assert.match(source, /p_limit:60,p_offset:groupMembersOffset/);
   assert.match(source, /Load more members/);
   assert.ok(migration.includes('greatest(1,least(coalesce(p_limit,60),100))'));
   assert.ok(migration.includes('connect_is_group_member(p_group_id)'));
+  assert.match(autoJoin, /after insert or update of is_visible on public\\.community_student_profiles/);
+  assert.match(autoJoin, /on conflict \\(group_id, user_id\\) do nothing/);
 });
 
 test('Connect keeps voice notes, attachment uploads, reports and browser back navigation wired', () => {
