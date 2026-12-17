@@ -13,7 +13,7 @@ const equal = (a, b) => {
 const safeKey = (raw) => {
   let key = "";
   try { key = decodeURIComponent(raw || ""); } catch { return ""; }
-  return /^(?:course-materials\/[A-Za-z0-9_-]+\.(pdf|pptx?|docx?|txt)|community-media\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|gif))$/.test(key) ? key : "";
+  return /^(?:course-materials\/[A-Za-z0-9_-]+\.(pdf|pptx?|docx?|txt)|community-media\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|gif)|community-documents\/[A-Za-z0-9_-]+\.(pdf|pptx?|docx?|txt))$/.test(key) ? key : "";
 };
 
 export async function handleR2Upload(request, env) {
