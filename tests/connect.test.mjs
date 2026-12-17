@@ -64,7 +64,7 @@ test('Connect supports attachments, voice notes, replies, reactions and read rec
   const html = read('community.html');
   const js = read('connect.js');
   const css = read('connect.css');
-  for (const id of ['connectAttachmentInput','connectAttachButton','connectRecordButton','connectReplyPreview','connectGroupDetails','connectGroupInfoTrigger','connectAddAll','connectInviteWhatsApp','connectVoicePreview','connectChooseMedia','connectChooseDocument']) {
+  for (const id of ['connectAttachmentInput','connectAttachButton','connectRecordButton','connectReplyPreview','connectGroupDetails','connectGroupInfoTrigger','connectAddAll','connectInviteWhatsApp','connectInviteRegenerate','connectVoicePreview','connectVoiceWaveform','connectChooseMedia','connectChooseDocument','connectAllowMemberInvites','connectGroupVisibility']) {
     assert.ok(html.includes('id="'+id+'"'), 'Missing Connect control: '+id);
   }
   for (const marker of ['connect-attachments','createSignedUrl','MediaRecorder','reply_to_id','connect_group_message_reactions','connect_message_reactions','connect_group_message_reads','delivered_at','read_at']) {
@@ -162,4 +162,14 @@ test('Voice notes use press-hold, slide cancel and lock interactions rather than
   assert.match(js, /dy<-70/);
   assert.match(js, /audio\.playbackRate/);
   assert.doesNotMatch(js, /function startVoiceNote/);
+});
+
+test('Super Admin identity is explicitly registered and member invite permissions are enforced', () => {
+  const registry = read('supabase/migrations/20261218163000_prime_connect_super_admin_account_registry.sql');
+  const inviteSettings = read('supabase/migrations/20261218162000_prime_connect_member_invite_settings.sql');
+  assert.match(registry,/connect_super_admins/);
+  assert.match(registry,/imodumicheal519@gmail\\.com/);
+  assert.match(registry,/revoke all on public\\.connect_super_admins from anon,authenticated/);
+  assert.match(inviteSettings,/allow_member_invites/);
+  assert.match(inviteSettings,/connect_is_group_member/);
 });
