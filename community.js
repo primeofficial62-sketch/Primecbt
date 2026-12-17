@@ -206,7 +206,9 @@ async function loadComments(postId,panel){
  if(result.error)throw result.error;const comments=result.data||[];const userIds=[...new Set(comments.map(c=>c.user_id))];let profiles=new Map();
  if(userIds.length){const pr=await db.from('student_public_profiles').select('id,full_name,avatar_url').in('id',userIds);if(!pr.error)(pr.data||[]).forEach(p=>profiles.set(p.id,p));}
  const likes=new Map();const commentIds=comments.map(c=>c.id);if(commentIds.length){const likeResult=await db.from('connect_campus_post_comment_likes').select('comment_id,user_id').in('comment_id',commentIds);(likeResult.data||[]).forEach(l=>{likes.set(l.comment_id+'_count',(likes.get(l.comment_id+'_count')||0)+1);if(l.user_id===session.user.id)likes.set(l.comment_id,true);});}
- const children=new Map();const roots=[];comments.forEach(c=>{if(c.parent_comment_id){if(!children.has(c.parent_comment_id))children.set(c.parent_comment_id,[]);children.get(c.parent_comment_id).push(c)}else roots.push(c)});
+ const chronological=[...comments].sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));
+ const children=new Map();const roots=[];chronological.forEach(c=>{if(c.parent_comment_id){if(!children.has(c.parent_comment_id))children.set(c.parent_comment_id,[]);children.get(c.parent_comment_id).push(c)}else roots.push(c)});
+ for(const replies of children.values())replies.sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));
  panel.replaceChildren();const top=textNode('div','community-comments-heading',comments.length+' '+(comments.length===1?'comment':'comments'));panel.append(top);
  const list=textNode('div','community-comments-list','');roots.forEach(c=>list.append(buildCommentNode(c,children,profiles,likes,postId,0)));if(!roots.length)list.append(textNode('p','community-no-comments','No comments yet. Start the conversation.'));panel.append(list);
  panel.append(buildComposer(postId));commentCounts.set(postId,comments.length);const card=panel.closest('.community-post-card');const count=card&&card.querySelector('.community-action-comment .community-action-count');if(count)count.textContent=comments.length;
