@@ -851,3 +851,15 @@ html,body,body.community-page{
   border-radius:50%!important;
   background:#050B1A!important;
 }
+
+
+/* Phase 3: compact category and tag filters, matching the deep-navy Community feed. */
+.community-filter-controls{display:flex;align-items:end;gap:9px;flex-wrap:wrap;margin:2px 0 10px}
+.community-filter-controls label{display:flex;flex:1 1 130px;min-width:0;flex-direction:column;gap:5px;color:#AFC0D8;font-size:.62rem;font-weight:700}
+.community-filter-controls select{width:100%;min-width:0;height:36px;padding:0 10px;border:1px solid #263D5E;border-radius:10px;background:#0B1530;color:#F5F8FF;font:600 .7rem Inter,system-ui,sans-serif;outline:none}
+.community-filter-controls select:focus{border-color:#00B98E;box-shadow:0 0 0 2px rgba(0,185,142,.16)}
+.community-filter-controls button{height:36px;padding:0 11px;border:1px solid rgba(0,185,142,.35);border-radius:10px;background:rgba(0,185,142,.1);color:#8CEBD0;font:700 .68rem Inter,system-ui,sans-serif}
+.community-filter-controls button[hidden]{display:none!important}
+.community-content-tag.community-filter-tag{background:rgba(17,42,72,.8)!important;border-color:#29496B!important;color:#C7D7EA!important}
+.community-content-tag.community-category-tag{background:rgba(0,185,142,.13)!important;border-color:rgba(0,185,142,.28)!important;color:#8CEBD0!important}
+@media(max-width:380px){.community-filter-controls{gap:6px}.community-filter-controls label{flex-basis:calc(50% - 3px)}.community-filter-controls button{flex:0 0 auto}}
