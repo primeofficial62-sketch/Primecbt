@@ -307,3 +307,50 @@ begin
  else raise exception 'You cannot edit this message.'; end if;
  return new;
 end; $$;
+
+-- Wrap auth.uid() in scalar subqueries in RLS to avoid repeated per-row evaluation.
+drop policy if exists connect_group_pins_add on public.connect_group_message_pins;
+create policy connect_group_pins_add on public.connect_group_message_pins for insert to authenticated
+with check(pinned_by=(select auth.uid()) and public.connect_can_access() and public.connect_is_group_admin(group_id)
+ and exists(select 1 from public.connect_group_messages m where m.id=connect_group_message_pins.message_id and m.group_id=connect_group_message_pins.group_id));
+drop policy if exists connect_message_hidden_read on public.connect_message_hidden;
+create policy connect_message_hidden_read on public.connect_message_hidden for select to authenticated using(user_id=(select auth.uid()));
+drop policy if exists connect_message_hidden_add on public.connect_message_hidden;
+create policy connect_message_hidden_add on public.connect_message_hidden for insert to authenticated
+with check(user_id=(select auth.uid()) and ((conversation_kind='group' and exists(select 1 from public.connect_group_messages m where m.id=message_id and public.connect_can_access() and public.connect_is_group_member(m.group_id))) or (conversation_kind='dm' and exists(select 1 from public.messages m where m.id=message_id and (m.sender_id=(select auth.uid()) or m.receiver_id=(select auth.uid()))))));
+drop policy if exists connect_polls_add on public.connect_group_polls;
+create policy connect_polls_add on public.connect_group_polls for insert to authenticated
+with check(created_by=(select auth.uid()) and public.connect_can_access() and public.connect_is_group_member(group_id)
+ and (not exists(select 1 from public.connect_groups g where g.id=group_id and g.polls_mode='admins') or public.connect_is_group_admin(group_id)));
+drop policy if exists connect_poll_votes_read on public.connect_group_poll_votes;
+create policy connect_poll_votes_read on public.connect_group_poll_votes for select to authenticated
+using(public.connect_can_access() and exists(select 1 from public.connect_group_polls p where p.id=poll_id and public.connect_is_group_member(p.group_id) and (not p.anonymous or user_id=(select auth.uid()))));
+drop policy if exists connect_poll_votes_add on public.connect_group_poll_votes;
+create policy connect_poll_votes_add on public.connect_group_poll_votes for insert to authenticated
+with check(public.connect_can_access() and user_id=(select auth.uid()) and exists(select 1 from public.connect_group_polls p where p.id=poll_id and public.connect_is_group_member(p.group_id) and (p.closes_at is null or p.closes_at>now()) and (p.multiple_allowed or cardinality(option_indices)=1) and (select bool_and(i>=0 and i<cardinality(p.options)) from unnest(option_indices) i)));
+drop policy if exists connect_poll_votes_update on public.connect_group_poll_votes;
+create policy connect_poll_votes_update on public.connect_group_poll_votes for update to authenticated
+using(public.connect_can_access() and user_id=(select auth.uid()) and exists(select 1 from public.connect_group_polls p where p.id=poll_id and public.connect_is_group_member(p.group_id)))
+with check(public.connect_can_access() and user_id=(select auth.uid()) and exists(select 1 from public.connect_group_polls p where p.id=poll_id and public.connect_is_group_member(p.group_id)));
+drop policy if exists connect_group_mutes_read on public.connect_group_mutes;
+create policy connect_group_mutes_read on public.connect_group_mutes for select to authenticated using(public.connect_can_access() and user_id=(select auth.uid()) and public.connect_is_group_member(group_id));
+drop policy if exists connect_group_mutes_add on public.connect_group_mutes;
+create policy connect_group_mutes_add on public.connect_group_mutes for insert to authenticated with check(public.connect_can_access() and user_id=(select auth.uid()) and public.connect_is_group_member(group_id));
+drop policy if exists connect_group_mutes_remove on public.connect_group_mutes;
+create policy connect_group_mutes_remove on public.connect_group_mutes for delete to authenticated using(public.connect_can_access() and user_id=(select auth.uid()) and public.connect_is_group_member(group_id));
+drop policy if exists connect_presence_settings_read on public.connect_presence_settings;
+create policy connect_presence_settings_read on public.connect_presence_settings for select to authenticated using(user_id=(select auth.uid()));
+drop policy if exists connect_presence_settings_add on public.connect_presence_settings;
+create policy connect_presence_settings_add on public.connect_presence_settings for insert to authenticated with check(user_id=(select auth.uid()));
+drop policy if exists connect_presence_settings_update on public.connect_presence_settings;
+create policy connect_presence_settings_update on public.connect_presence_settings for update to authenticated using(user_id=(select auth.uid())) with check(user_id=(select auth.uid()));
+drop policy if exists connect_group_messages_update_own on public.connect_group_messages;
+create policy connect_group_messages_update_own on public.connect_group_messages for update to authenticated
+using(public.connect_can_access() and public.connect_is_group_member(group_id) and (author_id=(select auth.uid()) or public.connect_is_group_admin(group_id)))
+with check(public.connect_can_access() and public.connect_is_group_member(group_id) and (author_id=(select auth.uid()) or public.connect_is_group_admin(group_id)));
+drop policy if exists connect_presence_dm_select on realtime.messages;
+create policy connect_presence_dm_select on realtime.messages for select to authenticated
+using(realtime.topic() ~ '^prime-connect-dm-[0-9a-f-]{36}\.[0-9a-f-]{36}$' and (select auth.uid()) in (split_part(regexp_replace(realtime.topic(),'^prime-connect-dm-',''),'.',1)::uuid,split_part(regexp_replace(realtime.topic(),'^prime-connect-dm-',''),'.',2)::uuid));
+drop policy if exists connect_presence_dm_insert on realtime.messages;
+create policy connect_presence_dm_insert on realtime.messages for insert to authenticated
+with check(realtime.topic() ~ '^prime-connect-dm-[0-9a-f-]{36}\.[0-9a-f-]{36}$' and (select auth.uid()) in (split_part(regexp_replace(realtime.topic(),'^prime-connect-dm-',''),'.',1)::uuid,split_part(regexp_replace(realtime.topic(),'^prime-connect-dm-',''),'.',2)::uuid));
