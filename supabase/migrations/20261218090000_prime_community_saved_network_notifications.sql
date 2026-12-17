@@ -58,6 +58,24 @@ drop policy if exists community_connections_recipient_respond on public.communit
 create policy community_connections_recipient_respond on public.community_connections
  for update to authenticated using(recipient_id=(select auth.uid()) and status='pending')
  with check(recipient_id=(select auth.uid()) and status in ('accepted','rejected'));
+
+create or replace function public.prime_community_connection_guard()
+returns trigger language plpgsql set search_path=public,pg_temp
+as $
+begin
+ if new.requester_id is distinct from old.requester_id or new.recipient_id is distinct from old.recipient_id then
+  raise exception 'Connection participants cannot be changed.';
+ end if;
+ if old.status<>'pending' or new.status not in ('accepted','rejected') then
+  raise exception 'Only a pending connection request can be accepted or declined.';
+ end if;
+ new.updated_at:=now();
+ return new;
+end;
+$;
+drop trigger if exists prime_community_connection_guard on public.community_connections;
+create trigger prime_community_connection_guard before update on public.community_connections
+ for each row execute function public.prime_community_connection_guard();
 drop policy if exists community_connections_participant_remove on public.community_connections;
 create policy community_connections_participant_remove on public.community_connections
  for delete to authenticated using(
