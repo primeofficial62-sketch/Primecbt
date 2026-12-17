@@ -1491,6 +1491,16 @@ async function sendReviewRequest() {
     var id = 'f_' + f.key;
     var label = '<label for="' + id + '">' + esc(f.label) + (f.required ? ' *' : '') + '</label>';
     var hint = f.hint ? '<div class="hint">' + esc(f.hint) + '</div>' : '';
+    if (f.type === 'image_upload') {
+      var currentImage = row && row.image_url ? String(row.image_url) : String(v || '');
+      var preview = currentImage ? '<img class="community-admin-image-preview" src="' + esc(currentImage) + '" alt="Selected image preview">' : '<div class="community-admin-image-placeholder">Image preview will appear here</div>';
+      return '<div class="fld community-admin-image-field"><label for="f_image_file">' + esc(f.label) + '</label>' +
+        '<input type="hidden" id="' + id + '" value="' + esc(currentImage) + '">' +
+        '<div class="community-admin-image-preview-wrap">' + preview + '</div>' +
+        '<input type="file" id="f_image_file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif">' +
+        '<div class="hint" id="f_image_status">' + esc(f.hint || 'Upload an image · Max 12 MB.') + '</div>' +
+        (currentImage ? '<button type="button" class="btn small" id="f_image_remove">Remove image</button>' : '') + hint + '</div>';
+    }
     if (f.type === 'upload') {
       // When editing, show the file that is already attached so the field is never "empty".
       var cur = row && row.file_url ? String(row.file_url) : '';
@@ -1637,9 +1647,9 @@ async function compressPdf(file, onProgress) {
   
   /* ================= file upload ================= */
   var upBusy = false;
-  async function uploadFile(file, onProgress, fileHash) {
-    var mime = file.type || ({pdf:'application/pdf',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',txt:'text/plain'}[(file.name.split('.').pop()||'').toLowerCase()] || 'application/octet-stream');
-    var d = await api('upload_url', { name: file.name, type: mime, file_hash: fileHash });
+  async function uploadFile(file, onProgress, fileHash, purpose) {
+    var mime = file.type || ({pdf:'application/pdf',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',txt:'text/plain',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif'}[(file.name.split('.').pop()||'').toLowerCase()] || 'application/octet-stream');
+    var d = await api('upload_url', { name: file.name, type: mime, file_hash: fileHash, purpose: purpose || 'material' });
     return await new Promise(function (resolve, reject) {
       var xhr = new XMLHttpRequest();
       xhr.open('PUT', d.uploadUrl, true);
@@ -2132,6 +2142,29 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     });
   }
 
+  function wireCommunityImageUpload() {
+    var input=$('f_image_file'); if(!input)return;
+    var hidden=$('f_image_url'),status=$('f_image_status'),wrap=document.querySelector('.community-admin-image-preview-wrap');
+    function show(url){if(wrap)wrap.innerHTML=url?'<img class="community-admin-image-preview" src="'+esc(url)+'" alt="Selected image preview">':'<div class="community-admin-image-placeholder">Image preview will appear here</div>';}
+    var remove=$('f_image_remove');
+    if(remove)remove.onclick=function(){hidden.value='';input.value='';show('');status.textContent='Image removed. Save changes to remove it.';remove.remove();};
+    input.addEventListener('change',async function(){
+      var file=input.files&&input.files[0];if(!file)return;
+      var mime=(file.type||'').toLowerCase(),ext=(file.name.split('.').pop()||'').toLowerCase();
+      if(['image/jpeg','image/png','image/webp','image/gif'].indexOf(mime)<0||['jpg','jpeg','png','webp','gif'].indexOf(ext)<0){toast('Choose a JPG, PNG, WEBP or GIF image.',true);input.value='';return;}
+      if(file.size>12*1024*1024){toast('Images must be 12 MB or smaller.',true);input.value='';return;}
+      upBusy=true;
+      try{
+        status.textContent='Preparing image upload…';show(URL.createObjectURL(file));
+        var hash=await hashFile(file);
+        var url=await uploadFile(file,function(pct){status.textContent='Uploading image to Cloudflare R2… '+pct+'%';},hash,'community');
+        hidden.value=url;show(url);status.textContent='Image uploaded. Save the post or event to publish it.';toast('Image uploaded successfully');
+        if(!$('f_image_remove')){var btn=document.createElement('button');btn.type='button';btn.className='btn small';btn.id='f_image_remove';btn.textContent='Remove image';btn.onclick=function(){hidden.value='';input.value='';show('');status.textContent='Image removed. Save changes to remove it.';btn.remove();};status.parentNode.insertBefore(btn,status.nextSibling);}
+      }catch(error){status.textContent='Image upload failed: '+error.message;toast(error.message,true);input.value='';}
+      finally{upBusy=false;}
+    });
+  }
+
   async function courseOptions() {
     delete lookups.courses;
     var rows = (await fetchAllRows('courses')).rows, out = [];
@@ -2177,6 +2210,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<button class="btn" id="fCancel">' + (editable ? 'Cancel' : 'Close') + '</button>' + (editable ? '<button class="btn primary" id="fSave">Save changes</button>' : ''));
     $('fCancel').onclick = function () { closeSheet(); };
     wireUpload();
+    wireCommunityImageUpload();
     if (!isEdit && sec.id === 'materials') {
       var bodyEl = $('sheetBody');
       if (draft) Object.keys(draft).forEach(function (k) { var el = $(k); if (el) el.value = draft[k]; });
@@ -2831,12 +2865,12 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       fields: [
         { key: 'title', label: 'Post title', type: 'text', required: true },
         { key: 'body', label: 'Post content', type: 'textarea', rows: 5 },
-        { key: 'category', label: 'Content category', type: 'text', def: 'Campus notice' },
+        { key: 'category', label: 'Content category', type: 'select', opts: [['announcement','Announcement'],['academic','Academic update'],['admission','Admission'],['scholarship','Scholarship'],['opportunity','Opportunity'],['internship','Internship'],['job','Job vacancy'],['funding','Funding / Grant'],['news','Education news'],['notice','Campus notice'],['deadline','Important deadline'],['general','General update']], def: 'notice', required: true },
         { key: 'source_tag', label: 'Source / publisher tag', type: 'text', def: 'PRIME CBT' },
         { key: 'content_tags', label: 'Content tags (comma-separated)', type: 'text', hint: 'Example: admission, academic, deadline, scholarship' },
         { key: 'audience_scope', label: 'Who can see this post?', type: 'select', opts: [['global','Global — all institutions'],['school','One institution only']], def: 'global', required: true },
         { key: 'school_id', label: 'Target institution', type: 'select', lookup: 'schools', lookupLabel: 'name', hint: 'Required only when audience is One institution. Leave blank for Global.' },
-        { key: 'image_url', label: 'Thumbnail image URL', type: 'text' },
+        { key: 'image_url', label: 'Post image', type: 'image_upload', hint: 'Upload JPG, PNG, WEBP or GIF · Max 12 MB.' },
         { key: 'is_published', label: 'Publish to Campus Feed', type: 'bool', def: false }
       ],
       row: function (r) { return { title: r.title, tag: r.is_published ? 'Published' : 'Draft', tagClass: r.is_published ? 'green' : 'amber', sub: (r.audience_scope === 'school' ? 'Institution-only' : 'Global') + ' · ' + r.category + ' · ' + clip(r.body, 85) }; }
@@ -2847,11 +2881,11 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       fields: [
         { key: 'title', label: 'Event title', type: 'text', required: true },
         { key: 'description', label: 'Description', type: 'textarea', rows: 4 },
-        { key: 'event_type', label: 'Event type', type: 'text', def: 'Academic event' },
+        { key: 'event_type', label: 'Event category', type: 'select', opts: [['academic','Academic'],['seminar','Seminar'],['workshop','Workshop'],['conference','Conference'],['competition','Competition'],['career','Career / Recruitment'],['orientation','Orientation'],['social','Social / Cultural'],['sports','Sports'],['religious','Religious'],['other','Other']], def: 'academic', required: true },
         { key: 'starts_at', label: 'Starts at (ISO date/time)', type: 'text', required: true, ph: '2026-12-10T10:00:00+01:00' },
         { key: 'ends_at', label: 'Ends at (optional)', type: 'text' },
         { key: 'venue', label: 'Venue / online location', type: 'text' },
-        { key: 'image_url', label: 'Thumbnail image URL', type: 'text' },
+        { key: 'image_url', label: 'Event image', type: 'image_upload', hint: 'Upload JPG, PNG, WEBP or GIF · Max 12 MB.' },
         { key: 'registration_url', label: 'Registration link', type: 'text' },
         { key: 'source_tag', label: 'Source / publisher tag', type: 'text', def: 'PRIME CBT' },
         { key: 'content_tags', label: 'Content tags (comma-separated)', type: 'text', hint: 'Example: orientation, academic, deadline, scholarship' },
