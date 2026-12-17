@@ -120,6 +120,7 @@ function setChatHeader(title,subtitle,icon,description){pendingMentions=[];pendi
  $('connectHome').hidden=true;$('connectChatView').hidden=false;$('connectMessageInput').placeholder='Message '+title+'…';
  $('connectGroupInfoTrigger').hidden=false;$('connectChatSearchToggle').hidden=active?.kind==='group';$('connectChatMore').hidden=active?.kind==='group';$('connectGroupDetails').hidden=true;replyTarget=null;pendingFile=null;updateComposerPreviews();
 }
+function syncComposerMode(){const field=$('connectMessageInput'),send=$('connectSendButton'),record=$('connectRecordButton');if(!field||!send||!record)return;const hasContent=!!field.value.trim()||!!pendingFile;send.hidden=!hasContent;record.hidden=hasContent;}
 function updateComposerPreviews(){
  const rp=$('connectReplyPreview');rp.hidden=!replyTarget;
  $('connectReplyText').textContent=replyTarget?'Replying to '+replyTarget.author+': '+replyTarget.text:'';
@@ -134,6 +135,7 @@ function updateComposerPreviews(){
   if(pendingFile.type.startsWith('image/')&&img){img.src=attachmentPreviewUrl;img.alt='Preview of '+pendingFile.name;img.hidden=false}
   else if(video){video.src=attachmentPreviewUrl;video.hidden=false}
  }
+ syncComposerMode();
 }
 function formatFileSize(bytes){if(!Number.isFinite(Number(bytes))||Number(bytes)<0)return '';const n=Number(bytes);return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB'}
 async function openDM(p){
@@ -310,7 +312,7 @@ async function sendMessage(e){
   if(active.kind==='group')result=await db.from('connect_group_messages').insert({group_id:active.id,author_id:me.id,body:body||'[Attachment]',...payload});
   else result=await db.from('messages').insert({sender_id:me.id,receiver_id:active.id,content:body||'[Attachment]',...payload});
   if(result.error)throw result.error;
-  field.value='';field.style.height='auto';pendingFile=null;replyTarget=null;pendingMentions=[];pendingMentionLabels={};$('connectMentionSuggestions').hidden=true;if(voicePreviewUrl){URL.revokeObjectURL(voicePreviewUrl);voicePreviewUrl=null}$('connectVoicePreview').hidden=true;$('connectVoicePreviewAudio').removeAttribute('src');$('connectVoiceDuration').textContent='0:00';updateComposerPreviews();await loadMessages();
+  field.value='';field.style.height='auto';pendingFile=null;syncComposerMode();replyTarget=null;pendingMentions=[];pendingMentionLabels={};$('connectMentionSuggestions').hidden=true;if(voicePreviewUrl){URL.revokeObjectURL(voicePreviewUrl);voicePreviewUrl=null}$('connectVoicePreview').hidden=true;$('connectVoicePreviewAudio').removeAttribute('src');$('connectVoiceDuration').textContent='0:00';updateComposerPreviews();await loadMessages();
  }catch(error){toast(error.message||'Message could not be sent.')}
  finally{loading=false;$('connectSendButton').disabled=false}
 }
@@ -460,6 +462,6 @@ function init(){if(connectInitStarted)return;connectInitStarted=true;const ann=$
  $('connectAttachmentCancel').addEventListener('click',()=>{pendingFile=null;updateComposerPreviews()});
  $('connectAttachButton').addEventListener('click',()=>{$('connectAttachmentSheet').hidden=!$('connectAttachmentSheet').hidden});$('connectChooseMedia').addEventListener('click',()=>{$('connectAttachmentSheet').hidden=true;$('connectAttachmentInput').accept='image/*,video/mp4,video/webm';$('connectAttachmentInput').click()});$('connectChooseDocument').addEventListener('click',()=>{$('connectAttachmentSheet').hidden=true;$('connectAttachmentInput').accept='.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt';$('connectAttachmentInput').click()});
  $('connectAttachmentInput').addEventListener('change',e=>{pendingFile=e.target.files?.[0]||null;updateComposerPreviews()});$('connectCreatePoll').addEventListener('click',()=>createGroupPoll().catch(e=>toast(e.message||'Poll could not be created.')));
- bindVoiceRecording();$('connectVoiceDiscard').addEventListener('click',discardVoicePreview);$('connectVoicePreviewSpeed').addEventListener('click',()=>{previewSpeedIndex=(previewSpeedIndex+1)%3;$('connectVoicePreviewAudio').playbackRate=[1,1.5,2][previewSpeedIndex];$('connectVoicePreviewSpeed').textContent=['1×','1.5×','2×'][previewSpeedIndex]});$('connectMessageInput').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,112)+'px';mentionCandidates();if(active){setTypingPresence(true).catch(()=>{});loadTyping().catch(()=>{});clearTimeout(typingTimer);typingTimer=setTimeout(()=>setTypingPresence(false).catch(()=>{}),2400)}});$('connectMessageInput').addEventListener('blur',()=>{clearTimeout(typingTimer);if(active)setTypingPresence(false).catch(()=>{})});document.querySelectorAll('[data-shared-kind]').forEach(btn=>btn.addEventListener('click',()=>loadSharedItems(btn.dataset.sharedKind).catch(console.warn)));warmConnectData();if(new URLSearchParams(location.search).get('tab')==='connect')switchSpace('connect');}
+ bindVoiceRecording();$('connectVoiceDiscard').addEventListener('click',discardVoicePreview);$('connectVoicePreviewSpeed').addEventListener('click',()=>{previewSpeedIndex=(previewSpeedIndex+1)%3;$('connectVoicePreviewAudio').playbackRate=[1,1.5,2][previewSpeedIndex];$('connectVoicePreviewSpeed').textContent=['1×','1.5×','2×'][previewSpeedIndex]});$('connectMessageInput').addEventListener('input',e=>{syncComposerMode();e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,112)+'px';mentionCandidates();if(active){setTypingPresence(true).catch(()=>{});loadTyping().catch(()=>{});clearTimeout(typingTimer);typingTimer=setTimeout(()=>setTypingPresence(false).catch(()=>{}),2400)}});$('connectMessageInput').addEventListener('blur',()=>{clearTimeout(typingTimer);if(active)setTypingPresence(false).catch(()=>{})});document.querySelectorAll('[data-shared-kind]').forEach(btn=>btn.addEventListener('click',()=>loadSharedItems(btn.dataset.sharedKind).catch(console.warn)));warmConnectData();if(new URLSearchParams(location.search).get('tab')==='connect')switchSpace('connect');}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
