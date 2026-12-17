@@ -12,6 +12,25 @@
   <link rel="stylesheet" href="/prime-motion.css?v=1">
   <link rel="stylesheet" href="/nav.css?v=20261217-community-emerald-final-2">
   <link rel="stylesheet" href="/community.css?v=20261217-soft-emerald">
+  <style id="prime-community-nav-emerald-final">
+    /* Highest-priority Community nav state: match the shared emerald navigation. */
+    html body.community-page.pn-has-bottom nav.pn-bottom .pn-item.is-active,
+    html body.community-page.pn-has-bottom nav.pn-bottom .pn-item[aria-current="page"] {
+      color:#00E5B0!important;
+      background:linear-gradient(145deg,rgba(0,229,176,.25),rgba(0,201,155,.09))!important;
+      border-color:rgba(0,229,176,.44)!important;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 12px rgba(0,229,176,.14)!important;
+      -webkit-tap-highlight-color:transparent!important;
+    }
+    html body.community-page.pn-has-bottom nav.pn-bottom .pn-item:active,
+    html body.community-page.pn-has-bottom nav.pn-bottom .pn-item:focus,
+    html body.community-page.pn-has-bottom nav.pn-bottom .pn-item:hover {
+      color:#00E5B0!important;
+      background:rgba(0,229,176,.18)!important;
+      border-color:rgba(0,229,176,.4)!important;
+      -webkit-tap-highlight-color:transparent!important;
+    }
+  </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="/prime-motion.js?v=1" defer></script>
   <script src="/community.js?v=20261217-phase1" defer></script>
