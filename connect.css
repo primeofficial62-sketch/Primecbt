@@ -2,20 +2,13 @@
 .community-top-switch{display:flex;gap:7px;padding:0 0 14px;margin:0 0 2px;border-bottom:1px solid rgba(148,163,184,.14)}
 .community-space-tab{flex:1;min-width:0;min-height:40px;border:1px solid transparent;border-radius:12px;background:transparent;color:#aebdd2;font:700 13px Inter,system-ui,sans-serif}
 .community-space-tab.is-active{border-color:rgba(0,185,142,.35);background:rgba(0,185,142,.13);color:#75e5c5}
-.connect-root{width:100%;max-width:100%;min-width:0;min-height:calc(100dvh - 190px);padding:2px 0 100px;color:#eef4fc;overflow-x:clip}
+.connect-root{width:100%;max-width:100%;min-width:0;min-height:0;padding:0 0 90px;color:#eef4fc;overflow-x:clip;position:static}
 .connect-root[hidden]{display:none!important}
-.connect-home{width:100%;min-width:0;max-width:920px;margin:0 auto;display:grid;gap:22px}
-.connect-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 1px 0}
-.connect-heading h2{margin:4px 0 3px;color:#fff;font-size:clamp(1.35rem,4vw,1.75rem);letter-spacing:-.04em}
+.connect-home{width:100%;min-width:0;max-width:920px;margin:0 auto;display:grid;gap:9px}
+.connect-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0;margin:0;min-width:0}
+.connect-heading h2{margin:0 0 2px;color:#fff;font-size:clamp(1.35rem,4vw,1.75rem);letter-spacing:-.04em}
 .connect-heading p{margin:0;color:#9fb0c7;font-size:.78rem}
 .connect-eyebrow{color:#65d9b7;font-size:.61rem;font-weight:850;letter-spacing:.15em}
-.connect-search-toggle,.connect-chat-more{width:42px;height:42px;flex:0 0 42px;border:1px solid rgba(148,163,184,.2);border-radius:14px;background:#0b1830;color:#d9e7f5;font-size:1.55rem;display:grid;place-items:center}
-.connect-search{display:flex;align-items:center;gap:10px;width:100%;min-width:0;height:46px;padding:0 13px;border:1px solid rgba(148,163,184,.2);border-radius:14px;background:#0b1530;color:#9fb0c7}
-.connect-search:focus-within{border-color:rgba(0,185,142,.65);box-shadow:0 0 0 3px rgba(0,185,142,.09)}
-.connect-search>span{font-size:1.25rem;line-height:1}
-.connect-search input{width:100%;min-width:0;height:100%;border:0;outline:0;background:transparent;color:#f4f7fc;font:500 13px Inter,system-ui,sans-serif}
-.connect-search input::placeholder{color:#7e90aa}
-.connect-search button{border:0;background:transparent;color:#b9c8db;font-size:1.2rem}
 .connect-people-section,.connect-groups-section,.connect-dms-section{min-width:0;width:100%}
 .connect-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}
 .connect-section-heading h3{margin:0;color:#f3f7ff;font-size:.95rem;font-weight:800;letter-spacing:-.02em}
@@ -108,11 +101,6 @@
 .connect-message-body{max-width:100%}
 @media(max-width:420px){.connect-chat-tool{padding:0 7px;font-size:.6rem}.connect-composer{gap:5px;padding-left:7px;padding-right:7px}.connect-composer-tool{width:33px!important;flex-basis:33px!important}.connect-message-actions{gap:3px}.connect-message-action{padding:4px 5px}}
 
-.connect-heading-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
-.connect-blocked-toggle{min-height:38px;padding:0 10px;border:1px solid rgba(148,163,184,.2);border-radius:12px;background:#0b1830;color:#aebfd2;font-size:.65rem;font-weight:750}
-.connect-blocked-panel{padding:11px;border:1px solid rgba(148,163,184,.14);border-radius:14px;background:#0b1830}
-.connect-blocked-panel[hidden]{display:none!important}
-.connect-blocked-panel .connect-section-heading button{border:1px solid #29435f;border-radius:8px;background:#10243b;color:#bfeedd;padding:5px 9px;font-size:.62rem}
 
 .connect-emoji-picker{display:flex;flex-wrap:wrap;gap:5px;align-self:flex-end;padding:6px;border:1px solid #2a4560;border-radius:12px;background:#0b1b30}
 .connect-emoji-choice{min-width:32px;padding:5px 6px;font-size:.85rem}
@@ -126,15 +114,12 @@
 #connectLeaveGroup{border-color:#70404a!important;background:#321b27!important;color:#ffc3ca!important}
 
 
-/* Targeted mobile layout refinements: keep the page inside its gutters. */
-.connect-root{width:100%;max-width:100%;min-width:0;padding:0 clamp(12px,3.8vw,34px) 100px;overflow-x:clip}
-.connect-home{width:100%;max-width:920px;min-width:0;gap:16px}
-.connect-heading{padding:0;min-width:0}
+/* Mobile-safe Connect layout and inbox tabs. */
+.connect-root{padding:0 clamp(12px,3.8vw,34px) 90px}
+.connect-home{max-width:920px;gap:9px}
 .connect-heading>div:first-child{min-width:0}
 .connect-heading p{line-height:1.45}
-.connect-heading-actions{gap:6px}
-.connect-search{max-width:100%;min-width:0}
-.connect-people-section,.connect-groups-section,.connect-dms-section,.connect-blocked-panel{min-width:0;max-width:100%;overflow:hidden}
+.connect-people-section,.connect-groups-section,.connect-dms-section{min-width:0;max-width:100%;overflow:hidden}
 .connect-inbox-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;min-width:0;padding:4px 0 0;margin:0}
 .connect-inbox-tab{min-width:0;min-height:42px;padding:0 12px;border:1px solid rgba(148,163,184,.2);border-radius:12px;background:#0b1830;color:#aebdd2;font:750 .76rem Inter,system-ui,sans-serif}
 .connect-inbox-tab.is-active{border-color:rgba(0,185,142,.45);background:rgba(0,185,142,.14);color:#75e5c5}
@@ -157,22 +142,11 @@
 }
 @media(max-width:340px){
  .connect-heading p{max-width:190px}
- .connect-blocked-toggle{padding:0 8px}
  .connect-list-time{font-size:.54rem}
 }
 
 
-/* Tighten Connect's top placement and remove the standalone search-row spacing. */
-.connect-root{margin-top:-8px!important;padding-top:0!important}
-.connect-home{gap:11px!important}
-.connect-heading{padding-top:0!important;margin-top:0!important}
-.connect-heading h2{margin-top:0!important}
 
-
-/* Connect spacing correction: keep Connect inside the main content frame, directly below the space tabs. */
+/* Connect remains directly below the Announcements/Connect switch. */
 .community-main.is-connect-mode{padding-top:8px!important;padding-bottom:0!important;margin-bottom:0!important}
 .community-main.is-connect-mode .community-content{display:none!important}
-.connect-root{position:static!important;top:auto!important;margin:0!important;padding:0 0 90px!important;min-height:0!important}
-.connect-home{gap:9px!important}
-.connect-heading{margin:0!important;padding:0!important}
-.connect-heading h2{margin:0 0 2px!important}
