@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { classify, extractStructuredOpportunity, opportunityMeta } from '../src/handlers/community-news.mjs';
+import { classify, extractStructuredOpportunity, opportunityMeta, validSourceUrl } from '../src/handlers/community-news.mjs';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('automatic Community news sync is scheduled and source attribution is rendered', async () => {
@@ -147,6 +147,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(monitorMigration,/community_news_sync_runs/);
  assert.match(sync,/loadConfiguredFeeds/);
  assert.match(sync,/sourceVerified: official/);
+ assert.match(sync,/allowExternalLinks/);
  assert.match(sync,/prime_community_source_health_batch/);
  assert.match(sync,/community_rejected_items/);
  assert.match(sync,/processCommunityOpportunityLifecycle/);
@@ -164,6 +165,13 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sourceRepairMigration,/NELFUND Official Updates Monitor/);
  assert.match(monitorMigration,/enable row level security/);
  assert.match(monitorMigration,/community_news_sync_runs/);
+});
+
+test('RSS aggregators may link to secure external publisher articles without allowing HTTP links', () => {
+ assert.equal(validSourceUrl('https://publisher.example/jobs/123', 'www.bing.com', true), 'https://publisher.example/jobs/123');
+ assert.equal(validSourceUrl('http://publisher.example/jobs/123', 'www.bing.com', true), '');
+ assert.equal(validSourceUrl('https://www.github.blog/2026/update', 'github.blog', false), 'https://www.github.blog/2026/update');
+ assert.equal(validSourceUrl('https://unrelated.example/story', 'github.blog', false), '');
 });
 
 test('job and offer metadata extraction returns structured, evidence-backed fields', () => {
