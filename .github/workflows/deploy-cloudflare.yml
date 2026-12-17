@@ -58,7 +58,13 @@ jobs:
           if [ -n "${CRON_SECRET:-}" ]; then
             printf '%s' "$CRON_SECRET" | wrangler secret put CRON_SECRET --name primecbt
           fi
-          # Reuse the configured cron secret when available so the post-deploy sync token\n          # remains identical to the secret accepted by the Worker across deployments.\n          if [ -n "${CRON_SECRET:-}" ]; then\n            COMMUNITY_SYNC_SECRET="$CRON_SECRET"\n          else\n            COMMUNITY_SYNC_SECRET="$(openssl rand -hex 32)"\n          fi
+          # Reuse the configured cron secret when available so the post-deploy sync token
+          # remains identical to the secret accepted by the Worker across deployments.
+          if [ -n "${CRON_SECRET:-}" ]; then
+            COMMUNITY_SYNC_SECRET="$CRON_SECRET"
+          else
+            COMMUNITY_SYNC_SECRET="$(openssl rand -hex 32)"
+          fi
           echo "::add-mask::$COMMUNITY_SYNC_SECRET"
           printf '%s' "$COMMUNITY_SYNC_SECRET" | wrangler secret put COMMUNITY_SYNC_SECRET --name primecbt
           echo "COMMUNITY_SYNC_SECRET=$COMMUNITY_SYNC_SECRET" >> "$GITHUB_ENV"
