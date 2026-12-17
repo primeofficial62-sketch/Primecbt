@@ -418,3 +418,5 @@
 @keyframes connectLiveWave{from{height:5px}to{height:24px}}
 .connect-composer textarea{height:43px;min-height:43px;max-height:112px;white-space:nowrap;overflow-x:auto;overflow-y:hidden;overflow-wrap:normal;word-break:normal}
 .connect-reply-preview[hidden],.connect-attachment-preview[hidden],.connect-voice-preview[hidden]{display:none!important}
+
+.connect-voice-message-duration{display:block;margin-top:2px;color:#a9a9a9;font-size:.58rem}
