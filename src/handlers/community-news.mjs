@@ -354,7 +354,21 @@ async function fetchFeed(source) {
         headers: { "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml", "User-Agent": "PRIME-CBT-CommunityBot/1.2 (+https://prime-cbt.name.ng)" },
         signal: AbortSignal.timeout(12000)
       });
-      if (response.ok) { source.httpStatus = response.status; return parseFeed(await response.text(), source); }
+      if (response.ok) {
+        source.httpStatus = response.status;
+        const contentType = String(response.headers.get("content-type") || "").toLowerCase();
+        const xml = await response.text();
+        const entries = parseFeed(xml, source);
+        if (!entries.length && (/text\/html|application\/json/.test(contentType) || /<html[\s>]/i.test(xml.slice(0, 500)))) {
+          source.parseError = "Feed URL returned a web page instead of RSS/Atom (" + (contentType || "unknown content type") + ").";
+          throw new Error(source.parseError);
+        }
+        if (!entries.length && /<(?:item|entry)\b/i.test(xml)) {
+          source.parseError = "RSS/Atom entries were returned, but no safe HTTPS article links could be parsed.";
+          throw new Error(source.parseError);
+        }
+        return entries;
+      }
       lastError = new Error(source.name + " feed returned HTTP " + response.status);
       if (![408, 425, 429, 500, 502, 503, 504].includes(response.status)) throw lastError;
     } catch (error) {
