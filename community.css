@@ -965,3 +965,5 @@ body.community-filter-open{overflow:hidden}
 @media(max-width:520px){.community-network-filters{grid-template-columns:1fr 1fr}.community-network-filters input:first-child{grid-column:1/-1}.community-profile-panel{padding:15px}.community-profile-avatar{width:64px;height:64px;flex-basis:64px}}
 
 .community-network-privacy-link{justify-self:end;color:#75e5c5;text-decoration:none;font-size:12px;font-weight:700;padding:3px 0}
+
+.community-network-toolbar-links{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.community-network-toolbar-links a{color:#75e5c5;text-decoration:none;font-size:12px;font-weight:700}
