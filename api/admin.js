@@ -979,7 +979,7 @@ async function askGroq(prompt, customBody) {
 
 // Dedicated question-bank writer: Gemini is intentionally excluded because its
 // quota/timeouts were stalling background jobs. Prefer Groq, then xKiro, then NVIDIA.
-async function askQuestionBankWriter(prompt) {
+async function askQuestionBankWriter(prompt, customBody) {
   const failures = [];
   const providers = [
     ['groq', askGroq],
@@ -991,7 +991,7 @@ async function askQuestionBankWriter(prompt) {
     if (timeLeft() < 9000) break;
     const startedAt = Date.now();
     try {
-      const answer = await call(prompt);
+      const answer = await call(prompt, customBody);
       if (typeof answer === 'string' && answer.trim()) {
         console.info('PRIME CBT question-bank provider selected', JSON.stringify({
           provider: name, elapsed_ms: Date.now() - startedAt, response_chars: answer.length
@@ -4223,7 +4223,7 @@ const actions = {
       }
     };
     // Use this generator's own compact schema; do not require source_quote from the PDF workflow.
-    const raw = await askGemini(prompt, {
+    const raw = await askQuestionBankWriter(prompt, {
       systemInstruction: { parts: [{ text: 'You create academically accurate university examination MCQs. Follow the supplied course and complete syllabus scope. Where lesson text is brief, use established subject knowledge that directly fits the listed syllabus. Return only a JSON array matching the requested schema.' }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.25, maxOutputTokens: Math.min(6000, Math.max(2600, want * 260)), responseMimeType: 'application/json', responseSchema: schema }
