@@ -58,9 +58,9 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(reader,/full_content/);
  assert.match(reader,/application_steps/);
  assert.match(reader,/application_url/);
- assert.match(sync,/application_steps/);
- assert.match(sync,/full_content/);
- assert.match(sync,/application_url/);
+ assert.match(batchMigration,/application_steps/);
+ assert.match(batchMigration,/full_content/);
+ assert.match(batchMigration,/application_url/);
  assert.match(batchMigration,/prime_community_sync_upsert/);
  assert.match(batchMigration,/pg_try_advisory_xact_lock/);
  assert.match(batchMigration,/source_verified/);
