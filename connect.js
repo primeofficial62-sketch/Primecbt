@@ -38,7 +38,7 @@ function switchSpace(space){
  if(connect){
   const params=new URLSearchParams(location.search);params.set('tab','connect');
   history.replaceState({},'',location.pathname+'?'+params.toString());
-  loadHome().catch(e=>{console.error('[Connect]',e);toast('Connect could not load. Please try again.')});
+  loadHome().catch(e=>{console.error('[Connect]',e);$('connectGroupsState').textContent='Groups could not load. Tap Connect again to retry.';$('connectGroupsState').hidden=false;$('connectDmsState').textContent='Messages could not load. Tap Connect again to retry.';$('connectDmsState').hidden=false;toast('Connect could not load. Please try again.')});
  }else{history.replaceState({},'',location.pathname);}
 }
 function openPeopleDirectory(){
@@ -338,7 +338,7 @@ function startVoiceNote(){
 async function ensureConnectData(){
  if(!db)throw new Error('The secure connection library is unavailable. Please reload Community.');
  if(!me){const {data,error}=await db.auth.getSession();if(error)throw error;if(!data?.session){location.replace('auth.html?mode=login&next='+encodeURIComponent('community.html'+location.search));return false}me=data.session.user;}
- if(!connectAccessChecked){const {data,error}=await db.rpc('connect_access_status');connectAccessChecked=true;connectAccessAllowed=!error&&data?.can_access===true;}
+ if(!connectAccessChecked){const {data,error}=await db.rpc('connect_access_status');if(error)throw error;connectAccessChecked=true;connectAccessAllowed=data?.can_access===true;}
  if(!connectAccessAllowed)return false;
  if(!connectDataLoaded){
   if(!connectDataPromise)connectDataPromise=Promise.allSettled([loadGroups(),loadDMs()]).then(results=>{const failures=results.filter(x=>x.status==='rejected');if(failures.length)throw failures[0].reason;connectDataLoaded=true;}).finally(()=>{connectDataPromise=null;});
