@@ -46,6 +46,12 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/prime_community_sync_upsert/);
  assert.match(sync,/category: "Grant"/);
  assert.match(sync,/category: "Tech"/);
+ assert.match(sync,/AI and Developer Challenge Monitor/);
+ assert.match(sync,/Techpoint Africa News Monitor/);
+ assert.match(sync,/Data Science Challenge Monitor/);
+ assert.match(sync,/Devfolio Hackathons/);
+ assert.ok(sync.includes("technology|ai|hack|"));
+ assert.match(sync,/coding challenge/);
  assert.match(sync,/TechCabal/);
  assert.match(sync,/Techpoint Africa/);
  assert.match(sync,/Global Hackathon Monitor/);
