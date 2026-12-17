@@ -1,0 +1,3 @@
+-- Keep one active Bing RSS monitor per education publisher.
+update public.community_opportunity_sources set is_active=false,last_error='Duplicate feed entry; the primary NELFUND source row handles this feed.',updated_at=now() where lower(name)='nelfund official updates monitor';
+update public.community_opportunity_sources set is_active=false,last_error='Duplicate feed entry; the primary ASUU source row handles this feed.',updated_at=now() where lower(name)='asuu official updates monitor';
