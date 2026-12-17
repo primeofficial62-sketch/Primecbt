@@ -166,7 +166,7 @@ async function loadGroupMembers(){
  const ids=(members||[]).map(m=>m.user_id),{data:people}=await db.rpc('prime_community_public_profiles',{p_profile_ids:ids});
  const byId=new Map((people||[]).map(p=>[p.profile_id,p])),list=$('connectMembersList');list.replaceChildren();
  const canAdmin=await db.rpc('connect_is_group_admin',{p_group_id:active.id});
- const isOwner=active.group.owner_id===me.id;
+ const isOwner=active.group.owner_id===me.id;$('connectInviteButton').hidden=canAdmin.data!==true;
  (members||[]).forEach(m=>{
   const p=byId.get(m.user_id)||{full_name:'PRIME CBT Student'},row=document.createElement('div');row.className='connect-member-row';
   row.append(imageNode(p.avatar_url,'connect-member-avatar',p.full_name));
@@ -180,6 +180,15 @@ async function loadGroupMembers(){
   }
   list.append(row);
  });
+}
+async function loadBlockedUsers(){
+ const panel=$('connectBlockedPanel'),list=$('connectBlockedList'),state=$('connectBlockedState');
+ const {data:blocks,error}=await db.from('connect_user_blocks').select('blocked_id,created_at').eq('blocker_id',me.id).order('created_at',{ascending:false});
+ if(error){state.textContent='Blocked list could not load.';return}
+ const ids=(blocks||[]).map(x=>x.blocked_id),{data:people}=ids.length?await db.rpc('prime_community_public_profiles',{p_profile_ids:ids}):{data:[]};
+ const byId=new Map((people||[]).map(p=>[p.profile_id,p]));list.replaceChildren();
+ (blocks||[]).forEach(item=>{const p=byId.get(item.blocked_id)||{full_name:'PRIME CBT Student'},row=document.createElement('div');row.className='connect-member-row';row.append(imageNode(p.avatar_url,'connect-member-avatar',p.full_name));const name=document.createElement('span');name.className='connect-member-name';name.textContent=p.full_name||'PRIME CBT Student';row.append(name);row.append(makeAction('Unblock',async()=>{const {error}=await db.from('connect_user_blocks').delete().eq('blocker_id',me.id).eq('blocked_id',item.blocked_id);toast(error?'Could not unblock student.':'Student unblocked.');loadBlockedUsers()},'connect-member-role'));list.append(row)});
+ state.textContent=blocks?.length?'':'You have not blocked anyone.';state.hidden=!!blocks?.length;
 }
 async function createGroupInvite(){
  if(!active||active.kind!=='group')return;
@@ -222,6 +231,8 @@ function startVoiceNote(){
 async function loadHome(){if(!me){const {data,error}=await db.auth.getSession();if(error||!data?.session){location.replace('auth.html?mode=login&next='+encodeURIComponent('community.html?tab=connect'));return}me=data.session.user;const {data:access,error:accessError}=await db.rpc('connect_access_status');if(accessError||!access?.can_access){toast('Connect is not available for this account yet.');switchSpace('announcements');return}}await acceptConnectInvite();await Promise.all([loadPeople($('connectSearchInput').value.trim(),true),loadGroups($('connectSearchInput').value.trim()),loadDMs()])}
 function back(){if(chatChannel){db.removeChannel(chatChannel);chatChannel=null}active=null;replyTarget=null;pendingFile=null;$('connectMembersPanel').hidden=true;$('connectChatView').hidden=true;$('connectHome').hidden=false;updateComposerPreviews();loadDMs().catch(console.warn)}
 function init(){const ann=$('announcementsSpaceTab'),con=$('connectSpaceTab');if(!ann||!con||!$('connectRoot'))return;ann.addEventListener('click',()=>switchSpace('announcements'));con.addEventListener('click',()=>switchSpace('connect'));$('connectBack').addEventListener('click',back);$('connectComposer').addEventListener('submit',sendMessage);
+ $('connectBlockedToggle').addEventListener('click',()=>{const panel=$('connectBlockedPanel');panel.hidden=!panel.hidden;if(!panel.hidden)loadBlockedUsers().catch(console.warn)});
+ $('connectBlockedClose').addEventListener('click',()=>$('connectBlockedPanel').hidden=true);
  $('connectChatMembers').addEventListener('click',()=>conversationOptions().catch(console.warn));
  $('connectChatMore').addEventListener('click',()=>conversationOptions().catch(console.warn));
  $('connectMembersClose').addEventListener('click',()=>$('connectMembersPanel').hidden=true);
