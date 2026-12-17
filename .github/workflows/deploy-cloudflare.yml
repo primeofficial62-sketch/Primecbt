@@ -93,14 +93,15 @@ jobs:
         run: |
           set -eu
           if [ -n "${CRON_SECRET:-}" ]; then
-            printf '%s' "$CRON_SECRET" | wrangler secret put CRON_SECRET --name primecbt
             COMMUNITY_SYNC_SECRET="$CRON_SECRET"
           else
             COMMUNITY_SYNC_SECRET="$(openssl rand -hex 32)"
           fi
           echo "::add-mask::$COMMUNITY_SYNC_SECRET"
-          # Write the token after deployment so the secret is bound to the
-          # exact Worker version that receives the immediate sync request.
+          # Keep both accepted credentials identical on the deployed Worker.
+          # This also repairs a stale COMMUNITY_SYNC_SECRET that could otherwise
+          # shadow a valid CRON_SECRET on one of the Worker hostnames.
+          printf '%s' "$COMMUNITY_SYNC_SECRET" | wrangler secret put CRON_SECRET --name primecbt
           printf '%s' "$COMMUNITY_SYNC_SECRET" | wrangler secret put COMMUNITY_SYNC_SECRET --name primecbt
           echo "COMMUNITY_SYNC_SECRET=$COMMUNITY_SYNC_SECRET" >> "$GITHUB_ENV"
 
