@@ -42,7 +42,7 @@ function cardFor(item){
  const card=document.createElement('article');card.className='community-post-card';card.dataset.postId=item.kind==='post'?item.id:'';
  const authorName=String(item.created_by||'PRIME CBT').trim(),isPrimeAdmin=/prime\s*(?:cbt\s*)?admin/i.test(authorName);
  const author=document.createElement('div');author.className='community-post-authorline';
- author.append(textNode('span','community-avatar'+(isPrimeAdmin?' community-admin-avatar':''),isPrimeAdmin?'P':(authorName.charAt(0).toUpperCase()||'P')));
+ const avatar=document.createElement(isPrimeAdmin?'img':'span');avatar.className='community-avatar'+(isPrimeAdmin?' community-admin-avatar':'');if(isPrimeAdmin){avatar.src='/prime-cbt-app-icon.svg?v=20261217-community-logo-1';avatar.alt='PRIME CBT';}else avatar.textContent=authorName.charAt(0).toUpperCase()||'P';author.append(avatar);
  const authorCopy=textNode('div','community-author-copy',''),nameRow=textNode('div','community-author-name-row','');
  nameRow.append(textNode('strong','',isPrimeAdmin?'PRIME ADMIN':authorName));
  if(item.source_tag){const sourceName=String(item.source_tag).replace(/^(?:Official source|Verified publisher)\s*[•·:-]\s*/i,'').trim();const sourceBadge=textNode('span','community-source-badge',sourceName);nameRow.append(sourceBadge);}
