@@ -1581,8 +1581,20 @@ async function sendReviewRequest() {
       if (f.required && val === '') throw new Error('Please fill in "' + f.label + '".');
       if (f.type === 'number') val = val === '' ? null : Number(val);
       if (f.type === 'hidden' && val === '') val = null;
-      // An omitted Campus Event start time must be stored as SQL NULL, not an empty timestamp string.
-      if (f.key === 'starts_at' && val === '' ) val = null;
+      // Optional event/live-class timestamps must be SQL NULL when omitted.
+      // Normalize supplied local/ISO date-time values to valid timezone-aware ISO strings
+      // before sending them to PostgreSQL (timestamptz rejects empty or malformed text).
+      if (f.key === 'starts_at' || f.key === 'ends_at') {
+        if (val === '') {
+          val = null;
+        } else if (typeof val === 'string') {
+          var parsedTimestamp = new Date(val);
+          if (!Number.isFinite(parsedTimestamp.getTime())) {
+            throw new Error('Enter a valid date and time for "' + f.label + '", or leave it blank.');
+          }
+          val = parsedTimestamp.toISOString();
+        }
+      }
       if (f.key === 'content_tags') val = val ? val.split(',').map(function (tag) { return tag.trim(); }).filter(Boolean).slice(0,20) : [];
       data[f.key] = val;
     }
