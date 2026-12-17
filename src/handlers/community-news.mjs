@@ -87,7 +87,7 @@ const SOURCE_DIRECTORY = [
 const MAX_ITEMS_PER_FEED = 20;
 const MAX_TOTAL_ITEMS = 250;
 const MAX_AGE_DAYS = 30;
-const MAX_ARTICLE_IMAGE_LOOKUPS = 45;
+const MAX_ARTICLE_IMAGE_LOOKUPS = 5;
 const enc = encodeURIComponent;
 
 function decodeXml(value = "") {
@@ -250,92 +250,22 @@ async function saveItems(env, items) {
   const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) throw new Error("SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured.");
-  if (!items.length) return { inserted: 0, skipped: 0 };
-  const headers = { apikey: key, Authorization: "Bearer " + key };
-  const sourceValues = [...new Set(items.map(item => item.sourceUrl))];
-  const sourceFilter = "in.(" + sourceValues.map(value => '"' + value.replace(/"/g, '\\"') + '"').join(",") + ")";
-  const sourceQuery = new URLSearchParams({ select: "source_url,title,body,image_url,full_content,application_steps,application_url,application_deadline,opportunity_status,source_verified,category", source_url: sourceFilter });
-  const existingResponse = await fetch(base + "/rest/v1/connect_campus_posts?" + sourceQuery.toString(), { headers });
-  if (!existingResponse.ok) throw new Error("Could not check duplicate Community source URLs: HTTP " + existingResponse.status);
-  const existingRows = await existingResponse.json();
-  const existingByUrl = new Map(existingRows.map(row => [row.source_url, row]));
-  const existingUrls = new Set(existingByUrl.keys());
-  const cutoff = new Date(Date.now() - MAX_AGE_DAYS * 86400000).toISOString();
-  const titleValues = [...new Set(items.map(item => item.title.slice(0, 240)))];
-  const titleFilter = "in.(" + titleValues.map(value => '"' + value.replace(/"/g, '\\"') + '"').join(",") + ")";
-  const titleQuery = new URLSearchParams({ select: "title", title: titleFilter, created_at: "gte." + cutoff });
-  const titleResponse = await fetch(base + "/rest/v1/connect_campus_posts?" + titleQuery.toString(), { headers });
-  if (!titleResponse.ok) throw new Error("Could not check duplicate Community titles: HTTP " + titleResponse.status);
-  const existingTitles = new Set((await titleResponse.json()).map(row => row.title));
-  const seenTitles = new Set();
-  const rows = [];
-  let skipped = 0;
-  for (const item of items) {
-    const title = item.title.slice(0, 240);
-    if (existingUrls.has(item.sourceUrl)) {
-      const old = existingByUrl.get(item.sourceUrl);
-      const patch = {};
-      if (item.imageUrl && item.imageUrl !== old.image_url) patch.image_url = item.imageUrl;
-      if (item.fullContent && (!old.full_content || old.full_content.length < item.fullContent.length)) patch.full_content = item.fullContent;
-      if (item.applicationSteps?.length && (!Array.isArray(old.application_steps) || !old.application_steps.length)) patch.application_steps = item.applicationSteps;
-      if (item.applicationUrl && !old.application_url) patch.application_url = item.applicationUrl;
-      if (item.category && item.category !== old.category) patch.category = item.category;
-      if (item.sourceTier === "official" && old.source_verified !== true) patch.source_verified = true;
-      // Refresh opportunity status as publishers update or close applications. Never
-      // downgrade a previously dated opportunity to "deadline_unconfirmed" just
-      // because a later RSS excerpt omits its deadline.
-      if (item.applicationDeadline && item.applicationDeadline !== old.application_deadline) {
-        patch.application_deadline = item.applicationDeadline;
-        patch.opportunity_status = item.opportunityStatus || "open";
-      } else if (item.opportunityStatus === "expired" && old.opportunity_status !== "expired") {
-        patch.opportunity_status = "expired";
-      } else if (!old.opportunity_status && item.opportunityStatus) {
-        patch.opportunity_status = item.opportunityStatus;
-      }
-      if (Object.keys(patch).length) {
-        const updateUrl = new URL(base + "/rest/v1/connect_campus_posts");
-        updateUrl.searchParams.set("source_url", "eq." + item.sourceUrl);
-        const update = await fetch(updateUrl, { method: "PATCH", headers: { ...headers, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(patch) });
-        if (!update.ok) console.error("[community-news] existing post enrichment failed:", update.status, (await update.text()).slice(0, 180));
-      }
-      skipped++; continue;
-    }
-    // Expired items may update an existing record above, but should never be
-    // introduced as a fresh opportunity into the student feed.
-    if (item.opportunityStatus === "expired") { skipped++; continue; }
-    if (existingTitles.has(title) || seenTitles.has(title)) { skipped++; continue; }
-    seenTitles.add(title);
-    rows.push({
-      title,
-      body: item.description || ("Read the original announcement from " + item.sourceName + "."),
-      full_content: item.fullContent || null,
-      application_steps: item.applicationSteps || [],
-      application_url: item.applicationUrl || null,
-      image_url: item.imageUrl || null,
-      category: item.category,
-      created_by: "PRIME CBT • Automatic update",
-      audience_scope: "global",
-      school_id: null,
-      source_tag: item.sourceName,
-      content_tags: [...item.tags, "automatic", item.sourceTier === "official" ? "official-source" : "publisher-reviewed"],
-      is_published: true,
-      source_url: item.sourceUrl,
-      application_deadline: item.applicationDeadline || null,
-      opportunity_status: item.opportunityStatus || null,
-      source_verified: item.sourceTier === "official",
-      created_at: item.publishedAt
-    });
-  }
-  if (!rows.length) return { inserted: 0, skipped };
-  const response = await fetch(base + "/rest/v1/connect_campus_posts?on_conflict=source_url", {
+  if (!items.length) return { inserted: 0, updated: 0, skipped: 0 };
+  // One database round-trip handles source deduplication, enrichment and inserts.
+  const response = await fetch(base + "/rest/v1/rpc/prime_community_sync_upsert", {
     method: "POST",
-    headers: { ...headers, "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=minimal" },
-    body: JSON.stringify(rows)
+    headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_items: items }),
+    signal: AbortSignal.timeout(20000)
   });
-  if (!response.ok) throw new Error("Could not save Community feed batch (" + response.status + "): " + (await response.text()).slice(0, 400));
-  return { inserted: rows.length, skipped };
+  if (!response.ok) throw new Error("Could not save Community feed batch (" + response.status + "): " + (await response.text()).slice(0, 500));
+  const result = await response.json();
+  return {
+    inserted: Number(result?.inserted) || 0,
+    updated: Number(result?.updated) || 0,
+    skipped: Number(result?.skipped) || 0
+  };
 }
-
 
 export async function runCommunityNewsSync(env) {
   const now = Date.now(), cutoff = now - MAX_AGE_DAYS * 86400000;
