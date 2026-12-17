@@ -13,8 +13,8 @@ test('automatic Community news sync is scheduled and source attribution is rende
  const metadataMigration = await read('supabase/migrations/20261217203000_prime_community_opportunity_metadata.sql');
  const upsertMigration = await read('supabase/migrations/20261217204500_prime_community_source_upsert_index.sql');
  assert.match(worker,/runCommunityNewsSync/);
- assert.match(worker,/controller\.cron === "\*\/15 \* \* \* \*"/);
- assert.match(config,/"\*\/15 \* \* \* \*"/);
+ assert.match(worker,/controller\.cron === "\*\/10 \* \* \* \*"/);
+ assert.match(config,/"\*\/10 \* \* \* \*"/);
  assert.match(sync,/myschool\.ng/);
  assert.match(sync,/campusportalng\.com/);
  assert.match(sync,/fmino\.gov\.ng/);
