@@ -271,15 +271,17 @@ export function extractStructuredOpportunity(item) {
   const industry = isJob ? ((industries.find(x => x[1].test(lower)) || [])[0] || "") : "";
   const employer = isJob ? (
     text.match(/(?:employer|company|organisation|organization)\s*[:–-]\s*([^.;\n]{2,90})/i)?.[1] ||
-    title.match(/^([A-Z][A-Za-z0-9&.' -]{2,55}?)\s+(?:is|are)\s+(?:hiring|recruiting|seeking)/)?.[1] ||
-    title.match(/(?:at|with)\s+([A-Z][A-Za-z0-9&.' -]{2,55})$/)?.[1] || ""
+    title.match(/^([A-Z][A-Za-z0-9&.' -]{2,55}?)\s+(?:is|are)\s+(?:hiring|recruiting|seeking|looking for)/)?.[1] ||
+    title.match(/^([A-Z][A-Za-z0-9&.' -]{2,55}?)\s+(?:hiring|recruiting|seeks?)\s+/)?.[1] ||
+    title.match(/\b(?:jobs?|vacancies|careers?|recruitment)\s+(?:at|with|for)\s+([A-Z][A-Za-z0-9&.' -]{2,55}?)(?=\s+(?:in|across|is|are|seeks?|hiring|recruiting)|[,|]|$)/i)?.[1] ||
+    title.match(/\b(?:at|with)\s+([A-Z][A-Za-z0-9&.' -]{2,55}?)(?=\s+(?:in|is|are|seeks?|hiring|recruiting)|[,|]|$)/)?.[1] || ""
   ) : "";
   const salary = isJob ? (text.match(/(?:₦|NGN\s?)(?:\s?[\d,]+(?:\s?[-–to]+\s?(?:₦|NGN)?\s?[\d,]+)?)(?:\s?(?:per month|monthly|per annum|annually|p\.?a\.?))?/i)?.[0] || "") : "";
   const experience = isJob ? (text.match(/(?:\d+\+?\s*(?:-|to)?\s*\d*\s*years?[^.;]{0,70}|(?:no|zero)\s+experience|entry[- ]level)/i)?.[0] || "") : "";
   const qualificationMatch = isJob ? text.match(/(?:qualifications?|requirements?|who can apply|eligibility)[:：]?\s*([^.!?]{30,420})/i) : null;
   const qualifications = qualificationMatch ? qualificationMatch[1].trim() : (isJob ? (text.match(/(?:BSc|HND|OND|B\.?Eng|MSc|PhD|SSCE|Bachelor(?:'s)? degree)[^.!?]{0,180}/i)?.[0] || "") : "");
   const eligibility = /eligible|eligibility|open to|must be|applicants? (?:must|should)/i.test(text) ? (text.match(/(?:eligible|eligibility|open to|must be|applicants? (?:must|should))[^.!?]{0,240}/i)?.[0] || "") : "";
-  const offerBusiness = /deals & bonanzas/i.test(String(item.category || "")) ? (["Jumia","Konga","Slot","MTN","Airtel","Glo","9mobile"].find(n => new RegExp("\\b"+n+"\\b","i").test(text)) || "") : "";
+  const offerBusiness = /deals & bonanzas/i.test(String(item.category || "")) ? (["Jumia","Konga","Slot","MTN","Airtel","Glo","9mobile","Shoprite","Amazon","Flutterwave","OPay","PalmPay","Moniepoint","Interswitch","UBA","GTBank","Access Bank","FirstBank"].find(n => new RegExp("\\b"+n.replace(/ /g,"\\s+")+"\\b","i").test(text)) || "") : "";
   const discount = /deals & bonanzas/i.test(String(item.category || "")) ? (text.match(/\b\d{1,3}\s?%\s?(?:off|discount|save)\b/i)?.[0] || "") : "";
   const offerTerms = /deals & bonanzas/i.test(String(item.category || "")) ? (text.match(/(?:terms and conditions|promo code|valid (?:until|till)|offer applies to)[^.!?]{0,220}/i)?.[0] || "") : "";
   return {
