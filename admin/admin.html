@@ -3743,9 +3743,29 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '</select></div>' +
       '<div class="fld"><label for="gqQuantity">Target total questions per course</label><select id="gqQuantity"><option value="50">50 questions</option><option value="100">100 questions</option><option value="200">200 questions</option><option value="500" selected>500 questions</option></select><div class="hint">The generator will top each course up to this total. Brief lesson notes will not automatically stop generation; questions will use the complete course syllabus and established subject knowledge.</div></div>' +
       '<div class="fld"><label>Source topics *</label><div class="hint">Questions use all available course sources: published topics, lesson content and uploaded PDFs. If a PDF is the only source, its topics are extracted and added to Practice automatically.</div><div id="gqSource" class="stack"><div class="muted small">Choose a course to load its topics.</div></div></div>' +
-      '<div class="fld"><div class="row-sub">Difficulty: <b>80% Hard · 20% Medium · 0% Easy</b></div><div class="row-sub">Questions are generated in compact batches with duplicate checks, automatic rate-limit recovery and confirmed-save progress.</div></div>',
-      '<button class="btn" id="gqCancel">Cancel</button><button class="btn primary" id="gqStart" disabled>Generate questions</button>');
+      '<div class="fld"><div class="row-sub">Difficulty: <b>80% Hard · 20% Medium · 0% Easy</b></div><div class="row-sub">Questions are generated in compact batches with duplicate checks, automatic rate-limit recovery and confirmed-save progress.</div></div>' +
+      '<div class="fld" id="gqBenchmarkResult" style="display:none"></div>',
+      '<button class="btn" id="gqCancel">Cancel</button><button class="btn" id="gqBenchmark">Test AI providers</button><button class="btn primary" id="gqStart" disabled>Generate questions</button>');
     $('gqCancel').onclick = function () { closeSheet(); };
+    $('gqBenchmark').onclick = async function () {
+      var btn = this, out = $('gqBenchmarkResult');
+      btn.disabled = true; btn.textContent = 'Testing providers…';
+      out.style.display = 'block';
+      out.innerHTML = '<div class="row-sub">Sending the same small diagnostic request to each configured provider. No exam questions will be created.</div>';
+      try {
+        var result = await api('benchmark_ai_providers', {}, 120000);
+        var rows = (result.results || []).map(function (r) {
+          return '<div class="row"><div class="row-main"><div class="row-title">' + esc(String(r.provider || 'Provider').toUpperCase()) + (r.model ? ' · ' + esc(r.model) : '') + '</div><div class="row-sub">' + esc(r.status || 'unknown') + ' · ' + num(r.duration_ms) + ' ms' + (r.error ? ' · ' + esc(r.error) : '') + '</div></div><span class="tag ' + (r.status === 'passed' ? 'green' : 'red') + '">' + (r.status === 'passed' ? 'Passed' : 'Failed') + '</span></div>';
+        }).join('');
+        out.innerHTML = '<div class="row-title">Provider benchmark</div><div class="row-sub">' + (result.fastest_passing_provider ? 'Fastest valid provider: ' + esc(result.fastest_passing_provider.toUpperCase()) : 'No provider returned the expected valid response.') + '</div><div class="stack" style="margin-top:8px">' + (rows || '<div class="row-sub">No provider results returned.</div>') + '</div>';
+        if (!result.ok) toast('Provider test finished, but no provider passed. Check the reported errors.', true, 9000);
+      } catch (e) {
+        out.innerHTML = '<div class="row-sub" style="color:var(--danger,#F87171)">Provider test could not run: ' + esc(e.message || 'Unknown error') + '</div>';
+        toast(e.message || 'Provider test failed.', true);
+      } finally {
+        btn.disabled = false; btn.textContent = 'Test AI providers';
+      }
+    };
     var sourceCache = null;
     $('gqCourse').onchange = async function () {
       var id = this.value, box = $('gqSource'), startBtn = $('gqStart');
