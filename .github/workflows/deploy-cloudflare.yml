@@ -97,6 +97,9 @@ jobs:
           echo "::error::Cloudflare deployment failed after 3 attempts with API error 10013."
           exit 1
       - name: Verify Community collector service credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -eu
           secrets_json="$(wrangler secret list --name primecbt)"
