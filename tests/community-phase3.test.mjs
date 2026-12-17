@@ -9,6 +9,7 @@ test('Community Phase 3 loads audience metadata and relies on RLS for institutio
   assert.match(js, /audience_scope,school_id,source_tag,content_tags/);
   assert.match(js, /from\('profiles'\)\.select\('school_id'\)/);
   assert.match(js, /item\.audience_scope==='global'/);
+  assert.match(js, /Array\.isArray\(item\.content_tags\)/);
   assert.match(js, /String\(item\.school_id\|\|''\)===String\(mySchoolId\|\|''\)/);
   const migration = await read('supabase/migrations/20261217120000_community_phase3_school_audience_and_tags.sql');
   assert.match(migration, /Students see global and own school campus posts/);
