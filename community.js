@@ -197,10 +197,8 @@ function renderNetwork(host){
   rows=relevant.map(x=>networkRelatedProfiles.get(x.requester_id===session.user.id?x.recipient_id:x.requester_id)).filter(Boolean);
  }
  if(!rows.length){
-  $('feedEmpty').hidden=false;$('feedList').hidden=true;
-  $('emptyTitle').textContent=networkView==='incoming'?'No incoming requests':networkView==='sent'?'No sent requests':networkView==='connected'?'No connections yet':'No students found';
-  $('emptyDescription').textContent=networkView==='discover'?'Try another name or adjust your institution, department or level filters.':'This section will show students when there is activity.';
-  return;
+  const message=networkView==='incoming'?'No incoming connection requests yet.':networkView==='sent'?'You have no pending sent requests.':networkView==='connected'?'Your accepted connections will appear here.':'No students match those search filters.';
+  host.append(textNode('p','community-network-state',message));$('feedEmpty').hidden=true;host.hidden=false;return;
  }
  $('feedEmpty').hidden=true;$('feedList').hidden=false;
  const grid=document.createElement('div');grid.className='community-network-grid';
