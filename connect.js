@@ -360,6 +360,29 @@ function setVoiceRecordUI(mode){
 function bindVoiceRecording(){
  $('connectVoicePause').addEventListener('click',toggleVoicePause);
  $('connectVoiceCancel').addEventListener('click',()=>finishVoiceRecording(true));
+ const button=$('connectSendButton');
+ let holdTimer=null,holdX=0,holdY=0,holdActive=false,holdStarted=false;
+ const clearHold=()=>{clearTimeout(holdTimer);holdTimer=null};
+ button.addEventListener('pointerdown',e=>{
+  if(button.dataset.mode!=='mic'||e.button!==0)return;
+  holdActive=true;holdStarted=false;holdX=e.clientX;holdY=e.clientY;
+  try{button.setPointerCapture(e.pointerId)}catch(_){}
+  holdTimer=setTimeout(()=>{if(!holdActive)return;holdStarted=true;startVoiceRecording().catch(()=>{});},180);
+ });
+ button.addEventListener('pointermove',e=>{
+  if(!holdActive||!holdStarted)return;
+  const dx=e.clientX-holdX,dy=e.clientY-holdY;
+  if(dx < -75 || dy < -70){recordCancelled=true;button.dataset.voiceCancel='true';$('connectVoiceRecordStatus').textContent='Release to cancel';}
+  else{button.dataset.voiceCancel='false';if(mediaRecorder)$('connectVoiceRecordStatus').textContent='Recording voice note…';}
+ });
+ const release=e=>{
+  if(!holdActive)return;holdActive=false;clearHold();
+  if(holdStarted&&mediaRecorder)finishVoiceRecording(button.dataset.voiceCancel==='true');
+  holdStarted=false;delete button.dataset.voiceCancel;
+ };
+ button.addEventListener('pointerup',release);
+ button.addEventListener('pointercancel',()=>{if(holdStarted&&mediaRecorder)finishVoiceRecording(true);holdActive=false;holdStarted=false;clearHold()});
+ button.addEventListener('click',e=>{if(button.dataset.mode==='mic'&&holdStarted)e.preventDefault()});
 }
 async function startVoiceRecording(){
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice recording is not supported in this browser.');return}
