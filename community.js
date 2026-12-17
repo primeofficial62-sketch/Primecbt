@@ -12,6 +12,8 @@ const copy={
  saved:{eyebrow:'YOUR BOOKMARKS',title:'Saved',description:'Keep useful community information close at hand.',label:'SAVED INFORMATION',emptyTitle:'Saved posts are coming next',emptyDescription:'A synced bookmark feature will be added in a later Community phase.'}
 };
 let currentTab='all',modalToClose=null,toastTimer=null,refreshing=false,db=null,session=null,posts=[],events=[],channel=null,searchTerm='',mySchoolId=null;
+const FEED_PAGE_SIZE=10,FEED_CACHE_PREFIX='prime-community-feed-v3:';
+let feedCacheKey='',postOffset=0,eventOffset=0,hasMorePosts=true,hasMoreEvents=true,loadingMore=false,feedMoreObserver=null;
 let postLikes=new Map(),postLikeCounts=new Map(),commentCounts=new Map(),postViewCounts=new Map(),viewedPostIds=new Set(),expandedPosts=new Set(),commentChannels=null;
 const EMOJIS=['😀','😂','🥰','😍','😭','😊','🔥','❤️','👏','🙌','🙏','💯','🎉','🤔','😎','🥳','😢','👍','👎','✨','💪','🤝','💖','🤣','😅','😉','🤗','😮','😴','💀','✅','📚','🎓','🚀','💡','🌟'];
 function toast(message){const node=$('communityToast');if(!node)return;node.textContent=message;node.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove('show'),2600)}
@@ -31,35 +33,93 @@ function icon(name){const paths={like:'<path d="M7 10v11H3V10h4Zm4 11h6.2a2 2 0 
  return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(paths[name]||'')+'</svg>';
 }
 function actionButton(kind,label,count,active){const b=document.createElement('button');b.type='button';b.className='community-action community-action-'+kind+(active?' is-active':'');b.setAttribute('aria-label',label);b.innerHTML=icon(kind)+(count!==null?'<span class="community-action-count">'+count+'</span>':'');return b}
-function makeTags(item){const wrap=textNode('div','community-content-tags','');const all=[item.category||item.event_type||'Community update',item.source_tag||'PRIME CBT',...(Array.isArray(item.content_tags)?item.content_tags:[])];[...new Set(all.filter(Boolean))].forEach(t=>wrap.append(textNode('span','community-content-tag',t)));return wrap}
-function shortText(value,max){const s=String(value||'').trim();if(s.length<=max)return s;return s.slice(0,max).replace(/\s+\S*$/,'')+'…'}
+function makeTags(item){const wrap=textNode('div','community-content-tags','');wrap.append(textNode('span','community-content-tag',String(item.category||item.event_type||'Community update').trim()));return wrap;}
+function cleanPreview(value){return String(value||'').replace(/\r/g,'').replace(/\*\*|__|~~|^\s{0,3}#{1,6}\s*/gm,'').replace(/^\s*[-*+]\s+/gm,'').replace(/^\s*>\s?/gm,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/\s+/g,' ').trim();}
+function shortText(value,max){const s=cleanPreview(value);if(s.length<=max)return s;return s.slice(0,max).replace(/\s+\S*$/,'')+'…'}
+function thumbnailUrl(value){const raw=safeUrl(value);if(!raw)return '';try{const u=new URL(raw),marker='/storage/v1/object/public/';if(u.hostname.endsWith('.supabase.co')&&u.pathname.includes(marker)){u.pathname=u.pathname.replace(marker,'/storage/v1/render/image/public/');u.searchParams.set('width','720');u.searchParams.set('quality','65');u.searchParams.set('resize','contain');return u.href;}return raw;}catch(e){return raw;}}
 function bindDoubleTapLike(node,postId,card){let last=0;node.addEventListener('click',event=>{if(event.target.closest('a,button'))return;const now=Date.now();if(last&&now-last<330){togglePostLike(postId,card);last=0;}else last=now;});}
 function cardFor(item){
- const card=document.createElement('article');card.className='community-post-card';card.dataset.postId=item.kind==='post'?item.id:'';card.append(makeTags(item));
+ const card=document.createElement('article');card.className='community-post-card';card.dataset.postId=item.kind==='post'?item.id:'';
  const authorName=String(item.created_by||'PRIME CBT').trim(),isPrimeAdmin=/prime\s*(?:cbt\s*)?admin/i.test(authorName);
- const author=document.createElement('div');author.className='community-post-authorline';author.append(textNode('span','community-avatar'+(isPrimeAdmin?' community-admin-avatar':''),isPrimeAdmin?'P':(authorName.charAt(0).toUpperCase()||'P')));
- const authorCopy=textNode('div','community-author-copy',''),nameRow=textNode('div','community-author-name-row','');nameRow.append(textNode('strong','',isPrimeAdmin?'PRIME ADMIN':authorName));if(isPrimeAdmin)nameRow.append(textNode('span','community-admin-badge','ADMIN'));
- authorCopy.append(nameRow);const handle=isPrimeAdmin?'@primeadmin':'@'+(authorName.toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'')||'community');authorCopy.append(textNode('span','community-author-handle',handle),textNode('time','',timeAgo(item.created_at||item.starts_at)));author.append(authorCopy);card.append(author);
+ const author=document.createElement('div');author.className='community-post-authorline';
+ author.append(textNode('span','community-avatar'+(isPrimeAdmin?' community-admin-avatar':''),isPrimeAdmin?'P':(authorName.charAt(0).toUpperCase()||'P')));
+ const authorCopy=textNode('div','community-author-copy',''),nameRow=textNode('div','community-author-name-row','');
+ nameRow.append(textNode('strong','',isPrimeAdmin?'PRIME ADMIN':authorName));
+ if(isPrimeAdmin)nameRow.append(textNode('span','community-admin-badge','ADMIN'));
+ authorCopy.append(nameRow,textNode('time','community-author-time',timeAgo(item.created_at||item.starts_at)));
+ author.append(authorCopy);card.append(author,makeTags(item));
  const postTitle=textNode('h3','community-post-title',item.title);card.append(postTitle);bindDoubleTapLike(postTitle,item.id,card);
- const image=safeUrl(item.image_url);if(image){const img=document.createElement('img');img.className='community-post-image';img.src=image;img.alt=item.title||'Community update';img.loading='lazy';img.referrerPolicy='no-referrer';card.append(img);img.addEventListener('click',()=>{const now=Date.now();if(img._lastTap&&now-img._lastTap<330){togglePostLike(item.id,card);img._lastTap=0}else img._lastTap=now;});}
- const fullText=String(item.body||item.description||'').trim();if(fullText){const p=textNode('p','community-post-body community-post-excerpt',shortText(fullText,260));card.append(p);bindDoubleTapLike(p,item.id,card);}
- if(item.kind==='event'){const details=document.createElement('div');details.className='community-event-details';if(item.starts_at)details.append(textNode('span','','When: '+dateLabel(item.starts_at,true)));if(item.venue)details.append(textNode('span','','Venue: '+item.venue));card.append(details);}
- const read=document.createElement('a');read.className='community-read-more';read.href='community-read.html?type='+encodeURIComponent(item.kind)+'&id='+encodeURIComponent(item.id);read.textContent='Read More';read.rel='noopener noreferrer';read.addEventListener('click',()=>{try{sessionStorage.setItem('primeCommunityReturn',JSON.stringify({scrollY:window.scrollY,tab:currentTab}));}catch(e){}});card.append(read);
- const stats=document.createElement('div');stats.className='community-post-stats';const viewStat=document.createElement('span');viewStat.className='community-view-stat';viewStat.innerHTML=icon('eye');viewStat.append(textNode('span','community-view-count',String(postViewCounts.get(item.id)||0)),textNode('span','community-view-label','views'));stats.append(viewStat,textNode('time','community-post-date-full',dateLabel(item.created_at||item.starts_at,true)));card.append(stats);
- const actions=document.createElement('div');actions.className='community-post-actions';const like=actionButton('like','Like',postLikeCounts.get(item.id)||0,postLikes.has(item.id));like.addEventListener('click',()=>togglePostLike(item.id,card));const comment=actionButton('comment','Comments',commentCounts.get(item.id)||0,false);comment.addEventListener('click',()=>toggleComments(item.id,card));const share=actionButton('share','Share',null,false);share.addEventListener('click',()=>sharePost(item));actions.append(like,comment,share);card.append(actions);
+ const image=thumbnailUrl(item.image_url);
+ if(image){const img=document.createElement('img');img.className='community-post-image';img.src=image;img.alt=item.title||'Community update';img.loading='lazy';img.decoding='async';img.fetchPriority='low';img.referrerPolicy='no-referrer';card.append(img);img.addEventListener('click',()=>{const now=Date.now();if(img._lastTap&&now-img._lastTap<330){togglePostLike(item.id,card);img._lastTap=0}else img._lastTap=now;});}
+ const fullText=String(item.body||item.description||'').trim();
+ if(fullText){const p=textNode('p','community-post-body community-post-excerpt',shortText(fullText,220));card.append(p);bindDoubleTapLike(p,item.id,card);}
+ const read=document.createElement('a');read.className='community-read-more';read.href='community-read.html?type='+encodeURIComponent(item.kind)+'&id='+encodeURIComponent(item.id);read.textContent='Read more';read.rel='noopener noreferrer';
+ read.addEventListener('click',()=>{try{sessionStorage.setItem('primeCommunityReturn',JSON.stringify({scrollY:window.scrollY,tab:currentTab}));}catch(e){}});
+ card.append(read);
+ const actions=document.createElement('div');actions.className='community-post-actions';
+ const like=actionButton('like','Like',postLikeCounts.get(item.id)||0,postLikes.has(item.id));like.addEventListener('click',()=>togglePostLike(item.id,card));
+ const comment=actionButton('comment','Comments',commentCounts.get(item.id)||0,false);comment.addEventListener('click',()=>toggleComments(item.id,card));
+ const share=actionButton('share','Share',null,false);share.addEventListener('click',()=>sharePost(item));
+ actions.append(like,comment,share);card.append(actions);
  if(expandedPosts.has(item.id)){const panel=document.createElement('section');panel.className='community-comments-panel';panel.dataset.commentsFor=item.id;panel.append(textNode('div','community-comments-loading','Loading conversation…'));card.append(panel);loadComments(item.id,panel).catch(e=>{console.error(e);panel.replaceChildren(textNode('p','community-comments-error','Comments could not load. Please try again.'));});}
  return card;
 }
+
 function setTab(name,focus=false){
  if(!copy[name])return;currentTab=name;tabs.forEach(tab=>{const active=tab.dataset.tab===name;tab.classList.toggle('is-active',active);tab.setAttribute('aria-selected',String(active));if(active&&focus)tab.focus({preventScroll:true});});
  const content=copy[name];$('sectionEyebrow').textContent=content.eyebrow;$('sectionTitle').textContent=content.title;$('sectionDescription').textContent=content.description;$('emptyLabel').textContent=content.label;$('emptyTitle').textContent=content.emptyTitle;$('emptyDescription').textContent=content.emptyDescription;renderFeed();
  const active=tabs.find(t=>t.dataset.tab===name);if(active)active.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest',inline:'center'});
 }
 function renderFeed(){
- const host=$('feedList');if(!host)return;host.replaceChildren();const rows=[...posts.map(p=>({...p,kind:'post'})),...events.map(e=>({...e,kind:'event',body:e.description,category:e.event_type}))];const q=searchTerm.trim().toLowerCase();
- const filtered=rows.filter(item=>(currentTab==='network'||currentTab==='saved')?false:matchesTab(item,currentTab)).filter(item=>!q||[item.title,item.body,item.description,item.category,item.event_type,item.source_tag,...(Array.isArray(item.content_tags)?item.content_tags:[]),item.venue].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>new Date(b.starts_at||b.created_at||0)-new Date(a.starts_at||a.created_at||0));
- filtered.forEach(item=>host.append(cardFor(item)));$('feedEmpty').hidden=filtered.length>0;host.hidden=filtered.length===0;observePostViews(host);
+ const host=$('feedList');if(!host)return;host.replaceChildren();
+ const rows=[...posts.map(p=>({...p,kind:'post'})),...events.map(e=>({...e,kind:'event',body:e.description,category:e.event_type}))],q=searchTerm.trim().toLowerCase();
+ const filtered=rows.filter(item=>(currentTab==='network'||currentTab==='saved')?false:matchesTab(item,currentTab))
+  .filter(item=>!q||[item.title,item.body,item.description,item.category,item.event_type,item.source_tag,...(Array.isArray(item.content_tags)?item.content_tags:[]),item.venue].some(v=>String(v||'').toLowerCase().includes(q)))
+  .sort((a,b)=>new Date(b.created_at||b.starts_at||0)-new Date(a.created_at||a.starts_at||0));
+ filtered.forEach(item=>host.append(cardFor(item)));
+ $('feedEmpty').hidden=filtered.length>0;host.hidden=filtered.length===0;
+ const more=$('feedLoadMore');if(more){more.hidden=!(hasMorePosts||hasMoreEvents)||!!searchTerm||currentTab==='network'||currentTab==='saved';more.textContent=loadingMore?'Loading more announcements…':'Scroll for more';}
+ observePostViews(host);observeFeedMore();
 }
+function showFeedSkeleton(){
+ const host=$('feedLoading');if(!host)return;
+ host.innerHTML=Array.from({length:4},()=>'<div class="skeleton-card community-feed-skeleton"><span class="skeleton-avatar"></span><span></span><span></span><span></span></div>').join('');
+ host.hidden=false;$('feedList').hidden=true;$('feedEmpty').hidden=true;
+}
+function readFeedCache(){
+ if(!feedCacheKey)return false;
+ try{const saved=JSON.parse(localStorage.getItem(feedCacheKey)||'null');if(!saved||!Array.isArray(saved.posts)||!Array.isArray(saved.events))return false;
+  posts=saved.posts;events=saved.events;postOffset=posts.length;eventOffset=events.length;hasMorePosts=saved.hasMorePosts!==false;hasMoreEvents=saved.hasMoreEvents!==false;
+  renderFeed();$('feedLoading').hidden=true;return posts.length+events.length>0;
+ }catch(e){return false;}
+}
+function writeFeedCache(){
+ if(!feedCacheKey)return;
+ try{localStorage.setItem(feedCacheKey,JSON.stringify({posts:posts.slice(0,60),events:events.slice(0,40),hasMorePosts,hasMoreEvents,savedAt:Date.now()}));}catch(e){}
+}
+function observeFeedMore(){
+ const target=$('feedLoadMore');if(!target||target.hidden||!('IntersectionObserver' in window))return;
+ if(feedMoreObserver)feedMoreObserver.disconnect();
+ feedMoreObserver=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting))loadMoreFeed();},{rootMargin:'500px 0px'});feedMoreObserver.observe(target);
+}
+async function loadMoreFeed(){
+ if(loadingMore||(!hasMorePosts&&!hasMoreEvents)||!db)return;loadingMore=true;renderFeed();
+ try{
+  const now=new Date().toISOString();
+  const [pr,er]=await Promise.all([
+   hasMorePosts?db.from('connect_campus_posts').select('id,title,body,image_url,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).order('created_at',{ascending:false}).range(postOffset,postOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null}),
+   hasMoreEvents?db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).gte('starts_at',now).order('starts_at',{ascending:true}).range(eventOffset,eventOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null})
+  ]);
+  if(pr.error||er.error)throw(pr.error||er.error);
+  const pids=new Set(posts.map(x=>x.id)),eids=new Set(events.map(x=>x.id));
+  (pr.data||[]).forEach(x=>{if(!pids.has(x.id))posts.push(x)});(er.data||[]).forEach(x=>{if(!eids.has(x.id))events.push(x)});
+  postOffset+=(pr.data||[]).length;eventOffset+=(er.data||[]).length;
+  hasMorePosts=(pr.data||[]).length===FEED_PAGE_SIZE;hasMoreEvents=(er.data||[]).length===FEED_PAGE_SIZE;
+  writeFeedCache();await loadInteractionCounts();renderFeed();
+ }catch(e){console.warn('[community pagination]',e);toast('Could not load more announcements.');}
+ finally{loadingMore=false;renderFeed();}
+}
+
 function observePostViews(host){
  if(!('IntersectionObserver' in window)||!db||!session)return;
  const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
@@ -79,12 +139,28 @@ async function loadInteractionCounts(){
 }
 async function loadFeed(){
  if(!db||!session)return;
- $('feedLoading').hidden=false;$('feedEmpty').hidden=true;$('feedList').hidden=true;const now=new Date().toISOString();
- const [postResult,eventResult]=await Promise.all([db.from('connect_campus_posts').select('id,title,body,image_url,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).order('created_at',{ascending:false}).limit(100),db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).gte('starts_at',now).order('starts_at',{ascending:true}).limit(100)]);
- $('feedLoading').hidden=true;if(postResult.error||eventResult.error){$('feedList').hidden=true;$('feedEmpty').hidden=false;$('emptyTitle').textContent='Community updates could not load';$('emptyDescription').textContent=(postResult.error||eventResult.error).message||'Check your connection and try again.';toast('Could not load the Community feed.');return;}
- posts=postResult.data||[];events=eventResult.data||[];await loadInteractionCounts();
- let restoreState=null;try{restoreState=JSON.parse(sessionStorage.getItem('primeCommunityReturn')||'null')}catch(e){}if(restoreState&&copy[restoreState.tab])currentTab=restoreState.tab;setTab(currentTab);if(restoreState){sessionStorage.removeItem('primeCommunityReturn');requestAnimationFrame(()=>window.scrollTo(0,Math.max(0,Number(restoreState.scrollY)||0)));}
+ const hasCache=posts.length+events.length>0||readFeedCache();
+ if(!hasCache)showFeedSkeleton();
+ const now=new Date().toISOString();
+ const [postResult,eventResult]=await Promise.all([
+  db.from('connect_campus_posts').select('id,title,body,image_url,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).order('created_at',{ascending:false}).range(0,FEED_PAGE_SIZE-1),
+  db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).gte('starts_at',now).order('starts_at',{ascending:true}).range(0,FEED_PAGE_SIZE-1)
+ ]);
+ if(postResult.error||eventResult.error){
+  $('feedLoading').hidden=true;
+  if(!hasCache){$('feedList').hidden=true;$('feedEmpty').hidden=false;$('emptyTitle').textContent='Community updates could not load';$('emptyDescription').textContent=(postResult.error||eventResult.error).message||'Check your connection and try again.';toast('Could not load the Community feed.');}
+  return;
+ }
+ posts=postResult.data||[];events=eventResult.data||[];postOffset=posts.length;eventOffset=events.length;
+ hasMorePosts=posts.length===FEED_PAGE_SIZE;hasMoreEvents=events.length===FEED_PAGE_SIZE;
+ writeFeedCache();$('feedLoading').hidden=true;
+ let restoreState=null;try{restoreState=JSON.parse(sessionStorage.getItem('primeCommunityReturn')||'null')}catch(e){}
+ if(restoreState&&copy[restoreState.tab])currentTab=restoreState.tab;
+ setTab(currentTab);
+ if(restoreState){sessionStorage.removeItem('primeCommunityReturn');requestAnimationFrame(()=>window.scrollTo(0,Math.max(0,Number(restoreState.scrollY)||0)));}
+ loadInteractionCounts().then(()=>renderFeed()).catch(e=>console.warn('[community counts]',e));
 }
+
 async function togglePostLike(postId,card){
  const was=postLikes.has(postId);if(was){postLikes.delete(postId);postLikeCounts.set(postId,Math.max(0,(postLikeCounts.get(postId)||0)-1));}else{postLikes.set(postId,true);postLikeCounts.set(postId,(postLikeCounts.get(postId)||0)+1);}
  const button=card.querySelector('.community-action-like');if(button){button.classList.toggle('is-active',!was);button.querySelector('.community-action-count').textContent=postLikeCounts.get(postId)||0;}
@@ -190,7 +266,7 @@ async function refreshFeed(){if(refreshing)return;refreshing=true;try{await load
 async function initialiseAuth(){
  if(!window.supabase||typeof window.supabase.createClient!=='function'){toast('Community could not connect. Check your connection and try again.');return}
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);const {data,error}=await db.auth.getSession();if(error||!data?.session){const next=location.pathname+location.search;location.replace('auth.html?mode=login&next='+encodeURIComponent(next));return;}
- session=data.session;const profileResult=await db.from('profiles').select('school_id').eq('id',session.user.id).maybeSingle();if(profileResult.error)console.warn('[community] institution lookup failed',profileResult.error.message);mySchoolId=profileResult.data?.school_id||null;
+ session=data.session;feedCacheKey=FEED_CACHE_PREFIX+session.user.id;const profileResult=await db.from('profiles').select('school_id').eq('id',session.user.id).maybeSingle();if(profileResult.error)console.warn('[community] institution lookup failed',profileResult.error.message);mySchoolId=profileResult.data?.school_id||null;
  if(!mySchoolId)copy.school.emptyDescription='Your account is not linked to an institution yet. Global updates will still appear here; select your institution in your profile to receive school-specific posts.';
  await loadFeed();
  channel=db.channel('prime-community-live-social')
