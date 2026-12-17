@@ -75,3 +75,43 @@ test('Community social interactions refresh from Supabase Realtime', async () =>
  assert.match(js,/table:'connect_campus_post_likes'/);
  assert.match(js,/table:'connect_campus_post_comment_likes'/);
 });
+
+
+test('Community Saved bookmarks persist posts and events for the signed-in student', async () => {
+ const js=await read('community.js');
+ const migration=await read('supabase/migrations/20261218090000_prime_community_saved_network_notifications.sql');
+ assert.match(js,/from\('community_saved_items'\)/);
+ assert.match(js,/async function loadSavedItems\(/);
+ assert.match(js,/async function toggleSavedItem\(/);
+ assert.match(js,/currentTab==='saved'\?savedRows/);
+ assert.match(migration,/create table if not exists public\.community_saved_items/);
+ assert.match(migration,/community_saved_items_add_visible/);
+});
+
+test('Community Network supports student discovery and connection requests', async () => {
+ const js=await read('community.js');
+ const migration=await read('supabase/migrations/20261218090000_prime_community_saved_network_notifications.sql');
+ assert.match(js,/from\('student_public_profiles'\)/);
+ assert.match(js,/async function loadNetwork\(/);
+ assert.match(js,/async function sendConnectionRequest\(/);
+ assert.match(js,/async function respondConnection\(/);
+ assert.match(js,/async function cancelConnection\(/);
+ assert.match(migration,/create table if not exists public\.community_connections/);
+ assert.match(migration,/community_connections_recipient_respond/);
+});
+
+test('Community activity is delivered through the existing notifications table and notification centre', async () => {
+ const js=await read('community.js');
+ const html=await read('community.html');
+ const page=await read('notification.html');
+ const migration=await read('supabase/migrations/20261218090000_prime_community_saved_network_notifications.sql');
+ assert.match(migration,/insert into public\.notifications\(user_id,title,body,type,is_read,popup_shown,send_email,action_url\)/);
+ assert.match(migration,/prime_community_comment_notification/);
+ assert.match(migration,/prime_community_connection_notification/);
+ assert.match(js,/table:'notifications',filter:'user_id=eq\.'/);
+ assert.match(js,/async function refreshCommunityUnread\(/);
+ assert.match(html,/href="notification\.html"/);
+ assert.doesNotMatch(html,/id="notificationDialog"/);
+ assert.match(page,/n\.action_url/);
+ assert.match(page,/id="nSheetOpen"/);
+});
