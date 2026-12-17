@@ -190,11 +190,21 @@
         <button class="connect-back" id="connectBack" type="button" aria-label="Back to Connect">←</button>
         <div class="connect-chat-avatar" id="connectChatAvatar"></div>
         <div class="connect-chat-heading"><strong id="connectChatTitle">Conversation</strong><span id="connectChatSubtitle"></span></div>
-        
+        <button class="connect-chat-tool" id="connectChatMembers" type="button" hidden aria-label="Group members">Members</button>
+        <button class="connect-chat-tool" id="connectChatMore" type="button" aria-label="Conversation options">⋯</button>
       </header>
       <div class="connect-chat-description" id="connectChatDescription" hidden></div>
+      <section class="connect-members-panel" id="connectMembersPanel" hidden>
+        <div class="connect-panel-heading"><strong>Group members</strong><button type="button" id="connectInviteButton">Invite</button><button type="button" id="connectMembersClose" aria-label="Close members">×</button></div>
+        <div id="connectMembersList" class="connect-members-list"></div>
+      </section>
       <div class="connect-messages" id="connectMessages"><div class="connect-state">Loading conversation…</div></div>
+      <div class="connect-reply-preview" id="connectReplyPreview" hidden><span id="connectReplyText"></span><button type="button" id="connectReplyCancel" aria-label="Cancel reply">×</button></div>
+      <div class="connect-attachment-preview" id="connectAttachmentPreview" hidden><span id="connectAttachmentName"></span><button type="button" id="connectAttachmentCancel" aria-label="Remove attachment">×</button></div>
       <form class="connect-composer" id="connectComposer">
+        <input id="connectAttachmentInput" type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" hidden>
+        <button type="button" class="connect-composer-tool" id="connectAttachButton" aria-label="Attach file">＋</button>
+        <button type="button" class="connect-composer-tool" id="connectRecordButton" aria-label="Record voice note">🎙</button>
         <textarea id="connectMessageInput" rows="1" maxlength="2000" placeholder="Write a message…" aria-label="Write a message"></textarea>
         <button type="submit" id="connectSendButton" aria-label="Send message">➤</button>
       </form>
