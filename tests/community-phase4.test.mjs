@@ -14,10 +14,13 @@ test('Community admin publishing uses dropdown categories and direct R2 image up
  assert.match(admin,/key: 'is_pinned'/);
  assert.match(api,/community-documents\//);
  assert.match(admin,/wireCommunityImageUpload\(\)/);
+ assert.match(admin,/wireCommunityDocumentUpload\(\)/);
+ assert.match(admin,/community-document/);
  assert.match(admin,/uploadFile\(file,[\s\S]*'community'\)/);
  assert.match(api,/community-media\//);
  assert.match(api,/campus-feed_add/);
  assert.match(r2,/community-media/);
+ assert.match(r2,/community-documents/);
  assert.match(r2,/image\/webp/);
  assert.match(r2,/12 \* 1024 \* 1024/);
 });
