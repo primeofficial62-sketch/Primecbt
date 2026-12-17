@@ -45,6 +45,7 @@ function cardFor(item){
  author.append(textNode('span','community-avatar'+(isPrimeAdmin?' community-admin-avatar':''),isPrimeAdmin?'P':(authorName.charAt(0).toUpperCase()||'P')));
  const authorCopy=textNode('div','community-author-copy',''),nameRow=textNode('div','community-author-name-row','');
  nameRow.append(textNode('strong','',isPrimeAdmin?'PRIME ADMIN':authorName));
+ if(item.source_tag){const sourceBadge=textNode('span','community-source-badge',item.source_tag);nameRow.append(sourceBadge);}
  if(isPrimeAdmin)nameRow.append(textNode('span','community-admin-badge','ADMIN'));
  authorCopy.append(nameRow,textNode('time','community-author-time',timeAgo(item.created_at||item.starts_at)));
  author.append(authorCopy);card.append(author,makeTags(item));
@@ -56,6 +57,7 @@ function cardFor(item){
  const read=document.createElement('a');read.className='community-read-more';read.href='community-read.html?type='+encodeURIComponent(item.kind)+'&id='+encodeURIComponent(item.id);read.textContent='Read more';read.rel='noopener noreferrer';
  read.addEventListener('click',()=>{try{sessionStorage.setItem('primeCommunityReturn',JSON.stringify({scrollY:window.scrollY,tab:currentTab}));}catch(e){}});
  card.append(read);
+ const originalUrl=safeUrl(item.source_url);if(originalUrl){const sourceLink=document.createElement('a');sourceLink.className='community-source-link';sourceLink.href=originalUrl;sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';sourceLink.textContent='View original source';card.append(sourceLink);}
  const actions=document.createElement('div');actions.className='community-post-actions';
  const like=actionButton('like','Like',postLikeCounts.get(item.id)||0,postLikes.has(item.id));like.addEventListener('click',()=>togglePostLike(item.id,card));
  const comment=actionButton('comment','Comments',commentCounts.get(item.id)||0,false);comment.addEventListener('click',()=>toggleComments(item.id,card));
@@ -107,8 +109,8 @@ async function loadMoreFeed(){
  try{
   const now=new Date().toISOString();
   const [pr,er]=await Promise.all([
-   hasMorePosts?db.from('connect_campus_posts').select('id,title,body,image_url,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).order('created_at',{ascending:false}).range(postOffset,postOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null}),
-   hasMoreEvents?db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).gte('starts_at',now).order('starts_at',{ascending:true}).range(eventOffset,eventOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null})
+   hasMorePosts?db.from('connect_campus_posts').select('id,title,body,image_url,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url').eq('is_published',true).order('created_at',{ascending:false}).range(postOffset,postOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null}),
+   hasMoreEvents?db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags,source_url').eq('is_published',true).gte('starts_at',now).order('starts_at',{ascending:true}).range(eventOffset,eventOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null})
   ]);
   if(pr.error||er.error)throw(pr.error||er.error);
   const pids=new Set(posts.map(x=>x.id)),eids=new Set(events.map(x=>x.id));
@@ -143,8 +145,8 @@ async function loadFeed(){
  if(!hasCache)showFeedSkeleton();
  const now=new Date().toISOString();
  const [postResult,eventResult]=await Promise.all([
-  db.from('connect_campus_posts').select('id,title,body,image_url,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).order('created_at',{ascending:false}).range(0,FEED_PAGE_SIZE-1),
-  db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).gte('starts_at',now).order('starts_at',{ascending:true}).range(0,FEED_PAGE_SIZE-1)
+  db.from('connect_campus_posts').select('id,title,body,image_url,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url').eq('is_published',true).order('created_at',{ascending:false}).range(0,FEED_PAGE_SIZE-1),
+  db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags,source_url').eq('is_published',true).gte('starts_at',now).order('starts_at',{ascending:true}).range(0,FEED_PAGE_SIZE-1)
  ]);
  if(postResult.error||eventResult.error){
   $('feedLoading').hidden=true;
