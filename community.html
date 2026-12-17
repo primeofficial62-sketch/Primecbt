@@ -181,15 +181,15 @@
 <button type="button" id="connectLeaveGroup" class="connect-details-danger">Leave group</button></section>
       <div class="connect-messages" id="connectMessages"><div class="connect-state">Loading conversation…</div></div>
       <div class="connect-reply-preview" id="connectReplyPreview" hidden><span id="connectReplyText"></span><button type="button" id="connectReplyCancel" aria-label="Cancel reply">×</button></div>
-      <div class="connect-attachment-preview" id="connectAttachmentPreview" hidden><img id="connectAttachmentPreviewImage" alt="Attachment preview" hidden><span id="connectAttachmentName"></span><button type="button" id="connectAttachmentCancel" aria-label="Remove attachment">×</button></div>
+      <div class="connect-attachment-preview" id="connectAttachmentPreview" hidden><img id="connectAttachmentPreviewImage" alt="Attachment preview" hidden><video id="connectAttachmentPreviewVideo" controls playsinline hidden></video><span id="connectAttachmentName"></span><button type="button" id="connectAttachmentCancel" aria-label="Remove attachment">×</button></div>
       <div class="connect-attachment-sheet" id="connectAttachmentSheet" hidden><button type="button" id="connectChooseMedia">Photos &amp; videos</button><button type="button" id="connectChooseDocument">Documents</button><button type="button" id="connectCreatePoll">Create a poll</button></div><div class="connect-mention-suggestions" id="connectMentionSuggestions" hidden></div>
       <div class="connect-voice-preview" id="connectVoicePreview" hidden><span class="connect-waveform" id="connectVoiceWaveform" aria-hidden="true"></span><span id="connectVoiceDuration">0:00</span><audio id="connectVoicePreviewAudio" controls></audio><button type="button" id="connectVoicePreviewSpeed">1×</button><button type="button" id="connectVoiceDiscard">Discard voice note</button></div>
       <form class="connect-composer" id="connectComposer">
         <input id="connectAttachmentInput" type="file" accept="image/*,video/mp4,video/webm,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" hidden>
-        <button type="button" class="connect-composer-tool" id="connectAttachButton" aria-label="Attach photos, videos or documents">📎</button>
-        <button type="button" class="connect-composer-tool" id="connectRecordButton" aria-label="Record voice note">🎙</button>
+        <button type="button" class="connect-composer-tool" id="connectAttachButton" aria-label="Attach photos, videos or documents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 12.5 7.1-7.1a4 4 0 0 1 5.7 5.7l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" class="connect-composer-tool" id="connectRecordButton" aria-label="Hold to record a voice note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         <textarea id="connectMessageInput" rows="1" maxlength="2000" placeholder="Write a message…" aria-label="Write a message"></textarea>
-        <button type="submit" id="connectSendButton" aria-label="Send message">➤</button>
+        <button type="submit" id="connectSendButton" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </form>
     </section>
   </section>
