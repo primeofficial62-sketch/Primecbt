@@ -255,3 +255,5 @@
 .connect-reply-quote{display:block;width:100%;border:0;border-left:3px solid #C65D1E;background:#24170f;color:#f4c6a6;text-align:left;padding:7px 9px;border-radius:5px}
 
 .connect-attachment-preview img{width:54px;height:54px;object-fit:cover;border-radius:8px}.connect-attachment-size{display:block;color:#aaa;font-size:.62rem;margin-top:4px}.connect-attachment-preview{display:flex;align-items:center;gap:8px}
+
+.connect-new-messages-divider{display:flex;align-items:center;gap:10px;margin:12px 8px;color:#F0A575;font-size:.65rem;font-weight:700}.connect-new-messages-divider:before,.connect-new-messages-divider:after{content:'';height:1px;flex:1;background:#55321e}
