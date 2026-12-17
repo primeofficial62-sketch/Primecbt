@@ -44,6 +44,9 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/application_steps/);
  assert.match(sync,/full_content/);
  assert.match(sync,/application_url/);
+ assert.match(sync,/patch\.opportunity_status = "expired"/);
+ assert.match(sync,/Keep expired records in the sync batch/);
+ assert.match(sync,/Expired items may update an existing record/);
  assert.match(worker,/api\/community-image/);
  assert.match(sync,/handleCommunityImage/);
  assert.match(metadataMigration,/application_deadline date/);
