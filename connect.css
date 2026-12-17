@@ -122,3 +122,5 @@
 .connect-chat-searchbar input{flex:1;min-width:0;height:36px;padding:0 11px;border:1px solid #29415d;border-radius:10px;background:#071225;color:#f4f7fc;font-size:.75rem;outline:0}
 .connect-chat-searchbar button{border:0;background:transparent;color:#c6d6e8;font-size:1.2rem}
 .connect-message[hidden]{display:none!important}
+
+#connectLeaveGroup{border-color:#70404a!important;background:#321b27!important;color:#ffc3ca!important}
