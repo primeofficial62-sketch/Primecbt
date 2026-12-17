@@ -240,8 +240,8 @@ test('Large group member lists are loaded through a bounded authenticated page R
   assert.match(source, /Load more members/);
   assert.ok(migration.includes('greatest(1,least(coalesce(p_limit,60),100))'));
   assert.ok(migration.includes('connect_is_group_member(p_group_id)'));
-  assert.match(autoJoin, /after insert or update of is_visible on public\\.community_student_profiles/);
-  assert.match(autoJoin, /on conflict \\(group_id, user_id\\) do nothing/);
+  assert.ok(autoJoin.includes('after insert or update of is_visible on public.community_student_profiles'));
+  assert.ok(autoJoin.includes('on conflict (group_id, user_id) do nothing'));
 });
 
 test('Connect keeps voice notes, attachment uploads, reports and browser back navigation wired', () => {
