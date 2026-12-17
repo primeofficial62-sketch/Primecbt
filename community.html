@@ -32,10 +32,10 @@
       -webkit-tap-highlight-color:transparent!important;
     }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
   <script src="/prime-motion.js?v=1" defer></script>
-  <script src="/community.js?v=20261218-community-social-1&header=bell-removed&phase5=1&phase6=3" defer></script>
-  <script src="/connect.js?v=20261218-connect-clean-inbox-2" defer></script>
+  <script src="/community.js?v=20261218-community-instant-load-1&header=bell-removed&phase5=1&phase6=3" defer></script>
+  <script src="/connect.js?v=20261218-connect-instant-load-1" defer></script>
   <script src="/nav.js?v=20261217-community" defer></script>
 <style id="prime-community-phase5-search">
 .community-modal:has(.community-search-controls){max-height:min(88vh,900px);overflow-y:auto}
@@ -126,7 +126,7 @@
 
 
 
-      <div class="community-loading" id="feedLoading" hidden aria-label="Loading community">
+      <div class="community-loading" id="feedLoading" aria-label="Loading community">
         <div class="skeleton-card"><span></span><span></span><span></span></div>
         <div class="skeleton-card"><span></span><span></span><span></span></div>
       </div>
@@ -134,7 +134,7 @@
       <div class="community-feed-list" id="feedList" aria-live="polite"></div>
       <div class="community-feed-more" id="feedLoadMore" hidden>Scroll for more</div>
 
-      <div class="community-empty-card" id="feedEmpty">
+      <div class="community-empty-card" id="feedEmpty" hidden>
         <div class="empty-illustration" aria-hidden="true">
           <div class="empty-orbit orbit-one"></div><div class="empty-orbit orbit-two"></div>
           <div class="empty-icon">
