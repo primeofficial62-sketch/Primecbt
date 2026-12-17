@@ -975,6 +975,42 @@ async function askGroq(prompt, customBody) {
   return content;
 }
 
+// Dedicated question-bank writer: Gemini is intentionally excluded because its
+// quota/timeouts were stalling background jobs. Prefer Groq, then xKiro, then NVIDIA.
+async function askQuestionBankWriter(prompt) {
+  const failures = [];
+  const providers = [
+    ['groq', askGroq],
+    ['xkiro', askXkiro],
+    ['nvidia', askNvidia]
+  ];
+  for (const entry of providers) {
+    const name = entry[0], call = entry[1];
+    if (timeLeft() < 9000) break;
+    const startedAt = Date.now();
+    try {
+      const answer = await call(prompt);
+      if (typeof answer === 'string' && answer.trim()) {
+        console.info('PRIME CBT question-bank provider selected', JSON.stringify({
+          provider: name, elapsed_ms: Date.now() - startedAt, response_chars: answer.length
+        }));
+        return answer;
+      }
+      failures.push(name + ': no usable response');
+      console.warn('PRIME CBT question-bank provider returned no usable response', {
+        provider: name, elapsed_ms: Date.now() - startedAt
+      });
+    } catch (error) {
+      const message = String(error && error.message || error).slice(0, 180);
+      failures.push(name + ': ' + message);
+      console.error('PRIME CBT question-bank provider failed', JSON.stringify({
+        provider: name, elapsed_ms: Date.now() - startedAt, error: message
+      }));
+    }
+  }
+  throw new Error('All question-generation providers failed. ' + failures.join(' | '));
+}
+
 async function askGemini(prompt, customBody) {
   const body = customBody || {
     systemInstruction: { parts: [{ text: 'You write multiple-choice exam questions for university students strictly from the course material you are given. Never use outside knowledge. Write all mathematics, formulas and chemical equations in LaTeX. Reply with a JSON array only, no other text.' }] },
@@ -1587,7 +1623,7 @@ async function generateForMaterialInner(mat, courseId, opts) {
           const i = next++;
           const requestStartedAt = Date.now();
           try {
-            const raw = await askGemini(buildPrompt(chunks[i], perChunk));
+            const raw = await askQuestionBankWriter(buildPrompt(chunks[i], perChunk));
             const items = parseJsonArray(raw);
             if (!Array.isArray(items)) {
               throw new Error('AI response was not valid complete JSON; no questions were saved from this batch.');
