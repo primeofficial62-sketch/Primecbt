@@ -172,7 +172,7 @@ async function saveItems(env, items) {
       created_by: "PRIME CBT • Automatic update",
       audience_scope: "global",
       school_id: null,
-      source_tag: (item.sourceTier === "official" ? "Official source • " : "Verified publisher • ") + item.sourceName,
+      source_tag: item.sourceName,
       content_tags: [...item.tags, "automatic", item.sourceTier === "official" ? "official-source" : "publisher-reviewed"],
       is_published: true,
       source_url: item.sourceUrl,
