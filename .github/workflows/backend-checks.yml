@@ -26,6 +26,7 @@ jobs:
           node --check api/admin.js
           node --check api/assistant.js
           node --check src/index.mjs
+          node --check community.js
           node --check src/handlers/daily-nudge.mjs
           node --check src/handlers/email.mjs
           node --check src/handlers/explain.mjs
