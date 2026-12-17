@@ -129,6 +129,8 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(deployWorkflow,/api\/community-news-sync\?check=1/);
  assert.match(worker,/startCommunityNewsSyncRun/);
  assert.match(worker,/finishCommunityNewsSyncRun/);
+ assert.match(worker,/x-community-sync-secret/);
+ assert.match(deployWorkflow,/X-Community-Sync-Secret/);
  assert.match(worker,/api\/community-image/);
  assert.match(sync,/handleCommunityImage/);
  assert.match(metadataMigration,/application_deadline date/);
