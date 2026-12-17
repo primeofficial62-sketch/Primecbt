@@ -409,3 +409,34 @@ html,body,body.community-page{
 .community-feed-skeleton span:not(.skeleton-avatar){height:10px;margin:5px 0;background:linear-gradient(90deg,#142b4b,#294363,#142b4b);background-size:200% 100%;animation:communityShimmer 1.2s linear infinite}
 .community-feed-skeleton span:nth-child(3){width:88%}.community-feed-skeleton span:nth-child(4){width:62%}
 @media(max-width:600px){.community-main{padding-left:15px!important;padding-right:15px!important}.community-post-card{padding:15px!important}}
+
+
+/* UI hotfix — keep the feed eye/views glyph compact on every screen. */
+.community-post-stats svg,
+.community-view-stat svg,
+.community-post-actions svg,
+.community-action svg,
+.community-post-card .eye-icon,
+.community-post-card .view-icon,
+.community-post-card [aria-label*="view" i] svg,
+.community-post-card [title*="view" i] svg{
+  display:inline-block!important;
+  width:16px!important;
+  min-width:16px!important;
+  max-width:16px!important;
+  height:16px!important;
+  min-height:16px!important;
+  max-height:16px!important;
+  flex:0 0 16px!important;
+  vertical-align:middle!important;
+}
+.community-view-stat,
+.community-post-stats{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:6px!important;
+  min-width:0!important;
+  font-size:.68rem!important;
+  line-height:1.2!important;
+}
+.community-post-card svg{max-width:20px;max-height:20px}
