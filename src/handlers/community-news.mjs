@@ -139,7 +139,8 @@ async function articleDetails(item) {
     const full = stripArticleHtml(contentHtml).slice(0, 14000);
     if (full.length > Math.max(500, (item.description || "").length + 120)) details.fullContent = full;
     const textContent = stripArticleHtml(articleHtml || contentHtml || "");
-    const applyAnchor = [...html.matchAll(/<a\b([^>]*?)href=["']([^"']+)["']([^>]*)>([\s\S]*?)<\/a>/gi)]
+    const linkSource = articleHtml || contentHtml || "";
+    const applyAnchor = [...linkSource.matchAll(/<a\b([^>]*?)href=["']([^"']+)["']([^>]*)>([\s\S]*?)<\/a>/gi)]
       .map(match => ({ href: match[2], label: stripArticleHtml(match[4]) }))
       .find(link => /apply|application portal|submit application|register now|apply now/i.test(link.label));
     if (applyAnchor) {
