@@ -98,3 +98,8 @@ body.community-page{min-height:100dvh;overflow-x:hidden}
 .community-feed-list[hidden]{display:none!important}
 .community-empty-card[hidden]{display:none!important}
 @media(min-width:760px){.community-feed-list{grid-template-columns:repeat(2,minmax(0,1fr))}.community-post-card{padding:18px}}
+
+/* Phase 3 — institution scope and source/content labels */
+.community-post-source{color:#9fb2c9;font-size:.62rem;font-weight:700;white-space:nowrap}
+.community-content-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.community-content-tag{padding:4px 8px;border:1px solid rgba(0,185,142,.2);border-radius:999px;background:rgba(0,185,142,.07);color:#9debd4;font-size:.62rem;font-weight:650}
