@@ -34,8 +34,8 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/unesco\.org/);
  assert.match(sync,/MAX_AGE_DAYS = 30/);
  assert.match(sync,/published > now \+ 5 \* 60 \* 1000/);
- assert.match(sync,/registeredSources: FEEDS\.length/);
- assert.match(sync,/referenceDirectorySources: SOURCE_DIRECTORY\.length/);
+ assert.match(sync,/registeredSources: registry\.length/);
+ assert.match(sync,/community_opportunity_sources/);
  assert.match(sync,/Math\.floor\(now \/ 300000\) % 3/);
  assert.match(sync,/sourceBatch \+ 1/);
  assert.match(sync,/sourceBatches: 3/);
@@ -49,7 +49,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/MAX_ARTICLE_IMAGE_LOOKUPS = 5/);
  assert.match(sync,/attempt <= 3/);
  assert.match(sync,/length: 5/);
- assert.match(sync,/activeFeeds = FEEDS\.filter/);
+ assert.match(sync,/const activeFeeds = batchFeeds\.filter/);
  assert.match(sync,/sourceBatches: 3/);
  assert.match(sync,/prime_community_sync_upsert/);
  assert.match(sync,/category: "Grant"/);
