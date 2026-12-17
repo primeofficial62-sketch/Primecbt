@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/prime-motion.css?v=1">
   <link rel="stylesheet" href="/nav.css?v=20261217-community-emerald-final-2">
   <link rel="stylesheet" href="/community.css?v=20261218-connect-layout-fix-1">
-  <link rel="stylesheet" href="/connect.css?v=20261218-connect-header-spacing-1">
+  <link rel="stylesheet" href="/connect.css?v=20261218-connect-clean-inbox-1">
   <style id="prime-community-nav-emerald-final">
     /* Highest-priority Community nav state: match the shared emerald navigation. */
     html body.community-page.pn-has-bottom nav.pn-bottom .pn-item.is-active,
@@ -35,7 +35,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="/prime-motion.js?v=1" defer></script>
   <script src="/community.js?v=20261218-community-social-1&header=bell-removed&phase5=1&phase6=3" defer></script>
-  <script src="/connect.js?v=20261218-directory-panel-2" defer></script>
+  <script src="/connect.js?v=20261218-connect-clean-inbox-1" defer></script>
   <script src="/nav.js?v=20261217-community" defer></script>
 <style id="prime-community-phase5-search">
 .community-modal:has(.community-search-controls){max-height:min(88vh,900px);overflow-y:auto}
@@ -157,11 +157,7 @@
   <section class="connect-root" id="connectRoot" hidden aria-label="PRIME CBT Connect">
     <div class="connect-home" id="connectHome">
 
-      <section class="connect-people-section">
-        <div class="connect-section-heading connect-people-heading"><div><h3>People</h3><p>Find a student and start a private chat</p></div><div class="connect-people-heading-actions"><span id="connectPeopleCount"></span><button type="button" class="connect-directory-open" id="connectDirectoryOpen" aria-label="See everyone on PRIME CBT" title="See everyone">+</button></div></div>
-        <div class="connect-people-viewport" id="connectPeopleViewport"><div class="connect-people-row" id="connectPeopleRow" aria-label="Students"></div></div>
-        <div class="connect-state" id="connectPeopleState">Loading students…</div>
-      </section>
+      <section class="connect-people-section" aria-label="Find students"><div class="connect-people-heading"><label class="connect-user-search" for="connectUserSearch"><span aria-hidden="true">⌕</span><input id="connectUserSearch" type="search" placeholder="Search students by name, school or department" autocomplete="off"></label><button type="button" class="connect-directory-open" id="connectDirectoryOpen" aria-label="Browse all students" title="Browse all students">+</button></div></section>
       <section class="connect-directory-panel" id="connectDirectoryPanel" hidden aria-label="All PRIME CBT students">
         <header class="connect-directory-header">
           <button type="button" class="connect-directory-back" id="connectDirectoryBack" aria-label="Back to Connect">←</button>
@@ -177,12 +173,12 @@
         <button type="button" class="connect-inbox-tab" id="connectMessagesTab" role="tab" aria-selected="false">Messages</button>
       </nav>
       <section class="connect-groups-section" id="connectGroupsSection">
-        <div class="connect-section-heading"><div><h3>Groups</h3><p>Join the conversations that matter</p></div><span id="connectGroupsCount"></span></div>
+        
         <div class="connect-list" id="connectGroupsList"></div>
         <div class="connect-state" id="connectGroupsState">Loading groups…</div>
       </section>
       <section class="connect-dms-section" id="connectDmsSection" hidden>
-        <div class="connect-section-heading"><div><h3>Private messages</h3><p>Your one-to-one conversations</p></div></div>
+        
         <div class="connect-list" id="connectDmsList"></div>
         <div class="connect-state" id="connectDmsState">Your private conversations will appear here.</div>
       </section>
