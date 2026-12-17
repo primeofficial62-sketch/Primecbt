@@ -138,7 +138,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
 test('Tech classifier captures AI and developer challenges without mistaking campus names for technology news', () => {
   assert.equal(classify('Celebrity falls during holiday trip', 'The article page footer mentions technology and software tools.', 'Punch'), null);
   assert.equal(classify('FG upgrades YABATECH and KADPOLY to universities', 'The institutions will expand teaching and student access to technology.', 'Nigerian Tribune').category, 'Education News');
-  assert.equal(classify('National political debate continues', 'General political coverage unrelated to the student opportunity feed.', 'Unknown Publisher'), null);
+  assert.equal(classify('National political debate continues', 'General political coverage unrelated to this feed.', 'Unknown Publisher'), null);
   assert.equal(classify('Graduate trainee vacancy opens in Lagos', 'Applications are open to recent graduates.', 'Nigeria Nationwide Jobs Monitor').category, 'Job Vacancies');
   assert.equal(classify('Christmas bonanza discounts for Nigerian students', 'Limited-time student offers and promo deals.', 'Christmas Bonanza Monitor').category, 'Deals & Bonanzas');
   assert.equal(classify('AI coding challenge opens for university students', 'Build a prototype using machine learning.', 'Unknown Publisher').category, 'Tech');
