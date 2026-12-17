@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const initials=s=>String(s||'Student').trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'S';
 const stamp=s=>{const d=new Date(s);return Number.isNaN(d.getTime())?'':d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
 const day=s=>new Date(s).toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'});
-let me=null,groups=[],active=null,chatChannel=null,searchTimer=null,loading=false,connectAccessChecked=false,connectAccessAllowed=false,connectDataLoaded=false,connectDataPromise=null,directoryOffset=0,directoryHasMore=false,directoryQuery='',directoryLoading=false,directoryReloadPending=false,replyTarget=null,pendingFile=null,mediaRecorder=null,recordChunks=[];
+let me=null,isSuperAdmin=false,groups=[],active=null,chatChannel=null,searchTimer=null,loading=false,connectAccessChecked=false,connectAccessAllowed=false,connectDataLoaded=false,connectDataPromise=null,directoryOffset=0,directoryHasMore=false,directoryQuery='',directoryLoading=false,directoryReloadPending=false,replyTarget=null,pendingFile=null,mediaRecorder=null,recordChunks=[],recordStream=null,recordLocked=false,recordCancelled=false,recordStartX=0,recordStartY=0,voicePreviewUrl=null,memberSearchTimer=null,memberSearchResults=[];
 function toast(s){const n=$('communityToast');if(!n)return;n.textContent=s;n.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.remove('show'),2500)}
 function avatarSrc(value){const raw=String(value||'').trim();if(/^https?:\/\//i.test(raw)||raw.startsWith('/')||raw.startsWith('data:'))return raw;if(raw&&!raw.includes('://')){try{return db.storage.from('avatars').getPublicUrl(raw).data.publicUrl||''}catch(e){}}return ''}
 function imageNode(url,cls,name){const wrap=document.createElement('span');wrap.className=cls;url=avatarSrc(url);if(url){const img=document.createElement('img');img.src=url;img.alt='';img.loading='lazy';img.onerror=()=>{wrap.textContent=initials(name)};wrap.append(img)}else wrap.textContent=initials(name);return wrap}
@@ -117,8 +117,7 @@ function setChatHeader(title,subtitle,icon,description){$('connectChatSearchbar'
  $('connectChatAvatar').replaceChildren(imageNode(icon,'',title));
  $('connectChatDescription').textContent=description||'';$('connectChatDescription').hidden=!description;
  $('connectHome').hidden=true;$('connectChatView').hidden=false;$('connectMessageInput').placeholder='Message '+title+'…';
- $('connectChatMembers').hidden=active?.kind!=='group';
- $('connectMembersPanel').hidden=true;replyTarget=null;pendingFile=null;updateComposerPreviews();
+ $('connectChatMembers').hidden=true;$('connectGroupInfoTrigger').hidden=active?.kind!=='group';$('connectChatSearchToggle').hidden=active?.kind==='group';$('connectChatMore').hidden=active?.kind==='group';$('connectGroupDetails').hidden=true;replyTarget=null;pendingFile=null;updateComposerPreviews();
 }
 function updateComposerPreviews(){
  const rp=$('connectReplyPreview');rp.hidden=!replyTarget;
@@ -268,24 +267,37 @@ async function sendMessage(e){
  }catch(error){toast(error.message||'Message could not be sent.')}
  finally{loading=false;$('connectSendButton').disabled=false}
 }
+
+async function openGroupDetails(){if(!active||active.kind!=='group')return;const p=$('connectGroupDetails');p.hidden=false;$('connectGroupNameInput').value=active.group.name||'';$('connectGroupDescriptionInput').value=active.group.description||'';$('connectGroupCoverPreview').src=avatarSrc(active.group.cover_image_url)||'/prime-cbt-app-icon.svg';$('connectGroupNameInput').readOnly=!isSuperAdmin;$('connectGroupDescriptionInput').readOnly=!isSuperAdmin;$('connectGroupCoverInput').disabled=!isSuperAdmin;$('connectSaveGroupDetails').hidden=!isSuperAdmin;$('connectAddMembersSection').hidden=!isSuperAdmin;$('connectLeaveGroup').hidden=isSuperAdmin||active.group.owner_id===me.id;await loadGroupMembers();}
+async function saveGroupDetails(){if(!active||active.kind!=='group'||!isSuperAdmin)return;const name=$('connectGroupNameInput').value.trim(),description=$('connectGroupDescriptionInput').value.trim();if(!name){toast('Enter a group name.');return}let cover=active.group.cover_image_url||null;const file=$('connectGroupCoverInput').files?.[0];try{if(file){if(file.size>5*1024*1024)throw new Error('Group pictures must be 5 MB or smaller.');const path=active.id+'/'+crypto.randomUUID()+'.'+(file.name.split('.').pop()||'jpg');const up=await db.storage.from('connect-group-covers').upload(path,file,{upsert:false,contentType:file.type});if(up.error)throw up.error;cover=db.storage.from('connect-group-covers').getPublicUrl(path).data.publicUrl;}const {data,error}=await db.from('connect_groups').update({name,description,cover_image_url:cover}).eq('id',active.id).select('id,name,description,cover_image_url,owner_id,course,visibility').single();if(error)throw error;active.group={...active.group,...data};$('connectChatTitle').textContent=name;$('connectChatAvatar').replaceChildren(imageNode(cover,'',name));await loadGroups();toast('Group details updated.')}catch(e){toast(e.message||'Could not save group details.')}}
+function previewGroupCover(){const f=$('connectGroupCoverInput').files?.[0];if(f)$('connectGroupCoverPreview').src=URL.createObjectURL(f);}
+async function searchGroupMembers(q){if(!active||!isSuperAdmin)return;const box=$('connectAddMembersResults');box.replaceChildren();$('connectAddMembersStatus').textContent='Searching…';const {data,error}=await db.rpc('prime_community_student_directory',{p_query:q||null,p_institution:null,p_department:null,p_level:null,p_limit:60,p_offset:0});if(error){$('connectAddMembersStatus').textContent='Search failed.';return}memberSearchResults=(data||[]).filter(p=>p.profile_id!==me.id);box.replaceChildren(...memberSearchResults.map(p=>{const l=document.createElement('label');l.className='connect-add-member-row';const c=document.createElement('input');c.type='checkbox';c.value=p.profile_id;const n=document.createElement('span');n.textContent=p.full_name||'PRIME CBT Student';l.append(c,n);return l}));$('connectAddMembersStatus').textContent=memberSearchResults.length+' students found.';}
+async function addSelectedGroupMembers(){const ids=[...$('connectAddMembersResults').querySelectorAll('input:checked')].map(x=>x.value);if(!ids.length){toast('Select students first.');return}const {data,error}=await db.rpc('connect_add_group_members',{p_group_id:active.id,p_user_ids:ids});if(error){toast(error.message);return}toast((data||0)+' students added.');await loadGroupMembers();await searchGroupMembers($('connectAddMembersSearch').value.trim());}
+async function addAllGroupMembers(){if(!confirm('Add every eligible PRIME CBT student to this group? Existing members will be skipped.'))return;const ids=[];let offset=0;try{while(offset<5000){const {data,error}=await db.rpc('prime_community_student_directory',{p_query:null,p_institution:null,p_department:null,p_level:null,p_limit:60,p_offset:offset});if(error)throw error;const rows=data||[];if(!rows.length)break;rows.forEach(p=>{if(p.profile_id&&p.profile_id!==me.id)ids.push(p.profile_id)});offset+=rows.length;if(rows.length<60)break;}let added=0;for(let i=0;i<ids.length;i+=500){const {data,error}=await db.rpc('connect_add_group_members',{p_group_id:active.id,p_user_ids:ids.slice(i,i+500)});if(error)throw error;added+=Number(data)||0;}$('connectAddMembersStatus').textContent=added+' students added; existing members skipped.';toast(added+' students added.');await loadGroupMembers();}catch(e){toast(e.message||'Could not add students.')}}
+async function revokeGroupInvites(){if(!active||!isSuperAdmin||!confirm('Revoke all active invite links for this group?'))return;const {error}=await db.from('connect_group_invites').update({revoked_at:new Date().toISOString()}).eq('group_id',active.id).is('revoked_at',null);if(error)toast('Could not revoke invite links.');else{$('connectInviteStatus').textContent='All active links revoked.';toast('Invite links revoked.')}}
+function bindVoiceRecording(){const b=$('connectRecordButton');b.addEventListener('pointerdown',startVoicePointer);b.addEventListener('pointermove',moveVoicePointer);b.addEventListener('pointerup',endVoicePointer);b.addEventListener('pointercancel',cancelVoicePointer);b.addEventListener('click',()=>{if(recordLocked&&mediaRecorder?.state==='recording')stopVoiceRecording(false)});}
+async function startVoicePointer(e){if(pendingFile&&pendingFile.type.startsWith('audio/'))return;if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice recording is not supported.');return}e.preventDefault();recordStartX=e.clientX;recordStartY=e.clientY;recordLocked=false;recordCancelled=false;try{recordStream=await navigator.mediaDevices.getUserMedia({audio:true});recordChunks=[];mediaRecorder=new MediaRecorder(recordStream);mediaRecorder.ondataavailable=x=>{if(x.data.size)recordChunks.push(x.data)};mediaRecorder.onstop=async()=>{const blob=new Blob(recordChunks,{type:mediaRecorder.mimeType||'audio/webm'});recordStream?.getTracks().forEach(t=>t.stop());recordStream=null;if(recordCancelled){recordChunks=[];return}pendingFile=new File([blob],'Voice note.webm',{type:blob.type});if(voicePreviewUrl)URL.revokeObjectURL(voicePreviewUrl);voicePreviewUrl=URL.createObjectURL(blob);$('connectVoicePreviewAudio').src=voicePreviewUrl;$('connectVoicePreview').hidden=false;updateComposerPreviews();if(!recordLocked)await sendMessage(new Event('submit',{cancelable:true}));};mediaRecorder.start();b.classList.add('recording');b.textContent='●';b.setPointerCapture?.(e.pointerId);}catch(err){toast('Microphone permission was not granted.');}}
+function moveVoicePointer(e){if(mediaRecorder?.state!=='recording')return;const dx=e.clientX-recordStartX,dy=e.clientY-recordStartY;if(dx<-75){recordCancelled=true;stopVoiceRecording(true)}else if(dy<-70){recordLocked=true;$('connectRecordButton').classList.add('record-locked');$('connectRecordButton').textContent='Finish';toast('Recording locked. Tap Finish when ready.');}}
+function endVoicePointer(){if(mediaRecorder?.state==='recording'&&!recordLocked)stopVoiceRecording(false);}
+function cancelVoicePointer(){if(mediaRecorder?.state==='recording'&&!recordLocked){recordCancelled=true;stopVoiceRecording(true)}}
+function stopVoiceRecording(cancel){recordCancelled=!!cancel;const b=$('connectRecordButton');b.classList.remove('recording','record-locked');b.textContent='🎙';if(mediaRecorder?.state==='recording')mediaRecorder.stop();}
+function discardVoicePreview(){pendingFile=null;if(voicePreviewUrl)URL.revokeObjectURL(voicePreviewUrl);voicePreviewUrl=null;$('connectVoicePreview').hidden=true;$('connectVoicePreviewAudio').removeAttribute('src');$('connectRecordButton').textContent='🎙';updateComposerPreviews();}
+
 async function loadGroupMembers(){
  if(!active||active.kind!=='group')return;
  const {data:members,error}=await db.rpc('connect_group_member_profiles',{p_group_id:active.id});
  if(error){toast('Could not load group members.');return}
  const list=$('connectMembersList');list.replaceChildren();
- const canAdmin=await db.rpc('connect_is_group_admin',{p_group_id:active.id});
- const isOwner=active.group.owner_id===me.id;
- $('connectInviteButton').hidden=canAdmin.data!==true;
- $('connectLeaveGroup').hidden=!(members||[]).some(m=>m.profile_id===me.id);
+ const isOwner=active.group.owner_id===me.id;$('connectDetailsMemberCount').textContent=(members||[]).length+' members';
  (members||[]).forEach(m=>{
   const row=document.createElement('div');row.className='connect-member-row';
   row.append(imageNode(m.avatar_url,'connect-member-avatar',m.full_name));
   const name=document.createElement('span');name.className='connect-member-name';name.textContent=m.full_name||'PRIME CBT Student';
   const role=document.createElement('small');role.textContent=m.role==='owner'?'Owner':m.role==='admin'?'Group admin':'Member';name.append(role);row.append(name);
-  if(canAdmin.data===true&&m.profile_id!==me.id&&m.role==='member'){
+  if(isSuperAdmin&&m.profile_id!==me.id&&m.role!=='owner'){
    row.append(makeAction('Remove',async()=>{if(!confirm('Remove this member from the group?'))return;const {error}=await db.from('connect_group_members').delete().eq('group_id',active.id).eq('user_id',m.profile_id);toast(error?'Could not remove member.':'Member removed.');loadGroupMembers()},'connect-member-remove'));
   }
-  if(isOwner&&m.profile_id!==me.id&&m.role!=='owner'){
+  if(isSuperAdmin&&m.profile_id!==me.id&&m.role!=='owner'){
    row.append(makeAction(m.role==='admin'?'Demote':'Make admin',async()=>{const {error}=await db.from('connect_group_members').update({role:m.role==='admin'?'member':'admin'}).eq('group_id',active.id).eq('user_id',m.profile_id);toast(error?'Could not update role.':'Member role updated.');loadGroupMembers()},'connect-member-role'));
   }
   list.append(row);
@@ -297,20 +309,8 @@ async function leaveCurrentGroup(){
  if(error){toast('Could not leave this group.');return}
  toast('You left the group.');back();
 }
-async function createGroupInvite(){
- if(!active||active.kind!=='group')return;
- const {data,error}=await db.from('connect_group_invites').insert({group_id:active.id,created_by:me.id}).select('token').single();
- if(error){toast(error.message||'Invite could not be created.');return}
- const url=location.origin+location.pathname+'?tab=connect&invite='+data.token;
- try{await navigator.clipboard.writeText(url);toast('Group invitation link copied.')}catch(e){window.prompt('Copy this group invitation link',url)}
-}
-async function conversationOptions(){
- if(!active)return;
- if(active.kind==='group'){
-  $('connectMembersPanel').hidden=!$('connectMembersPanel').hidden;
-  if(!$('connectMembersPanel').hidden)await loadGroupMembers();
-  return;
- }
+async function createGroupInvite(mode='copy'){if(!active||active.kind!=='group')return;const {data,error}=await db.from('connect_group_invites').insert({group_id:active.id,created_by:me.id}).select('token').single();if(error){toast(error.message||'Invite could not be created.');return}const url=location.origin+'/community.html?tab=connect&invite='+data.token;$('connectInviteStatus').textContent=url;if(mode==='whatsapp'){window.open('https://wa.me/?text='+encodeURIComponent('Join '+active.group.name+' on PRIME CBT: '+url),'_blank','noopener');return}if(mode==='share'&&navigator.share){try{await navigator.share({title:active.group.name,text:active.group.description||'Join this group',url});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);toast('Group invitation link copied.')}catch(e){window.prompt('Copy this invitation link',url)}}
+async function conversationOptions(){if(!active||active.kind==='group')return;
  const choice=window.prompt('Conversation options: type BLOCK to block this student, or REPORT to report them.','');
  if(!choice)return;
  if(choice.trim().toLowerCase()==='block'){
@@ -338,7 +338,7 @@ function startVoiceNote(){
 async function ensureConnectData(){
  if(!db)throw new Error('The secure connection library is unavailable. Please reload Community.');
  if(!me){const {data,error}=await db.auth.getSession();if(error)throw error;if(!data?.session){location.replace('auth.html?mode=login&next='+encodeURIComponent('community.html'+location.search));return false}me=data.session.user;}
- if(!connectAccessChecked){const {data,error}=await db.rpc('connect_access_status');if(error)throw error;connectAccessChecked=true;connectAccessAllowed=data?.can_access===true;}
+ if(!connectAccessChecked){const {data,error}=await db.rpc('connect_access_status');if(error)throw error;connectAccessChecked=true;connectAccessAllowed=data?.can_access===true;const owner=await db.rpc('connect_is_super_admin');isSuperAdmin=owner.data===true;}
  if(!connectAccessAllowed)return false;
  if(!connectDataLoaded){
   if(!connectDataPromise)connectDataPromise=Promise.allSettled([loadGroups(),loadDMs()]).then(results=>{const failures=results.filter(x=>x.status==='rejected');if(failures.length)throw failures[0].reason;connectDataLoaded=true;}).finally(()=>{connectDataPromise=null;});
@@ -354,10 +354,9 @@ async function loadHome(){
  if(!allowed){toast('Connect is not available for this account yet.');switchSpace('announcements');return;}
  await acceptConnectInvite();
 }
-function back(){if(chatChannel){db.removeChannel(chatChannel);chatChannel=null}active=null;replyTarget=null;pendingFile=null;$('connectMembersPanel').hidden=true;$('connectChatView').hidden=true;$('connectHome').hidden=false;updateComposerPreviews();Promise.all([loadDMs(),loadGroups()]).catch(console.warn)}
+function back(){if(chatChannel){db.removeChannel(chatChannel);chatChannel=null}active=null;replyTarget=null;pendingFile=null;$('connectGroupDetails').hidden=true;$('connectChatView').hidden=true;$('connectHome').hidden=false;updateComposerPreviews();Promise.all([loadDMs(),loadGroups()]).catch(console.warn)}
 function init(){const ann=$('announcementsSpaceTab'),con=$('connectSpaceTab');if(!ann||!con||!$('connectRoot'))return;ann.addEventListener('click',()=>switchSpace('announcements'));con.addEventListener('click',()=>switchSpace('connect'));$('connectBack').addEventListener('click',back);$('connectComposer').addEventListener('submit',sendMessage);
 
- $('connectDirectoryOpen').addEventListener('click',()=>{directoryQuery=$('connectUserSearch').value.trim();$('connectDirectorySearch').value=directoryQuery;openPeopleDirectory()});
   $('connectUserSearch').addEventListener('focus',()=>{directoryQuery=$('connectUserSearch').value.trim();$('connectDirectorySearch').value=directoryQuery;openPeopleDirectory()});
   $('connectUserSearch').addEventListener('input',e=>{directoryQuery=e.target.value.trim();$('connectDirectorySearch').value=directoryQuery;clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadDirectory(true).catch(err=>{console.warn('[Connect student search]',err);toast('Student search failed. Please try again.')}),250)});
  $('connectDirectoryBack').addEventListener('click',closePeopleDirectory);
@@ -366,14 +365,12 @@ function init(){const ann=$('announcementsSpaceTab'),con=$('connectSpaceTab');if
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('connectDirectoryPanel').hidden)closePeopleDirectory()});
   $('connectGroupsTab').addEventListener('click',()=>setConnectInbox('groups'));
  $('connectMessagesTab').addEventListener('click',()=>setConnectInbox('messages'));
- $('connectChatMembers').addEventListener('click',()=>conversationOptions().catch(console.warn));$('connectChatSearchToggle').addEventListener('click',toggleChatSearch);$('connectChatSearchInput').addEventListener('input',filterChatMessages);$('connectChatSearchClear').addEventListener('click',()=>{$('connectChatSearchInput').value='';filterChatMessages();$('connectChatSearchInput').focus()});
- $('connectChatMore').addEventListener('click',()=>conversationOptions().catch(console.warn));
- $('connectMembersClose').addEventListener('click',()=>$('connectMembersPanel').hidden=true);
- $('connectInviteButton').addEventListener('click',()=>createGroupInvite().catch(console.warn));$('connectLeaveGroup').addEventListener('click',()=>leaveCurrentGroup().catch(console.warn));
+ $('connectChatSearchToggle').addEventListener('click',toggleChatSearch);$('connectChatSearchInput').addEventListener('input',filterChatMessages);$('connectChatSearchClear').addEventListener('click',()=>{$('connectChatSearchInput').value='';filterChatMessages();$('connectChatSearchInput').focus()});$('connectChatMore').addEventListener('click',()=>conversationOptions().catch(console.warn));
+ $('connectGroupInfoTrigger').addEventListener('click',()=>openGroupDetails().catch(e=>toast(e.message||'Group details unavailable.')));$('connectDetailsBack').addEventListener('click',()=>$('connectGroupDetails').hidden=true);$('connectSaveGroupDetails').addEventListener('click',saveGroupDetails);$('connectGroupCoverInput').addEventListener('change',previewGroupCover);$('connectAddMembersSearch').addEventListener('input',e=>{clearTimeout(memberSearchTimer);memberSearchTimer=setTimeout(()=>searchGroupMembers(e.target.value.trim()),250)});$('connectAddSelected').addEventListener('click',addSelectedGroupMembers);$('connectAddAll').addEventListener('click',addAllGroupMembers);$('connectInviteCopy').addEventListener('click',()=>createGroupInvite('copy'));$('connectInviteWhatsApp').addEventListener('click',()=>createGroupInvite('whatsapp'));$('connectInviteShare').addEventListener('click',()=>createGroupInvite('share'));$('connectInviteRevoke').addEventListener('click',revokeGroupInvites);$('connectLeaveGroup').addEventListener('click',()=>leaveCurrentGroup().catch(console.warn));
  $('connectReplyCancel').addEventListener('click',()=>{replyTarget=null;updateComposerPreviews()});
  $('connectAttachmentCancel').addEventListener('click',()=>{pendingFile=null;updateComposerPreviews()});
  $('connectAttachButton').addEventListener('click',()=>$('connectAttachmentInput').click());
  $('connectAttachmentInput').addEventListener('change',e=>{pendingFile=e.target.files?.[0]||null;updateComposerPreviews()});
- $('connectRecordButton').addEventListener('click',startVoiceNote);$('connectMessageInput').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,120)+'px'});warmConnectData();if(new URLSearchParams(location.search).get('tab')==='connect')switchSpace('connect');}
+ bindVoiceRecording();$('connectVoiceDiscard').addEventListener('click',discardVoicePreview);$('connectMessageInput').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,112)+'px'});warmConnectData();if(new URLSearchParams(location.search).get('tab')==='connect')switchSpace('connect');}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
