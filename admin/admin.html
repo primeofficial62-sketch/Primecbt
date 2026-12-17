@@ -3155,7 +3155,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       var sources = results[0].rows || [], runs = results[1].rows || [];
       var active = sources.filter(function (x) { return x.is_active; }).length;
       var verified = sources.filter(function (x) { return x.verification_status === 'verified'; }).length;
-      var failed = sources.filter(function (x) { return !!x.last_error; }).length;
+      var failed = sources.filter(function (x) { return x.is_active && !!x.last_error; }).length;
       var latest = runs[0] || null;
       var metric = function (label, value, sub) { return '<div class="card"><div class="muted">' + esc(label) + '</div><div style="font-size:26px;font-weight:800;margin:7px 0">' + esc(value) + '</div><div class="muted">' + esc(sub) + '</div></div>'; };
       var html = '<div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">' +
