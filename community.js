@@ -37,7 +37,7 @@ function cardFor(item){
  if(fullText){const words=fullText.split(/\s+/);const excerpt=words.length>42?words.slice(0,42).join(' ')+'…':fullText;card.append(textNode('p','community-post-body community-post-excerpt',excerpt));}
  if(Array.isArray(item.content_tags)&&item.content_tags.length){const tags=textNode('div','community-content-tags','');item.content_tags.slice(0,5).forEach(tag=>tags.append(textNode('span','community-content-tag',tag)));card.append(tags);}
  if(item.kind==='event'){const details=document.createElement('div');details.className='community-event-details';if(item.starts_at)details.append(textNode('span','','When: '+dateLabel(item.starts_at,true)));if(item.venue)details.append(textNode('span','','Venue: '+item.venue));card.append(details);}
- const read=document.createElement('a');read.className='community-read-more';read.href='community-read.html?type='+encodeURIComponent(item.kind)+'&id='+encodeURIComponent(item.id);read.textContent='See more';read.setAttribute('aria-label','Read full '+(item.kind==='event'?'event':'post')+': '+item.title);
+ const read=document.createElement('a');read.className='community-read-more';read.href='community-read.html?type='+encodeURIComponent(item.kind)+'&id='+encodeURIComponent(item.id);read.textContent='See more';read.rel='noopener noreferrer';read.setAttribute('aria-label','Read full '+(item.kind==='event'?'event':'post')+': '+item.title);
  read.addEventListener('click',()=>{try{sessionStorage.setItem('primeCommunityReturn',JSON.stringify({scrollY:window.scrollY,tab:currentTab}));}catch(e){}});
  card.append(read);return card;
 }
