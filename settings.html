@@ -505,6 +505,7 @@
           <div>
             <div class="section-title">Preferences</div>
             <div class="settings-card">
+              <button type="button" class="settings-item" data-go="notification-preferences"><span class="item-ico"><i class="fas fa-bell"></i></span><span class="item-text"><span class="item-title">Community Notifications</span><span class="item-desc">Choose updates, quiet hours and alerts</span></span><i class="fas fa-chevron-right chevron"></i></button>
               <div class="settings-item static">
                 <span class="item-ico"><i class="fas fa-moon"></i></span>
                 <div class="item-text">
@@ -527,6 +528,24 @@
 
         <div class="app-version" id="appVersion"></div>
       </section>
+
+      <!-- ==================== NOTIFICATION PREFERENCES ==================== -->
+      <section id="view-notification-preferences" data-title="Community Notifications" hidden><div class="view-body">
+        <div class="note">Choose which PRIME CBT Community updates you want to receive. These preferences do not hide posts or messages inside the Community.</div>
+        <div class="section-title">UPDATE TYPES</div><div class="settings-card">
+          <label class="settings-item"><span class="item-text"><span class="item-title">Announcements</span><span class="item-desc">Official Community announcements</span></span><span class="toggle-switch"><input id="notify-announcements" type="checkbox" role="switch"><span class="slider"></span></span></label>
+          <label class="settings-item"><span class="item-text"><span class="item-title">Community activity</span><span class="item-desc">Group and student-network updates</span></span><span class="toggle-switch"><input id="notify-community" type="checkbox" role="switch"><span class="slider"></span></span></label>
+          <label class="settings-item"><span class="item-text"><span class="item-title">Study and learning</span><span class="item-desc">Study resources and learning updates</span></span><span class="toggle-switch"><input id="notify-study" type="checkbox" role="switch"><span class="slider"></span></span></label>
+          <label class="settings-item"><span class="item-text"><span class="item-title">Exams and reminders</span><span class="item-desc">Exam-related notifications and reminders</span></span><span class="toggle-switch"><input id="notify-exams" type="checkbox" role="switch"><span class="slider"></span></span></label>
+        </div>
+        <div class="section-title">QUIET HOURS</div><div class="settings-card" style="padding:1rem">
+          <label class="settings-item" style="padding:0"><span class="item-text"><span class="item-title">Pause push alerts during quiet hours</span><span class="item-desc">In-app notifications remain available</span></span><span class="toggle-switch"><input id="notify-quiet-enabled" type="checkbox" role="switch"><span class="slider"></span></span></label>
+          <div class="form-group" style="margin-top:1rem"><label for="notify-quiet-start">Start time</label><input class="form-input" type="time" id="notify-quiet-start" value="22:00"></div>
+          <div class="form-group"><label for="notify-quiet-end">End time</label><input class="form-input" type="time" id="notify-quiet-end" value="07:00"></div>
+        </div>
+        <div class="note" id="notification-pref-status" role="status">Preferences are saved to your PRIME CBT account.</div>
+        <button type="button" class="btn-primary" id="save-notification-preferences">Save notification preferences</button>
+      </div></section>
 
       <!-- ==================== EDIT PROFILE ==================== -->
       <section id="view-edit-profile" data-title="Edit Profile" hidden>
@@ -654,7 +673,7 @@
     const ENABLE_2FA = false;
 
     const LEVELS = ['100', '200', '300', '400', '500', '600'];
-    const DEFAULT_SETTINGS = { daily_goal_reminder: true, sound_effects: true, default_practice_mode: 'practice' };
+    const DEFAULT_SETTINGS = { daily_goal_reminder: true, sound_effects: true, default_practice_mode: 'practice', community_notifications: { announcements: true, community: true, study: true, exams: true, quiet_enabled: false, quiet_start: '22:00', quiet_end: '07:00' } };
     /* ==================== */
 
     const $ = (id) => document.getElementById(id);
@@ -689,7 +708,7 @@
     }
 
     /* ---------- Routing (hash based, real browser history) ---------- */
-    const VIEWS = ['main', 'edit-profile', 'change-password', 'email-phone', 'practice-mode', 'contact-support', 'two-factor'];
+    const VIEWS = ['main', 'edit-profile', 'change-password', 'email-phone', 'practice-mode', 'contact-support', 'notification-preferences', 'two-factor'];
 
     function currentView() {
       const h = location.hash.replace('#', '');
@@ -706,6 +725,7 @@
       if (id === 'email-phone') fillContactForm(true);
       if (id === 'change-password') preparePasswordView();
       if (id === 'two-factor') renderMfa();
+      if (id === 'notification-preferences') renderNotificationPreferences();
     }
 
     function go(id) { internalNav = true; location.hash = id; }
@@ -743,6 +763,23 @@
       const next = { ...settings, ...patch };
       await saveProfile({ settings: next });
       settings = next;
+    }
+
+    /* ---------- Community notification preferences ---------- */
+    function notificationPrefs() { return { ...DEFAULT_SETTINGS.community_notifications, ...((settings && settings.community_notifications) || {}) }; }
+    function renderNotificationPreferences() {
+      const p=notificationPrefs();
+      [['notify-announcements','announcements'],['notify-community','community'],['notify-study','study'],['notify-exams','exams'],['notify-quiet-enabled','quiet_enabled']].forEach(([id,key])=>{ if($(id)) $(id).checked=!!p[key]; });
+      $('notify-quiet-start').value=p.quiet_start||'22:00'; $('notify-quiet-end').value=p.quiet_end||'07:00';
+    }
+    async function saveNotificationPreferences() {
+      const b=$('save-notification-preferences'), status=$('notification-pref-status');
+      const p={announcements:$('notify-announcements').checked,community:$('notify-community').checked,study:$('notify-study').checked,exams:$('notify-exams').checked,quiet_enabled:$('notify-quiet-enabled').checked,quiet_start:$('notify-quiet-start').value||'22:00',quiet_end:$('notify-quiet-end').value||'07:00'};
+      if(p.quiet_enabled&&p.quiet_start===p.quiet_end){status.textContent='Choose different start and end times for quiet hours.';status.classList.add('error');return;}
+      b.disabled=true;b.textContent='Saving…';status.classList.remove('error');
+      try{await saveSettings({community_notifications:p});status.textContent='Your notification preferences have been saved.';toast('Notification preferences saved.');}
+      catch(e){console.error('[notification preferences]',e);status.textContent='Could not save your preferences. Please try again.';status.classList.add('error');}
+      finally{b.disabled=false;b.textContent='Save notification preferences';}
     }
 
     /* ---------- Main view ---------- */
@@ -1118,6 +1155,7 @@
         if (nav) go(nav.dataset.go);
       });
 
+      $('save-notification-preferences').addEventListener('click', saveNotificationPreferences);
       $('toggle-daily-goal').addEventListener('change', (e) => onToggle('daily_goal_reminder', e.target));
       $('toggle-sound-effects').addEventListener('change', (e) => onToggle('sound_effects', e.target));
       document.querySelectorAll('#view-practice-mode .select-item')
