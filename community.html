@@ -86,6 +86,34 @@
         <h3 id="communityTagFilterTitle">Tags</h3>
         <label class="community-filter-field"><span>Show posts tagged</span><select id="communityTagFilter" aria-label="Filter by tag"><option value="">All tags</option></select></label>
       </section>
+      <section class="community-filter-group" aria-labelledby="communityPersonaliseTitle">
+        <h3 id="communityPersonaliseTitle">Your opportunity preferences</h3>
+        <label class="community-filter-field"><span>Your state</span><select id="opportunityLocationState"><option value="">Any state</option><option>Abia</option><option>Adamawa</option><option>Akwa Ibom</option><option>Anambra</option><option>Bauchi</option><option>Bayelsa</option><option>Benue</option><option>Borno</option><option>Cross River</option><option>Delta</option><option>Ebonyi</option><option>Edo</option><option>Ekiti</option><option>Enugu</option><option>FCT</option><option>Gombe</option><option>Imo</option><option>Jigawa</option><option>Kaduna</option><option>Kano</option><option>Katsina</option><option>Kebbi</option><option>Kogi</option><option>Kwara</option><option>Lagos</option><option>Nasarawa</option><option>Niger</option><option>Ogun</option><option>Ondo</option><option>Osun</option><option>Oyo</option><option>Plateau</option><option>Rivers</option><option>Sokoto</option><option>Taraba</option><option>Yobe</option><option>Zamfara</option></select></label>
+        <div class="community-preference-checks" aria-label="Categories of interest">
+          <label><input type="checkbox" data-opportunity-interest="Scholarships & Grants"> Scholarships</label>
+          <label><input type="checkbox" data-opportunity-interest="Grant"> Business grants</label>
+          <label><input type="checkbox" data-opportunity-interest="Job Vacancies"> Jobs & internships</label>
+          <label><input type="checkbox" data-opportunity-interest="Tech"> Tech & hackathons</label>
+          <label><input type="checkbox" data-opportunity-interest="Deals & Bonanzas"> Deals & offers</label>
+          <label><input type="checkbox" data-opportunity-interest="Education News"> Education news</label>
+        </div>
+        <div class="community-preference-checks" aria-label="Preferred job types">
+          <label><input type="checkbox" data-opportunity-job="Internship"> Internship</label>
+          <label><input type="checkbox" data-opportunity-job="Graduate Trainee"> Graduate trainee</label>
+          <label><input type="checkbox" data-opportunity-job="Full-time"> Full-time</label>
+          <label><input type="checkbox" data-opportunity-job="Part-time"> Part-time</label>
+          <label><input type="checkbox" data-opportunity-job="Remote"> Remote</label>
+          <label><input type="checkbox" data-opportunity-job="SIWES / Industrial Training"> SIWES</label>
+          <label><input type="checkbox" data-opportunity-job="NYSC / PPA"> NYSC / PPA</label>
+          <label><input type="checkbox" data-opportunity-job="Freelance"> Freelance</label>
+        </div>
+        <div class="community-preference-checks">
+          <label><input type="checkbox" id="personalizedFeedToggle" checked> Prioritise opportunities that match my interests</label>
+          <label><input type="checkbox" id="deadlineRemindersToggle" checked> Send application deadline reminders</label>
+        </div>
+        <button type="button" id="saveOpportunityPreferences" class="community-filter-save">Save my preferences</button>
+        <p id="opportunityPreferencesStatus" class="community-filter-hint" aria-live="polite">Your preferences are private and can be changed anytime.</p>
+      </section>
       <div class="community-filter-panel-actions">
         <button type="button" id="clearCommunityFilters" hidden>Clear filters</button>
         <button type="button" id="communityFilterDone">Done</button>
