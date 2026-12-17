@@ -378,12 +378,12 @@ function bindVoiceRecording(){
  });
  const release=e=>{
   if(!holdActive)return;holdActive=false;clearHold();
-  if(holdStarted&&mediaRecorder)finishVoiceRecording(button.dataset.voiceCancel==='true');
+  if(holdStarted&&(mediaRecorder||voicePermissionPending))finishVoiceRecording(button.dataset.voiceCancel==='true'||voicePermissionPending);
   if(holdStarted)button.dataset.voiceHandled='true';
   holdStarted=false;delete button.dataset.voiceCancel;
  };
  button.addEventListener('pointerup',release);
- button.addEventListener('pointercancel',()=>{if(holdStarted&&mediaRecorder)finishVoiceRecording(true);holdActive=false;holdStarted=false;clearHold()});
+ button.addEventListener('pointercancel',()=>{if(holdStarted&&(mediaRecorder||voicePermissionPending))finishVoiceRecording(true);holdActive=false;holdStarted=false;clearHold()});
  button.addEventListener('click',e=>{if(button.dataset.voiceHandled==='true'){e.preventDefault();e.stopImmediatePropagation();delete button.dataset.voiceHandled}});
 }
 async function startVoiceRecording(){
@@ -393,6 +393,7 @@ async function startVoiceRecording(){
  $('connectVoiceRecordTimer').textContent='0:00';$('connectVoiceWaveLive').replaceChildren();
  try{
   recordStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  if(recordCancelled){recordStream.getTracks().forEach(track=>track.stop());recordStream=null;voicePermissionPending=false;setVoiceRecordUI('hidden');return;}
   const mimeType=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(type=>window.MediaRecorder.isTypeSupported?.(type));
   mediaRecorder=mimeType?new MediaRecorder(recordStream,{mimeType}):new MediaRecorder(recordStream);
   mediaRecorder.ondataavailable=e=>{if(e.data?.size)recordChunks.push(e.data)};
@@ -528,7 +529,7 @@ async function loadHome(){
  if(!allowed){toast('Connect is not available for this account yet.');switchSpace('announcements');return;}
  await acceptConnectInvite();
 }
-function back(){messageLoadSeq++;if(new URLSearchParams(location.search).has('chat'))history.replaceState({},'',location.pathname+'?tab=connect');clearTimeout(typingTimer);if(voicePermissionPending){recordCancelled=true;voicePointerHeld=false}if(mediaRecorder?.state==='recording')stopVoiceRecording(true);recordStream?.getTracks().forEach(track=>track.stop());recordStream=null;if(voicePreviewUrl){URL.revokeObjectURL(voicePreviewUrl);voicePreviewUrl=null}$('connectVoicePreview').hidden=true;$('connectVoicePreviewAudio').removeAttribute('src');if(active)setTypingPresence(false).catch(()=>{});if(chatChannel){db.removeChannel(chatChannel);chatChannel=null}active=null;replyTarget=null;pendingFile=null;pendingMentions=[];pendingMentionLabels={};$('connectGroupDetails').hidden=true;$('connectChatView').hidden=true;$('connectHome').hidden=false;updateComposerPreviews();Promise.all([loadDMs(),loadGroups()]).catch(console.warn)}
+function back(){messageLoadSeq++;if(new URLSearchParams(location.search).has('chat'))history.replaceState({},'',location.pathname+'?tab=connect');clearTimeout(typingTimer);if(voicePermissionPending){recordCancelled=true;voicePointerHeld=false}if(mediaRecorder?.state==='recording'||mediaRecorder?.state==='paused')finishVoiceRecording(true);recordStream?.getTracks().forEach(track=>track.stop());recordStream=null;if(voicePreviewUrl){URL.revokeObjectURL(voicePreviewUrl);voicePreviewUrl=null}$('connectVoicePreview').hidden=true;$('connectVoicePreviewAudio').removeAttribute('src');if(active)setTypingPresence(false).catch(()=>{});if(chatChannel){db.removeChannel(chatChannel);chatChannel=null}active=null;replyTarget=null;pendingFile=null;pendingMentions=[];pendingMentionLabels={};$('connectGroupDetails').hidden=true;$('connectChatView').hidden=true;$('connectHome').hidden=false;updateComposerPreviews();Promise.all([loadDMs(),loadGroups()]).catch(console.warn)}
 function handleConnectPopState(){if(!$('connectGroupDetails').hidden){$('connectGroupDetails').hidden=true;return}if(active){back();return}if(new URLSearchParams(location.search).get('chat'))history.replaceState({},'',location.pathname+'?tab=connect')}
 function updateConnectViewport(){const vv=window.visualViewport;const height=vv?.height||window.innerHeight;document.documentElement.style.setProperty('--connect-viewport-height',height+'px');document.documentElement.style.setProperty('--connect-viewport-top',(vv?.offsetTop||0)+'px');}
 function init(){if(connectInitStarted)return;connectInitStarted=true;const ann=$('announcementsSpaceTab'),con=$('connectSpaceTab');if(!ann||!con||!$('connectRoot'))return;updateConnectViewport();window.addEventListener('resize',updateConnectViewport);window.visualViewport?.addEventListener('resize',updateConnectViewport);window.visualViewport?.addEventListener('scroll',updateConnectViewport);ann.addEventListener('click',()=>switchSpace('announcements'));con.addEventListener('click',()=>switchSpace('connect'));$('connectBack').addEventListener('click',()=>{if(active&&(history.state?.primeConnectChat||history.state?.primeConnectDetails))history.back();else back()});window.addEventListener('popstate',handleConnectPopState);$('connectComposer').addEventListener('submit',sendMessage);
