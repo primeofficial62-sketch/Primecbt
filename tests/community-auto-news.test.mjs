@@ -1,3 +1,5 @@
+ assert.ok(!sync.includes('https://punchng.com/feed/'));
+ assert.ok(!sync.includes('https://www.vanguardngr.com/feed/'));
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -54,8 +56,6 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/category: "Deals & Bonanzas"/);
  assert.match(sync,/Nigeria Nationwide Jobs Monitor/);
  assert.match(sync,/Christmas Bonanza Monitor/);
- assert.doesNotMatch(sync,/punchng\\.com\\/feed/);
- assert.doesNotMatch(sync,/vanguardngr\\.com\\/feed/);
  assert.match(sync,/return null;/);
  assert.match(sync,/AI and Developer Challenge Monitor/);
  assert.match(sync,/Techpoint Africa News Monitor/);
