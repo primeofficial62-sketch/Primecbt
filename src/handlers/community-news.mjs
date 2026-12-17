@@ -369,6 +369,7 @@ async function fetchFeed(source) {
         }
         return entries;
       }
+      source.httpStatus = response.status;
       lastError = new Error(source.name + " feed returned HTTP " + response.status);
       if (![408, 425, 429, 500, 502, 503, 504].includes(response.status)) throw lastError;
     } catch (error) {
