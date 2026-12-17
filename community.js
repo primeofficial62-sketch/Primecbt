@@ -566,6 +566,7 @@ async function initialiseAuth(){
  await loadCommunityCategories();
  await loadFeed();
  await loadSavedItems().catch(e=>{console.warn('[community saved initial load]',e);toast('Saved is temporarily unavailable.');});
+ if(currentTab==='network')await loadNetwork(true).catch(e=>{console.warn('[community network initial load]',e);toast('Student Network could not load.');});
  renderFeed();startCommunityNotifications();
  channel=db.channel('prime-community-live-social')
  .on('postgres_changes',{event:'*',schema:'public',table:'connect_campus_posts'},()=>{if(!document.hidden)loadFeed()})
