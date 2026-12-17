@@ -1,0 +1,21 @@
+-- PRIME CBT announcement pinning and academic document attachments.
+alter table public.connect_campus_posts
+ add column if not exists is_pinned boolean not null default false,
+ add column if not exists pinned_at timestamptz,
+ add column if not exists attachment_url text,
+ add column if not exists attachment_name text,
+ add column if not exists attachment_type text,
+ add column if not exists attachment_size bigint;
+alter table public.connect_campus_posts drop constraint if exists connect_campus_posts_attachment_size_check;
+alter table public.connect_campus_posts add constraint connect_campus_posts_attachment_size_check
+ check(attachment_size is null or attachment_size between 0 and 26214400);
+create index if not exists connect_campus_posts_pinned_created_idx on public.connect_campus_posts(is_pinned desc,created_at desc);
+create or replace function public.connect_set_campus_post_pin_time() returns trigger language plpgsql as $$
+begin
+ if new.is_pinned and (tg_op='INSERT' or not old.is_pinned) then new.pinned_at:=now();
+ elsif not new.is_pinned then new.pinned_at:=null; end if;
+ return new;
+end; $$;
+drop trigger if exists connect_campus_post_pin_time on public.connect_campus_posts;
+create trigger connect_campus_post_pin_time before insert or update of is_pinned on public.connect_campus_posts
+for each row execute function public.connect_set_campus_post_pin_time();
