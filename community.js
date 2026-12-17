@@ -26,7 +26,7 @@ function categoryKey(value){return String(value||'').toLowerCase()}
 function matchesTab(item,tab){
  const category=categoryKey([item.category,item.event_type,item.source_tag,...(Array.isArray(item.content_tags)?item.content_tags:[])].filter(Boolean).join(' '));
  if(tab==='school')return item.audience_scope==='global'||(item.audience_scope==='school'&&String(item.school_id||'')===String(mySchoolId||''));
- if(tab==='opportunities'){const isOpportunity=/opportun|scholar|grant|intern|job|career|nelfund|bursar|fellow|competition/.test(category);if(!isOpportunity)return false;if(item.source_url&& !['open','upcoming'].includes(item.opportunity_status))return false;return true;}
+ if(tab==='opportunities'){const isOpportunity=/opportun|scholar|grant|intern|job|career|nelfund|bursar|fellow|competition/.test(category);if(!isOpportunity)return false;if(item.source_url&&item.opportunity_status==='expired')return false;return true;}
  if(tab==='events')return item.kind==='event'||/event|seminar|workshop|conference|competition/.test(category);
  return true;
 }
