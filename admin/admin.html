@@ -2962,7 +2962,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       id: 'announcement-intelligence', label: 'Announcement Intelligence Control Centre', group: 'CONNECT', icon: 'activity', kind: 'announcementintelligence'
     },
     {
-      id: 'opportunity-sources', label: 'Opportunity Sources', group: 'CONNECT', icon: 'rss', kind: 'list',
+      id: 'announcement-sources', label: 'Opportunity Sources', group: 'CONNECT', icon: 'rss', kind: 'list',
       table: 'community_opportunity_sources', noun: 'source', empty: 'No RSS or Atom sources configured yet.',
       fields: [
         { key: 'name', label: 'Source name', type: 'text', required: true },
@@ -2972,7 +2972,6 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         { key: 'category', label: 'Primary category', type: 'select', opts: [['Education News','Education News'],['Scholarships & Grants','Scholarships & Grants'],['Grant','Grant'],['Job Vacancies','Job Vacancies'],['Tech','Tech'],['Deals & Bonanzas','Deals & Bonanzas'],['Campus Events','Campus Events']], def: 'Education News', required: true },
         { key: 'check_interval_minutes', label: 'Check interval (minutes)', type: 'number', def: 15 },
         { key: 'is_active', label: 'Collect from this source', type: 'bool', def: true },
-        { key: 'verification_status', label: 'Verification status', type: 'select', opts: [['pending','Pending verification'],['verified','Verified'],['rejected','Rejected']], def: 'pending' }
       ],
       row: function (r) { return { title: r.name, tag: r.is_active ? (r.verification_status === 'verified' ? 'Verified & active' : 'Active · pending verification') : 'Paused', tagClass: r.verification_status === 'verified' && r.is_active ? 'green' : 'amber', sub: (r.category || 'Uncategorised') + ' · ' + (r.last_http_status ? 'HTTP ' + r.last_http_status : 'Not tested') + ' · ' + (r.last_items_found || 0) + ' feed items', sub2: r.last_error ? clip(r.last_error, 130) : (r.last_success_at ? 'Last successful check ' + ago(r.last_success_at) : 'No successful check yet') }; },
       actions: [
@@ -2999,7 +2998,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       ]
     },
     {
-      id: 'announcement-rejected', label: 'Rejected Items Review', group: 'CONNECT', icon: 'filter', kind: 'list',
+      id: 'announcement-review', label: 'Rejected Items Review', group: 'CONNECT', icon: 'filter', kind: 'list',
       table: 'community_rejected_items', noun: 'item', add: false, del: false, empty: 'No rejected feed items recorded.',
       filter: { key: 'status', label: 'Review status', default: 'pending', opts: [['pending','Awaiting review'],['restored','Restored'],['dismissed','Dismissed']] },
       fields: [
@@ -3016,7 +3015,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       ]
     },
     {
-      id: 'announcement-sync-logs', label: 'Collection Logs & Source Health', group: 'CONNECT', icon: 'activity', kind: 'list',
+      id: 'announcement-logs', label: 'Collection Logs & Source Health', group: 'CONNECT', icon: 'activity', kind: 'list',
       table: 'community_news_sync_runs', noun: 'run', add: false, edit: false, del: false, search: false, empty: 'No collection runs have been recorded yet.',
       row: function (r) { return { title: 'Run #' + r.id + ' · ' + String(r.status || 'unknown').toUpperCase(), tag: r.status, tagClass: r.status === 'success' ? 'green' : 'amber', sub: (r.sources_checked || 0) + ' sources checked · ' + (r.collected || 0) + ' collected · ' + (r.inserted || 0) + ' published/queued · ' + (r.skipped || 0) + ' skipped', sub2: r.error_message || (Array.isArray(r.failed_sources) && r.failed_sources.length ? r.failed_sources.map(function (x) { return x.source + ': ' + x.error; }).join(' · ') : 'Started ' + fmtDate(r.started_at) + (r.finished_at ? ' · Finished ' + fmtDate(r.finished_at) : '')) }; }
     },
@@ -3167,10 +3166,10 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         metric('Latest collection', latest ? String(latest.status || 'unknown').toUpperCase() : 'No runs', latest ? (latest.collected || 0) + ' collected · ' + (latest.inserted || 0) + ' inserted' : 'The collector has not recorded a run') +
         '</div>';
       html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Announcement operations</h2><span class="muted">Live database metrics</span></div><div class="bar" style="flex-wrap:wrap">' +
-        '<button class="btn primary" data-go="opportunity-sources">Manage sources</button>' +
+        '<button class="btn primary" data-go="announcement-sources">Manage sources</button>' +
         '<button class="btn" data-go="announcement-moderation">Review announcements</button>' +
-        '<button class="btn" data-go="announcement-rejected">Review rejected items</button>' +
-        '<button class="btn" data-go="announcement-sync-logs">Collection logs</button>' +
+        '<button class="btn" data-go="announcement-review">Review rejected items</button>' +
+        '<button class="btn" data-go="announcement-logs">Collection logs</button>' +
         '</div></div>';
       if (latest) {
         var failures = Array.isArray(latest.failed_sources) ? latest.failed_sources : [];
@@ -4961,7 +4960,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       { id:'ai', label:'PRIME AI Management', icon:'activity', ids:['primecommand'] },
       { id:'premium', label:'PRIME Premium & Monetization', icon:'star', ids:['pro'] },
       { id:'students', label:'Student & Community Management', icon:'users', ids:['students','support','reviews','posts'] },
-      { id:'communication', label:'Communication & Engagement', icon:'bell', ids:['notifications','connectgroups','connectreports','announcement-intelligence','opportunity-sources','announcement-moderation','announcement-rejected','announcement-sync-logs'] },
+      { id:'communication', label:'Communication & Engagement', icon:'bell', ids:['notifications','connectgroups','connectreports','announcement-intelligence','announcement-sources','announcement-moderation','announcement-review','announcement-logs'] },
       { id:'analytics', label:'Analytics & Reports', icon:'chart', ids:['results'] },
       { id:'staff', label:'Staff & Platform Rollout', icon:'shield', ids:['staffroles','themerollout'] },
       { id:'system', label:'System Administration', icon:'shield', ids:['security','supabaseusage','maintenance','apikeys','subadmins'] }
