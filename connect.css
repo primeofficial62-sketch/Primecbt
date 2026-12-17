@@ -236,14 +236,16 @@
 .connect-shared-item small{display:block;color:#aaa}
 
 .connect-root,.connect-home{background:#050B1A!important;color:#f5f5f5!important}
-.connect-list-row{background:#0B1530!important;border-color:#20304E!important;color:#f4f4f4!important}
+/* Keep Connect people, groups and message rows as clean, open list frames — no filled card boxes. */
+.connect-list-row{background:transparent!important;border:0!important;border-bottom:1px solid rgba(148,163,184,.11)!important;color:#f4f4f4!important;border-radius:0!important;box-shadow:none!important}
+.connect-list-row:active{background:rgba(148,163,184,.05)!important}
 .connect-list-title{color:#fff!important}.connect-list-preview,.connect-list-time,.connect-list-meta{color:#aaa!important}
 .connect-group-avatar,.connect-dm-avatar,.connect-directory-avatar{background:#142038!important;color:#6ed8ba!important}
 .connect-inbox-tab{color:#aaa!important}.connect-inbox-tab.is-active{color:#00B98E!important;border-color:#00B98E!important}
 .connect-user-search,.connect-directory-search{background:#0B1530!important;border-color:#20304E!important;color:#fff!important}
 .connect-user-search input,.connect-directory-search input{color:#fff!important}
 .connect-directory-panel{background:#050B1A!important;color:#fff!important}
-.connect-details-section,.connect-details-profile{background:#0B1530!important;border-color:#20304E!important}
+.connect-details-section,.connect-details-profile{background:transparent!important;border-color:#20304E!important}
 .connect-details-section label,.connect-details-section strong{color:#eee!important}
 .connect-details-section input,.connect-details-section textarea,.connect-details-section select{background:#050B1A!important;border-color:#20304E!important;color:#fff!important}
 .connect-details-primary,.connect-add-member-actions button,.connect-invite-actions button{background:#00B98E!important;border-color:#00B98E!important;color:#fff!important}
