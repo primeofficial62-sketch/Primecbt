@@ -209,7 +209,7 @@ const TABLES = {
   community_categories: { cols: ['slug','name','content_type','sort_order','is_active'], search: ['slug','name'], order: 'sort_order', asc: true, del: false },
   community_opportunity_sources: { cols: ['name','website_url','feed_url','source_type','category','is_active','check_interval_minutes'], search: ['name','website_url','feed_url','category'], order: 'name', asc: true, del: true },
   community_news_sync_runs: { cols: [], search: ['status','error_message'], order: 'started_at', del: false },
-  community_rejected_items: { cols: ['status','review_note','reviewed_by','reviewed_at'], search: ['title','source_name','rejection_reason'], order: 'created_at', del: false },
+  community_rejected_items: { cols: ['status','review_category','review_note','reviewed_by','reviewed_at'], search: ['title','source_name','rejection_reason'], order: 'created_at', del: false },
   discussion_replies: { cols: [], search: ['body'], order: 'created_at', asc: true, del: true },
   test_results: { cols: [], search: ['course_title', 'course_code'], order: 'created_at', del: false },
   schools: { cols: ['name', 'institution_type', 'unit_label', 'sort_order'], search: ['name'], order: 'sort_order', asc: true, del: true },
@@ -3131,7 +3131,7 @@ const actions = {
     const row = ((await sb('/rest/v1/community_rejected_items?id=eq.' + enc(id) + '&select=*&limit=1')).data || [])[0];
     if (!row) throw new HttpError(404, 'Rejected item not found.');
     if (row.status !== 'pending') throw new HttpError(409, 'This rejected item has already been reviewed.');
-    const category = String(b.category || 'Education News').slice(0, 80);
+    const category = String(b.category || row.review_category || 'Education News').slice(0, 80);
     const post = {
       title: String(row.title || '').slice(0, 240),
       body: String(row.description || '').slice(0, 6000),
