@@ -2610,7 +2610,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   async function renderList(sec, opts) {
     if (sec.groupByCourse && !opts) return renderGroups(sec);
     if (opts) freshView();
-    var st = { q: '', filter: (opts && opts.course) || '', offset: 0, rows: [], total: 0, busy: false, sig: '' };
+    var st = { q: '', filter: (opts && opts.course) || (sec.filter && sec.filter.default) || '', offset: 0, rows: [], total: 0, busy: false, sig: '' };
     var filterCourses = [];
     if (sec.filter && sec.filter.courseText) { try { filterCourses = await allCourses(); } catch (e) { filterCourses = []; } }
     var filterOpts = null;
@@ -2959,6 +2959,68 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       row: function (r) { return { title: r.name, tag: r.is_active ? 'Active' : 'Hidden', tagClass: r.is_active ? 'green' : 'amber', sub: r.slug + ' · ' + (r.content_type === 'both' ? 'Posts and events' : r.content_type === 'event' ? 'Events' : 'Posts') }; }
     },
     {
+      id: 'announcement-intelligence', label: 'Announcement Intelligence Control Centre', group: 'CONNECT', icon: 'activity', kind: 'announcementintelligence'
+    },
+    {
+      id: 'opportunity-sources', label: 'Opportunity Sources', group: 'CONNECT', icon: 'rss', kind: 'list',
+      table: 'community_opportunity_sources', noun: 'source', empty: 'No RSS or Atom sources configured yet.',
+      fields: [
+        { key: 'name', label: 'Source name', type: 'text', required: true },
+        { key: 'website_url', label: 'Official website', type: 'text', required: true, hint: 'The publisher or organisation homepage.' },
+        { key: 'feed_url', label: 'RSS / Atom feed URL', type: 'text', required: true, hint: 'Must be a public HTTPS feed URL.' },
+        { key: 'source_type', label: 'Source type', type: 'select', opts: [['official','Official organisation'],['publisher','Publisher / aggregator'],['job-platform','Job platform'],['platform','Technology platform'],['retail','Retailer'],['telecom','Telecom provider'],['freelance-platform','Freelance platform']], def: 'publisher', required: true },
+        { key: 'category', label: 'Primary category', type: 'select', opts: [['Education News','Education News'],['Scholarships & Grants','Scholarships & Grants'],['Grant','Grant'],['Job Vacancies','Job Vacancies'],['Tech','Tech'],['Deals & Bonanzas','Deals & Bonanzas'],['Campus Events','Campus Events']], def: 'Education News', required: true },
+        { key: 'check_interval_minutes', label: 'Check interval (minutes)', type: 'number', def: 15 },
+        { key: 'is_active', label: 'Collect from this source', type: 'bool', def: true },
+        { key: 'verification_status', label: 'Verification status', type: 'select', opts: [['pending','Pending verification'],['verified','Verified'],['rejected','Rejected']], def: 'pending' }
+      ],
+      row: function (r) { return { title: r.name, tag: r.is_active ? (r.verification_status === 'verified' ? 'Verified & active' : 'Active · pending verification') : 'Paused', tagClass: r.verification_status === 'verified' && r.is_active ? 'green' : 'amber', sub: (r.category || 'Uncategorised') + ' · ' + (r.last_http_status ? 'HTTP ' + r.last_http_status : 'Not tested') + ' · ' + (r.last_items_found || 0) + ' feed items', sub2: r.last_error ? clip(r.last_error, 130) : (r.last_success_at ? 'Last successful check ' + ago(r.last_success_at) : 'No successful check yet') }; },
+      actions: [
+        { label: 'Test feed', run: async function (r, done) { try { var out = await api('community_source_probe', { id: r.id }, 18000); toast(out.ok ? 'Feed test passed · ' + out.items_found + ' entries found.' : (out.error || 'Feed test failed.'), !out.ok); done(); } catch (e) { toast(e.message, true); } } },
+        { label: function (r) { return r.verification_status === 'verified' ? 'Verified' : 'Verify source'; }, run: async function (r, done) { try { await api('community_source_verify', { id: r.id }); toast('Source verified. New items can publish automatically.'); done(); } catch (e) { toast(e.message, true); } } },
+        { label: function (r) { return r.is_active ? 'Pause source' : 'Resume source'; }, run: async function (r, done) { try { await api('save', { table: 'community_opportunity_sources', id: r.id, data: { is_active: !r.is_active } }); toast(r.is_active ? 'Source paused.' : 'Source resumed.'); done(); } catch (e) { toast(e.message, true); } } }
+      ]
+    },
+    {
+      id: 'announcement-moderation', label: 'Announcement Moderation', group: 'CONNECT', icon: 'shield', kind: 'list',
+      table: 'connect_campus_posts', noun: 'announcement', add: false, del: false, empty: 'No announcements are waiting for review.',
+      filter: { key: 'moderation_status', label: 'Moderation status', default: 'pending', opts: [['pending','Pending review'],['approved','Approved'],['rejected','Rejected']] },
+      fields: [
+        { key: 'title', label: 'Announcement title', type: 'static' },
+        { key: 'category', label: 'Category', type: 'text' },
+        { key: 'moderation_status', label: 'Review status', type: 'select', opts: [['pending','Pending'],['approved','Approved'],['rejected','Rejected']], def: 'pending' },
+        { key: 'moderation_note', label: 'Moderator note', type: 'textarea', rows: 3 },
+        { key: 'is_published', label: 'Visible to students', type: 'bool', def: false }
+      ],
+      row: function (r) { return { title: r.title, tag: r.moderation_status || (r.is_published ? 'Published' : 'Pending'), tagClass: r.moderation_status === 'approved' ? 'green' : 'amber', sub: (r.category || 'Uncategorised') + ' · ' + (r.source_tag || 'Unknown source') + (r.employer_name ? ' · ' + r.employer_name : '') + (r.job_state ? ' · ' + r.job_state : ''), sub2: clip(r.body, 120) }; },
+      actions: [
+        { label: 'Approve & publish', run: async function (r, done) { try { await api('save', { table: 'connect_campus_posts', id: r.id, data: { moderation_status: 'approved', is_published: true, source_verified: r.source_verified } }); toast('Announcement approved and published.'); done(); } catch (e) { toast(e.message, true); } } },
+        { label: 'Reject', run: async function (r, done) { try { await api('save', { table: 'connect_campus_posts', id: r.id, data: { moderation_status: 'rejected', is_published: false, moderation_note: 'Rejected by PRIME CBT moderation.' } }); toast('Announcement rejected.'); done(); } catch (e) { toast(e.message, true); } } }
+      ]
+    },
+    {
+      id: 'announcement-rejected', label: 'Rejected Items Review', group: 'CONNECT', icon: 'filter', kind: 'list',
+      table: 'community_rejected_items', noun: 'item', add: false, del: false, empty: 'No rejected feed items recorded.',
+      filter: { key: 'status', label: 'Review status', default: 'pending', opts: [['pending','Awaiting review'],['restored','Restored'],['dismissed','Dismissed']] },
+      fields: [
+        { key: 'title', label: 'Original headline', type: 'static' },
+        { key: 'source_name', label: 'Source', type: 'static' },
+        { key: 'rejection_reason', label: 'Why it was rejected', type: 'static' },
+        { key: 'status', label: 'Review status', type: 'select', opts: [['pending','Pending'],['restored','Restored'],['dismissed','Dismissed']], def: 'pending' },
+        { key: 'review_note', label: 'Review note', type: 'textarea', rows: 3 }
+      ],
+      row: function (r) { return { title: r.title, tag: r.status, tagClass: r.status === 'restored' ? 'green' : 'amber', sub: r.source_name + ' · ' + clip(r.rejection_reason, 100), sub2: clip(r.description, 120) }; },
+      actions: [
+        { label: 'Restore to moderation', run: async function (r, done) { try { await api('community_rejected_restore', { id: r.id, category: 'Education News' }); toast('Restored as a draft. Review its category before publishing.'); done(); } catch (e) { toast(e.message, true); } } },
+        { label: 'Dismiss', run: async function (r, done) { try { await api('save', { table: 'community_rejected_items', id: r.id, data: { status: 'dismissed', review_note: 'Dismissed by PRIME CBT admin.', reviewed_at: new Date().toISOString() } }); toast('Rejected item dismissed.'); done(); } catch (e) { toast(e.message, true); } } }
+      ]
+    },
+    {
+      id: 'announcement-sync-logs', label: 'Collection Logs & Source Health', group: 'CONNECT', icon: 'activity', kind: 'list',
+      table: 'community_news_sync_runs', noun: 'run', add: false, edit: false, del: false, search: false, empty: 'No collection runs have been recorded yet.',
+      row: function (r) { return { title: 'Run #' + r.id + ' · ' + String(r.status || 'unknown').toUpperCase(), tag: r.status, tagClass: r.status === 'success' ? 'green' : 'amber', sub: (r.sources_checked || 0) + ' sources checked · ' + (r.collected || 0) + ' collected · ' + (r.inserted || 0) + ' published/queued · ' + (r.skipped || 0) + ' skipped', sub2: r.error_message || (Array.isArray(r.failed_sources) && r.failed_sources.length ? r.failed_sources.map(function (x) { return x.source + ': ' + x.error; }).join(' · ') : 'Started ' + fmtDate(r.started_at) + (r.finished_at ? ' · Finished ' + fmtDate(r.finished_at) : '')) }; }
+    },
+    {
       id: 'results', label: 'Test results', group: 'Communication', icon: 'chart', kind: 'list', table: 'test_results', noun: 'result', add: false, del: false, edit: false, tab: 'Results',
       prepare: function () { return getStudents(); }, empty: 'No test results yet.',
       row: function (r) { return { title: r.course_title || r.course_code || 'Test', tag: r.score + '/' + r.total_questions, tagClass: 'green', sub: studentName(r.user_id) + '  ' + (r.mode || ''), sub2: fmtDate(r.created_at) }; },
@@ -3079,6 +3141,46 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       if (d) { dash.days = +d.getAttribute('data-days'); paintChart(); }
     });
     setTask(pull, 15000);
+  }
+
+  async function renderAnnouncementIntelligence() {
+    $('view').innerHTML = '<div class="loading">Loading announcement intelligence…</div>';
+    async function pull() {
+      var results = await Promise.all([
+        api('list', { table: 'community_opportunity_sources', limit: 500 }),
+        api('list', { table: 'community_news_sync_runs', limit: 10 }),
+        api('list', { table: 'connect_campus_posts', filters: { moderation_status: 'pending' }, limit: 1 }),
+        api('list', { table: 'community_rejected_items', filters: { status: 'pending' }, limit: 1 })
+      ]);
+      var sources = results[0].rows || [], runs = results[1].rows || [];
+      var active = sources.filter(function (x) { return x.is_active; }).length;
+      var verified = sources.filter(function (x) { return x.verification_status === 'verified'; }).length;
+      var failed = sources.filter(function (x) { return !!x.last_error; }).length;
+      var latest = runs[0] || null;
+      var metric = function (label, value, sub) { return '<div class="card"><div class="muted">' + esc(label) + '</div><div style="font-size:26px;font-weight:800;margin:7px 0">' + esc(value) + '</div><div class="muted">' + esc(sub) + '</div></div>'; };
+      var html = '<div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">' +
+        metric('Registered sources', sources.length, active + ' active · ' + (sources.length - active) + ' paused') +
+        metric('Verified sources', verified, Math.max(0, active - verified) + ' active sources still need verification') +
+        metric('Source errors', failed, 'Sources with a recorded latest error') +
+        metric('Pending moderation', results[2].total || 0, 'Valid items from unverified or review-required sources') +
+        metric('Rejected items', results[3].total || 0, 'Items excluded by the relevance filter') +
+        metric('Latest collection', latest ? String(latest.status || 'unknown').toUpperCase() : 'No runs', latest ? (latest.collected || 0) + ' collected · ' + (latest.inserted || 0) + ' inserted' : 'The collector has not recorded a run') +
+        '</div>';
+      html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Announcement operations</h2><span class="muted">Live database metrics</span></div><div class="bar" style="flex-wrap:wrap">' +
+        '<button class="btn primary" data-go="opportunity-sources">Manage sources</button>' +
+        '<button class="btn" data-go="announcement-moderation">Review announcements</button>' +
+        '<button class="btn" data-go="announcement-rejected">Review rejected items</button>' +
+        '<button class="btn" data-go="announcement-sync-logs">Collection logs</button>' +
+        '</div></div>';
+      if (latest) {
+        var failures = Array.isArray(latest.failed_sources) ? latest.failed_sources : [];
+        html += '<div class="card" style="margin-top:12px"><div class="card-head"><h2>Latest collection details</h2><span class="muted">' + esc(fmtDate(latest.started_at)) + '</span></div><p class="muted">' + esc((latest.sources_checked || 0) + ' source checks · ' + (latest.collected || 0) + ' relevant items · ' + (latest.inserted || 0) + ' inserted · ' + (latest.skipped || 0) + ' duplicates/skipped') + '</p>' +
+          (failures.length ? '<div class="rows">' + failures.slice(0, 8).map(function (x) { return '<div class="row"><div class="row-main"><b>' + esc(x.source || 'Source') + '</b><small>' + esc(x.error || 'Feed failed') + '</small></div></div>'; }).join('') + '</div>' : '<p class="muted">No source failures were recorded in the latest run.</p>') + '</div>';
+      }
+      $('view').innerHTML = html;
+    }
+    try { await pull(); } catch (e) { $('view').innerHTML = emptyHtml(e.message, true); }
+    setTask(pull, 30000);
   }
 
   function panel(title, goId, body) {
@@ -4859,7 +4961,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       { id:'ai', label:'PRIME AI Management', icon:'activity', ids:['primecommand'] },
       { id:'premium', label:'PRIME Premium & Monetization', icon:'star', ids:['pro'] },
       { id:'students', label:'Student & Community Management', icon:'users', ids:['students','support','reviews','posts'] },
-      { id:'communication', label:'Communication & Engagement', icon:'bell', ids:['notifications','connectgroups','connectreports'] },
+      { id:'communication', label:'Communication & Engagement', icon:'bell', ids:['notifications','connectgroups','connectreports','announcement-intelligence','opportunity-sources','announcement-moderation','announcement-rejected','announcement-sync-logs'] },
       { id:'analytics', label:'Analytics & Reports', icon:'chart', ids:['results'] },
       { id:'staff', label:'Staff & Platform Rollout', icon:'shield', ids:['staffroles','themerollout'] },
       { id:'system', label:'System Administration', icon:'shield', ids:['security','supabaseusage','maintenance','apikeys','subadmins'] }
@@ -4948,6 +5050,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     window.scrollTo(0, 0);
     try {
       if (sec.kind === 'subadmins') await renderSubadmins();
+      else if (sec.kind === 'announcementintelligence') await renderAnnouncementIntelligence();
       else if (sec.id === 'materials' && actorRole === 'subadmin' && !subadminHas('materials','view')) await renderMaterialsRestricted();
       else if (sec.id === 'questions' && actorRole === 'subadmin' && actorPermissions.indexOf('questions_generate')>=0 && !subadminHas('questions','view')) await renderQuestionsRestricted();
       else if (sec.kind === 'primecommand') renderPrimeCommand();
