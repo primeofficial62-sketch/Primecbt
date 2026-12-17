@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const initials=s=>String(s||'Student').trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'S';
 const stamp=s=>{const d=new Date(s);return Number.isNaN(d.getTime())?'':d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
 const day=s=>new Date(s).toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'});
-let me=null,profiles=[],groups=[],active=null,chatChannel=null,searchTimer=null,loading=false,peopleOffset=0,peopleHasMore=false,peopleQuery='',directoryOffset=0,directoryHasMore=false,directoryQuery='',directoryLoading=false,directoryReloadPending=false,replyTarget=null,pendingFile=null,mediaRecorder=null,recordChunks=[];
+let me=null,groups=[],active=null,chatChannel=null,searchTimer=null,loading=false,directoryOffset=0,directoryHasMore=false,directoryQuery='',directoryLoading=false,directoryReloadPending=false,replyTarget=null,pendingFile=null,mediaRecorder=null,recordChunks=[];
 function toast(s){const n=$('communityToast');if(!n)return;n.textContent=s;n.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.remove('show'),2500)}
 function avatarSrc(value){const raw=String(value||'').trim();if(/^https?:\/\//i.test(raw)||raw.startsWith('/')||raw.startsWith('data:'))return raw;if(raw&&!raw.includes('://')){try{return db.storage.from('avatars').getPublicUrl(raw).data.publicUrl||''}catch(e){}}return ''}
 function imageNode(url,cls,name){const wrap=document.createElement('span');wrap.className=cls;url=avatarSrc(url);if(url){const img=document.createElement('img');img.src=url;img.alt='';img.loading='lazy';img.onerror=()=>{wrap.textContent=initials(name)};wrap.append(img)}else wrap.textContent=initials(name);return wrap}
@@ -41,8 +41,6 @@ function switchSpace(space){
   loadHome().catch(e=>{console.error('[Connect]',e);toast('Connect could not load. Please try again.')});
  }else{history.replaceState({},'',location.pathname);}
 }
-function personButton(p){const b=document.createElement('button');b.type='button';b.className='connect-person';b.title='Message '+(p.full_name||'student');const avatar=imageNode(p.avatar_url,'connect-person-avatar',p.full_name);b.append(avatar);b.append(Object.assign(document.createElement('span'),{className:'connect-person-name',textContent:(p.full_name||'Student').split(/\s+/)[0]}));b.addEventListener('click',()=>openDM(p));return b}
-async function loadPeople(q='',reset=true){const state=$('connectPeopleState');if(reset){peopleOffset=0;peopleQuery=q;profiles=[];$('connectPeopleRow').replaceChildren();}if(!reset&&!peopleHasMore)return;state.textContent='Finding students…';state.hidden=false;const {data,error}=await db.rpc('prime_community_student_directory',{p_query:peopleQuery||null,p_institution:null,p_department:null,p_level:null,p_limit:60,p_offset:peopleOffset});if(error)throw error;const rows=(data||[]).filter(p=>p.profile_id!==me.id);const known=new Set(profiles.map(p=>p.profile_id));const fresh=rows.filter(p=>!known.has(p.profile_id));profiles.push(...fresh);peopleOffset+=rows.length;peopleHasMore=rows.length===60&&peopleOffset<(Number(rows[0]?.total_count)||peopleOffset+1);$('connectPeopleRow').append(...fresh.map(personButton));$('connectPeopleCount').textContent=profiles.length?String(Number(rows[0]?.total_count)||profiles.length)+' students':'';state.textContent=profiles.length?'':'No students found. Try another search.';state.hidden=!!profiles.length}
 function openPeopleDirectory(){
  const panel=$('connectDirectoryPanel');if(!panel)return;
  panel.hidden=false;requestAnimationFrame(()=>panel.classList.add('is-open'));
@@ -334,11 +332,13 @@ function startVoiceNote(){
   mediaRecorder.start();button.classList.add('recording');button.textContent='■';toast('Recording voice note. Tap stop when finished.');
  }).catch(()=>toast('Microphone permission was not granted.'));
 }
-async function loadHome(){if(!me){const {data,error}=await db.auth.getSession();if(error||!data?.session){location.replace('auth.html?mode=login&next='+encodeURIComponent('community.html'+location.search));return}me=data.session.user;const {data:access,error:accessError}=await db.rpc('connect_access_status');if(accessError||!access?.can_access){toast('Connect is not available for this account yet.');switchSpace('announcements');return}}await acceptConnectInvite();await Promise.all([loadPeople('',true),loadGroups(),loadDMs()])}
+async function loadHome(){if(!me){const {data,error}=await db.auth.getSession();if(error||!data?.session){location.replace('auth.html?mode=login&next='+encodeURIComponent('community.html'+location.search));return}me=data.session.user;const {data:access,error:accessError}=await db.rpc('connect_access_status');if(accessError||!access?.can_access){toast('Connect is not available for this account yet.');switchSpace('announcements');return}}await acceptConnectInvite();await Promise.all([loadGroups(),loadDMs()])}
 function back(){if(chatChannel){db.removeChannel(chatChannel);chatChannel=null}active=null;replyTarget=null;pendingFile=null;$('connectMembersPanel').hidden=true;$('connectChatView').hidden=true;$('connectHome').hidden=false;updateComposerPreviews();Promise.all([loadDMs(),loadGroups()]).catch(console.warn)}
 function init(){const ann=$('announcementsSpaceTab'),con=$('connectSpaceTab');if(!ann||!con||!$('connectRoot'))return;ann.addEventListener('click',()=>switchSpace('announcements'));con.addEventListener('click',()=>switchSpace('connect'));$('connectBack').addEventListener('click',back);$('connectComposer').addEventListener('submit',sendMessage);
 
- $('connectDirectoryOpen').addEventListener('click',openPeopleDirectory);
+ $('connectDirectoryOpen').addEventListener('click',()=>{directoryQuery=$('connectUserSearch').value.trim();$('connectDirectorySearch').value=directoryQuery;openPeopleDirectory()});
+  $('connectUserSearch').addEventListener('focus',()=>{directoryQuery=$('connectUserSearch').value.trim();$('connectDirectorySearch').value=directoryQuery;openPeopleDirectory()});
+  $('connectUserSearch').addEventListener('input',e=>{directoryQuery=e.target.value.trim();$('connectDirectorySearch').value=directoryQuery;clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadDirectory(true).catch(err=>{console.warn('[Connect student search]',err);toast('Student search failed. Please try again.')}),250)});
  $('connectDirectoryBack').addEventListener('click',closePeopleDirectory);
  $('connectDirectoryMore').addEventListener('click',()=>loadDirectory(false).catch(err=>{console.warn(err);toast('Could not load more students.')}));
  $('connectDirectorySearch').addEventListener('input',e=>{clearTimeout(searchTimer);directoryQuery=e.target.value.trim();searchTimer=setTimeout(()=>loadDirectory(true).catch(err=>{console.warn('[Connect directory search]',err);toast('Student search failed. Please try again.')}),250)});
@@ -353,6 +353,6 @@ function init(){const ann=$('announcementsSpaceTab'),con=$('connectSpaceTab');if
  $('connectAttachmentCancel').addEventListener('click',()=>{pendingFile=null;updateComposerPreviews()});
  $('connectAttachButton').addEventListener('click',()=>$('connectAttachmentInput').click());
  $('connectAttachmentInput').addEventListener('change',e=>{pendingFile=e.target.files?.[0]||null;updateComposerPreviews()});
- $('connectRecordButton').addEventListener('click',startVoiceNote);$('connectMessageInput').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,120)+'px'});const peopleViewport=$('connectPeopleViewport');if(peopleViewport)peopleViewport.addEventListener('scroll',()=>{if(peopleViewport.scrollLeft+peopleViewport.clientWidth>=peopleViewport.scrollWidth-120&&peopleHasMore)loadPeople(peopleQuery,false).catch(console.warn)},{passive:true});if(new URLSearchParams(location.search).get('tab')==='connect')switchSpace('connect');}
+ $('connectRecordButton').addEventListener('click',startVoiceNote);$('connectMessageInput').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,120)+'px'});if(new URLSearchParams(location.search).get('tab')==='connect')switchSpace('connect');}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
