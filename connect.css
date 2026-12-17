@@ -124,3 +124,39 @@
 .connect-message[hidden]{display:none!important}
 
 #connectLeaveGroup{border-color:#70404a!important;background:#321b27!important;color:#ffc3ca!important}
+
+
+/* Targeted mobile layout refinements: keep the page inside its gutters. */
+.connect-root{width:100%;max-width:100%;min-width:0;padding:0 clamp(12px,3.8vw,34px) 100px;overflow-x:clip}
+.connect-home{width:100%;max-width:920px;min-width:0;gap:16px}
+.connect-heading{padding:0;min-width:0}
+.connect-heading>div:first-child{min-width:0}
+.connect-heading p{line-height:1.45}
+.connect-heading-actions{gap:6px}
+.connect-search{max-width:100%;min-width:0}
+.connect-people-section,.connect-groups-section,.connect-dms-section,.connect-blocked-panel{min-width:0;max-width:100%;overflow:hidden}
+.connect-inbox-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;min-width:0;padding:4px 0 0;margin:0}
+.connect-inbox-tab{min-width:0;min-height:42px;padding:0 12px;border:1px solid rgba(148,163,184,.2);border-radius:12px;background:#0b1830;color:#aebdd2;font:750 .76rem Inter,system-ui,sans-serif}
+.connect-inbox-tab.is-active{border-color:rgba(0,185,142,.45);background:rgba(0,185,142,.14);color:#75e5c5}
+.connect-inbox-tab:focus-visible{outline:2px solid #00b98e;outline-offset:2px}
+.connect-list,.connect-list-row,.connect-list-copy{min-width:0;max-width:100%}
+.connect-list-row{padding-left:3px;padding-right:3px;gap:9px}
+.connect-list-titleline{min-width:0}
+.connect-list-preview{max-width:100%;overflow-wrap:anywhere}
+.connect-group-avatar,.connect-dm-avatar{flex-shrink:0}
+.connect-people-viewport{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.connect-root *{box-sizing:border-box}
+@media(max-width:420px){
+ .connect-root{padding-left:12px;padding-right:12px}
+ .connect-home{gap:14px}
+ .connect-heading h2{font-size:1.3rem}
+ .connect-section-heading{gap:7px}
+ .connect-list-row{gap:8px;padding-left:1px;padding-right:1px}
+ .connect-group-avatar,.connect-dm-avatar{width:46px;height:46px;flex-basis:46px;border-radius:14px}
+ .connect-dm-avatar{border-radius:50%}
+}
+@media(max-width:340px){
+ .connect-heading p{max-width:190px}
+ .connect-blocked-toggle{padding:0 8px}
+ .connect-list-time{font-size:.54rem}
+}
