@@ -48,6 +48,25 @@ jobs:
           npm install --global wrangler@4.173.1
           wrangler --version
 
+      - name: Set Community sync secret before Worker deployment
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -eu
+          if [ -n "${CRON_SECRET:-}" ]; then
+            printf '%s' "$CRON_SECRET" | wrangler secret put CRON_SECRET --name primecbt
+            COMMUNITY_SYNC_SECRET="$CRON_SECRET"
+          else
+            COMMUNITY_SYNC_SECRET="$(openssl rand -hex 32)"
+          fi
+          echo "::add-mask::$COMMUNITY_SYNC_SECRET"
+          # Write the token after deployment so the secret is bound to the
+          # exact Worker version that receives the immediate sync request.
+          printf '%s' "$COMMUNITY_SYNC_SECRET" | wrangler secret put COMMUNITY_SYNC_SECRET --name primecbt
+          echo "COMMUNITY_SYNC_SECRET=$COMMUNITY_SYNC_SECRET" >> "$GITHUB_ENV"
+
       - name: Deploy PRIME-CBT Worker and assets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -85,25 +104,6 @@ jobs:
 
           echo "::error::Cloudflare deployment failed after 3 attempts with API error 10013."
           exit 1
-      - name: Set Community sync secret on deployed Worker
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: |
-          set -eu
-          if [ -n "${CRON_SECRET:-}" ]; then
-            printf '%s' "$CRON_SECRET" | wrangler secret put CRON_SECRET --name primecbt
-            COMMUNITY_SYNC_SECRET="$CRON_SECRET"
-          else
-            COMMUNITY_SYNC_SECRET="$(openssl rand -hex 32)"
-          fi
-          echo "::add-mask::$COMMUNITY_SYNC_SECRET"
-          # Write the token after deployment so the secret is bound to the
-          # exact Worker version that receives the immediate sync request.
-          printf '%s' "$COMMUNITY_SYNC_SECRET" | wrangler secret put COMMUNITY_SYNC_SECRET --name primecbt
-          echo "COMMUNITY_SYNC_SECRET=$COMMUNITY_SYNC_SECRET" >> "$GITHUB_ENV"
-
       - name: Verify Community collector service credentials
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
