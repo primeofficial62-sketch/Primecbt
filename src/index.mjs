@@ -10,7 +10,7 @@ import { handleAIAttachments } from "./handlers/ai-attachments.mjs";
 import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
 import { handleAdmin } from "./handlers/admin.mjs";
 import { handleR2Upload, handleR2Pdf } from "./handlers/r2-materials.mjs";
-import { runCommunityNewsSync, handleCommunityImage } from "./handlers/community-news.mjs";
+import { runCommunityNewsSync, handleCommunityImage, startCommunityNewsSyncRun, finishCommunityNewsSyncRun } from "./handlers/community-news.mjs";
 
 const AI_PROTECTED_PATHS = new Set([
   "/api/assistant", "/api/lesson-image", "/api/explain", "/api/study-tools",
@@ -52,10 +52,14 @@ export default {
     const secret = env.CRON_SECRET || "";
 
     if (controller.cron === "*/15 * * * *") {
+      const startedAt = new Date().toISOString();
+      const runId = await startCommunityNewsSyncRun(env, startedAt);
       try {
         const result = await runCommunityNewsSync(env);
-        console.log("PRIME Community automatic news sync:", result);
+        await finishCommunityNewsSyncRun(env, runId, result, null);
+        console.log("PRIME Community automatic news sync:", { runId, startedAt, ...result });
       } catch (error) {
+        await finishCommunityNewsSyncRun(env, runId, null, error);
         console.error("PRIME Community automatic news sync failed:", error?.message || String(error));
       }
       return;
@@ -181,6 +185,22 @@ export default {
     if (incomingUrl.pathname === "/api/learning-intelligence") return handleLearningIntelligence(request, env);
     if (incomingUrl.pathname === "/api/ai-intelligence") return handleAIIntelligence(request, env);
     if (incomingUrl.pathname === "/api/challenges") return handleChallenges(request, env);
+    if (incomingUrl.pathname === "/api/community-news-sync") {
+      if (request.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed." }), { status: 405, headers: { "content-type": "application/json", Allow: "POST", "cache-control": "no-store" } });
+      const secret = env.CRON_SECRET || "";
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      if (!secret || token !== secret) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+      const startedAt = new Date().toISOString();
+      const runId = await startCommunityNewsSyncRun(env, startedAt);
+      try {
+        const result = await runCommunityNewsSync(env);
+        await finishCommunityNewsSyncRun(env, runId, result, null);
+        return new Response(JSON.stringify({ ok: true, runId, startedAt, ...result }), { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+      } catch (error) {
+        await finishCommunityNewsSyncRun(env, runId, null, error);
+        return new Response(JSON.stringify({ ok: false, runId, error: String(error?.message || error) }), { status: 500, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+      }
+    }
     if (incomingUrl.pathname === "/api/community-image") return handleCommunityImage(request);
     if (incomingUrl.pathname === "/api/admin") return handleAdmin(request, env, ctx);
     if (incomingUrl.pathname.startsWith("/api/r2-upload/")) return handleR2Upload(request, env);
