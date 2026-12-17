@@ -272,8 +272,6 @@ function back(){if(chatChannel){db.removeChannel(chatChannel);chatChannel=null}a
 function init(){const ann=$('announcementsSpaceTab'),con=$('connectSpaceTab');if(!ann||!con||!$('connectRoot'))return;ann.addEventListener('click',()=>switchSpace('announcements'));con.addEventListener('click',()=>switchSpace('connect'));$('connectBack').addEventListener('click',back);$('connectComposer').addEventListener('submit',sendMessage);
  $('connectGroupsTab').addEventListener('click',()=>setConnectInbox('groups'));
  $('connectMessagesTab').addEventListener('click',()=>setConnectInbox('messages'));
- $('connectBlockedToggle').addEventListener('click',()=>{const panel=$('connectBlockedPanel');panel.hidden=!panel.hidden;if(!panel.hidden)loadBlockedUsers().catch(console.warn)});
- $('connectBlockedClose').addEventListener('click',()=>$('connectBlockedPanel').hidden=true);
  $('connectChatMembers').addEventListener('click',()=>conversationOptions().catch(console.warn));$('connectChatSearchToggle').addEventListener('click',toggleChatSearch);$('connectChatSearchInput').addEventListener('input',filterChatMessages);$('connectChatSearchClear').addEventListener('click',()=>{$('connectChatSearchInput').value='';filterChatMessages();$('connectChatSearchInput').focus()});
  $('connectChatMore').addEventListener('click',()=>conversationOptions().catch(console.warn));
  $('connectMembersClose').addEventListener('click',()=>$('connectMembersPanel').hidden=true);
