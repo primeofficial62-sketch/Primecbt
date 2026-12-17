@@ -450,7 +450,7 @@ async function saveItems(env, items) {
 }
 
 async function loadConfiguredFeeds(env) {
-  const base = String(env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) throw new Error("SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured.");
   const response = await fetch(base + "/rest/v1/community_opportunity_sources?select=id,name,website_url,feed_url,source_type,category,is_active,verification_status,check_interval_minutes,last_checked_at&is_active=eq.true&feed_url=not.is.null&verification_status=neq.rejected&order=name.asc", {
@@ -470,7 +470,7 @@ async function loadConfiguredFeeds(env) {
 
 async function saveSourceHealth(env, results) {
   if (!results.length) return 0;
-  const base = String(env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   const response = await fetch(base + "/rest/v1/rpc/prime_community_source_health_batch", {
     method: "POST", headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
@@ -482,7 +482,7 @@ async function saveSourceHealth(env, results) {
 
 async function saveRejectedItems(env, items) {
   if (!items.length) return 0;
-  const base = String(env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   const response = await fetch(base + "/rest/v1/community_rejected_items?on_conflict=source_url", {
     method: "POST",
@@ -556,7 +556,7 @@ export async function runCommunityNewsSync(env) {
 }
 
 export async function processCommunityOpportunityLifecycle(env) {
-  const base = String(env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) throw new Error("Community lifecycle processor requires the Supabase service-role key.");
   const headers = { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" };
