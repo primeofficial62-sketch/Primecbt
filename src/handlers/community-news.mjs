@@ -236,18 +236,18 @@ export function classify(title, body, sourceName = "") {
 function extractStructuredOpportunity(item) {
   const title = String(item.title || "");
   const body = String(item.fullContent || item.description || "");
-  const text = (title + " " + body).replace(/\\s+/g, " ");
+  const text = (title + " " + body).replace(/\s+/g, " ");
   const lower = text.toLowerCase();
   const isJob = /job vacancies|graduate trainee|internship|siwes|nysc|ppa|vacancy|recruitment|hiring|job opening/.test(String(item.category || "").toLowerCase() + " " + lower);
   const states = ["Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa","Benue","Borno","Cross River","Delta","Ebonyi","Edo","Ekiti","Enugu","Gombe","Imo","Jigawa","Kaduna","Kano","Katsina","Kebbi","Kogi","Kwara","Lagos","Nasarawa","Niger","Ogun","Ondo","Osun","Oyo","Plateau","Rivers","Sokoto","Taraba","Yobe","Zamfara"];
-  const state = states.find(name => new RegExp("\\b" + name.replace(/ /g,"\\s+") + "(?:\\s+State)?\\b","i").test(text)) || (/\\babuja\\b|federal capital territory|\\bfct\\b/i.test(text) ? "FCT" : "");
-  const remote = /\\bremote\\b|work from home|anywhere in nigeria|distributed team/i.test(text);
-  const workMode = remote ? (/\\bhybrid\\b/i.test(text) ? "Hybrid / Remote" : "Remote") : (/\\bhybrid\\b/i.test(text) ? "Hybrid" : /on[- ]site|onsite|office[- ]based/i.test(text) ? "On-site" : "");
+  const state = states.find(name => new RegExp("\\b" + name.replace(/ /g,"\\s+") + "(?:\\s+State)?\\b","i").test(text)) || (/\babuja\b|federal capital territory|\bfct\b/i.test(text) ? "FCT" : "");
+  const remote = /\bremote\b|work from home|anywhere in nigeria|distributed team/i.test(text);
+  const workMode = remote ? (/\bhybrid\b/i.test(text) ? "Hybrid / Remote" : "Remote") : (/\bhybrid\b/i.test(text) ? "Hybrid" : /on[- ]site|onsite|office[- ]based/i.test(text) ? "On-site" : "");
   const jobType = isJob ? (
     /siwes|industrial training/i.test(text) ? "SIWES / Industrial Training" :
     /nysc|ppa|corps member/i.test(text) ? "NYSC / PPA" :
     /graduate trainee/i.test(text) ? "Graduate Trainee" :
-    /internship|intern\\b/i.test(text) ? "Internship" :
+    /internship|intern\b/i.test(text) ? "Internship" :
     /part[- ]time/i.test(text) ? "Part-time" :
     /freelance/i.test(text) ? "Freelance" :
     /contract/i.test(text) ? "Contract" :
@@ -270,17 +270,17 @@ function extractStructuredOpportunity(item) {
   ];
   const industry = isJob ? ((industries.find(x => x[1].test(lower)) || [])[0] || "") : "";
   const employer = isJob ? (
-    text.match(/(?:employer|company|organisation|organization)\\s*[:–-]\\s*([^.;\\n]{2,90})/i)?.[1] ||
-    title.match(/^([A-Z][A-Za-z0-9&.' -]{2,55}?)\\s+(?:is|are)\\s+(?:hiring|recruiting|seeking)/)?.[1] ||
-    title.match(/(?:at|with)\\s+([A-Z][A-Za-z0-9&.' -]{2,55})$/)?.[1] || ""
+    text.match(/(?:employer|company|organisation|organization)\s*[:–-]\s*([^.;\n]{2,90})/i)?.[1] ||
+    title.match(/^([A-Z][A-Za-z0-9&.' -]{2,55}?)\s+(?:is|are)\s+(?:hiring|recruiting|seeking)/)?.[1] ||
+    title.match(/(?:at|with)\s+([A-Z][A-Za-z0-9&.' -]{2,55})$/)?.[1] || ""
   ) : "";
-  const salary = isJob ? (text.match(/(?:₦|NGN\\s?)(?:\\s?[\\d,]+(?:\\s?[-–to]+\\s?(?:₦|NGN)?\\s?[\\d,]+)?)(?:\\s?(?:per month|monthly|per annum|annually|p\\.?a\\.?))?/i)?.[0] || "") : "";
-  const experience = isJob ? (text.match(/(?:\\d+\\+?\\s*(?:-|to)?\\s*\\d*\\s*years?[^.;]{0,70}|(?:no|zero)\\s+experience|entry[- ]level)/i)?.[0] || "") : "";
-  const qualificationMatch = isJob ? text.match(/(?:qualifications?|requirements?|who can apply|eligibility)[:：]?\\s*([^.!?]{30,420})/i) : null;
-  const qualifications = qualificationMatch ? qualificationMatch[1].trim() : (isJob ? (text.match(/(?:BSc|HND|OND|B\\.?Eng|MSc|PhD|SSCE|Bachelor(?:'s)? degree)[^.!?]{0,180}/i)?.[0] || "") : "");
+  const salary = isJob ? (text.match(/(?:₦|NGN\s?)(?:\s?[\d,]+(?:\s?[-–to]+\s?(?:₦|NGN)?\s?[\d,]+)?)(?:\s?(?:per month|monthly|per annum|annually|p\.?a\.?))?/i)?.[0] || "") : "";
+  const experience = isJob ? (text.match(/(?:\d+\+?\s*(?:-|to)?\s*\d*\s*years?[^.;]{0,70}|(?:no|zero)\s+experience|entry[- ]level)/i)?.[0] || "") : "";
+  const qualificationMatch = isJob ? text.match(/(?:qualifications?|requirements?|who can apply|eligibility)[:：]?\s*([^.!?]{30,420})/i) : null;
+  const qualifications = qualificationMatch ? qualificationMatch[1].trim() : (isJob ? (text.match(/(?:BSc|HND|OND|B\.?Eng|MSc|PhD|SSCE|Bachelor(?:'s)? degree)[^.!?]{0,180}/i)?.[0] || "") : "");
   const eligibility = /eligible|eligibility|open to|must be|applicants? (?:must|should)/i.test(text) ? (text.match(/(?:eligible|eligibility|open to|must be|applicants? (?:must|should))[^.!?]{0,240}/i)?.[0] || "") : "";
   const offerBusiness = /deals & bonanzas/i.test(String(item.category || "")) ? (["Jumia","Konga","Slot","MTN","Airtel","Glo","9mobile"].find(n => new RegExp("\\b"+n+"\\b","i").test(text)) || "") : "";
-  const discount = /deals & bonanzas/i.test(String(item.category || "")) ? (text.match(/\\b\\d{1,3}\\s?%\\s?(?:off|discount|save)\\b/i)?.[0] || "") : "";
+  const discount = /deals & bonanzas/i.test(String(item.category || "")) ? (text.match(/\b\d{1,3}\s?%\s?(?:off|discount|save)\b/i)?.[0] || "") : "";
   const offerTerms = /deals & bonanzas/i.test(String(item.category || "")) ? (text.match(/(?:terms and conditions|promo code|valid (?:until|till)|offer applies to)[^.!?]{0,220}/i)?.[0] || "") : "";
   return {
     employerName: employer.trim() || null,
