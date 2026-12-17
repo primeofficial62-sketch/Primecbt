@@ -91,7 +91,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/Women Entrepreneurs Grants Monitor/);
  assert.match(sync,/Tony Elumelu Foundation/);
  assert.match(sync,/Africa Enterprise Challenge Fund/);
- assert.match(client,/selectedCategory==='Grant'/);
+ assert.match(client,/item=>!\(item\.source_url&&item\.opportunity_status==='expired'\)/);
  assert.ok(client.includes("communityCategories.filter(row=>row.is_active&&row.content_type!=='event')"));
  assert.match(client,/selectedCategory==='Tech'/);
  assert.ok(techPaginationMigration.includes("values ('Tech','Tech','both',85,true)"));
