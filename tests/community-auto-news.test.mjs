@@ -93,7 +93,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/Africa Enterprise Challenge Fund/);
  assert.match(client,/item=>!\(item\.source_url&&item\.opportunity_status==='expired'\)/);
  assert.ok(client.includes("communityCategories.filter(row=>row.is_active&&row.content_type!=='event')"));
- assert.match(client,/selectedCategory==='Tech'/);
+ assert.match(client,/item\.offer_status!=='expired'/);
  assert.ok(techPaginationMigration.includes("values ('Tech','Tech','both',85,true)"));
  assert.ok(techPaginationMigration.includes('connect_group_member_profiles_page'));
  assert.ok(syncTagMigration.includes('content_tags = coalesce(item.tags, p.content_tags)'));
