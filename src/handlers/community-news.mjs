@@ -601,7 +601,8 @@ export async function startCommunityNewsSyncRun(env, startedAt) {
     const response = await fetch(base + "/rest/v1/community_news_sync_runs", {
       method: "POST",
       headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=representation" },
-      body: JSON.stringify({ started_at: startedAt, status: "running" })
+      body: JSON.stringify({ started_at: startedAt, status: "running" }),
+      signal: AbortSignal.timeout(10000)
     });
     if (!response.ok) throw new Error("sync run start log HTTP " + response.status);
     const rows = await response.json();
@@ -632,7 +633,8 @@ export async function finishCommunityNewsSyncRun(env, runId, result, error) {
     const response = await fetch(base + "/rest/v1/community_news_sync_runs?id=eq." + encodeURIComponent(runId), {
       method: "PATCH",
       headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10000)
     });
     if (!response.ok) throw new Error("sync run finish log HTTP " + response.status);
   } catch (logError) {
