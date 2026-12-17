@@ -136,7 +136,7 @@
 .community-main.is-connect-mode{padding-top:8px!important;padding-bottom:0!important;margin-bottom:0!important}
 .community-main.is-connect-mode .community-content{display:none!important}
 
-/* WhatsApp-style full student directory opened from the People plus action. */
+/* Full student directory opened from the student search field. */
 .connect-people-heading{display:flex;align-items:center;gap:9px;min-width:0;width:100%}
 .connect-people-heading-actions{display:flex;align-items:center;gap:12px;flex:0 0 auto}
 .connect-directory-panel{position:fixed;inset:0;z-index:10050;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 18px) max(14px,env(safe-area-inset-left,0px));background:#050b1a;color:#f4f7fc;overflow-y:auto;overscroll-behavior:contain;transform:translateX(100%);transition:transform .24s ease}
@@ -171,7 +171,6 @@
 .connect-user-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#f4f7fc;font:inherit;font-size:.76rem}
 .connect-user-search input::placeholder{color:#8092ad}
 .connect-user-search:focus-within{border-color:#00b98e;box-shadow:0 0 0 2px rgba(0,185,142,.12)}
-.connect-directory-open{width:44px;height:44px;flex:0 0 44px}
 .connect-inbox-tabs{margin-top:2px}
 
 .connect-chat-info-trigger{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:left}.connect-chat-info-trigger[hidden],.connect-chat-tool[hidden]{display:none!important}
@@ -189,3 +188,7 @@
 .connect-attachment-sheet[hidden]{display:none!important}.connect-attachment-sheet button{min-height:42px;padding:0 12px;border:0;border-radius:9px;background:#13243b;color:#eaf4ff;text-align:left;font:650 .72rem Inter,system-ui,sans-serif}
 .connect-voice-preview{flex:0 0 auto;min-height:52px}.connect-voice-preview audio{max-width:100%}
 .connect-composer{flex:0 0 auto;min-width:0}.connect-composer textarea{min-width:0}
+
+.connect-invite-expiry{display:grid;gap:5px;color:#91a5bd;font-size:.65rem}.connect-invite-expiry select{width:100%;min-height:38px;padding:0 10px;border:1px solid #29415d;border-radius:9px;background:#0b1830;color:#eaf4ff;font:600 .7rem Inter,system-ui,sans-serif}
+.connect-waveform{display:flex;align-items:center;gap:2px;flex:0 1 100px;height:30px;overflow:hidden}.connect-waveform i{display:block;width:2px;height:var(--wave,10px);border-radius:3px;background:#00b98e;opacity:.9}
+.connect-voice-speed{margin-top:5px;border:1px solid #31506b;border-radius:7px;background:#0b1b30;color:#bfeedd;font-size:.58rem}
