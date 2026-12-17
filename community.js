@@ -561,14 +561,24 @@ function bindDialogs(){
 }
 async function refreshFeed(){if(refreshing)return;refreshing=true;try{await loadFeed();toast('Community feed updated.')}finally{refreshing=false}}
 async function initialiseAuth(){
- if(!window.supabase||typeof window.supabase.createClient!=='function'){toast('Community could not connect. Check your connection and try again.');return}
- db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);const {data,error}=await db.auth.getSession();if(error||!data?.session){const next=location.pathname+location.search;location.replace('auth.html?mode=login&next='+encodeURIComponent(next));return;}
- session=data.session;feedCacheKey=FEED_CACHE_PREFIX+session.user.id;const profileResult=await db.from('profiles').select('school_id').eq('id',session.user.id).maybeSingle();if(profileResult.error)console.warn('[community] institution lookup failed',profileResult.error.message);mySchoolId=profileResult.data?.school_id||null;
- if(!mySchoolId)copy.school.emptyDescription='Your account is not linked to an institution yet. Global updates will still appear here; select your institution in your profile to receive school-specific posts.';
- await loadCommunityCategories();
- await loadFeed();
- await loadSavedItems().catch(e=>{console.warn('[community saved initial load]',e);toast('Saved is temporarily unavailable.');});
- if(currentTab==='network')await loadNetwork(true).catch(e=>{console.warn('[community network initial load]',e);toast('Student Network could not load.');});
+ if(!window.supabase||typeof window.supabase.createClient!=='function'){toast('Community could not connect. Check your connection and try again.');$('feedLoading').hidden=true;$('feedEmpty').hidden=false;$('emptyTitle').textContent='Community could not connect';$('emptyDescription').textContent='Check your internet connection and reopen Community.';return}
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ const {data,error}=await db.auth.getSession();
+ if(error||!data?.session){const next=location.pathname+location.search;location.replace('auth.html?mode=login&next='+encodeURIComponent(next));return;}
+ session=data.session;feedCacheKey=FEED_CACHE_PREFIX+session.user.id;
+ // Paint the last successful feed immediately; refresh it in the background.
+ const hasCachedFeed=readFeedCache();
+ if(!hasCachedFeed)showFeedSkeleton();
+ const profileTask=db.from('profiles').select('school_id').eq('id',session.user.id).maybeSingle().then(profileResult=>{
+  if(profileResult.error)console.warn('[community] institution lookup failed',profileResult.error.message);
+  mySchoolId=profileResult.data?.school_id||null;
+  if(!mySchoolId)copy.school.emptyDescription='Your account is not linked to an institution yet. Global updates will still appear here; select your institution in your profile to receive school-specific posts.';
+ }).catch(error=>console.warn('[community] institution lookup failed',error));
+ const categoriesTask=loadCommunityCategories().catch(error=>console.warn('[community categories initial load]',error));
+ const feedTask=loadFeed().catch(error=>{console.error('[community feed initial load]',error);$('feedLoading').hidden=true;if(!hasCachedFeed){$('feedEmpty').hidden=false;$('emptyTitle').textContent='Community updates could not load';$('emptyDescription').textContent='Please check your connection and try again.';}});
+ const savedTask=loadSavedItems().catch(e=>console.warn('[community saved initial load]',e));
+ await Promise.allSettled([profileTask,categoriesTask,feedTask,savedTask]);
+ if(currentTab==='network')loadNetwork(true).then(renderFeed).catch(e=>{console.warn('[community network initial load]',e);toast('Student Network could not load.');});
  renderFeed();startCommunityNotifications();
  channel=db.channel('prime-community-live-social')
  .on('postgres_changes',{event:'*',schema:'public',table:'connect_campus_posts'},()=>{if(!document.hidden)loadFeed()})
