@@ -15,8 +15,8 @@ test('automatic Community news sync is scheduled and source attribution is rende
  const monitorMigration = await read('supabase/migrations/20261218170000_community_news_sync_monitoring.sql');
  const batchMigration = await read('supabase/migrations/20261218180000_prime_community_sync_batch_rpc.sql');
  assert.match(worker,/runCommunityNewsSync/);
- assert.match(worker,/controller\.cron === "\*\/15 \* \* \* \*"/);
- assert.match(config,/"\*\/15 \* \* \* \*"/);
+ assert.match(worker,/controller\.cron === "\*\/5 \* \* \* \*"/);
+ assert.match(config,/"\*\/5 \* \* \* \*"/);
  assert.match(sync,/myschool\.ng/);
  assert.match(sync,/campusportalng\.com/);
  assert.match(sync,/fmino\.gov\.ng/);
@@ -31,6 +31,8 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/MAX_ITEMS_PER_FEED = 20/);
  assert.match(sync,/MAX_TOTAL_ITEMS = 250/);
  assert.match(sync,/MAX_ARTICLE_IMAGE_LOOKUPS = 5/);
+ assert.match(sync,/activeFeeds = FEEDS\.filter/);
+ assert.match(sync,/sourceBatches: 3/);
  assert.match(sync,/prime_community_sync_upsert/);
  assert.match(sync,/Scholarship News Monitor/);
  assert.match(sync,/Remote Careers Monitor/);
