@@ -127,7 +127,7 @@ async function loadNetwork(reset=true){
   networkConnections=connections.data||[];
   const ids=[...new Set(networkConnections.map(x=>x.requester_id===session.user.id?x.recipient_id:x.requester_id).filter(Boolean))];
   if(ids.length){
-   const {data,error}=await db.from('community_student_profiles').select('profile_id,full_name,avatar_url,bio,institution,college,department,study_level,level,show_academic_details,show_activity').in('profile_id',ids);
+   const {data,error}=await db.from('community_student_profiles').select('profile_id,full_name,avatar_url,bio,institution,college,department,study_level,level,show_academic_details,show_activity,show_bio').in('profile_id',ids);
    if(error)throw error;networkRelatedProfiles=new Map((data||[]).map(p=>[p.profile_id,p]));
   }else networkRelatedProfiles=new Map();
   networkLoaded=true;
@@ -150,7 +150,7 @@ function networkProfileCard(profile,mode='discover'){
  link.append(networkAvatar(profile));
  const info=document.createElement('div');info.className='community-network-profile-info';
  info.append(textNode('h3','community-network-name',profile.full_name||'PRIME CBT Student'));
- if(profile.bio)info.append(textNode('p','community-network-bio',profile.bio));
+ if(profile.show_bio!==false&&profile.bio)info.append(textNode('p','community-network-bio',profile.bio));
  const details=profile.show_academic_details===false?[]:[profile.department,profile.college||profile.institution,profile.study_level||profile.level].filter(Boolean);
  if(details.length)info.append(textNode('p','community-network-details',details.join(' · ')));
  link.append(info);card.append(link);
