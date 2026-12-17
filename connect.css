@@ -113,3 +113,6 @@
 .connect-blocked-panel{padding:11px;border:1px solid rgba(148,163,184,.14);border-radius:14px;background:#0b1830}
 .connect-blocked-panel[hidden]{display:none!important}
 .connect-blocked-panel .connect-section-heading button{border:1px solid #29435f;border-radius:8px;background:#10243b;color:#bfeedd;padding:5px 9px;font-size:.62rem}
+
+.connect-emoji-picker{display:flex;flex-wrap:wrap;gap:5px;align-self:flex-end;padding:6px;border:1px solid #2a4560;border-radius:12px;background:#0b1b30}
+.connect-emoji-choice{min-width:32px;padding:5px 6px;font-size:.85rem}
