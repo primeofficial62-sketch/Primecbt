@@ -250,7 +250,7 @@ function toggleChatSearch(){const bar=$('connectChatSearchbar');bar.hidden=!bar.
 function subscribeChat(){
  if(chatChannel)db.removeChannel(chatChannel);
  const table=active.kind==='group'?'connect_group_messages':'messages';
- const channelKey=active.kind==='group'?active.id:[me.id,active.id].sort().join('-');
+ const channelKey=active.kind==='group'?active.id:[me.id,active.id].sort().join('.');
  const channel=db.channel('prime-connect-'+active.kind+'-'+channelKey,{config:{private:true,presence:{key:me.id}}}).on('postgres_changes',{event:'*',schema:'public',table},()=>{if(!document.hidden&&active)loadMessages().catch(console.warn)});
  const reactionTable=active.kind==='group'?'connect_group_message_reactions':'connect_message_reactions';
  channel.on('postgres_changes',{event:'*',schema:'public',table:reactionTable},()=>{if(!document.hidden&&active)loadMessages().catch(console.warn)});
