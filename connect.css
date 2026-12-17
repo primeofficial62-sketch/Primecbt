@@ -120,10 +120,11 @@
 .connect-heading>div:first-child{min-width:0}
 .connect-heading p{line-height:1.45}
 .connect-people-section,.connect-groups-section,.connect-dms-section{min-width:0;max-width:100%;overflow:hidden}
-.connect-inbox-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;min-width:0;padding:4px 0 0;margin:0}
-.connect-inbox-tab{min-width:0;min-height:42px;padding:0 12px;border:1px solid rgba(148,163,184,.2);border-radius:12px;background:#0b1830;color:#aebdd2;font:750 .76rem Inter,system-ui,sans-serif}
-.connect-inbox-tab.is-active{border-color:rgba(0,185,142,.45);background:rgba(0,185,142,.14);color:#75e5c5}
-.connect-inbox-tab:focus-visible{outline:2px solid #00b98e;outline-offset:2px}
+/* Groups and Messages are understated text navigation, not visible buttons. */
+.connect-inbox-tabs{display:flex;align-items:center;justify-content:flex-start;gap:26px;width:100%;min-width:0;padding:2px 0 0;margin:0;background:transparent;border:0}
+.connect-inbox-tab{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:flex-start;min-width:0;min-height:30px;padding:0;border:0;border-radius:0;background:transparent!important;box-shadow:none!important;color:#aebdd2;font:600 .86rem Inter,system-ui,sans-serif;letter-spacing:0;cursor:pointer}
+.connect-inbox-tab.is-active{color:#75e5c5;font-weight:800}
+.connect-inbox-tab:focus-visible{outline:2px solid #00b98e;outline-offset:4px;border-radius:3px}
 .connect-list,.connect-list-row,.connect-list-copy{min-width:0;max-width:100%}
 .connect-list-row{padding-left:3px;padding-right:3px;gap:9px}
 .connect-list-titleline{min-width:0}
