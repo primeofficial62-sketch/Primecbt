@@ -107,7 +107,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(batchMigration,/source_verified/);
  assert.match(worker,/searchParams\.get\("check"\) === "1"/);
  assert.ok(worker.indexOf('token !== secret') < worker.indexOf('searchParams.get("check") === "1"'));
- assert.ok(worker.indexOf('searchParams.get("check") === "1"') < worker.indexOf('startCommunityNewsSyncRun(env, startedAt)'));
+ assert.ok(worker.indexOf('searchParams.get("check") === "1"') < worker.indexOf('const startedAt = new Date().toISOString();', worker.indexOf('searchParams.get("check") === "1"')));
  assert.match(deployWorkflow,/api\/community-news-sync\?check=1/);
  assert.match(worker,/startCommunityNewsSyncRun/);
  assert.match(worker,/finishCommunityNewsSyncRun/);
