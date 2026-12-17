@@ -251,7 +251,7 @@ function subscribeChat(){
  if(chatChannel)db.removeChannel(chatChannel);
  const table=active.kind==='group'?'connect_group_messages':'messages';
  const channelKey=active.kind==='group'?active.id:[me.id,active.id].sort().join('-');
- const channel=db.channel('prime-connect-'+active.kind+'-'+channelKey).on('postgres_changes',{event:'*',schema:'public',table},()=>{if(!document.hidden&&active)loadMessages().catch(console.warn)});
+ const channel=db.channel('prime-connect-'+active.kind+'-'+channelKey,{config:{private:true,presence:{key:me.id}}}).on('postgres_changes',{event:'*',schema:'public',table},()=>{if(!document.hidden&&active)loadMessages().catch(console.warn)});
  const reactionTable=active.kind==='group'?'connect_group_message_reactions':'connect_message_reactions';
  channel.on('postgres_changes',{event:'*',schema:'public',table:reactionTable},()=>{if(!document.hidden&&active)loadMessages().catch(console.warn)});
  if(active.kind==='group'){channel.on('postgres_changes',{event:'*',schema:'public',table:'connect_group_message_reads'},()=>{if(!document.hidden&&active)loadMessages().catch(console.warn)});channel.on('postgres_changes',{event:'*',schema:'public',table:'connect_group_message_pins'},()=>{if(!document.hidden&&active)loadMessages().catch(console.warn)});channel.on('postgres_changes',{event:'*',schema:'public',table:'connect_group_polls'},()=>{if(!document.hidden&&active)loadMessages().catch(console.warn)});channel.on('postgres_changes',{event:'*',schema:'public',table:'connect_group_poll_votes'},()=>{if(!document.hidden&&active)loadMessages().catch(console.warn)});channel.on('postgres_changes',{event:'*',schema:'public',table:'connect_group_typing'},()=>{if(!document.hidden&&active)loadGroupTyping().catch(()=>{})})}
