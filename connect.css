@@ -202,3 +202,35 @@
 
 /* PRIME CBT Community messaging: black, burnt orange and neutral grey. */
 .connect-chat-view,.connect-group-details{background:#090909!important;color:#f7f7f7!important}.connect-chat-header,.connect-composer,.connect-voice-preview,.connect-chat-searchbar{background:#111!important;border-color:#303030!important}.connect-chat-description{background:#1a120e!important;border-color:rgba(198,93,30,.28)!important;color:#f0d6c6!important}.connect-message-body{background:#191919!important;border-color:#343434!important;color:#f4f4f4!important}.connect-message.mine .connect-message-body{background:#2a170e!important;border-color:#8f431b!important}.connect-message-author,.connect-reaction,.connect-message-action:active{color:#ffb17d!important}.connect-composer textarea{background:#080808!important;border-color:#393939!important;color:#fff!important}.connect-composer textarea:focus{border-color:#C65D1E!important}.connect-composer button{background:#C65D1E!important;color:#fff!important}.connect-composer-tool{background:#191919!important;border-color:#393939!important;color:#f3b28b!important}.connect-chat-tool{background:#191919!important;border-color:#393939!important;color:#f3b28b!important}.connect-message-actions{opacity:1}.connect-message-action-menu{display:flex;position:relative;z-index:8;flex-wrap:wrap;gap:5px;margin-top:5px;padding:8px;border:1px solid #444;border-radius:12px;background:#111;box-shadow:0 8px 28px #000b}.connect-message-action{border-color:#414141;background:#1c1c1c;color:#f0f0f0;font-size:.66rem;padding:7px 9px}.connect-message-action-menu .connect-message-action:hover{border-color:#C65D1E;color:#fff}.connect-message-highlight .connect-message-body{outline:2px solid #C65D1E}.connect-pinned-banner{flex:0 0 auto;margin:7px 10px 0;padding:10px 12px;border:1px solid rgba(198,93,30,.4);border-radius:10px;background:#1b120d;color:#ffc29e;text-align:left;font-size:.72rem}.connect-pinned-banner[hidden],.connect-mention-suggestions[hidden]{display:none!important}.connect-mention-suggestions{position:absolute;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:30;display:grid;max-height:220px;overflow:auto;padding:7px;border:1px solid #444;border-radius:13px;background:#111;box-shadow:0 10px 35px #000b}.connect-mention-option{width:100%;text-align:left;padding:9px;border:0;background:transparent;color:#fff}.connect-poll-card{display:grid;gap:7px;margin:8px 0;padding:10px;border:1px solid #4a3325;border-radius:12px;background:#17110d}.connect-poll-card>strong{font-size:.78rem;color:#fff}.connect-poll-option{width:100%;text-align:left;padding:8px 10px;border:1px solid #4a4039;background:#211b17;color:#f5f5f5;border-radius:9px}.connect-poll-option.is-selected{border-color:#C65D1E;background:#321d11;color:#ffc29e}.connect-poll-card>small,.connect-forwarded-label{color:#d3a88e;font-size:.62rem}.connect-poll-card>small{margin-top:2px}
+
+/* PRIME CBT Community messaging: black, burnt orange and neutral grey. */
+.connect-chat-view,.connect-group-details{background:#090909!important;color:#f7f7f7!important}
+.connect-chat-header,.connect-composer,.connect-voice-preview,.connect-chat-searchbar{background:#111!important;border-color:#303030!important}
+.connect-chat-description{background:#1a120e!important;border-color:rgba(198,93,30,.28)!important;color:#f0d6c6!important}
+.connect-message-body{background:#191919!important;border-color:#343434!important;color:#f4f4f4!important}
+.connect-message.mine .connect-message-body{background:#2a170e!important;border-color:#8f431b!important}
+.connect-message-author,.connect-reaction,.connect-message-action:active{color:#ffb17d!important}
+.connect-composer textarea{background:#080808!important;border-color:#393939!important;color:#fff!important}
+.connect-composer textarea:focus{border-color:#C65D1E!important}
+.connect-composer button{background:#C65D1E!important;color:#fff!important}
+.connect-composer-tool,.connect-chat-tool{background:#191919!important;border-color:#393939!important;color:#f3b28b!important}
+.connect-message-actions{opacity:1}
+.connect-message-action-menu{display:flex;position:relative;z-index:8;flex-wrap:wrap;gap:5px;margin-top:5px;padding:8px;border:1px solid #444;border-radius:12px;background:#111;box-shadow:0 8px 28px #000b}
+.connect-message-action{border-color:#414141;background:#1c1c1c;color:#f0f0f0;font-size:.66rem;padding:7px 9px}
+.connect-message-highlight .connect-message-body{outline:2px solid #C65D1E}
+.connect-pinned-banner{flex:0 0 auto;margin:7px 10px 0;padding:10px 12px;border:1px solid rgba(198,93,30,.4);border-radius:10px;background:#1b120d;color:#ffc29e;text-align:left;font-size:.72rem}
+.connect-pinned-banner[hidden],.connect-mention-suggestions[hidden]{display:none!important}
+.connect-mention-suggestions{position:absolute;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:30;display:grid;max-height:220px;overflow:auto;padding:7px;border:1px solid #444;border-radius:13px;background:#111;box-shadow:0 10px 35px #000b}
+.connect-mention-option{width:100%;text-align:left;padding:9px;border:0;background:transparent;color:#fff}
+.connect-poll-card{display:grid;gap:7px;margin:8px 0;padding:10px;border:1px solid #4a3325;border-radius:12px;background:#17110d}
+.connect-poll-option{width:100%;text-align:left;padding:8px 10px;border:1px solid #4a4039;background:#211b17;color:#f5f5f5;border-radius:9px}
+.connect-poll-option.is-selected{border-color:#C65D1E;background:#321d11;color:#ffc29e}
+.connect-poll-card>small,.connect-forwarded-label{color:#d3a88e;font-size:.62rem}
+.connect-typing-indicator{flex:0 0 auto;padding:5px 14px;background:#111;color:#d9a07b;font-size:.65rem}
+.connect-typing-indicator[hidden]{display:none!important}
+.connect-attachment-video{display:block;width:min(280px,70vw);max-height:260px;margin:7px 0;border-radius:12px;background:#000}
+.connect-shared-tabs{display:flex;gap:8px;margin:9px 0}
+.connect-shared-tabs button{padding:7px 10px;border:1px solid #444;border-radius:9px;background:#1a1a1a;color:#eee;font-size:.68rem}
+.connect-shared-items{display:grid;gap:7px}
+.connect-shared-item{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #333;border-radius:10px;background:#121212;color:#eee;text-decoration:none;font-size:.72rem}
+.connect-shared-item small{display:block;color:#aaa}
