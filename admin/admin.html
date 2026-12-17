@@ -2987,11 +2987,26 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       fields: [
         { key: 'title', label: 'Announcement title', type: 'static' },
         { key: 'category', label: 'Category', type: 'text' },
+        { key: 'employer_name', label: 'Employer', type: 'static' },
+        { key: 'job_state', label: 'State', type: 'static' },
+        { key: 'job_location', label: 'Location', type: 'static' },
+        { key: 'job_type', label: 'Work type', type: 'static' },
+        { key: 'job_work_mode', label: 'Work mode', type: 'static' },
+        { key: 'job_industry', label: 'Industry', type: 'static' },
+        { key: 'job_qualifications', label: 'Qualifications', type: 'static' },
+        { key: 'job_experience', label: 'Experience', type: 'static' },
+        { key: 'salary_range', label: 'Salary', type: 'static' },
+        { key: 'offer_business_name', label: 'Offer business', type: 'static' },
+        { key: 'offer_discount', label: 'Offer / discount', type: 'static' },
+        { key: 'offer_valid_until', label: 'Offer expiry', type: 'static' },
+        { key: 'application_deadline', label: 'Application deadline', type: 'static' },
+        { key: 'opportunity_status', label: 'Opportunity status', type: 'static' },
+        { key: 'source_verified', label: 'Verified source', type: 'bool', def: false },
         { key: 'moderation_status', label: 'Review status', type: 'select', opts: [['pending','Pending'],['approved','Approved'],['rejected','Rejected']], def: 'pending' },
         { key: 'moderation_note', label: 'Moderator note', type: 'textarea', rows: 3 },
         { key: 'is_published', label: 'Visible to students', type: 'bool', def: false }
       ],
-      row: function (r) { return { title: r.title, tag: r.moderation_status || (r.is_published ? 'Published' : 'Pending'), tagClass: r.moderation_status === 'approved' ? 'green' : 'amber', sub: (r.category || 'Uncategorised') + ' · ' + (r.source_tag || 'Unknown source') + (r.employer_name ? ' · ' + r.employer_name : '') + (r.job_state ? ' · ' + r.job_state : ''), sub2: clip(r.body, 120) }; },
+      row: function (r) { return { title: r.title, tag: r.moderation_status || (r.is_published ? 'Published' : 'Pending'), tagClass: r.moderation_status === 'approved' ? 'green' : 'amber', sub: (r.category || 'Uncategorised') + ' · ' + (r.source_tag || 'Unknown source') + (r.employer_name ? ' · ' + r.employer_name : '') + (r.job_state ? ' · ' + r.job_state : ''), sub2: clip([r.job_type, r.job_work_mode, r.job_industry, r.salary_range, r.job_qualifications, r.offer_business_name, r.offer_discount, r.application_deadline ? 'Deadline ' + r.application_deadline : '', r.offer_valid_until ? 'Offer until ' + r.offer_valid_until : '', r.body].filter(Boolean).join(' · '), 260) }; },
       actions: [
         { label: 'Approve & publish', run: async function (r, done) { try { await api('save', { table: 'connect_campus_posts', id: r.id, data: { moderation_status: 'approved', is_published: true, source_verified: r.source_verified } }); toast('Announcement approved and published.'); done(); } catch (e) { toast(e.message, true); } } },
         { label: 'Reject', run: async function (r, done) { try { await api('save', { table: 'connect_campus_posts', id: r.id, data: { moderation_status: 'rejected', is_published: false, moderation_note: 'Rejected by PRIME CBT moderation.' } }); toast('Announcement rejected.'); done(); } catch (e) { toast(e.message, true); } } }
@@ -3172,6 +3187,10 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         '<button class="btn" data-go="announcement-review">Review rejected items</button>' +
         '<button class="btn" data-go="announcement-logs">Collection logs</button>' +
         '</div></div>';
+      var unhealthy = sources.filter(function (x) { return x.is_active && !!x.last_error; }).sort(function (a, b) { return new Date(b.last_error_at || b.last_checked_at || 0) - new Date(a.last_error_at || a.last_checked_at || 0); });
+      html += '<div class="card" style="margin-top:12px"><div class="card-head"><h2>Source health · needs attention</h2><span class="muted">' + unhealthy.length + ' active source error(s)</span></div>' +
+        (unhealthy.length ? '<div class="rows">' + unhealthy.slice(0, 8).map(function (x) { return '<div class="row"><div class="row-main"><b>' + esc(x.name) + '</b><small>' + esc((x.last_http_status ? 'HTTP ' + x.last_http_status + ' · ' : '') + (x.last_error || 'Feed check failed')) + '</small></div><span class="tag amber">' + esc(x.verification_status || 'pending') + '</span></div>'; }).join('') + '</div>' : '<p class="muted">No active source errors are currently recorded.</p>') +
+        '<div class="bar" style="margin-top:10px"><button class="btn" data-go="announcement-sources">Open source registry</button></div></div>';
       if (latest) {
         var failures = Array.isArray(latest.failed_sources) ? latest.failed_sources : [];
         html += '<div class="card" style="margin-top:12px"><div class="card-head"><h2>Latest collection details</h2><span class="muted">' + esc(fmtDate(latest.started_at)) + '</span></div><p class="muted">' + esc((latest.sources_checked || 0) + ' source checks · ' + (latest.collected || 0) + ' relevant items · ' + (latest.inserted || 0) + ' inserted · ' + (latest.skipped || 0) + ' duplicates/skipped') + '</p>' +
