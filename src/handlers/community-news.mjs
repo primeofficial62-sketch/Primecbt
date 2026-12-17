@@ -304,8 +304,10 @@ export async function runCommunityNewsSync(env) {
   const canonical = [...new Map(unique.map(item => [item.sourceUrl, item])).values()]
     .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
     .slice(0, MAX_TOTAL_ITEMS);
-  const saved = canonical.length ? await saveItems(env, canonical) : { inserted: 0, skipped: 0 };
-  return { sources: FEEDS.length, registeredSources: FEEDS.length + SOURCE_DIRECTORY.length, nonFeedDirectories: SOURCE_DIRECTORY.length, collected: canonical.length, withThumbnails: canonical.filter(item => item.imageUrl).length, ...saved, failures };
+  const saved = canonical.length ? await saveItems(env, canonical) : { inserted: 0, updated: 0, skipped: 0 };
+  const result = { sources: FEEDS.length, registeredSources: FEEDS.length + SOURCE_DIRECTORY.length, nonFeedDirectories: SOURCE_DIRECTORY.length, collected: canonical.length, withThumbnails: canonical.filter(item => item.imageUrl).length, ...saved, failedSources: failures.length, failures };
+  console.log("[community-news] completed scheduled cycle:", JSON.stringify({ at: new Date().toISOString(), ...result }));
+  return result;
 }
 
 
