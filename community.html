@@ -200,13 +200,14 @@
       <div class="connect-messages" id="connectMessages"><div class="connect-state">Loading conversation…</div></div>
       <div class="connect-reply-preview" id="connectReplyPreview" hidden><span id="connectReplyText"></span><button type="button" id="connectReplyCancel" aria-label="Cancel reply">×</button></div>
       <div class="connect-attachment-preview" id="connectAttachmentPreview" hidden><span id="connectAttachmentName"></span><button type="button" id="connectAttachmentCancel" aria-label="Remove attachment">×</button></div>
+      <div class="connect-attachment-sheet" id="connectAttachmentSheet" hidden><button type="button" id="connectChooseMedia">Photos &amp; videos</button><button type="button" id="connectChooseDocument">Documents</button></div>
+      <div class="connect-voice-preview" id="connectVoicePreview" hidden><audio id="connectVoicePreviewAudio" controls></audio><button type="button" id="connectVoiceDiscard">Discard voice note</button></div>
       <form class="connect-composer" id="connectComposer">
-        <input id="connectAttachmentInput" type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" hidden>
+        <input id="connectAttachmentInput" type="file" accept="image/*,video/mp4,video/webm,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" hidden>
         <button type="button" class="connect-composer-tool" id="connectAttachButton" aria-label="Attach photos, videos or documents">📎</button>
         <button type="button" class="connect-composer-tool" id="connectRecordButton" aria-label="Record voice note">🎙</button>
         <textarea id="connectMessageInput" rows="1" maxlength="2000" placeholder="Write a message…" aria-label="Write a message"></textarea>
         <button type="submit" id="connectSendButton" aria-label="Send message">➤</button>
-      <div class="connect-voice-preview" id="connectVoicePreview" hidden><audio id="connectVoicePreviewAudio" controls></audio><button type="button" id="connectVoiceDiscard">Discard voice note</button></div>
       </form>
     </section>
   </section>
