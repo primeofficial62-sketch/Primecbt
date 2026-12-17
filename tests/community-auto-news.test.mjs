@@ -1,5 +1,3 @@
- assert.ok(!sync.includes('https://punchng.com/feed/'));
- assert.ok(!sync.includes('https://www.vanguardngr.com/feed/'));
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -27,7 +25,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(config,/"\*\/5 \* \* \* \*"/);
  assert.match(sync,/myschool\.ng/);
  assert.match(sync,/campusportalng\.com/);
- assert.match(sync,/fmino\.gov\.ng/);
+ assert.doesNotMatch(sync,/fmino\.gov\.ng/);
  assert.match(sync,/scholarshipregion\.com/);
  assert.match(sync,/unesco\.org/);
  assert.match(sync,/MAX_AGE_DAYS = 30/);
@@ -56,6 +54,8 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/category: "Deals & Bonanzas"/);
  assert.match(sync,/Nigeria Nationwide Jobs Monitor/);
  assert.match(sync,/Christmas Bonanza Monitor/);
+ assert.ok(!sync.includes('https://punchng.com/feed/'));
+ assert.ok(!sync.includes('https://www.vanguardngr.com/feed/'));
  assert.match(sync,/return null;/);
  assert.match(sync,/AI and Developer Challenge Monitor/);
  assert.match(sync,/Techpoint Africa News Monitor/);
