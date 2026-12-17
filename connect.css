@@ -420,3 +420,28 @@
 .connect-reply-preview[hidden],.connect-attachment-preview[hidden],.connect-voice-preview[hidden]{display:none!important}
 
 .connect-voice-message-duration{display:block;margin-top:2px;color:#a9a9a9;font-size:.58rem}
+
+/* Unified Community composer: emoji at left, one adaptive mic/stop/send action at right. */
+.connect-composer{position:relative;display:flex;align-items:center;gap:7px;flex-wrap:nowrap}
+.connect-composer #connectSendButton{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:50%;background:#00B98E;color:#052018}
+.connect-composer #connectSendButton svg{width:21px;height:21px;pointer-events:none}
+.connect-composer #connectSendButton[data-mode="stop"]{background:#d94d5b;color:#fff}
+.connect-composer #connectSendButton:disabled{opacity:.55}
+.connect-composer #connectEmojiButton{flex:0 0 36px;width:36px;height:40px}
+.connect-composer #connectEmojiButton svg{width:22px;height:22px}
+.connect-composer-emoji-picker{position:absolute;left:46px;bottom:calc(100% + 8px);z-index:40;display:flex;flex-wrap:wrap;gap:4px;width:min(260px,calc(100vw - 70px));padding:9px;border:1px solid #20304E;border-radius:14px;background:#0B1530;box-shadow:0 10px 30px #0009}
+.connect-composer-emoji-picker[hidden]{display:none!important}
+.connect-composer-emoji-picker button{width:34px;height:34px;padding:0;border:0;border-radius:8px;background:transparent;color:#fff;font-size:20px}
+.connect-composer-emoji-picker button:active{background:#20304E}
+.connect-composer>.connect-voice-recording,.connect-composer>.connect-voice-preview{flex:1 1 auto;min-width:0;width:auto;max-width:100%;margin:0;padding:5px 7px;border:0;background:#0B1530}
+.connect-composer>.connect-voice-recording{min-height:44px}
+.connect-composer>.connect-voice-recording .connect-voice-record-status{display:none}
+.connect-composer>.connect-voice-recording .connect-voice-live-wave{flex:1 1 auto;min-width:18px}
+.connect-composer>.connect-voice-recording #connectVoiceCancel,.connect-composer>.connect-voice-preview #connectVoiceDiscard{width:30px!important;height:30px!important;min-width:30px!important;padding:0!important;border:0!important;border-radius:50%!important;background:#321b27!important;color:#ffc3ca!important;font-size:19px!important}
+.connect-composer>.connect-voice-recording #connectVoicePause{min-width:58px}
+.connect-composer>.connect-voice-recording #connectVoiceFinish{display:none!important}
+.connect-composer>.connect-voice-preview audio{flex:1 1 90px;min-width:65px;height:34px}
+.connect-composer textarea{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:clip;overflow-wrap:normal;word-break:normal}
+.connect-composer textarea::placeholder{white-space:nowrap}
+.connect-composer #connectRecordButton{display:none!important}
+.connect-voice-recording[hidden],.connect-voice-preview[hidden]{display:none!important}
