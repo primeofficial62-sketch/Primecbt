@@ -428,8 +428,14 @@
       const up = await db.storage.from(CONFIG.avatarBucket).upload(path, file, { upsert: true, contentType: file.type });
       if (up.error) throw up.error;
       const { data: pub } = db.storage.from(CONFIG.avatarBucket).getPublicUrl(path);
-      const { data, error } = await db.from(T.profiles).upsert({ id: state.user.id, avatar_url: pub.publicUrl, updated_at: new Date().toISOString() }).select().single();
+      if (!pub?.publicUrl) throw new Error('The uploaded photo URL could not be created.');
+      const avatarUrl = pub.publicUrl + (pub.publicUrl.includes('?') ? '&' : '?') + 'v=' + Date.now();
+      const updatedAt = new Date().toISOString();
+      const { data, error } = await db.from(T.profiles).upsert({ id: state.user.id, avatar_url: avatarUrl, updated_at: updatedAt }).select().single();
       if (error) throw error;
+      // Keep the Community directory/chat profile projection in sync immediately.
+      const communitySync = await db.from('community_student_profiles').update({ avatar_url: avatarUrl, updated_at: updatedAt }).eq('profile_id', state.user.id);
+      if (communitySync.error) console.warn('[account] Community avatar sync deferred to profile trigger:', communitySync.error);
       state.profile = data; renderProfile(); toast('Photo updated');
     } catch (err) {
       console.error('[account] avatar failed:', err);
