@@ -17,7 +17,7 @@ const AI_PROTECTED_PATHS = new Set([
   "/api/learning-intelligence", "/api/ai-intelligence", "/api/ai-attachments"
 ]);
 async function primeAiAccessResponse(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const token = (request.headers.get("x-community-sync-secret") || request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const json = (body, status) => new Response(JSON.stringify(body), {
     status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
   });
@@ -193,7 +193,7 @@ export default {
     if (incomingUrl.pathname === "/api/challenges") return handleChallenges(request, env);
     if (incomingUrl.pathname === "/api/community-news-sync") {
       if (request.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed." }), { status: 405, headers: { "content-type": "application/json", Allow: "POST", "cache-control": "no-store" } });
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const token = (request.headers.get("x-community-sync-secret") || request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const validSecrets = [env.COMMUNITY_SYNC_SECRET, env.CRON_SECRET].filter(Boolean);
       if (!token || !validSecrets.some(secret => token === secret)) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: { "content-type": "application/json", "cache-control": "no-store" } });
       // Lightweight authenticated probe avoids starting a second feed crawl during deployment verification.
