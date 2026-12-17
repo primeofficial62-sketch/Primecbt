@@ -203,28 +203,28 @@ export function classify(title, body, sourceName = "") {
   const source = String(sourceName || "").toLowerCase();
   // Keep technology-specific jobs, events, challenges and funding together without
   // classifying a campus/news story as Tech merely because it mentions technology once.
-  const techTerm = /\\b(tech|technology|ai|hack|hackathons?|developer|devfest|coding|programming|software|cybersecurity|cyber security|artificial intelligence|machine learning|data science|cloud computing|blockchain|web3|robotics|fintech|devops|open source|app development|web development|mobile development|computer science|information technology|ict|internet of things|iot|virtual reality|augmented reality|quantum computing|digital skills|capture the flag|ctf|engineering biology)\\b/gi;
+  const techTerm = /\b(tech|technology|ai|hack|hackathons?|developer|devfest|coding|programming|software|cybersecurity|cyber security|artificial intelligence|machine learning|data science|cloud computing|blockchain|web3|robotics|fintech|devops|open source|app development|web development|mobile development|computer science|information technology|ict|internet of things|iot|virtual reality|augmented reality|quantum computing|digital skills|capture the flag|ctf|engineering biology)\b/gi;
   const titleHasTech = techTerm.test(titleText);
   techTerm.lastIndex = 0;
   const bodyTechTerms = new Set((bodyText.match(techTerm) || []).map(term => term.toLowerCase()));
-  const explicitTechActivity = /\\b(hackathons?|hack|buildathons?|ideathons?|coding challenges?|code challenges?|programming challenges?|developer challenges?|coding competitions?|programming contests?|capture the flag|ctf|devfest|tech fests?|tech meetups?|tech conferences?)\\b/.test(text);
+  const explicitTechActivity = /\b(hackathons?|hack|buildathons?|ideathons?|coding challenges?|code challenges?|programming challenges?|developer challenges?|coding competitions?|programming contests?|capture the flag|ctf|devfest|tech fests?|tech meetups?|tech conferences?)\b/.test(text);
   const knownTechSource = /techcabal|techpoint africa|techcrunch|github blog|google developers|mozilla hacks|microsoft developer|aws what's new|mit technology review|hacker news|hackathon monitor|tech events monitor|tech jobs monitor|technology news monitor|tech startup opportunities|ai and cybersecurity challenges|developer challenge monitor|data science challenge monitor|global hackathon platform monitor|tech conference and festival monitor|developer fellowship and internship monitor/.test(source);
   const isTech = titleHasTech || explicitTechActivity || knownTechSource || bodyTechTerms.size >= 2;
   if (isTech) {
     const tags = ["technology", "tech"];
     if (/hack|buildathon|coding challenge|code challenge|programming challenge|coding competition|programming contest|ideathon|ctf|capture the flag/.test(text + " " + source)) tags.push("hackathons", "challenges");
-    if (/job|career|hiring|recruit|vacancy|internship|intern\\b/.test(text)) tags.push("tech jobs", "internships");
+    if (/job|career|hiring|recruit|vacancy|internship|intern\b/.test(text)) tags.push("tech jobs", "internships");
     if (/event|fest|conference|summit|meetup|webinar|workshop|devfest/.test(text + " " + source)) tags.push("tech events");
     if (/grant|funding|accelerator|incubat|startup|fellowship/.test(text)) tags.push("tech opportunities", "startups");
-    if (/artificial intelligence|\\bai\\b|machine learning|llm|generative/.test(text)) tags.push("AI");
-    if (/cybersecurity|cyber security|\\bctf\\b|capture the flag/.test(text)) tags.push("cybersecurity");
+    if (/artificial intelligence|\bai\b|machine learning|llm|generative/.test(text)) tags.push("AI");
+    if (/cybersecurity|cyber security|\bctf\b|capture the flag/.test(text)) tags.push("cybersecurity");
     if (/data science|zindi|kaggle/.test(text + " " + source)) tags.push("data science", "competitions");
     return { category: "Tech", tags: [...new Set(tags)] };
   }
   // Keep education awards separate from business and enterprise grants.
-  if (/\\b(scholarships?|bursaries|fellowships?|stipends?|student loans?|financial aid|tuition funding)\\b/.test(text)) return { category: "Scholarships & Grants", tags: ["scholarship", "funding", "opportunity"] };
-  if (/\\b(grants?|seed funding|startup funding|small business funding|business support|entrepreneurship funding|sme financing|innovation fund|founder funding|non[- ]dilutive funding|enterprise support|agribusiness funding)\\b/.test(text)) return { category: "Grant", tags: ["grant", "entrepreneurship", "startup", "business funding"] };
-  if (/internship|intern\\b|graduate trainee|vacancy|job opening|recruitment|career opportunity|siwes/.test(text)) return { category: "Jobs & Internships", tags: ["jobs", "internships", "career"] };
+  if (/\b(scholarships?|bursaries|fellowships?|stipends?|student loans?|financial aid|tuition funding)\b/.test(text)) return { category: "Scholarships & Grants", tags: ["scholarship", "funding", "opportunity"] };
+  if (/\b(grants?|seed funding|startup funding|small business funding|business support|entrepreneurship funding|sme financing|innovation fund|founder funding|non[- ]dilutive funding|enterprise support|agribusiness funding)\b/.test(text)) return { category: "Grant", tags: ["grant", "entrepreneurship", "startup", "business funding"] };
+  if (/internship|intern\b|graduate trainee|vacancy|job opening|recruitment|career opportunity|siwes/.test(text)) return { category: "Jobs & Internships", tags: ["jobs", "internships", "career"] };
   if (/competition|contest|hackathon|challenge|award|prize|innovation call/.test(text)) return { category: "Competitions", tags: ["competition", "students"] };
   if (/event|conference|summit|workshop|webinar|matriculation|convocation|orientation/.test(text)) return { category: "Events & Programmes", tags: ["events", "campus"] };
   if (/university|polytechnic|college|campus|student|education|school|jamb|waec|neco|nelfund|asuu|nans|admission|academic|lecture|examination|nuc/.test(text)) return { category: "Education News", tags: ["education", "students", "Nigeria"] };
