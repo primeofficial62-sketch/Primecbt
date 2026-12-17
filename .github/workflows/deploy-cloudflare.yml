@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: primecbt-cloudflare-production
+  group: primecbt-cloudflare-production-v2
   cancel-in-progress: true
 
 jobs:
