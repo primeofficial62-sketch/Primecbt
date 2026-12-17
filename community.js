@@ -463,7 +463,7 @@ function buildCommentNode(comment,children,profiles,likes,postId,depth){
 async function loadComments(postId,panel){
  const [result]=await Promise.all([db.from('connect_campus_post_comments').select('id,post_id,user_id,body,created_at,parent_comment_id,deleted_at').eq('post_id',postId).order('created_at',{ascending:true})]);
  if(result.error)throw result.error;const comments=result.data||[];const userIds=[...new Set(comments.map(c=>c.user_id))];let profiles=new Map();
- if(userIds.length){const pr=await db.from('student_public_profiles').select('id,full_name,avatar_url').in('id',userIds);if(!pr.error)(pr.data||[]).forEach(p=>profiles.set(p.id,p));}
+ if(userIds.length){const pr=await db.rpc('prime_community_public_profiles',{p_profile_ids:userIds});if(!pr.error)(pr.data||[]).forEach(p=>profiles.set(p.profile_id,p));}
  const likes=new Map();const commentIds=comments.map(c=>c.id);if(commentIds.length){const likeResult=await db.from('connect_campus_post_comment_likes').select('comment_id,user_id').in('comment_id',commentIds);if(likeResult.error)throw likeResult.error;(likeResult.data||[]).forEach(l=>{likes.set(l.comment_id+'_count',(likes.get(l.comment_id+'_count')||0)+1);if(l.user_id===session.user.id)likes.set(l.comment_id,true);});}
  const chronological=[...comments].sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));
  const children=new Map();const roots=[];chronological.forEach(c=>{if(c.parent_comment_id){if(!children.has(c.parent_comment_id))children.set(c.parent_comment_id,[]);children.get(c.parent_comment_id).push(c)}else roots.push(c)});
