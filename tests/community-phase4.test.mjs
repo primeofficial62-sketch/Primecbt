@@ -9,7 +9,10 @@ test('Community admin publishing uses dropdown categories and direct R2 image up
  const r2=await read('src/handlers/r2-materials.mjs');
  assert.match(admin,/Content category', type: 'select'/);
  assert.match(admin,/Event category', type: 'select'/);
- assert.match(admin,/type: 'image_upload'/);\n assert.match(admin,/type: 'document_upload'/);\n assert.match(admin,/key: 'is_pinned'/);\n assert.match(api,/community-documents\\\\\//);
+ assert.match(admin,/type: 'image_upload'/);
+ assert.match(admin,/type: 'document_upload'/);
+ assert.match(admin,/key: 'is_pinned'/);
+ assert.match(api,/community-documents\//);
  assert.match(admin,/wireCommunityImageUpload\(\)/);
  assert.match(admin,/uploadFile\(file,[\s\S]*'community'\)/);
  assert.match(api,/community-media\//);
@@ -32,7 +35,11 @@ test('Community cards show excerpts and open full reader with scroll restoration
  assert.match(js,/window\.scrollTo/);
  assert.match(reader,/id="readerArticle"/);
  assert.match(readerJs,/eq\('is_published',true\)/);
- assert.match(readerJs,/connect_campus_posts/);\n assert.match(readerJs,/attachment_url/);\n assert.match(readerJs,/Pinned announcement/);\n assert.match(js,/is_pinned/);\n assert.match(js,/community-document-attachment/);
+ assert.match(readerJs,/connect_campus_posts/);
+ assert.match(readerJs,/attachment_url/);
+ assert.match(readerJs,/Pinned announcement/);
+ assert.match(js,/is_pinned/);
+ assert.match(js,/community-document-attachment/);
  assert.match(readerJs,/connect_campus_events/);
  assert.match(css,/community-post-excerpt/);
  assert.match(css,/community-reader-article/);
