@@ -56,7 +56,23 @@ const FEEDS = [
   { url: "https://news.google.com/rss/search?q=Nigerian+universities+OR+FUNAAB+OR+JAMB+OR+NUC+education&hl=en-NG&gl=NG&ceid=NG:en", name: "Nigerian Higher Education Monitor", host: "news.google.com", tier: "publisher" },
   { url: "https://news.google.com/rss/search?q=university+admission+OR+academic+calendar+OR+ASUU+Nigeria&hl=en-NG&gl=NG&ceid=NG:en", name: "University Updates Monitor", host: "news.google.com", tier: "publisher" },
   { url: "https://news.google.com/rss/search?q=technology+training+OR+bootcamp+OR+hackathon+Africa+students&hl=en-NG&gl=NG&ceid=NG:en", name: "Student Skills Monitor", host: "news.google.com", tier: "publisher" },
-  { url: "https://news.google.com/rss/search?q=competitions+OR+awards+OR+innovation+challenge+students+Africa&hl=en-NG&gl=NG&ceid=NG:en", name: "Student Competitions Monitor", host: "news.google.com", tier: "publisher" }
+  { url: "https://news.google.com/rss/search?q=competitions+OR+awards+OR+innovation+challenge+students+Africa&hl=en-NG&gl=NG&ceid=NG:en", name: "Student Competitions Monitor", host: "news.google.com", tier: "publisher" },
+  // Dedicated entrepreneurship, startup and SME grant discovery.
+  { url: "https://news.google.com/rss/search?q=business+grants+OR+SME+grants+Nigeria&hl=en-NG&gl=NG&ceid=NG:en", name: "Nigeria Business Grants Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=startup+grants+OR+seed+funding+Africa&hl=en-NG&gl=NG&ceid=NG:en", name: "African Startup Grants Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=entrepreneurship+grants+OR+founder+funding+Africa&hl=en-NG&gl=NG&ceid=NG:en", name: "Entrepreneurship Funding Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=youth+enterprise+grants+OR+youth+business+funding+Nigeria&hl=en-NG&gl=NG&ceid=NG:en", name: "Youth Enterprise Grants Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=women+owned+business+grants+Africa&hl=en-NG&gl=NG&ceid=NG:en", name: "Women Entrepreneurs Grants Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=small+business+grants+Africa+OR+SME+funding+Africa&hl=en-NG&gl=NG&ceid=NG:en", name: "African Small Business Funding Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=technology+startup+grants+Africa+OR+innovation+funding+Africa&hl=en-NG&gl=NG&ceid=NG:en", name: "Technology Startup Grants Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=agriculture+grants+OR+agribusiness+funding+Nigeria+OR+Africa&hl=en-NG&gl=NG&ceid=NG:en", name: "Agriculture and Agribusiness Grants Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=creative+industry+grants+OR+creative+business+funding+Africa&hl=en-NG&gl=NG&ceid=NG:en", name: "Creative Business Grants Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=research+innovation+grants+Nigeria+OR+Africa&hl=en-NG&gl=NG&ceid=NG:en", name: "Research and Innovation Grants Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=non+dilutive+startup+funding+Africa+OR+startup+accelerator+grants&hl=en-NG&gl=NG&ceid=NG:en", name: "Non-Dilutive Startup Funding Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=business+funding+applications+open+Nigeria+OR+Africa+grant&hl=en-NG&gl=NG&ceid=NG:en", name: "Open Business Funding Calls Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=NGO+grants+OR+nonprofit+funding+Nigeria+OR+Africa&hl=en-NG&gl=NG&ceid=NG:en", name: "NGO and Social Enterprise Grants Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=African+entrepreneurship+challenge+grant+OR+business+competition+funding&hl=en-NG&gl=NG&ceid=NG:en", name: "African Business Challenge Grants Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=export+grants+OR+manufacturing+SME+grants+Nigeria&hl=en-NG&gl=NG&ceid=NG:en", name: "Export and Manufacturing Grants Monitor", host: "news.google.com", tier: "publisher" }
 ];
 const SOURCE_DIRECTORY = [
   ["Chevening","https://www.chevening.org/","official"],
@@ -64,6 +80,21 @@ const SOURCE_DIRECTORY = [
   ["DAAD","https://www.daad.de/en/","official"],
   ["Mastercard Foundation Scholars Program","https://mastercardfdn.org/","official"],
   ["NNPC and oil-company scholarships","https://www.nnpcgroup.com/","official"],
+  ["Tony Elumelu Foundation","https://www.tonyelumelufoundation.org/","official"],
+  ["Africa's Business Heroes","https://africabusinessheroes.org/","official"],
+  ["Africa Enterprise Challenge Fund","https://www.aecfafrica.org/","official"],
+  ["SMEDAN","https://smedan.gov.ng/","official"],
+  ["Bank of Industry Nigeria","https://www.boi.ng/","official"],
+  ["Development Bank of Nigeria","https://www.devbankng.com/","official"],
+  ["Lagos State Employment Trust Fund","https://lsetf.ng/","official"],
+  ["United States African Development Foundation","https://www.usadf.gov/","official"],
+  ["Global Innovation Fund","https://www.globalinnovation.fund/","official"],
+  ["Google for Startups","https://startup.google.com/","official"],
+  ["Microsoft for Startups","https://www.microsoft.com/en-us/startups","official"],
+  ["AWS Startups","https://aws.amazon.com/startups/","official"],
+  ["Women Entrepreneurs Finance Initiative","https://we-fi.org/","official"],
+  ["UNDP Funding and Opportunities","https://www.undp.org/","official"],
+  ["Mastercard Foundation","https://mastercardfdn.org/","official"],
   ["Jobberman","https://www.jobberman.com/","job-platform"],
   ["MyJobMag","https://www.myjobmag.com/","job-platform"],
   ["HotNigerianJobs","https://hotnigerianjobs.com/","job-platform"],
@@ -117,7 +148,9 @@ function extractImage(block) {
 }
 function classify(title, body) {
   const text = (title + " " + body).toLowerCase();
-  if (/scholarship|bursary|grant|fellowship|stipend|student loan|financial aid/.test(text)) return { category: "Scholarships & Grants", tags: ["scholarship", "funding", "opportunity"] };
+  // Keep education awards separate from business and enterprise grants.
+  if (/\b(scholarships?|bursaries|fellowships?|stipends?|student loans?|financial aid|tuition funding)\b/.test(text)) return { category: "Scholarships & Grants", tags: ["scholarship", "funding", "opportunity"] };
+  if (/\b(grants?|seed funding|startup funding|small business funding|business support|entrepreneurship funding|sme financing|innovation fund|founder funding|non[- ]dilutive funding|enterprise support|agribusiness funding)\b/.test(text)) return { category: "Grant", tags: ["grant", "entrepreneurship", "startup", "business funding"] };
   if (/internship|intern\b|graduate trainee|vacancy|job opening|recruitment|career opportunity|siwes/.test(text)) return { category: "Jobs & Internships", tags: ["jobs", "internships", "career"] };
   if (/competition|contest|hackathon|challenge|award|prize|innovation call/.test(text)) return { category: "Competitions", tags: ["competition", "students"] };
   if (/event|conference|summit|workshop|webinar|matriculation|convocation|orientation/.test(text)) return { category: "Events & Programmes", tags: ["events", "campus"] };
@@ -129,7 +162,7 @@ function classify(title, body) {
 function opportunityMeta(title, body, publishedAt) {
   const text = (title + " " + body).replace(/\s+/g, " ");
   const lower = text.toLowerCase();
-  const isOpportunity = /scholarship|bursary|grant|fellowship|stipend|internship|graduate trainee|vacancy|job opening|recruitment|competition|hackathon|application/.test(lower);
+  const isOpportunity = /scholarship|bursary|grant|fellowship|stipend|startup funding|small business funding|business support|entrepreneurship funding|sme financing|internship|graduate trainee|vacancy|job opening|recruitment|competition|hackathon|application/.test(lower);
   if (!isOpportunity) return { applicationDeadline: null, opportunityStatus: null };
   const month = "(January|February|March|April|May|June|July|August|September|October|November|December)";
   const patterns = [
@@ -305,6 +338,14 @@ export async function runCommunityNewsSync(env) {
     .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
     .slice(0, MAX_TOTAL_ITEMS);
   await enrichThumbnails(unique);
+  // Re-check enriched article text: RSS summaries often omit the actual deadline
+  // and eligibility details found in the publisher's full announcement.
+  for (const item of unique) {
+    if (!item.fullContent) continue;
+    const refinedCategory = classify(item.title, item.fullContent);
+    if (refinedCategory) Object.assign(item, refinedCategory);
+    Object.assign(item, opportunityMeta(item.title, item.fullContent, item.publishedAt));
+  }
   // Aggregator feeds can report the same publisher article under several searches.
   const canonical = [...new Map(unique.map(item => [item.sourceUrl, item])).values()]
     .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
