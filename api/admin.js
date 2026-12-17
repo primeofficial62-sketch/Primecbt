@@ -409,6 +409,7 @@ async function authorizeSubadmin(actor, b) {
     if (table==='app_settings' && ((b.filters&&String(b.filters.id||'')==='exam_prep')||String(b.id||'')==='exam_prep')) permission=action==='list'?'examprep_view':'examprep_manage';
     else if (section) permission=section+'_'+(action==='list'?'view':action==='remove'?'delete':(b.id?'edit':'add'));
     if (table==='courses' && action==='list' && (has('materials_add') || has('materials_view') || has('materials_bulk_import') || has('materials_drive_import') || has('courses_merge_duplicates') || has('questions_generate'))) return;
+    if (table==='schools' && action==='list' && (has('campus-feed_view') || has('campus-feed_add') || has('campus-feed_edit') || has('campus-events_view') || has('campus-events_add') || has('campus-events_edit'))) return;
     if (['schools','departments','faculties'].includes(table) && action==='list' && has('universities_view')) return;
     if (['schools','departments','faculties'].includes(table) && action!=='list' && has('universities_manage')) return;
     if (table==='test_results' && action==='list' && has('results_export')) return;
