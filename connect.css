@@ -234,3 +234,22 @@
 .connect-shared-items{display:grid;gap:7px}
 .connect-shared-item{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #333;border-radius:10px;background:#121212;color:#eee;text-decoration:none;font-size:.72rem}
 .connect-shared-item small{display:block;color:#aaa}
+
+.connect-root,.connect-home{background:#080808!important;color:#f5f5f5!important}
+.connect-list-row{background:#121212!important;border-color:#303030!important;color:#f4f4f4!important}
+.connect-list-title{color:#fff!important}.connect-list-preview,.connect-list-time,.connect-list-meta{color:#aaa!important}
+.connect-group-avatar,.connect-dm-avatar,.connect-directory-avatar{background:#26170f!important;color:#ffc29e!important}
+.connect-inbox-tab{color:#aaa!important}.connect-inbox-tab.is-active{color:#C65D1E!important;border-color:#C65D1E!important}
+.connect-user-search,.connect-directory-search{background:#111!important;border-color:#333!important;color:#fff!important}
+.connect-user-search input,.connect-directory-search input{color:#fff!important}
+.connect-directory-panel{background:#090909!important;color:#fff!important}
+.connect-details-section,.connect-details-profile{background:#111!important;border-color:#333!important}
+.connect-details-section label,.connect-details-section strong{color:#eee!important}
+.connect-details-section input,.connect-details-section textarea,.connect-details-section select{background:#080808!important;border-color:#3a3a3a!important;color:#fff!important}
+.connect-details-primary,.connect-add-member-actions button,.connect-invite-actions button{background:#C65D1E!important;border-color:#C65D1E!important;color:#fff!important}
+.connect-details-danger{background:#24130c!important;border-color:#9b481b!important;color:#ffb17d!important}
+.connect-official{color:#f0a575!important}
+.connect-unread{background:#C65D1E!important;color:#fff!important}
+.connect-space-search{color:#C65D1E!important}
+.connect-message-link{color:#ffb17d!important;text-decoration:underline}
+.connect-reply-quote{display:block;width:100%;border:0;border-left:3px solid #C65D1E;background:#24170f;color:#f4c6a6;text-align:left;padding:7px 9px;border-radius:5px}
