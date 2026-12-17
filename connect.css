@@ -167,3 +167,12 @@
 .connect-home{gap:11px!important}
 .connect-heading{padding-top:0!important;margin-top:0!important}
 .connect-heading h2{margin-top:0!important}
+
+
+/* Connect spacing correction: keep Connect inside the main content frame, directly below the space tabs. */
+.community-main.is-connect-mode{padding-top:8px!important;padding-bottom:0!important;margin-bottom:0!important}
+.community-main.is-connect-mode .community-content{display:none!important}
+.connect-root{position:static!important;top:auto!important;margin:0!important;padding:0 0 90px!important;min-height:0!important}
+.connect-home{gap:9px!important}
+.connect-heading{margin:0!important;padding:0!important}
+.connect-heading h2{margin:0 0 2px!important}
