@@ -168,8 +168,8 @@ test('Super Admin identity is explicitly registered and member invite permission
   const registry = read('supabase/migrations/20261218163000_prime_connect_super_admin_account_registry.sql');
   const inviteSettings = read('supabase/migrations/20261218162000_prime_connect_member_invite_settings.sql');
   assert.match(registry,/connect_super_admins/);
-  assert.match(registry,/imodumicheal519@gmail\\.com/);
-  assert.match(registry,/revoke all on public\\.connect_super_admins from anon,authenticated/);
+  assert.match(registry,/imodumicheal519@gmail\.com/);
+  assert.match(registry,/revoke all on public\.connect_super_admins from anon,authenticated/);
   assert.match(inviteSettings,/allow_member_invites/);
   assert.match(inviteSettings,/connect_is_group_member/);
 });
