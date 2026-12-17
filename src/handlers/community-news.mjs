@@ -228,7 +228,8 @@ const IMAGE_CDN_HOSTS = new Set([
   ...FEEDS.map(feed => feed.host),
   "wp.com", "wordpress.com", "cloudinary.com", "imgix.net",
   "cloudfront.net", "googleusercontent.com", "fbcdn.net",
-  "twimg.com", "ytimg.com", "gravatar.com"
+  "twimg.com", "ytimg.com", "gravatar.com", "akamaized.net",
+  "amazonaws.com", "wpengine.com", "wixstatic.com", "unsplash.com"
 ]);
 function isAllowedImageHost(host) {
   const value = String(host || "").toLowerCase();
@@ -236,36 +237,40 @@ function isAllowedImageHost(host) {
 }
 export async function handleCommunityImage(request) {
   const requestUrl = new URL(request.url);
-  const raw = requestUrl.searchParams.get("url") || "";
   let target;
-  try { target = new URL(raw); } catch { return new Response("Invalid image URL", { status: 400 }); }
-  if (target.protocol !== "https:" || !isAllowedImageHost(target.hostname)) {
-    return new Response("Image host is not approved", { status: 403 });
-  }
+  try { target = new URL(requestUrl.searchParams.get("url") || ""); }
+  catch { return new Response("Invalid image URL", { status: 400 }); }
+  if (target.protocol !== "https:" || !isAllowedImageHost(target.hostname)) return new Response("Image host is not approved", { status: 403 });
   try {
-    const upstream = await fetch(target.href, {
-      headers: {
-        "Accept": "image/avif,image/webp,image/apng,image/svg+xml,image/*;q=0.9,*/*;q=0.5",
-        "User-Agent": "Mozilla/5.0 (compatible; PRIME-CBT-Community/1.0)",
-        "Referer": target.origin + "/"
-      },
-      redirect: "follow",
-      signal: AbortSignal.timeout(10000)
-    });
-    const finalUrl = new URL(upstream.url || target.href);
+    let upstream;
+    for (let hop = 0; hop < 4; hop++) {
+      upstream = await fetch(target.href, {
+        headers: {
+          "Accept": "image/avif,image/webp,image/apng,image/svg+xml,image/*;q=0.9",
+          "User-Agent": "Mozilla/5.0 (compatible; PRIME-CBT-Community/1.0)",
+          "Referer": target.origin + "/"
+        },
+        redirect: "manual",
+        signal: AbortSignal.timeout(10000)
+      });
+      if (![301, 302, 303, 307, 308].includes(upstream.status)) break;
+      const location = upstream.headers.get("location");
+      if (!location || hop === 3) return new Response("Image redirect unavailable", { status: 502 });
+      target = new URL(location, target.href);
+      if (target.protocol !== "https:" || !isAllowedImageHost(target.hostname)) return new Response("Image redirect host is not approved", { status: 403 });
+    }
     const type = (upstream.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
     const size = Number(upstream.headers.get("content-length") || 0);
-    if (!upstream.ok || !isAllowedImageHost(finalUrl.hostname) || !type.startsWith("image/") || size > 8 * 1024 * 1024) {
-      return new Response("Image unavailable", { status: 502 });
-    }
-    const headers = new Headers({
+    if (!upstream.ok || !isAllowedImageHost(target.hostname) || !type.startsWith("image/") || size > 8 * 1024 * 1024) return new Response("Image unavailable", { status: 502 });
+    const body = await upstream.arrayBuffer();
+    if (!body.byteLength || body.byteLength > 8 * 1024 * 1024) return new Response("Image unavailable", { status: 502 });
+    return new Response(body, { status: 200, headers: {
       "Content-Type": type,
+      "Content-Length": String(body.byteLength),
       "Cache-Control": "public, max-age=86400, s-maxage=604800",
       "X-Content-Type-Options": "nosniff",
       "Access-Control-Allow-Origin": "*"
-    });
-    if (size) headers.set("Content-Length", String(size));
-    return new Response(upstream.body, { status: 200, headers });
+    }});
   } catch (error) {
     console.error("[community-image] image fetch failed:", error?.message || String(error));
     return new Response("Image fetch failed", { status: 502 });
