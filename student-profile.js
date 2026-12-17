@@ -25,9 +25,13 @@ async function load(){
  const hero=node('div','community-profile-hero','');hero.append(avatar(profile));const identity=document.createElement('div');identity.append(node('h2','community-profile-name',profile.full_name||'PRIME CBT Student'));identity.append(node('p','community-profile-meta',profile.show_academic_details?[profile.institution,profile.college,profile.department,profile.study_level||profile.level].filter(Boolean).join(' · '):'PRIME CBT student'));hero.append(identity);card.append(hero);
  if(profile.show_bio!==false&&profile.bio)card.append(node('p','community-profile-bio',profile.bio));
  const actions=node('div','community-profile-actions','');actions.id='profileActions';card.append(actions);await connectionAction();
- if(profile.show_activity){$('activityPanel').hidden=false;const activity=$('profileActivity');const posts=await db.from('connect_campus_posts').select('id,title,body,created_at').eq('created_by',id).eq('is_published',true).order('created_at',{ascending:false}).limit(12);if(posts.error)throw posts.error;
-  if(!posts.data?.length)activity.append(node('p','community-profile-meta','No public Community posts yet.'));
-  (posts.data||[]).forEach(p=>{const a=document.createElement('a');a.className='community-profile-post';a.href='community-read.html?type=post&id='+encodeURIComponent(p.id);a.append(node('strong','',p.title||'Community update'));a.append(node('span','',String(p.body||'').replace(/\s+/g,' ').slice(0,180)));activity.append(a)});
+ if(profile.show_activity){$('activityPanel').hidden=false;const activity=$('profileActivity');const [posts,events]=await Promise.all([
+  db.from('connect_campus_posts').select('id,title,body,created_at').eq('created_by',id).eq('is_published',true).order('created_at',{ascending:false}).limit(10),
+  db.from('connect_campus_events').select('id,title,description,event_type,starts_at,venue').eq('created_by',id).eq('is_published',true).order('starts_at',{ascending:false}).limit(6)
+ ]);if(posts.error||events.error)throw(posts.error||events.error);
+  const items=[...(posts.data||[]).map(x=>({...x,kind:'post',summary:x.body,stamp:x.created_at})),...(events.data||[]).map(x=>({...x,kind:'event',summary:[x.event_type,x.venue,x.description].filter(Boolean).join(' · '),stamp:x.starts_at}))].sort((a,b)=>new Date(b.stamp||0)-new Date(a.stamp||0));
+  if(!items.length)activity.append(node('p','community-profile-meta','No public Community posts or events yet.'));
+  items.forEach(item=>{const a=document.createElement('a');a.className='community-profile-post';a.href='community-read.html?type='+item.kind+'&id='+encodeURIComponent(item.id);a.append(node('strong','',item.title||'Community update'));a.append(node('span','',String(item.summary||'').replace(/\s+/g,' ').slice(0,180)));activity.append(a)});
  }else $('activityPanel').hidden=true;
  $('profileStatus').hidden=true;
 }
