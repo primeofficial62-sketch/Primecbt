@@ -121,7 +121,7 @@ async function loadNetwork(){
   networkProfiles=profiles.data||[];networkConnections=connections.data||[];networkLoaded=true;
  }finally{networkLoading=false;}
 }
-function networkRelation(userId){return networkConnections.find(x=>x.requester_id===userId||x.recipient_id===userId)||null;}
+function networkRelation(userId){return networkConnections.filter(x=>x.requester_id===userId||x.recipient_id===userId).sort((a,b)=>Number(b.status!=='rejected')-Number(a.status!=='rejected'))[0]||null;}
 function networkAvatar(profile){
  const wrap=document.createElement('div');wrap.className='community-network-avatar';
  const url=safeUrl(profile.avatar_url);
@@ -192,6 +192,9 @@ async function refreshCommunityUnread(){
 function startCommunityNotifications(){
  if(!session?.user)return;
  refreshCommunityUnread();
+ db.from('notifications').select('id,title,body,popup_shown,created_at').eq('user_id',session.user.id).eq('popup_shown',false).order('created_at',{ascending:true}).limit(5).then(({data,error})=>{
+  if(!error&&data?.length){const n=data[0];showCommunityNotification(n);db.from('notifications').update({popup_shown:true}).eq('id',n.id).eq('user_id',session.user.id).then(()=>{});}
+ });
  notificationChannel=db.channel('prime-shared-notifications-'+session.user.id)
  .on('postgres_changes',{event:'*',schema:'public',table:'notifications',filter:'user_id=eq.'+session.user.id},payload=>{
   if(payload.eventType==='INSERT'){
