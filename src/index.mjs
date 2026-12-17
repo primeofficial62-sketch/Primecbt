@@ -10,7 +10,7 @@ import { handleAIAttachments } from "./handlers/ai-attachments.mjs";
 import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
 import { handleAdmin } from "./handlers/admin.mjs";
 import { handleR2Upload, handleR2Pdf } from "./handlers/r2-materials.mjs";
-import { runCommunityNewsSync, handleCommunityImage, startCommunityNewsSyncRun, finishCommunityNewsSyncRun } from "./handlers/community-news.mjs";
+import { runCommunityNewsSync, processCommunityOpportunityLifecycle, handleCommunityImage, startCommunityNewsSyncRun, finishCommunityNewsSyncRun } from "./handlers/community-news.mjs";
 
 const AI_PROTECTED_PATHS = new Set([
   "/api/assistant", "/api/lesson-image", "/api/explain", "/api/study-tools",
@@ -61,6 +61,12 @@ export default {
       } catch (error) {
         await finishCommunityNewsSyncRun(env, runId, null, error);
         console.error("PRIME Community automatic news sync failed:", error?.message || String(error));
+      }
+      try {
+        const lifecycle = await processCommunityOpportunityLifecycle(env);
+        if (lifecycle.expiredJobs || lifecycle.expiredOffers || lifecycle.remindersSent) console.log("PRIME Community opportunity lifecycle:", lifecycle);
+      } catch (error) {
+        console.error("PRIME Community opportunity lifecycle failed:", error?.message || String(error));
       }
       return;
     }
