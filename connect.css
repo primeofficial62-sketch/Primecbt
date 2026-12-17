@@ -286,3 +286,49 @@
 #connectLeaveGroup{border-color:#70404a!important;background:#321b27!important;color:#ffc3ca!important}
 .connect-details-section>label:not(.connect-setting-toggle){gap:8px}
 .connect-details-section input[type=search]:focus,.connect-details-profile input:focus,.connect-details-profile textarea:focus{border-color:#00B98E;box-shadow:0 0 0 3px rgba(0,185,142,.1)}
+
+
+/* WhatsApp-like media and voice-note composer, with a single native keyboard focus target. */
+.connect-chat-view{
+  top:var(--connect-viewport-top,0px)!important;
+  height:var(--connect-viewport-height,100dvh)!important;
+  max-height:var(--connect-viewport-height,100dvh)!important;
+}
+.connect-composer textarea{font-size:16px!important;touch-action:pan-y}
+.connect-composer-tool{touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.connect-composer-tool.recording{background:#b42335!important;color:#fff!important;border-color:#b42335!important}
+.connect-composer-tool.record-locked{background:#00B98E!important;color:#050B1A!important;animation:none!important}
+.connect-composer-tool.record-cancelling{background:#7f1d1d!important;color:#fff!important}
+.connect-attachment-preview{
+  align-items:flex-start!important;
+  flex-wrap:wrap;
+  padding:10px 12px!important;
+  min-height:72px;
+  background:#0B1530!important;
+}
+.connect-attachment-preview img{
+  display:block!important;
+  flex:0 0 auto;
+  width:auto!important;
+  max-width:min(190px,52vw)!important;
+  max-height:150px!important;
+  object-fit:contain!important;
+  border-radius:10px!important;
+  background:#050B1A;
+}
+.connect-attachment-preview img[hidden]{display:none!important}
+.connect-attachment-preview span{align-self:center;white-space:normal!important;overflow-wrap:anywhere}
+.connect-voice-preview{
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+  padding:10px 12px;border-top:1px solid #20304E;background:#0B1530;color:#f5f5f5;
+}
+.connect-voice-preview[hidden]{display:none!important}
+.connect-voice-preview audio{width:min(210px,52vw);height:34px}
+.connect-waveform{display:flex;align-items:center;justify-content:center;gap:2px;min-width:60px;height:32px;overflow:hidden}
+.connect-waveform i{display:block;width:3px;min-height:4px;border-radius:3px;background:#00B98E}
+.connect-voice-preview button{min-height:32px;padding:0 9px;border:1px solid #20304E;border-radius:9px;background:#142038;color:#f5f5f5;font-size:.68rem}
+.connect-voice-preview #connectVoiceDiscard{color:#ffb7bf;border-color:#70404a}
+@media(max-width:420px){
+ .connect-voice-preview{gap:6px;padding:8px}
+ .connect-voice-preview audio{width:min(175px,48vw)}
+}
