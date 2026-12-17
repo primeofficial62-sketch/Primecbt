@@ -321,7 +321,7 @@ export function opportunityMeta(title, body, publishedAt, category) {
   // Never claim that an opportunity is open when the source does not provide a deadline.
   return { applicationDeadline: null, opportunityStatus: "deadline_unconfirmed", offerValidUntil: null, offerStatus: /deals & bonanzas/i.test(text) ? "deadline_unconfirmed" : null };
 }
-function parseFeed(xml, source) {
+export function parseFeed(xml, source) {
   const blocks = [...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)].map(x => x[2]);
   return blocks.slice(0, MAX_ITEMS_PER_FEED).map(block => {
     const title = tag(block, "title");
