@@ -27,7 +27,7 @@ async function init(){
  $('readerTitle').textContent=data.title||'Community update';
  if(data.opportunity_status||data.application_deadline||data.source_verified){const details=$('readerEventDetails');details.hidden=false;if(data.opportunity_status)details.append(node('div','',({open:'Applications open',upcoming:'Applications upcoming',expired:'Applications expired',deadline_unconfirmed:'Application deadline not confirmed'}[data.opportunity_status]||'Opportunity status')));if(data.application_deadline)details.append(node('div','','Application deadline: '+dateLabel(data.application_deadline)));if(data.source_verified)details.append(node('div','','Official source'));}
  const image=safeUrl(data.image_url);
- if(image){$('readerImage').src='/api/community-image?url='+encodeURIComponent(image);$('readerImage').addEventListener('error',()=>{$('readerImage').src=image;},{once:true});$('readerImage').alt=data.title||'Community image';$('readerImage').hidden=false;}
+ if(image){const imageOrigin=new URL(image).origin;$('readerImage').src=imageOrigin===location.origin?image:'/api/community-image?url='+encodeURIComponent(image);$('readerImage').addEventListener('error',()=>{$('readerImage').src=image;},{once:true});$('readerImage').alt=data.title||'Community image';$('readerImage').hidden=false;}
  $('readerBody').textContent=type==='event'?(data.description||'No additional description was provided.'): (data.full_content||data.body||'No additional information was provided.');
  if(type==='post'){
   const steps=Array.isArray(data.application_steps)?data.application_steps.filter(x=>typeof x==='string'&&x.trim()):[];
