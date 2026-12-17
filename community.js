@@ -594,6 +594,8 @@ async function initialiseAuth(){
  .on('postgres_changes',{event:'*',schema:'public',table:'community_student_profiles'},()=>{if(currentTab==='network')loadNetwork(true).then(renderFeed).catch(console.warn)})
  .subscribe();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadFeed()});
+ // Reconcile the live feed periodically even if a Realtime event is missed.
+ window.setInterval(()=>{if(!document.hidden&&db&&session&&!refreshing)loadFeed().catch(error=>console.warn('[community periodic feed refresh]',error));},5*60*1000);
 }
 function init(){
  tabs.forEach(tab=>tab.addEventListener('click',()=>setTab(tab.dataset.tab)));
