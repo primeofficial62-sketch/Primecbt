@@ -58,3 +58,43 @@ test('Private message notifications use the existing Home notifications table', 
   assert.match(migration, /insert into public\.notifications/);
   assert.match(migration, /community\.html\?tab=connect/);
 });
+
+test('Connect supports attachments, voice notes, replies, reactions and read receipts', () => {
+  const html = read('community.html');
+  const js = read('connect.js');
+  const css = read('connect.css');
+  for (const id of ['connectAttachmentInput','connectAttachButton','connectRecordButton','connectReplyPreview','connectChatMembers','connectMembersPanel','connectBlockedPanel']) {
+    assert.ok(html.includes('id="'+id+'"'), 'Missing Connect control: '+id);
+  }
+  for (const marker of ['connect-attachments','createSignedUrl','MediaRecorder','reply_to_id','connect_group_message_reactions','connect_message_reactions','connect_group_message_reads','delivered_at','read_at']) {
+    assert.ok(js.includes(marker), 'Missing Connect messaging feature: '+marker);
+  }
+  assert.match(css,/connect-attachment-image/);
+  assert.match(css,/connect-voice-note/);
+  assert.match(css,/connect-members-panel/);
+});
+
+test('Connect has private attachment storage and server-enforced messaging permissions', () => {
+  const migration = read('supabase/migrations/20261217190000_prime_connect_messaging_completion.sql');
+  const cleanup = read('supabase/migrations/20261217192000_prime_connect_rls_policy_cleanup.sql');
+  assert.match(migration,/connect-attachments/);
+  assert.match(migration,/connect_user_blocks/);
+  assert.match(migration,/connect_accept_group_invite/);
+  assert.match(migration,/connect_message_reports/);
+  assert.match(cleanup,/connect_guard_message_update/);
+  assert.match(cleanup,/connect_can_access_attachment/);
+});
+
+test('Connect group invitation, moderation and notifications are integrated with the existing admin/Home systems', () => {
+  const js = read('connect.js');
+  const admin = read('admin/admin.html');
+  const api = read('api/admin.js');
+  const notify = read('supabase/migrations/20261217191000_prime_connect_moderation_and_group_notifications.sql');
+  assert.match(js,/connect_accept_group_invite/);
+  assert.match(js,/connect_group_invites/);
+  assert.match(js,/connect_user_blocks/);
+  assert.match(admin,/id:'connectreports'/);
+  assert.match(api,/connect_message_reports: \{ cols:/);
+  assert.match(api,/Only the main administrator can review Connect reports/);
+  assert.match(notify,/public\.notifications/);
+});
