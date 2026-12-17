@@ -3546,10 +3546,10 @@ const actions = {
     const mimeByExt = community
       ? { jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp', gif:'image/gif' }
       : { pdf:'application/pdf', ppt:'application/vnd.ms-powerpoint', pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation', doc:'application/msword', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', txt:'text/plain' };
-    if (!mimeByExt[ext] || (b.type && String(b.type).split(';')[0].toLowerCase() !== mimeByExt[ext])) throw new HttpError(400, community ? 'Supported image formats: JPG, PNG, WEBP and GIF.' : 'Supported formats: PDF, PPT, PPTX, DOCX and TXT. Legacy DOC files need conversion to DOCX or PDF.');
+    if (!mimeByExt[ext] || (b.type && String(b.type).split(';')[0].toLowerCase() !== mimeByExt[ext])) throw new HttpError(400, community ? 'Supported image formats: JPG, PNG, WEBP and GIF.' : 'Supported formats: PDF, PPT, PPTX, DOC, DOCX and TXT.');
     const fileHash = String(b.file_hash || '').toLowerCase();
     if (!/^[a-f0-9]{64}$/.test(fileHash)) throw new HttpError(400, 'The file fingerprint could not be verified. Select the file again.');
-    if (!community) {
+    if (!community && !communityDocument) {
       const duplicate = (await sb('/rest/v1/materials?select=id,title,course,file_url&file_hash=eq.' + enc(fileHash) + '&limit=1')).data || [];
       if (duplicate.length) throw new HttpError(409, 'This exact document already exists on PRIME CBT as "' + (duplicate[0].title || 'an existing material') + '". No upload or generation job was created.');
     }
