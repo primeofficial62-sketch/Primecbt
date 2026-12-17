@@ -152,10 +152,33 @@
 .community-main.is-connect-mode{padding-top:8px!important;padding-bottom:0!important;margin-bottom:0!important}
 .community-main.is-connect-mode .community-content{display:none!important}
 
-
-/* People search sits between the Connect heading and People directory. */
-.connect-people-search{display:flex;align-items:center;gap:10px;width:100%;min-width:0;height:46px;padding:0 14px;border:1px solid rgba(151,174,207,.18);border-radius:14px;background:#0b1530;color:#9fb0c7}
-.connect-people-search>span{font-size:1.35rem;line-height:1;color:#8fa5c4;flex:0 0 auto}
-.connect-people-search input{display:block;width:100%;min-width:0;border:0;outline:0;background:transparent;color:#f4f7fc;font:inherit;font-size:.84rem}
-.connect-people-search input::placeholder{color:#8092ad;opacity:1}
-.connect-people-search:focus-within{border-color:#00b98e;box-shadow:0 0 0 2px rgba(0,185,142,.12)}
+/* WhatsApp-style full student directory opened from the People plus action. */
+.connect-people-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.connect-people-heading-actions{display:flex;align-items:center;gap:12px;flex:0 0 auto}
+.connect-directory-open{width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:50%;background:#00b98e;color:#041b17;font:500 1.65rem/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 5px 16px rgba(0,185,142,.16)}
+.connect-directory-open:active{transform:scale(.96)}
+.connect-directory-panel{position:fixed;inset:0;z-index:10050;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 18px) max(14px,env(safe-area-inset-left,0px));background:#050b1a;color:#f4f7fc;overflow-y:auto;overscroll-behavior:contain;transform:translateX(100%);transition:transform .24s ease}
+.connect-directory-panel[hidden]{display:none!important}
+.connect-directory-panel.is-open{transform:translateX(0)}
+.connect-directory-header{display:flex;align-items:center;gap:13px;min-height:48px;flex:0 0 auto}
+.connect-directory-back{width:40px;height:40px;flex:0 0 40px;border:0;border-radius:50%;background:#0b1830;color:#e9f3ff;font-size:1.45rem}
+.connect-directory-header>div{display:grid;gap:3px;min-width:0}
+.connect-directory-header strong{font-size:1rem;font-weight:750}
+.connect-directory-header span{color:#8fa5bd;font-size:.7rem}
+.connect-directory-search{height:46px;min-height:46px;display:flex;align-items:center;gap:10px;padding:0 14px;border:1px solid rgba(151,174,207,.18);border-radius:14px;background:#0b1530;color:#9fb0c7}
+.connect-directory-search>span{font-size:1.35rem;line-height:1}
+.connect-directory-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#f4f7fc;font:inherit;font-size:.82rem}
+.connect-directory-search input::placeholder{color:#8092ad}
+.connect-directory-search:focus-within{border-color:#00b98e;box-shadow:0 0 0 2px rgba(0,185,142,.12)}
+.connect-directory-list{display:grid;gap:2px;min-width:0}
+.connect-directory-student{width:100%;min-width:0;display:flex;align-items:center;gap:12px;padding:11px 3px;border:0;border-bottom:1px solid rgba(139,161,190,.12);background:transparent;color:#f4f7fc;text-align:left;cursor:pointer}
+.connect-directory-avatar{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#172a43;color:#d7e7f6;font-size:.78rem;font-weight:800}
+.connect-directory-avatar img{width:100%;height:100%;object-fit:cover}
+.connect-directory-student-info{display:grid;gap:4px;flex:1;min-width:0}
+.connect-directory-student-info strong{font-size:.82rem;font-weight:700;overflow-wrap:anywhere}
+.connect-directory-academic,.connect-directory-bio{font-size:.66rem;line-height:1.4;color:#9aadc4;overflow-wrap:anywhere}
+.connect-directory-bio{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.connect-directory-message-icon{flex:0 0 auto;color:#00b98e;font-size:1.45rem;padding:0 7px}
+.connect-directory-state{padding:18px 4px;color:#91a5bd;font-size:.76rem;text-align:center}
+.connect-directory-more{min-height:42px;padding:0 14px;border:1px solid rgba(0,185,142,.28);border-radius:12px;background:#0b2a27;color:#8be6c9;font:650 .76rem Inter,system-ui,sans-serif}
+@media(prefers-reduced-motion:reduce){.connect-directory-panel{transition:none}}
