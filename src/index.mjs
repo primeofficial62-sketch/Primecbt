@@ -51,7 +51,7 @@ export default {
   async scheduled(controller, env, ctx) {
     const secret = env.CRON_SECRET || "";
 
-    if (controller.cron === "*/15 * * * *") {
+    if (controller.cron === "*/5 * * * *") {
       const startedAt = new Date().toISOString();
       const runId = await startCommunityNewsSyncRun(env, startedAt);
       try {
