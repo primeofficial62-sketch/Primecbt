@@ -23,6 +23,9 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/scholarshipregion\.com/);
  assert.match(sync,/unesco\.org/);
  assert.match(sync,/MAX_AGE_DAYS = 30/);
+ assert.match(sync,/published > now \+ 5 \* 60 \* 1000/);
+ assert.match(sync,/registeredSources: FEEDS\.length/);
+ assert.match(sync,/referenceDirectorySources: SOURCE_DIRECTORY\.length/);
  assert.match(sync,/Math\.floor\(now \/ 300000\) % 3/);
  assert.match(sync,/sourceBatch \+ 1/);
  assert.match(sync,/sourceBatches: 3/);
