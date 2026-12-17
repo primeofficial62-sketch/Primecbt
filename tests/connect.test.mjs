@@ -195,15 +195,15 @@ test('Connect advanced messaging uses long-press actions and persistent server-s
   assert.ok(html.includes('id="connectTypingIndicator"'));
   assert.ok(html.includes('id="connectMentionSuggestions"'));
   assert.ok(html.includes('id="connectCreatePoll"'));
-  assert.match(html, /connect-advanced-controls-3/);
+  assert.match(html, /connect-advanced-controls-4/);
 });
 
 test('Community and Connect use the black and burnt-orange design with no repeated header name', () => {
   const html = read('community.html');
   const communityCss = read('community.css');
   const connectCss = read('connect.css');
-  assert.match(html, /community-burnt-orange-3/);
-  assert.match(html, /connect-advanced-controls-3/);
+  assert.match(html, /community-burnt-orange-4/);
+  assert.match(html, /connect-advanced-controls-4/);
   assert.match(communityCss, /#C65D1E/);
   assert.match(connectCss, /#C65D1E/);
   assert.doesNotMatch(html, /community-brand-copy|community-eyebrow/);
