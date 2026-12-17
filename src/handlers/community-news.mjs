@@ -26,12 +26,12 @@ const MAX_ARTICLE_IMAGE_LOOKUPS = 30;
 const enc = encodeURIComponent;
 
 function decodeXml(value = "") {
-  return String(value).replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
+  return String(value).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
     .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([\\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-    .replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 }
 function rawTag(xml, name) {
   const re = new RegExp("<(?:[\\w.-]+:)?" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?" + name + "\\s*>", "i");
@@ -43,9 +43,9 @@ function validHttpsImage(raw) {
 }
 function extractImage(block) {
   const candidates = [
-    block.match(/<(?:media:content|media:thumbnail|enclosure)\\b[^>]*(?:url|href)=["']([^"']+)["']/i)?.[1],
-    block.match(/<img\\b[^>]*src=["']([^"']+)["']/i)?.[1],
-    block.match(/<img\\b[^>]*data-src=["']([^"']+)["']/i)?.[1]
+    block.match(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*(?:url|href)=["']([^"']+)["']/i)?.[1],
+    block.match(/<img\b[^>]*src=["']([^"']+)["']/i)?.[1],
+    block.match(/<img\b[^>]*data-src=["']([^"']+)["']/i)?.[1]
   ];
   for (const candidate of candidates) { const image = validHttpsImage(candidate || ""); if (image) return image; }
   return "";
@@ -53,14 +53,14 @@ function extractImage(block) {
 function classify(title, body) {
   const text = (title + " " + body).toLowerCase();
   if (/scholarship|bursary|grant|fellowship|stipend|student loan|financial aid/.test(text)) return { category: "Scholarships & Grants", tags: ["scholarship", "funding", "opportunity"] };
-  if (/internship|intern\\b|graduate trainee|vacancy|job opening|recruitment|career opportunity|siwes/.test(text)) return { category: "Jobs & Internships", tags: ["jobs", "internships", "career"] };
+  if (/internship|intern\b|graduate trainee|vacancy|job opening|recruitment|career opportunity|siwes/.test(text)) return { category: "Jobs & Internships", tags: ["jobs", "internships", "career"] };
   if (/competition|contest|hackathon|challenge|award|prize|innovation call/.test(text)) return { category: "Competitions", tags: ["competition", "students"] };
   if (/event|conference|summit|workshop|webinar|matriculation|convocation|orientation/.test(text)) return { category: "Events & Programmes", tags: ["events", "campus"] };
   if (/university|polytechnic|college|campus|student|education|school|jamb|waec|neco|nelfund|asuu|nans|admission|academic|lecture|examination|nuc/.test(text)) return { category: "Education News", tags: ["education", "students", "Nigeria"] };
   return null;
 }
 function opportunityMeta(title, body, publishedAt) {
-  const text = (title + " " + body).replace(/\\s+/g, " ");
+  const text = (title + " " + body).replace(/\s+/g, " ");
   const lower = text.toLowerCase();
   const isOpportunity = /scholarship|bursary|grant|fellowship|stipend|internship|graduate trainee|vacancy|job opening|recruitment|competition|hackathon|application/.test(lower);
   if (!isOpportunity) return { applicationDeadline: null, opportunityStatus: null };
@@ -68,7 +68,7 @@ function opportunityMeta(title, body, publishedAt) {
   const patterns = [
     new RegExp("(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date)[^A-Za-z0-9]{0,18}(\\d{1,2}\\s+" + month + "\\s+20\\d{2})", "i"),
     new RegExp("(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date)[^A-Za-z0-9]{0,18}(" + month + "\\s+\\d{1,2},?\\s+20\\d{2})", "i"),
-    /(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date)[^A-Za-z0-9]{0,18}(20\\d{2}-\\d{2}-\\d{2})/i
+    /(?:deadline|closes?|closing date|applications? close|apply before|apply by|due date)[^A-Za-z0-9]{0,18}(20\d{2}-\d{2}-\d{2})/i
   ];
   let deadline = "";
   for (const pattern of patterns) { const match = text.match(pattern); if (match) { deadline = match[1]; break; } }
@@ -87,11 +87,11 @@ function opportunityMeta(title, body, publishedAt) {
   return { applicationDeadline: null, opportunityStatus: "deadline_unconfirmed" };
 }
 function parseFeed(xml, source) {
-  const blocks = [...xml.matchAll(/<(item|entry)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1>/gi)].map(x => x[2]);
+  const blocks = [...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)].map(x => x[2]);
   return blocks.slice(0, 30).map(block => {
     const title = tag(block, "title");
     let link = tag(block, "link");
-    if (!link) link = block.match(/<(?:[\\w.-]+:)?link\\b[^>]*href=["']([^"']+)["']/i)?.[1] || "";
+    if (!link) link = block.match(/<(?:[\w.-]+:)?link\b[^>]*href=["']([^"']+)["']/i)?.[1] || "";
     const sourceUrl = validSourceUrl(link, source.host);
     const descriptionRaw = rawTag(block, "description") || rawTag(block, "summary") || rawTag(block, "encoded") || rawTag(block, "content");
     const description = decodeXml(descriptionRaw).slice(0, 900);
@@ -138,7 +138,7 @@ async function enrichThumbnails(items) {
   await Promise.all(workers);
 }
 async function saveItems(env, items) {
-  const base = String(env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) throw new Error("SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured.");
   let inserted = 0, skipped = 0;
