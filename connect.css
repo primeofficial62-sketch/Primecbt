@@ -150,3 +150,11 @@
 /* Connect remains directly below the Announcements/Connect switch. */
 .community-main.is-connect-mode{padding-top:8px!important;padding-bottom:0!important;margin-bottom:0!important}
 .community-main.is-connect-mode .community-content{display:none!important}
+
+
+/* People search sits between the Connect heading and People directory. */
+.connect-people-search{display:flex;align-items:center;gap:10px;width:100%;min-width:0;height:46px;padding:0 14px;border:1px solid rgba(151,174,207,.18);border-radius:14px;background:#0b1530;color:#9fb0c7}
+.connect-people-search>span{font-size:1.35rem;line-height:1;color:#8fa5c4;flex:0 0 auto}
+.connect-people-search input{display:block;width:100%;min-width:0;border:0;outline:0;background:transparent;color:#f4f7fc;font:inherit;font-size:.84rem}
+.connect-people-search input::placeholder{color:#8092ad;opacity:1}
+.connect-people-search:focus-within{border-color:#00b98e;box-shadow:0 0 0 2px rgba(0,185,142,.12)}
