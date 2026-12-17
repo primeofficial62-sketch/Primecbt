@@ -44,6 +44,10 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/sourceBatches: 3/);
  assert.match(sync,/prime_community_sync_upsert/);
  assert.match(sync,/category: "Grant"/);
+ assert.match(sync,/FreeTender Open Grants Monitor/);
+ assert.match(sync,/Grants.gov Federal Opportunities/);
+ assert.match(sync,/UKRI Research Funding Opportunities/);
+ assert.match(sync,/IDRC Global South Funding/);
  assert.match(sync,/Nigeria Business Grants Monitor/);
  assert.ok(sync.includes('https://www.bing.com/news/search'));
  assert.ok(!sync.includes('news.google.com/rss/search'));
