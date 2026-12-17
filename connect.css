@@ -445,3 +445,7 @@
 .connect-composer textarea::placeholder{white-space:nowrap}
 .connect-composer #connectRecordButton{display:none!important}
 .connect-voice-recording[hidden],.connect-voice-preview[hidden]{display:none!important}
+
+/* Paginated student picker in group details */
+#connectAddMembersMore{display:block;width:100%;margin:10px 0;padding:10px 14px;border:1px solid var(--connect-border,#d7e0eb);border-radius:10px;background:var(--connect-surface,#fff);color:inherit;font:inherit;font-weight:600;cursor:pointer}
+#connectAddMembersMore[hidden]{display:none}
