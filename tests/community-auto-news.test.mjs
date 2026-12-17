@@ -12,6 +12,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  const reader = await read('community-read.js');
  const metadataMigration = await read('supabase/migrations/20261217203000_prime_community_opportunity_metadata.sql');
  const upsertMigration = await read('supabase/migrations/20261217204500_prime_community_source_upsert_index.sql');
+ const monitorMigration = await read('supabase/migrations/20261218170000_community_news_sync_monitoring.sql');
  assert.match(worker,/runCommunityNewsSync/);
  assert.match(worker,/controller\.cron === "\*\/15 \* \* \* \*"/);
  assert.match(config,/"\*\/15 \* \* \* \*"/);
@@ -26,7 +27,12 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/Premium Times/);
  assert.match(sync,/Opportunity Desk/);
  assert.match(sync,/SOURCE_DIRECTORY/);
- assert.match(sync,/MAX_TOTAL_ITEMS = 60/);
+ assert.match(sync,/MAX_ITEMS_PER_FEED = 20/);
+ assert.match(sync,/MAX_TOTAL_ITEMS = 250/);
+ assert.match(sync,/Scholarship News Monitor/);
+ assert.match(sync,/Remote Careers Monitor/);
+ assert.match(sync,/details\.sourceUrl/);
+ assert.match(sync,/community_news_sync_runs/);
  assert.match(sync,/source_url/);
  assert.match(sync,/audience_scope: "global"/);
  assert.match(migration,/connect_campus_posts_source_url_uidx/);
@@ -54,4 +60,6 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(metadataMigration,/application_deadline date/);
  assert.match(metadataMigration,/opportunity_status/);
  assert.match(upsertMigration,/connect_campus_posts_source_url_unique_idx/);
+ assert.match(monitorMigration,/community_news_sync_runs/);
+ assert.match(monitorMigration,/enable row level security/);
 });
