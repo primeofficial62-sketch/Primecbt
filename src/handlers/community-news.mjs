@@ -310,7 +310,7 @@ export async function runCommunityNewsSync(env) {
 
 
 export async function startCommunityNewsSyncRun(env, startedAt) {
-  const base = String(env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) return null;
   try {
@@ -329,7 +329,7 @@ export async function startCommunityNewsSyncRun(env, startedAt) {
 }
 export async function finishCommunityNewsSyncRun(env, runId, result, error) {
   if (!runId) return;
-  const base = String(env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) return;
   const failedSources = result?.failures || [];
