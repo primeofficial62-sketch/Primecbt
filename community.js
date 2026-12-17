@@ -82,10 +82,21 @@ const publishedAt=item.created_at||item.starts_at;
  return card;
 }
 
+function updateFilterTrigger(){
+ const count=(currentTab!=='all'?1:0)+(selectedCategory?1:0)+(selectedTag?1:0),badge=$('communityFilterCount'),trigger=$('communityFilterTrigger');
+ if(badge){badge.textContent=String(count);badge.hidden=count===0;}
+ if(trigger)trigger.setAttribute('aria-label',count?'Filter community feed, '+count+' active':'Filter community feed');
+}
+function closeCommunityFilter(){
+ const panel=$('communityFilterPanel'),backdrop=$('communityFilterBackdrop'),trigger=$('communityFilterTrigger');
+ if(panel)panel.hidden=true;if(backdrop)backdrop.hidden=true;
+ document.body.classList.remove('community-filter-open');
+ if(trigger){trigger.setAttribute('aria-expanded','false');trigger.focus({preventScroll:true});}
+}
 function setTab(name,focus=false){
  if(!copy[name])return;currentTab=name;tabs.forEach(tab=>{const active=tab.dataset.tab===name;tab.classList.toggle('is-active',active);tab.setAttribute('aria-selected',String(active));if(active&&focus)tab.focus({preventScroll:true});});
- const content=copy[name];$('sectionEyebrow').textContent=content.eyebrow;$('sectionTitle').textContent=content.title;$('sectionDescription').textContent=content.description;$('emptyLabel').textContent=content.label;$('emptyTitle').textContent=content.emptyTitle;$('emptyDescription').textContent=content.emptyDescription;renderFeed();
- const active=tabs.find(t=>t.dataset.tab===name);if(active)active.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest',inline:'center'});
+ const content=copy[name];$('sectionEyebrow').textContent=content.eyebrow;$('sectionTitle').textContent=content.title;$('sectionDescription').textContent=content.description;$('emptyLabel').textContent=content.label;$('emptyTitle').textContent=content.emptyTitle;$('emptyDescription').textContent=content.emptyDescription;renderFeed();updateFilterTrigger();
+ closeCommunityFilter();
 }
 async function loadCommunityCategories(){
  const {data,error}=await db.from('community_categories').select('slug,name,content_type,sort_order,is_active').order('sort_order').order('name');
@@ -110,12 +121,21 @@ function renderFilterOptions(){
  selectedTag=tagValues.some(value=>value.toLowerCase()===String(previousTag).toLowerCase())?previousTag:'';
  tagSelect.value=selectedTag;
  const clear=$('clearCommunityFilters');if(clear)clear.hidden=!selectedCategory&&!selectedTag;
+ updateFilterTrigger();
 }
 function bindCommunityFilters(){
  const category=$('communityCategoryFilter'),tag=$('communityTagFilter'),clear=$('clearCommunityFilters');
- if(category)category.addEventListener('change',()=>{selectedCategory=category.value;renderFeed();if(clear)clear.hidden=!selectedCategory&&!selectedTag;});
- if(tag)tag.addEventListener('change',()=>{selectedTag=tag.value;renderFeed();if(clear)clear.hidden=!selectedCategory&&!selectedTag;});
- if(clear)clear.addEventListener('click',()=>{selectedCategory='';selectedTag='';if(category)category.value='';if(tag)tag.value='';clear.hidden=true;renderFeed();});
+ if(category)category.addEventListener('change',()=>{selectedCategory=category.value;renderFeed();if(clear)clear.hidden=!selectedCategory&&!selectedTag;updateFilterTrigger();});
+ if(tag)tag.addEventListener('change',()=>{selectedTag=tag.value;renderFeed();if(clear)clear.hidden=!selectedCategory&&!selectedTag;updateFilterTrigger();});
+ if(clear)clear.addEventListener('click',()=>{selectedCategory='';selectedTag='';if(category)category.value='';if(tag)tag.value='';clear.hidden=true;renderFeed();updateFilterTrigger();});
+ const trigger=$('communityFilterTrigger'),panel=$('communityFilterPanel'),backdrop=$('communityFilterBackdrop');
+ const open=()=>{if(!panel)return;panel.hidden=false;if(backdrop)backdrop.hidden=false;document.body.classList.add('community-filter-open');if(trigger){trigger.setAttribute('aria-expanded','true');}const first=panel.querySelector('button,select');if(first)first.focus();};
+ if(trigger)trigger.addEventListener('click',()=>panel&&panel.hidden?open():closeCommunityFilter());
+ const close=$('communityFilterClose'),done=$('communityFilterDone');
+ if(close)close.addEventListener('click',closeCommunityFilter);
+ if(done)done.addEventListener('click',closeCommunityFilter);
+ if(backdrop)backdrop.addEventListener('click',closeCommunityFilter);
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&panel&&!panel.hidden)closeCommunityFilter();});
 }
 function renderFeed(){
  const host=$('feedList');if(!host)return;host.replaceChildren();
