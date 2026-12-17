@@ -36,7 +36,7 @@ function actionButton(kind,label,count,active){const b=document.createElement('b
 function makeTags(item){const wrap=textNode('div','community-content-tags','');wrap.append(textNode('span','community-content-tag',String(item.category||item.event_type||'Community update').trim()));return wrap;}
 function cleanPreview(value){return String(value||'').replace(/\r/g,'').replace(/\*\*|__|~~|^\s{0,3}#{1,6}\s*/gm,'').replace(/^\s*[-*+]\s+/gm,'').replace(/^\s*>\s?/gm,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/\s+/g,' ').trim();}
 function shortText(value,max){const s=cleanPreview(value);if(s.length<=max)return s;return s.slice(0,max).replace(/\s+\S*$/,'')+'…'}
-function thumbnailUrl(value){const raw=safeUrl(value);if(!raw)return '';try{const u=new URL(raw),marker='/storage/v1/object/public/';if(u.hostname.endsWith('.supabase.co')&&u.pathname.includes(marker)){u.pathname=u.pathname.replace(marker,'/storage/v1/render/image/public/');u.searchParams.set('width','720');u.searchParams.set('quality','65');u.searchParams.set('resize','contain');return u.href;}return raw;}catch(e){return raw;}}
+function thumbnailUrl(value){return safeUrl(value);}
 function bindDoubleTapLike(node,postId,card){let last=0;node.addEventListener('click',event=>{if(event.target.closest('a,button'))return;const now=Date.now();if(last&&now-last<330){togglePostLike(postId,card);last=0;}else last=now;});}
 function cardFor(item){
  const card=document.createElement('article');card.className='community-post-card';card.dataset.postId=item.kind==='post'?item.id:'';
@@ -179,8 +179,7 @@ async function sharePost(item){
 }
 function toggleComments(id,card){
  if(expandedPosts.has(id)){expandedPosts.delete(id);const panel=card.querySelector('.community-comments-panel');if(panel)panel.remove();return;}
- expandedPosts.add(id);const panel=document.createElement('section');panel.className='community-comments-panel';panel.dataset.commentsFor=id;panel.append(textNode('div','community-comments-loading','Loading conversation…'));card.append(panel);loadComments(id,panel).catch(e=>{console.error('[community comments]',e);panel.replaceChildren(textNode('p','community-comments-error','Comments could not load. Check your connection and try again.'));});
- panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+ expandedPosts.add(id);const panel=document.createElement('section');panel.className='community-comments-panel';panel.dataset.commentsFor=id;panel.append(textNode('div','community-comments-loading','Loading conversation…'));const actions=card.querySelector('.community-post-actions');if(actions)actions.insertAdjacentElement('afterend',panel);else card.append(panel);loadComments(id,panel).catch(e=>{console.error('[community comments]',e);panel.replaceChildren(textNode('p','community-comments-error','Comments could not load. Check your connection and try again.'));});
 }
 function avatarFor(profile,userId){
  const url=safeUrl(profile&&profile.avatar_url);if(url){const img=document.createElement('img');img.src=url;img.alt='';img.className='community-comment-avatar';return img;}
