@@ -14,15 +14,6 @@
 .connect-section-heading h3{margin:0;color:#f3f7ff;font-size:.95rem;font-weight:800;letter-spacing:-.02em}
 .connect-section-heading p{margin:4px 0 0;color:#8fa2bc;font-size:.68rem}
 .connect-section-heading>span{color:#8295b0;font-size:.68rem}
-.connect-people-viewport{width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 1px 8px}
-.connect-people-viewport::-webkit-scrollbar{display:none}
-.connect-people-row{display:flex;align-items:flex-start;gap:13px;width:max-content;min-width:100%;padding:0 2px}
-.connect-person{width:69px;flex:0 0 69px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;padding:0;border:0;background:transparent;color:inherit;text-align:center;scroll-snap-align:start}
-.connect-person-avatar{position:relative;width:58px;height:58px;display:grid;place-items:center;overflow:hidden;border:2px solid rgba(0,185,142,.35);border-radius:50%;background:linear-gradient(145deg,#17304a,#10213b);color:#d7fff1;font-size:.9rem;font-weight:800}
-.connect-person-avatar img{display:block;width:100%;height:100%;object-fit:cover}
-.connect-person-avatar.online:after{content:"";position:absolute;right:1px;bottom:2px;width:11px;height:11px;border:2px solid #071328;border-radius:50%;background:#18c993}
-.connect-person-name{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#dce7f5;font-size:.64rem;font-weight:650}
-.connect-person:active{transform:scale(.97)}
 .connect-list{display:grid;gap:2px;width:100%;min-width:0}
 .connect-list-row{display:flex;align-items:center;gap:12px;min-width:0;width:100%;padding:11px 7px;border:0;border-bottom:1px solid rgba(148,163,184,.11);background:transparent;color:inherit;text-align:left}
 .connect-list-row:active{background:rgba(148,163,184,.07)}
@@ -66,7 +57,6 @@
 .connect-composer button:disabled{opacity:.45}
 @media(min-width:760px){.connect-chat-view{inset:50% auto auto 50%;width:min(720px,calc(100vw - 40px));height:min(820px,calc(100dvh - 40px));transform:translate(-50%,-50%);border:1px solid #263d5a;border-radius:20px;overflow:hidden;box-shadow:0 24px 90px #0009}.connect-chat-view:before{content:"";position:fixed;inset:-100vh -100vw;z-index:-1;background:rgba(0,5,15,.72);backdrop-filter:blur(5px)}}
 @media(prefers-reduced-motion:no-preference){.connect-list-row,.connect-person-avatar,.connect-space-tab{transition:background .16s,border-color .16s,transform .16s}.connect-person:active .connect-person-avatar{transform:scale(.94)}}
-@media(max-width:360px){.connect-people-row{gap:9px}.connect-person{width:64px;flex-basis:64px}.connect-person-avatar{width:54px;height:54px}}
 
 .connect-chat-tool{flex:0 0 auto;min-height:34px;padding:0 10px;border:1px solid rgba(0,185,142,.25);border-radius:10px;background:#102b2a;color:#b7f3df;font-size:.65rem;font-weight:750}
 .connect-members-panel{flex:0 0 auto;max-height:42dvh;overflow:auto;padding:10px 12px;border-bottom:1px solid #20334f;background:#0b1830}
@@ -130,7 +120,6 @@
 .connect-list-titleline{min-width:0}
 .connect-list-preview{max-width:100%;overflow-wrap:anywhere}
 .connect-group-avatar,.connect-dm-avatar{flex-shrink:0}
-.connect-people-viewport{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
 .connect-root *{box-sizing:border-box}
 @media(max-width:420px){
  .connect-root{padding-left:12px;padding-right:12px}
@@ -153,7 +142,7 @@
 .community-main.is-connect-mode .community-content{display:none!important}
 
 /* WhatsApp-style full student directory opened from the People plus action. */
-.connect-people-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.connect-people-heading{display:flex;align-items:center;gap:9px;min-width:0;width:100%}
 .connect-people-heading-actions{display:flex;align-items:center;gap:12px;flex:0 0 auto}
 .connect-directory-open{width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:50%;background:#00b98e;color:#041b17;font:500 1.65rem/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 5px 16px rgba(0,185,142,.16)}
 .connect-directory-open:active{transform:scale(.96)}
@@ -182,3 +171,12 @@
 .connect-directory-state{padding:18px 4px;color:#91a5bd;font-size:.76rem;text-align:center}
 .connect-directory-more{min-height:42px;padding:0 14px;border:1px solid rgba(0,185,142,.28);border-radius:12px;background:#0b2a27;color:#8be6c9;font:650 .76rem Inter,system-ui,sans-serif}
 @media(prefers-reduced-motion:reduce){.connect-directory-panel{transition:none}}
+
+/* Single student discovery control: searchable field plus full-directory action. */
+.connect-user-search{height:44px;min-width:0;flex:1;display:flex;align-items:center;gap:9px;padding:0 13px;border:1px solid rgba(151,174,207,.18);border-radius:13px;background:#0b1530;color:#9fb0c7}
+.connect-user-search>span{font-size:1.25rem;line-height:1}
+.connect-user-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#f4f7fc;font:inherit;font-size:.76rem}
+.connect-user-search input::placeholder{color:#8092ad}
+.connect-user-search:focus-within{border-color:#00b98e;box-shadow:0 0 0 2px rgba(0,185,142,.12)}
+.connect-directory-open{width:44px;height:44px;flex:0 0 44px}
+.connect-inbox-tabs{margin-top:2px}
