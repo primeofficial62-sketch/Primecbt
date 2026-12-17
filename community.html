@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/prime-motion.css?v=1">
   <link rel="stylesheet" href="/nav.css?v=20261217-community-emerald-final-2">
   <link rel="stylesheet" href="/community.css?v=20261218-community-social-1&phase6=4">
+  <link rel="stylesheet" href="/connect.css?v=20261218-connect-1">
   <style id="prime-community-nav-emerald-final">
     /* Highest-priority Community nav state: match the shared emerald navigation. */
     html body.community-page.pn-has-bottom nav.pn-bottom .pn-item.is-active,
@@ -34,6 +35,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="/prime-motion.js?v=1" defer></script>
   <script src="/community.js?v=20261218-community-social-1&phase5=1&phase6=3" defer></script>
+  <script src="/connect.js?v=20261218-connect-1" defer></script>
   <script src="/nav.js?v=20261217-community" defer></script>
 <style id="prime-community-phase5-search">
 .community-modal:has(.community-search-controls){max-height:min(88vh,900px);overflow-y:auto}
@@ -74,6 +76,11 @@
         </div>
       </div>
     </header>
+
+    <nav class="community-top-switch" aria-label="Community spaces" role="tablist">
+      <button type="button" class="community-space-tab is-active" id="announcementsSpaceTab" role="tab" aria-selected="true">Announcements</button>
+      <button type="button" class="community-space-tab" id="connectSpaceTab" role="tab" aria-selected="false">Connect</button>
+    </nav>
 
     <div class="community-filter-bar">
       <button class="community-filter-trigger" id="communityFilterTrigger" type="button" aria-expanded="false" aria-controls="communityFilterPanel">
@@ -154,6 +161,45 @@
       </div>
     </section>
   </main>
+
+  <section class="connect-root" id="connectRoot" hidden aria-label="PRIME CBT Connect">
+    <div class="connect-home" id="connectHome">
+      <header class="connect-heading">
+        <div><span class="connect-eyebrow">PRIME CBT COMMUNITY</span><h2>Connect</h2><p>Stay close to your people and study communities.</p></div>
+        <button class="connect-search-toggle" id="connectSearchFocus" type="button" aria-label="Search people and groups">⌕</button>
+      </header>
+      <label class="connect-search"><span aria-hidden="true">⌕</span><input id="connectSearchInput" type="search" placeholder="Search students and groups…" autocomplete="off"><button id="connectSearchClear" type="button" hidden aria-label="Clear search">×</button></label>
+      <section class="connect-people-section">
+        <div class="connect-section-heading"><div><h3>People</h3><p>Find a student and start a private chat</p></div><span id="connectPeopleCount"></span></div>
+        <div class="connect-people-viewport"><div class="connect-people-row" id="connectPeopleRow" aria-label="Students"></div></div>
+        <div class="connect-state" id="connectPeopleState">Loading students…</div>
+      </section>
+      <section class="connect-groups-section">
+        <div class="connect-section-heading"><div><h3>Groups</h3><p>Join the conversations that matter</p></div><span id="connectGroupsCount"></span></div>
+        <div class="connect-list" id="connectGroupsList"></div>
+        <div class="connect-state" id="connectGroupsState">Loading groups…</div>
+      </section>
+      <section class="connect-dms-section">
+        <div class="connect-section-heading"><div><h3>Private messages</h3><p>Your one-to-one conversations</p></div></div>
+        <div class="connect-list" id="connectDmsList"></div>
+        <div class="connect-state" id="connectDmsState">Your private conversations will appear here.</div>
+      </section>
+    </div>
+    <section class="connect-chat-view" id="connectChatView" hidden>
+      <header class="connect-chat-header">
+        <button class="connect-back" id="connectBack" type="button" aria-label="Back to Connect">←</button>
+        <div class="connect-chat-avatar" id="connectChatAvatar"></div>
+        <div class="connect-chat-heading"><strong id="connectChatTitle">Conversation</strong><span id="connectChatSubtitle"></span></div>
+        <button class="connect-chat-more" id="connectChatMore" type="button" aria-label="Conversation options">⋯</button>
+      </header>
+      <div class="connect-chat-description" id="connectChatDescription" hidden></div>
+      <div class="connect-messages" id="connectMessages"><div class="connect-state">Loading conversation…</div></div>
+      <form class="connect-composer" id="connectComposer">
+        <textarea id="connectMessageInput" rows="1" maxlength="4000" placeholder="Write a message…" aria-label="Write a message"></textarea>
+        <button type="submit" id="connectSendButton" aria-label="Send message">➤</button>
+      </form>
+    </section>
+  </section>
 
   <div class="community-modal-backdrop" id="searchDialog" hidden>
     <section class="community-modal" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
