@@ -133,13 +133,12 @@ jobs:
             -H "Content-Type: application/json" \
             https://primecbt.imodumicheal519.workers.dev/api/community-news-sync)"
           echo "$response"
-          # Probe the public custom domain with a cheap GET. The sync route
-          # intentionally accepts POST only (GET returns 405); do not launch a
-          # second long-running collector invocation just to test host routing.
-          custom_status="$(curl --silent --show-error --max-time 15 -o /dev/null -w '%{http_code}' \
-            https://prime-cbt.name.ng/api/community-news-sync || true)"
-          if [ "$custom_status" = "405" ]; then
-            echo "Custom-domain Worker route is reachable (expected GET response: 405)."
-          else
-            echo "::warning::Custom-domain Worker route probe returned HTTP ${custom_status:-000}; direct Worker sync succeeded."
-          fi
+          domain_probe="$(curl --fail --silent --show-error --max-time 15 \
+            -X POST \
+            -H "Authorization: Bearer $COMMUNITY_SYNC_SECRET" \
+            -H "Content-Type: application/json" \
+            https://prime-cbt.name.ng/api/community-news-sync?check=1)" || {
+              echo "::error::The custom-domain Community sync route failed its authenticated health check."
+              exit 1
+            }
+          echo "Custom-domain sync route health check: $domain_probe"
