@@ -187,3 +187,46 @@ drop policy if exists connect_poll_votes_update on public.connect_group_poll_vot
 create policy connect_poll_votes_update on public.connect_group_poll_votes for update to authenticated
 using(public.connect_can_access() and user_id=auth.uid() and exists(select 1 from public.connect_group_polls p where p.id=poll_id and public.connect_is_group_member(p.group_id)))
 with check(public.connect_can_access() and user_id=auth.uid() and exists(select 1 from public.connect_group_polls p where p.id=poll_id and public.connect_is_group_member(p.group_id)));
+
+-- Privacy-controlled online presence. Only authenticated users can update their own preference.
+create table if not exists public.connect_presence_settings(
+ user_id uuid primary key references auth.users(id) on delete cascade,
+ show_online boolean not null default true,
+ updated_at timestamptz not null default now()
+);
+alter table public.connect_presence_settings enable row level security;
+drop policy if exists connect_presence_settings_read on public.connect_presence_settings;
+create policy connect_presence_settings_read on public.connect_presence_settings for select to authenticated using(user_id=auth.uid());
+drop policy if exists connect_presence_settings_add on public.connect_presence_settings;
+create policy connect_presence_settings_add on public.connect_presence_settings for insert to authenticated with check(user_id=auth.uid());
+drop policy if exists connect_presence_settings_update on public.connect_presence_settings;
+create policy connect_presence_settings_update on public.connect_presence_settings for update to authenticated using(user_id=auth.uid()) with check(user_id=auth.uid());
+grant select,insert,update on public.connect_presence_settings to authenticated;
+create or replace function public.connect_set_online_visibility(p_show_online boolean) returns void language plpgsql security definer set search_path=public,auth,pg_temp as $$
+begin
+ if auth.uid() is null then raise exception 'Sign in to change your online visibility.'; end if;
+ insert into public.connect_presence_settings(user_id,show_online,updated_at) values(auth.uid(),p_show_online,now())
+ on conflict(user_id) do update set show_online=excluded.show_online,updated_at=now();
+end; $$;
+revoke all on function public.connect_set_online_visibility(boolean) from public,anon;
+grant execute on function public.connect_set_online_visibility(boolean) to authenticated;
+
+-- Private Realtime channels: group presence is visible only to current group members.
+drop policy if exists connect_presence_group_select on realtime.messages;
+create policy connect_presence_group_select on realtime.messages for select to authenticated
+using(realtime.topic() ~ '^prime-connect-group-[0-9a-f-]{36}$' and public.connect_can_access()
+ and public.connect_is_group_member(regexp_replace(realtime.topic(),'^prime-connect-group-','')::uuid));
+drop policy if exists connect_presence_group_insert on realtime.messages;
+create policy connect_presence_group_insert on realtime.messages for insert to authenticated
+with check(realtime.topic() ~ '^prime-connect-group-[0-9a-f-]{36}$' and public.connect_can_access()
+ and public.connect_is_group_member(regexp_replace(realtime.topic(),'^prime-connect-group-','')::uuid));
+drop policy if exists connect_presence_dm_select on realtime.messages;
+create policy connect_presence_dm_select on realtime.messages for select to authenticated
+using(realtime.topic() ~ '^prime-connect-dm-[0-9a-f-]{36}\.[0-9a-f-]{36}$'
+ and auth.uid() in (split_part(regexp_replace(realtime.topic(),'^prime-connect-dm-',''),'.',1)::uuid,
+                     split_part(regexp_replace(realtime.topic(),'^prime-connect-dm-',''),'.',2)::uuid));
+drop policy if exists connect_presence_dm_insert on realtime.messages;
+create policy connect_presence_dm_insert on realtime.messages for insert to authenticated
+with check(realtime.topic() ~ '^prime-connect-dm-[0-9a-f-]{36}\.[0-9a-f-]{36}$'
+ and auth.uid() in (split_part(regexp_replace(realtime.topic(),'^prime-connect-dm-',''),'.',1)::uuid,
+                     split_part(regexp_replace(realtime.topic(),'^prime-connect-dm-',''),'.',2)::uuid));
