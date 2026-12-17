@@ -168,6 +168,17 @@ test('Voice notes use press-hold, slide cancel and lock interactions rather than
   assert.doesNotMatch(js, /function startVoiceNote/);
 });
 
+test('Android voice recording safely handles permission prompts, release, cancellation and chat exit', () => {
+  const js = read('connect.js');
+  assert.doesNotThrow(() => new Function(js));
+  assert.match(js, /holdStarted&&\(mediaRecorder\|\|voicePermissionPending\)/);
+  assert.match(js, /if\(recordCancelled\)\{recordStream\.getTracks\(\)\.forEach/);
+  assert.match(js, /if\(mediaRecorder\?\.state==='recording'\|\|mediaRecorder\?\.state==='paused'\)finishVoiceRecording\(true\)/);
+  assert.doesNotMatch(js, /stopVoiceRecording/);
+  assert.match(js, /window\.visualViewport\?\.addEventListener\('resize',updateConnectViewport\)/);
+  assert.match(js, /window\.addEventListener\('popstate',handleConnectPopState\)/);
+});
+
 test('Super Admin identity is explicitly registered and member invite permissions are enforced', () => {
   const registry = read('supabase/migrations/20261218163000_prime_connect_super_admin_account_registry.sql');
   const inviteSettings = read('supabase/migrations/20261218162000_prime_connect_member_invite_settings.sql');
