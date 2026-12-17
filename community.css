@@ -980,3 +980,5 @@ body.community-filter-open{overflow:hidden}
  .community-header{padding-bottom:10px}
  .community-content{padding-top:6px}
 }
+
+.community-main.is-connect-mode{padding-bottom:0}
