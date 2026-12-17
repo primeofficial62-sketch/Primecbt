@@ -30,23 +30,18 @@ function cardFor(item){
  meta.append(textNode('span','community-post-category',item.category||item.event_type||'Community update'));
  meta.append(textNode('span','community-post-source',item.source_tag||'PRIME CBT'));
  meta.append(textNode('time','community-post-date',dateLabel(item.starts_at||item.created_at,item.kind==='event')));
- card.append(meta);
- card.append(textNode('h3','community-post-title',item.title));
- if(Array.isArray(item.content_tags)&&item.content_tags.length){const tags=textNode('div','community-content-tags','');item.content_tags.slice(0,8).forEach(tag=>tags.append(textNode('span','community-content-tag',tag)));card.append(tags);}
- if(item.body||item.description)card.append(textNode('p','community-post-body',item.body||item.description));
+ card.append(meta);card.append(textNode('h3','community-post-title',item.title));
  const image=safeUrl(item.image_url);
- if(image){const img=document.createElement('img');img.className='community-post-image';img.src=image;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';card.append(img)}
- if(item.kind==='event'){
-  const details=document.createElement('div');details.className='community-event-details';
-  if(item.venue)details.append(textNode('span','', 'Venue: '+item.venue));
-  if(item.ends_at)details.append(textNode('span','', 'Ends: '+dateLabel(item.ends_at,true)));
-  card.append(details);
-  const link=safeUrl(item.registration_url);
-  if(link){const a=textNode('a','community-event-link','View registration');a.href=link;a.target='_blank';a.rel='noopener noreferrer';card.append(a)}
- }
- if(item.created_by)card.append(textNode('p','community-post-author','Published by '+item.created_by));
- return card;
+ if(image){const img=document.createElement('img');img.className='community-post-image';img.src=image;img.alt=item.title||'Community update';img.loading='lazy';img.referrerPolicy='no-referrer';card.append(img);}
+ const fullText=String(item.body||item.description||'').trim();
+ if(fullText){const words=fullText.split(/\s+/);const excerpt=words.length>42?words.slice(0,42).join(' ')+'…':fullText;card.append(textNode('p','community-post-body community-post-excerpt',excerpt));}
+ if(Array.isArray(item.content_tags)&&item.content_tags.length){const tags=textNode('div','community-content-tags','');item.content_tags.slice(0,5).forEach(tag=>tags.append(textNode('span','community-content-tag',tag)));card.append(tags);}
+ if(item.kind==='event'){const details=document.createElement('div');details.className='community-event-details';if(item.starts_at)details.append(textNode('span','','When: '+dateLabel(item.starts_at,true)));if(item.venue)details.append(textNode('span','','Venue: '+item.venue));card.append(details);}
+ const read=document.createElement('a');read.className='community-read-more';read.href='community-read.html?type='+encodeURIComponent(item.kind)+'&id='+encodeURIComponent(item.id);read.textContent='See more';read.setAttribute('aria-label','Read full '+(item.kind==='event'?'event':'post')+': '+item.title);
+ read.addEventListener('click',()=>{try{sessionStorage.setItem('primeCommunityReturn',JSON.stringify({scrollY:window.scrollY,tab:currentTab}));}catch(e){}});
+ card.append(read);return card;
 }
+
 function setTab(name,focus=false){
  if(!copy[name])return;currentTab=name;
  tabs.forEach(tab=>{const active=tab.dataset.tab===name;tab.classList.toggle('is-active',active);tab.setAttribute('aria-selected',String(active));if(active&&focus)tab.focus({preventScroll:true});});
@@ -83,7 +78,10 @@ async function loadFeed(){
   toast('Could not load the Community feed.');return;
  }
  posts=postResult.data||[];events=eventResult.data||[];
+ let restoreState=null;try{restoreState=JSON.parse(sessionStorage.getItem('primeCommunityReturn')||'null');}catch(e){}
+ if(restoreState&&copy[restoreState.tab])currentTab=restoreState.tab;
  setTab(currentTab);
+ if(restoreState){sessionStorage.removeItem('primeCommunityReturn');requestAnimationFrame(()=>window.scrollTo(0,Math.max(0,Number(restoreState.scrollY)||0)));}
 }
 function openDialog(id){const el=$(id);if(!el)return;modalToClose=document.activeElement;el.hidden=false;document.body.classList.add('community-dialog-open');const focus=el.querySelector('input,button');if(focus)focus.focus();}
 function closeDialog(el){if(!el)return;el.hidden=true;document.body.classList.remove('community-dialog-open');if(modalToClose&&typeof modalToClose.focus==='function')modalToClose.focus();modalToClose=null;}
