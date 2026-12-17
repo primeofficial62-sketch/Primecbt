@@ -434,7 +434,7 @@
       const { data, error } = await db.from(T.profiles).upsert({ id: state.user.id, avatar_url: avatarUrl, updated_at: updatedAt }).select().single();
       if (error) throw error;
       // Keep the Community directory/chat profile projection in sync immediately.
-      const communitySync = await db.from('community_student_profiles').update({ avatar_url: avatarUrl, updated_at: updatedAt }).eq('profile_id', state.user.id);
+      const communitySync = await db.from('community_student_profiles').update({ avatar_url: avatarUrl }).eq('profile_id', state.user.id);
       if (communitySync.error) console.warn('[account] Community avatar sync deferred to profile trigger:', communitySync.error);
       state.profile = data; renderProfile(); toast('Photo updated');
     } catch (err) {
