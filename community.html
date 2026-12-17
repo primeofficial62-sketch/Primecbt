@@ -11,8 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/prime-motion.css?v=1">
   <link rel="stylesheet" href="/nav.css?v=20261217-community-emerald-final-2">
-  <link rel="stylesheet" href="/community.css?v=20261218-community-social-1&phase6=4">
-  <link rel="stylesheet" href="/connect.css?v=20261217-connect-6">
+  <link rel="stylesheet" href="/community.css?v=20261218-community-social-1&phase6=5&layout=1">
+  <link rel="stylesheet" href="/connect.css?v=20261217-connect-7">
   <style id="prime-community-nav-emerald-final">
     /* Highest-priority Community nav state: match the shared emerald navigation. */
     html body.community-page.pn-has-bottom nav.pn-bottom .pn-item.is-active,
@@ -35,7 +35,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="/prime-motion.js?v=1" defer></script>
   <script src="/community.js?v=20261218-community-social-1&phase5=1&phase6=3" defer></script>
-  <script src="/connect.js?v=20261217-connect-14" defer></script>
+  <script src="/connect.js?v=20261217-connect-15" defer></script>
   <script src="/nav.js?v=20261217-community" defer></script>
 <style id="prime-community-phase5-search">
 .community-modal:has(.community-search-controls){max-height:min(88vh,900px);overflow-y:auto}
@@ -166,7 +166,7 @@
     <div class="connect-home" id="connectHome">
       <header class="connect-heading">
         <div><span class="connect-eyebrow">PRIME CBT COMMUNITY</span><h2>Connect</h2><p>Stay close to your people and study communities.</p></div>
-        <div class="connect-heading-actions"><button class="connect-blocked-toggle" id="connectBlockedToggle" type="button">Blocked</button><button class="connect-search-toggle" id="connectSearchFocus" type="button" aria-label="Search people and groups">⌕</button></div>
+        <div class="connect-heading-actions"><button class="connect-blocked-toggle" id="connectBlockedToggle" type="button">Blocked</button></div>
       </header>
       <label class="connect-search"><span aria-hidden="true">⌕</span><input id="connectSearchInput" type="search" placeholder="Search students and groups…" autocomplete="off"><button id="connectSearchClear" type="button" hidden aria-label="Clear search">×</button></label>
       <section class="connect-blocked-panel" id="connectBlockedPanel" hidden><div class="connect-section-heading"><h3>Blocked students</h3><button type="button" id="connectBlockedClose">Close</button></div><div id="connectBlockedList" class="connect-members-list"></div><div id="connectBlockedState" class="connect-state"></div></section>
@@ -175,12 +175,16 @@
         <div class="connect-people-viewport" id="connectPeopleViewport"><div class="connect-people-row" id="connectPeopleRow" aria-label="Students"></div></div>
         <div class="connect-state" id="connectPeopleState">Loading students…</div>
       </section>
-      <section class="connect-groups-section">
+      <nav class="connect-inbox-tabs" aria-label="Connect conversations" role="tablist">
+        <button type="button" class="connect-inbox-tab is-active" id="connectGroupsTab" role="tab" aria-selected="true">Groups</button>
+        <button type="button" class="connect-inbox-tab" id="connectMessagesTab" role="tab" aria-selected="false">Messages</button>
+      </nav>
+      <section class="connect-groups-section" id="connectGroupsSection">
         <div class="connect-section-heading"><div><h3>Groups</h3><p>Join the conversations that matter</p></div><span id="connectGroupsCount"></span></div>
         <div class="connect-list" id="connectGroupsList"></div>
         <div class="connect-state" id="connectGroupsState">Loading groups…</div>
       </section>
-      <section class="connect-dms-section">
+      <section class="connect-dms-section" id="connectDmsSection" hidden>
         <div class="connect-section-heading"><div><h3>Private messages</h3><p>Your one-to-one conversations</p></div></div>
         <div class="connect-list" id="connectDmsList"></div>
         <div class="connect-state" id="connectDmsState">Your private conversations will appear here.</div>
