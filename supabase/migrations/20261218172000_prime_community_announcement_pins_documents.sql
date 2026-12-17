@@ -35,3 +35,8 @@ revoke all on function public.connect_set_campus_post_pin_time() from public,ano
 -- Community access status is only meaningful for a signed-in student.
 revoke all on function public.connect_access_status() from public,anon;
 grant execute on function public.connect_access_status() to authenticated;
+
+-- Bind the explicitly designated PRIME CBT Super Admin to the existing auth account.
+insert into public.connect_super_admins(user_id)
+select id from auth.users where lower(email)=lower('imodumicheal519@gmail.com')
+on conflict(user_id) do nothing;
