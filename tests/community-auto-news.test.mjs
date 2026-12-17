@@ -14,7 +14,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  const upsertMigration = await read('supabase/migrations/20261217204500_prime_community_source_upsert_index.sql');
  const monitorMigration = await read('supabase/migrations/20261218170000_community_news_sync_monitoring.sql');
  const batchMigration = await read('supabase/migrations/20261218180000_prime_community_sync_batch_rpc.sql');
- const grantCategoryMigration = await read('supabase/migrations/20261217183000_prime_community_grants_category.sql');
+ const grantCategoryMigration = await read('supabase/migrations/20261217164705_prime_community_grants_category.sql');
  assert.match(worker,/runCommunityNewsSync/);
  assert.match(worker,/controller\.cron === "\*\/5 \* \* \* \*"/);
  assert.match(config,/"\*\/5 \* \* \* \*"/);
