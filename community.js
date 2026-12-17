@@ -47,7 +47,8 @@ function cardFor(item){
  nameRow.append(textNode('strong','',isPrimeAdmin?'PRIME ADMIN':authorName));
  if(item.source_tag){const sourceBadge=textNode('span','community-source-badge',item.source_tag);nameRow.append(sourceBadge);}
  if(isPrimeAdmin)nameRow.append(textNode('span','community-admin-badge','ADMIN'));
- authorCopy.append(nameRow,textNode('time','community-author-time',timeAgo(item.created_at||item.starts_at)));\n const publishedAt=item.created_at||item.starts_at;\n if(publishedAt){const published=document.createElement('time');published.className='community-post-date-full';published.dateTime=new Date(publishedAt).toISOString();published.textContent='Published '+dateLabel(publishedAt,true);authorCopy.append(published);}
+ authorCopy.append(nameRow,textNode('time','community-author-time',timeAgo(item.created_at||item.starts_at)));
+const publishedAt=item.created_at||item.starts_at;\n if(publishedAt){const published=document.createElement('time');published.className='community-post-date-full';published.dateTime=new Date(publishedAt).toISOString();published.textContent='Published '+dateLabel(publishedAt,true);authorCopy.append(published);}
  author.append(authorCopy);card.append(author,makeTags(item));
  const postTitle=textNode('h3','community-post-title',item.title);card.append(postTitle);bindDoubleTapLike(postTitle,item.id,card);
  const image=thumbnailUrl(item.image_url);
