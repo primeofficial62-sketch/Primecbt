@@ -11,7 +11,7 @@ const copy={
  events:{eyebrow:'CAMPUS ACTIVITIES',title:'Events',description:'Discover upcoming programmes and events.',label:'CAMPUS EVENTS',emptyTitle:'No upcoming events',emptyDescription:'Published campus events will appear here with their dates, venues and registration links.'},
  saved:{eyebrow:'YOUR BOOKMARKS',title:'Saved',description:'Keep useful community information close at hand.',label:'SAVED INFORMATION',emptyTitle:'Nothing saved yet',emptyDescription:'Bookmark a Community post or event and it will be kept here.'}
 };
-let currentTab='all',modalToClose=null,toastTimer=null,refreshing=false,db=null,session=null,posts=[],events=[],channel=null,searchTerm='',mySchoolId=null,savedRows=[],savedKeys=new Set(),networkProfiles=[],networkConnections=[],networkLoading=false,networkLoaded=false,notificationChannel=null,notificationPopupTimer=null;
+let currentTab='all',modalToClose=null,toastTimer=null,refreshing=false,db=null,session=null,posts=[],events=[],channel=null,searchTerm='',mySchoolId=null,savedRows=[],savedKeys=new Set(),networkProfiles=[],networkConnections=[],networkRelatedProfiles=new Map(),networkLoading=false,networkLoaded=false,networkOffset=0,networkTotal=0,networkHasMore=false,networkView='discover',networkQuery='',networkInstitution='',networkDepartment='',networkLevel='',networkSearchTimer=null,notificationChannel=null,notificationPopupTimer=null;
 let communityCategories=[],categoryLabels=new Map(),selectedCategory='',selectedTag='';
 const FEED_PAGE_SIZE=10,FEED_CACHE_PREFIX='prime-community-feed-v3:';
 let feedCacheKey='',postOffset=0,eventOffset=0,hasMorePosts=true,hasMoreEvents=true,loadingMore=false,feedMoreObserver=null;
@@ -110,18 +110,33 @@ async function toggleSavedItem(item,button){
  }catch(error){console.error('[community bookmark]',error);toast('Could not update Saved. Please try again.');}
  finally{if(button)button.disabled=false;}
 }
-async function loadNetwork(){
- if(!db||!session)return;networkLoading=true;
+async function loadNetwork(reset=true){
+ if(!db||!session)return;
+ if(reset){networkOffset=0;networkProfiles=[];}
+ networkLoading=true;
  try{
-  const [profiles,connections]=await Promise.all([
-   db.from('student_public_profiles').select('id,full_name,avatar_url,institution,college,department,study_level,level,last_seen').neq('id',session.user.id).order('full_name').limit(120),
-   db.from('community_connections').select('id,requester_id,recipient_id,status,created_at').or('requester_id.eq.'+session.user.id+',recipient_id.eq.'+session.user.id)
+  const [directory,connections]=await Promise.all([
+   networkView==='discover'?db.rpc('prime_community_student_directory',{p_query:networkQuery||null,p_institution:networkInstitution||null,p_department:networkDepartment||null,p_level:networkLevel||null,p_limit:24,p_offset:networkOffset}):Promise.resolve({data:[],error:null}),
+   db.from('community_connections').select('id,requester_id,recipient_id,status,created_at,updated_at').or('requester_id.eq.'+session.user.id+',recipient_id.eq.'+session.user.id).order('updated_at',{ascending:false}).limit(500)
   ]);
-  if(profiles.error)throw profiles.error;if(connections.error)throw connections.error;
-  networkProfiles=profiles.data||[];networkConnections=connections.data||[];networkLoaded=true;
+  if(directory.error)throw directory.error;if(connections.error)throw connections.error;
+  const rows=directory.data||[];
+  if(reset)networkProfiles=rows;else networkProfiles.push(...rows);
+  networkTotal=Number(rows[0]?.total_count)|| (reset&&rows.length===0?0:networkTotal);
+  networkOffset+=rows.length;networkHasMore=rows.length===24&&networkOffset<networkTotal;
+  networkConnections=connections.data||[];
+  const ids=[...new Set(networkConnections.map(x=>x.requester_id===session.user.id?x.recipient_id:x.requester_id).filter(Boolean))];
+  if(ids.length){
+   const {data,error}=await db.from('community_student_profiles').select('profile_id,full_name,avatar_url,bio,institution,college,department,study_level,level,show_academic_details,show_activity').in('profile_id',ids);
+   if(error)throw error;networkRelatedProfiles=new Map((data||[]).map(p=>[p.profile_id,p]));
+  }else networkRelatedProfiles=new Map();
+  networkLoaded=true;
  }finally{networkLoading=false;}
 }
-function networkRelation(userId){return networkConnections.filter(x=>x.requester_id===userId||x.recipient_id===userId).sort((a,b)=>Number(b.status!=='rejected')-Number(a.status!=='rejected'))[0]||null;}
+function networkRelation(userId){
+ return networkConnections.filter(x=>x.requester_id===userId||x.recipient_id===userId)
+  .sort((a,b)=>({pending:3,accepted:2,rejected:1}[b.status]||0)-({pending:3,accepted:2,rejected:1}[a.status]||0))[0]||null;
+}
 function networkAvatar(profile){
  const wrap=document.createElement('div');wrap.className='community-network-avatar';
  const url=safeUrl(profile.avatar_url);
@@ -129,50 +144,89 @@ function networkAvatar(profile){
  else wrap.textContent=String(profile.full_name||'S').trim().charAt(0).toUpperCase();
  return wrap;
 }
+function networkProfileCard(profile,mode='discover'){
+ const card=document.createElement('article');card.className='community-network-card';
+ const link=document.createElement('a');link.className='community-network-profile-link';link.href='student-profile.html?id='+encodeURIComponent(profile.profile_id||profile.id);link.setAttribute('aria-label','View '+(profile.full_name||'student')+' profile');
+ link.append(networkAvatar(profile));
+ const info=document.createElement('div');info.className='community-network-profile-info';
+ info.append(textNode('h3','community-network-name',profile.full_name||'PRIME CBT Student'));
+ if(profile.bio)info.append(textNode('p','community-network-bio',profile.bio));
+ const details=profile.show_academic_details===false?[]:[profile.department,profile.college||profile.institution,profile.study_level||profile.level].filter(Boolean);
+ if(details.length)info.append(textNode('p','community-network-details',details.join(' · ')));
+ link.append(info);card.append(link);
+ const relation=networkRelation(profile.profile_id||profile.id),action=document.createElement('div');action.className='community-network-actions';
+ if(mode==='incoming'&&relation?.status==='pending'){
+  const accept=document.createElement('button');accept.type='button';accept.className='community-network-button';accept.textContent='Accept';accept.addEventListener('click',()=>respondConnection(relation.id,'accepted',accept));
+  const decline=document.createElement('button');decline.type='button';decline.className='community-network-secondary';decline.textContent='Decline';decline.addEventListener('click',()=>respondConnection(relation.id,'rejected',decline));action.append(accept,decline);
+ }else if(mode==='sent'&&relation?.status==='pending'){
+  const cancel=document.createElement('button');cancel.type='button';cancel.className='community-network-button is-pending';cancel.textContent='Cancel request';cancel.addEventListener('click',()=>cancelConnection(relation.id,cancel));action.append(cancel);
+ }else if(mode==='connected'&&relation?.status==='accepted'){
+  const remove=document.createElement('button');remove.type='button';remove.className='community-network-button is-connected';remove.textContent='Connected · Manage';remove.addEventListener('click',()=>removeConnection(relation.id,remove));action.append(remove);
+ }else{
+  const button=document.createElement('button');button.type='button';button.className='community-network-button';
+  if(!relation||relation.status==='rejected'){button.textContent='Connect';button.addEventListener('click',()=>sendConnectionRequest(profile.profile_id||profile.id,button));}
+  else if(relation.status==='accepted'){button.textContent='Connected';button.classList.add('is-connected');button.addEventListener('click',()=>removeConnection(relation.id,button));}
+  else if(relation.requester_id===session.user.id){button.textContent='Request sent';button.classList.add('is-pending');button.addEventListener('click',()=>cancelConnection(relation.id,button));}
+  else{button.textContent='Accept request';button.addEventListener('click',()=>respondConnection(relation.id,'accepted',button));}
+  action.append(button);
+ }
+ card.append(action);return card;
+}
 function renderNetwork(host){
- const q=searchTerm.trim().toLowerCase();
+ host.hidden=false;
+ const toolbar=document.createElement('section');toolbar.className='community-network-toolbar';
+ const search=document.createElement('input');search.type='search';search.className='community-network-search';search.placeholder='Find students by name, school or department';search.value=networkQuery;search.setAttribute('aria-label','Search students');
+ const filters=document.createElement('div');filters.className='community-network-filters';
+ const institution=document.createElement('input');institution.placeholder='Institution';institution.value=networkInstitution;institution.setAttribute('aria-label','Filter by institution');
+ const department=document.createElement('input');department.placeholder='Department';department.value=networkDepartment;department.setAttribute('aria-label','Filter by department');
+ const level=document.createElement('input');level.placeholder='Level';level.value=networkLevel;level.setAttribute('aria-label','Filter by level');
+ filters.append(institution,department,level);
+ const views=document.createElement('div');views.className='community-network-views';
+ const labels=[['discover','Discover'],['incoming','Incoming'],['sent','Sent'],['connected','Connected']];
+ const counts={incoming:networkConnections.filter(x=>x.status==='pending'&&x.recipient_id===session.user.id).length,sent:networkConnections.filter(x=>x.status==='pending'&&x.requester_id===session.user.id).length,connected:networkConnections.filter(x=>x.status==='accepted').length};
+ labels.forEach(([key,label])=>{const b=document.createElement('button');b.type='button';b.className='community-network-view'+(networkView===key?' is-active':'');b.textContent=label+(key==='discover'?'': ' '+(counts[key]||0));b.setAttribute('aria-pressed',String(networkView===key));b.addEventListener('click',()=>{networkView=key;loadNetwork(true).then(renderFeed).catch(e=>{console.error('[network view]',e);toast('Could not load this Network section.');});});views.append(b);});
+ toolbar.append(search,filters,views);host.append(toolbar);
+ const schedule=()=>{clearTimeout(networkSearchTimer);networkSearchTimer=setTimeout(()=>{networkQuery=search.value.trim();networkInstitution=institution.value.trim();networkDepartment=department.value.trim();networkLevel=level.value.trim();loadNetwork(true).then(renderFeed).catch(e=>{console.error('[network search]',e);toast('Student search is temporarily unavailable.');});},300);};
+ [search,institution,department,level].forEach(input=>input.addEventListener('input',schedule));
  if(networkLoading){host.append(textNode('p','community-network-state','Loading students…'));$('feedEmpty').hidden=true;return;}
- const filtered=networkProfiles.filter(p=>[p.full_name,p.institution,p.college,p.department,p.study_level,p.level].some(v=>String(v||'').toLowerCase().includes(q)));
- if(!filtered.length){$('feedEmpty').hidden=false;$('feedList').hidden=true;$('emptyTitle').textContent='No students found';$('emptyDescription').textContent=q?'Try a different name, department or institution.':'Students will appear here when their public profile is available.';return;}
+ let rows=[];
+ if(networkView==='discover')rows=networkProfiles;
+ else{
+  const relevant=networkConnections.filter(x=>networkView==='incoming'?x.status==='pending'&&x.recipient_id===session.user.id:networkView==='sent'?x.status==='pending'&&x.requester_id===session.user.id:x.status==='accepted');
+  rows=relevant.map(x=>networkRelatedProfiles.get(x.requester_id===session.user.id?x.recipient_id:x.requester_id)).filter(Boolean);
+ }
+ if(!rows.length){
+  $('feedEmpty').hidden=false;$('feedList').hidden=true;
+  $('emptyTitle').textContent=networkView==='incoming'?'No incoming requests':networkView==='sent'?'No sent requests':networkView==='connected'?'No connections yet':'No students found';
+  $('emptyDescription').textContent=networkView==='discover'?'Try another name or adjust your institution, department or level filters.':'This section will show students when there is activity.';
+  return;
+ }
  $('feedEmpty').hidden=true;$('feedList').hidden=false;
  const grid=document.createElement('div');grid.className='community-network-grid';
- filtered.forEach(profile=>{
-  const card=document.createElement('article');card.className='community-network-card';card.append(networkAvatar(profile));
-  const name=textNode('h3','community-network-name',profile.full_name||'PRIME CBT Student');card.append(name);
-  const details=[profile.department,profile.college||profile.institution,profile.study_level||profile.level].filter(Boolean);
-  if(details.length)card.append(textNode('p','community-network-details',details.join(' · ')));
-  const relation=networkRelation(profile.id),action=document.createElement('div');action.className='community-network-actions';
-  const button=document.createElement('button');button.type='button';button.className='community-network-button';
-  if(!relation){button.textContent='Connect';button.addEventListener('click',()=>sendConnectionRequest(profile.id,button));}
-  else if(relation.status==='accepted'){button.textContent='Connected';button.classList.add('is-connected');button.addEventListener('click',()=>removeConnection(relation.id,button));}
-  else if(relation.status==='pending'&&relation.requester_id===session.user.id){button.textContent='Request sent';button.classList.add('is-pending');button.addEventListener('click',()=>cancelConnection(relation.id,button));}
-  else if(relation.status==='pending'){button.textContent='Accept request';button.addEventListener('click',()=>respondConnection(relation.id,'accepted',button));const decline=document.createElement('button');decline.type='button';decline.className='community-network-secondary';decline.textContent='Decline';decline.addEventListener('click',()=>respondConnection(relation.id,'rejected',decline));action.append(button,decline);}
-  else {button.textContent='Connect again';button.addEventListener('click',()=>sendConnectionRequest(profile.id,button));}
-  if(!action.childElementCount)action.append(button);card.append(action);grid.append(card);
- });
- host.append(grid);
+ rows.forEach(profile=>grid.append(networkProfileCard(profile,networkView)));host.append(grid);
+ if(networkView==='discover'&&networkHasMore){const more=document.createElement('button');more.type='button';more.className='community-network-more';more.textContent='Load more students';more.addEventListener('click',async()=>{more.disabled=true;more.textContent='Loading…';try{await loadNetwork(false);renderFeed();}catch(e){console.error(e);toast('Could not load more students.');}});host.append(more);}
 }
 async function sendConnectionRequest(userId,button){
  if(button?.disabled)return;button.disabled=true;
- try{const {error}=await db.from('community_connections').insert({requester_id:session.user.id,recipient_id:userId,status:'pending'});if(error)throw error;await loadNetwork();renderFeed();toast('Connection request sent.');}
+ try{const {error}=await db.from('community_connections').insert({requester_id:session.user.id,recipient_id:userId,status:'pending'});if(error)throw error;await loadNetwork(true);renderFeed();toast('Connection request sent.');}
  catch(e){console.error('[community connection request]',e);toast(e.code==='23505'?'A connection request already exists.':'Could not send request. Please try again.');}
  finally{button.disabled=false;}
 }
 async function respondConnection(id,status,button){
  if(button?.disabled)return;button.disabled=true;
- try{const {error}=await db.from('community_connections').update({status,updated_at:new Date().toISOString()}).eq('id',id).eq('recipient_id',session.user.id);if(error)throw error;await loadNetwork();renderFeed();toast(status==='accepted'?'Connection accepted.':'Request declined.');}
+ try{const {error}=await db.from('community_connections').update({status,updated_at:new Date().toISOString()}).eq('id',id).eq('recipient_id',session.user.id);if(error)throw error;await loadNetwork(true);renderFeed();toast(status==='accepted'?'Connection accepted.':'Request declined.');}
  catch(e){console.error('[community connection response]',e);toast('Could not update this request.');}
  finally{button.disabled=false;}
 }
 async function cancelConnection(id,button){
  if(button?.disabled)return;button.disabled=true;
- try{const {error}=await db.from('community_connections').delete().eq('id',id).eq('requester_id',session.user.id);if(error)throw error;await loadNetwork();renderFeed();toast('Connection request cancelled.');}
+ try{const {error}=await db.from('community_connections').delete().eq('id',id).eq('requester_id',session.user.id);if(error)throw error;await loadNetwork(true);renderFeed();toast('Connection request cancelled.');}
  catch(e){console.error('[community cancel request]',e);toast('Could not cancel the request.');}
  finally{button.disabled=false;}
 }
 async function removeConnection(id,button){
  if(button?.disabled||!window.confirm('Remove this student from your connections?'))return;button.disabled=true;
- try{const {error}=await db.from('community_connections').delete().eq('id',id);if(error)throw error;await loadNetwork();renderFeed();toast('Connection removed.');}
+ try{const {error}=await db.from('community_connections').delete().eq('id',id);if(error)throw error;await loadNetwork(true);renderFeed();toast('Connection removed.');}
  catch(e){console.error('[community remove connection]',e);toast('Could not remove this connection.');}
  finally{button.disabled=false;}
 }
@@ -220,7 +274,7 @@ function setTab(name,focus=false){
  if(!copy[name])return;currentTab=name;tabs.forEach(tab=>{const active=tab.dataset.tab===name;tab.classList.toggle('is-active',active);tab.setAttribute('aria-selected',String(active));if(active&&focus)tab.focus({preventScroll:true});});
  const content=copy[name];$('sectionEyebrow').textContent=content.eyebrow;$('sectionTitle').textContent=content.title;$('sectionDescription').textContent=content.description;$('emptyLabel').textContent=content.label;$('emptyTitle').textContent=content.emptyTitle;$('emptyDescription').textContent=content.emptyDescription;renderFeed();updateFilterTrigger();
  if(name==='saved')loadSavedItems().then(renderFeed).catch(e=>{console.error('[community saved]',e);toast('Saved items could not load.');});
- if(name==='network')loadNetwork().then(renderFeed).catch(e=>{console.error('[community network]',e);toast('Student Network could not load.');});
+ if(name==='network')loadNetwork(true).then(renderFeed).catch(e=>{console.error('[community network]',e);toast('Student Network could not load.');});
  closeCommunityFilter();
 }
 async function loadCommunityCategories(){
@@ -521,7 +575,8 @@ async function initialiseAuth(){
  .on('postgres_changes',{event:'*',schema:'public',table:'connect_campus_post_likes'},()=>loadInteractionCounts().then(renderFeed))
  .on('postgres_changes',{event:'*',schema:'public',table:'connect_campus_post_comment_likes'},payload=>{const cid=payload.new?.comment_id||payload.old?.comment_id;const c=document.querySelector('[data-comment-id="'+cid+'"]');if(c){const post=c.closest('[data-comments-for]');if(post)loadComments(post.dataset.commentsFor,post).catch(console.warn)}})
  .on('postgres_changes',{event:'*',schema:'public',table:'community_saved_items',filter:'user_id=eq.'+session.user.id},()=>loadSavedItems().then(()=>{if(currentTab==='saved')renderFeed();else if(currentTab!=='network')renderFeed();}))
- .on('postgres_changes',{event:'*',schema:'public',table:'community_connections'},()=>{if(currentTab==='network')loadNetwork().then(renderFeed).catch(console.warn)})
+ .on('postgres_changes',{event:'*',schema:'public',table:'community_connections'},()=>{if(currentTab==='network')loadNetwork(true).then(renderFeed).catch(console.warn)})
+ .on('postgres_changes',{event:'*',schema:'public',table:'community_student_profiles'},()=>{if(currentTab==='network')loadNetwork(true).then(renderFeed).catch(console.warn)})
  .subscribe();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadFeed()});
 }
