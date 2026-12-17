@@ -1026,3 +1026,10 @@ body.community-filter-open{overflow:hidden}
 .community-icon-btn{color:#C65D1E!important;border-color:#333!important;background:#111!important}
 .community-section-label,.community-kicker,.empty-label{color:#C65D1E!important}
 .community-status,.community-note-mark{background:#20130d!important;color:#f0a575!important;border-color:#653819!important}
+
+.community-pinned-badge{display:inline-flex;align-items:center;gap:5px;width:max-content;margin:5px 0;padding:5px 9px;border:1px solid rgba(198,93,30,.42);border-radius:999px;background:#24150e;color:#f2a675;font-size:.64rem;font-weight:750}
+.community-document-attachment{display:flex;align-items:center;gap:11px;margin:12px 0;padding:12px;border:1px solid #4a3325;border-radius:12px;background:#17110d;color:#f5e5db;text-decoration:none}
+.community-document-icon{display:grid;place-items:center;flex:0 0 40px;height:42px;border-radius:9px;background:#321d11;color:#ffc29e;font-size:.62rem;font-weight:800}
+.community-document-copy{display:grid;gap:4px;min-width:0;font-size:.78rem;font-weight:650;overflow-wrap:anywhere}
+.community-document-meta{color:#b7a79e;font-size:.62rem;font-weight:500}
+.community-document-attachment:hover{border-color:#C65D1E}
