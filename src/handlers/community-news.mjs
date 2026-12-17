@@ -222,3 +222,52 @@ export async function runCommunityNewsSync(env) {
   const saved = unique.length ? await saveItems(env, unique) : { inserted: 0, skipped: 0 };
   return { sources: FEEDS.length, collected: unique.length, withThumbnails: unique.filter(item => item.imageUrl).length, ...saved, failures };
 }
+
+
+const IMAGE_CDN_HOSTS = new Set([
+  ...FEEDS.map(feed => feed.host),
+  "wp.com", "wordpress.com", "cloudinary.com", "imgix.net",
+  "cloudfront.net", "googleusercontent.com", "fbcdn.net",
+  "twimg.com", "ytimg.com", "gravatar.com"
+]);
+function isAllowedImageHost(host) {
+  const value = String(host || "").toLowerCase();
+  return [...IMAGE_CDN_HOSTS].some(domain => value === domain || value.endsWith("." + domain));
+}
+export async function handleCommunityImage(request) {
+  const requestUrl = new URL(request.url);
+  const raw = requestUrl.searchParams.get("url") || "";
+  let target;
+  try { target = new URL(raw); } catch { return new Response("Invalid image URL", { status: 400 }); }
+  if (target.protocol !== "https:" || !isAllowedImageHost(target.hostname)) {
+    return new Response("Image host is not approved", { status: 403 });
+  }
+  try {
+    const upstream = await fetch(target.href, {
+      headers: {
+        "Accept": "image/avif,image/webp,image/apng,image/svg+xml,image/*;q=0.9,*/*;q=0.5",
+        "User-Agent": "Mozilla/5.0 (compatible; PRIME-CBT-Community/1.0)",
+        "Referer": target.origin + "/"
+      },
+      redirect: "follow",
+      signal: AbortSignal.timeout(10000)
+    });
+    const finalUrl = new URL(upstream.url || target.href);
+    const type = (upstream.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    const size = Number(upstream.headers.get("content-length") || 0);
+    if (!upstream.ok || !isAllowedImageHost(finalUrl.hostname) || !type.startsWith("image/") || size > 8 * 1024 * 1024) {
+      return new Response("Image unavailable", { status: 502 });
+    }
+    const headers = new Headers({
+      "Content-Type": type,
+      "Cache-Control": "public, max-age=86400, s-maxage=604800",
+      "X-Content-Type-Options": "nosniff",
+      "Access-Control-Allow-Origin": "*"
+    });
+    if (size) headers.set("Content-Length", String(size));
+    return new Response(upstream.body, { status: 200, headers });
+  } catch (error) {
+    console.error("[community-image] image fetch failed:", error?.message || String(error));
+    return new Response("Image fetch failed", { status: 502 });
+  }
+}
