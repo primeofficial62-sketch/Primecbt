@@ -341,3 +341,64 @@
 .connect-composer-tool.recording svg{display:none}
 .connect-composer-tool.recording::after{content:"●";font-size:1.15rem}
 .connect-composer-tool.record-locked::after{content:"■";font-size:.9rem}
+
+
+/* Final WhatsApp-style Connect composer and Android keyboard layout. */
+.connect-chat-view{
+  position:fixed!important;
+  top:var(--connect-viewport-top,0px)!important;
+  left:0!important;
+  right:0!important;
+  bottom:auto!important;
+  height:var(--connect-viewport-height,100dvh)!important;
+  max-height:var(--connect-viewport-height,100dvh)!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+.connect-messages{flex:1 1 0!important;min-height:0!important;overscroll-behavior:contain!important}
+.connect-composer{
+  display:flex!important;align-items:flex-end!important;gap:7px!important;
+  flex:0 0 auto!important;min-height:62px!important;
+  padding:8px 10px max(9px,env(safe-area-inset-bottom))!important;
+}
+.connect-composer-tool{
+  display:grid!important;place-items:center!important;
+  width:40px!important;height:44px!important;flex:0 0 40px!important;
+  padding:0!important;border:0!important;border-radius:50%!important;
+  background:transparent!important;color:#6ed8ba!important;
+}
+.connect-composer-tool svg{display:block;width:23px;height:23px;pointer-events:none}
+.connect-composer-tool.connect-record-button{background:#00B98E!important;color:#052018!important}
+.connect-composer-tool.connect-record-button svg{width:21px;height:21px}
+.connect-composer-tool.connect-record-button.recording{background:#b42335!important;color:#fff!important}
+.connect-composer-tool.connect-record-button.record-locked{background:#00B98E!important;color:#052018!important}
+.connect-composer-tool.connect-attach-button{color:#d7e2ef!important}
+#connectSendButton{
+  display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;
+  border:0;border-radius:50%;background:#00B98E;color:#052018;
+}
+#connectSendButton svg{width:21px;height:21px;pointer-events:none}
+#connectSendButton[hidden],#connectRecordButton[hidden]{display:none!important}
+.connect-attachment-sheet{
+  position:absolute!important;left:10px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 70px)!important;
+  z-index:20!important;min-width:210px!important;padding:8px!important;
+  border:1px solid #263b53!important;border-radius:16px!important;
+  background:#142038!important;box-shadow:0 12px 36px #0009!important;
+}
+.connect-attachment-sheet button{
+  display:flex!important;align-items:center!important;gap:13px!important;
+  width:100%!important;min-height:48px!important;padding:0 11px!important;
+  border:0!important;border-radius:10px!important;background:transparent!important;
+  color:#f5f5f5!important;text-align:left!important;font:500 .82rem Inter,system-ui,sans-serif!important;
+}
+.connect-attachment-sheet button:active{background:#20304E!important}
+.connect-attachment-sheet button svg{width:22px;height:22px;flex:0 0 22px;color:#6ed8ba}
+.connect-composer textarea{
+  flex:1 1 auto!important;min-width:0!important;min-height:44px!important;max-height:116px!important;
+  padding:11px 14px!important;border-radius:22px!important;font-size:16px!important;
+  line-height:1.4!important;resize:none!important;overscroll-behavior:contain!important;
+}
+@media(max-width:759px){
+  .connect-chat-view{width:100vw!important;transform:none!important}
+  .connect-composer{padding-left:8px!important;padding-right:8px!important}
+}
