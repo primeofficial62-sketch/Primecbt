@@ -95,7 +95,7 @@ function readFeedCache(){
 }
 function writeFeedCache(){
  if(!feedCacheKey)return;
- try{localStorage.setItem(feedCacheKey,JSON.stringify({posts:posts.slice(0,60),events:events.slice(0,40),hasMorePosts,hasMoreEvents,savedAt:Date.now()}));}catch(e){}
+ try{localStorage.setItem(feedCacheKey,JSON.stringify({posts:posts.slice(0,FEED_PAGE_SIZE),events:events.slice(0,FEED_PAGE_SIZE),hasMorePosts,hasMoreEvents,savedAt:Date.now()}));}catch(e){}
 }
 function observeFeedMore(){
  const target=$('feedLoadMore');if(!target||target.hidden||!('IntersectionObserver' in window))return;
