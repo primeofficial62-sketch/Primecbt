@@ -300,3 +300,86 @@ body.community-page{background:#050B1A!important;color:#F7FAFF!important}
  .community-post-stats{align-items:flex-start}
  .community-post-date-full{text-align:right}
 }
+
+
+/* December 17 — restore PRIME's deep-navy Community palette and tighten feed cards. */
+:root{
+  --community-bg:#07152E;
+  --community-panel:#0C1E3A;
+  --community-panel-2:#13294A;
+  --community-line:#263D5E;
+  --community-text:#F5F8FF;
+  --community-muted:#AFC0D8;
+}
+html,body,body.community-page{
+  background:#07152E!important;
+  color:#F5F8FF!important;
+}
+.community-main{background:transparent!important}
+.community-tabs{
+  background:linear-gradient(180deg,#07152E 82%,rgba(7,21,46,0))!important;
+}
+.community-tab,
+.community-icon-btn,.community-refresh,.community-close{
+  background:#102747!important;
+  border-color:#263D5E!important;
+  color:#EAF1FC!important;
+}
+.community-tab.is-active,.community-tab[aria-selected="true"]{
+  background:linear-gradient(135deg,#00B98E,#087D60)!important;
+  color:#fff!important;
+}
+.community-post-card{
+  padding:12px!important;
+  border:1px solid #263D5E!important;
+  border-radius:15px!important;
+  background:linear-gradient(145deg,#102747 0%,#0C1E3A 100%)!important;
+  box-shadow:0 7px 18px rgba(0,7,22,.22),inset 0 1px 0 rgba(255,255,255,.035)!important;
+}
+.community-post-authorline{margin-bottom:7px!important}
+.community-avatar{width:34px!important;height:34px!important;flex-basis:34px!important}
+.community-content-tags{margin-bottom:6px!important}
+.community-post-title{font-size:.9rem!important;line-height:1.3!important}
+.community-post-image{
+  max-height:145px!important;
+  height:auto!important;
+  object-fit:contain!important;
+  background:#091A34!important;
+  margin-top:7px!important;
+}
+.community-post-excerpt{
+  display:-webkit-box!important;
+  -webkit-box-orient:vertical!important;
+  -webkit-line-clamp:2!important;
+  max-height:3em!important;
+  overflow:hidden!important;
+  margin-top:6px!important;
+  font-size:.74rem!important;
+  line-height:1.5!important;
+  white-space:normal!important;
+}
+.community-read-more{margin-top:5px!important}
+.community-post-stats{margin-top:7px!important;padding-top:6px!important}
+.community-post-actions{margin-top:8px!important;padding-top:7px!important}
+.community-comments-panel{background:transparent!important}
+.community-composer-wrap{
+  background:linear-gradient(180deg,rgba(12,30,58,.96),#0C1E3A 30%)!important;
+}
+.community-composer textarea{
+  background:#091A34!important;
+  border-color:#2A456A!important;
+}
+.community-emoji-panel,.community-modal{
+  background:#0C1E3A!important;
+  border-color:#263D5E!important;
+}
+.community-search-box{background:#091A34!important;border-color:#263D5E!important}
+.community-toast{background:#13294A!important;border-color:#304A6D!important}
+.community-empty-card{
+  background:radial-gradient(ellipse at 50% 0%,rgba(0,185,142,.10),transparent 54%),linear-gradient(155deg,#0C1E3A,#07152E 72%)!important;
+}
+@media(max-width:600px){
+  .community-post-card{padding:11px!important}
+  .community-post-image{max-height:130px!important}
+  .community-feed-list{gap:9px!important}
+}
