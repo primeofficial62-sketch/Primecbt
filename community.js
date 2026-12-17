@@ -63,9 +63,11 @@ function cardFor(item){
 const publishedAt=item.created_at||item.starts_at;
  if(publishedAt){const published=document.createElement('time');published.className='community-post-date-full';published.dateTime=new Date(publishedAt).toISOString();published.textContent='Published '+dateLabel(publishedAt,true);authorCopy.append(published);}
  author.append(authorCopy);card.append(author,makeTags(item));
+ if(item.kind==='post'&&item.is_pinned){const pinned=textNode('span','community-pinned-badge','Pinned announcement');card.append(pinned)}
  const postTitle=textNode('h3','community-post-title',item.title);card.append(postTitle);bindDoubleTapLike(postTitle,item.id,card);
  const image=thumbnailUrl(item.image_url);
  if(image){const img=document.createElement('img');img.className='community-post-image';img.src=image;img.alt=item.title||'Community update';img.loading='lazy';img.decoding='async';img.fetchPriority='low';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>{if(!img.dataset.directFallback){img.dataset.directFallback='1';img.src=safeUrl(item.image_url);}}, {once:true});card.append(img);img.addEventListener('click',()=>{const now=Date.now();if(img._lastTap&&now-img._lastTap<330){togglePostLike(item.id,card);img._lastTap=0}else img._lastTap=now;});}
+ if(item.attachment_url){const link=document.createElement('a');link.className='community-document-attachment';link.href=safeUrl(item.attachment_url);link.target='_blank';link.rel='noopener noreferrer';const icon=textNode('span','community-document-icon','FILE');const copy=textNode('span','community-document-copy',item.attachment_name||'Open attached document');const size=item.attachment_size? (item.attachment_size<1048576?(item.attachment_size/1024).toFixed(1)+' KB':(item.attachment_size/1048576).toFixed(1)+' MB'):'';copy.append(textNode('small','community-document-meta',(item.attachment_type||'Document').replace('application/','').toUpperCase()+(size?' · '+size:'')));link.append(icon,copy);card.append(link)}
  const fullText=String(item.body||item.description||'').trim();
  if(fullText){const p=textNode('p','community-post-body community-post-excerpt',shortText(fullText,220));card.append(p);bindDoubleTapLike(p,item.id,card);}
  const read=document.createElement('a');read.className='community-read-more';read.href='community-read.html?type='+encodeURIComponent(item.kind)+'&id='+encodeURIComponent(item.id);read.textContent='Read more';read.rel='noopener noreferrer';
@@ -325,7 +327,7 @@ function renderFeed(){
   .filter(item=>!selectedCategory||String(item.category||item.event_type||'')===selectedCategory)
   .filter(item=>!selectedTag||(Array.isArray(item.content_tags)&&item.content_tags.some(tag=>String(tag||'').toLowerCase()===selectedTag.toLowerCase())))
   .filter(item=>!q||[item.title,item.body,item.description,item.category,item.event_type,item.source_tag,...(Array.isArray(item.content_tags)?item.content_tags:[]),item.venue].some(v=>String(v||'').toLowerCase().includes(q)))
-  .sort((a,b)=>new Date(b.created_at||b.starts_at||0)-new Date(a.created_at||a.starts_at||0));
+  .sort((a,b)=>Number(Boolean(b.is_pinned))-Number(Boolean(a.is_pinned))||new Date(b.created_at||b.starts_at||0)-new Date(a.created_at||a.starts_at||0));
  filtered.forEach(item=>host.append(cardFor(item)));
  $('feedEmpty').hidden=filtered.length>0;host.hidden=filtered.length===0;
  const more=$('feedLoadMore');if(more){more.hidden=!(hasMorePosts||hasMoreEvents)||!!searchTerm||currentTab==='network'||currentTab==='saved';more.textContent=loadingMore?'Loading more announcements…':'Scroll for more';}
@@ -357,7 +359,7 @@ async function loadMoreFeed(){
  try{
   const now=new Date().toISOString();
   const [pr,er]=await Promise.all([
-   hasMorePosts?db.from('connect_campus_posts').select('id,title,body,image_url,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified').eq('is_published',true).order('created_at',{ascending:false}).range(postOffset,postOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null}),
+   hasMorePosts?db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified').eq('is_published',true).order('created_at',{ascending:false}).range(postOffset,postOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null}),
    hasMoreEvents?db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).or('starts_at.is.null,starts_at.gte.'+now).order('starts_at',{ascending:true,nullsFirst:false}).range(eventOffset,eventOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null})
   ]);
   if(pr.error||er.error)throw(pr.error||er.error);
@@ -394,7 +396,7 @@ async function loadFeed(){
  if(!hasCache)showFeedSkeleton();
  const now=new Date().toISOString();
  const [postResult,eventResult]=await Promise.all([
-  db.from('connect_campus_posts').select('id,title,body,image_url,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified').eq('is_published',true).order('created_at',{ascending:false}).range(0,FEED_PAGE_SIZE-1),
+  db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified').eq('is_published',true).order('created_at',{ascending:false}).range(0,FEED_PAGE_SIZE-1),
   db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).or('starts_at.is.null,starts_at.gte.'+now).order('starts_at',{ascending:true,nullsFirst:false}).range(0,FEED_PAGE_SIZE-1)
  ]);
  if(postResult.error||eventResult.error){
