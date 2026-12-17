@@ -124,6 +124,44 @@ export default {
   async fetch(request, env, ctx) {
     const incomingUrl = new URL(request.url);
 
+    // Public invite preview: expose only group name, description and cover image for valid invite tokens.
+    const inviteMatch = incomingUrl.pathname.match(/^\\/community-invite\\/([0-9a-f-]{36})\\/?$/i);
+    if (inviteMatch) {
+      const token = inviteMatch[1];
+      const supabaseUrl = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\\/$/, "");
+      const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+      try {
+        const lookup = await fetch(supabaseUrl + "/rest/v1/rpc/connect_public_invite_preview", {
+          method: "POST",
+          headers: { apikey: publishableKey, "content-type": "application/json" },
+          body: JSON.stringify({ p_token: token }),
+          signal: AbortSignal.timeout(6500)
+        });
+        if (!lookup.ok) return new Response("This group invitation is unavailable.", { status: 404, headers: { "cache-control": "no-store" } });
+        const group = await lookup.json();
+        if (!group || !group.name) return new Response("This group invitation is invalid or has expired.", { status: 404, headers: { "cache-control": "no-store" } });
+        const pageUrl = new URL("/community.html?tab=connect&invite=" + token, request.url);
+        const page = await env.ASSETS.fetch(new Request(pageUrl, request));
+        if (!page.ok) return page;
+        const escapeMeta = (value) => String(value || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const title = escapeMeta(group.name + " | PRIME CBT Community");
+        const description = escapeMeta(group.description || "Join this student community on PRIME CBT.");
+        const imageUrl = /^https?:\\/\\//i.test(String(group.image || "")) ? String(group.image) : "";
+        const imageTag = imageUrl ? '<meta property="og:image" content="' + escapeMeta(imageUrl) + '">' : "";
+        const metadata = '<meta property="og:type" content="website"><meta property="og:title" content="' + title + '"><meta property="og:description" content="' + description + '"><meta property="og:url" content="' + escapeMeta(incomingUrl.href) + '">' + imageTag + '<meta name="twitter:card" content="' + (imageUrl ? "summary_large_image" : "summary") + '"><meta name="twitter:title" content="' + title + '"><meta name="twitter:description" content="' + description + '">';
+        return new HTMLRewriter()
+          .on("title", { element(element) { element.setInnerContent(group.name + " | PRIME CBT Community"); } })
+          .on("head", { element(element) {
+            element.append(metadata, { html: true });
+            element.append('<script>history.replaceState({}, "", location.pathname + "?tab=connect&invite=' + token + '");</script>', { html: true });
+          } })
+          .transform(page);
+      } catch (error) {
+        console.error("Connect invite preview failed:", error?.message || String(error));
+        return new Response("Group invitation preview is temporarily unavailable.", { status: 503, headers: { "cache-control": "no-store", "retry-after": "5" } });
+      }
+    }
+
     if (AI_PROTECTED_PATHS.has(incomingUrl.pathname) || incomingUrl.pathname.startsWith("/api/ai-attachments/")) {
       const denied = await primeAiAccessResponse(request, env);
       if (denied) return denied;
