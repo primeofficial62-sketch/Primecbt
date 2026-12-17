@@ -117,7 +117,7 @@ function setChatHeader(title,subtitle,icon,description){pendingMentions=[];pendi
  $('connectChatTitle').textContent=title;$('connectChatSubtitle').textContent=subtitle||'';
  $('connectChatAvatar').replaceChildren(imageNode(icon,'',title));
  $('connectChatDescription').textContent=description||'';$('connectChatDescription').hidden=active?.kind==='group'||!description;
- $('connectHome').hidden=true;$('connectChatView').hidden=false;$('connectMessageInput').placeholder='Message '+title+'…';
+ $('connectHome').hidden=true;$('connectChatView').hidden=false;$('connectMessageInput').placeholder='Message…';
  $('connectGroupInfoTrigger').hidden=false;$('connectChatSearchToggle').hidden=active?.kind==='group';$('connectChatMore').hidden=active?.kind==='group';$('connectGroupDetails').hidden=true;replyTarget=null;pendingFile=null;updateComposerPreviews();
 }
 function syncComposerMode(){const field=$('connectMessageInput'),send=$('connectSendButton'),record=$('connectRecordButton');if(!field||!send||!record)return;const hasContent=!!field.value.trim()||!!pendingFile;send.hidden=!hasContent;record.hidden=hasContent;}
@@ -241,7 +241,7 @@ async function loadMessages(){
     if(url){const file=document.createElement('a');file.className='connect-attachment-link';file.href=url;file.target='_blank';file.rel='noopener';file.textContent=m.attachment_name||'Open attachment';
      if((m.attachment_type||'').startsWith('image/')){const img=document.createElement('img');img.className='connect-attachment-image';img.src=url;img.alt=m.attachment_name||'Shared image';img.addEventListener('click',()=>window.open(url,'_blank','noopener'));file.replaceChildren(img,document.createTextNode(m.attachment_name||'Image'))}
      else if((m.attachment_type||'').startsWith('video/')){const video=document.createElement('video');video.controls=true;video.playsInline=true;video.src=url;video.className='connect-attachment-video';body.append(video);file.textContent='Download video'}
-     else if((m.attachment_type||'').startsWith('audio/')){const audio=document.createElement('audio');audio.controls=true;audio.src=url;audio.className='connect-voice-note';body.append(audio);let speed=0;const rate=makeAction('1×',()=>{speed=(speed+1)%3;audio.playbackRate=[1,1.5,2][speed];rate.textContent=['1×','1.5×','2×'][speed]},'connect-voice-speed');body.append(rate);file.textContent='Download voice note'}
+     else if((m.attachment_type||'').startsWith('audio/')){const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.src=url;audio.className='connect-voice-note';const duration=document.createElement('small');duration.className='connect-voice-message-duration';duration.textContent='Voice note';audio.addEventListener('loadedmetadata',()=>{const seconds=Math.max(0,Math.floor(audio.duration||0));duration.textContent='Voice note · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')});body.append(audio,duration);let speed=0;const rate=makeAction('1×',()=>{speed=(speed+1)%3;audio.playbackRate=[1,1.5,2][speed];rate.textContent=['1×','1.5×','2×'][speed]},'connect-voice-speed');body.append(rate);file.textContent='Download voice note'}
      if(m.attachment_size){const size=document.createElement('small');size.className='connect-attachment-size';size.textContent=formatFileSize(m.attachment_size);body.append(size)}body.append(file)
     }else{const unavailable=document.createElement('span');unavailable.className='connect-attachment-missing';unavailable.textContent='Attachment unavailable';body.append(unavailable)}
    }
