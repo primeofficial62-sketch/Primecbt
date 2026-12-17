@@ -9,6 +9,9 @@ test('automatic Community news sync is scheduled and source attribution is rende
  const sync = await read('src/handlers/community-news.mjs');
  const migration = await read('supabase/migrations/20261217190000_prime_community_automatic_news.sql');
  const client = await read('community.js');
+ const reader = await read('community-read.js');
+ const metadataMigration = await read('supabase/migrations/20261217203000_prime_community_opportunity_metadata.sql');
+ const upsertMigration = await read('supabase/migrations/20261217204500_prime_community_source_upsert_index.sql');
  assert.match(worker,/runCommunityNewsSync/);
  assert.match(worker,/controller\.cron === "\*\/15 \* \* \* \*"/);
  assert.match(config,/"\*\/15 \* \* \* \*"/);
@@ -26,4 +29,9 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(client,/community-opportunity-meta/);
  assert.match(client,/View original source/);
  assert.match(client,/noopener noreferrer/);
+ assert.match(reader,/application_deadline/);
+ assert.match(reader,/source_verified/);
+ assert.match(metadataMigration,/application_deadline date/);
+ assert.match(metadataMigration,/opportunity_status/);
+ assert.match(upsertMigration,/connect_campus_posts_source_url_unique_idx/);
 });
