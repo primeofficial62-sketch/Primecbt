@@ -40,9 +40,11 @@ function thumbnailUrl(value){const url=safeUrl(value);if(!url)return"";try{const
 function bindDoubleTapLike(node,postId,card){let last=0;node.addEventListener('click',event=>{if(event.target.closest('a,button'))return;const now=Date.now();if(last&&now-last<330){togglePostLike(postId,card);last=0;}else last=now;});}
 function cardFor(item){
  const card=document.createElement('article');card.className='community-post-card';card.dataset.postId=item.kind==='post'?item.id:'';
- const authorName=String(item.created_by||'PRIME CBT').trim(),isPrimeAdmin=/prime\s*(?:cbt\s*)?admin/i.test(authorName);
+ const authorName=String(item.created_by||'PRIME CBT').trim(),isPrimeAdmin=/prime\\s*(?:cbt\\s*)?admin/i.test(authorName);
+ const isAutomatedFeed=Boolean(item.source_tag)||/automated|auto\\s*feed|news\\s*bot/i.test(authorName);
+ const useBrandAvatar=isPrimeAdmin||isAutomatedFeed;
  const author=document.createElement('div');author.className='community-post-authorline';
- const avatar=document.createElement(isPrimeAdmin?'img':'span');avatar.className='community-avatar'+(isPrimeAdmin?' community-admin-avatar':'');if(isPrimeAdmin){avatar.src='/prime-cbt-app-icon.svg?v=20261217-community-logo-1';avatar.alt='PRIME CBT';}else avatar.textContent=authorName.charAt(0).toUpperCase()||'P';author.append(avatar);
+ const avatar=document.createElement(useBrandAvatar?'img':'span');avatar.className='community-avatar'+(useBrandAvatar?' community-brand-avatar':'');if(useBrandAvatar){avatar.src='/prime-cbt-app-icon.svg?v=20261217-community-avatar-2';avatar.alt='PRIME CBT';}else avatar.textContent=authorName.charAt(0).toUpperCase()||'P';author.append(avatar);
  const authorCopy=textNode('div','community-author-copy',''),nameRow=textNode('div','community-author-name-row','');
  nameRow.append(textNode('strong','',isPrimeAdmin?'PRIME ADMIN':authorName));
  if(item.source_tag){const sourceName=String(item.source_tag).replace(/^(?:Official source|Verified publisher)\s*[•·:-]\s*/i,'').trim();const sourceBadge=textNode('span','community-source-badge',sourceName);nameRow.append(sourceBadge);}
