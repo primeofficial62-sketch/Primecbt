@@ -123,6 +123,6 @@ jobs:
           curl --fail --silent --show-error --max-time 180 \
             --retry 2 --retry-delay 5 \
             -X POST \
-            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Authorization: Bearer $COMMUNITY_SYNC_SECRET" \
             -H "Content-Type: application/json" \
             https://prime-cbt.name.ng/api/community-news-sync
