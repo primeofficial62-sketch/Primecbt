@@ -107,3 +107,9 @@
 .connect-message{flex-wrap:wrap}
 .connect-message-body{max-width:100%}
 @media(max-width:420px){.connect-chat-tool{padding:0 7px;font-size:.6rem}.connect-composer{gap:5px;padding-left:7px;padding-right:7px}.connect-composer-tool{width:33px!important;flex-basis:33px!important}.connect-message-actions{gap:3px}.connect-message-action{padding:4px 5px}}
+
+.connect-heading-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.connect-blocked-toggle{min-height:38px;padding:0 10px;border:1px solid rgba(148,163,184,.2);border-radius:12px;background:#0b1830;color:#aebfd2;font-size:.65rem;font-weight:750}
+.connect-blocked-panel{padding:11px;border:1px solid rgba(148,163,184,.14);border-radius:14px;background:#0b1830}
+.connect-blocked-panel[hidden]{display:none!important}
+.connect-blocked-panel .connect-section-heading button{border:1px solid #29435f;border-radius:8px;background:#10243b;color:#bfeedd;padding:5px 9px;font-size:.62rem}
