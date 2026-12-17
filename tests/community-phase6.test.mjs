@@ -5,7 +5,9 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('Student Network uses paginated privacy-safe directory and connection sections', async () => {
   const js = await read('../community.js');
-  assert.match(js, /prime_community_student_directory/);\n  assert.match(js, /p_kind==='students'/);\n  assert.match(js, /networkProfileCard\(row,'discover'\)/);
+  assert.match(js, /prime_community_student_directory/);
+  assert.match(js, /p_kind==='students'/);
+  assert.match(js, /networkProfileCard\(row,'discover'\)/);
   assert.match(js, /prime_community_public_profiles/);
   assert.match(js, /networkView='discover'/);
   assert.match(js, /\['discover','Discover'\],\['incoming','Incoming'\],\['sent','Sent'\],\['connected','Connected'\]/);
