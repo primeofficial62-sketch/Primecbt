@@ -267,3 +267,27 @@ revoke all on function public.connect_vote_group_poll(uuid,integer[]) from publi
 grant execute on function public.connect_set_group_typing(uuid,boolean) to authenticated;
 grant execute on function public.connect_set_group_muted(uuid,boolean) to authenticated;
 grant execute on function public.connect_vote_group_poll(uuid,integer[]) to authenticated;
+
+-- Anonymous poll results are aggregated; individual voters are not exposed.
+drop policy if exists connect_poll_votes_read on public.connect_group_poll_votes;
+create policy connect_poll_votes_read on public.connect_group_poll_votes for select to authenticated
+using(public.connect_can_access() and exists(select 1 from public.connect_group_polls p where p.id=poll_id
+ and public.connect_is_group_member(p.group_id) and (not p.anonymous or user_id=auth.uid())));
+create or replace function public.connect_get_group_poll_results(p_poll_id uuid) returns jsonb
+language plpgsql security definer set search_path=public,auth,pg_temp as $$
+declare p public.connect_group_polls%rowtype; v_counts jsonb; v_total integer; v_mine integer[];
+begin
+ if auth.uid() is null or not public.connect_can_access() then raise exception 'Sign in to view poll results.'; end if;
+ select * into p from public.connect_group_polls where id=p_poll_id;
+ if not found or not public.connect_is_group_member(p.group_id) then raise exception 'Poll unavailable.'; end if;
+ select coalesce(jsonb_agg(jsonb_build_object('option_index',i,'count',coalesce(c.vote_count,0)) order by i),'[]'::jsonb)
+ into v_counts from generate_series(0,cardinality(p.options)-1) i
+ left join (select idx,count(*)::integer as vote_count from public.connect_group_poll_votes v
+  cross join lateral unnest(v.option_indices) idx where v.poll_id=p_poll_id group by idx) c on c.idx=i;
+ select count(*)::integer into v_total from public.connect_group_poll_votes where poll_id=p_poll_id;
+ select option_indices into v_mine from public.connect_group_poll_votes where poll_id=p_poll_id and user_id=auth.uid();
+ return jsonb_build_object('option_counts',v_counts,'total_votes',coalesce(v_total,0),
+  'my_options',coalesce(to_jsonb(v_mine),'[]'::jsonb),'anonymous',p.anonymous,'closes_at',p.closes_at);
+end; $$;
+revoke all on function public.connect_get_group_poll_results(uuid) from public,anon;
+grant execute on function public.connect_get_group_poll_results(uuid) to authenticated;
