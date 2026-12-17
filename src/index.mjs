@@ -10,7 +10,7 @@ import { handleAIAttachments } from "./handlers/ai-attachments.mjs";
 import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
 import { handleAdmin } from "./handlers/admin.mjs";
 import { handleR2Upload, handleR2Pdf } from "./handlers/r2-materials.mjs";
-import { runCommunityNewsSync } from "./handlers/community-news.mjs";
+import { runCommunityNewsSync, handleCommunityImage } from "./handlers/community-news.mjs";
 
 const AI_PROTECTED_PATHS = new Set([
   "/api/assistant", "/api/lesson-image", "/api/explain", "/api/study-tools",
@@ -143,6 +143,7 @@ export default {
     if (incomingUrl.pathname === "/api/learning-intelligence") return handleLearningIntelligence(request, env);
     if (incomingUrl.pathname === "/api/ai-intelligence") return handleAIIntelligence(request, env);
     if (incomingUrl.pathname === "/api/challenges") return handleChallenges(request, env);
+    if (incomingUrl.pathname === "/api/community-image") return handleCommunityImage(request);
     if (incomingUrl.pathname === "/api/admin") return handleAdmin(request, env, ctx);
     if (incomingUrl.pathname.startsWith("/api/r2-upload/")) return handleR2Upload(request, env);
     if (incomingUrl.pathname.startsWith("/api/material-pdf/")) return handleR2Pdf(request, env);
