@@ -45,7 +45,7 @@ body.community-page{min-height:100dvh;overflow-x:hidden}
 .community-empty-card h3{margin:10px 0 0;font-size:clamp(1.15rem,3.7vw,1.45rem);letter-spacing:-.035em}
 .community-empty-card>p{max-width:550px;margin:10px 0 0;color:#a9a9a9;font-size:.82rem;line-height:1.7}
 .empty-topic-row{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:22px}
-.empty-topic-row span{padding:7px 10px;border:1px solid #36302c;border-radius:999px;background:#1c1714;color:#CBD5E1;font-size:.62rem;font-weight:650}
+.empty-topic-row span{padding:7px 10px;border:1px solid #20304E;border-radius:999px;background:#142038;color:#CBD5E1;font-size:.62rem;font-weight:650}
 .community-bottom-note{display:flex;align-items:center;justify-content:center;gap:10px;margin:25px auto 0;color:#94A3B8;text-align:left}
 .community-note-mark{width:28px;height:28px;display:grid;place-items:center;border-radius:9px;background:#142038;color:#00B98E;font-weight:900}
 .community-bottom-note p{margin:0;font-size:.64rem;line-height:1.55}
