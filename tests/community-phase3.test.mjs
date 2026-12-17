@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
+
+test('Community Phase 3 loads audience metadata and relies on RLS for institution isolation', async () => {
+  const js = await read('community.js');
+  assert.match(js, /audience_scope,school_id,source_tag,content_tags/);
+  assert.match(js, /from\('profiles'\)\.select\('school_id'\)/);
+  assert.match(js, /item\.audience_scope==='global'/);
+  assert.match(js, /item\.school_id\)===String\(mySchoolId/);
+  const migration = await read('supabase/migrations/20261217120000_community_phase3_school_audience_and_tags.sql');
+  assert.match(migration, /Students see global and own school campus posts/);
+  assert.match(migration, /Students see global and own school campus events/);
+  assert.match(migration, /audience_scope = 'school'/);
+  assert.match(migration, /auth\.uid\(\)/);
+  assert.match(migration, /drop policy if exists "Published campus posts are visible"/);
+});
+
+test('Community Phase 3 exposes source and content tags and institution targeting in admin publishing', async () => {
+  const admin = await read('admin/admin.html');
+  const api = await read('api/admin.js');
+  assert.match(admin, /Source \/ publisher tag/);
+  assert.match(admin, /Content tags \(comma-separated\)/);
+  assert.match(admin, /Global — all institutions/);
+  assert.match(admin, /One institution only/);
+  assert.match(admin, /Required only when audience is One institution/);
+  assert.match(admin, /data\.audience_scope === 'school'/);
+  assert.match(api, /'audience_scope','school_id','source_tag','content_tags'/);
+});
+
+test('Community Phase 3 keeps the directory-backed school selector and versioned assets', async () => {
+  const admin = await read('admin/admin.html');
+  const html = await read('community.html');
+  assert.match(admin, /lookup: 'schools', lookupLabel: 'name'/);
+  assert.match(html, /community\.js\?v=20261217-phase3-school-feed/);
+  assert.match(html, /community\.css\?v=20261217-phase3-school-feed/);
+});
