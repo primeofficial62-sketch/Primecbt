@@ -340,7 +340,7 @@ async function startVoicePointer(e){
   mediaRecorder=mimeType?new MediaRecorder(recordStream,{mimeType}):new MediaRecorder(recordStream);
   mediaRecorder.ondataavailable=event=>{if(event.data?.size)recordChunks.push(event.data)};
   mediaRecorder.onstop=async()=>{
-   const recorder=mediaRecorder,type=recorder?.mimeType||recordChunks[0]?.type||'audio/webm',blob=new Blob(recordChunks,{type});
+   const recorder=mediaRecorder,recordedType=recorder?.mimeType||recordChunks[0]?.type||'audio/webm',type=recordedType.split(';')[0].trim()||'audio/webm',blob=new Blob(recordChunks,{type:recordedType});
    recordStream?.getTracks().forEach(track=>track.stop());recordStream=null;mediaRecorder=null;button.classList.remove('recording','record-locked');button.textContent='🎙';button.title='Record voice note';
    if(recordCancelled||!blob.size){recordChunks=[];return}
    const extension=type.includes('ogg')?'ogg':type.includes('mp4')?'m4a':'webm';
