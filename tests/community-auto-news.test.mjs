@@ -22,6 +22,8 @@ test('automatic Community news sync is scheduled and source attribution is rende
  const offerMigration = await read('supabase/migrations/20261217194000_prime_community_offer_status_upsert.sql');
  const sourceRepairMigration = await read('supabase/migrations/20261217195000_prime_community_source_feed_repairs.sql');
  const lifecycleMigration = await read('supabase/migrations/20261217207000_prime_community_opportunity_lifecycle_rpc.sql');
+ const moderationMigration = await read('supabase/migrations/20261217209000_prime_community_preserve_moderation_decisions.sql');
+ const expandedSourceMigration = await read('supabase/migrations/20261217205000_prime_community_expand_education_tech_source_feeds.sql');
  const grantCategoryMigration = await read('supabase/migrations/20261217164705_prime_community_grants_category.sql');
  const techPaginationMigration = await read('supabase/migrations/20261218200000_prime_community_tech_category_and_member_pagination.sql');
  const syncTagMigration = await read('supabase/migrations/20261218210000_prime_community_sync_refresh_tech_tags.sql');
@@ -153,6 +155,8 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(offerMigration,/offerStatus/);
  assert.match(lifecycleMigration,/prime_community_opportunity_lifecycle/);
  assert.match(lifecycleMigration,/community_deadline_reminders/);
+ assert.match(moderationMigration,/p.moderation_status='pending'/);
+ assert.match(expandedSourceMigration,/MyJobMag Nigeria Jobs Monitor/);
  assert.match(sourceRepairMigration,/NELFUND Official Updates Monitor/);
  assert.match(monitorMigration,/enable row level security/);
  assert.match(monitorMigration,/community_news_sync_runs/);
