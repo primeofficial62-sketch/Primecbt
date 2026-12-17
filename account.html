@@ -86,10 +86,11 @@
     /* form */
     form.stack { display:flex; flex-direction:column; gap:16px; margin-top:16px; }
     .field label { display:block; font-size:14px; font-weight:500; margin-bottom:8px; }
-    .field input { width:100%; min-width:0; height:54px; padding:0 16px; border-radius:16px; background:var(--field); border:1px solid var(--border); color:var(--text); font-family:inherit; font-size:16px; outline:none; transition:border-color .2s,box-shadow .2s; }
+    .field input,.field select { width:100%; min-width:0; height:54px; padding:0 16px; border-radius:16px; background:var(--field); border:1px solid var(--border); color:var(--text); font-family:inherit; font-size:16px; outline:none; transition:border-color .2s,box-shadow .2s; }
     .field input::placeholder { color:var(--placeholder); }
-    .field input:focus { border-color:var(--emerald); box-shadow:0 0 0 3px var(--ring); }
-    .field input:disabled { opacity:.7; cursor:not-allowed; }
+    .field input:focus,.field select:focus { border-color:var(--emerald); box-shadow:0 0 0 3px var(--ring); }
+    .field input:disabled,.field select:disabled { opacity:.7; cursor:not-allowed; }
+    .field select option { background:var(--surface); color:var(--text); }
     .field-grid { display:grid; grid-template-columns:1fr; gap:16px; }
     @media (min-width:380px){ .field-grid { grid-template-columns:1fr 1fr; } }
     .msg { font-size:13px; } .msg.err { color:var(--red); } .msg.ok { color:var(--emerald); }
@@ -192,7 +193,8 @@
       <form id="accountForm" class="stack" novalidate>
         <div class="field"><label for="fullName">Full name</label><input type="text" id="fullName" autocomplete="name" maxlength="120" disabled></div>
         <div class="field"><label for="email">Email address</label><input type="email" id="email" autocomplete="email" disabled readonly></div>
-        <div class="field"><label for="institution">Institution</label><input type="text" id="institution" maxlength="160" disabled></div>
+        <div class="field" id="institutionField"><label for="institution">Institution</label><input type="text" id="institution" maxlength="160" disabled></div>
+        <div class="field" id="schoolSelectField" hidden><label for="schoolSelect">Choose your institution</label><select id="schoolSelect" disabled><option value="">Choose your institution</option></select><small style="display:block;margin-top:7px;color:var(--muted-2);font-size:12px;line-height:1.45">Your institution will be locked after this first assignment. Contact PRIME CBT support if a correction is needed.</small></div>
         <div class="field"><label for="college">Faculty / College</label><input type="text" id="college" maxlength="160" disabled></div>
         <div class="field-grid">
           <div class="field"><label for="department">Department</label><input type="text" id="department" maxlength="120" disabled></div>
@@ -231,7 +233,8 @@
     err: $('errorBanner'), errText: $('errorText'), retry: $('retryBtn'),
     avatarInitials: $('avatarInitials'), avatarImg: $('avatarImg'), avatarBtn: $('avatarBtn'), avatarFile: $('avatarFile'),
     name: $('displayName'), sub: $('displaySub'), plan: $('planBadge'), planText: $('planText'),
-    role: $('roleBadge'), institution: $('institution'), college: $('college'),
+    role: $('roleBadge'), institution: $('institution'), institutionField: $('institutionField'),
+    schoolSelect: $('schoolSelect'), schoolSelectField: $('schoolSelectField'), college: $('college'),
     form: $('accountForm'), fullName: $('fullName'), email: $('email'), dept: $('department'), level: $('level'),
     formMsg: $('formMsg'), actions: $('formActions'), save: $('saveBtn'), cancel: $('cancelEditBtn'),
     toast: $('toast')
@@ -251,7 +254,7 @@
 
   const db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
   const T = CONFIG.tables;
-  const state = { user: null, profile: null, editing: false, loggingOut: false };
+  const state = { user: null, profile: null, schools: [], editing: false, loggingOut: false };
 
   /* ---------- helpers ---------- */
   let toastTimer;
@@ -316,13 +319,25 @@
   function fillForm() {
     const p = state.profile || {};
     el.fullName.value = p.full_name || (state.user.user_metadata && (state.user.user_metadata.full_name || state.user.user_metadata.name)) || '';
+    const hasSchool = !!p.school_id;
+    el.institutionField.hidden = !hasSchool;
+    el.schoolSelectField.hidden = hasSchool;
     el.institution.value = p.institution || '';
+    const matched = state.schools.find((school) => String(school.name).trim().toLowerCase() === String(p.institution || '').trim().toLowerCase());
+    el.schoolSelect.replaceChildren(new Option('Choose your institution', ''));
+    state.schools.forEach((school) => el.schoolSelect.add(new Option(school.name, school.id)));
+    el.schoolSelect.value = p.school_id || (matched ? matched.id : '');
     el.college.value = p.college || '';
     el.dept.value = p.department || '';
     el.level.value = p.level || '';
   }
 
   /* ---------- data ---------- */
+  async function loadSchools() {
+    const { data, error } = await db.from('schools').select('id,name,is_active,sort_order').eq('is_active', true).order('sort_order').order('name');
+    if (error) throw error;
+    state.schools = data || [];
+  }
   async function loadProfile() {
     const { data, error } = await db.from(T.profiles).select('*').eq('id', state.user.id).maybeSingle();
     if (error) throw error;
@@ -359,10 +374,13 @@
   /* ---------- edit profile ---------- */
   function setEditing(on) {
     state.editing = on;
-    [el.fullName, el.institution, el.college, el.dept, el.level].forEach((i) => { i.disabled = !on; });
+    const hasSchool = !!(state.profile && state.profile.school_id);
+    [el.fullName, el.college, el.dept, el.level].forEach((i) => { i.disabled = !on; });
+    el.institution.disabled = true;
+    el.schoolSelect.disabled = !on || hasSchool;
     el.actions.hidden = !on; el.formMsg.hidden = true;
     el.edit.textContent = on ? 'Cancel' : 'Edit Profile';
-    if (on) el.fullName.focus(); else fillForm();
+    if (on) (hasSchool ? el.fullName : el.schoolSelect).focus(); else fillForm();
   }
   el.edit.addEventListener('click', () => setEditing(!state.editing));
   el.cancel.addEventListener('click', () => setEditing(false));
@@ -372,10 +390,17 @@
     e.preventDefault();
     const full_name = el.fullName.value.trim();
     if (!full_name) { el.formMsg.textContent = 'Enter your full name.'; el.formMsg.hidden = false; el.fullName.focus(); return; }
+    const existingSchoolId = state.profile && state.profile.school_id;
+    const selectedSchool = existingSchoolId ? null : state.schools.find((school) => school.id === el.schoolSelect.value);
+    if (!existingSchoolId && !selectedSchool) {
+      el.formMsg.textContent = 'Choose your institution before saving.'; el.formMsg.hidden = false; el.schoolSelect.focus(); return;
+    }
     el.save.disabled = true; el.save.textContent = 'Saving…';
     const { data, error } = await db.from(T.profiles).upsert({
       id: state.user.id, full_name,
-      institution: el.institution.value.trim() || null, college: el.college.value.trim() || null,
+      institution: existingSchoolId ? (state.profile.institution || null) : selectedSchool.name,
+      school_id: existingSchoolId || selectedSchool.id,
+      college: el.college.value.trim() || null,
       department: el.dept.value.trim() || null, level: el.level.value.trim() || null,
       updated_at: new Date().toISOString()
     }).select().single();
@@ -423,6 +448,7 @@
       const { data: { user }, error } = await db.auth.getUser();
       if (error || !user) return redirectToLogin();
       state.user = user;
+      try { await loadSchools(); } catch (schoolError) { console.warn('[account] school list unavailable:', schoolError); }
       db.rpc('role_system_access_status').then(({ data, error }) => {
         if (!error && data && data.primary_role) el.role.textContent = String(data.primary_role).replace(/_/g, ' ');
       }).catch((err) => console.warn('[account] role status unavailable:', err));
