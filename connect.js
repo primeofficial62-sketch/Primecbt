@@ -117,7 +117,7 @@ function setChatHeader(title,subtitle,icon,description){$('connectChatSearchbar'
  $('connectChatAvatar').replaceChildren(imageNode(icon,'',title));
  $('connectChatDescription').textContent=description||'';$('connectChatDescription').hidden=!description;
  $('connectHome').hidden=true;$('connectChatView').hidden=false;$('connectMessageInput').placeholder='Message '+title+'…';
- $('connectChatMembers').hidden=true;$('connectGroupInfoTrigger').hidden=active?.kind!=='group';$('connectChatSearchToggle').hidden=active?.kind==='group';$('connectChatMore').hidden=active?.kind==='group';$('connectGroupDetails').hidden=true;replyTarget=null;pendingFile=null;updateComposerPreviews();
+ $('connectGroupInfoTrigger').hidden=false;$('connectChatSearchToggle').hidden=active?.kind==='group';$('connectChatMore').hidden=active?.kind==='group';$('connectGroupDetails').hidden=true;replyTarget=null;pendingFile=null;updateComposerPreviews();
 }
 function updateComposerPreviews(){
  const rp=$('connectReplyPreview');rp.hidden=!replyTarget;
@@ -263,7 +263,7 @@ async function sendMessage(e){
   if(active.kind==='group')result=await db.from('connect_group_messages').insert({group_id:active.id,author_id:me.id,body:body||'[Attachment]',...payload});
   else result=await db.from('messages').insert({sender_id:me.id,receiver_id:active.id,content:body||'[Attachment]',...payload});
   if(result.error)throw result.error;
-  field.value='';field.style.height='auto';pendingFile=null;replyTarget=null;updateComposerPreviews();await loadMessages();
+  field.value='';field.style.height='auto';pendingFile=null;replyTarget=null;if(voicePreviewUrl){URL.revokeObjectURL(voicePreviewUrl);voicePreviewUrl=null}$('connectVoicePreview').hidden=true;$('connectVoicePreviewAudio').removeAttribute('src');updateComposerPreviews();await loadMessages();
  }catch(error){toast(error.message||'Message could not be sent.')}
  finally{loading=false;$('connectSendButton').disabled=false}
 }
@@ -275,10 +275,10 @@ async function searchGroupMembers(q){if(!active||!isSuperAdmin)return;const box=
 async function addSelectedGroupMembers(){const ids=[...$('connectAddMembersResults').querySelectorAll('input:checked')].map(x=>x.value);if(!ids.length){toast('Select students first.');return}const {data,error}=await db.rpc('connect_add_group_members',{p_group_id:active.id,p_user_ids:ids});if(error){toast(error.message);return}toast((data||0)+' students added.');await loadGroupMembers();await searchGroupMembers($('connectAddMembersSearch').value.trim());}
 async function addAllGroupMembers(){if(!confirm('Add every eligible PRIME CBT student to this group? Existing members will be skipped.'))return;const ids=[];let offset=0;try{while(offset<5000){const {data,error}=await db.rpc('prime_community_student_directory',{p_query:null,p_institution:null,p_department:null,p_level:null,p_limit:60,p_offset:offset});if(error)throw error;const rows=data||[];if(!rows.length)break;rows.forEach(p=>{if(p.profile_id&&p.profile_id!==me.id)ids.push(p.profile_id)});offset+=rows.length;if(rows.length<60)break;}let added=0;for(let i=0;i<ids.length;i+=500){const {data,error}=await db.rpc('connect_add_group_members',{p_group_id:active.id,p_user_ids:ids.slice(i,i+500)});if(error)throw error;added+=Number(data)||0;}$('connectAddMembersStatus').textContent=added+' students added; existing members skipped.';toast(added+' students added.');await loadGroupMembers();}catch(e){toast(e.message||'Could not add students.')}}
 async function revokeGroupInvites(){if(!active||!isSuperAdmin||!confirm('Revoke all active invite links for this group?'))return;const {error}=await db.from('connect_group_invites').update({revoked_at:new Date().toISOString()}).eq('group_id',active.id).is('revoked_at',null);if(error)toast('Could not revoke invite links.');else{$('connectInviteStatus').textContent='All active links revoked.';toast('Invite links revoked.')}}
-function bindVoiceRecording(){const b=$('connectRecordButton');b.addEventListener('pointerdown',startVoicePointer);b.addEventListener('pointermove',moveVoicePointer);b.addEventListener('pointerup',endVoicePointer);b.addEventListener('pointercancel',cancelVoicePointer);b.addEventListener('click',()=>{if(recordLocked&&mediaRecorder?.state==='recording')stopVoiceRecording(false)});}
+function bindVoiceRecording(){const b=$('connectRecordButton');b.addEventListener('pointerdown',startVoicePointer);b.addEventListener('pointermove',moveVoicePointer);b.addEventListener('pointerup',endVoicePointer);b.addEventListener('pointercancel',cancelVoicePointer);b.addEventListener('click',()=>{if(ignoreVoiceClick){ignoreVoiceClick=false;return}if(recordLocked&&mediaRecorder?.state==='recording')stopVoiceRecording(false)});}
 async function startVoicePointer(e){if(pendingFile&&pendingFile.type.startsWith('audio/'))return;if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice recording is not supported.');return}e.preventDefault();recordStartX=e.clientX;recordStartY=e.clientY;recordLocked=false;recordCancelled=false;try{recordStream=await navigator.mediaDevices.getUserMedia({audio:true});recordChunks=[];mediaRecorder=new MediaRecorder(recordStream);mediaRecorder.ondataavailable=x=>{if(x.data.size)recordChunks.push(x.data)};mediaRecorder.onstop=async()=>{const blob=new Blob(recordChunks,{type:mediaRecorder.mimeType||'audio/webm'});recordStream?.getTracks().forEach(t=>t.stop());recordStream=null;if(recordCancelled){recordChunks=[];return}pendingFile=new File([blob],'Voice note.webm',{type:blob.type});if(voicePreviewUrl)URL.revokeObjectURL(voicePreviewUrl);voicePreviewUrl=URL.createObjectURL(blob);$('connectVoicePreviewAudio').src=voicePreviewUrl;$('connectVoicePreview').hidden=false;updateComposerPreviews();if(!recordLocked)await sendMessage(new Event('submit',{cancelable:true}));};mediaRecorder.start();b.classList.add('recording');b.textContent='●';b.setPointerCapture?.(e.pointerId);}catch(err){toast('Microphone permission was not granted.');}}
 function moveVoicePointer(e){if(mediaRecorder?.state!=='recording')return;const dx=e.clientX-recordStartX,dy=e.clientY-recordStartY;if(dx<-75){recordCancelled=true;stopVoiceRecording(true)}else if(dy<-70){recordLocked=true;$('connectRecordButton').classList.add('record-locked');$('connectRecordButton').textContent='Finish';toast('Recording locked. Tap Finish when ready.');}}
-function endVoicePointer(){if(mediaRecorder?.state==='recording'&&!recordLocked)stopVoiceRecording(false);}
+function endVoicePointer(){if(mediaRecorder?.state==='recording'&&recordLocked){ignoreVoiceClick=true;return}if(mediaRecorder?.state==='recording')stopVoiceRecording(false);}
 function cancelVoicePointer(){if(mediaRecorder?.state==='recording'&&!recordLocked){recordCancelled=true;stopVoiceRecording(true)}}
 function stopVoiceRecording(cancel){recordCancelled=!!cancel;const b=$('connectRecordButton');b.classList.remove('recording','record-locked');b.textContent='🎙';if(mediaRecorder?.state==='recording')mediaRecorder.stop();}
 function discardVoicePreview(){pendingFile=null;if(voicePreviewUrl)URL.revokeObjectURL(voicePreviewUrl);voicePreviewUrl=null;$('connectVoicePreview').hidden=true;$('connectVoicePreviewAudio').removeAttribute('src');$('connectRecordButton').textContent='🎙';updateComposerPreviews();}
@@ -319,22 +319,8 @@ async function conversationOptions(){if(!active||active.kind==='group')return;
   if(error)toast('Could not block this student.');else{toast('Student blocked.');back()}
  }else if(choice.trim().toLowerCase()==='report')await reportUser(active.id,null);
 }
-async function acceptConnectInvite(){
- const token=new URLSearchParams(location.search).get('invite');if(!token)return;
- const {data,error}=await db.rpc('connect_accept_group_invite',{p_token:token});
- if(error)toast(error.message||'Invitation could not be accepted.');else toast('You joined the group.');
- history.replaceState({},'',location.pathname+'?tab=connect');
-}
-function startVoiceNote(){
- const button=$('connectRecordButton');
- if(mediaRecorder&&mediaRecorder.state==='recording'){mediaRecorder.stop();button.classList.remove('recording');button.textContent='🎙';return}
- if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice recording is not supported in this browser.');return}
- navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
-  recordChunks=[];mediaRecorder=new MediaRecorder(stream);mediaRecorder.ondataavailable=e=>{if(e.data.size)recordChunks.push(e.data)};
-  mediaRecorder.onstop=()=>{const blob=new Blob(recordChunks,{type:mediaRecorder.mimeType||'audio/webm'});pendingFile=new File([blob],'Voice note.webm',{type:blob.type});updateComposerPreviews();stream.getTracks().forEach(t=>t.stop());toast('Voice note ready to send.')};
-  mediaRecorder.start();button.classList.add('recording');button.textContent='■';toast('Recording voice note. Tap stop when finished.');
- }).catch(()=>toast('Microphone permission was not granted.'));
-}
+async function acceptConnectInvite(){const token=new URLSearchParams(location.search).get('invite');if(!token)return;const {data:preview,error:previewError}=await db.rpc('connect_public_invite_preview',{p_token:token});if(previewError||!preview){toast('This invitation is invalid or has expired.');return}if(!confirm('Join '+(preview.name||'this group')+'?\\n\\n'+(preview.description||'You will be added to this PRIME CBT group.')))return;const {error}=await db.rpc('connect_accept_group_invite',{p_token:token});if(error)toast(error.message||'Invitation could not be accepted.');else toast('You joined '+preview.name+'.');history.replaceState({},'',location.pathname+'?tab=connect');}
+
 async function ensureConnectData(){
  if(!db)throw new Error('The secure connection library is unavailable. Please reload Community.');
  if(!me){const {data,error}=await db.auth.getSession();if(error)throw error;if(!data?.session){location.replace('auth.html?mode=login&next='+encodeURIComponent('community.html'+location.search));return false}me=data.session.user;}
@@ -355,7 +341,8 @@ async function loadHome(){
  await acceptConnectInvite();
 }
 function back(){if(chatChannel){db.removeChannel(chatChannel);chatChannel=null}active=null;replyTarget=null;pendingFile=null;$('connectGroupDetails').hidden=true;$('connectChatView').hidden=true;$('connectHome').hidden=false;updateComposerPreviews();Promise.all([loadDMs(),loadGroups()]).catch(console.warn)}
-function init(){const ann=$('announcementsSpaceTab'),con=$('connectSpaceTab');if(!ann||!con||!$('connectRoot'))return;ann.addEventListener('click',()=>switchSpace('announcements'));con.addEventListener('click',()=>switchSpace('connect'));$('connectBack').addEventListener('click',back);$('connectComposer').addEventListener('submit',sendMessage);
+function updateConnectViewport(){const height=window.visualViewport?.height||window.innerHeight;document.documentElement.style.setProperty('--connect-viewport-height',height+'px');}
+function init(){const ann=$('announcementsSpaceTab'),con=$('connectSpaceTab');if(!ann||!con||!$('connectRoot'))return;updateConnectViewport();window.addEventListener('resize',updateConnectViewport);window.visualViewport?.addEventListener('resize',updateConnectViewport);window.visualViewport?.addEventListener('scroll',updateConnectViewport);ann.addEventListener('click',()=>switchSpace('announcements'));con.addEventListener('click',()=>switchSpace('connect'));$('connectBack').addEventListener('click',back);$('connectComposer').addEventListener('submit',sendMessage);
 
   $('connectUserSearch').addEventListener('focus',()=>{directoryQuery=$('connectUserSearch').value.trim();$('connectDirectorySearch').value=directoryQuery;openPeopleDirectory()});
   $('connectUserSearch').addEventListener('input',e=>{directoryQuery=e.target.value.trim();$('connectDirectorySearch').value=directoryQuery;clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadDirectory(true).catch(err=>{console.warn('[Connect student search]',err);toast('Student search failed. Please try again.')}),250)});
