@@ -233,6 +233,67 @@ export function classify(title, body, sourceName = "") {
   // Strict allow-list: irrelevant politics, crime, entertainment and general national headlines are never published.
   return null;
 }
+function extractStructuredOpportunity(item) {
+  const title = String(item.title || "");
+  const body = String(item.fullContent || item.description || "");
+  const text = (title + " " + body).replace(/\\s+/g, " ");
+  const lower = text.toLowerCase();
+  const isJob = /job vacancies|graduate trainee|internship|siwes|nysc|ppa|vacancy|recruitment|hiring|job opening/.test(String(item.category || "").toLowerCase() + " " + lower);
+  const states = ["Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa","Benue","Borno","Cross River","Delta","Ebonyi","Edo","Ekiti","Enugu","Gombe","Imo","Jigawa","Kaduna","Kano","Katsina","Kebbi","Kogi","Kwara","Lagos","Nasarawa","Niger","Ogun","Ondo","Osun","Oyo","Plateau","Rivers","Sokoto","Taraba","Yobe","Zamfara"];
+  const state = states.find(name => new RegExp("\\b" + name.replace(/ /g,"\\s+") + "(?:\\s+State)?\\b","i").test(text)) || (/\\babuja\\b|federal capital territory|\\bfct\\b/i.test(text) ? "FCT" : "");
+  const remote = /\\bremote\\b|work from home|anywhere in nigeria|distributed team/i.test(text);
+  const workMode = remote ? (/\\bhybrid\\b/i.test(text) ? "Hybrid / Remote" : "Remote") : (/\\bhybrid\\b/i.test(text) ? "Hybrid" : /on[- ]site|onsite|office[- ]based/i.test(text) ? "On-site" : "");
+  const jobType = isJob ? (
+    /siwes|industrial training/i.test(text) ? "SIWES / Industrial Training" :
+    /nysc|ppa|corps member/i.test(text) ? "NYSC / PPA" :
+    /graduate trainee/i.test(text) ? "Graduate Trainee" :
+    /internship|intern\\b/i.test(text) ? "Internship" :
+    /part[- ]time/i.test(text) ? "Part-time" :
+    /freelance/i.test(text) ? "Freelance" :
+    /contract/i.test(text) ? "Contract" :
+    /full[- ]time/i.test(text) ? "Full-time" :
+    /entry[- ]level/i.test(text) ? "Entry-level" : "Job Vacancy"
+  ) : "";
+  const industries = [
+    ["Banking & Finance",/bank|finance|fintech|insurance|accounting/],
+    ["Technology",/software|developer|technology|ict|cybersecurity|data science|artificial intelligence/],
+    ["Engineering",/engineering|mechanical|electrical|civil engineer/],
+    ["Healthcare",/healthcare|hospital|nursing|medical|pharmacy/],
+    ["Education",/school|university|teaching|education|lecturer/],
+    ["Agriculture",/agriculture|agribusiness|farming/],
+    ["Oil & Gas",/oil and gas|petroleum|energy|nnpc/],
+    ["Media & Marketing",/media|marketing|communications|content creator|public relations/],
+    ["Logistics",/logistics|transport|supply chain|warehouse/],
+    ["Hospitality",/hotel|hospitality|restaurant|tourism/],
+    ["Construction & Manufacturing",/construction|manufacturing|factory/],
+    ["NGO & Development",/ngo|non-governmental|humanitarian|development organization/]
+  ];
+  const industry = isJob ? ((industries.find(x => x[1].test(lower)) || [])[0] || "") : "";
+  const employer = isJob ? (
+    text.match(/(?:employer|company|organisation|organization)\\s*[:–-]\\s*([^.;\\n]{2,90})/i)?.[1] ||
+    title.match(/^([A-Z][A-Za-z0-9&.' -]{2,55}?)\\s+(?:is|are)\\s+(?:hiring|recruiting|seeking)/)?.[1] ||
+    title.match(/(?:at|with)\\s+([A-Z][A-Za-z0-9&.' -]{2,55})$/)?.[1] || ""
+  ) : "";
+  const salary = isJob ? (text.match(/(?:₦|NGN\\s?)(?:\\s?[\\d,]+(?:\\s?[-–to]+\\s?(?:₦|NGN)?\\s?[\\d,]+)?)(?:\\s?(?:per month|monthly|per annum|annually|p\\.?a\\.?))?/i)?.[0] || "") : "";
+  const experience = isJob ? (text.match(/(?:\\d+\\+?\\s*(?:-|to)?\\s*\\d*\\s*years?[^.;]{0,70}|(?:no|zero)\\s+experience|entry[- ]level)/i)?.[0] || "") : "";
+  const qualificationMatch = isJob ? text.match(/(?:qualifications?|requirements?|who can apply|eligibility)[:：]?\\s*([^.!?]{30,420})/i) : null;
+  const qualifications = qualificationMatch ? qualificationMatch[1].trim() : (isJob ? (text.match(/(?:BSc|HND|OND|B\\.?Eng|MSc|PhD|SSCE|Bachelor(?:'s)? degree)[^.!?]{0,180}/i)?.[0] || "") : "");
+  const eligibility = /eligible|eligibility|open to|must be|applicants? (?:must|should)/i.test(text) ? (text.match(/(?:eligible|eligibility|open to|must be|applicants? (?:must|should))[^.!?]{0,240}/i)?.[0] || "") : "";
+  const offerBusiness = /deals & bonanzas/i.test(String(item.category || "")) ? (["Jumia","Konga","Slot","MTN","Airtel","Glo","9mobile"].find(n => new RegExp("\\b"+n+"\\b","i").test(text)) || "") : "";
+  const discount = /deals & bonanzas/i.test(String(item.category || "")) ? (text.match(/\\b\\d{1,3}\\s?%\\s?(?:off|discount|save)\\b/i)?.[0] || "") : "";
+  const offerTerms = /deals & bonanzas/i.test(String(item.category || "")) ? (text.match(/(?:terms and conditions|promo code|valid (?:until|till)|offer applies to)[^.!?]{0,220}/i)?.[0] || "") : "";
+  return {
+    employerName: employer.trim() || null,
+    jobLocation: isJob ? (remote && !state ? "Remote — Nigeria eligible (confirm on source)" : state ? state + (state === "FCT" ? "" : " State") + ", Nigeria" : null) : null,
+    jobState: state || (remote ? "Remote" : null),
+    jobType: jobType || null, jobWorkMode: workMode || null, jobIndustry: industry || null,
+    jobQualifications: qualifications.trim() || null, jobExperience: experience.trim() || null,
+    salaryRange: salary.trim() || null, eligibilityText: eligibility.trim() || null,
+    offerBusinessName: offerBusiness || null, offerDiscount: discount.trim() || null,
+    offerTerms: offerTerms.trim() || null
+  };
+}
+
 function opportunityMeta(title, body, publishedAt) {
   const text = (title + " " + body).replace(/\s+/g, " ");
   const lower = text.toLowerCase();
@@ -254,11 +315,11 @@ function opportunityMeta(title, body, publishedAt) {
   const now = new Date();
   const published = new Date(publishedAt);
   const upcoming = /applications? (?:will|to) open|opens? on|opening date/.test(lower) && !/applications? (?:are )?open/.test(lower);
-  if (deadlineDate && new Date(deadlineDate + "T23:59:59Z").getTime() < now.getTime()) return { applicationDeadline: deadlineDate, opportunityStatus: "expired" };
-  if (upcoming) return { applicationDeadline: deadlineDate, opportunityStatus: "upcoming" };
-  if (deadlineDate) return { applicationDeadline: deadlineDate, opportunityStatus: "open" };
+  if (deadlineDate && new Date(deadlineDate + "T23:59:59Z").getTime() < now.getTime()) return { applicationDeadline: deadlineDate, opportunityStatus: "expired", offerValidUntil: /deals & bonanzas/i.test(text) ? deadlineDate : null, offerStatus: /deals & bonanzas/i.test(text) ? "expired" : null };
+  if (upcoming) return { applicationDeadline: deadlineDate, opportunityStatus: "upcoming", offerValidUntil: /deals & bonanzas/i.test(text) ? deadlineDate : null, offerStatus: /deals & bonanzas/i.test(text) ? "active" : null };
+  if (deadlineDate) return { applicationDeadline: deadlineDate, opportunityStatus: "open", offerValidUntil: /deals & bonanzas/i.test(text) ? deadlineDate : null, offerStatus: /deals & bonanzas/i.test(text) ? "active" : null };
   // Never claim that an opportunity is open when the source does not provide a deadline.
-  return { applicationDeadline: null, opportunityStatus: "deadline_unconfirmed" };
+  return { applicationDeadline: null, opportunityStatus: "deadline_unconfirmed", offerValidUntil: null, offerStatus: /deals & bonanzas/i.test(text) ? "deadline_unconfirmed" : null };
 }
 function parseFeed(xml, source) {
   const blocks = [...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)].map(x => x[2]);
@@ -271,7 +332,7 @@ function parseFeed(xml, source) {
     const description = decodeXml(descriptionRaw).slice(0, 900);
     const published = tag(block, "pubDate") || tag(block, "published") || tag(block, "updated") || tag(block, "date");
     const date = published ? new Date(published) : null;
-    return { title, sourceUrl, description, publishedAt: date && Number.isFinite(date.getTime()) ? date.toISOString() : "", imageUrl: extractImage(block), sourceName: source.name, sourceTier: source.tier };
+    return { title, sourceUrl, description, publishedAt: date && Number.isFinite(date.getTime()) ? date.toISOString() : "", imageUrl: extractImage(block), sourceName: source.name, sourceId: source.id || null, sourceTier: source.tier, sourceVerified: !!source.sourceVerified };
   }).filter(item => item.title && item.sourceUrl);
 }
 function validSourceUrl(raw, host) {
@@ -286,7 +347,7 @@ async function fetchFeed(source) {
         headers: { "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml", "User-Agent": "PRIME-CBT-CommunityBot/1.2 (+https://prime-cbt.name.ng)" },
         signal: AbortSignal.timeout(12000)
       });
-      if (response.ok) return parseFeed(await response.text(), source);
+      if (response.ok) { source.httpStatus = response.status; return parseFeed(await response.text(), source); }
       lastError = new Error(source.name + " feed returned HTTP " + response.status);
       if (![408, 425, 429, 500, 502, 503, 504].includes(response.status)) throw lastError;
     } catch (error) {
@@ -380,6 +441,7 @@ async function saveItems(env, items) {
   });
   if (!response.ok) throw new Error("Could not save Community feed batch (" + response.status + "): " + (await response.text()).slice(0, 500));
   const result = await response.json();
+  if (result?.busy) return { inserted: 0, updated: 0, skipped: 0, busy: true };
   return {
     inserted: Number(result?.inserted) || 0,
     updated: Number(result?.updated) || 0,
@@ -387,62 +449,111 @@ async function saveItems(env, items) {
   };
 }
 
+async function loadConfiguredFeeds(env) {
+  const base = String(env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !key) throw new Error("SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured.");
+  const response = await fetch(base + "/rest/v1/community_opportunity_sources?select=id,name,website_url,feed_url,source_type,category,is_active,verification_status,check_interval_minutes,last_checked_at&is_active=eq.true&feed_url=not.is.null&order=name.asc", {
+    headers: { apikey: key, Authorization: "Bearer " + key },
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!response.ok) throw new Error("Could not load the Community source registry (" + response.status + "): " + (await response.text()).slice(0, 300));
+  const rows = await response.json();
+  return rows.map(row => {
+    let url;
+    try { url = new URL(row.feed_url); } catch { return null; }
+    if (url.protocol !== "https:") return null;
+    const verified = row.verification_status === "verified";
+    return { id: row.id, name: row.name, url: url.href, host: url.hostname, tier: verified ? "official" : "publisher", sourceVerified: verified, category: row.category, sourceType: row.source_type, checkInterval: Math.max(15, Number(row.check_interval_minutes) || 15), lastCheckedAt: row.last_checked_at };
+  }).filter(Boolean);
+}
+
+async function saveSourceHealth(env, results) {
+  if (!results.length) return 0;
+  const base = String(env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  const response = await fetch(base + "/rest/v1/rpc/prime_community_source_health_batch", {
+    method: "POST", headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_results: results }), signal: AbortSignal.timeout(15000)
+  });
+  if (!response.ok) throw new Error("Could not update source health: HTTP " + response.status);
+  return Number(await response.json()) || 0;
+}
+
+async function saveRejectedItems(env, items) {
+  if (!items.length) return 0;
+  const base = String(env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  const response = await fetch(base + "/rest/v1/community_rejected_items?on_conflict=source_url", {
+    method: "POST",
+    headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=minimal" },
+    body: JSON.stringify(items.slice(0, 100)), signal: AbortSignal.timeout(15000)
+  });
+  if (!response.ok) throw new Error("Could not save rejected Community items: HTTP " + response.status);
+  return items.length;
+}
+
 export async function runCommunityNewsSync(env) {
   const now = Date.now(), cutoff = now - MAX_AGE_DAYS * 86400000;
-  // Poll one deterministic third of the source directory every five minutes.
-  // Every source is therefore refreshed once per 15-minute window without
-  // exceeding conservative per-invocation Worker subrequest limits.
+  const registry = await loadConfiguredFeeds(env);
   const sourceBatch = Math.floor(now / 300000) % 3;
-  const activeFeeds = FEEDS.filter((_, index) => index % 3 === sourceBatch);
-  const collected = [], failures = [];
+  const batchFeeds = registry.filter((_, index) => index % 3 === sourceBatch);
+  const activeFeeds = batchFeeds.filter(source => !source.lastCheckedAt || now - new Date(source.lastCheckedAt).getTime() >= source.checkInterval * 60000);
+  const collected = [], rejected = [], failures = [], health = [];
   let feedCursor = 0;
   const sourceResults = [];
   const feedWorkers = Array.from({ length: 5 }, async () => {
     while (feedCursor < activeFeeds.length) {
       const source = activeFeeds[feedCursor++];
-      try { sourceResults.push({ source, entries: await fetchFeed(source) }); }
-      catch (error) {
-        failures.push({ source: source.name, error: error?.message || String(error) });
-        console.error("[community-news] source failed:", source.name, error?.message || String(error));
+      const checkedAt = new Date().toISOString();
+      try {
+        const entries = await fetchFeed(source);
+        health.push({ sourceId: source.id, checkedAt, httpStatus: source.httpStatus || 200, itemsFound: entries.length, errorMessage: null });
+        sourceResults.push({ source, entries });
+      } catch (error) {
+        const message = error?.message || String(error);
+        const status = Number(message.match(/HTTP (\\d{3})/)?.[1]) || source.httpStatus || null;
+        failures.push({ source: source.name, error: message });
+        health.push({ sourceId: source.id, checkedAt, httpStatus: status, itemsFound: 0, errorMessage: message.slice(0, 500) });
+        console.error("[community-news] source failed:", source.name, message);
         sourceResults.push({ source, entries: [] });
       }
     }
   });
   await Promise.all(feedWorkers);
-  for (const { entries } of sourceResults) {
+  for (const { source, entries } of sourceResults) {
     for (const entry of entries) {
       const published = new Date(entry.publishedAt).getTime();
       if (!Number.isFinite(published) || published > now + 5 * 60 * 1000 || published < cutoff) continue;
       const classification = classify(entry.title, entry.description, entry.sourceName);
-      if (!classification) continue;
+      if (!classification) {
+        rejected.push({ source_id: source.id, source_name: source.name, title: String(entry.title || "").slice(0, 500), description: String(entry.description || "").slice(0, 4000), source_url: entry.sourceUrl, rejection_reason: "Outside PRIME CBT's approved education, student opportunity, jobs, technology, campus and student-benefit scope." });
+        continue;
+      }
       const meta = opportunityMeta(entry.title, entry.description, entry.publishedAt);
-      // Keep expired records in the sync batch so existing posts can be marked
-      // expired. saveItems prevents expired items from being newly published.
-      collected.push({ ...entry, ...classification, ...meta });
+      collected.push({ ...entry, ...classification, ...meta, sourceVerified: !!source.sourceVerified });
     }
   }
   const unique = [...new Map(collected.map(item => [item.sourceUrl, item])).values()]
-    .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
-    .slice(0, MAX_TOTAL_ITEMS);
+    .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt)).slice(0, MAX_TOTAL_ITEMS);
   await enrichThumbnails(unique);
-  // Re-check enriched article text: RSS summaries often omit the actual deadline
-  // and eligibility details found in the publisher's full announcement.
   for (const item of unique) {
-    if (!item.fullContent) continue;
-    const refinedCategory = classify(item.title, item.fullContent, item.sourceName);
-    if (refinedCategory) Object.assign(item, refinedCategory);
-    Object.assign(item, opportunityMeta(item.title, item.fullContent, item.publishedAt));
+    if (item.fullContent) {
+      const refinedCategory = classify(item.title, item.fullContent, item.sourceName);
+      if (refinedCategory) Object.assign(item, refinedCategory);
+      Object.assign(item, opportunityMeta(item.title, item.fullContent, item.publishedAt));
+    }
+    Object.assign(item, extractStructuredOpportunity(item));
   }
-  // Aggregator feeds can report the same publisher article under several searches.
   const canonical = [...new Map(unique.map(item => [item.sourceUrl, item])).values()]
-    .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
-    .slice(0, MAX_TOTAL_ITEMS);
+    .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt)).slice(0, MAX_TOTAL_ITEMS);
   const saved = canonical.length ? await saveItems(env, canonical) : { inserted: 0, updated: 0, skipped: 0 };
-  const result = { sources: activeFeeds.length, sourceBatch: sourceBatch + 1, sourceBatches: 3, registeredSources: FEEDS.length, referenceDirectorySources: SOURCE_DIRECTORY.length, collected: canonical.length, withThumbnails: canonical.filter(item => item.imageUrl).length, ...saved, failedSources: failures.length, failures };
+  const rejectedSaved = await saveRejectedItems(env, rejected);
+  await saveSourceHealth(env, health);
+  const result = { sources: activeFeeds.length, sourceBatch: sourceBatch + 1, sourceBatches: 3, registeredSources: registry.length, collected: canonical.length, rejected: rejectedSaved, withThumbnails: canonical.filter(item => item.imageUrl).length, ...saved, failedSources: failures.length, failures };
   console.log("[community-news] completed scheduled cycle:", JSON.stringify({ at: new Date().toISOString(), ...result }));
   return result;
 }
-
 
 export async function startCommunityNewsSyncRun(env, startedAt) {
   const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
