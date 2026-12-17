@@ -187,9 +187,9 @@ export default {
     if (incomingUrl.pathname === "/api/challenges") return handleChallenges(request, env);
     if (incomingUrl.pathname === "/api/community-news-sync") {
       if (request.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed." }), { status: 405, headers: { "content-type": "application/json", Allow: "POST", "cache-control": "no-store" } });
-      const secret = env.COMMUNITY_SYNC_SECRET || env.CRON_SECRET || "";
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-      if (!secret || token !== secret) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+      const validSecrets = [env.COMMUNITY_SYNC_SECRET, env.CRON_SECRET].filter(Boolean);
+      if (!token || !validSecrets.some(secret => token === secret)) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: { "content-type": "application/json", "cache-control": "no-store" } });
       // Lightweight authenticated probe avoids starting a second feed crawl during deployment verification.
       if (incomingUrl.searchParams.get("check") === "1") return new Response(JSON.stringify({ ok: true, route: "community-news-sync", authenticated: true }), { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } });
       const startedAt = new Date().toISOString();
