@@ -18,7 +18,7 @@ function safeUrl(value){try{const u=new URL(String(value||''),location.href);ret
 function dateLabel(value,withTime){const d=new Date(value);if(!Number.isFinite(d.getTime()))return'';return d.toLocaleString([],withTime?{dateStyle:'medium',timeStyle:'short'}:{dateStyle:'medium'})}
 function categoryKey(value){return String(value||'').toLowerCase()}
 function matchesTab(item,tab){
- const category=categoryKey(item.category||item.event_type);
+ const category=categoryKey([item.category,item.event_type,item.source_tag,...(Array.isArray(item.content_tags)?item.content_tags:[])].filter(Boolean).join(' '));
  if(tab==='school')return item.audience_scope==='global'||(item.audience_scope==='school'&&String(item.school_id||'')===String(mySchoolId||''));
  if(tab==='opportunities')return /opportun|scholar|grant|intern|job|career|nelfund|bursar|fellow/.test(category);
  if(tab==='events')return item.kind==='event'||/event|seminar|workshop|conference|competition/.test(category);
@@ -61,7 +61,7 @@ function renderFeed(){
  const rows=[...posts.map(p=>({...p,kind:'post'})),...events.map(e=>({...e,kind:'event',body:e.description,category:e.event_type}))];
  const q=searchTerm.trim().toLowerCase();
  const filtered=rows.filter(item=>(currentTab==='network'||currentTab==='saved')?false:matchesTab(item,currentTab))
-  .filter(item=>!q||[item.title,item.body,item.description,item.category,item.event_type,item.venue].some(v=>String(v||'').toLowerCase().includes(q)))
+  .filter(item=>!q||[item.title,item.body,item.description,item.category,item.event_type,item.source_tag,...(Array.isArray(item.content_tags)?item.content_tags:[]),item.venue].some(v=>String(v||'').toLowerCase().includes(q)))
   .sort((a,b)=>new Date(b.starts_at||b.created_at||0)-new Date(a.starts_at||a.created_at||0));
  filtered.forEach(item=>host.append(cardFor(item)));
  $('feedEmpty').hidden=filtered.length>0;
