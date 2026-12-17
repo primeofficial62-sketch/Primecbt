@@ -257,3 +257,5 @@
 .connect-attachment-preview img{width:54px;height:54px;object-fit:cover;border-radius:8px}.connect-attachment-size{display:block;color:#aaa;font-size:.62rem;margin-top:4px}.connect-attachment-preview{display:flex;align-items:center;gap:8px}
 
 .connect-new-messages-divider{display:flex;align-items:center;gap:10px;margin:12px 8px;color:#F0A575;font-size:.65rem;font-weight:700}.connect-new-messages-divider:before,.connect-new-messages-divider:after{content:'';height:1px;flex:1;background:#55321e}
+
+.connect-group-search-results{display:grid;gap:7px;margin-top:9px}.connect-group-search-result{display:grid;gap:4px;width:100%;padding:10px;border:1px solid #333;border-radius:9px;background:#151515;color:#eee;text-align:left}.connect-group-search-result strong{color:#F0A575;font-size:.76rem}.connect-group-search-result span{font-size:.74rem;overflow-wrap:anywhere}.connect-group-search-result small,.connect-search-hint{color:#999;font-size:.64rem}
