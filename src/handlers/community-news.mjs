@@ -1,29 +1,83 @@
 // PRIME CBT Community automatic education and opportunity collector.
 // Additive extension of the existing 15-minute RSS collection workflow.
 const FEEDS = [
+  // Nigerian newspapers and publishers. Each endpoint is isolated: an unavailable feed
+  // is logged and skipped without preventing the remaining publishers from syncing.
+  { url: "https://punchng.com/feed/", name: "Punch", host: "punchng.com", tier: "publisher" },
+  { url: "https://www.vanguardngr.com/feed/", name: "Vanguard", host: "vanguardngr.com", tier: "publisher" },
+  { url: "https://guardian.ng/feed/", name: "The Guardian Nigeria", host: "guardian.ng", tier: "publisher" },
+  { url: "https://thenationonlineng.net/feed/", name: "The Nation", host: "thenationonlineng.net", tier: "publisher" },
+  { url: "https://www.thisdaylive.com/feed/", name: "ThisDay", host: "thisdaylive.com", tier: "publisher" },
+  { url: "https://tribuneonlineng.com/feed/", name: "Nigerian Tribune", host: "tribuneonlineng.com", tier: "publisher" },
+  { url: "https://dailytrust.com/feed/", name: "Daily Trust", host: "dailytrust.com", tier: "publisher" },
+  { url: "https://leadership.ng/feed/", name: "Leadership", host: "leadership.ng", tier: "publisher" },
+  { url: "https://sunnewsonline.com/feed/", name: "Daily Sun", host: "sunnewsonline.com", tier: "publisher" },
+  { url: "https://independent.ng/feed/", name: "Daily Independent", host: "independent.ng", tier: "publisher" },
+  { url: "https://newtelegraphng.com/feed/", name: "New Telegraph", host: "newtelegraphng.com", tier: "publisher" },
+  { url: "https://blueprint.ng/feed/", name: "Blueprint", host: "blueprint.ng", tier: "publisher" },
+  { url: "https://championnews.com.ng/feed/", name: "Daily Champion", host: "championnews.com.ng", tier: "publisher" },
+  { url: "https://businessday.ng/feed/", name: "BusinessDay", host: "businessday.ng", tier: "publisher" },
+  { url: "https://newnigerian.news/feed/", name: "New Nigerian", host: "newnigerian.news", tier: "publisher" },
+  { url: "https://www.thetidenewsonline.com/feed/", name: "The Tide", host: "thetidenewsonline.com", tier: "publisher" },
+  { url: "https://thepointernewsonline.com/feed/", name: "The Pointer", host: "thepointernewsonline.com", tier: "publisher" },
+  { url: "https://www.premiumtimesng.com/feed", name: "Premium Times", host: "premiumtimesng.com", tier: "publisher" },
+  { url: "https://www.thecable.ng/feed", name: "TheCable", host: "thecable.ng", tier: "publisher" },
+  { url: "https://dailypost.ng/feed/", name: "Daily Post", host: "dailypost.ng", tier: "publisher" },
+  // Education and student information.
   { url: "https://myschool.ng/news/feeds", name: "Myschool.ng", host: "myschool.ng", tier: "publisher" },
+  { url: "https://myschoolgist.com/feed/", name: "MySchoolGist", host: "myschoolgist.com", tier: "publisher" },
   { url: "https://campusportalng.com/feed", name: "Campus Portal", host: "campusportalng.com", tier: "publisher" },
+  { url: "https://education.gov.ng/feed/", name: "Federal Ministry of Education", host: "education.gov.ng", tier: "official" },
   { url: "https://fmino.gov.ng/feed/", name: "Federal Ministry of Information", host: "fmino.gov.ng", tier: "official" },
+  { url: "https://jamb.gov.ng/feed/", name: "JAMB", host: "jamb.gov.ng", tier: "official" },
+  { url: "https://nuc.edu.ng/feed/", name: "National Universities Commission", host: "nuc.edu.ng", tier: "official" },
+  { url: "https://nelf.gov.ng/feed/", name: "NELFUND", host: "nelf.gov.ng", tier: "official" },
+  { url: "https://unaab.edu.ng/feed/", name: "FUNAAB", host: "unaab.edu.ng", tier: "official" },
+  { url: "https://ptdf.gov.ng/feed/", name: "PTDF", host: "ptdf.gov.ng", tier: "official" },
+  { url: "https://nysc.gov.ng/feed/", name: "NYSC", host: "nysc.gov.ng", tier: "official" },
+  { url: "https://nanshq.org/feed/", name: "NANS National Headquarters", host: "nanshq.org", tier: "official" },
+  { url: "https://asuu.org.ng/feed/", name: "ASUU", host: "asuu.org.ng", tier: "official" },
+  { url: "https://3mtt.nitda.gov.ng/feed/", name: "3MTT", host: "3mtt.nitda.gov.ng", tier: "official" },
+  // Scholarships, international opportunities and training publishers.
+  { url: "https://opportunitydesk.org/feed/", name: "Opportunity Desk", host: "opportunitydesk.org", tier: "publisher" },
+  { url: "https://www.opportunitiesforafricans.com/feed/", name: "Opportunities for Africans", host: "opportunitiesforafricans.com", tier: "publisher" },
+  { url: "https://www.afterschoolafrica.com/feed/", name: "After School Africa", host: "afterschoolafrica.com", tier: "publisher" },
+  { url: "https://www.scholars4dev.com/feed/", name: "Scholars4Dev", host: "scholars4dev.com", tier: "publisher" },
   { url: "https://scholarshipregion.com/feed/", name: "Scholarship Region", host: "scholarshipregion.com", tier: "publisher" },
-  { url: "https://en.unesco.org/rss.xml", name: "UNESCO", host: "unesco.org", tier: "official" },
   { url: "https://flashlearners.com/feed/", name: "FlashLearners", host: "flashlearners.com", tier: "publisher" },
   { url: "https://studentship.com.ng/feed/", name: "Studentship", host: "studentship.com.ng", tier: "publisher" },
   { url: "https://schoolnews.com.ng/feed/", name: "Nigeria School News", host: "schoolnews.com.ng", tier: "publisher" },
-  { url: "https://www.dailytrust.com/feed/", name: "Daily Trust", host: "dailytrust.com", tier: "publisher" },
-  { url: "https://punchng.com/topics/education/feed/", name: "Punch Education", host: "punchng.com", tier: "publisher" },
-  // Official institutional endpoints are attempted independently. A broken endpoint
-  // is reported in the sync log and never blocks the other sources.
-  { url: "https://education.gov.ng/feed/", name: "Federal Ministry of Education", host: "education.gov.ng", tier: "official" },
-  { url: "https://nelf.gov.ng/feed/", name: "NELFUND", host: "nelf.gov.ng", tier: "official" },
-  { url: "https://nanshq.org/feed/", name: "NANS National Headquarters", host: "nanshq.org", tier: "official" },
-  { url: "https://asuu.org.ng/feed/", name: "ASUU", host: "asuu.org.ng", tier: "official" },
-  { url: "https://jamb.gov.ng/feed/", name: "JAMB", host: "jamb.gov.ng", tier: "official" },
-  { url: "https://nuc.edu.ng/feed/", name: "National Universities Commission", host: "nuc.edu.ng", tier: "official" }
+  { url: "https://en.unesco.org/rss.xml", name: "UNESCO", host: "unesco.org", tier: "official" }
+];
+const SOURCE_DIRECTORY = [
+  ["Chevening","https://www.chevening.org/","official"],
+  ["Commonwealth Scholarships","https://cscuk.fcdo.gov.uk/","official"],
+  ["DAAD","https://www.daad.de/en/","official"],
+  ["Mastercard Foundation Scholars Program","https://mastercardfdn.org/","official"],
+  ["NNPC and oil-company scholarships","https://www.nnpcgroup.com/","official"],
+  ["Jobberman","https://www.jobberman.com/","job-platform"],
+  ["MyJobMag","https://www.myjobmag.com/","job-platform"],
+  ["HotNigerianJobs","https://hotnigerianjobs.com/","job-platform"],
+  ["NGCareers","https://ngcareers.com/","job-platform"],
+  ["Indeed Nigeria","https://ng.indeed.com/","job-platform"],
+  ["LinkedIn","https://www.linkedin.com/jobs/","job-platform"],
+  ["We Work Remotely","https://weworkremotely.com/","job-platform"],
+  ["Remote OK","https://remoteok.com/","job-platform"],
+  ["Remotive","https://remotive.com/","job-platform"],
+  ["Working Nomads","https://www.workingnomads.com/","job-platform"],
+  ["Wellfound","https://wellfound.com/","job-platform"],
+  ["Upwork","https://www.upwork.com/","freelance-platform"],
+  ["Fiverr","https://www.fiverr.com/","freelance-platform"],
+  ["Freelancer","https://www.freelancer.com/","freelance-platform"],
+  ["Contra","https://contra.com/","freelance-platform"],
+  ["PeoplePerHour","https://www.peopleperhour.com/","freelance-platform"],
+  ["Toptal","https://www.toptal.com/","freelance-platform"],
+  ["Micro1","https://www.micro1.ai/","job-platform"]
 ];
 const MAX_ITEMS_PER_FEED = 6;
-const MAX_TOTAL_ITEMS = 25;
+const MAX_TOTAL_ITEMS = 60;
 const MAX_AGE_DAYS = 30;
-const MAX_ARTICLE_IMAGE_LOOKUPS = 25;
+const MAX_ARTICLE_IMAGE_LOOKUPS = 30;
 const enc = encodeURIComponent;
 
 function decodeXml(value = "") {
@@ -251,14 +305,20 @@ async function saveItems(env, items) {
 export async function runCommunityNewsSync(env) {
   const now = Date.now(), cutoff = now - MAX_AGE_DAYS * 86400000;
   const collected = [], failures = [];
-  const sourceResults = await Promise.all(FEEDS.map(async source => {
-    try { return { source, entries: await fetchFeed(source) }; }
-    catch (error) {
-      failures.push({ source: source.name, error: error?.message || String(error) });
-      console.error("[community-news] source failed:", source.name, error?.message || String(error));
-      return { source, entries: [] };
+  let feedCursor = 0;
+  const sourceResults = [];
+  const feedWorkers = Array.from({ length: 8 }, async () => {
+    while (feedCursor < FEEDS.length) {
+      const source = FEEDS[feedCursor++];
+      try { sourceResults.push({ source, entries: await fetchFeed(source) }); }
+      catch (error) {
+        failures.push({ source: source.name, error: error?.message || String(error) });
+        console.error("[community-news] source failed:", source.name, error?.message || String(error));
+        sourceResults.push({ source, entries: [] });
+      }
     }
-  }));
+  });
+  await Promise.all(feedWorkers);
   for (const { entries } of sourceResults) {
     for (const entry of entries) {
       const published = new Date(entry.publishedAt).getTime();
@@ -275,7 +335,7 @@ export async function runCommunityNewsSync(env) {
     .slice(0, MAX_TOTAL_ITEMS);
   await enrichThumbnails(unique);
   const saved = unique.length ? await saveItems(env, unique) : { inserted: 0, skipped: 0 };
-  return { sources: FEEDS.length, collected: unique.length, withThumbnails: unique.filter(item => item.imageUrl).length, ...saved, failures };
+  return { sources: FEEDS.length, registeredSources: FEEDS.length + SOURCE_DIRECTORY.length, nonFeedDirectories: SOURCE_DIRECTORY.length, collected: unique.length, withThumbnails: unique.filter(item => item.imageUrl).length, ...saved, failures };
 }
 
 
