@@ -61,7 +61,7 @@ create policy community_connections_recipient_respond on public.community_connec
 
 create or replace function public.prime_community_connection_guard()
 returns trigger language plpgsql set search_path=public,pg_temp
-as $
+as $function$
 begin
  if new.requester_id is distinct from old.requester_id or new.recipient_id is distinct from old.recipient_id then
   raise exception 'Connection participants cannot be changed.';
@@ -72,7 +72,7 @@ begin
  new.updated_at:=now();
  return new;
 end;
-$;
+$function$;
 drop trigger if exists prime_community_connection_guard on public.community_connections;
 create trigger prime_community_connection_guard before update on public.community_connections
  for each row execute function public.prime_community_connection_guard();
@@ -139,7 +139,7 @@ create trigger prime_community_like_notification after insert on public.connect_
 
 create or replace function public.prime_community_comment_like_notification()
 returns trigger language plpgsql security definer set search_path=public,pg_temp
-as $
+as $function$
 declare v_author uuid; v_post_id uuid;
 begin
  select c.user_id,c.post_id into v_author,v_post_id
@@ -149,7 +149,7 @@ begin
  end if;
  return new;
 end;
-$;
+$function$;
 drop trigger if exists prime_community_comment_like_notification on public.connect_campus_post_comment_likes;
 create trigger prime_community_comment_like_notification after insert on public.connect_campus_post_comment_likes
  for each row execute function public.prime_community_comment_like_notification();
