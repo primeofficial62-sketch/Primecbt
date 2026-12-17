@@ -449,3 +449,5 @@
 /* Paginated student picker in group details */
 #connectAddMembersMore{display:block;width:100%;margin:10px 0;padding:10px 14px;border:1px solid var(--connect-border,#d7e0eb);border-radius:10px;background:var(--connect-surface,#fff);color:inherit;font:inherit;font-weight:600;cursor:pointer}
 #connectAddMembersMore[hidden]{display:none}
+
+.connect-member-more{display:block;width:100%;margin:12px 0 4px;padding:12px 14px;border:1px solid rgba(0,185,142,.34);border-radius:12px;background:rgba(0,185,142,.1);color:#70e0c0;text-align:center;font-weight:700}.connect-member-more:disabled{opacity:.55}
