@@ -835,3 +835,19 @@ html,body,body.community-page{
   width:100%!important;
   margin-top:12px!important;
 }
+
+
+/* Dec 17: slightly larger feed profile marks; automated publisher posts use PRIME CBT branding. */
+.community-post-authorline .community-avatar{
+  width:32px!important;
+  height:32px!important;
+  flex:0 0 32px!important;
+}
+.community-post-authorline .community-brand-avatar{
+  display:block!important;
+  object-fit:contain!important;
+  padding:2px!important;
+  border:1px solid rgba(0,229,176,.38)!important;
+  border-radius:50%!important;
+  background:#050B1A!important;
+}
