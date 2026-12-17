@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),esc=s=>String(s||'').trim();
 let db,user,profile,relation;
 function node(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=value||'';return el}
 function status(msg){$('profileStatus').textContent=msg;$('profileStatus').hidden=false}
-function avatar(p){const box=node('div','community-profile-avatar','');if(p.avatar_url){const img=document.createElement('img');img.src=p.avatar_url;img.alt='';box.append(img)}else box.textContent=esc(p.full_name).charAt(0).toUpperCase()||'S';return box}
+function avatar(p){const box=node('div','community-profile-avatar','');let url=p.avatar_url||'';if(url&&!/^https?:\\/\\//i.test(url)){try{url=db.storage.from('avatars').getPublicUrl(url).data.publicUrl||'';}catch(e){url='';}}if(url){const img=document.createElement('img');img.src=url;img.alt='';img.onerror=()=>{img.remove();box.textContent=esc(p.full_name).charAt(0).toUpperCase()||'S'};box.append(img)}else box.textContent=esc(p.full_name).charAt(0).toUpperCase()||'S';return box}
 function action(label,fn,secondary=false){const b=node('button',secondary?'secondary':'',label);b.type='button';b.addEventListener('click',fn);return b}
 async function connectionAction(){
  const host=$('profileActions');host.replaceChildren();
