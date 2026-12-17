@@ -93,7 +93,13 @@ const FEEDS = [
   { url: "https://www.bing.com/news/search?q=technology+internships+OR+software+developer+jobs+OR+remote+tech+jobs+Africa&format=rss&setmkt=en-NG", name: "Africa Tech Jobs Monitor", host: "www.bing.com", tier: "publisher" },
   { url: "https://www.bing.com/news/search?q=AI+OR+cybersecurity+OR+cloud+computing+OR+software+development+news&format=rss&setmkt=en-NG", name: "Technology News Monitor", host: "www.bing.com", tier: "publisher" },
   { url: "https://www.bing.com/news/search?q=tech+startup+accelerator+OR+developer+grants+OR+technology+funding+Africa&format=rss&setmkt=en-NG", name: "Tech Startup Opportunities Monitor", host: "www.bing.com", tier: "publisher" },
-  { url: "https://www.bing.com/news/search?q=AI+challenge+OR+robotics+competition+OR+cybersecurity+CTF+2026&format=rss&setmkt=en-NG", name: "AI and Cybersecurity Challenges Monitor", host: "www.bing.com", tier: "publisher" }
+  { url: "https://www.bing.com/news/search?q=AI+challenge+OR+robotics+competition+OR+cybersecurity+CTF+2026&format=rss&setmkt=en-NG", name: "AI and Cybersecurity Challenges Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=site%3Atechpoint.africa+technology+startups+Nigeria+Africa&format=rss&setmkt=en-NG", name: "Techpoint Africa News Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=AI+hackathon+OR+coding+challenge+OR+developer+challenge+OR+DevFest+2026&format=rss&setmkt=en-NG", name: "AI and Developer Challenge Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=Zindi+competition+OR+Kaggle+competition+OR+data+science+challenge+2026&format=rss&setmkt=en-NG", name: "Data Science Challenge Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=Devfolio+hackathon+OR+DoraHacks+OR+ETHGlobal+OR+AngelHack&format=rss&setmkt=en-NG", name: "Global Hackathon Platform Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=technology+conference+OR+tech+fest+OR+developer+meetup+Nigeria+Africa+2026&format=rss&setmkt=en-NG", name: "Tech Conference and Festival Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=developer+fellowship+OR+software+engineering+internship+OR+tech+graduate+program+Africa&format=rss&setmkt=en-NG", name: "Developer Fellowship and Internship Monitor", host: "www.bing.com", tier: "publisher" }
 ];
 const SOURCE_DIRECTORY = [
   ["Chevening","https://www.chevening.org/","official"],
@@ -152,8 +158,12 @@ const SOURCE_DIRECTORY = [
   ["AWS Events","https://aws.amazon.com/events/","official"],
   ["TechCabal","https://techcabal.com/","publisher"],
   ["Techpoint Africa","https://techpoint.africa/","publisher"],
-  ["Tech Faculty Nigeria","https://techfaculty.ng/events","publisher"],
-  ["Cyber Palava","https://cyberpalava.com/events","publisher"]
+  ["Devfolio Hackathons","https://devfolio.co/hackathons","platform"],
+  ["DoraHacks","https://dorahacks.io/","platform"],
+  ["Zindi Africa Challenges","https://zindi.africa/competitions","platform"],
+  ["Kaggle Competitions","https://www.kaggle.com/competitions","platform"],
+  ["AngelHack","https://angelhack.com/","platform"],
+  ["ETHGlobal Events","https://ethglobal.com/events","platform"]
 ];
 const MAX_ITEMS_PER_FEED = 20;
 const MAX_TOTAL_ITEMS = 250;
@@ -186,18 +196,29 @@ function extractImage(block) {
   for (const candidate of candidates) { const image = validHttpsImage(candidate || ""); if (image) return image; }
   return "";
 }
-function classify(title, body) {
-  const text = (title + " " + body).toLowerCase();
-  // Keep technology-specific jobs, events, challenges and funding together.
-  const isTech = /\b(tech|technology|hackathons?|hackathon challenges?|tech fests?|developer events?|coding competitions?|programming contests?|software|programming|cybersecurity|cyber security|artificial intelligence|machine learning|data science|cloud computing|blockchain|web3|robotics|fintech|devops|open source|app development|web development|mobile development|computer science|information technology|ict|capture the flag|ctf)\b/.test(text);
+export function classify(title, body, sourceName = "") {
+  const titleText = String(title || "").toLowerCase();
+  const bodyText = String(body || "").toLowerCase();
+  const text = titleText + " " + bodyText;
+  const source = String(sourceName || "").toLowerCase();
+  // Keep technology-specific jobs, events, challenges and funding together without
+  // classifying a campus/news story as Tech merely because it mentions technology once.
+  const techTerm = /\b(tech|technology|ai|hack|hackathons?|developer|devfest|coding|programming|software|cybersecurity|cyber security|artificial intelligence|machine learning|data science|cloud computing|blockchain|web3|robotics|fintech|devops|open source|app development|web development|mobile development|computer science|information technology|ict|internet of things|iot|virtual reality|augmented reality|quantum computing|digital skills|capture the flag|ctf|engineering biology)\b/gi;
+  const titleHasTech = techTerm.test(titleText);
+  techTerm.lastIndex = 0;
+  const bodyTechTerms = new Set((bodyText.match(techTerm) || []).map(term => term.toLowerCase()));
+  const explicitTechActivity = /\b(hackathons?|hack|buildathons?|ideathons?|coding challenges?|code challenges?|programming challenges?|developer challenges?|coding competitions?|programming contests?|capture the flag|ctf|devfest|tech fests?|tech meetups?|tech conferences?)\b/.test(text);
+  const knownTechSource = /techcabal|techpoint africa|techcrunch|github blog|google developers|mozilla hacks|microsoft developer|aws what's new|mit technology review|hacker news|hackathon monitor|tech events monitor|tech jobs monitor|technology news monitor|tech startup opportunities|ai and cybersecurity challenges|developer challenge monitor|data science challenge monitor|global hackathon platform monitor|tech conference and festival monitor|developer fellowship and internship monitor/.test(source);
+  const isTech = titleHasTech || explicitTechActivity || knownTechSource || bodyTechTerms.size >= 2;
   if (isTech) {
     const tags = ["technology", "tech"];
-    if (/hackathon|hack challenge|buildathon|coding competition|programming contest|ideathon|ctf|capture the flag/.test(text)) tags.push("hackathons", "challenges");
+    if (/hack|buildathon|coding challenge|code challenge|programming challenge|coding competition|programming contest|ideathon|ctf|capture the flag/.test(text + " " + source)) tags.push("hackathons", "challenges");
     if (/job|career|hiring|recruit|vacancy|internship|intern\b/.test(text)) tags.push("tech jobs", "internships");
-    if (/event|fest|conference|summit|meetup|webinar|workshop|devfest/.test(text)) tags.push("tech events");
+    if (/event|fest|conference|summit|meetup|webinar|workshop|devfest/.test(text + " " + source)) tags.push("tech events");
     if (/grant|funding|accelerator|incubat|startup|fellowship/.test(text)) tags.push("tech opportunities", "startups");
     if (/artificial intelligence|\bai\b|machine learning|llm|generative/.test(text)) tags.push("AI");
     if (/cybersecurity|cyber security|\bctf\b|capture the flag/.test(text)) tags.push("cybersecurity");
+    if (/data science|zindi|kaggle/.test(text + " " + source)) tags.push("data science", "competitions");
     return { category: "Tech", tags: [...new Set(tags)] };
   }
   // Keep education awards separate from business and enterprise grants.
@@ -207,14 +228,12 @@ function classify(title, body) {
   if (/competition|contest|hackathon|challenge|award|prize|innovation call/.test(text)) return { category: "Competitions", tags: ["competition", "students"] };
   if (/event|conference|summit|workshop|webinar|matriculation|convocation|orientation/.test(text)) return { category: "Events & Programmes", tags: ["events", "campus"] };
   if (/university|polytechnic|college|campus|student|education|school|jamb|waec|neco|nelfund|asuu|nans|admission|academic|lecture|examination|nuc/.test(text)) return { category: "Education News", tags: ["education", "students", "Nigeria"] };
-  // Newspaper feeds also contribute broader current affairs so the Community "All" feed
-  // covers the other news categories instead of silently discarding every non-education item.
   return { category: "News & Updates", tags: ["news", "updates", "Nigeria"] };
 }
 function opportunityMeta(title, body, publishedAt) {
   const text = (title + " " + body).replace(/\s+/g, " ");
   const lower = text.toLowerCase();
-  const isOpportunity = /scholarship|bursary|grant|fellowship|stipend|startup funding|small business funding|business support|entrepreneurship funding|sme financing|internship|graduate trainee|vacancy|job opening|recruitment|competition|hackathon|application/.test(lower);
+  const isOpportunity = /scholarship|bursary|grant|fellowship|stipend|startup funding|small business funding|business support|entrepreneurship funding|sme financing|internship|graduate trainee|vacancy|job opening|recruitment|competition|hack|coding challenge|code challenge|programming challenge|developer challenge|buildathon|ideathon|ctf|application/.test(lower);
   if (!isOpportunity) return { applicationDeadline: null, opportunityStatus: null };
   const month = "(January|February|March|April|May|June|July|August|September|October|November|December)";
   const patterns = [
@@ -391,7 +410,7 @@ export async function runCommunityNewsSync(env) {
     for (const entry of entries) {
       const published = new Date(entry.publishedAt).getTime();
       if (!Number.isFinite(published) || published > now + 5 * 60 * 1000 || published < cutoff) continue;
-      const classification = classify(entry.title, entry.description);
+      const classification = classify(entry.title, entry.description, entry.sourceName);
       if (!classification) continue;
       const meta = opportunityMeta(entry.title, entry.description, entry.publishedAt);
       // Keep expired records in the sync batch so existing posts can be marked
@@ -407,7 +426,7 @@ export async function runCommunityNewsSync(env) {
   // and eligibility details found in the publisher's full announcement.
   for (const item of unique) {
     if (!item.fullContent) continue;
-    const refinedCategory = classify(item.title, item.fullContent);
+    const refinedCategory = classify(item.title, item.fullContent, item.sourceName);
     if (refinedCategory) Object.assign(item, refinedCategory);
     Object.assign(item, opportunityMeta(item.title, item.fullContent, item.publishedAt));
   }

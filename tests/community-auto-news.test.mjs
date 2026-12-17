@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { classify } from '../src/handlers/community-news.mjs';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('automatic Community news sync is scheduled and source attribution is rendered', async () => {
@@ -16,6 +17,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  const batchMigration = await read('supabase/migrations/20261218180000_prime_community_sync_batch_rpc.sql');
  const grantCategoryMigration = await read('supabase/migrations/20261217164705_prime_community_grants_category.sql');
  const techPaginationMigration = await read('supabase/migrations/20261218200000_prime_community_tech_category_and_member_pagination.sql');
+ const syncTagMigration = await read('supabase/migrations/20261218210000_prime_community_sync_refresh_tech_tags.sql');
  assert.match(worker,/runCommunityNewsSync/);
  assert.match(worker,/controller\.cron === "\*\/5 \* \* \* \*"/);
  assert.match(config,/"\*\/5 \* \* \* \*"/);
@@ -46,6 +48,12 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/prime_community_sync_upsert/);
  assert.match(sync,/category: "Grant"/);
  assert.match(sync,/category: "Tech"/);
+ assert.match(sync,/AI and Developer Challenge Monitor/);
+ assert.match(sync,/Techpoint Africa News Monitor/);
+ assert.match(sync,/Data Science Challenge Monitor/);
+ assert.match(sync,/Devfolio Hackathons/);
+ assert.ok(sync.includes("technology|ai|hack|"));
+ assert.match(sync,/coding challenge/);
  assert.match(sync,/TechCabal/);
  assert.match(sync,/Techpoint Africa/);
  assert.match(sync,/Global Hackathon Monitor/);
@@ -67,6 +75,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(client,/selectedCategory==='Tech'/);
  assert.ok(techPaginationMigration.includes("values ('Tech','Tech','both',85,true)"));
  assert.ok(techPaginationMigration.includes('connect_group_member_profiles_page'));
+ assert.ok(syncTagMigration.includes('content_tags = coalesce(item.tags, p.content_tags)'));
  assert.match(grantCategoryMigration,/values \('Grant', 'Grant', 'post', 75, true\)/);
  assert.match(sync,/Scholarship News Monitor/);
  assert.match(sync,/Remote Careers Monitor/);
@@ -105,4 +114,12 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(monitorMigration,/community_news_sync_runs/);
  assert.match(monitorMigration,/enable row level security/);
  assert.match(monitorMigration,/community_news_sync_runs/);
+});
+
+test('Tech classifier captures AI and developer challenges without mistaking campus names for technology news', () => {
+  assert.equal(classify('FG upgrades YABATECH and KADPOLY to universities', 'The institutions will expand teaching and student access to technology.', 'Nigerian Tribune').category, 'Education News');
+  assert.equal(classify('AI coding challenge opens for university students', 'Build a prototype using machine learning.', 'Unknown Publisher').category, 'Tech');
+  assert.equal(classify('Coding challenge for student developers', 'Build a working prototype.', 'Unknown Publisher').category, 'Tech');
+  assert.equal(classify('Amazon ElastiCache now supports Valkey 9.2', 'The AWS service update is available to developers.', "AWS What's New").category, 'Tech');
+  assert.equal(classify('Software developer internship programme opens', 'Applications are invited from engineering students.', 'Africa Tech Jobs Monitor').category, 'Tech');
 });
