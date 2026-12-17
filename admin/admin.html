@@ -4843,7 +4843,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       { id:'ai', label:'PRIME AI Management', icon:'activity', ids:['primecommand'] },
       { id:'premium', label:'PRIME Premium & Monetization', icon:'star', ids:['pro'] },
       { id:'students', label:'Student & Community Management', icon:'users', ids:['students','support','reviews','posts'] },
-      { id:'communication', label:'Communication & Engagement', icon:'bell', ids:['notifications'] },
+      { id:'communication', label:'Communication & Engagement', icon:'bell', ids:['notifications','connectgroups'] },
       { id:'analytics', label:'Analytics & Reports', icon:'chart', ids:['results'] },
       { id:'staff', label:'Staff & Platform Rollout', icon:'shield', ids:['staffroles','themerollout'] },
       { id:'system', label:'System Administration', icon:'shield', ids:['security','supabaseusage','maintenance','apikeys','subadmins'] }
@@ -5039,6 +5039,22 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   // It writes to learning_topics, the same published-topic source read by student Practice.
   SECTIONS.splice(SECTIONS.map(function (s) { return s.id; }).indexOf('levels') + 1, 0,
     { id: 'learningstudio', label: 'Course Topics', group: 'Academic tools', kind: 'learningstudio', icon: 'book-open' });
+
+  // Connect groups are managed centrally; students can only join and chat.
+  SECTIONS.splice(SECTIONS.length - 1, 0, {
+    id:'connectgroups', label:'Connect Groups', group:'Communication & Engagement', icon:'users', kind:'list',
+    table:'connect_groups', noun:'Connect group', editBtn:true, del:false, empty:'No Connect groups have been created yet.',
+    fields:[
+      {key:'name',label:'Group name',type:'text',required:true,ph:'e.g. PRIME CBT Community'},
+      {key:'description',label:'Group description',type:'textarea',rows:4},
+      {key:'course',label:'Related course (optional)',type:'text',ph:'e.g. BIO 101'},
+      {key:'visibility',label:'Who can find this group?',type:'select',opts:[['public','Public — all Connect users'],['private','Private — invitation only']],def:'public',required:true},
+      {key:'cover_image_url',label:'Group icon',type:'image_upload',hint:'Upload a square group icon. Students see this image beside the group name.'},
+      {key:'is_active',label:'Show this group in Connect',type:'bool',def:true},
+      {key:'sort_order',label:'Display order',type:'number',def:0}
+    ],
+    row:function(r){return {title:r.name,tag:r.is_active===false?'Hidden':(r.visibility==='private'?'Private':'Public'),tagClass:r.is_active===false?'amber':'green',sub:(r.course?r.course+' · ':'')+(r.description||'').slice(0,110)};}
+  });
 
   // Keep the storage monitor near the top of the admin menu so it is easy to find.
   SECTIONS.splice(1, 0, { id: 'supabaseusage', label: 'Supabase Usage', group: 'System', icon: 'activity', kind: 'storageusage' });
