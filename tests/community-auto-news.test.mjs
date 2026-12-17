@@ -41,7 +41,8 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/Remote Careers Monitor/);
  assert.match(sync,/details\.sourceUrl/);
  assert.match(sync,/community_news_sync_runs/);
- assert.match(batchMigration,/"global"/);
+ assert.match(batchMigration,/audience_scope/);
+  assert.match(batchMigration,/\x27global\x27/);
  assert.match(migration,/connect_campus_posts_source_url_uidx/);
  assert.match(client,/source_url/);
  assert.match(client,/chronological=/);
