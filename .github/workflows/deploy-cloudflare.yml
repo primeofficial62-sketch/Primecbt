@@ -96,3 +96,18 @@ jobs:
 
           echo "::error::Cloudflare deployment failed after 3 attempts with API error 10013."
           exit 1
+      - name: Run an immediate Community information sync
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -eu
+          if [ -z "${CRON_SECRET:-}" ]; then
+            echo "::warning::CRON_SECRET is not configured; the scheduled five-minute collector remains enabled."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 180 \
+            --retry 2 --retry-delay 5 \
+            -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            https://prime-cbt.name.ng/api/community-news-sync
