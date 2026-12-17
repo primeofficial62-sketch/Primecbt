@@ -569,3 +569,12 @@ html,body,body.community-page{
  .community-post-image{height:128px!important;max-height:128px!important}
  .community-post-date-full{font-size:.61rem!important}
 }
+
+
+/* Automatic education feed: deadline and source-trust labels. */
+.community-opportunity-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px}
+.community-opportunity-status,.community-opportunity-deadline,.community-official-source{display:inline-flex;align-items:center;min-height:24px;padding:4px 8px;border:1px solid var(--community-line);border-radius:999px;background:#142038;color:#d9e3f0;font-size:.62rem;font-weight:750;line-height:1.2}
+.community-opportunity-status.status-open{border-color:rgba(0,185,142,.34);background:rgba(0,185,142,.1);color:#7de4c6}
+.community-opportunity-status.status-upcoming{border-color:rgba(110,160,220,.3);background:rgba(110,160,220,.1);color:#b8d5f4}
+.community-opportunity-status.status-deadline_unconfirmed{color:#d4dbea}
+.community-official-source{border-color:rgba(0,185,142,.24);color:#9debd4}
