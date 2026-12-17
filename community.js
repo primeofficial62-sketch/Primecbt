@@ -317,6 +317,42 @@ function renderFilterOptions(){
  const clear=$('clearCommunityFilters');if(clear)clear.hidden=!selectedCategory&&!selectedTag;
  updateFilterTrigger();
 }
+function renderOpportunityPreferenceControls(){
+ const prefs=opportunityPreferences||{};
+ const state=$('opportunityLocationState');if(state)state.value=prefs.location_state||'';
+ document.querySelectorAll('[data-opportunity-interest]').forEach(input=>{input.checked=(prefs.interest_categories||[]).includes(input.getAttribute('data-opportunity-interest'));});
+ document.querySelectorAll('[data-opportunity-job]').forEach(input=>{input.checked=(prefs.preferred_job_types||[]).includes(input.getAttribute('data-opportunity-job'));});
+ const personalised=$('personalizedFeedToggle'),reminders=$('deadlineRemindersToggle');
+ if(personalised)personalised.checked=prefs.personalized_feed!==false;
+ if(reminders)reminders.checked=prefs.deadline_reminders!==false;
+}
+async function saveOpportunityPreferences(){
+ const button=$('saveOpportunityPreferences'),status=$('opportunityPreferencesStatus');
+ if(!session?.user?.id){if(status)status.textContent='Sign in to save your opportunity preferences.';return;}
+ if(button){button.disabled=true;button.textContent='Saving…';}
+ if(status)status.textContent='Saving your preferences…';
+ const next={
+  profile_id:session.user.id,
+  location_state:$('opportunityLocationState')?.value||null,
+  interest_categories:[...document.querySelectorAll('[data-opportunity-interest]:checked')].map(input=>input.getAttribute('data-opportunity-interest')),
+  preferred_job_types:[...document.querySelectorAll('[data-opportunity-job]:checked')].map(input=>input.getAttribute('data-opportunity-job')),
+  personalized_feed:$('personalizedFeedToggle')?.checked!==false,
+  deadline_reminders:$('deadlineRemindersToggle')?.checked!==false,
+  updated_at:new Date().toISOString()
+ };
+ try{
+  const {error}=await db.from('community_student_profiles').upsert(next,{onConflict:'profile_id'});
+  if(error)throw error;
+  opportunityPreferences={location_state:next.location_state||'',interest_categories:next.interest_categories,preferred_job_types:next.preferred_job_types,personalized_feed:next.personalized_feed,deadline_reminders:next.deadline_reminders};
+  renderFeed();
+  if(status)status.textContent='Saved. Your feed ranking and deadline reminders will use these preferences.';
+  toast('Opportunity preferences saved.');
+ }catch(error){
+  console.error('[community preferences save]',error);
+  if(status)status.textContent=error?.message||'Could not save preferences. Please try again.';
+  toast('Could not save preferences.',true);
+ }finally{if(button){button.disabled=false;button.textContent='Save my preferences';}}
+}
 function bindCommunityFilters(){
  const category=$('communityCategoryFilter'),tag=$('communityTagFilter'),sort=$('communitySortFilter'),clear=$('clearCommunityFilters');
  if(category)category.addEventListener('change',()=>{selectedCategory=category.value;renderFeed();if(clear)clear.hidden=!selectedCategory&&!selectedTag;updateFilterTrigger();});
@@ -329,6 +365,7 @@ function bindCommunityFilters(){
  const close=$('communityFilterClose'),done=$('communityFilterDone');
  if(close)close.addEventListener('click',closeCommunityFilter);
  if(done)done.addEventListener('click',closeCommunityFilter);
+ const savePrefs=$('saveOpportunityPreferences');if(savePrefs)savePrefs.addEventListener('click',saveOpportunityPreferences);
  if(backdrop)backdrop.addEventListener('click',closeCommunityFilter);
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&panel&&!panel.hidden)closeCommunityFilter();});
 }
@@ -341,7 +378,7 @@ function opportunityMatchScore(item){
  const state=String(opportunityPreferences.location_state||'').toLowerCase();
  if(state&&item.job_state){const itemState=String(item.job_state).toLowerCase();if(itemState===state||itemState==='remote')score+=4;}
  const types=Array.isArray(opportunityPreferences.preferred_job_types)?opportunityPreferences.preferred_job_types:[];
- if(types.length&&item.job_type&&types.some(value=>String(value).toLowerCase()===String(item.job_type).toLowerCase()))score+=3;
+ if(types.length&&types.some(value=>[item.job_type,item.job_work_mode].some(actual=>actual&&String(value).toLowerCase()===String(actual).toLowerCase())))score+=3;
  const institution=String(mySchoolId||'');
  if(institution&&item.audience_scope==='school'&&String(item.school_id||'')===institution)score+=2;
  return score;
@@ -611,7 +648,7 @@ async function initialiseAuth(){
   if(!mySchoolId)copy.school.emptyDescription='Your account is not linked to an institution yet. Global updates will still appear here; select your institution in your profile to receive school-specific posts.';
  }).catch(error=>console.warn('[community] institution lookup failed',error));
  const categoriesTask=loadCommunityCategories().catch(error=>console.warn('[community categories initial load]',error));
- const preferencesTask=db.from('community_student_profiles').select('location_state,interest_categories,preferred_job_types,personalized_feed,deadline_reminders').eq('profile_id',session.user.id).maybeSingle().then(result=>{if(result.error)throw result.error;if(result.data)opportunityPreferences=Object.assign(opportunityPreferences,result.data)}).catch(error=>console.warn('[community preferences]',error));
+ const preferencesTask=db.from('community_student_profiles').select('location_state,interest_categories,preferred_job_types,personalized_feed,deadline_reminders').eq('profile_id',session.user.id).maybeSingle().then(result=>{if(result.error)throw result.error;if(result.data)opportunityPreferences=Object.assign(opportunityPreferences,result.data);renderOpportunityPreferenceControls();}).catch(error=>console.warn('[community preferences]',error));
  const feedTask=loadFeed().catch(error=>{console.error('[community feed initial load]',error);$('feedLoading').hidden=true;if(!hasCachedFeed){$('feedEmpty').hidden=false;$('emptyTitle').textContent='Community updates could not load';$('emptyDescription').textContent='Please check your connection and try again.';}});
  const savedTask=loadSavedItems().catch(e=>console.warn('[community saved initial load]',e));
  await Promise.allSettled([profileTask,categoriesTask,feedTask,savedTask,preferencesTask]);
