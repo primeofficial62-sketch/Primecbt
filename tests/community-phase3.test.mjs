@@ -10,6 +10,9 @@ test('Community Phase 3 loads audience metadata and relies on RLS for institutio
   assert.match(js, /from\('profiles'\)\.select\('school_id'\)/);
   assert.match(js, /item\.audience_scope==='global'/);
   assert.match(js, /Array\.isArray\(item\.content_tags\)/);
+  assert.match(js, /selectedCategory/);
+  assert.match(js, /selectedTag/);
+  assert.match(js, /loadCommunityCategories/);
   assert.match(js, /String\(item\.school_id\|\|''\)===String\(mySchoolId\|\|''\)/);
   const migration = await read('supabase/migrations/20261217120000_community_phase3_school_audience_and_tags.sql');
   assert.match(migration, /Students see global and own school campus posts/);
@@ -28,6 +31,8 @@ test('Community Phase 3 exposes source and content tags and institution targetin
   const api = await read('api/admin.js');
   assert.match(admin, /Source \/ publisher tag/);
   assert.match(admin, /Content tags \(comma-separated\)/);
+  assert.match(admin, /community-categories/);
+  assert.match(admin, /lookup: 'community_categories'/);
   assert.match(admin, /Global — all institutions/);
   assert.match(admin, /One institution only/);
   assert.match(admin, /Required only when audience is One institution/);
@@ -42,4 +47,11 @@ test('Community Phase 3 keeps the directory-backed school selector and versioned
   assert.match(admin, /lookup: 'schools', lookupLabel: 'name'/);
   assert.match(html, /community\.js\?v=20261217-community-avatar-2/);
   assert.match(html, /community\.css\?v=20261217-community-avatar-2/);
+  assert.match(html, /communityCategoryFilter/);
+  assert.match(html, /communityTagFilter/);
+  const setup = await read('profile-setup.html');
+  assert.match(setup, /school_id: getId\('school'\)/);
+  const account = await read('account.html');
+  assert.match(account, /schoolSelect/);
+  assert.match(account, /school_id: existingSchoolId \|\| selectedSchool\.id/);
 });
