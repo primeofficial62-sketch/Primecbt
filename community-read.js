@@ -17,7 +17,7 @@ async function init(){
  const table=type==='event'?'connect_campus_events':'connect_campus_posts';
  const columns=type==='event'
   ? 'id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,source_tag,content_tags'
-  : 'id,title,body,full_content,application_steps,application_url,category,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,created_by,created_at,source_tag,source_url,content_tags,application_deadline,opportunity_status,source_verified';
+  : 'id,title,body,full_content,application_steps,application_url,category,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,created_by,created_at,source_tag,source_url,content_tags,application_deadline,opportunity_status,source_verified,employer_name,job_location,job_state,job_type,job_work_mode,job_industry,job_qualifications,job_experience,salary_range,eligibility_text,offer_business_name,offer_discount,offer_valid_until,offer_terms,offer_status';
  const {data,error}=await db.from(table).select(columns).eq('id',id).eq('is_published',true).maybeSingle();
  if(error||!data){state('This update is unavailable','It may have been removed, unpublished, or is not available to your account.');return;}
  $('readerState').hidden=true;$('readerArticle').hidden=false;
@@ -27,6 +27,14 @@ async function init(){
  if(data.is_pinned)$('readerMeta').append(node('span','community-pinned-badge','Pinned announcement'));$('readerMeta').append(node('span','',data.source_tag||'PRIME CBT'));
  $('readerMeta').append(node('time','',dateLabel(type==='event'?data.starts_at:data.created_at,type==='event')));
  $('readerTitle').textContent=data.title||'Community update';
+ if(data.employer_name||data.job_location||data.job_state||data.job_type||data.job_work_mode||data.job_industry||data.job_qualifications||data.job_experience||data.salary_range||data.eligibility_text){
+  const details=$('readerEventDetails');details.hidden=false;
+  [['Employer',data.employer_name],['Location',data.job_location||data.job_state],['Job type',data.job_type],['Work mode',data.job_work_mode],['Industry',data.job_industry],['Experience',data.job_experience],['Salary',data.salary_range],['Qualifications',data.job_qualifications],['Eligibility',data.eligibility_text]].forEach(([label,value])=>{if(value)details.append(node('div','',label+': '+value));});
+ }
+ if(data.offer_business_name||data.offer_discount||data.offer_valid_until||data.offer_terms){
+  const details=$('readerEventDetails');details.hidden=false;
+  [['Business',data.offer_business_name],['Offer',data.offer_discount],['Valid until',data.offer_valid_until?dateLabel(data.offer_valid_until):''],['Terms',data.offer_terms]].forEach(([label,value])=>{if(value)details.append(node('div','',label+': '+value));});
+ }
  if(data.opportunity_status||data.application_deadline||data.source_verified){const details=$('readerEventDetails');details.hidden=false;if(data.opportunity_status)details.append(node('div','',({open:'Applications open',upcoming:'Applications upcoming',expired:'Applications expired',deadline_unconfirmed:'Application deadline not confirmed'}[data.opportunity_status]||'Opportunity status')));if(data.application_deadline)details.append(node('div','','Application deadline: '+dateLabel(data.application_deadline)));if(data.source_verified)details.append(node('div','','Official source'));}
  const image=safeUrl(data.image_url);
  if(image){const imageOrigin=new URL(image).origin;$('readerImage').src=imageOrigin===location.origin?image:'/api/community-image?url='+encodeURIComponent(image);$('readerImage').addEventListener('error',()=>{$('readerImage').src=image;},{once:true});$('readerImage').alt=data.title||'Community image';$('readerImage').hidden=false;}
