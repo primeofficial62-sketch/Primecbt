@@ -230,3 +230,21 @@ test('Phase 10 moderation centre preserves report evidence and records moderator
   assert.match(migration, /resolution_note/);
   assert.match(migration, /connect_message_reports_reviewed_idx/);
 });
+
+test('Large group member lists are loaded through a bounded authenticated page RPC', () => {
+  const source = read('connect.js');
+  const migration = read('supabase/migrations/20261218200000_prime_community_tech_category_and_member_pagination.sql');
+  assert.match(source, /connect_group_member_profiles_page/);
+  assert.match(source, /p_limit:60,p_offset:groupMembersOffset/);
+  assert.match(source, /Load more members/);
+  assert.match(migration, /greatest\\(1,least\\(coalesce\\(p_limit,60\\),100\\)\\)/);
+  assert.match(migration, /connect_is_group_member\\(p_group_id\\)/);
+});
+
+test('Connect keeps voice notes, attachment uploads, reports and browser back navigation wired', () => {
+  const source = read('connect.js');
+  assert.match(source, /new MediaRecorder/);
+  assert.match(source, /async function uploadAttachment/);
+  assert.match(source, /async function reportUser/);
+  assert.match(source, /handleConnectPopState/);
+});
