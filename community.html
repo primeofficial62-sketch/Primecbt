@@ -11,8 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/prime-motion.css?v=1">
   <link rel="stylesheet" href="/nav.css?v=20261217-community-emerald-final-2">
-  <link rel="stylesheet" href="/community.css?v=20261218-community-social-1&phase6=5&layout=2">
-  <link rel="stylesheet" href="/connect.css?v=20261217-connect-7">
+  <link rel="stylesheet" href="/community.css?v=20261218-community-social-1&phase6=5&layout=3">
+  <link rel="stylesheet" href="/connect.css?v=20261217-connect-8">
   <style id="prime-community-nav-emerald-final">
     /* Highest-priority Community nav state: match the shared emerald navigation. */
     html body.community-page.pn-has-bottom nav.pn-bottom .pn-item.is-active,
@@ -35,7 +35,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="/prime-motion.js?v=1" defer></script>
   <script src="/community.js?v=20261218-community-social-1&phase5=1&phase6=3" defer></script>
-  <script src="/connect.js?v=20261217-connect-16" defer></script>
+  <script src="/connect.js?v=20261217-connect-17" defer></script>
   <script src="/nav.js?v=20261217-community" defer></script>
 <style id="prime-community-phase5-search">
 .community-modal:has(.community-search-controls){max-height:min(88vh,900px);overflow-y:auto}
@@ -82,14 +82,6 @@
       <button type="button" class="community-space-tab" id="connectSpaceTab" role="tab" aria-selected="false">Connect</button>
     </nav>
 
-    <div class="community-filter-bar">
-      <button class="community-filter-trigger" id="communityFilterTrigger" type="button" aria-expanded="false" aria-controls="communityFilterPanel">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
-        <span>Filter</span>
-        <span class="community-filter-count" id="communityFilterCount" hidden>0</span>
-        <svg class="community-filter-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-      </button>
-    </div>
     <div class="community-filter-backdrop" id="communityFilterBackdrop" hidden></div>
     <aside class="community-filter-panel" id="communityFilterPanel" aria-label="Community feed filters" hidden>
       <div class="community-filter-panel-head">
@@ -123,11 +115,17 @@
 
     <section class="community-content" aria-live="polite">
       <div class="community-feed-heading">
-        <div>
+        <div class="community-feed-heading-copy">
           <p class="community-section-label" id="sectionEyebrow">YOUR COMMUNITY FEED</p>
           <h2 id="sectionTitle">All Updates</h2>
           <p id="sectionDescription">School updates, education news, opportunities and student information in one feed.</p>
         </div>
+        <button class="community-filter-trigger" id="communityFilterTrigger" type="button" aria-expanded="false" aria-controls="communityFilterPanel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+          <span>Filter</span>
+          <span class="community-filter-count" id="communityFilterCount" hidden>0</span>
+          <svg class="community-filter-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
       </div>
 
 
@@ -168,7 +166,6 @@
         <div><span class="connect-eyebrow">PRIME CBT COMMUNITY</span><h2>Connect</h2><p>Stay close to your people and study communities.</p></div>
         <div class="connect-heading-actions"><button class="connect-blocked-toggle" id="connectBlockedToggle" type="button">Blocked</button></div>
       </header>
-      <label class="connect-search"><span aria-hidden="true">⌕</span><input id="connectSearchInput" type="search" placeholder="Search students and groups…" autocomplete="off"><button id="connectSearchClear" type="button" hidden aria-label="Clear search">×</button></label>
       <section class="connect-blocked-panel" id="connectBlockedPanel" hidden><div class="connect-section-heading"><h3>Blocked students</h3><button type="button" id="connectBlockedClose">Close</button></div><div id="connectBlockedList" class="connect-members-list"></div><div id="connectBlockedState" class="connect-state"></div></section>
       <section class="connect-people-section">
         <div class="connect-section-heading"><div><h3>People</h3><p>Find a student and start a private chat</p></div><span id="connectPeopleCount"></span></div>
