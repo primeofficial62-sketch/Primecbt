@@ -207,7 +207,7 @@ const TABLES = {
   connect_groups: { cols: ['name','description','course','visibility','cover_image_url','is_active','sort_order'], search: ['name','description','course'], order: 'sort_order', asc: true, del: false },
   connect_message_reports: { cols: ['status','resolution_note','reviewed_at','conversation_kind','reported_content'], search: ['reason','reported_content'], order: 'created_at', del: false },
   community_categories: { cols: ['slug','name','content_type','sort_order','is_active'], search: ['slug','name'], order: 'sort_order', asc: true, del: false },
-  community_opportunity_sources: { cols: ['name','website_url','feed_url','source_type','category','is_active','verification_status','check_interval_minutes'], search: ['name','website_url','feed_url','category'], order: 'name', asc: true, del: true },
+  community_opportunity_sources: { cols: ['name','website_url','feed_url','source_type','category','is_active','check_interval_minutes'], search: ['name','website_url','feed_url','category'], order: 'name', asc: true, del: true },
   community_news_sync_runs: { cols: [], search: ['status','error_message'], order: 'started_at', del: false },
   community_rejected_items: { cols: ['status','review_note','reviewed_by','reviewed_at'], search: ['title','source_name','rejection_reason'], order: 'created_at', del: false },
   discussion_replies: { cols: [], search: ['body'], order: 'created_at', asc: true, del: true },
@@ -3189,6 +3189,19 @@ const actions = {
     const t = tableOf(b.table);
     const explicitMaterialCourseId = b.table === 'materials' && b.data ? String(b.data.course_id || '') : '';
     const data = pick(b.data, t.cols);
+    if (b.table === 'community_opportunity_sources') {
+      ['website_url','feed_url'].forEach(function (field) {
+        if (data[field] == null) return;
+        let u; try { u = new URL(String(data[field])); } catch (_) { throw new HttpError(400, 'Enter a valid HTTPS URL for ' + field.replace('_',' ') + '.'); }
+        if (u.protocol !== 'https:' || !u.hostname || u.username || u.password) throw new HttpError(400, 'Source URLs must use public HTTPS addresses.');
+        data[field] = u.href;
+      });
+      if (data.check_interval_minutes != null) {
+        data.check_interval_minutes = Math.max(15, Math.min(1440, Number(data.check_interval_minutes) || 15));
+      }
+      if (data.name != null) data.name = String(data.name).trim().slice(0,120);
+      if (data.source_type != null && !['official','publisher','job-platform','platform','retail','telecom','freelance-platform'].includes(data.source_type)) throw new HttpError(400, 'Choose a valid source type.');
+    }
     if (!Object.keys(data).length) throw new HttpError(400, 'Nothing to save.');
     // API keys: trim spaces so a pasted key never has hidden characters.
     if (b.table === 'api_keys' && 'key' in data) {
