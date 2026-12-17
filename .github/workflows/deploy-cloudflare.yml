@@ -58,6 +58,10 @@ jobs:
           if [ -n "${CRON_SECRET:-}" ]; then
             printf '%s' "$CRON_SECRET" | wrangler secret put CRON_SECRET --name primecbt
           fi
+          COMMUNITY_SYNC_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$COMMUNITY_SYNC_SECRET"
+          printf '%s' "$COMMUNITY_SYNC_SECRET" | wrangler secret put COMMUNITY_SYNC_SECRET --name primecbt
+          echo "COMMUNITY_SYNC_SECRET=$COMMUNITY_SYNC_SECRET" >> "$GITHUB_ENV"
 
       - name: Deploy PRIME-CBT Worker and assets
         env:
@@ -111,12 +115,12 @@ jobs:
 
       - name: Run an immediate Community information sync
         env:
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          COMMUNITY_SYNC_SECRET: ${{ env.COMMUNITY_SYNC_SECRET }}
         run: |
           set -eu
-          if [ -z "${CRON_SECRET:-}" ]; then
-            echo "::warning::CRON_SECRET is not configured; the scheduled five-minute collector remains enabled."
-            exit 0
+          if [ -z "${COMMUNITY_SYNC_SECRET:-}" ]; then
+            echo "::error::The temporary Community sync credential was not created."
+            exit 1
           fi
           curl --fail --silent --show-error --max-time 180 \
             --retry 2 --retry-delay 5 \
