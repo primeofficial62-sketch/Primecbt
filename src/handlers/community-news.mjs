@@ -348,11 +348,11 @@ export function validSourceUrl(raw, host, allowExternal = false) {
 }
 async function fetchFeed(source) {
   let lastError;
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const response = await fetch(source.url, {
         headers: { "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml", "User-Agent": "PRIME-CBT-CommunityBot/1.2 (+https://prime-cbt.name.ng)" },
-        signal: AbortSignal.timeout(12000)
+        signal: AbortSignal.timeout(8000)
       });
       if (response.ok) {
         source.httpStatus = response.status;
@@ -377,7 +377,7 @@ async function fetchFeed(source) {
         /fetch failed|network|temporarily/i.test(error?.message || "");
       if (!transient) throw error;
     }
-    if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 700));
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 500));
   }
   throw lastError || new Error(source.name + " feed could not be reached.");
 }
@@ -526,7 +526,7 @@ export async function runCommunityNewsSync(env) {
   const collected = [], rejected = [], failures = [], health = [];
   let feedCursor = 0;
   const sourceResults = [];
-  const feedWorkers = Array.from({ length: 5 }, async () => {
+  const feedWorkers = Array.from({ length: 8 }, async () => {
     while (feedCursor < activeFeeds.length) {
       const source = activeFeeds[feedCursor++];
       const checkedAt = new Date().toISOString();
