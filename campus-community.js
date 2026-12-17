@@ -27,8 +27,8 @@ async function loadMessages(keepPosition=false){
  if(!rows.length){$('messagesState').textContent='No messages yet. Start the conversation with your classmates.';$('messagesState').hidden=false;$('messageList').replaceChildren();return}
  $('messagesState').hidden=true;
  const ids=[...new Set(rows.map(x=>groupMode?x.author_id:x.sender_id))];
- const {data:profiles}=await db.from('student_public_profiles').select('id,full_name,avatar_url,department,level').in('id',ids);
- const byId=Object.fromEntries((profiles||[]).map(p=>[p.id,p]));
+ const {data:profiles}=await db.rpc('prime_community_public_profiles',{p_profile_ids:ids});
+ const byId=Object.fromEntries((profiles||[]).map(p=>[p.profile_id,p]));
  const list=$('messageList');list.replaceChildren();let lastDay='';
  rows.forEach(m=>{
   const stamp=day(m.created_at);
@@ -80,8 +80,8 @@ async function init(){
  const params=new URLSearchParams(location.search),groupId=params.get('group');
  if(groupId){const ok=await openGroup(groupId);if(!ok)return}
  else{
-  const {data:profile}=await db.from('student_public_profiles').select('full_name').eq('id',me.id).maybeSingle();
-  $('railIdentity').textContent=profile?.full_name||me.user_metadata?.full_name||me.email||'Signed in to PRIME CBT';
+  const {data:profileRows}=await db.rpc('prime_community_public_profiles',{p_profile_ids:[me.id]});
+  $('railIdentity').textContent=profileRows?.[0]?.full_name||me.user_metadata?.full_name||me.email||'Signed in to PRIME CBT';
  }
  if(groupMode){
   $('roomTitle').textContent=activeGroup.name;
