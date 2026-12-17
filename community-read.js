@@ -17,14 +17,14 @@ async function init(){
  const table=type==='event'?'connect_campus_events':'connect_campus_posts';
  const columns=type==='event'
   ? 'id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,source_tag,content_tags'
-  : 'id,title,body,category,image_url,created_by,created_at,source_tag,content_tags';
+  : 'id,title,body,category,image_url,created_by,created_at,source_tag,content_tags,application_deadline,opportunity_status,source_verified';
  const {data,error}=await db.from(table).select(columns).eq('id',id).eq('is_published',true).maybeSingle();
  if(error||!data){state('This update is unavailable','It may have been removed, unpublished, or is not available to your account.');return;}
  $('readerState').hidden=true;$('readerArticle').hidden=false;
  $('readerMeta').append(node('span','community-reader-category',type==='event'?(data.event_type||'Event'):(data.category||'Community update')));
  $('readerMeta').append(node('span','',data.source_tag||'PRIME CBT'));
  $('readerMeta').append(node('time','',dateLabel(type==='event'?data.starts_at:data.created_at,type==='event')));
- $('readerTitle').textContent=data.title||'Community update';
+ $('readerTitle').textContent=data.title||'Community update';\n if(data.opportunity_status||data.application_deadline||data.source_verified){const details=$('readerEventDetails');details.hidden=false;if(data.opportunity_status)details.append(node('div','',({open:'Applications open',upcoming:'Applications upcoming',expired:'Applications expired',deadline_unconfirmed:'Application deadline not confirmed'}[data.opportunity_status]||'Opportunity status')));if(data.application_deadline)details.append(node('div','','Application deadline: '+dateLabel(data.application_deadline)));if(data.source_verified)details.append(node('div','','Official source'));}
  const image=safeUrl(data.image_url);
  if(image){$('readerImage').src=image;$('readerImage').alt=data.title||'Community image';$('readerImage').hidden=false;}
  $('readerBody').textContent=type==='event'?(data.description||'No additional description was provided.'): (data.body||'No additional information was provided.');
