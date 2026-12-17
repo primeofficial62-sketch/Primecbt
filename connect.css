@@ -1,16 +1,16 @@
 /* PRIME CBT Connect — compact, swipe-first messaging layout */
-.community-top-switch{display:flex;gap:7px;padding:0 0 14px;margin:0 0 2px;border-bottom:1px solid rgba(148,163,184,.14)}
+.community-top-switch{display:flex;gap:7px;padding:0 0 7px;margin:0;border-bottom:1px solid rgba(148,163,184,.14)}
 .community-space-tab{flex:1;min-width:0;min-height:40px;border:1px solid transparent;border-radius:12px;background:transparent;color:#aebdd2;font:700 13px Inter,system-ui,sans-serif}
 .community-space-tab.is-active{border-color:rgba(0,185,142,.35);background:rgba(0,185,142,.13);color:#75e5c5}
 .connect-root{width:100%;max-width:100%;min-width:0;min-height:0;padding:0 0 90px;color:#eef4fc;overflow-x:clip;position:static}
 .connect-root[hidden]{display:none!important}
-.connect-home{width:100%;min-width:0;max-width:920px;margin:0 auto;display:grid;gap:9px}
+.connect-home{width:100%;min-width:0;max-width:920px;margin:0 auto;display:grid;gap:6px}
 .connect-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0;margin:0;min-width:0}
 .connect-heading h2{margin:0 0 2px;color:#fff;font-size:clamp(1.35rem,4vw,1.75rem);letter-spacing:-.04em}
 .connect-heading p{margin:0;color:#9fb0c7;font-size:.78rem}
 .connect-eyebrow{color:#65d9b7;font-size:.61rem;font-weight:850;letter-spacing:.15em}
 .connect-people-section,.connect-groups-section,.connect-dms-section{min-width:0;width:100%}
-.connect-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}
+.connect-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:7px}
 .connect-section-heading h3{margin:0;color:#f3f7ff;font-size:.95rem;font-weight:800;letter-spacing:-.02em}
 .connect-section-heading p{margin:4px 0 0;color:#8fa2bc;font-size:.68rem}
 .connect-section-heading>span{color:#8295b0;font-size:.68rem}
@@ -116,7 +116,7 @@
 
 /* Mobile-safe Connect layout and inbox tabs. */
 .connect-root{padding:0 clamp(12px,3.8vw,34px) 90px}
-.connect-home{max-width:920px;gap:9px}
+.connect-home{max-width:920px;gap:6px}
 .connect-heading>div:first-child{min-width:0}
 .connect-heading p{line-height:1.45}
 .connect-people-section,.connect-groups-section,.connect-dms-section{min-width:0;max-width:100%;overflow:hidden}
@@ -134,7 +134,7 @@
 .connect-root *{box-sizing:border-box}
 @media(max-width:420px){
  .connect-root{padding-left:12px;padding-right:12px}
- .connect-home{gap:9px}
+ .connect-home{gap:6px}
  .connect-heading h2{font-size:1.3rem}
  .connect-section-heading{gap:7px}
  .connect-list-row{gap:8px;padding-left:1px;padding-right:1px}
