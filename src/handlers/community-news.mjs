@@ -294,8 +294,8 @@ function extractStructuredOpportunity(item) {
   };
 }
 
-function opportunityMeta(title, body, publishedAt) {
-  const text = (title + " " + body).replace(/\s+/g, " ");
+function opportunityMeta(title, body, publishedAt, category) {
+  const text = (title + " " + body + " " + (category || "")).replace(/\s+/g, " ");
   const lower = text.toLowerCase();
   const isOpportunity = /scholarship|bursary|grant|fellowship|stipend|startup funding|small business funding|business support|entrepreneurship funding|sme financing|internship|graduate trainee|vacancy|job opening|recruitment|competition|hack|coding challenge|code challenge|programming challenge|developer challenge|buildathon|ideathon|ctf|application|discount|bonanza|promo|offer|sale|cashback|freebies|job vacancies/.test(lower);
   if (!isOpportunity) return { applicationDeadline: null, opportunityStatus: null, offerValidUntil: null, offerStatus: null };
