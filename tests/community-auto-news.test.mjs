@@ -13,6 +13,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  const client = await read('community.js');
  const reader = await read('community-read.js');
  const metadataMigration = await read('supabase/migrations/20261217203000_prime_community_opportunity_metadata.sql');
+ const studentOpportunityMigration = await read('supabase/migrations/20261218213000_prime_community_student_first_opportunities.sql');
  const upsertMigration = await read('supabase/migrations/20261217204500_prime_community_source_upsert_index.sql');
  const monitorMigration = await read('supabase/migrations/20261218170000_community_news_sync_monitoring.sql');
  const batchMigration = await read('supabase/migrations/20261218180000_prime_community_sync_batch_rpc.sql');
@@ -34,9 +35,9 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/Math\.floor\(now \/ 300000\) % 3/);
  assert.match(sync,/sourceBatch \+ 1/);
  assert.match(sync,/sourceBatches: 3/);
- assert.match(sync,/The Guardian Nigeria/);
- assert.match(sync,/Vanguard/);
- assert.match(sync,/Premium Times/);
+
+
+
  assert.match(sync,/Opportunity Desk/);
  assert.match(sync,/SOURCE_DIRECTORY/);
  assert.match(sync,/MAX_ITEMS_PER_FEED = 20/);
@@ -49,6 +50,13 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/prime_community_sync_upsert/);
  assert.match(sync,/category: "Grant"/);
  assert.match(sync,/category: "Tech"/);
+ assert.match(sync,/category: "Job Vacancies"/);
+ assert.match(sync,/category: "Deals & Bonanzas"/);
+ assert.match(sync,/Nigeria Nationwide Jobs Monitor/);
+ assert.match(sync,/Christmas Bonanza Monitor/);
+ assert.doesNotMatch(sync,/punchng\\.com\\/feed/);
+ assert.doesNotMatch(sync,/vanguardngr\\.com\\/feed/);
+ assert.match(sync,/return null;/);
  assert.match(sync,/AI and Developer Challenge Monitor/);
  assert.match(sync,/Techpoint Africa News Monitor/);
  assert.match(sync,/Data Science Challenge Monitor/);
@@ -118,6 +126,9 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/handleCommunityImage/);
  assert.match(metadataMigration,/application_deadline date/);
  assert.match(metadataMigration,/opportunity_status/);
+ assert.match(studentOpportunityMigration,/community_opportunity_sources/);
+ assert.match(studentOpportunityMigration,/Deals & Bonanzas/);
+ assert.match(studentOpportunityMigration,/Job Vacancies/);
  assert.match(upsertMigration,/connect_campus_posts_source_url_unique_idx/);
  assert.match(monitorMigration,/community_news_sync_runs/);
  assert.match(monitorMigration,/enable row level security/);
@@ -125,8 +136,11 @@ test('automatic Community news sync is scheduled and source attribution is rende
 });
 
 test('Tech classifier captures AI and developer challenges without mistaking campus names for technology news', () => {
-  assert.equal(classify('Celebrity falls during holiday trip', 'The article page footer mentions technology and software tools.', 'Punch').category, 'News & Updates');
+  assert.equal(classify('Celebrity falls during holiday trip', 'The article page footer mentions technology and software tools.', 'Punch'), null);
   assert.equal(classify('FG upgrades YABATECH and KADPOLY to universities', 'The institutions will expand teaching and student access to technology.', 'Nigerian Tribune').category, 'Education News');
+  assert.equal(classify('National political debate continues', 'General political coverage with no student or education relevance.', 'Unknown Publisher'), null);
+  assert.equal(classify('Graduate trainee vacancy opens in Lagos', 'Applications are open to recent graduates.', 'Nigeria Nationwide Jobs Monitor').category, 'Job Vacancies');
+  assert.equal(classify('Christmas bonanza discounts for Nigerian students', 'Limited-time student offers and promo deals.', 'Christmas Bonanza Monitor').category, 'Deals & Bonanzas');
   assert.equal(classify('AI coding challenge opens for university students', 'Build a prototype using machine learning.', 'Unknown Publisher').category, 'Tech');
   assert.equal(classify('Coding challenge for student developers', 'Build a working prototype.', 'Unknown Publisher').category, 'Tech');
   assert.equal(classify('Amazon ElastiCache now supports Valkey 9.2', 'The AWS service update is available to developers.', "AWS What's New").category, 'Tech');
