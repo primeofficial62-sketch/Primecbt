@@ -201,6 +201,7 @@ function observePostViews(host){
 async function loadInteractionCounts(){
  const ids=posts.map(p=>p.id);if(!ids.length)return;
  const [likes,comments]=await Promise.all([db.from('connect_campus_post_likes').select('post_id,user_id').in('post_id',ids),db.from('connect_campus_post_comments').select('post_id').in('post_id',ids)]);
+ if(likes.error)throw likes.error;if(comments.error)throw comments.error;
  postLikes.clear();postLikeCounts.clear();commentCounts.clear();postViewCounts.clear();
  (likes.data||[]).forEach(x=>{postLikeCounts.set(x.post_id,(postLikeCounts.get(x.post_id)||0)+1);if(x.user_id===session.user.id)postLikes.set(x.post_id,true);});
  (comments.data||[]).forEach(x=>commentCounts.set(x.post_id,(commentCounts.get(x.post_id)||0)+1));
@@ -231,10 +232,23 @@ async function loadFeed(){
 }
 
 async function togglePostLike(postId,card){
- const was=postLikes.has(postId);if(was){postLikes.delete(postId);postLikeCounts.set(postId,Math.max(0,(postLikeCounts.get(postId)||0)-1));}else{postLikes.set(postId,true);postLikeCounts.set(postId,(postLikeCounts.get(postId)||0)+1);}
- const button=card.querySelector('.community-action-like');if(button){button.classList.toggle('is-active',!was);button.querySelector('.community-action-count').textContent=postLikeCounts.get(postId)||0;}
- const result=was?await db.from('connect_campus_post_likes').delete().eq('post_id',postId).eq('user_id',session.user.id):await db.from('connect_campus_post_likes').insert({post_id:postId,user_id:session.user.id});
- if(result.error){if(was){postLikes.set(postId,true);postLikeCounts.set(postId,(postLikeCounts.get(postId)||0)+1)}else{postLikes.delete(postId);postLikeCounts.set(postId,Math.max(0,(postLikeCounts.get(postId)||1)-1))}if(button){button.classList.toggle('is-active',was);button.querySelector('.community-action-count').textContent=postLikeCounts.get(postId)||0}toast('Your like could not be saved.');}
+ if(!session?.user||!card)return;
+ const button=card.querySelector('.community-action-like');if(button?.disabled)return;
+ if(button)button.disabled=true;
+ const was=postLikes.has(postId),previousCount=postLikeCounts.get(postId)||0;
+ const nextCount=Math.max(0,previousCount+(was?-1:1));
+ if(was)postLikes.delete(postId);else postLikes.set(postId,true);
+ postLikeCounts.set(postId,nextCount);
+ const paint=()=>{if(!button)return;button.classList.toggle('is-active',postLikes.has(postId));const count=button.querySelector('.community-action-count');if(count)count.textContent=postLikeCounts.get(postId)||0;};
+ paint();
+ try{
+  const result=was?await db.from('connect_campus_post_likes').delete().eq('post_id',postId).eq('user_id',session.user.id):await db.from('connect_campus_post_likes').insert({post_id:postId,user_id:session.user.id});
+  if(result.error)throw result.error;
+ }catch(error){
+  if(was)postLikes.set(postId,true);else postLikes.delete(postId);
+  postLikeCounts.set(postId,previousCount);paint();
+  console.error('[community post like]',error);toast('Your like could not be saved. Please try again.');
+ }finally{if(button)button.disabled=false;}
 }
 async function sharePost(item){
  const url=new URL('community-read.html?type='+encodeURIComponent(item.kind)+'&id='+encodeURIComponent(item.id),location.href).href;
@@ -270,7 +284,7 @@ async function loadComments(postId,panel){
  const [result]=await Promise.all([db.from('connect_campus_post_comments').select('id,post_id,user_id,body,created_at,parent_comment_id,deleted_at').eq('post_id',postId).order('created_at',{ascending:true})]);
  if(result.error)throw result.error;const comments=result.data||[];const userIds=[...new Set(comments.map(c=>c.user_id))];let profiles=new Map();
  if(userIds.length){const pr=await db.from('student_public_profiles').select('id,full_name,avatar_url').in('id',userIds);if(!pr.error)(pr.data||[]).forEach(p=>profiles.set(p.id,p));}
- const likes=new Map();const commentIds=comments.map(c=>c.id);if(commentIds.length){const likeResult=await db.from('connect_campus_post_comment_likes').select('comment_id,user_id').in('comment_id',commentIds);(likeResult.data||[]).forEach(l=>{likes.set(l.comment_id+'_count',(likes.get(l.comment_id+'_count')||0)+1);if(l.user_id===session.user.id)likes.set(l.comment_id,true);});}
+ const likes=new Map();const commentIds=comments.map(c=>c.id);if(commentIds.length){const likeResult=await db.from('connect_campus_post_comment_likes').select('comment_id,user_id').in('comment_id',commentIds);if(likeResult.error)throw likeResult.error;(likeResult.data||[]).forEach(l=>{likes.set(l.comment_id+'_count',(likes.get(l.comment_id+'_count')||0)+1);if(l.user_id===session.user.id)likes.set(l.comment_id,true);});}
  const chronological=[...comments].sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));
  const children=new Map();const roots=[];chronological.forEach(c=>{if(c.parent_comment_id){if(!children.has(c.parent_comment_id))children.set(c.parent_comment_id,[]);children.get(c.parent_comment_id).push(c)}else roots.push(c)});
  for(const replies of children.values())replies.sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));
@@ -294,27 +308,47 @@ function setReplyTarget(postId,commentId,name){
 }
 
 async function sendComment(postId,wrap,input,send,panel){
- const body=input.value.trim();if(!body){toast('Write a comment first.');return;}send.disabled=true;send.classList.add('is-sending');
- try{const row={post_id:postId,user_id:session.user.id,body,parent_comment_id:wrap.dataset.parentId||null};const {error}=await db.from('connect_campus_post_comments').insert(row);if(error)throw error;input.value='';wrap.querySelector('.community-replying-to').hidden=true;wrap.dataset.parentId='';input.placeholder='Write a comment…';await loadComments(postId,panel);toast('Comment sent.');}
- catch(e){console.error(e);toast('Could not send comment: '+(e.message||'Please try again.'))}
- finally{send.disabled=false;send.classList.remove('is-sending');}
+ if(send.disabled||!session?.user)return;
+ const body=input.value.trim();if(!body){toast('Write a comment first.');return;}
+ send.disabled=true;input.disabled=true;send.classList.add('is-sending');
+ try{
+  const row={post_id:postId,user_id:session.user.id,body,parent_comment_id:wrap.dataset.parentId||null};
+  const {error}=await db.from('connect_campus_post_comments').insert(row);if(error)throw error;
+  input.value='';wrap.querySelector('.community-replying-to').hidden=true;wrap.dataset.parentId='';input.placeholder='Write a comment…';
+  try{await loadComments(postId,panel);toast('Comment sent.');}
+  catch(refreshError){console.error('[community comment refresh]',refreshError);toast('Comment sent, but the conversation could not refresh. Reopen it to see your comment.');}
+ }catch(e){console.error('[community send comment]',e);toast('Could not send comment: '+(e.message||'Please try again.'))}
+ finally{send.disabled=false;input.disabled=false;send.classList.remove('is-sending');}
 }
 async function toggleCommentLike(commentId,postId,item,likes){
- const was=likes.has(commentId);if(was){likes.delete(commentId);likes.set(commentId+'_count',Math.max(0,(likes.get(commentId+'_count')||0)-1));}else{likes.set(commentId,true);likes.set(commentId+'_count',(likes.get(commentId+'_count')||0)+1);}
- const button=item.querySelector('.community-action-like');if(button){button.classList.toggle('is-active',!was);button.querySelector('.community-action-count').textContent=likes.get(commentId+'_count')||0;}
- const r=was?await db.from('connect_campus_post_comment_likes').delete().eq('comment_id',commentId).eq('user_id',session.user.id):await db.from('connect_campus_post_comment_likes').insert({comment_id:commentId,user_id:session.user.id});
- if(r.error){toast('Could not update this like.');const panel=document.querySelector('[data-comments-for="'+postId+'"]');if(panel)loadComments(postId,panel);}
+ if(!session?.user||!item)return;
+ const button=item.querySelector('.community-action-like');if(button?.disabled)return;
+ if(button)button.disabled=true;
+ const was=likes.has(commentId),previousCount=likes.get(commentId+'_count')||0;
+ const nextCount=Math.max(0,previousCount+(was?-1:1));
+ if(was)likes.delete(commentId);else likes.set(commentId,true);
+ likes.set(commentId+'_count',nextCount);
+ const paint=()=>{if(!button)return;button.classList.toggle('is-active',likes.has(commentId));const count=button.querySelector('.community-action-count');if(count)count.textContent=likes.get(commentId+'_count')||0;};
+ paint();
+ try{
+  const result=was?await db.from('connect_campus_post_comment_likes').delete().eq('comment_id',commentId).eq('user_id',session.user.id):await db.from('connect_campus_post_comment_likes').insert({comment_id:commentId,user_id:session.user.id});
+  if(result.error)throw result.error;
+ }catch(error){
+  if(was)likes.set(commentId,true);else likes.delete(commentId);
+  likes.set(commentId+'_count',previousCount);paint();
+  console.error('[community comment like]',error);toast('Could not update this like. Please try again.');
+ }finally{if(button)button.disabled=false;}
 }
 async function deleteComment(commentId,postId){
- if(!session||!session.user||!commentId||!postId)return;
- const confirmed=window.confirm('Permanently delete your comment?');
+ if(!session?.user||!commentId||!postId)return;
+ const confirmed=window.confirm('Delete this comment? Replies will remain in the conversation.');
  if(!confirmed)return;
  const {data,error}=await db.from('connect_campus_post_comments')
-  .delete().eq('id',commentId).eq('user_id',session.user.id).select('id').maybeSingle();
+  .update({deleted_at:new Date().toISOString()}).eq('id',commentId).eq('user_id',session.user.id).is('deleted_at',null).select('id').maybeSingle();
  if(error){console.error('[community delete comment]',error);toast('Could not delete your comment. Please try again.');return;}
- if(!data){toast('You can only delete your own comments.');return;}
+ if(!data){toast('This comment may already be deleted, or it does not belong to you.');return;}
  const panel=document.querySelector('[data-comments-for="'+postId+'"]');
- if(panel)await loadComments(postId,panel);
+ if(panel){try{await loadComments(postId,panel);}catch(refreshError){console.error('[community deleted comment refresh]',refreshError);}}
  toast('Your comment was deleted.');
 }
 async function reshareComment(postId,commentId,body){
