@@ -16,7 +16,7 @@ test('Connect is a top-level Community space, separate from Announcements', () =
 test('Connect client code parses and implements the people, group and DM views', () => {
   const source = read('connect.js');
   assert.doesNotThrow(() => new Function(source));
-  for (const marker of ['prime_community_student_directory','connect_groups','connect_group_messages','from(\'messages\')','connectPeopleRow','connectChatView']) {
+  for (const marker of ['prime_community_student_directory','connect_groups','connect_group_messages','from(\'messages\')','connectDirectoryOpen','connectChatView']) {
     assert.ok(source.includes(marker), 'Missing Connect feature marker: ' + marker);
   }
 });
@@ -63,7 +63,7 @@ test('Connect supports attachments, voice notes, replies, reactions and read rec
   const html = read('community.html');
   const js = read('connect.js');
   const css = read('connect.css');
-  for (const id of ['connectAttachmentInput','connectAttachButton','connectRecordButton','connectReplyPreview','connectChatMembers','connectMembersPanel','connectBlockedPanel']) {
+  for (const id of ['connectAttachmentInput','connectAttachButton','connectRecordButton','connectReplyPreview','connectChatMembers','connectMembersPanel','connectChatMore']) {
     assert.ok(html.includes('id="'+id+'"'), 'Missing Connect control: '+id);
   }
   for (const marker of ['connect-attachments','createSignedUrl','MediaRecorder','reply_to_id','connect_group_message_reactions','connect_message_reactions','connect_group_message_reads','delivered_at','read_at']) {
