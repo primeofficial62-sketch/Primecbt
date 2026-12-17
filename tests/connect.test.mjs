@@ -36,7 +36,7 @@ test('Main admin can manage group names, descriptions, icons and visibility', ()
   assert.ok(admin.includes("key:'cover_image_url',label:'Group icon',type:'image_upload'"));
   assert.ok(api.includes('connect_groups: { cols:'));
   assert.ok(api.includes("connect_groups:'connectgroups'"));
-  assert.ok(api.includes("'connectgroups_add'"));
+  assert.ok(api.includes('Only the main administrator can manage official Connect groups.'));
 });
 
 test('Legacy Connect URL opens the new Community Connect tab', () => {
