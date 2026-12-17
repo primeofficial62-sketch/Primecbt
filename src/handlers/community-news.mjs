@@ -560,57 +560,15 @@ export async function processCommunityOpportunityLifecycle(env) {
   const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) throw new Error("Community lifecycle processor requires the Supabase service-role key.");
-  const headers = { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" };
-  const today = new Date().toISOString().slice(0, 10);
-  const expiredJobsResponse = await fetch(base + "/rest/v1/connect_campus_posts?application_deadline=lt." + today + "&is_published=eq.true&or=(opportunity_status.is.null,opportunity_status.neq.expired)", {
-    method: "PATCH", headers: { ...headers, Prefer: "return=representation" }, body: JSON.stringify({ opportunity_status: "expired" }), signal: AbortSignal.timeout(12000)
+  const response = await fetch(base + "/rest/v1/rpc/prime_community_opportunity_lifecycle", {
+    method: "POST",
+    headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: "{}",
+    signal: AbortSignal.timeout(20000)
   });
-  if (!expiredJobsResponse.ok) throw new Error("Could not expire past-deadline opportunities: HTTP " + expiredJobsResponse.status);
-  const expiredJobs = (await expiredJobsResponse.json()).length;
-  const expiredOffersResponse = await fetch(base + "/rest/v1/connect_campus_posts?offer_valid_until=lt." + today + "&is_published=eq.true&or=(offer_status.is.null,offer_status.neq.expired)", {
-    method: "PATCH", headers: { ...headers, Prefer: "return=representation" }, body: JSON.stringify({ offer_status: "expired" }), signal: AbortSignal.timeout(12000)
-  });
-  if (!expiredOffersResponse.ok) throw new Error("Could not expire past-date offers: HTTP " + expiredOffersResponse.status);
-  const expiredOffers = (await expiredOffersResponse.json()).length;
-  let remindersSent = 0;
-  for (const daysBefore of [3, 1]) {
-    const deadline = new Date(Date.now() + daysBefore * 86400000).toISOString().slice(0, 10);
-    const postsResponse = await fetch(base + "/rest/v1/connect_campus_posts?select=id,title,application_deadline&is_published=eq.true&moderation_status=eq.approved&application_deadline=eq." + deadline + "&or=(opportunity_status.is.null,opportunity_status.neq.expired)&limit=500", { headers, signal: AbortSignal.timeout(12000) });
-    if (!postsResponse.ok) throw new Error("Could not load deadline reminders: HTTP " + postsResponse.status);
-    const posts = await postsResponse.json();
-    if (!posts.length) continue;
-    const postById = new Map(posts.map(p => [p.id, p]));
-    const postIds = posts.map(p => p.id);
-    const savedResponse = await fetch(base + "/rest/v1/community_saved_items?select=user_id,item_id&item_type=eq.post&item_id=in.(" + postIds.join(",") + ")&limit=2000", { headers, signal: AbortSignal.timeout(12000) });
-    if (!savedResponse.ok) throw new Error("Could not load saved opportunities: HTTP " + savedResponse.status);
-    const saved = await savedResponse.json();
-    if (!saved.length) continue;
-    const userIds = [...new Set(saved.map(x => x.user_id))];
-    const prefsResponse = await fetch(base + "/rest/v1/community_student_profiles?select=profile_id&deadline_reminders=eq.true&profile_id=in.(" + userIds.join(",") + ")", { headers, signal: AbortSignal.timeout(12000) });
-    if (!prefsResponse.ok) throw new Error("Could not load reminder preferences: HTTP " + prefsResponse.status);
-    const optedIn = new Set((await prefsResponse.json()).map(x => x.profile_id));
-    const candidates = saved.filter(x => optedIn.has(x.user_id) && postById.has(x.item_id)).map(x => ({ user_id: x.user_id, post_id: x.item_id, days_before: daysBefore }));
-    if (!candidates.length) continue;
-    const logResponse = await fetch(base + "/rest/v1/community_deadline_reminders?on_conflict=user_id,post_id,days_before", {
-      method: "POST", headers: { ...headers, Prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify(candidates), signal: AbortSignal.timeout(12000)
-    });
-    if (!logResponse.ok) throw new Error("Could not record deadline reminder deliveries: HTTP " + logResponse.status);
-    const inserted = await logResponse.json();
-    if (!inserted.length) continue;
-    const notifications = inserted.map(row => {
-      const post = postById.get(row.post_id);
-      return { user_id: row.user_id, title: "Application deadline in " + daysBefore + (daysBefore === 1 ? " day" : " days"), body: (post.title || "A saved opportunity") + " closes on " + post.application_deadline + ".", type: "community_deadline", action_url: "/community-read.html?type=post&id=" + row.post_id, send_email: false };
-    });
-    for (let offset = 0; offset < notifications.length; offset += 100) {
-      const batch = notifications.slice(offset, offset + 100);
-      const notifyResponse = await fetch(base + "/rest/v1/notifications", { method: "POST", headers: { ...headers, Prefer: "return=minimal" }, body: JSON.stringify(batch), signal: AbortSignal.timeout(12000) });
-      if (!notifyResponse.ok) throw new Error("Could not send deadline reminder notifications: HTTP " + notifyResponse.status);
-      remindersSent += batch.length;
-    }
-  }
-  return { expiredJobs, expiredOffers, remindersSent };
+  if (!response.ok) throw new Error("Could not process Community expiry and reminders: HTTP " + response.status + " " + (await response.text()).slice(0, 300));
+  return await response.json();
 }
-
 
 export async function startCommunityNewsSyncRun(env, startedAt) {
   const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
