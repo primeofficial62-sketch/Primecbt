@@ -45,8 +45,8 @@ test('Community Phase 3 keeps the directory-backed school selector and versioned
   const admin = await read('admin/admin.html');
   const html = await read('community.html');
   assert.match(admin, /lookup: 'schools', lookupLabel: 'name'/);
-  assert.match(html, /community\.js\?v=20261218-community-burnt-orange-3/);
-  assert.match(html, /community\.css\?v=20261218-community-burnt-orange-3/);
+  assert.match(html, /community\.js\?v=20261218-community-burnt-orange-4/);
+  assert.match(html, /community\.css\?v=20261218-community-burnt-orange-4/);
   assert.match(html, /communityCategoryFilter/);
   assert.match(html, /communityTagFilter/);
   const setup = await read('profile-setup.html');
