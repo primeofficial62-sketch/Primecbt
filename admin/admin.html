@@ -2155,7 +2155,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     if(remove)remove.onclick=function(){hidden.value='';input.value='';show('');status.textContent='Image removed. Save changes to remove it.';remove.remove();};
     input.addEventListener('change',async function(){
       var file=input.files&&input.files[0];if(!file)return;
-      var mime=(file.type||'').toLowerCase(),ext=(file.name.split('.').pop()||'').toLowerCase();
+      var ext=(file.name.split('.').pop()||'').toLowerCase();
+      var mime=(file.type||({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif'}[ext]||'')).toLowerCase();
       if(['image/jpeg','image/png','image/webp','image/gif'].indexOf(mime)<0||['jpg','jpeg','png','webp','gif'].indexOf(ext)<0){toast('Choose a JPG, PNG, WEBP or GIF image.',true);input.value='';return;}
       if(file.size>12*1024*1024){toast('Images must be 12 MB or smaller.',true);input.value='';return;}
       upBusy=true;
