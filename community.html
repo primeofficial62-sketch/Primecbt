@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/prime-motion.css?v=1">
   <link rel="stylesheet" href="/nav.css?v=20261217-community-emerald-final-2">
   <link rel="stylesheet" href="/community.css?v=20261218-community-social-1&phase6=5&layout=3">
-  <link rel="stylesheet" href="/connect.css?v=20261217-connect-8">
+  <link rel="stylesheet" href="/connect.css?v=20261218-connect-9">
   <style id="prime-community-nav-emerald-final">
     /* Highest-priority Community nav state: match the shared emerald navigation. */
     html body.community-page.pn-has-bottom nav.pn-bottom .pn-item.is-active,
@@ -35,7 +35,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="/prime-motion.js?v=1" defer></script>
   <script src="/community.js?v=20261218-community-social-1&phase5=1&phase6=3" defer></script>
-  <script src="/connect.js?v=20261217-connect-17" defer></script>
+  <script src="/connect.js?v=20261218-connect-18" defer></script>
   <script src="/nav.js?v=20261217-community" defer></script>
 <style id="prime-community-phase5-search">
 .community-modal:has(.community-search-controls){max-height:min(88vh,900px);overflow-y:auto}
@@ -158,15 +158,12 @@
         <p>Built for students, across institutions.<br><strong>PRIME CBT Community</strong></p>
       </div>
     </section>
-  </main>
-
   <section class="connect-root" id="connectRoot" hidden aria-label="PRIME CBT Connect">
     <div class="connect-home" id="connectHome">
       <header class="connect-heading">
         <div><span class="connect-eyebrow">PRIME CBT COMMUNITY</span><h2>Connect</h2><p>Stay close to your people and study communities.</p></div>
-        <div class="connect-heading-actions"><button class="connect-blocked-toggle" id="connectBlockedToggle" type="button">Blocked</button></div>
+
       </header>
-      <section class="connect-blocked-panel" id="connectBlockedPanel" hidden><div class="connect-section-heading"><h3>Blocked students</h3><button type="button" id="connectBlockedClose">Close</button></div><div id="connectBlockedList" class="connect-members-list"></div><div id="connectBlockedState" class="connect-state"></div></section>
       <section class="connect-people-section">
         <div class="connect-section-heading"><div><h3>People</h3><p>Find a student and start a private chat</p></div><span id="connectPeopleCount"></span></div>
         <div class="connect-people-viewport" id="connectPeopleViewport"><div class="connect-people-row" id="connectPeopleRow" aria-label="Students"></div></div>
@@ -213,6 +210,9 @@
       </form>
     </section>
   </section>
+  </main>
+
+
 
   <div class="community-modal-backdrop" id="searchDialog" hidden>
     <section class="community-modal" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
