@@ -10,7 +10,7 @@ test('Connect is a top-level Community space, separate from Announcements', () =
   assert.match(html, /id="connectSpaceTab"/);
   assert.match(html, /id="connectRoot"/);
   assert.match(html, /connect\.js\?v=/);
-  assert.match(html, /connect\.js\?v=20261218-group-member-pagination-2/);
+  assert.match(html, /connect\.js\?v=20261218-mobile-qa-fix-1/);
   assert.match(html, /connect\.css\?v=/);
 });
 
@@ -166,6 +166,17 @@ test('Voice notes use press-hold, slide cancel and lock interactions rather than
   assert.match(js, /dy<-70/);
   assert.match(js, /audio\.playbackRate/);
   assert.doesNotMatch(js, /function startVoiceNote/);
+});
+
+test('Android voice recording safely handles permission prompts, release, cancellation and chat exit', () => {
+  const js = read('connect.js');
+  assert.doesNotThrow(() => new Function(js));
+  assert.match(js, /holdStarted&&\(mediaRecorder\|\|voicePermissionPending\)/);
+  assert.match(js, /if\(recordCancelled\)\{recordStream\.getTracks\(\)\.forEach/);
+  assert.match(js, /if\(mediaRecorder\?\.state==='recording'\|\|mediaRecorder\?\.state==='paused'\)finishVoiceRecording\(true\)/);
+  assert.doesNotMatch(js, /stopVoiceRecording/);
+  assert.match(js, /window\.visualViewport\?\.addEventListener\('resize',updateConnectViewport\)/);
+  assert.match(js, /window\.addEventListener\('popstate',handleConnectPopState\)/);
 });
 
 test('Super Admin identity is explicitly registered and member invite permissions are enforced', () => {

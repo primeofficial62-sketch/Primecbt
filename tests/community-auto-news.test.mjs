@@ -6,6 +6,7 @@ const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('automatic Community news sync is scheduled and source attribution is rendered', async () => {
  const worker = await read('src/index.mjs');
+ const deployWorkflow = await read('.github/workflows/deploy-cloudflare.yml');
  const config = await read('wrangler.jsonc');
  const sync = await read('src/handlers/community-news.mjs');
  const migration = await read('supabase/migrations/20261217190000_prime_community_automatic_news.sql');
@@ -104,6 +105,11 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(batchMigration,/prime_community_sync_upsert/);
  assert.match(batchMigration,/pg_try_advisory_xact_lock/);
  assert.match(batchMigration,/source_verified/);
+ assert.match(worker,/searchParams\.get\("check"\) === "1"/);
+ const syncRoute = worker.slice(worker.indexOf('if (incomingUrl.pathname === "/api/community-news-sync")'));
+ assert.ok(syncRoute.indexOf('token !== secret') < syncRoute.indexOf('searchParams.get("check") === "1"'));
+ assert.ok(syncRoute.indexOf('searchParams.get("check") === "1"') < syncRoute.indexOf('const startedAt = new Date().toISOString();'));
+ assert.match(deployWorkflow,/api\/community-news-sync\?check=1/);
  assert.match(worker,/startCommunityNewsSyncRun/);
  assert.match(worker,/finishCommunityNewsSyncRun/);
  assert.match(worker,/api\/community-image/);

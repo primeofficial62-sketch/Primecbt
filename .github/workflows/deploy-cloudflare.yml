@@ -133,12 +133,12 @@ jobs:
             -H "Content-Type: application/json" \
             https://primecbt.imodumicheal519.workers.dev/api/community-news-sync)"
           echo "$response"
-          # Check the public custom domain separately without preventing the
-          # scheduled collector or direct Worker sync from running.
-          if ! curl --fail --silent --show-error --max-time 30 \
+          domain_probe="$(curl --fail --silent --show-error --max-time 15 \
             -X POST \
             -H "Authorization: Bearer $COMMUNITY_SYNC_SECRET" \
             -H "Content-Type: application/json" \
-            https://prime-cbt.name.ng/api/community-news-sync >/dev/null; then
-            echo "::warning::The custom-domain sync route did not accept the Worker token; direct Worker sync succeeded."
-          fi
+            https://prime-cbt.name.ng/api/community-news-sync?check=1)" || {
+              echo "::error::The custom-domain Community sync route failed its authenticated health check."
+              exit 1
+            }
+          echo "Custom-domain sync route health check: $domain_probe"
