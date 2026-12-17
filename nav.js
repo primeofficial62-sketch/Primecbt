@@ -51,8 +51,10 @@
   // Older pages render their own bottom-nav markup. Keep them in sync with
   // the shared destinations without removing the Home-page AI Tutor launcher.
   if (existingBottom) {
-    // Normalize legacy page-specific bars to the five canonical destinations.
-    // This removes stale AI Tutor/duplicate entries from older cached markup.
+    // Convert the legacy AI Tutor tab before rebuilding the canonical five tabs.
+    const oldTutorItem = existingBottom.querySelector('a[href="ai-tutor.html"]');
+    if (oldTutorItem) oldTutorItem.href = 'community.html';
+    // Normalize stale/duplicate markup so no old AI Tutor tab can survive.
     existingBottom.innerHTML = BOTTOM.map(([h, t, ic]) =>
       `<a href="${h}" class="pn-item${act(h)}"${cp(h)}>${ic}<span>${t}</span></a>`
     ).join('');
