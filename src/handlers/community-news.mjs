@@ -47,7 +47,16 @@ const FEEDS = [
   { url: "https://flashlearners.com/feed/", name: "FlashLearners", host: "flashlearners.com", tier: "publisher" },
   { url: "https://studentship.com.ng/feed/", name: "Studentship", host: "studentship.com.ng", tier: "publisher" },
   { url: "https://schoolnews.com.ng/feed/", name: "Nigeria School News", host: "schoolnews.com.ng", tier: "publisher" },
-  { url: "https://en.unesco.org/rss.xml", name: "UNESCO", host: "unesco.org", tier: "official" }
+  { url: "https://en.unesco.org/rss.xml", name: "UNESCO", host: "unesco.org", tier: "official" },
+  // Google News topic feeds widen discovery beyond publishers with limited RSS archives.
+  { url: "https://news.google.com/rss/search?q=scholarships+OR+fellowships+OR+bursaries+Nigeria+OR+Africa&hl=en-NG&gl=NG&ceid=NG:en", name: "Scholarship News Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=student+grants+OR+funding+OR+fully+funded+programmes+Africa&hl=en-NG&gl=NG&ceid=NG:en", name: "Student Funding Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=internships+OR+graduate+trainee+OR+student+jobs+Nigeria&hl=en-NG&gl=NG&ceid=NG:en", name: "Student Jobs Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=remote+jobs+OR+entry+level+jobs+Africa&hl=en-NG&gl=NG&ceid=NG:en", name: "Remote Careers Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=Nigerian+universities+OR+FUNAAB+OR+JAMB+OR+NUC+education&hl=en-NG&gl=NG&ceid=NG:en", name: "Nigerian Higher Education Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=university+admission+OR+academic+calendar+OR+ASUU+Nigeria&hl=en-NG&gl=NG&ceid=NG:en", name: "University Updates Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=technology+training+OR+bootcamp+OR+hackathon+Africa+students&hl=en-NG&gl=NG&ceid=NG:en", name: "Student Skills Monitor", host: "news.google.com", tier: "publisher" },
+  { url: "https://news.google.com/rss/search?q=competitions+OR+awards+OR+innovation+challenge+students+Africa&hl=en-NG&gl=NG&ceid=NG:en", name: "Student Competitions Monitor", host: "news.google.com", tier: "publisher" }
 ];
 const SOURCE_DIRECTORY = [
   ["Chevening","https://www.chevening.org/","official"],
@@ -75,10 +84,10 @@ const SOURCE_DIRECTORY = [
   ["Micro1","https://www.micro1.ai/","job-platform"],
   ["Mecor",null,"needs-identification"]
 ];
-const MAX_ITEMS_PER_FEED = 6;
-const MAX_TOTAL_ITEMS = 60;
+const MAX_ITEMS_PER_FEED = 20;
+const MAX_TOTAL_ITEMS = 250;
 const MAX_AGE_DAYS = 30;
-const MAX_ARTICLE_IMAGE_LOOKUPS = 30;
+const MAX_ARTICLE_IMAGE_LOOKUPS = 45;
 const enc = encodeURIComponent;
 
 function decodeXml(value = "") {
@@ -179,10 +188,16 @@ function stripArticleHtml(html) {
     .replace(/\n{3,}/g, "\n\n").trim();
 }
 async function articleDetails(item) {
-  const details = { fullContent: "", applicationSteps: [], applicationUrl: "", imageUrl: "" };
+  const details = { fullContent: "", applicationSteps: [], applicationUrl: "", imageUrl: "", sourceUrl: "" };
   try {
     const response = await fetch(item.sourceUrl, { headers: { "Accept": "text/html", "User-Agent": "PRIME-CBT-CommunityBot/1.2 (+https://prime-cbt.name.ng)" }, signal: AbortSignal.timeout(9000) });
     if (!response.ok) return details;
+    // Google News RSS links redirect to the publisher's canonical article URL.
+    // Store the destination rather than leaving students with an aggregator URL.
+    try {
+      const finalUrl = new URL(response.url || item.sourceUrl);
+      if (finalUrl.protocol === "https:" && finalUrl.hostname !== "news.google.com") details.sourceUrl = finalUrl.href;
+    } catch {}
     const html = (await response.text()).slice(0, 500000);
     const metaImage = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["'][^>]*>/i)
       || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*>/i);
@@ -223,6 +238,7 @@ async function enrichThumbnails(items) {
       const item = targets[cursor++];
       const details = await articleDetails(item);
       if (details.imageUrl) item.imageUrl = details.imageUrl;
+      if (details.sourceUrl) item.sourceUrl = details.sourceUrl;
       item.fullContent = details.fullContent;
       item.applicationSteps = details.applicationSteps;
       item.applicationUrl = details.applicationUrl;
@@ -354,8 +370,12 @@ export async function runCommunityNewsSync(env) {
     .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
     .slice(0, MAX_TOTAL_ITEMS);
   await enrichThumbnails(unique);
-  const saved = unique.length ? await saveItems(env, unique) : { inserted: 0, skipped: 0 };
-  return { sources: FEEDS.length, registeredSources: FEEDS.length + SOURCE_DIRECTORY.length, nonFeedDirectories: SOURCE_DIRECTORY.length, collected: unique.length, withThumbnails: unique.filter(item => item.imageUrl).length, ...saved, failures };
+  // Aggregator feeds can report the same publisher article under several searches.
+  const canonical = [...new Map(unique.map(item => [item.sourceUrl, item])).values()]
+    .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
+    .slice(0, MAX_TOTAL_ITEMS);
+  const saved = canonical.length ? await saveItems(env, canonical) : { inserted: 0, skipped: 0 };
+  return { sources: FEEDS.length, registeredSources: FEEDS.length + SOURCE_DIRECTORY.length, nonFeedDirectories: SOURCE_DIRECTORY.length, collected: canonical.length, withThumbnails: canonical.filter(item => item.imageUrl).length, ...saved, failures };
 }
 
 
