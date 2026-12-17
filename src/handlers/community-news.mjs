@@ -72,7 +72,11 @@ const FEEDS = [
   { url: "https://www.bing.com/news/search?q=business+funding+applications+open+Nigeria+OR+Africa+grant&format=rss&setmkt=en-NG", name: "Open Business Funding Calls Monitor", host: "www.bing.com", tier: "publisher" },
   { url: "https://www.bing.com/news/search?q=NGO+grants+OR+nonprofit+funding+Nigeria+OR+Africa&format=rss&setmkt=en-NG", name: "NGO and Social Enterprise Grants Monitor", host: "www.bing.com", tier: "publisher" },
   { url: "https://www.bing.com/news/search?q=African+entrepreneurship+challenge+grant+OR+business+competition+funding&format=rss&setmkt=en-NG", name: "African Business Challenge Grants Monitor", host: "www.bing.com", tier: "publisher" },
-  { url: "https://www.bing.com/news/search?q=export+grants+OR+manufacturing+SME+grants+Nigeria&format=rss&setmkt=en-NG", name: "Export and Manufacturing Grants Monitor", host: "www.bing.com", tier: "publisher" }
+  { url: "https://www.bing.com/news/search?q=export+grants+OR+manufacturing+SME+grants+Nigeria&format=rss&setmkt=en-NG", name: "Export and Manufacturing Grants Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://freetender.net/feed.xml", name: "FreeTender Open Grants Monitor", host: "freetender.net", tier: "publisher" },
+  { url: "https://www.grants.gov/rss/GG_OppModByCategory.xml", name: "Grants.gov Federal Opportunities", host: "www.grants.gov", tier: "official" },
+  { url: "https://www.ukri.org/opportunity/feed/", name: "UKRI Research Funding Opportunities", host: "www.ukri.org", tier: "official" },
+  { url: "https://idrc-crdi.ca/en/funding/rss.xml", name: "IDRC Global South Funding", host: "idrc-crdi.ca", tier: "official" }
 ];
 const SOURCE_DIRECTORY = [
   ["Chevening","https://www.chevening.org/","official"],
