@@ -17,20 +17,21 @@ async function init(){
  const table=type==='event'?'connect_campus_events':'connect_campus_posts';
  const columns=type==='event'
   ? 'id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,source_tag,content_tags'
-  : 'id,title,body,full_content,application_steps,application_url,category,image_url,created_by,created_at,source_tag,source_url,content_tags,application_deadline,opportunity_status,source_verified';
+  : 'id,title,body,full_content,application_steps,application_url,category,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,created_by,created_at,source_tag,source_url,content_tags,application_deadline,opportunity_status,source_verified';
  const {data,error}=await db.from(table).select(columns).eq('id',id).eq('is_published',true).maybeSingle();
  if(error||!data){state('This update is unavailable','It may have been removed, unpublished, or is not available to your account.');return;}
  $('readerState').hidden=true;$('readerArticle').hidden=false;
  const categoryValue=String(type==='event'?(data.event_type||'Event'):(data.category||'Community update'));
  const categoryResult=await db.from('community_categories').select('name').eq('slug',categoryValue).maybeSingle();
  $('readerMeta').append(node('span','community-reader-category',categoryResult.data?.name||categoryValue));
- $('readerMeta').append(node('span','',data.source_tag||'PRIME CBT'));
+ if(data.is_pinned)$('readerMeta').append(node('span','community-pinned-badge','Pinned announcement'));$('readerMeta').append(node('span','',data.source_tag||'PRIME CBT'));
  $('readerMeta').append(node('time','',dateLabel(type==='event'?data.starts_at:data.created_at,type==='event')));
  $('readerTitle').textContent=data.title||'Community update';
  if(data.opportunity_status||data.application_deadline||data.source_verified){const details=$('readerEventDetails');details.hidden=false;if(data.opportunity_status)details.append(node('div','',({open:'Applications open',upcoming:'Applications upcoming',expired:'Applications expired',deadline_unconfirmed:'Application deadline not confirmed'}[data.opportunity_status]||'Opportunity status')));if(data.application_deadline)details.append(node('div','','Application deadline: '+dateLabel(data.application_deadline)));if(data.source_verified)details.append(node('div','','Official source'));}
  const image=safeUrl(data.image_url);
  if(image){const imageOrigin=new URL(image).origin;$('readerImage').src=imageOrigin===location.origin?image:'/api/community-image?url='+encodeURIComponent(image);$('readerImage').addEventListener('error',()=>{$('readerImage').src=image;},{once:true});$('readerImage').alt=data.title||'Community image';$('readerImage').hidden=false;}
  $('readerBody').textContent=type==='event'?(data.description||'No additional description was provided.'): (data.full_content||data.body||'No additional information was provided.');
+ if(type==='post'&&data.attachment_url){const a=document.createElement('a');a.className='community-document-attachment';a.href=safeUrl(data.attachment_url);a.target='_blank';a.rel='noopener noreferrer';const icon=node('span','community-document-icon','FILE');const copy=node('span','community-document-copy',data.attachment_name||'Download attached document');const size=data.attachment_size?(data.attachment_size<1048576?(data.attachment_size/1024).toFixed(1)+' KB':(data.attachment_size/1048576).toFixed(1)+' MB'):'';copy.append(node('small','community-document-meta',(data.attachment_type||'Document').toUpperCase()+(size?' · '+size:'')));a.append(icon,copy);$('readerBody').insertAdjacentElement('afterend',a)}
  if(type==='post'){
   const steps=Array.isArray(data.application_steps)?data.application_steps.filter(x=>typeof x==='string'&&x.trim()):[];
   if(steps.length){
