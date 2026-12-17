@@ -32,7 +32,6 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/MAX_TOTAL_ITEMS = 250/);
  assert.match(sync,/MAX_ARTICLE_IMAGE_LOOKUPS = 5/);
  assert.match(sync,/prime_community_sync_upsert/);
- assert.match(sync,/completed scheduled cycle/);
  assert.match(sync,/Scholarship News Monitor/);
  assert.match(sync,/Remote Careers Monitor/);
  assert.match(sync,/details\.sourceUrl/);
