@@ -1,7 +1,7 @@
 /* PRIME CBT Connect — compact, swipe-first messaging layout */
 .community-top-switch{display:flex;gap:7px;padding:0 0 7px;margin:0;border-bottom:1px solid rgba(148,163,184,.14)}
 .community-space-tab{flex:1;min-width:0;min-height:40px;border:1px solid transparent;border-radius:12px;background:transparent;color:#aebdd2;font:700 13px Inter,system-ui,sans-serif}
-.community-space-tab.is-active{border-color:rgba(0,185,142,.35);background:rgba(0,185,142,.13);color:#F0A575}
+.community-space-tab.is-active{border-color:rgba(198,93,30,.35);background:rgba(198,93,30,.13);color:#F0A575}
 .connect-root{width:100%;max-width:100%;min-width:0;min-height:0;padding:0 0 90px;color:#eef4fc;overflow-x:clip;position:static}
 .connect-root[hidden]{display:none!important}
 .connect-home{width:100%;min-width:0;max-width:920px;margin:0 auto;display:grid;gap:6px}
@@ -17,7 +17,7 @@
 .connect-list{display:grid;gap:2px;width:100%;min-width:0}
 .connect-list-row{display:flex;align-items:center;gap:12px;min-width:0;width:100%;padding:11px 7px;border:0;border-bottom:1px solid rgba(148,163,184,.11);background:transparent;color:inherit;text-align:left}
 .connect-list-row:active{background:rgba(148,163,184,.07)}
-.connect-group-avatar,.connect-dm-avatar{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(0,185,142,.2);border-radius:17px;background:#191919;color:#F0A575;font-size:1.2rem;font-weight:800}
+.connect-group-avatar,.connect-dm-avatar{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(198,93,30,.2);border-radius:17px;background:#191919;color:#F0A575;font-size:1.2rem;font-weight:800}
 .connect-dm-avatar{border-radius:50%}
 .connect-group-avatar img,.connect-dm-avatar img{width:100%;height:100%;object-fit:cover}
 .connect-list-copy{flex:1;min-width:0;display:grid;gap:5px}
@@ -39,7 +39,7 @@
 .connect-chat-heading{flex:1;min-width:0;display:grid;gap:3px}
 .connect-chat-heading strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:.86rem}
 .connect-chat-heading span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#90a5bf;font-size:.63rem}
-.connect-chat-description{flex:0 0 auto;margin:9px 12px 0;padding:9px 12px;border:1px solid rgba(0,185,142,.22);border-radius:11px;background:#21150f;color:#c7ecdf;font-size:.68rem;line-height:1.45}
+.connect-chat-description{flex:0 0 auto;margin:9px 12px 0;padding:9px 12px;border:1px solid rgba(198,93,30,.22);border-radius:11px;background:#21150f;color:#c7ecdf;font-size:.68rem;line-height:1.45}
 .connect-messages{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:9px;padding:14px 11px 18px;scrollbar-width:thin;scrollbar-color:#2b405d transparent}
 .connect-message{display:flex;align-items:flex-end;gap:7px;max-width:88%;min-width:0;align-self:flex-start}
 .connect-message.mine{align-self:flex-end;flex-direction:row-reverse}
@@ -58,7 +58,7 @@
 @media(min-width:760px){.connect-chat-view{inset:50% auto auto 50%;width:min(720px,calc(100vw - 40px));height:min(820px,calc(100dvh - 40px));transform:translate(-50%,-50%);border:1px solid #263d5a;border-radius:20px;overflow:hidden;box-shadow:0 24px 90px #0009}.connect-chat-view:before{content:"";position:fixed;inset:-100vh -100vw;z-index:-1;background:rgba(0,5,15,.72);backdrop-filter:blur(5px)}}
 @media(prefers-reduced-motion:no-preference){.connect-list-row,.connect-person-avatar,.connect-space-tab{transition:background .16s,border-color .16s,transform .16s}.connect-person:active .connect-person-avatar{transform:scale(.94)}}
 
-.connect-chat-tool{flex:0 0 auto;min-height:34px;padding:0 10px;border:1px solid rgba(0,185,142,.25);border-radius:10px;background:#102b2a;color:#b7f3df;font-size:.65rem;font-weight:750}
+.connect-chat-tool{flex:0 0 auto;min-height:34px;padding:0 10px;border:1px solid rgba(198,93,30,.25);border-radius:10px;background:#102b2a;color:#b7f3df;font-size:.65rem;font-weight:750}
 .connect-members-list{display:grid;gap:7px}
 .connect-member-row{display:flex;align-items:center;gap:9px;min-width:0;padding:5px 0}
 .connect-member-avatar{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#222222;color:#F0C1A4;font-size:.65rem;font-weight:800}
@@ -151,7 +151,7 @@
 .connect-directory-search>span{font-size:1.35rem;line-height:1}
 .connect-directory-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#f4f7fc;font:inherit;font-size:.82rem}
 .connect-directory-search input::placeholder{color:#8092ad}
-.connect-directory-search:focus-within{border-color:#C65D1E;box-shadow:0 0 0 2px rgba(0,185,142,.12)}
+.connect-directory-search:focus-within{border-color:#C65D1E;box-shadow:0 0 0 2px rgba(198,93,30,.12)}
 .connect-directory-list{display:grid;gap:2px;min-width:0}
 .connect-directory-student{width:100%;min-width:0;display:flex;align-items:center;gap:12px;padding:11px 3px;border:0;border-bottom:1px solid rgba(139,161,190,.12);background:transparent;color:#f4f7fc;text-align:left;cursor:pointer}
 .connect-directory-avatar{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#222222;color:#d7e7f6;font-size:.78rem;font-weight:800}
@@ -162,7 +162,7 @@
 .connect-directory-bio{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .connect-directory-message-icon{flex:0 0 auto;color:#C65D1E;font-size:1.45rem;padding:0 7px}
 .connect-directory-state{padding:18px 4px;color:#91a5bd;font-size:.76rem;text-align:center}
-.connect-directory-more{min-height:42px;padding:0 14px;border:1px solid rgba(0,185,142,.28);border-radius:12px;background:#20120b;color:#F0A575;font:650 .76rem Inter,system-ui,sans-serif}
+.connect-directory-more{min-height:42px;padding:0 14px;border:1px solid rgba(198,93,30,.28);border-radius:12px;background:#20120b;color:#F0A575;font:650 .76rem Inter,system-ui,sans-serif}
 @media(prefers-reduced-motion:reduce){.connect-directory-panel{transition:none}}
 
 /* Single student discovery control: searchable field plus full-directory action. */
@@ -170,7 +170,7 @@
 .connect-user-search>span{font-size:1.25rem;line-height:1}
 .connect-user-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#f4f7fc;font:inherit;font-size:.76rem}
 .connect-user-search input::placeholder{color:#8092ad}
-.connect-user-search:focus-within{border-color:#C65D1E;box-shadow:0 0 0 2px rgba(0,185,142,.12)}
+.connect-user-search:focus-within{border-color:#C65D1E;box-shadow:0 0 0 2px rgba(198,93,30,.12)}
 .connect-inbox-tabs{margin-top:2px}
 
 .connect-chat-info-trigger{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:left}.connect-chat-info-trigger[hidden],.connect-chat-tool[hidden]{display:none!important}
