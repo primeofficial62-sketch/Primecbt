@@ -198,7 +198,7 @@ async function loadGroupMembers(){
  const ids=(members||[]).map(m=>m.user_id),{data:people}=await db.rpc('prime_community_public_profiles',{p_profile_ids:ids});
  const byId=new Map((people||[]).map(p=>[p.profile_id,p])),list=$('connectMembersList');list.replaceChildren();
  const canAdmin=await db.rpc('connect_is_group_admin',{p_group_id:active.id});
- const isOwner=active.group.owner_id===me.id;$('connectInviteButton').hidden=canAdmin.data!==true;
+ const isOwner=active.group.owner_id===me.id;$('connectInviteButton').hidden=canAdmin.data!==true;$('connectLeaveGroup').hidden=!(members||[]).some(m=>m.user_id===me.id);
  (members||[]).forEach(m=>{
   const p=byId.get(m.user_id)||{full_name:'PRIME CBT Student'},row=document.createElement('div');row.className='connect-member-row';
   row.append(imageNode(p.avatar_url,'connect-member-avatar',p.full_name));
