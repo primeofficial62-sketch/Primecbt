@@ -626,8 +626,9 @@ async function geminiCall(model, body, timeoutMs) {
       continue;
     }
     if (res.status === 503 || /took too long to answer|temporarily unavailable/i.test(msg)) {
-      // Persist a short model-specific cooldown so a later scheduled run rotates
-      // to another key instead of repeatedly retrying the same failing key.
+      // A 503/timeout is a model/service outage, not normally a key-specific quota.
+      // Retrying the same model against more keys burns most of the job budget.
+      // Cool this key/model briefly, then let askGemini switch to an independent provider.
       const until = Date.now() + 60000;
       keyCool[ck] = until;
       if (k.db) {
@@ -638,7 +639,10 @@ async function geminiCall(model, body, timeoutMs) {
           });
         } catch (e) { /* ignore transient key-status write errors */ }
       }
-      continue;
+      console.warn('Gemini model unavailable; stopping key retries and switching provider.', {
+        model: model, status: res.status, elapsed_ms: Date.now() - now
+      });
+      break;
     }
     if ((res.status === 400 || res.status === 401 || res.status === 403) && /api key/i.test(msg)) {   // bad or revoked key
       keyCool[ck] = Date.now() + 3600000;
@@ -1016,7 +1020,13 @@ async function askGemini(prompt, customBody) {
       console.warn('Gemini question-generation quota reached; switching to independent providers.', { model: model, message: String(lastMsg).slice(0, 180) });
       break;
     }
-    if (res.status === 400 || res.status === 403 || res.status === 503) continue;
+    if (res.status === 503) {
+      console.warn('Gemini model unavailable; activating independent provider fallback.', {
+        model: model, duration_ms: Date.now() - generationStartedAt, message: String(lastMsg).slice(0, 160)
+      });
+      break;
+    }
+    if (res.status === 400 || res.status === 403) continue;
     break;
   }
 
@@ -1575,13 +1585,34 @@ async function generateForMaterialInner(mat, courseId, opts) {
         // stop starting new calls when the time budget is nearly used up
         while (next < chunks.length && stats.saved < need && timeLeft() > 20000) {
           const i = next++;
+          const requestStartedAt = Date.now();
           try {
-            const items = parseJsonArray(await askGemini(buildPrompt(chunks[i], perChunk)));
+            const raw = await askGemini(buildPrompt(chunks[i], perChunk));
+            const items = parseJsonArray(raw);
+            if (!Array.isArray(items)) {
+              throw new Error('AI response was not valid complete JSON; no questions were saved from this batch.');
+            }
             const rows = validateAndKeep(items);
-            if (rows.length) { await insertQuestions(rows); stats.saved += rows.length; }
+            let inserted = 0;
+            if (rows.length) {
+              await insertQuestions(rows);
+              stats.saved += rows.length;
+              inserted = rows.length;
+            }
+            console.info('PRIME CBT question batch completed', JSON.stringify({
+              material_id: matKey, course_id: courseId, chunk: i + 1, chunks: chunks.length,
+              elapsed_ms: Date.now() - requestStartedAt, response_chars: String(raw || '').length,
+              received: items.length, accepted: rows.length, inserted: inserted,
+              rejected_total: stats.rejected, duplicate_total: stats.duplicates, saved_total: stats.saved
+            }));
           } catch (e) {
             stats.apiErrors++; stats.lastError = e.message || 'Unknown error';
-            if (/not valid/i.test(stats.lastError)) next = chunks.length;   // bad keys will fail every call: stop now
+            console.error('PRIME CBT question batch failed', JSON.stringify({
+              material_id: matKey, course_id: courseId, chunk: i + 1, chunks: chunks.length,
+              elapsed_ms: Date.now() - requestStartedAt, saved_total: stats.saved,
+              error: String(stats.lastError).slice(0, 240)
+            }));
+            if (/not valid/i.test(stats.lastError)) next = chunks.length;   // stop this pass on malformed output
           }
         }
       }
