@@ -119,6 +119,24 @@ jobs:
           done
           echo "Community collector service credentials are present (values not displayed)."
 
+      - name: Verify custom-domain collector authentication before the long sync
+        run: |
+          set -eu
+          if [ -z "${COMMUNITY_SYNC_SECRET:-}" ]; then
+            echo "::error::The Community sync credential was not created."
+            exit 1
+          fi
+          response="$(curl --fail --silent --show-error --max-time 15 --retry 4 --retry-delay 5 --retry-all-errors \
+            -X POST \
+            -H "X-Community-Sync-Secret: $COMMUNITY_SYNC_SECRET" \
+            -H "Authorization: Bearer $COMMUNITY_SYNC_SECRET" \
+            -H "Content-Type: application/json" \
+            "https://prime-cbt.name.ng/api/community-news-sync?check=1")" || {
+              echo "::error::Custom-domain collector authentication failed before collection."
+              exit 1
+            }
+          echo "Custom-domain collector authentication: $response"
+
       - name: Run an immediate Community information sync
         run: |
           set -eu
