@@ -9,7 +9,7 @@ function action(label,fn,secondary=false){const b=node('button',secondary?'secon
 async function connectionAction(){
  const host=$('profileActions');host.replaceChildren();
  if(profile.profile_id===user.id){const a=document.createElement('a');a.href='community-profile-settings.html';a.textContent='Profile visibility & privacy';host.append(a);return}
- const {data,error}=await db.from('community_connections').select('id,requester_id,recipient_id,status').or('and(requester_id.eq.'+user.id+',recipient_id.eq.'+profile.profile_id+'),and(requester_id.eq.'+profile.profile_id+',recipient_id.eq.'+user.id+')').maybeSingle();
+ const {data,error}=await db.from('community_connections').select('id,requester_id,recipient_id,status').or('and(requester_id.eq.'+user.id+',recipient_id.eq.'+profile.profile_id+'),and(requester_id.eq.'+profile.profile_id+',recipient_id.eq.'+user.id+')').order('created_at',{ascending:false}).limit(1).maybeSingle();
  if(error)throw error;relation=data;
  if(!relation||relation.status==='rejected')host.append(action('Connect',async()=>{const r=await db.from('community_connections').insert({requester_id:user.id,recipient_id:profile.profile_id,status:'pending'});if(r.error)throw r.error;await connectionAction();}));
  else if(relation.status==='accepted')host.append(action('Connected · Remove',async()=>{if(!confirm('Remove this student from your connections?'))return;const r=await db.from('community_connections').delete().eq('id',relation.id);if(r.error)throw r.error;await connectionAction()},true));
