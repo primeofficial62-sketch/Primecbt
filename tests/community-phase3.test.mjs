@@ -16,6 +16,10 @@ test('Community Phase 3 loads audience metadata and relies on RLS for institutio
   assert.match(migration, /audience_scope = 'school'/);
   assert.match(migration, /auth\.uid\(\)/);
   assert.match(migration, /drop policy if exists "Published campus posts are visible"/);
+  const lockMigration = await read('supabase/migrations/20261217130000_lock_student_school_assignment_after_setup.sql');
+  assert.match(lockMigration, /old\\.school_id is not null/);
+  assert.match(lockMigration, /current_user = 'authenticated'/);
+  assert.match(lockMigration, /new\\.school_id is distinct from old\\.school_id/);
 });
 
 test('Community Phase 3 exposes source and content tags and institution targeting in admin publishing', async () => {
@@ -27,7 +31,8 @@ test('Community Phase 3 exposes source and content tags and institution targetin
   assert.match(admin, /One institution only/);
   assert.match(admin, /Required only when audience is One institution/);
   assert.match(admin, /data\.audience_scope === 'school'/);
-  assert.match(api, /'audience_scope','school_id','source_tag','content_tags'/);\n  assert.match(api, /has\('campus-feed_add'\).*has\('campus-events_edit'\)/);
+  assert.match(api, /'audience_scope','school_id','source_tag','content_tags'/);
+  assert.match(api, /has\('campus-feed_add'\).*has\('campus-events_edit'\)/);
 });
 
 test('Community Phase 3 keeps the directory-backed school selector and versioned assets', async () => {
