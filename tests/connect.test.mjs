@@ -173,3 +173,39 @@ test('Super Admin identity is explicitly registered and member invite permission
   assert.match(inviteSettings,/allow_member_invites/);
   assert.match(inviteSettings,/connect_is_group_member/);
 });
+
+
+test('Connect advanced messaging uses long-press actions and persistent server-side controls', () => {
+  const js = read('connect.js');
+  const html = read('community.html');
+  const advanced = read('supabase/migrations/20261218170000_prime_connect_advanced_messaging_controls.sql');
+  const followup = read('supabase/migrations/20261218171000_prime_connect_group_mutes_and_media_metadata.sql');
+  assert.match(js, /function bindMessageLongPress/);
+  for (const marker of ['deleteMe','forwardMessage','togglePin','connect_group_message_pins','connect_group_polls','connect_vote_group_poll','connect_group_typing','connect_set_group_typing','connect_group_mutes','connect_set_group_muted','connect_message_hidden','connect_mention','connectTopSearch','connectSharedItems']) {
+    assert.ok(js.includes(marker) || html.includes(marker), 'Missing advanced Connect feature: ' + marker);
+  }
+  for (const marker of ['connect_group_message_pins','connect_message_hidden','connect_group_polls','connect_group_poll_votes','connect_guard_group_message','connect_notify_group_mentions','connect_set_group_typing','connect_group_message_expiry']) {
+    assert.ok(advanced.includes(marker), 'Missing database migration feature: ' + marker);
+  }
+  for (const marker of ['connect_group_mutes','connect_set_group_muted','attachment_size','connect_group_poll_votes','connect_group_covers_group_admin_upload']) {
+    assert.ok(followup.includes(marker), 'Missing follow-up migration feature: ' + marker);
+  }
+  assert.ok(html.includes('id="connectMuteGroup"'));
+  assert.ok(html.includes('id="connectPinnedBanner"'));
+  assert.ok(html.includes('id="connectTypingIndicator"'));
+  assert.ok(html.includes('id="connectMentionSuggestions"'));
+  assert.ok(html.includes('id="connectCreatePoll"'));
+  assert.match(html, /connect-advanced-controls-3/);
+});
+
+test('Community and Connect use the black and burnt-orange design with no repeated header name', () => {
+  const html = read('community.html');
+  const communityCss = read('community.css');
+  const connectCss = read('connect.css');
+  assert.match(html, /community-burnt-orange-3/);
+  assert.match(html, /connect-advanced-controls-3/);
+  assert.match(communityCss, /#C65D1E/);
+  assert.match(connectCss, /#C65D1E/);
+  assert.doesNotMatch(html, /community-brand-copy|community-eyebrow/);
+  assert.doesNotMatch(html, /connectDirectoryOpen|>＋</);
+});
