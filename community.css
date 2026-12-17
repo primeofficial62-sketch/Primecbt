@@ -81,3 +81,20 @@ body.community-page{min-height:100dvh;overflow-x:hidden}
 @media(min-width:760px){.community-main{padding-top:30px}.community-header{padding-bottom:22px}.community-welcome-row{margin-top:34px}.community-empty-card{min-height:390px;justify-content:center}.community-tabs{top:0}.community-content{padding-top:18px}}
 @media(max-width:390px){.community-main{padding-left:12px;padding-right:12px}.community-brand-copy h1{font-size:1.1rem}.community-tab{padding:0 12px;gap:6px;font-size:.71rem}.community-welcome-row{align-items:flex-start}.community-status{margin-top:1px}.community-empty-card{padding-left:16px;padding-right:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Phase 2 — published Community feed cards */
+.community-feed-list{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:16px}
+.community-post-card{min-width:0;padding:16px;border:1px solid var(--community-line);border-radius:17px;background:linear-gradient(155deg,#101d35,#0b1529);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.community-post-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
+.community-post-category{display:inline-flex;align-items:center;max-width:70%;padding:5px 9px;border:1px solid rgba(0,185,142,.28);border-radius:99px;background:rgba(0,185,142,.1);color:#65e6c1;font-size:.64rem;font-weight:800;letter-spacing:.04em}
+.community-post-date{color:var(--community-muted);font-size:.67rem;text-align:right}
+.community-post-title{margin:0;color:#fff;font-size:1rem;line-height:1.4;letter-spacing:-.02em}
+.community-post-body{margin:9px 0 0;color:#d7e0ed;font-size:.83rem;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.community-post-image{display:block;width:100%;max-height:340px;object-fit:cover;margin-top:13px;border:1px solid var(--community-line);border-radius:12px;background:#081326}
+.community-event-details{display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:12px;color:#c2d0e2;font-size:.72rem}
+.community-event-link{display:inline-flex;align-items:center;justify-content:center;min-height:38px;margin-top:13px;padding:0 13px;border:1px solid rgba(0,185,142,.35);border-radius:10px;background:rgba(0,185,142,.12);color:#75e8c7;font-size:.73rem;font-weight:800;text-decoration:none}
+.community-post-author{margin:12px 0 0;color:#8498b4;font-size:.64rem}
+.community-feed-list[hidden]{display:none!important}
+.community-empty-card[hidden]{display:none!important}
+@media(min-width:760px){.community-feed-list{grid-template-columns:repeat(2,minmax(0,1fr))}.community-post-card{padding:18px}}
