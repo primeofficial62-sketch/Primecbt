@@ -379,6 +379,54 @@ export async function runCommunityNewsSync(env) {
 }
 
 
+export async function startCommunityNewsSyncRun(env, startedAt) {
+  const base = String(env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !key) return null;
+  try {
+    const response = await fetch(base + "/rest/v1/community_news_sync_runs", {
+      method: "POST",
+      headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=representation" },
+      body: JSON.stringify({ started_at: startedAt, status: "running" })
+    });
+    if (!response.ok) throw new Error("sync run start log HTTP " + response.status);
+    const rows = await response.json();
+    return rows[0]?.id ?? null;
+  } catch (error) {
+    console.error("[community-news] could not start sync monitor row:", error?.message || String(error));
+    return null;
+  }
+}
+export async function finishCommunityNewsSyncRun(env, runId, result, error) {
+  if (!runId) return;
+  const base = String(env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !key) return;
+  const failedSources = result?.failures || [];
+  const payload = {
+    finished_at: new Date().toISOString(),
+    status: error ? "failed" : failedSources.length ? "partial" : "success",
+    sources_checked: result?.sources || 0,
+    registered_sources: result?.registeredSources || 0,
+    collected: result?.collected || 0,
+    inserted: result?.inserted || 0,
+    skipped: result?.skipped || 0,
+    failed_sources: failedSources,
+    error_message: error ? String(error?.message || error).slice(0, 1000) : null
+  };
+  try {
+    const response = await fetch(base + "/rest/v1/community_news_sync_runs?id=eq." + encodeURIComponent(runId), {
+      method: "PATCH",
+      headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify(payload)
+    });
+    if (!response.ok) throw new Error("sync run finish log HTTP " + response.status);
+  } catch (logError) {
+    console.error("[community-news] could not finish sync monitor row:", logError?.message || String(logError));
+  }
+}
+
+
 const IMAGE_CDN_HOSTS = new Set([
   ...FEEDS.map(feed => feed.host),
   "wp.com", "wordpress.com", "cloudinary.com", "imgix.net",
