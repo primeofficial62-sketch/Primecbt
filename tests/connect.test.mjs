@@ -72,7 +72,8 @@ test('Connect supports attachments, voice notes, replies, reactions and read rec
   }
   assert.match(css,/connect-attachment-image/);
   assert.match(css,/connect-voice-note/);
-  assert.match(css,/connect-group-details/);\n  assert.match(css,/connect-attachment-sheet/);
+  assert.match(css,/connect-group-details/);
+  assert.match(css,/connect-attachment-sheet/);
 });
 
 test('Connect has private attachment storage and server-enforced messaging permissions', () => {
