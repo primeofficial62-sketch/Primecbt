@@ -107,7 +107,9 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(batchMigration,/source_verified/);
  assert.match(worker,/searchParams\.get\("check"\) === "1"/);
  const syncRoute = worker.slice(worker.indexOf('if (incomingUrl.pathname === "/api/community-news-sync")'));
- assert.ok(syncRoute.indexOf('token !== secret') < syncRoute.indexOf('searchParams.get("check") === "1"'));
+ assert.ok(syncRoute.indexOf('validSecrets.some(secret => token === secret)') < syncRoute.indexOf('searchParams.get("check") === "1"'));
+ assert.match(deployWorkflow,/wrangler secret put CRON_SECRET --name primecbt/);
+ assert.match(deployWorkflow,/wrangler secret put COMMUNITY_SYNC_SECRET --name primecbt/);
  assert.ok(syncRoute.indexOf('searchParams.get("check") === "1"') < syncRoute.indexOf('const startedAt = new Date().toISOString();'));
  assert.match(deployWorkflow,/api\/community-news-sync\?check=1/);
  assert.match(worker,/startCommunityNewsSyncRun/);
