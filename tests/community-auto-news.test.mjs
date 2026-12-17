@@ -178,6 +178,17 @@ test('Bing-style RSS entries resolve to secure external publisher URLs', () => {
  assert.equal(entries[0].sourceName, 'Jobs Monitor');
 });
 
+test('Atom feeds parse alternate links, updated timestamps and summaries', () => {
+ const entries = parseFeed(
+  '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Student technology fellowship</title><link rel="alternate" href="https://publisher.example/fellowship"/><updated>2026-12-17T10:00:00Z</updated><summary>Applications are open for students.</summary></entry></feed>',
+  { id: 'source-2', name: 'Atom Monitor', host: 'www.bing.com', allowExternalLinks: true, tier: 'publisher', sourceVerified: false }
+ );
+ assert.equal(entries.length, 1);
+ assert.equal(entries[0].sourceUrl, 'https://publisher.example/fellowship');
+ assert.match(entries[0].description, /Applications are open/);
+ assert.equal(entries[0].publishedAt, '2026-12-17T10:00:00.000Z');
+});
+
 test('RSS aggregators may link to secure external publisher articles without allowing HTTP links', () => {
  assert.equal(validSourceUrl('https://publisher.example/jobs/123', 'www.bing.com', true), 'https://publisher.example/jobs/123');
  assert.equal(validSourceUrl('http://publisher.example/jobs/123', 'www.bing.com', true), '');
