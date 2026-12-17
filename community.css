@@ -991,3 +991,11 @@ body.community-filter-open{overflow:hidden}
 .community-feed-heading>.community-filter-trigger{flex:0 0 auto;margin:0;min-height:38px;padding:0 11px}
 .community-feed-heading h2{margin-top:0}
 @media(max-width:360px){.community-feed-heading{gap:7px}.community-feed-heading>.community-filter-trigger{min-height:35px;padding:0 8px;font-size:.69rem}}
+
+
+/* Single authoritative Connect-space layout state; no feed spacer when Connect is active. */
+#communityMain.is-connect-mode{padding-top:0!important;padding-bottom:0!important;margin-bottom:0!important}
+#communityMain.is-connect-mode>.community-content{display:none!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important}
+#communityMain.is-connect-mode>#connectRoot{display:block;width:100%;margin:0!important;padding-top:0!important}
+#communityMain.is-connect-mode>.community-filter-panel,
+#communityMain.is-connect-mode>.community-filter-backdrop{display:none!important}
