@@ -561,12 +561,12 @@ export async function processCommunityOpportunityLifecycle(env) {
   if (!base || !key) throw new Error("Community lifecycle processor requires the Supabase service-role key.");
   const headers = { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" };
   const today = new Date().toISOString().slice(0, 10);
-  const expiredJobsResponse = await fetch(base + "/rest/v1/connect_campus_posts?application_deadline=lt." + today + "&is_published=eq.true&opportunity_status=neq.expired", {
+  const expiredJobsResponse = await fetch(base + "/rest/v1/connect_campus_posts?application_deadline=lt." + today + "&is_published=eq.true&or=(opportunity_status.is.null,opportunity_status.neq.expired)", {
     method: "PATCH", headers: { ...headers, Prefer: "return=representation" }, body: JSON.stringify({ opportunity_status: "expired" }), signal: AbortSignal.timeout(12000)
   });
   if (!expiredJobsResponse.ok) throw new Error("Could not expire past-deadline opportunities: HTTP " + expiredJobsResponse.status);
   const expiredJobs = (await expiredJobsResponse.json()).length;
-  const expiredOffersResponse = await fetch(base + "/rest/v1/connect_campus_posts?offer_valid_until=lt." + today + "&is_published=eq.true&offer_status=neq.expired", {
+  const expiredOffersResponse = await fetch(base + "/rest/v1/connect_campus_posts?offer_valid_until=lt." + today + "&is_published=eq.true&or=(offer_status.is.null,offer_status.neq.expired)", {
     method: "PATCH", headers: { ...headers, Prefer: "return=representation" }, body: JSON.stringify({ offer_status: "expired" }), signal: AbortSignal.timeout(12000)
   });
   if (!expiredOffersResponse.ok) throw new Error("Could not expire past-date offers: HTTP " + expiredOffersResponse.status);
@@ -574,7 +574,7 @@ export async function processCommunityOpportunityLifecycle(env) {
   let remindersSent = 0;
   for (const daysBefore of [3, 1]) {
     const deadline = new Date(Date.now() + daysBefore * 86400000).toISOString().slice(0, 10);
-    const postsResponse = await fetch(base + "/rest/v1/connect_campus_posts?select=id,title,application_deadline&is_published=eq.true&moderation_status=eq.approved&application_deadline=eq." + deadline + "&opportunity_status=neq.expired&limit=500", { headers, signal: AbortSignal.timeout(12000) });
+    const postsResponse = await fetch(base + "/rest/v1/connect_campus_posts?select=id,title,application_deadline&is_published=eq.true&moderation_status=eq.approved&application_deadline=eq." + deadline + "&or=(opportunity_status.is.null,opportunity_status.neq.expired)&limit=500", { headers, signal: AbortSignal.timeout(12000) });
     if (!postsResponse.ok) throw new Error("Could not load deadline reminders: HTTP " + postsResponse.status);
     const posts = await postsResponse.json();
     if (!posts.length) continue;
