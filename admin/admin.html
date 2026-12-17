@@ -2906,6 +2906,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         { key: 'audience_scope', label: 'Who can see this post?', type: 'select', opts: [['global','Global — all institutions'],['school','One institution only']], def: 'global', required: true },
         { key: 'school_id', label: 'Target institution', type: 'select', lookup: 'schools', lookupLabel: 'name', hint: 'Required only when audience is One institution. Leave blank for Global.' },
         { key: 'image_url', label: 'Post image', type: 'image_upload', hint: 'Upload JPG, PNG, WEBP or GIF · Max 12 MB.' },
+        { key: 'attachment_url', label: 'Document attachment', type: 'document_upload', hint: 'PDF, DOC, DOCX, PPT, PPTX or TXT · Max 25 MB.' },
+        { key: 'attachment_name', type: 'hidden' }, { key: 'attachment_type', type: 'hidden' }, { key: 'attachment_size', type: 'hidden' },
+        { key: 'is_pinned', label: 'Pin this announcement at the top of the feed', type: 'bool', def: false },
         { key: 'is_published', label: 'Publish to Campus Feed', type: 'bool', def: false }
       ],
       row: function (r) { return { title: r.title, tag: r.is_published ? 'Published' : 'Draft', tagClass: r.is_published ? 'green' : 'amber', sub: (r.audience_scope === 'school' ? 'Institution-only' : 'Global') + ' · ' + r.category + ' · ' + clip(r.body, 85) }; }
