@@ -64,7 +64,7 @@ test('Connect supports attachments, voice notes, replies, reactions and read rec
   const html = read('community.html');
   const js = read('connect.js');
   const css = read('connect.css');
-  for (const id of ['connectAttachmentInput','connectAttachButton','connectRecordButton','connectReplyPreview','connectGroupDetails','connectGroupInfoTrigger','connectAddAll','connectInviteCopy','connectInviteRegenerate','connectInviteRevoke','connectVoicePreview','connectVoiceWaveform','connectChooseMedia','connectChooseDocument','connectAllowMemberInvites','connectGroupVisibility']) {
+  for (const id of ['connectAttachmentInput','connectAttachButton','connectSendButton','connectReplyPreview','connectGroupDetails','connectGroupInfoTrigger','connectAddAll','connectInviteCopy','connectInviteRegenerate','connectInviteRevoke','connectVoicePreview','connectVoiceWaveform','connectChooseMedia','connectChooseDocument','connectAllowMemberInvites','connectGroupVisibility']) {
     assert.ok(html.includes('id="'+id+'"'), 'Missing Connect control: '+id);
   }
   assert.doesNotMatch(html, /id="connectInviteWhatsApp"|id="connectInviteShare"/);
