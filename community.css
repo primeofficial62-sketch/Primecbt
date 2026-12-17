@@ -993,9 +993,17 @@ body.community-filter-open{overflow:hidden}
 @media(max-width:360px){.community-feed-heading{gap:7px}.community-feed-heading>.community-filter-trigger{min-height:35px;padding:0 8px;font-size:.69rem}}
 
 
-/* Single authoritative Connect-space layout state; no feed spacer when Connect is active. */
-#communityMain.is-connect-mode{padding-top:0!important;padding-bottom:0!important;margin-bottom:0!important}
+/* Single authoritative Connect-space layout: align its top rhythm with Announcements. */
+#communityMain.is-connect-mode{padding-top:14px!important;padding-bottom:0!important;margin-bottom:0!important}
+#communityMain.is-connect-mode>.community-header{padding-bottom:17px!important}
+#communityMain.is-connect-mode>.community-top-switch{padding-top:2px!important;padding-bottom:13px!important;margin-bottom:0!important}
 #communityMain.is-connect-mode>.community-content{display:none!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important}
-#communityMain.is-connect-mode>#connectRoot{display:block;width:100%;margin:0!important;padding-top:0!important}
+#communityMain.is-connect-mode>#connectRoot{display:block;width:100%;margin:0!important;padding-top:10px!important}
 #communityMain.is-connect-mode>.community-filter-panel,
 #communityMain.is-connect-mode>.community-filter-backdrop{display:none!important}
+@media(max-width:420px){
+ #communityMain.is-connect-mode{padding-top:12px!important}
+ #communityMain.is-connect-mode>.community-header{padding-bottom:15px!important}
+ #communityMain.is-connect-mode>.community-top-switch{padding-bottom:12px!important}
+ #communityMain.is-connect-mode>#connectRoot{padding-top:9px!important}
+}
