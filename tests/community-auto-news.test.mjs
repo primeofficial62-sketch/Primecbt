@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { classify, extractStructuredOpportunity, opportunityMeta, validSourceUrl } from '../src/handlers/community-news.mjs';
+import { classify, extractStructuredOpportunity, opportunityMeta, validSourceUrl, parseFeed } from '../src/handlers/community-news.mjs';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('automatic Community news sync is scheduled and source attribution is rendered', async () => {
@@ -165,6 +165,16 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sourceRepairMigration,/NELFUND Official Updates Monitor/);
  assert.match(monitorMigration,/enable row level security/);
  assert.match(monitorMigration,/community_news_sync_runs/);
+});
+
+test('Bing-style RSS entries resolve to secure external publisher URLs', () => {
+ const entries = parseFeed(
+  '<rss><channel><item><title>Graduate trainee opportunity in Lagos</title><link>https://publisher.example/jobs/graduate-trainee</link><pubDate>Thu, 17 Dec 2026 10:00:00 GMT</pubDate><description>Applications are open for Nigerian graduates.</description></item></channel></rss>',
+  { id: 'source-1', name: 'Jobs Monitor', host: 'www.bing.com', allowExternalLinks: true, tier: 'publisher', sourceVerified: false }
+ );
+ assert.equal(entries.length, 1);
+ assert.equal(entries[0].sourceUrl, 'https://publisher.example/jobs/graduate-trainee');
+ assert.equal(entries[0].sourceName, 'Jobs Monitor');
 });
 
 test('RSS aggregators may link to secure external publisher articles without allowing HTTP links', () => {
