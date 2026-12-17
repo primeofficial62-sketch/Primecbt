@@ -354,3 +354,40 @@ using(realtime.topic() ~ '^prime-connect-dm-[0-9a-f-]{36}\.[0-9a-f-]{36}$' and (
 drop policy if exists connect_presence_dm_insert on realtime.messages;
 create policy connect_presence_dm_insert on realtime.messages for insert to authenticated
 with check(realtime.topic() ~ '^prime-connect-dm-[0-9a-f-]{36}\.[0-9a-f-]{36}$' and (select auth.uid()) in (split_part(regexp_replace(realtime.topic(),'^prime-connect-dm-',''),'.',1)::uuid,split_part(regexp_replace(realtime.topic(),'^prime-connect-dm-',''),'.',2)::uuid));
+
+-- Direct-message typing indicators are private to the two conversation participants.
+create table if not exists public.connect_dm_typing(
+ user_low uuid not null references auth.users(id) on delete cascade,
+ user_high uuid not null references auth.users(id) on delete cascade,
+ user_id uuid not null references auth.users(id) on delete cascade,
+ updated_at timestamptz not null default now(),
+ primary key(user_low,user_high,user_id),
+ check(user_low<user_high),
+ check(user_id=user_low or user_id=user_high)
+);
+create index if not exists connect_dm_typing_updated_idx on public.connect_dm_typing(user_low,user_high,updated_at desc);
+alter table public.connect_dm_typing enable row level security;
+drop policy if exists connect_dm_typing_read on public.connect_dm_typing;
+create policy connect_dm_typing_read on public.connect_dm_typing for select to authenticated
+using(public.connect_can_access() and (select auth.uid()) in (user_low,user_high)
+ and public.connect_can_message_user(case when (select auth.uid())=user_low then user_high else user_low end));
+grant select on public.connect_dm_typing to authenticated;
+create or replace function public.connect_set_dm_typing(p_target_id uuid,p_typing boolean) returns void
+language plpgsql security definer set search_path=public,auth,pg_temp as $$
+declare v_low uuid; v_high uuid;
+begin
+ if auth.uid() is null or p_target_id is null or p_target_id=auth.uid() or not public.connect_can_access()
+  or not public.connect_can_message_user(p_target_id) then raise exception 'Private conversation is unavailable.'; end if;
+ v_low:=least(auth.uid(),p_target_id);v_high:=greatest(auth.uid(),p_target_id);
+ if p_typing then
+  insert into public.connect_dm_typing(user_low,user_high,user_id,updated_at) values(v_low,v_high,auth.uid(),now())
+  on conflict(user_low,user_high,user_id) do update set updated_at=now();
+ else delete from public.connect_dm_typing where user_low=v_low and user_high=v_high and user_id=auth.uid(); end if;
+end; $$;
+revoke all on function public.connect_set_dm_typing(uuid,boolean) from public,anon;
+grant execute on function public.connect_set_dm_typing(uuid,boolean) to authenticated;
+do $$ begin
+ if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='connect_dm_typing') then
+  alter publication supabase_realtime add table public.connect_dm_typing;
+ end if;
+end $$;
