@@ -599,27 +599,22 @@ export async function processCommunityOpportunityLifecycle(env) {
 export async function startCommunityNewsSyncRun(env, startedAt) {
   const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !key) return null;
+  if (!base || !key) return false;
   try {
-    const staleBefore = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-    await fetch(base + "/rest/v1/community_news_sync_runs?status=eq.running&started_at=lt." + encodeURIComponent(staleBefore), {
-      method: "PATCH",
-      headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify({ status: "failed", finished_at: startedAt, error_message: "Marked stale: the previous collection did not write a completion record within 10 minutes." }),
-      signal: AbortSignal.timeout(5000)
-    });
-    const response = await fetch(base + "/rest/v1/community_news_sync_runs", {
+    // The database RPC atomically leases the collector. Concurrent cron events and
+    // authenticated manual sync requests cannot start duplicate crawls.
+    const response = await fetch(base + "/rest/v1/rpc/prime_community_start_sync_run", {
       method: "POST",
-      headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=representation" },
-      body: JSON.stringify({ started_at: startedAt, status: "running" }),
+      headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      body: "{}",
       signal: AbortSignal.timeout(10000)
     });
-    if (!response.ok) throw new Error("sync run start log HTTP " + response.status);
-    const rows = await response.json();
-    return rows[0]?.id ?? null;
+    if (!response.ok) throw new Error("sync run lock HTTP " + response.status);
+    const runId = await response.json();
+    return runId == null ? false : Number(runId);
   } catch (error) {
-    console.error("[community-news] could not start sync monitor row:", error?.message || String(error));
-    return null;
+    console.error("[community-news] could not acquire sync lock:", error?.message || String(error));
+    return false;
   }
 }
 export async function finishCommunityNewsSyncRun(env, runId, result, error) {
@@ -649,6 +644,17 @@ export async function finishCommunityNewsSyncRun(env, runId, result, error) {
     if (!response.ok) throw new Error("sync run finish log HTTP " + response.status);
   } catch (logError) {
     console.error("[community-news] could not finish sync monitor row:", logError?.message || String(logError));
+  } finally {
+    try {
+      await fetch(base + "/rest/v1/rpc/prime_community_release_sync_run", {
+        method: "POST",
+        headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_run_id: Number(runId) }),
+        signal: AbortSignal.timeout(8000)
+      });
+    } catch (releaseError) {
+      console.error("[community-news] could not release sync lock:", releaseError?.message || String(releaseError));
+    }
   }
 }
 
