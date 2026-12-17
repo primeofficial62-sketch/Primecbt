@@ -104,24 +104,24 @@ function buildCommentNode(comment,children,profiles,likes,postId,depth){
  const row=document.createElement('div');row.className='community-comment-row';row.append(avatarFor(profile,comment.user_id));
  const main=document.createElement('div');main.className='community-comment-main';
  const heading=document.createElement('div');heading.className='community-comment-heading';heading.append(textNode('strong','',name),textNode('span','community-comment-username',username),textNode('time','community-comment-time',timeAgo(comment.created_at)));main.append(heading);
- if(comment.body&&comment.body.trim())main.append(textNode('p','community-comment-text',comment.body));
- const media=safeUrl(comment.image_url);if(media){const img=document.createElement('img');img.className='community-comment-media';img.src=media;img.alt='Comment attachment';img.loading='lazy';main.append(img);}
- const gif=safeUrl(comment.gif_url);if(gif){const img=document.createElement('img');img.className='community-comment-media community-comment-gif';img.src=gif;img.alt='GIF';img.loading='lazy';main.append(img);}
+ if(comment.deleted_at){main.append(textNode('p','community-comment-text community-comment-deleted','This comment was deleted.'));}else if(comment.body&&comment.body.trim())main.append(textNode('p','community-comment-text',comment.body));
+ const media=comment.deleted_at?'':safeUrl(comment.image_url);if(media){const img=document.createElement('img');img.className='community-comment-media';img.src=media;img.alt='Comment attachment';img.loading='lazy';main.append(img);}
+ const gif=comment.deleted_at?'':safeUrl(comment.gif_url);if(gif){const img=document.createElement('img');img.className='community-comment-media community-comment-gif';img.src=gif;img.alt='GIF';img.loading='lazy';main.append(img);}
  const actions=document.createElement('div');actions.className='community-comment-actions';
- const liked=likes.has(comment.id);const like=actionButton('like','Like comment',likes.get(comment.id+'_count')||0,liked);like.addEventListener('click',()=>toggleCommentLike(comment.id,postId,item,likes));
+ if(!comment.deleted_at){const liked=likes.has(comment.id);const like=actionButton('like','Like comment',likes.get(comment.id+'_count')||0,liked);like.addEventListener('click',()=>toggleCommentLike(comment.id,postId,item,likes));
  const reply=textNode('button','community-inline-action','Reply');reply.type='button';reply.addEventListener('click',()=>setReplyTarget(postId,comment.id,name));
  const reshare=textNode('button','community-inline-action','Reshare');reshare.type='button';reshare.addEventListener('click',()=>reshareComment(postId,comment.id,comment.body));
  actions.append(like,reply,reshare);
- if(comment.user_id===session.user.id){const del=textNode('button','community-inline-action community-delete-action','Delete');del.type='button';del.addEventListener('click',()=>deleteComment(comment.id,postId));actions.append(del);}
- main.append(actions);row.append(main);item.append(row);
+ if(comment.user_id===session.user.id){const del=textNode('button','community-inline-action community-delete-action','Delete');del.type='button';del.addEventListener('click',()=>deleteComment(comment.id,postId));actions.append(del);}}
+ if(actions.childNodes.length)main.append(actions);row.append(main);item.append(row);
  const nested=children.get(comment.id)||[];if(nested.length){const nest=document.createElement('div');nest.className='community-comment-replies';nested.forEach(child=>nest.append(buildCommentNode(child,children,profiles,likes,postId,depth+1)));item.append(nest);}
  return item;
 }
 async function loadComments(postId,panel){
- const [result,likeResult]=await Promise.all([db.from('connect_campus_post_comments').select('id,post_id,user_id,body,created_at,parent_comment_id,image_url,gif_url').eq('post_id',postId).order('created_at',{ascending:true}),db.from('connect_campus_post_comment_likes').select('comment_id,user_id').limit(2000)]);
+ const [result]=await Promise.all([db.from('connect_campus_post_comments').select('id,post_id,user_id,body,created_at,parent_comment_id,image_url,gif_url,deleted_at').eq('post_id',postId).order('created_at',{ascending:true})]);
  if(result.error)throw result.error;const comments=result.data||[];const userIds=[...new Set(comments.map(c=>c.user_id))];let profiles=new Map();
  if(userIds.length){const pr=await db.from('profiles').select('id,full_name,avatar_url,student_id,staff_id').in('id',userIds);if(!pr.error)(pr.data||[]).forEach(p=>profiles.set(p.id,p));}
- const likes=new Map();(likeResult.data||[]).forEach(l=>{likes.set(l.comment_id+'_count',(likes.get(l.comment_id+'_count')||0)+1);if(l.user_id===session.user.id)likes.set(l.comment_id,true);});
+ const likes=new Map();const commentIds=comments.map(c=>c.id);if(commentIds.length){const likeResult=await db.from('connect_campus_post_comment_likes').select('comment_id,user_id').in('comment_id',commentIds);(likeResult.data||[]).forEach(l=>{likes.set(l.comment_id+'_count',(likes.get(l.comment_id+'_count')||0)+1);if(l.user_id===session.user.id)likes.set(l.comment_id,true);});}
  const children=new Map();const roots=[];comments.forEach(c=>{if(c.parent_comment_id){if(!children.has(c.parent_comment_id))children.set(c.parent_comment_id,[]);children.get(c.parent_comment_id).push(c)}else roots.push(c)});
  panel.replaceChildren();const top=textNode('div','community-comments-heading',comments.length+' '+(comments.length===1?'comment':'comments'));panel.append(top);
  const list=textNode('div','community-comments-list','');roots.forEach(c=>list.append(buildCommentNode(c,children,profiles,likes,postId,0)));if(!roots.length)list.append(textNode('p','community-no-comments','No comments yet. Start the conversation.'));panel.append(list);
@@ -167,7 +167,7 @@ async function toggleCommentLike(commentId,postId,item,likes){
  if(r.error){toast('Could not update this like.');const panel=document.querySelector('[data-comments-for="'+postId+'"]');if(panel)loadComments(postId,panel);}
 }
 async function deleteComment(commentId,postId){
- const r=await db.from('connect_campus_post_comments').delete().eq('id',commentId).eq('user_id',session.user.id);if(r.error){toast('Could not delete your comment.');return;}const panel=document.querySelector('[data-comments-for="'+postId+'"]');if(panel)await loadComments(postId,panel);toast('Your comment was deleted.');
+ const r=await db.from('connect_campus_post_comments').update({body:'',image_url:null,gif_url:null,deleted_at:new Date().toISOString()}).eq('id',commentId).eq('user_id',session.user.id);if(r.error){toast('Could not delete your comment.');return;}const panel=document.querySelector('[data-comments-for="'+postId+'"]');if(panel)await loadComments(postId,panel);toast('Your comment was deleted.');
 }
 async function reshareComment(postId,commentId,body){
  const {error}=await db.from('connect_campus_post_reshares').insert({post_id:postId,comment_id:commentId,user_id:session.user.id});if(error&&error.code!=='23505'){toast('Could not reshare this reply.');return;}
