@@ -190,6 +190,8 @@ export default {
       const secret = env.COMMUNITY_SYNC_SECRET || env.CRON_SECRET || "";
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       if (!secret || token !== secret) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+      // A cheap authenticated probe lets deployment verify the custom domain without starting a second full feed crawl.
+      if (incomingUrl.searchParams.get("check") === "1") return new Response(JSON.stringify({ ok: true, route: "community-news-sync", authenticated: true }), { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } });
       const startedAt = new Date().toISOString();
       const runId = await startCommunityNewsSyncRun(env, startedAt);
       try {
