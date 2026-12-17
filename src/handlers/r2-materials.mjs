@@ -37,8 +37,9 @@ export async function handleR2Upload(request, env) {
     // failures caused by forwarding an unknown-length request stream into R2Bucket.put.
     const bytes = await request.arrayBuffer();
     const isCommunityImage = key.startsWith("community-media/");
-    const maxBytes = isCommunityImage ? 12 * 1024 * 1024 : 95 * 1024 * 1024;
-    if (bytes.byteLength > maxBytes) return json({ error: isCommunityImage ? "Image exceeds the 12 MB upload limit." : "Document exceeds the 95 MB direct-upload limit. Split the file and retry." }, 413);
+    const isCommunityDocument = key.startsWith("community-documents/");
+    const maxBytes = isCommunityImage ? 12 * 1024 * 1024 : isCommunityDocument ? 25 * 1024 * 1024 : 95 * 1024 * 1024;
+    if (bytes.byteLength > maxBytes) return json({ error: isCommunityImage ? "Image exceeds the 12 MB upload limit." : isCommunityDocument ? "Announcement documents must be 25 MB or smaller." : "Document exceeds the 95 MB direct-upload limit. Split the file and retry." }, 413);
     const actualHash = crypto.createHash("sha256").update(Buffer.from(bytes)).digest("hex");
     if (actualHash !== expectedHash) {
       return json({ error: "The uploaded file fingerprint did not match. Nothing was saved; please retry." }, 422);
