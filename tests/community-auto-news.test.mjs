@@ -21,10 +21,17 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/scholarshipregion\.com/);
  assert.match(sync,/unesco\.org/);
  assert.match(sync,/MAX_AGE_DAYS = 30/);
+ assert.match(sync,/The Guardian Nigeria/);
+ assert.match(sync,/Vanguard/);
+ assert.match(sync,/Premium Times/);
+ assert.match(sync,/Opportunity Desk/);
+ assert.match(sync,/SOURCE_DIRECTORY/);
+ assert.match(sync,/MAX_TOTAL_ITEMS = 60/);
  assert.match(sync,/source_url/);
  assert.match(sync,/audience_scope: "global"/);
  assert.match(migration,/connect_campus_posts_source_url_uidx/);
  assert.match(client,/source_url/);
+ assert.match(client,/chronological=\\[\\.\\.\\.comments\\]/);
  assert.match(client,/application_deadline/);
  assert.match(client,/community-opportunity-meta/);
  assert.doesNotMatch(client,/View original source/);
