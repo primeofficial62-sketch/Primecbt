@@ -1031,6 +1031,10 @@ async function sendReviewRequest() {
     ["campus-feed_add","Create Campus Feed Posts"],
     ["campus-feed_edit","Edit Campus Feed Posts"],
     ["campus-feed_delete","Delete Campus Feed Posts"],
+    ["community-categories_view","View Community Categories"],
+    ["community-categories_add","Add Community Category"],
+    ["community-categories_edit","Edit Community Category"],
+    ["community-categories_delete","Delete Community Category"],
     ["campus-events_view","View Campus Events"],
     ["campus-events_add","Create Campus Events"],
     ["campus-events_edit","Edit Campus Events"],
@@ -1362,13 +1366,18 @@ async function sendReviewRequest() {
 
   /* ================= data lookups ================= */
   var lookups = {};
-  async function lookup(table, labelKey) {
-    if (!lookups[table]) {
-      var d = await fetchAllRows(table);
-      lookups[table] = d.rows.map(function (r) { return [r.id, r[labelKey] || r.code || r.id]; })
-        .sort(function (a, b) { return azCompare(a[1], b[1]); });
-    }
-    return lookups[table];
+  async function lookup(table, labelKey, valueKey, contentType) {
+    var cacheKey = table + (valueKey && valueKey !== 'id' ? ':' + valueKey : '') + (contentType ? ':' + contentType : '');
+    if (table !== 'community_categories' && lookups[cacheKey]) return lookups[cacheKey];
+    var d = await fetchAllRows(table);
+    var rows = d.rows || [];
+    if (table === 'community_categories') rows = rows.filter(function (r) {
+      return r.is_active !== false && (!contentType || r.content_type === 'both' || r.content_type === contentType);
+    });
+    var options = rows.map(function (r) { return [r[valueKey || 'id'], r[labelKey] || r.code || r.id]; })
+      .sort(function (a, b) { return azCompare(a[1], b[1]); });
+    if (table !== 'community_categories') lookups[cacheKey] = options;
+    return options;
   }
   var studentCache = null;
   async function getStudents(force) {
@@ -2204,7 +2213,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
             if (row && row[f.key] && !co.some(function (o) { return normName(o[0]).replace(/ /g, '') === normName(row[f.key]).replace(/ /g, ''); })) co.push([row[f.key], row[f.key]]);
             optsMap[f.key] = co;
           } else {
-            optsMap[f.key] = f.lookup ? await lookup(f.lookup, f.lookupLabel) : (f.opts || []).slice();
+            optsMap[f.key] = f.lookup ? await lookup(f.lookup, f.lookupLabel, f.lookupValueKey, f.lookupContentType) : (f.opts || []).slice();
             if (row && row[f.key] && f.opts && !optsMap[f.key].some(function (o) { return o[0] === row[f.key]; })) optsMap[f.key].push([row[f.key], row[f.key]]);
           }
         }
@@ -2871,7 +2880,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       fields: [
         { key: 'title', label: 'Post title', type: 'text', required: true },
         { key: 'body', label: 'Post content', type: 'textarea', rows: 5 },
-        { key: 'category', label: 'Content category', type: 'select', opts: [['announcement','Announcement'],['academic','Academic update'],['admission','Admission'],['scholarship','Scholarship'],['opportunity','Opportunity'],['internship','Internship'],['job','Job vacancy'],['funding','Funding / Grant'],['news','Education news'],['notice','Campus notice'],['deadline','Important deadline'],['general','General update']], def: 'notice', required: true },
+        { key: 'category', label: 'Content category', type: 'select', lookup: 'community_categories', lookupLabel: 'name', lookupValueKey: 'slug', lookupContentType: 'post', def: 'notice', required: true },
         { key: 'source_tag', label: 'Source / publisher tag', type: 'text', def: 'PRIME CBT' },
         { key: 'content_tags', label: 'Content tags (comma-separated)', type: 'text', hint: 'Example: admission, academic, deadline, scholarship' },
         { key: 'audience_scope', label: 'Who can see this post?', type: 'select', opts: [['global','Global — all institutions'],['school','One institution only']], def: 'global', required: true },
@@ -2887,7 +2896,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       fields: [
         { key: 'title', label: 'Event title', type: 'text', required: true },
         { key: 'description', label: 'Description', type: 'textarea', rows: 4 },
-        { key: 'event_type', label: 'Event category', type: 'select', opts: [['academic','Academic'],['seminar','Seminar'],['workshop','Workshop'],['conference','Conference'],['competition','Competition'],['career','Career / Recruitment'],['orientation','Orientation'],['social','Social / Cultural'],['sports','Sports'],['religious','Religious'],['other','Other']], def: 'academic', required: true },
+        { key: 'event_type', label: 'Event category', type: 'select', lookup: 'community_categories', lookupLabel: 'name', lookupValueKey: 'slug', lookupContentType: 'event', def: 'academic', required: true },
         { key: 'starts_at', label: 'Starts at (ISO date/time)', type: 'text', ph: '2026-12-10T10:00:00+01:00' },
         { key: 'ends_at', label: 'Ends at (optional)', type: 'text' },
         { key: 'venue', label: 'Venue / online location', type: 'text' },
@@ -2900,6 +2909,18 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         { key: 'is_published', label: 'Publish event', type: 'bool', def: false }
       ],
       row: function (r) { return { title: r.title, tag: r.is_published ? 'Published' : 'Draft', tagClass: r.is_published ? 'green' : 'amber', sub: (r.audience_scope === 'school' ? 'Institution-only' : 'Global') + ' · ' + r.event_type + ' · ' + fmtDate(r.starts_at) }; }
+    },
+    {
+      id: 'community-categories', label: 'Community Categories', group: 'CONNECT', icon: 'tags', kind: 'list',
+      table: 'community_categories', noun: 'category', editBtn: true, del: false, empty: 'No Community categories yet.',
+      fields: [
+        { key: 'name', label: 'Category name', type: 'text', required: true },
+        { key: 'slug', label: 'Category key', type: 'text', required: true, hint: 'Keep this key unchanged after publishing posts with this category.' },
+        { key: 'content_type', label: 'Used for', type: 'select', opts: [['post','Posts'],['event','Events'],['both','Posts and events']], def: 'both', required: true },
+        { key: 'sort_order', label: 'Display order', type: 'number', def: 0 },
+        { key: 'is_active', label: 'Available for new content', type: 'bool', def: true }
+      ],
+      row: function (r) { return { title: r.name, tag: r.is_active ? 'Active' : 'Hidden', tagClass: r.is_active ? 'green' : 'amber', sub: r.slug + ' · ' + (r.content_type === 'both' ? 'Posts and events' : r.content_type === 'event' ? 'Events' : 'Posts') }; }
     },
     {
       id: 'results', label: 'Test results', group: 'Communication', icon: 'chart', kind: 'list', table: 'test_results', noun: 'result', add: false, del: false, edit: false, tab: 'Results',
