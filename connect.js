@@ -107,7 +107,7 @@ async function loadMessages(){
  if(error){state.textContent='Messages could not load. '+error.message;return}
  if(!rows.length){state.textContent='No messages yet. Say hello to start the conversation.';return}
  const ids=[...new Set(rows.map(m=>current.kind==='group'?m.author_id:m.sender_id))];
- const {data:people}=await db.rpc('prime_community_public_profiles',{p_profile_ids:ids});
+ const {data:people}=current.kind==='group'?await db.rpc('connect_group_member_profiles',{p_group_id:current.id}):await db.rpc('prime_community_public_profiles',{p_profile_ids:ids});
  const byId=new Map((people||[]).map(p=>[p.profile_id,p]));
  const msgIds=rows.map(m=>m.id);
  const reactionTable=current.kind==='group'?'connect_group_message_reactions':'connect_message_reactions';
@@ -193,34 +193,26 @@ async function sendMessage(e){
 }
 async function loadGroupMembers(){
  if(!active||active.kind!=='group')return;
- const {data:members,error}=await db.from('connect_group_members').select('group_id,user_id,role,joined_at').eq('group_id',active.id).order('joined_at',{ascending:true});
+ const {data:members,error}=await db.rpc('connect_group_member_profiles',{p_group_id:active.id});
  if(error){toast('Could not load group members.');return}
- const ids=(members||[]).map(m=>m.user_id),{data:people}=await db.rpc('prime_community_public_profiles',{p_profile_ids:ids});
- const byId=new Map((people||[]).map(p=>[p.profile_id,p])),list=$('connectMembersList');list.replaceChildren();
+ const list=$('connectMembersList');list.replaceChildren();
  const canAdmin=await db.rpc('connect_is_group_admin',{p_group_id:active.id});
- const isOwner=active.group.owner_id===me.id;$('connectInviteButton').hidden=canAdmin.data!==true;$('connectLeaveGroup').hidden=!(members||[]).some(m=>m.user_id===me.id);
+ const isOwner=active.group.owner_id===me.id;
+ $('connectInviteButton').hidden=canAdmin.data!==true;
+ $('connectLeaveGroup').hidden=!(members||[]).some(m=>m.profile_id===me.id);
  (members||[]).forEach(m=>{
-  const p=byId.get(m.user_id)||{full_name:'PRIME CBT Student'},row=document.createElement('div');row.className='connect-member-row';
-  row.append(imageNode(p.avatar_url,'connect-member-avatar',p.full_name));
-  const name=document.createElement('span');name.className='connect-member-name';name.textContent=p.full_name||'PRIME CBT Student';
+  const row=document.createElement('div');row.className='connect-member-row';
+  row.append(imageNode(m.avatar_url,'connect-member-avatar',m.full_name));
+  const name=document.createElement('span');name.className='connect-member-name';name.textContent=m.full_name||'PRIME CBT Student';
   const role=document.createElement('small');role.textContent=m.role==='owner'?'Owner':m.role==='admin'?'Group admin':'Member';name.append(role);row.append(name);
-  if(canAdmin.data===true&&m.user_id!==me.id&&m.role==='member'){
-   row.append(makeAction('Remove',async()=>{if(!confirm('Remove this member from the group?'))return;const {error}=await db.from('connect_group_members').delete().eq('group_id',active.id).eq('user_id',m.user_id);toast(error?'Could not remove member.':'Member removed.');loadGroupMembers()},'connect-member-remove'));
+  if(canAdmin.data===true&&m.profile_id!==me.id&&m.role==='member'){
+   row.append(makeAction('Remove',async()=>{if(!confirm('Remove this member from the group?'))return;const {error}=await db.from('connect_group_members').delete().eq('group_id',active.id).eq('user_id',m.profile_id);toast(error?'Could not remove member.':'Member removed.');loadGroupMembers()},'connect-member-remove'));
   }
-  if(isOwner&&m.user_id!==me.id&&m.role!=='owner'){
-   row.append(makeAction(m.role==='admin'?'Demote':'Make admin',async()=>{const {error}=await db.from('connect_group_members').update({role:m.role==='admin'?'member':'admin'}).eq('group_id',active.id).eq('user_id',m.user_id);toast(error?'Could not update role.':'Member role updated.');loadGroupMembers()},'connect-member-role'));
+  if(isOwner&&m.profile_id!==me.id&&m.role!=='owner'){
+   row.append(makeAction(m.role==='admin'?'Demote':'Make admin',async()=>{const {error}=await db.from('connect_group_members').update({role:m.role==='admin'?'member':'admin'}).eq('group_id',active.id).eq('user_id',m.profile_id);toast(error?'Could not update role.':'Member role updated.');loadGroupMembers()},'connect-member-role'));
   }
   list.append(row);
  });
-}
-async function loadBlockedUsers(){
- const panel=$('connectBlockedPanel'),list=$('connectBlockedList'),state=$('connectBlockedState');
- const {data:blocks,error}=await db.from('connect_user_blocks').select('blocked_id,created_at').eq('blocker_id',me.id).order('created_at',{ascending:false});
- if(error){state.textContent='Blocked list could not load.';return}
- const ids=(blocks||[]).map(x=>x.blocked_id),{data:people}=ids.length?await db.rpc('prime_community_public_profiles',{p_profile_ids:ids}):{data:[]};
- const byId=new Map((people||[]).map(p=>[p.profile_id,p]));list.replaceChildren();
- (blocks||[]).forEach(item=>{const p=byId.get(item.blocked_id)||{full_name:'PRIME CBT Student'},row=document.createElement('div');row.className='connect-member-row';row.append(imageNode(p.avatar_url,'connect-member-avatar',p.full_name));const name=document.createElement('span');name.className='connect-member-name';name.textContent=p.full_name||'PRIME CBT Student';row.append(name);row.append(makeAction('Unblock',async()=>{const {error}=await db.from('connect_user_blocks').delete().eq('blocker_id',me.id).eq('blocked_id',item.blocked_id);toast(error?'Could not unblock student.':'Student unblocked.');loadBlockedUsers()},'connect-member-role'));list.append(row)});
- state.textContent=blocks?.length?'':'You have not blocked anyone.';state.hidden=!!blocks?.length;
 }
 async function leaveCurrentGroup(){
  if(!active||active.kind!=='group'||!confirm('Leave '+active.group.name+'? You can join again later while this group is public.'))return;
