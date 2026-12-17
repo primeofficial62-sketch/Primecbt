@@ -54,4 +54,6 @@ test('Community Phase 3 keeps the directory-backed school selector and versioned
   const account = await read('account.html');
   assert.match(account, /schoolSelect/);
   assert.match(account, /school_id: existingSchoolId \|\| selectedSchool\.id/);
+  const categoryMigration = await read('supabase/migrations/20261217050454_community_category_slug_immutable.sql');
+  assert.match(categoryMigration, /prevent_community_category_slug_change/);
 });
