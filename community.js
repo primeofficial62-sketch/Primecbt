@@ -161,11 +161,10 @@ async function toggleCommentLike(commentId,postId,item,likes){
 }
 async function deleteComment(commentId,postId){
  if(!session||!session.user||!commentId||!postId)return;
- const confirmed=window.confirm('Delete this comment? This cannot be undone.');
+ const confirmed=window.confirm('Permanently delete your comment?');
  if(!confirmed)return;
  const {data,error}=await db.from('connect_campus_post_comments')
-  .update({body:'',deleted_at:new Date().toISOString()})
-  .eq('id',commentId).eq('user_id',session.user.id).select('id').maybeSingle();
+  .delete().eq('id',commentId).eq('user_id',session.user.id).select('id').maybeSingle();
  if(error){console.error('[community delete comment]',error);toast('Could not delete your comment. Please try again.');return;}
  if(!data){toast('You can only delete your own comments.');return;}
  const panel=document.querySelector('[data-comments-for="'+postId+'"]');
