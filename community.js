@@ -100,7 +100,7 @@ function avatarFor(profile,userId){
  const name=(profile&&profile.full_name)||'Student';return textNode('span','community-comment-avatar community-avatar-fallback',name.trim().charAt(0).toUpperCase()||'P');
 }
 function buildCommentNode(comment,children,profiles,likes,postId,depth){
- const profile=profiles.get(comment.user_id)||{};const name=profile.full_name||'PRIME Student';const username='@'+(name.toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,'.').replace(/^\\.|\\.$/g,'')||'student');
+ const profile=profiles.get(comment.user_id)||{};const name=profile.full_name||'PRIME Student';const username='@'+(name.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'')||'student');
  const item=document.createElement('article');item.className='community-comment';item.dataset.commentId=comment.id;
  const row=document.createElement('div');row.className='community-comment-row';row.append(avatarFor(profile,comment.user_id));
  const main=document.createElement('div');main.className='community-comment-main';
