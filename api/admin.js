@@ -202,7 +202,7 @@ const TABLES = {
   achievements: { cols: ['title', 'slug', 'description', 'icon', 'metric', 'threshold', 'sort_order'], search: ['title', 'slug'], order: 'sort_order', asc: true, del: true },
   discussion_posts: { cols: ['title', 'body', 'is_pinned'], search: ['title', 'body'], order: 'created_at', del: true },
   connect_live_classes: { cols: ['title','description','course','instructor','instructor_id','cover_image_url','transcript_text','starts_at','ends_at','meeting_url','replay_url','status'], search: ['title','course','instructor'], order: 'starts_at', del: true },
-  connect_campus_posts: { cols: ['title','body','image_url','category','audience_scope','school_id','source_tag','content_tags','is_published'], search: ['title','body','category','source_tag'], order: 'created_at', del: true },
+  connect_campus_posts: { cols: ['title','body','image_url','attachment_url','attachment_name','attachment_type','attachment_size','is_pinned','category','audience_scope','school_id','source_tag','content_tags','is_published'], search: ['title','body','category','source_tag'], order: 'created_at', del: true },
   connect_campus_events: { cols: ['title','description','event_type','starts_at','ends_at','venue','image_url','registration_url','audience_scope','school_id','source_tag','content_tags','is_published'], search: ['title','description','venue','source_tag'], order: 'starts_at', del: true },
   connect_groups: { cols: ['name','description','course','visibility','cover_image_url','is_active','sort_order'], search: ['name','description','course'], order: 'sort_order', asc: true, del: false },
   connect_message_reports: { cols: ['status'], search: ['reason'], order: 'created_at', del: false },
@@ -3540,7 +3540,9 @@ const actions = {
     await requireAuth(req);
     const original = String(b.name || 'upload.bin');
     const ext = (original.split('.').pop() || '').toLowerCase();
-    const community = String(b.purpose || 'material').toLowerCase() === 'community';
+    const purpose = String(b.purpose || 'material').toLowerCase();
+    const community = purpose === 'community';
+    const communityDocument = purpose === 'community-document';
     const mimeByExt = community
       ? { jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp', gif:'image/gif' }
       : { pdf:'application/pdf', ppt:'application/vnd.ms-powerpoint', pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation', doc:'application/msword', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', txt:'text/plain' };
@@ -3554,7 +3556,7 @@ const actions = {
     const bucket = setting('PDF_BUCKET', null);
     if (!bucket || typeof bucket.put !== 'function') throw new HttpError(503, 'Cloudflare R2 is not connected. Check the PDF_BUCKET binding on the primecbt Worker.');
     const base = original.replace(/\.[^.]+$/i, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 70) || (community ? 'community-image' : 'course-material');
-    const key = (community ? 'community-media/' : 'course-materials/') + Date.now() + '-' + crypto.randomBytes(12).toString('hex') + '-' + base + '.' + ext;
+    const key = (community ? 'community-media/' : communityDocument ? 'community-documents/' : 'course-materials/') + Date.now() + '-' + crypto.randomBytes(12).toString('hex') + '-' + base + '.' + ext;
     const expires = Math.floor(Date.now() / 1000) + 600;
     const uploadSig = crypto.createHmac('sha256', adminSecret()).update('put|' + key + '|' + expires + '|' + fileHash).digest('hex');
     const readSig = crypto.createHmac('sha256', adminSecret()).update('read|' + key).digest('hex');
