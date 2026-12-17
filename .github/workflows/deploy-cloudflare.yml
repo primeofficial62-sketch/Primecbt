@@ -129,13 +129,13 @@ jobs:
           response="$(curl --fail --silent --show-error --max-time 180 \
             --retry 2 --retry-delay 5 \
             -X POST \
-            -H "Authorization: Bearer $COMMUNITY_SYNC_SECRET" \
+            -H "X-Community-Sync-Secret: $COMMUNITY_SYNC_SECRET" \
             -H "Content-Type: application/json" \
             https://primecbt.imodumicheal519.workers.dev/api/community-news-sync)"
           echo "$response"
           domain_probe="$(curl --fail --silent --show-error --max-time 15 \
             -X POST \
-            -H "Authorization: Bearer $COMMUNITY_SYNC_SECRET" \
+            -H "X-Community-Sync-Secret: $COMMUNITY_SYNC_SECRET" \
             -H "Content-Type: application/json" \
             https://prime-cbt.name.ng/api/community-news-sync?check=1)" || {
               echo "::error::The custom-domain Community sync route failed its authenticated health check."
