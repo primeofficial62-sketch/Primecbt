@@ -269,12 +269,17 @@ async function saveItems(env, items) {
 
 export async function runCommunityNewsSync(env) {
   const now = Date.now(), cutoff = now - MAX_AGE_DAYS * 86400000;
+  // Poll one deterministic third of the source directory every five minutes.
+  // Every source is therefore refreshed once per 15-minute window without
+  // exceeding conservative per-invocation Worker subrequest limits.
+  const sourceBatch = Math.floor(now / 300000) % 3;
+  const activeFeeds = FEEDS.filter((_, index) => index % 3 === sourceBatch);
   const collected = [], failures = [];
   let feedCursor = 0;
   const sourceResults = [];
   const feedWorkers = Array.from({ length: 8 }, async () => {
-    while (feedCursor < FEEDS.length) {
-      const source = FEEDS[feedCursor++];
+    while (feedCursor < activeFeeds.length) {
+      const source = activeFeeds[feedCursor++];
       try { sourceResults.push({ source, entries: await fetchFeed(source) }); }
       catch (error) {
         failures.push({ source: source.name, error: error?.message || String(error) });
@@ -305,7 +310,7 @@ export async function runCommunityNewsSync(env) {
     .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
     .slice(0, MAX_TOTAL_ITEMS);
   const saved = canonical.length ? await saveItems(env, canonical) : { inserted: 0, updated: 0, skipped: 0 };
-  const result = { sources: FEEDS.length, registeredSources: FEEDS.length + SOURCE_DIRECTORY.length, nonFeedDirectories: SOURCE_DIRECTORY.length, collected: canonical.length, withThumbnails: canonical.filter(item => item.imageUrl).length, ...saved, failedSources: failures.length, failures };
+  const result = { sources: activeFeeds.length, sourceBatch: sourceBatch + 1, sourceBatches: 3, registeredSources: FEEDS.length + SOURCE_DIRECTORY.length, nonFeedDirectories: SOURCE_DIRECTORY.length, collected: canonical.length, withThumbnails: canonical.filter(item => item.imageUrl).length, ...saved, failedSources: failures.length, failures };
   console.log("[community-news] completed scheduled cycle:", JSON.stringify({ at: new Date().toISOString(), ...result }));
   return result;
 }
