@@ -17,7 +17,7 @@ test('Community Phase 2 loads only published campus posts and upcoming events', 
 test('Community Phase 2 refreshes published content from Supabase Realtime', async () => {
   const js = await read('community.js');
   assert.match(js, /postgres_changes/);
-  assert.match(js, /prime-community-published-feed/);
+  assert.match(js, /prime-community-live-social/);
   assert.match(js, /async function refreshFeed\(/);
 });
 
@@ -27,12 +27,13 @@ test('Community Phase 2 renders content safely and supports live search', async 
   assert.match(js, /communitySearchInput.*addEventListener\('input'/);
   assert.match(js, /registration_url/);
   assert.match(js, /noopener noreferrer/);
-  assert.doesNotMatch(js, /insert\(\{[^}]*post/i);
+  assert.doesNotMatch(js, /from\('connect_campus_posts'\)\.insert/i);
+  assert.match(js, /from\('connect_campus_post_comments'\)\.insert\(row\)/);
 });
 
 test('Community page loads versioned Phase 2 feed assets', async () => {
   const html = await read('community.html');
-  assert.match(html, /community\.js\?v=20261217-community-reading-upload/);
+  assert.match(html, /community\.js\?v=20261217-threaded-community-2/);
   assert.match(html, /community\.css\?v=20261217-community-reading-upload/);
   assert.match(html, /id="feedList"/);
 });
