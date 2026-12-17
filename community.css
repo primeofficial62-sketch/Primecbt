@@ -1033,3 +1033,5 @@ body.community-filter-open{overflow:hidden}
 .community-document-copy{display:grid;gap:4px;min-width:0;font-size:.78rem;font-weight:650;overflow-wrap:anywhere}
 .community-document-meta{color:#b7a79e;font-size:.62rem;font-weight:500}
 .community-document-attachment:hover{border-color:#C65D1E}
+
+body.community-page .pn-item.is-active,body.community-page .pn-item[aria-current="page"]{color:#C65D1E!important}body.community-page .pn-item.is-active svg,body.community-page .pn-item[aria-current="page"] svg{color:#C65D1E!important;stroke:#C65D1E!important}
