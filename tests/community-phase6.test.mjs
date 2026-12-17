@@ -36,6 +36,11 @@ test('students can control discoverability, academic details, bio and activity v
   assert.match(html, /id="academic"/);
   assert.match(html, /id="activity"/);
   assert.match(html, /id="bioVisible"/);
+  assert.match(js, /preferred_job_types/);
+  assert.match(js, /deadline_reminders/);
+  assert.match(html, /id="locationState"/);
+  assert.match(html, /data-interest=/);
+  assert.match(html, /data-job-type=/);
 });
 
 test('public profile projection is RLS protected and public RPCs require authenticated callers', async () => {
