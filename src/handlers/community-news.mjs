@@ -8,13 +8,13 @@ const FEEDS = [
   { url: "https://myschoolgist.com/feed/", name: "MySchoolGist", host: "myschoolgist.com", tier: "publisher" },
   { url: "https://campusportalng.com/feed", name: "Campus Portal", host: "campusportalng.com", tier: "publisher" },
   { url: "https://education.gov.ng/feed/", name: "Federal Ministry of Education", host: "education.gov.ng", tier: "official" },
-  { url: "https://jamb.gov.ng/feed/", name: "JAMB", host: "jamb.gov.ng", tier: "official" },
+  
   { url: "https://nuc.edu.ng/feed/", name: "National Universities Commission", host: "nuc.edu.ng", tier: "official" },
   { url: "https://nelf.gov.ng/feed/", name: "NELFUND", host: "nelf.gov.ng", tier: "official" },
-  { url: "https://funaab.edu.ng/feed/", name: "FUNAAB", host: "funaab.edu.ng", tier: "official" },
+  
   { url: "https://ptdf.gov.ng/feed/", name: "PTDF", host: "ptdf.gov.ng", tier: "official" },
   { url: "https://nysc.gov.ng/feed/", name: "NYSC", host: "nysc.gov.ng", tier: "official" },
-  { url: "https://nanshq.org/feed/", name: "NANS National Headquarters", host: "nanshq.org", tier: "official" },
+  
   { url: "https://asuu.org.ng/feed/", name: "ASUU", host: "asuu.org.ng", tier: "official" },
   { url: "https://3mtt.nitda.gov.ng/feed/", name: "3MTT", host: "3mtt.nitda.gov.ng", tier: "official" },
   // Scholarships, international opportunities and training publishers.
@@ -45,6 +45,9 @@ const FEEDS = [
   { url: "https://www.bing.com/news/search?q=bank+fintech+cashback+OR+telecom+data+bonus+Nigeria+offer&format=rss&setmkt=en-NG", name: "Finance and Telecom Offers Monitor", host: "www.bing.com", tier: "publisher" },
   { url: "https://www.bing.com/news/search?q=free+online+courses+OR+free+certification+OR+free+student+training&format=rss&setmkt=en-NG", name: "Free Learning and Certification Monitor", host: "www.bing.com", tier: "publisher" },
   { url: "https://www.bing.com/news/search?q=Nigerian+universities+OR+FUNAAB+OR+JAMB+OR+NUC+education&format=rss&setmkt=en-NG", name: "Nigerian Higher Education Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=site%3Ajamb.gov.ng+UTME+admission+registration+Nigeria&format=rss&setmkt=en-NG", name: "JAMB Official Updates Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=site%3Afunaab.edu.ng+FUNAAB+student+campus+admission&format=rss&setmkt=en-NG", name: "FUNAAB Official Updates Monitor", host: "www.bing.com", tier: "publisher" },
+  { url: "https://www.bing.com/news/search?q=site%3Ananshq.org+NANS+student+education+Nigeria&format=rss&setmkt=en-NG", name: "NANS Official Updates Monitor", host: "www.bing.com", tier: "publisher" },
   { url: "https://www.bing.com/news/search?q=university+admission+OR+academic+calendar+OR+ASUU+Nigeria&format=rss&setmkt=en-NG", name: "University Updates Monitor", host: "www.bing.com", tier: "publisher" },
   { url: "https://www.bing.com/news/search?q=technology+training+OR+bootcamp+OR+hackathon+Africa+students&format=rss&setmkt=en-NG", name: "Student Skills Monitor", host: "www.bing.com", tier: "publisher" },
   { url: "https://www.bing.com/news/search?q=competitions+OR+awards+OR+innovation+challenge+students+Africa&format=rss&setmkt=en-NG", name: "Student Competitions Monitor", host: "www.bing.com", tier: "publisher" },
@@ -226,7 +229,7 @@ export function classify(title, body, sourceName = "") {
   if (/christmas bonanza|christmas sale|holiday sale|discount|promo code|cashback|student deal|student discount|freebie|free data|data bonus|price slash|flash sale|black friday|new year sale|back.to.school sale/.test(text)) return { category: "Deals & Bonanzas", tags: ["deals", "bonanza", "student benefits"] };
   if (/competition|contest|hackathon|challenge|award|prize|innovation call/.test(text)) return { category: "Competitions", tags: ["competition", "students"] };
   if (/event|conference|summit|workshop|webinar|matriculation|convocation|orientation/.test(text)) return { category: "Events & Programmes", tags: ["events", "campus"] };
-  if (/university|polytechnic|college|campus|student|education|school|jamb|waec|neco|nelfund|asuu|nans|admission|academic|lecture|examination|nuc|school fees|academic calendar|matriculation|convocation/.test(text)) return { category: "Education News", tags: ["education", "students", "Nigeria"] };
+  if (/university|polytechnic|college|campus|student|education|school|jamb|waec|neco|nelfund|asuu|nans|funaab|admission|academic|lecture|examination|nuc|school fees|academic calendar|matriculation|convocation/.test(text)) return { category: "Education News", tags: ["education", "students", "Nigeria"] };
   // Strict allow-list: irrelevant politics, crime, entertainment and general national headlines are never published.
   return null;
 }
