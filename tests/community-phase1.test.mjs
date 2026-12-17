@@ -26,7 +26,7 @@ test('Community provides all six horizontal navigation tabs and Phase 1 controls
     assert.match(html, new RegExp('data-tab="' + tab + '"'));
   }
   assert.match(html, /id="openSearch"/);
-  assert.match(html, /id="openNotifications"/);
+  assert.doesNotMatch(html, /id="openNotifications"/); // Community bell was intentionally removed; notifications remain in the shared centre.
   assert.doesNotMatch(html, /id="refreshFeed"|class="community-refresh"/);
   assert.match((await read('community.js')), /dy>90&&Math\.abs\(dx\)<55/);
   assert.match(html, /id="feedLoading"/);
