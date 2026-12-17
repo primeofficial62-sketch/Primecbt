@@ -608,3 +608,94 @@ html,body,body.community-page{
   flex:0 0 auto!important;
   scroll-margin-top:0!important;
 }
+
+
+/* Dec 17 hotfix: restore readable, separated community feed cards.
+   Keep full original images and normal-flow comments while removing old compact clamps. */
+.community-feed-list{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:18px!important;
+  row-gap:18px!important;
+  margin:14px 0 24px!important;
+  align-items:start!important;
+}
+.community-post-card{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:0!important;
+  width:100%!important;
+  min-width:0!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:16px!important;
+  overflow:visible!important;
+  border:1px solid #263b59!important;
+  border-radius:16px!important;
+  box-sizing:border-box!important;
+}
+.community-post-title{
+  display:block!important;
+  max-height:none!important;
+  height:auto!important;
+  overflow:visible!important;
+  -webkit-line-clamp:unset!important;
+  line-clamp:unset!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+  font-size:.98rem!important;
+  line-height:1.45!important;
+  margin:0!important;
+}
+.community-post-excerpt{
+  display:block!important;
+  max-height:none!important;
+  height:auto!important;
+  overflow:visible!important;
+  -webkit-line-clamp:unset!important;
+  line-clamp:unset!important;
+  white-space:pre-wrap!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+  margin:10px 0 0!important;
+  font-size:.84rem!important;
+  line-height:1.65!important;
+}
+.community-post-image{
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  max-height:none!important;
+  min-height:0!important;
+  flex:0 0 auto!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  margin:12px 0 0!important;
+}
+.community-post-actions{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  gap:16px!important;
+  margin-top:14px!important;
+  padding-top:10px!important;
+}
+.community-comments-panel{
+  position:static!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin-top:12px!important;
+  transform:none!important;
+}
+@media(min-width:760px){
+  .community-feed-list{grid-template-columns:minmax(0,1fr)!important;gap:20px!important}
+  .community-post-card{padding:18px!important}
+}
+@media(max-width:600px){
+  .community-feed-list{gap:16px!important;row-gap:16px!important;margin-top:12px!important}
+  .community-post-card{padding:14px!important;border-radius:15px!important}
+  .community-post-title{font-size:.96rem!important;line-height:1.45!important}
+  .community-post-excerpt{font-size:.82rem!important;line-height:1.6!important}
+}
