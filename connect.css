@@ -116,3 +116,9 @@
 
 .connect-emoji-picker{display:flex;flex-wrap:wrap;gap:5px;align-self:flex-end;padding:6px;border:1px solid #2a4560;border-radius:12px;background:#0b1b30}
 .connect-emoji-choice{min-width:32px;padding:5px 6px;font-size:.85rem}
+
+.connect-chat-searchbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #20334f;background:#0b1830}
+.connect-chat-searchbar[hidden]{display:none!important}
+.connect-chat-searchbar input{flex:1;min-width:0;height:36px;padding:0 11px;border:1px solid #29415d;border-radius:10px;background:#071225;color:#f4f7fc;font-size:.75rem;outline:0}
+.connect-chat-searchbar button{border:0;background:transparent;color:#c6d6e8;font-size:1.2rem}
+.connect-message[hidden]{display:none!important}
