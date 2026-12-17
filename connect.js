@@ -134,8 +134,9 @@ function syncComposerMode(){
 function updateComposerPreviews(){
  const rp=$('connectReplyPreview');rp.hidden=!replyTarget;
  $('connectReplyText').textContent=replyTarget?'Replying to '+replyTarget.author+': '+replyTarget.text:'';
- const ap=$('connectAttachmentPreview');ap.hidden=!pendingFile;
- $('connectAttachmentName').textContent=pendingFile?pendingFile.name+(pendingFile.size?' · '+formatFileSize(pendingFile.size):''):'';
+ const isVoicePreview=!!voicePreviewUrl&&!!pendingFile;
+ const ap=$('connectAttachmentPreview');ap.hidden=!pendingFile||isVoicePreview;
+ $('connectAttachmentName').textContent=pendingFile&&!isVoicePreview?pendingFile.name+(pendingFile.size?' · '+formatFileSize(pendingFile.size):''):'';
  const img=$('connectAttachmentPreviewImage'),video=$('connectAttachmentPreviewVideo');
  if(attachmentPreviewUrl){URL.revokeObjectURL(attachmentPreviewUrl);attachmentPreviewUrl=null}
  if(img){img.removeAttribute('src');img.hidden=true}
