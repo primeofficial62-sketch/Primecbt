@@ -233,7 +233,7 @@ export function classify(title, body, sourceName = "") {
   // Strict allow-list: irrelevant politics, crime, entertainment and general national headlines are never published.
   return null;
 }
-function extractStructuredOpportunity(item) {
+export function extractStructuredOpportunity(item) {
   const title = String(item.title || "");
   const body = String(item.fullContent || item.description || "");
   const text = (title + " " + body).replace(/\s+/g, " ");
@@ -294,7 +294,7 @@ function extractStructuredOpportunity(item) {
   };
 }
 
-function opportunityMeta(title, body, publishedAt, category) {
+export function opportunityMeta(title, body, publishedAt, category) {
   const text = (title + " " + body + " " + (category || "")).replace(/\s+/g, " ");
   const lower = text.toLowerCase();
   const isOpportunity = /scholarship|bursary|grant|fellowship|stipend|startup funding|small business funding|business support|entrepreneurship funding|sme financing|internship|graduate trainee|vacancy|job opening|recruitment|competition|hack|coding challenge|code challenge|programming challenge|developer challenge|buildathon|ideathon|ctf|application|discount|bonanza|promo|offer|sale|cashback|freebies|job vacancies/.test(lower);
