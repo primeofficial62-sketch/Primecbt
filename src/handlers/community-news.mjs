@@ -53,8 +53,8 @@ function parseFeed(xml, source) {
     if (imageMatch) {
       try { const u = new URL(imageMatch[1]); if (u.protocol === "https:") imageUrl = u.href; } catch {}
     }
-    const date = published ? new Date(published) : new Date();
-    return { title, sourceUrl, description: description.slice(0, 900), publishedAt: Number.isFinite(date.getTime()) ? date.toISOString() : new Date().toISOString(), imageUrl };
+    const date = published ? new Date(published) : null;
+    return { title, sourceUrl, description: description.slice(0, 900), publishedAt: date && Number.isFinite(date.getTime()) ? date.toISOString() : "", imageUrl };
   }).filter(item => item.title && item.sourceUrl);
 }
 async function fetchFeed(source) {
