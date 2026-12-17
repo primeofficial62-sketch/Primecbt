@@ -110,7 +110,7 @@ test('Community activity is delivered through the existing notifications table a
  assert.match(migration,/prime_community_connection_notification/);
  assert.match(js,/table:'notifications',filter:'user_id=eq\.'/);
  assert.match(js,/async function refreshCommunityUnread\(/);
- assert.match(html,/href="notification\.html"/);
+ assert.doesNotMatch(html,/id="openNotifications"/); // Community header notification bell was intentionally removed.
  assert.doesNotMatch(html,/id="notificationDialog"/);
  assert.match(page,/n\.action_url/);
  assert.match(page,/id="nSheetOpen"/);
