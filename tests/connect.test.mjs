@@ -64,7 +64,7 @@ test('Connect supports attachments, voice notes, replies, reactions and read rec
   const html = read('community.html');
   const js = read('connect.js');
   const css = read('connect.css');
-  for (const id of ['connectAttachmentInput','connectAttachButton','connectRecordButton','connectReplyPreview','connectChatMembers','connectMembersPanel','connectChatMore']) {
+  for (const id of ['connectAttachmentInput','connectAttachButton','connectRecordButton','connectReplyPreview','connectGroupDetails','connectGroupInfoTrigger','connectAddAll','connectInviteWhatsApp','connectVoicePreview','connectChooseMedia','connectChooseDocument']) {
     assert.ok(html.includes('id="'+id+'"'), 'Missing Connect control: '+id);
   }
   for (const marker of ['connect-attachments','createSignedUrl','MediaRecorder','reply_to_id','connect_group_message_reactions','connect_message_reactions','connect_group_message_reads','delivered_at','read_at']) {
@@ -72,7 +72,7 @@ test('Connect supports attachments, voice notes, replies, reactions and read rec
   }
   assert.match(css,/connect-attachment-image/);
   assert.match(css,/connect-voice-note/);
-  assert.match(css,/connect-members-panel/);
+  assert.match(css,/connect-group-details/);\n  assert.match(css,/connect-attachment-sheet/);
 });
 
 test('Connect has private attachment storage and server-enforced messaging permissions', () => {
@@ -124,4 +124,41 @@ test('Group member names and avatars are exposed only to members and group admin
   assert.match(migration,/connect_is_group_member\(p_group_id\) or public\.connect_is_group_admin\(p_group_id\)/);
   assert.match(migration,/revoke all on function public\.connect_group_member_profiles\(uuid\) from public,anon/);
   assert.match(js,/connect_group_member_profiles/);
+});
+
+test('Community header uses the logo without repeating the PRIME CBT name and has no plus button', () => {
+  const html = read('community.html');
+  assert.doesNotMatch(html, /community-brand-copy|community-eyebrow/);
+  assert.doesNotMatch(html, /connectDirectoryOpen|>＋</);
+  assert.match(html, /prime-cbt-app-icon\\.svg/);
+});
+test('Connect Super Admin is server-enforced and can manage groups across the directory', () => {
+  const migration = read('supabase/migrations/20261218160000_prime_connect_super_admin_group_management.sql');
+  assert.match(migration, /auth\\.users/);
+  assert.match(migration, /imodumicheal519@gmail\\.com/);
+  assert.match(migration, /connect_add_group_members/);
+  assert.match(migration, /connect_public_invite_preview/);
+  assert.match(migration, /connect_is_group_admin/);
+  const js = read('connect.js');
+  assert.match(js, /connect_is_super_admin/);
+  assert.match(js, /connect_add_group_members/);
+  assert.match(js, /confirm\\('Join /);
+});
+test('Connect invite URLs have server-rendered group previews', () => {
+  const worker = read('src/index.mjs');
+  const js = read('connect.js');
+  assert.match(worker, /community-invite/);
+  assert.match(worker, /og:title/);
+  assert.match(worker, /og:description/);
+  assert.match(worker, /connect_public_invite_preview/);
+  assert.match(js, /community-invite\\//);
+});
+test('Voice notes use press-hold, slide cancel and lock interactions rather than tap-to-record', () => {
+  const js = read('connect.js');
+  assert.match(js, /pointerdown/);
+  assert.match(js, /pointermove/);
+  assert.match(js, /dx<-75/);
+  assert.match(js, /dy<-70/);
+  assert.match(js, /audio\\.playbackRate/);
+  assert.doesNotMatch(js, /function startVoiceNote/);
 });
