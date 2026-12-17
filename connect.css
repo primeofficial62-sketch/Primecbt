@@ -332,3 +332,12 @@
  .connect-voice-preview{gap:6px;padding:8px}
  .connect-voice-preview audio{width:min(175px,48vw)}
 }
+
+.connect-composer-tool svg{display:block;width:21px;height:21px;margin:auto}
+#connectSendButton svg{display:block;width:21px;height:21px;margin:auto}
+.connect-attachment-preview video{display:block;flex:0 0 auto;width:min(220px,58vw);max-height:150px;border-radius:10px;background:#000}
+.connect-attachment-preview video[hidden]{display:none!important}
+.connect-attachment-preview img[hidden]{display:none!important}
+.connect-composer-tool.recording svg{display:none}
+.connect-composer-tool.recording::after{content:"●";font-size:1.15rem}
+.connect-composer-tool.record-locked::after{content:"■";font-size:.9rem}
