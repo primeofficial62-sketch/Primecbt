@@ -299,22 +299,21 @@ async function loadCommunityCategories(){
  renderFilterOptions();
 }
 function renderFilterOptions(){
- const categorySelect=$('communityCategoryFilter'),tagSelect=$('communityTagFilter');if(!categorySelect||!tagSelect)return;
- const rows=[...posts.map(p=>({...p,kind:'post'})),...events.map(e=>({...e,kind:'event'}))];
- const categoryValues=[...new Set([...rows.map(item=>String(item.category||item.event_type||'').trim()).filter(Boolean),...communityCategories.filter(row=>row.is_active&&row.content_type!=='event').map(row=>row.slug)])];
- const categories=categoryValues.sort((a,b)=>(categoryLabels.get(a)||a).localeCompare(categoryLabels.get(b)||b));
+ const categorySelect=$('communityCategoryFilter');if(!categorySelect)return;
+ // Keep the selector aligned with the new opportunity taxonomy; never repopulate
+ // it from legacy/general-news rows or arbitrary historical tags.
+ const categories=[
+  ['Scholarships & Grants','Scholarships'],['Grant','Business & startup grants'],
+  ['Job Vacancies','Jobs & internships'],['Tech','Tech & hackathons'],
+  ['Competitions','Competitions & challenges'],['Events & Programmes','Conferences & events'],
+  ['Deals & Bonanzas','Deals & student offers'],['Education News','Education opportunities & updates']
+ ];
  const previousCategory=selectedCategory||categorySelect.value;
- categorySelect.replaceChildren(new Option('All categories',''));
- categories.forEach(value=>categorySelect.add(new Option(categoryLabels.get(value)||value,value)));
- selectedCategory=categories.includes(previousCategory)?previousCategory:'';
+ categorySelect.replaceChildren(new Option('All opportunities',''));
+ categories.forEach(([value,label])=>categorySelect.add(new Option(label,value)));
+ selectedCategory=categories.some(([value])=>value===previousCategory)?previousCategory:'';
  categorySelect.value=selectedCategory;
- const tagValues=[...new Set(rows.flatMap(item=>Array.isArray(item.content_tags)?item.content_tags:[]).map(tag=>String(tag||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
- const previousTag=selectedTag||tagSelect.value;
- tagSelect.replaceChildren(new Option('All tags',''));
- tagValues.forEach(value=>tagSelect.add(new Option(value,value)));
- selectedTag=tagValues.some(value=>value.toLowerCase()===String(previousTag).toLowerCase())?previousTag:'';
- tagSelect.value=selectedTag;
- const clear=$('clearCommunityFilters');if(clear)clear.hidden=!selectedCategory&&!selectedTag;
+ const clear=$('clearCommunityFilters');if(clear)clear.hidden=!selectedCategory;
  updateFilterTrigger();
 }
 function renderOpportunityPreferenceControls(){
