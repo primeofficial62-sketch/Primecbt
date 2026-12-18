@@ -31,7 +31,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  const techPaginationMigration = await read('supabase/migrations/20261218200000_prime_community_tech_category_and_member_pagination.sql');
  const syncTagMigration = await read('supabase/migrations/20261218210000_prime_community_sync_refresh_tech_tags.sql');
  assert.match(worker,/runCommunityNewsSync/);
- assert.match(worker,/controller\.cron === "\*\/5 \* \* \* \*"/);
+ assert.match(worker,/controller\.cron === "\* \* \* \* \*"/);
  assert.match(config,/"\*\/5 \* \* \* \*"/);
  assert.match(sync,/myschool\.ng/);
  assert.match(sync,/campusportalng\.com/);
