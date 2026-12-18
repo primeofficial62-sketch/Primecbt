@@ -143,8 +143,8 @@ test('Phase 4 keeps the student announcement feed on exactly eight categories', 
 
 test('Phase 4 rejects political headlines before opportunity keyword classification', async () => {
  const source=await read('src/handlers/community-news.mjs');
- assert.match(source,/const politicalNoise = \/\\b\(\?:politics\?/);
- assert.match(source,/if \(politicalNoise\) return null/);
+ assert.match(source,/const hardStopTitle = \/\\b\(\?:apc/);
+ assert.match(source,/if \(hardStopTitle\) return null/);
  const tests=await read('tests/community-auto-news.test.mjs');
  assert.match(tests,/Senate approves new student scholarship programme/);
  assert.match(tests,/APC launches a grant for young entrepreneurs/);
