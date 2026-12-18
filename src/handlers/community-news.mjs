@@ -170,7 +170,7 @@ const SOURCE_DIRECTORY = [
 const MAX_ITEMS_PER_FEED = 20;
 const MAX_TOTAL_ITEMS = 250;
 const MAX_AGE_DAYS = 30;
-const MAX_ARTICLE_IMAGE_LOOKUPS = 5;
+const MAX_ARTICLE_IMAGE_LOOKUPS = 1;
 const enc = encodeURIComponent;
 
 function decodeXml(value = "") {
@@ -527,8 +527,10 @@ async function saveRejectedItems(env, items) {
 export async function runCommunityNewsSync(env) {
   const now = Date.now(), cutoff = now - MAX_AGE_DAYS * 86400000;
   const registry = await loadConfiguredFeeds(env);
-  const sourceBatch = Math.floor(now / 300000) % 3;
-  const batchFeeds = registry.filter((_, index) => index % 3 === sourceBatch);
+  const batchCount = Math.max(15, Math.ceil(registry.length / 8));
+  const batchSize = Math.ceil(registry.length / batchCount);
+  const sourceBatch = Math.floor(now / 60000) % batchCount;
+  const batchFeeds = registry.slice(sourceBatch * batchSize, (sourceBatch + 1) * batchSize);
   const activeFeeds = batchFeeds.filter(source => !source.lastCheckedAt || now - new Date(source.lastCheckedAt).getTime() >= source.checkInterval * 60000);
   const collected = [], rejected = [], failures = [], health = [];
   let feedCursor = 0;
@@ -581,7 +583,7 @@ export async function runCommunityNewsSync(env) {
   const saved = canonical.length ? await saveItems(env, canonical) : { inserted: 0, updated: 0, skipped: 0 };
   const rejectedSaved = await saveRejectedItems(env, rejected);
   await saveSourceHealth(env, health);
-  const result = { sources: activeFeeds.length, sourceBatch: sourceBatch + 1, sourceBatches: 3, registeredSources: registry.length, collected: canonical.length, rejected: rejectedSaved, withThumbnails: canonical.filter(item => item.imageUrl).length, ...saved, failedSources: failures.length, failures };
+  const result = { sources: activeFeeds.length, sourceBatch: sourceBatch + 1, sourceBatches: batchCount, registeredSources: registry.length, collected: canonical.length, rejected: rejectedSaved, withThumbnails: canonical.filter(item => item.imageUrl).length, ...saved, failedSources: failures.length, failures };
   console.log("[community-news] completed scheduled cycle:", JSON.stringify({ at: new Date().toISOString(), ...result }));
   return result;
 }
