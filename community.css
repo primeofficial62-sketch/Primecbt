@@ -1055,3 +1055,26 @@ body.community-page .pn-item.is-active,body.community-page .pn-item[aria-current
 .community-filter-save:disabled{opacity:.55}
 .community-filter-hint{margin-top:7px;color:#9EACC1;font-size:.68rem;line-height:1.5}
 @media(max-width:360px){.community-preference-checks{grid-template-columns:1fr}}
+
+
+/* PRIME opportunity filter redesign — opportunity-only controls, no legacy community filters. */
+.opportunity-filter-panel{background:#090909;color:#f7f7f7;border-color:rgba(198,93,30,.35)}
+.opportunity-filter-panel .community-filter-panel-head{border-color:#29201b;padding-bottom:18px}
+.opportunity-filter-panel .community-filter-panel-head h2{font-size:1.45rem;letter-spacing:-.04em}
+.opportunity-filter-panel .community-filter-panel-head p{max-width:290px;margin:7px 0 0;color:#aaa;font-size:.72rem;line-height:1.5}
+.opportunity-filter-panel .community-section-label{color:#C65D1E;font-weight:800;letter-spacing:.12em;font-size:.62rem}
+.opportunity-filter-panel .community-filter-group{border-color:#29201b;padding:16px 0}
+.opportunity-filter-panel .community-filter-group h3{color:#fff;font-size:.82rem}
+.opportunity-filter-panel .community-filter-field{color:#aaa;font-size:.7rem}
+.opportunity-filter-panel .community-filter-field select{background:#151515;border:1px solid #39302b;color:#fff;border-radius:12px;min-height:46px}
+.opportunity-filter-panel .community-filter-field select:focus{border-color:#C65D1E;box-shadow:0 0 0 2px rgba(198,93,30,.15)}
+.opportunity-filter-options{display:grid;grid-template-columns:1fr;gap:8px}
+.opportunity-filter-options.two-col{grid-template-columns:1fr 1fr}
+.opportunity-filter-options label{display:flex;align-items:center;gap:9px;min-height:42px;padding:9px 10px;border:1px solid #302923;border-radius:11px;background:#121212;color:#ddd;font-size:.72rem;line-height:1.35}
+.opportunity-filter-options input{width:16px;height:16px;flex:0 0 16px;accent-color:#C65D1E}
+.opportunity-filter-panel .community-filter-save{width:100%;min-height:44px;margin-top:13px;border:1px solid #C65D1E;border-radius:11px;background:#C65D1E;color:#090909;font-weight:850}
+.opportunity-filter-panel .community-filter-hint{color:#929292;font-size:.66rem;line-height:1.45}
+.opportunity-filter-panel .community-filter-panel-actions{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));margin:16px -18px -24px;padding:13px 18px calc(13px + env(safe-area-inset-bottom));background:#090909;border-top:1px solid #29201b}
+.opportunity-filter-panel .community-filter-panel-actions button{border:1px solid #493326;background:#17120f;color:#e6b08e}
+.opportunity-filter-panel .community-filter-panel-actions button:last-child{background:#C65D1E;border-color:#C65D1E;color:#090909}
+@media(max-width:360px){.opportunity-filter-options.two-col{grid-template-columns:1fr}}
