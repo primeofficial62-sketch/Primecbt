@@ -1083,3 +1083,35 @@ body.community-page .pn-item.is-active,body.community-page .pn-item[aria-current
 .community-source-verified,.community-source-unverified{display:inline-flex;align-items:center;margin-left:6px;padding:2px 6px;border:1px solid currentColor;border-radius:999px;font-size:.62rem;font-weight:750;line-height:1.3;vertical-align:middle}
 .community-source-verified{color:#0A9B78}
 .community-source-unverified{color:#8A94A6}
+
+
+/* Phase 7 — student-first announcement discovery and resilient media presentation. */
+.community-announcement-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;margin:0 0 18px;padding:14px;border:1px solid #20304E;border-radius:16px;background:#0B1530}
+.community-announcement-search{display:flex;align-items:center;gap:10px;min-width:0;min-height:44px;padding:0 12px;border:1px solid #263957;border-radius:11px;background:#050B1A;color:#AFC0D8}
+.community-announcement-search svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.community-announcement-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#F5F8FF;font:500 .78rem Inter,system-ui,sans-serif}
+.community-announcement-search input::placeholder{color:#8D9DB6}
+.community-announcement-sort{display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid #263957;border-radius:11px;background:#050B1A;color:#AFC0D8;font-size:.7rem;font-weight:700}
+.community-announcement-sort select{max-width:145px;min-height:42px;border:0;outline:0;background:transparent;color:#F5F8FF;font:600 .72rem Inter,system-ui,sans-serif}
+.community-announcement-sort option{background:#0B1530;color:#F5F8FF}
+.community-quick-category-wrap{grid-column:1/-1;min-width:0}
+.community-quick-category-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 9px;color:#EAFBF6;font-size:.7rem}
+.community-quick-category-heading span{color:#8D9DB6;font-size:.65rem;font-weight:500}
+.community-quick-categories{display:flex;gap:7px;overflow-x:auto;padding:1px 1px 5px;scrollbar-width:thin;overscroll-behavior-x:contain}
+.community-quick-chip{flex:0 0 auto;min-height:34px;padding:0 12px;border:1px solid #263957;border-radius:999px;background:#101E3B;color:#D6E1F0;font:650 .68rem Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+.community-quick-chip.is-active{border-color:#00B98E;background:rgba(0,185,142,.15);color:#70E0C0;box-shadow:inset 0 0 0 1px rgba(0,185,142,.12)}
+.community-quick-chip:focus-visible,.community-announcement-search:focus-within,.community-announcement-sort:focus-within{outline:2px solid #00B98E;outline-offset:2px}
+.community-image-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;width:100%;min-height:118px;margin-top:11px;border:1px solid #20304E;border-radius:12px;background:linear-gradient(135deg,#101E3B,#0B1530 58%,#12352F);color:#70E0C0}
+.community-image-placeholder-mark{font-size:1.45rem;line-height:1}
+.community-image-placeholder-label{max-width:90%;overflow:hidden;color:#C9D7E8;font-size:.68rem;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.community-post-image{display:block!important;width:100%!important;height:auto!important;max-height:360px!important;object-fit:contain!important;object-position:center!important;margin:11px 0 0!important;border:1px solid #20304E!important;border-radius:12px!important;background:#050B1A!important}
+.community-post-card{max-height:none!important;overflow:visible!important}
+.community-structured-details{margin-top:10px}
+.community-primary-link{display:inline-flex;align-items:center;justify-content:center;min-height:38px;margin:12px 0 2px;padding:0 14px;border:1px solid #00B98E;border-radius:10px;background:#00B98E;color:#050B1A;font-size:.7rem;font-weight:800;text-decoration:none}
+.community-primary-link:hover{background:#70E0C0;border-color:#70E0C0}
+@media(max-width:520px){
+ .community-announcement-tools{grid-template-columns:minmax(0,1fr);gap:10px;padding:11px}
+ .community-announcement-sort{justify-content:space-between;min-height:42px}
+ .community-announcement-sort select{max-width:none;flex:1;text-align:right}
+ .community-quick-chip{min-height:36px;padding:0 13px}
+}
