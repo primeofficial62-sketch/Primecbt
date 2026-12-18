@@ -169,6 +169,10 @@ const SOURCE_DIRECTORY = [
 ];
 const MAX_ITEMS_PER_FEED = 20;
 const MAX_TOTAL_ITEMS = 250;
+// Process the oldest due sources first instead of assigning feeds to wall-clock
+// minute buckets. This prevents missed cron ticks from leaving a source stranded.
+const MAX_FEEDS_PER_RUN = 8;
+const SOURCE_RETRY_DELAY_MS = 5 * 60 * 1000;
 const MAX_AGE_DAYS = 30;
 const MAX_ARTICLE_IMAGE_LOOKUPS = 1;
 const enc = encodeURIComponent;
@@ -354,7 +358,7 @@ export function validSourceUrl(raw, host, allowExternal = false) {
 }
 async function fetchFeed(source) {
   let lastError;
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       const response = await fetch(source.url, {
         headers: { "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml", "User-Agent": "PRIME-CBT-CommunityBot/1.2 (+https://prime-cbt.name.ng)" },
@@ -384,7 +388,7 @@ async function fetchFeed(source) {
         /fetch failed|network|temporarily/i.test(error?.message || "");
       if (!transient) throw error;
     }
-    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 500));
+    if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 500 * (2 ** (attempt - 1))));
   }
   throw lastError || new Error(source.name + " feed could not be reached.");
 }
@@ -482,7 +486,7 @@ async function loadConfiguredFeeds(env) {
   const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) throw new Error("SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured.");
-  const response = await fetch(base + "/rest/v1/community_opportunity_sources?select=id,name,website_url,feed_url,source_type,category,is_active,verification_status,check_interval_minutes,last_checked_at&is_active=eq.true&feed_url=not.is.null&verification_status=neq.rejected&order=name.asc", {
+  const response = await fetch(base + "/rest/v1/community_opportunity_sources?select=id,name,website_url,feed_url,source_type,category,is_active,verification_status,check_interval_minutes,last_checked_at,last_error,last_error_at&is_active=eq.true&feed_url=not.is.null&verification_status=neq.rejected&order=name.asc", {
     headers: { apikey: key, Authorization: "Bearer " + key },
     signal: AbortSignal.timeout(12000)
   });
@@ -495,7 +499,7 @@ async function loadConfiguredFeeds(env) {
     const verified = row.verification_status === "verified";
     const official = verified && row.source_type === "official";
     const allowExternalLinks = url.hostname === "bing.com" || url.hostname.endsWith(".bing.com") || url.hostname === "news.google.com" || url.hostname.endsWith(".news.google.com") || url.hostname === "hnrss.org" || url.hostname.endsWith(".hnrss.org");
-    return { id: row.id, name: row.name, url: url.href, host: url.hostname, allowExternalLinks, tier: official ? "official" : "publisher", sourceVerified: official, category: row.category, sourceType: row.source_type, checkInterval: Math.max(15, Number(row.check_interval_minutes) || 15), lastCheckedAt: row.last_checked_at };
+    return { id: row.id, name: row.name, url: url.href, host: url.hostname, allowExternalLinks, tier: official ? "official" : "publisher", sourceVerified: official, category: row.category, sourceType: row.source_type, checkInterval: Math.max(15, Number(row.check_interval_minutes) || 15), lastCheckedAt: row.last_checked_at, lastError: row.last_error || null, lastErrorAt: row.last_error_at || null };
   }).filter(Boolean);
 }
 
@@ -527,11 +531,16 @@ async function saveRejectedItems(env, items) {
 export async function runCommunityNewsSync(env) {
   const now = Date.now(), cutoff = now - MAX_AGE_DAYS * 86400000;
   const registry = await loadConfiguredFeeds(env);
-  const batchCount = Math.max(15, Math.ceil(registry.length / 8));
-  const batchSize = Math.ceil(registry.length / batchCount);
-  const sourceBatch = Math.floor(now / 60000) % batchCount;
-  const batchFeeds = registry.slice(sourceBatch * batchSize, (sourceBatch + 1) * batchSize);
-  const activeFeeds = batchFeeds.filter(source => !source.lastCheckedAt || now - new Date(source.lastCheckedAt).getTime() >= source.checkInterval * 60000);
+  const dueSources = registry.map(source => {
+    const lastChecked = source.lastCheckedAt ? new Date(source.lastCheckedAt).getTime() : 0;
+    const retrying = !!source.lastError;
+    const nextDueAt = !lastChecked ? 0 : lastChecked + (retrying ? SOURCE_RETRY_DELAY_MS : source.checkInterval * 60000);
+    return { ...source, nextDueAt };
+  }).filter(source => source.nextDueAt <= now)
+    .sort((a, b) => a.nextDueAt - b.nextDueAt || String(a.name).localeCompare(String(b.name)));
+  // A bounded oldest-due queue completes a full 102-source rotation in about
+  // 13 minutes at 8 feeds/minute, while failed sources re-enter after 5 minutes.
+  const activeFeeds = dueSources.slice(0, MAX_FEEDS_PER_RUN);
   const collected = [], rejected = [], failures = [], health = [];
   let feedCursor = 0;
   const sourceResults = [];
@@ -583,7 +592,7 @@ export async function runCommunityNewsSync(env) {
   const saved = canonical.length ? await saveItems(env, canonical) : { inserted: 0, updated: 0, skipped: 0 };
   const rejectedSaved = await saveRejectedItems(env, rejected);
   await saveSourceHealth(env, health);
-  const result = { sources: activeFeeds.length, sourceBatch: sourceBatch + 1, sourceBatches: batchCount, registeredSources: registry.length, collected: canonical.length, rejected: rejectedSaved, withThumbnails: canonical.filter(item => item.imageUrl).length, ...saved, failedSources: failures.length, failures };
+  const result = { sources: activeFeeds.length, dueSources: dueSources.length, queueRemaining: Math.max(0, dueSources.length - activeFeeds.length), maxFeedsPerRun: MAX_FEEDS_PER_RUN, registeredSources: registry.length, collected: canonical.length, rejected: rejectedSaved, withThumbnails: canonical.filter(item => item.imageUrl).length, ...saved, failedSources: failures.length, failures };
   console.log("[community-news] completed scheduled cycle:", JSON.stringify({ at: new Date().toISOString(), ...result }));
   return result;
 }
