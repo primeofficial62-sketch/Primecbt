@@ -59,7 +59,7 @@ function cardFor(item){
  const avatar=document.createElement(useBrandAvatar?'img':'span');avatar.className='community-avatar'+(useBrandAvatar?' community-brand-avatar':'');if(useBrandAvatar){avatar.src='/prime-cbt-app-icon.svg?v=20261217-community-avatar-2';avatar.alt='PRIME CBT';}else avatar.textContent=authorName.charAt(0).toUpperCase()||'P';author.append(avatar);
  const authorCopy=textNode('div','community-author-copy',''),nameRow=textNode('div','community-author-name-row','');
  nameRow.append(textNode('strong','',isPrimeAdmin?'PRIME ADMIN':authorName));
- if(item.source_tag){const sourceName=String(item.source_tag).replace(/^(?:Official source|Verified publisher)\s*[•·:-]\s*/i,'').trim();const sourceBadge=textNode('span','community-source-badge',sourceName);nameRow.append(sourceBadge);}
+ if(item.source_tag){const sourceName=String(item.source_tag).replace(/^(?:Official source|Verified publisher)\s*[•·:-]\s*/i,'').trim();const sourceBadge=textNode('span','community-source-badge',sourceName);nameRow.append(sourceBadge);if(item.source_url)nameRow.append(textNode('span',item.source_verified?'community-source-verified':'community-source-unverified',item.source_verified?'Verified source':'Publisher source'));}
  if(isPrimeAdmin)nameRow.append(textNode('span','community-admin-badge','ADMIN'));
  authorCopy.append(nameRow,textNode('time','community-author-time',timeAgo(item.created_at||item.starts_at)));
 const publishedAt=item.created_at||item.starts_at;
@@ -391,6 +391,8 @@ function renderFeed(){
   .filter(item=>item.kind!=='post'||ANNOUNCEMENT_CATEGORIES.includes(String(item.category||'')))
   .filter(item=>!selectedCategory||String(item.category||item.event_type||'')===selectedCategory)
   .filter(item=>!(item.source_url&&item.opportunity_status==='expired'))
+  .filter(item=>!(item.source_url&&item.application_deadline&&new Date(item.application_deadline+'T23:59:59Z').getTime()<Date.now()))
+  .filter(item=>!(item.source_url&&item.offer_valid_until&&new Date(item.offer_valid_until+'T23:59:59Z').getTime()<Date.now()))
   .filter(item=>item.offer_status!=='expired')
   .filter(item=>!selectedTag||(Array.isArray(item.content_tags)&&item.content_tags.some(tag=>String(tag||'').toLowerCase()===selectedTag.toLowerCase())))
   .filter(item=>!q||[item.title,item.body,item.description,item.category,item.event_type,item.source_tag,...(Array.isArray(item.content_tags)?item.content_tags:[]),item.venue].some(v=>String(v||'').toLowerCase().includes(q)))
