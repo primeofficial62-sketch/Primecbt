@@ -309,3 +309,23 @@ test('Phase 5 extracts grant, scholarship, hackathon and event intelligence with
  assert.equal(unknown.grantAmount, null);
  assert.equal(unknown.grantCoverage, null);
 });
+
+
+test('Phase 5 feed-quality gate rejects generic politics, sports, crime, product news and closed awards', () => {
+ assert.equal(classify('Tinubu support group gives money to elderly in Adamawa', 'The group distributed cash and food to party members.'), null);
+ assert.equal(classify('NFF throws weight behind Nigeria Pitch Awards', 'Organisers announce the date for the next edition.'), null);
+ assert.equal(classify('Robbers hack truck driver to death in Lagos', 'Police are investigating.'), null);
+ assert.equal(classify('Amazon EC2 G7 instances now available in AWS GovCloud', 'A new cloud service release.'), null);
+ assert.equal(classify('The Future of Online Casino Entertainment: Trends to Watch', 'Technology is changing online games.'), null);
+ assert.equal(classify('Court dismisses suit, awards N30m costs', 'A judge delivered a ruling.'), null);
+ assert.equal(classify('250 Osun elderly receive ₦50m First Lady grant', 'Cash gifts were distributed.'), null);
+});
+
+test('Phase 5 feed-quality gate retains actionable student and founder opportunities', () => {
+ assert.equal(classify('2027 Commonwealth Youth Awards for Excellence in Development Work', 'Applications are open to young leaders across Africa.').category, 'Competitions');
+ assert.equal(classify('AI hackathon invites student developers', 'Registration is now open to university students.').category, 'Tech');
+ assert.equal(classify('Fully funded scholarship opens for undergraduates', 'Applications are open to Nigerian students.').category, 'Scholarships & Grants');
+ assert.equal(classify('Small business grant applications open for startups', 'Entrepreneurs can apply for seed funding.').category, 'Grant');
+ assert.equal(classify('Graduate trainee vacancy opens in Lagos', 'Applications are invited from recent graduates.').category, 'Job Vacancies');
+ assert.equal(classify('FUNAAB announces upcoming student career fair', 'Registration is open to undergraduates.').category, 'Events & Programmes');
+});
