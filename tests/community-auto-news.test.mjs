@@ -54,7 +54,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/attempt <= 3/);
  assert.match(sync,/500 \* \(2 \*\* \(attempt - 1\)\)/);
  assert.doesNotMatch(sync,/Math\.floor\(now \/ 60000\) % batchCount/);
- assert.match(sync,/sourceBatches: batchCount/);
+ assert.match(sync,/maxFeedsPerRun: MAX_FEEDS_PER_RUN/);
 
 
 
@@ -64,7 +64,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/MAX_TOTAL_ITEMS = 250/);
  assert.match(sync,/MAX_ARTICLE_IMAGE_LOOKUPS = 1/);
  assert.match(sync,/workers = Array\.from\(\{ length: 4 \}/);
- assert.match(sync,/const activeFeeds = batchFeeds\.filter/);
+ assert.match(sync,/const activeFeeds = dueSources\.slice\(0, MAX_FEEDS_PER_RUN\)/);
  assert.match(sync,/sourceBatches: batchCount/);
  assert.match(sync,/prime_community_sync_upsert/);
  assert.match(sync,/category: "Grant"/);
@@ -164,7 +164,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/allowExternalLinks/);
  assert.match(sync,/AbortSignal\.timeout\(8000\)/);
  assert.match(sync,/feedWorkers = Array\.from\(\{ length: 8 \}/);
- assert.match(sync,/attempt <= 2/);
+ assert.match(sync,/attempt <= 3/);
  assert.match(sync,/prime_community_start_sync_run/);
  assert.match(sync,/prime_community_release_sync_run/);
  assert.match(worker,/collection_already_running/);
