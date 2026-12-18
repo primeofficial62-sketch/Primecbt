@@ -266,3 +266,46 @@ test('Tech classifier captures AI and developer challenges without mistaking cam
   assert.equal(classify('Amazon ElastiCache now supports Valkey 9.2', 'The AWS service update is available to developers.', "AWS What's New").category, 'Tech');
   assert.equal(classify('Software developer internship programme opens', 'Applications are invited from engineering students.', 'Africa Tech Jobs Monitor').category, 'Tech');
 });
+
+
+test('Phase 5 extracts grant, scholarship, hackathon and event intelligence without inventing missing fields', () => {
+ const grant = extractStructuredOpportunity({
+  category: 'Grant',
+  title: 'Youth Enterprise Grant by Acme Foundation',
+  description: 'Funding of ₦2,500,000 for eligible agribusiness startups. Applications are open to registered Nigerian businesses. Covers equipment and training.'
+ });
+ assert.equal(grant.grantProvider, 'Acme Foundation');
+ assert.match(grant.grantAmount, /₦2,500,000/);
+ assert.match(grant.grantCoverage, /equipment and training/i);
+ assert.equal(grant.grantIndustry, 'Agriculture');
+ assert.match(grant.eligibilityText, /eligible/i);
+ const scholarship = extractStructuredOpportunity({
+  category: 'Scholarships & Grants',
+  title: 'Global Scholars Fellowship',
+  description: 'Fully funded tuition and accommodation. Applicants must be undergraduate students.'
+ });
+ assert.match(scholarship.grantCoverage, /Fully funded|tuition/i);
+ assert.match(scholarship.eligibilityText, /Applicants must/i);
+ const hackathon = extractStructuredOpportunity({
+  category: 'Tech',
+  title: 'Lagos AI Hackathon',
+  description: 'Hosted by Acme Labs. Online event. Prize pool: $10,000. Theme: responsible AI for education.'
+ });
+ assert.equal(hackathon.eventOrganiser, 'Acme Labs');
+ assert.equal(hackathon.eventLocation, 'Lagos State, Nigeria');
+ assert.equal(hackathon.eventMode, 'Online');
+ assert.match(hackathon.competitionPrize, /10,000/);
+ assert.equal(hackathon.competitionTheme, 'responsible AI for education');
+ const event = extractStructuredOpportunity({
+  category: 'Events & Programmes',
+  title: 'FUNAAB Career Fair',
+  description: 'Organised by Career Services. Hybrid event in Ogun State.'
+ });
+ assert.equal(event.eventOrganiser, 'Career Services');
+ assert.equal(event.eventMode, 'Hybrid');
+ assert.equal(event.eventLocation, 'Ogun State, Nigeria');
+ const unknown = extractStructuredOpportunity({category:'Grant',title:'Funding opportunity',description:'Details will be announced later.'});
+ assert.equal(unknown.grantProvider, null);
+ assert.equal(unknown.grantAmount, null);
+ assert.equal(unknown.grantCoverage, null);
+});
