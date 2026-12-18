@@ -17,7 +17,7 @@ async function init(){
  const table=type==='event'?'connect_campus_events':'connect_campus_posts';
  const columns=type==='event'
   ? 'id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,source_tag,content_tags'
-  : 'id,title,body,full_content,application_steps,application_url,category,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,created_by,created_at,source_tag,source_url,content_tags,application_deadline,opportunity_status,source_verified,employer_name,job_location,job_state,job_type,job_work_mode,job_industry,job_qualifications,job_experience,salary_range,eligibility_text,offer_business_name,offer_discount,offer_valid_until,offer_terms,offer_status';
+  : 'id,title,body,full_content,application_steps,application_url,category,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,created_by,created_at,source_tag,source_url,content_tags,application_deadline,opportunity_status,source_verified,employer_name,job_location,job_state,job_type,job_work_mode,job_industry,job_qualifications,job_experience,salary_range,eligibility_text,offer_business_name,offer_discount,offer_valid_until,offer_terms,offer_status,grant_provider,grant_amount,grant_coverage,grant_industry,event_organiser,event_location,event_mode,competition_prize,competition_theme';
  const {data,error}=await db.from(table).select(columns).eq('id',id).eq('is_published',true).maybeSingle();
  if(error||!data){state('This update is unavailable','It may have been removed, unpublished, or is not available to your account.');return;}
  $('readerState').hidden=true;$('readerArticle').hidden=false;
@@ -30,6 +30,10 @@ async function init(){
  if(data.employer_name||data.job_location||data.job_state||data.job_type||data.job_work_mode||data.job_industry||data.job_qualifications||data.job_experience||data.salary_range||data.eligibility_text){
   const details=$('readerEventDetails');details.hidden=false;
   [['Employer',data.employer_name],['Location',data.job_location||data.job_state],['Job type',data.job_type],['Work mode',data.job_work_mode],['Industry',data.job_industry],['Experience',data.job_experience],['Salary',data.salary_range],['Qualifications',data.job_qualifications],['Eligibility',data.eligibility_text]].forEach(([label,value])=>{if(value)details.append(node('div','',label+': '+value));});
+ }
+ if(data.grant_provider||data.grant_amount||data.grant_coverage||data.grant_industry||data.event_organiser||data.event_location||data.event_mode||data.competition_prize||data.competition_theme){
+  const details=$('readerEventDetails');details.hidden=false;
+  [['Grant provider',data.grant_provider],['Award amount',data.grant_amount],['Coverage',data.grant_coverage],['Funding industry',data.grant_industry],['Organiser',data.event_organiser],['Event location',data.event_location],['Event mode',data.event_mode],['Prize',data.competition_prize],['Theme',data.competition_theme]].forEach(([label,value])=>{if(value)details.append(node('div','',label+': '+value));});
  }
  if(data.offer_business_name||data.offer_discount||data.offer_valid_until||data.offer_terms){
   const details=$('readerEventDetails');details.hidden=false;
