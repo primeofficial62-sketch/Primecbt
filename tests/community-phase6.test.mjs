@@ -56,3 +56,22 @@ test('public profile projection is RLS protected and public RPCs require authent
   assert.match(searchGuard, /s\.show_bio/);
   assert.match(connections, /community_connections/);
 });
+
+test('Phase 6 gates new feed ingestion on verified sources and displays trust and expiry status', async () => {
+  const collector = await read('../src/handlers/community-news.mjs');
+  const client = await read('../community.js');
+  const html = await read('../community.html');
+  const css = await read('../community.css');
+  const migration = await read('../supabase/migrations/20261219010000_prime_community_phase6_verification_lifecycle.sql');
+  assert.match(collector, /verification_status=eq\.verified/);
+  assert.match(collector, /sourceVerified: verified/);
+  assert.match(client, /community-source-verified/);
+  assert.match(client, /Verified source/);
+  assert.match(client, /Publisher source/);
+  assert.match(client, /item\.application_deadline&&new Date\(item\.application_deadline/);
+  assert.match(client, /item\.offer_valid_until&&new Date\(item\.offer_valid_until/);
+  assert.match(css, /\.community-source-verified/);
+  assert.match(html, /phase6=4/);
+  assert.match(migration, /sourceVerified/);
+  assert.match(migration, /prime-community-opportunity-lifecycle/);
+});
