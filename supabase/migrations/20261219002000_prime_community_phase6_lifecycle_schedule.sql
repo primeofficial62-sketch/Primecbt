@@ -4,7 +4,7 @@ alter function public.prime_community_opportunity_lifecycle() security invoker;
 revoke all on function public.prime_community_opportunity_lifecycle() from public, anon, authenticated;
 grant execute on function public.prime_community_opportunity_lifecycle() to service_role;
 
-do $$
+do $do$
 declare
   existing_job bigint;
 begin
@@ -23,4 +23,4 @@ begin
     $$select public.prime_community_opportunity_lifecycle();$$
   );
 end;
-$$;
+$do$;
