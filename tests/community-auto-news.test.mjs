@@ -44,7 +44,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/community_opportunity_sources/);
  assert.match(sync,/Math\.floor\(now \/ 300000\) % 3/);
  assert.match(sync,/sourceBatch \+ 1/);
- assert.match(sync,/sourceBatches: 3/);
+ assert.match(sync,/sourceBatches: batchCount/);
 
 
 
@@ -52,10 +52,10 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/SOURCE_DIRECTORY/);
  assert.match(sync,/MAX_ITEMS_PER_FEED = 20/);
  assert.match(sync,/MAX_TOTAL_ITEMS = 250/);
- assert.match(sync,/MAX_ARTICLE_IMAGE_LOOKUPS = 5/);
+ assert.match(sync,/MAX_ARTICLE_IMAGE_LOOKUPS = 1/);
  assert.match(sync,/workers = Array\.from\(\{ length: 4 \}/);
  assert.match(sync,/const activeFeeds = batchFeeds\.filter/);
- assert.match(sync,/sourceBatches: 3/);
+ assert.match(sync,/sourceBatches: batchCount/);
  assert.match(sync,/prime_community_sync_upsert/);
  assert.match(sync,/category: "Grant"/);
  assert.match(sync,/category: "Tech"/);
