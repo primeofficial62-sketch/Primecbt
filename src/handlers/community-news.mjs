@@ -296,7 +296,7 @@ export function extractStructuredOpportunity(item) {
     ? (text.match(/(?:eligible|eligibility|open to|must be|applicants? (?:must|should))[^.!?]{0,240}/i)?.[0] || "") : "";
   const grantProvider = isGrant ? (text.match(/(?:provided|offered|funded|sponsored|administered)\s+by\s+([A-Z][A-Za-z0-9&.' -]{2,75}?)(?=[.;,]|$)/i)?.[1] || title.match(/^([A-Z][A-Za-z0-9&.' -]{2,55}?)\s+(?:scholarship|grant|fellowship|bursary)\b/)?.[1] || "") : "";
   const grantAmount = isGrant ? (text.match(/(?:₦|NGN\s?|US\$|USD\s?|\$|£|€)\s?[\d,]+(?:\.\d{1,2})?(?:\s?(?:million|billion|k))?(?:\s?(?:per year|annually|monthly|one[- ]off))?/i)?.[0] || "") : "";
-  const grantCoverage = isGrant ? (text.match(/(?:tuition|living expenses|accommodation|travel|stipend|fully funded|partially funded|books|research costs)[^.!?]{0,180}/i)?.[0] || "") : "";
+  const grantCoverage = isGrant ? (text.match(/(?:tuition|living expenses|accommodation|travel|stipend|fully funded|partially funded|books|equipment|research costs)[^.!?]{0,180}/i)?.[0] || "") : "";
   const eventLocation = (isEvent || isTechOrCompetition) ? (state ? state + (state === "FCT" ? "" : " State") + ", Nigeria" : (/\bonline|virtual|remote event/i.test(text) ? "Online" : "")) : "";
   const eventMode = (isEvent || isTechOrCompetition) ? (/\bhybrid\b/i.test(text) ? "Hybrid" : /online|virtual|remote event/i.test(text) ? "Online" : /in[- ]person|onsite|on[- ]site|physical venue/i.test(text) ? "In person" : "") : "";
   const organiser = (isEvent || isTechOrCompetition) ? (text.match(/(?:organised|organized|hosted|powered|presented)\s+by\s+([A-Z][A-Za-z0-9&.' -]{2,75}?)(?=[.;,]|$)/i)?.[1] || "") : "";
