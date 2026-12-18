@@ -9,7 +9,7 @@ test('Phase 2 source registry is a real admin-managed collection source', async 
   const api = await read('api/admin.js');
   const collector = await read('src/handlers/community-news.mjs');
   assert.match(admin, /id: 'announcement-sources'[\s\S]*?table: 'community_opportunity_sources'/);
-  assert.match(admin, /Add source/);
+  assert.match(admin, /noun: 'source'/);
   assert.match(admin, /Test feed/);
   assert.match(admin, /Verify source/);
   assert.match(admin, /Pause source/);
@@ -20,7 +20,7 @@ test('Phase 2 source registry is a real admin-managed collection source', async 
   assert.match(api, /async community_source_verify\(/);
   assert.match(api, /async community_sources_probe_batch\(/);
   assert.match(api, /'community_sources_probe_batch'/);
-  assert.match(api, /verification_status = 'verified'/);
+  assert.match(api, /verification_status: 'verified'/);
   assert.match(collector, /community_opportunity_sources\?select=/);
   assert.match(collector, /is_active=eq\.true/);
   assert.match(collector, /verification_status=neq\.rejected/);
