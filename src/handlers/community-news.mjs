@@ -209,7 +209,7 @@ export function classify(title, body, sourceName = "") {
   const source = String(sourceName || "").toLowerCase();
   // Hard-stop political/current-affairs material before broad opportunity keywords
   // (for example, a political story mentioning "grant", "award" or "technology").
-  const politicalNoise = /\\b(?:politics?|political|election(?:s)?|electoral|campaign(?:s|ing)?|politician(?:s)?|political party|apc|pdp|labour party|inec|voters? register|senator(?:s)?|senate|house of representatives|lawmakers?|legislators?|governor(?:s|ship)?|presidential|presidency|opposition party|party candidate|political candidate|political rally|constituency|defection|impeachment|billions? budget|political appointee)\\b/.test(text);
+  const politicalNoise = /\b(?:politics?|political|election(?:s)?|electoral|campaign(?:s|ing)?|politician(?:s)?|political party|apc|pdp|labour party|inec|voters? register|senator(?:s)?|senate|house of representatives|lawmakers?|legislators?|governor(?:s|ship)?|presidential|presidency|opposition party|party candidate|political candidate|political rally|constituency|defection|impeachment|billions? budget|political appointee)\b/.test(text);
   if (politicalNoise) return null;
   // Keep technology-specific jobs, events, challenges and funding together without
   // classifying a campus/news story as Tech merely because it mentions technology once.
