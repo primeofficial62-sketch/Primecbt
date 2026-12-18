@@ -125,3 +125,39 @@ test('Community activity is delivered through the existing notifications table a
  assert.match(page,/n\.action_url/);
  assert.match(page,/id="nSheetOpen"/);
 });
+
+test('Phase 4 keeps the student announcement feed on exactly eight categories', async () => {
+ const js=await read('community.js');
+ const html=await read('community.html');
+ assert.match(js,/const ANNOUNCEMENT_CATEGORIES=\['Scholarships & Grants','Grant','Job Vacancies','Tech','Competitions','Events & Programmes','Deals & Bonanzas','Education News'\]/);
+ assert.match(js,/ANNOUNCEMENT_CATEGORIES\.includes\(String\(item\.category\|\|''\)\)/);
+ assert.doesNotMatch(js,/'Jobs & Internships'|'announcement'\]/);
+ assert.match(js,/\['Scholarships & Grants','Scholarships'\]/);
+ assert.match(js,/\['Grant','Business & startup grants'\]/);
+ assert.match(js,/\['Deals & Bonanzas','Deals & student offers'\]/);
+ assert.match(html,/option value="Scholarships & Grants"/);
+ assert.match(html,/option value="Grant"/);
+ assert.match(html,/option value="Tech"/);
+ assert.match(html,/option value="Education News"/);
+});
+
+test('Phase 4 rejects political headlines before opportunity keyword classification', async () => {
+ const source=await read('src/handlers/community-news.mjs');
+ assert.match(source,/const politicalNoise = \/\\b\(\?:politics\?/);
+ assert.match(source,/if \(politicalNoise\) return null/);
+ const tests=await read('tests/community-auto-news.test.mjs');
+ assert.match(tests,/Senate approves new student scholarship programme/);
+ assert.match(tests,/APC launches a grant for young entrepreneurs/);
+ assert.match(tests,/Governor announces a university coding challenge/);
+});
+
+test('Phase 4 migration normalizes legacy labels and source registry categories without deleting posts', async () => {
+ const migration=await read('supabase/migrations/20261218235000_prime_community_phase4_category_alignment.sql');
+ assert.match(migration,/Jobs & Internships/);
+ assert.match(migration,/then 'Job Vacancies'/);
+ assert.match(migration,/then 'Education News'/);
+ assert.match(migration,/set category='Grant'/);
+ assert.match(migration,/set category='Tech'/);
+ assert.match(migration,/set category='Competitions'/);
+ assert.doesNotMatch(migration,/delete from public\.connect_campus_posts/i);
+});
