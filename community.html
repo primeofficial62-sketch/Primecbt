@@ -11,11 +11,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/prime-motion.css?v=1">
   <link rel="stylesheet" href="/nav.css?v=20261217-community-navy-emerald-fix-3">
-  <link rel="stylesheet" href="/community.css?v=20261219-phase6-source-trust-1">
+  <link rel="stylesheet" href="/community.css?v=20261219-phase7-student-experience-1">
   <link rel="stylesheet" href="/connect.css?v=20261218-group-member-pagination-2">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
   <script src="/prime-motion.js?v=1" defer></script>
-  <script src="/community.js?v=20261218-phase4-category-taxonomy-1&header=logo-only&phase5=1&phase6=4" defer></script>
+  <script src="/community.js?v=20261219-phase7-student-experience-1&header=logo-only&phase5=1&phase6=4&phase7=1" defer></script>
   <script src="/connect.js?v=20261218-mobile-qa-fix-1" defer></script>
   <script src="/nav.js?v=20261217-connect-repair-1" defer></script>
 <style id="prime-community-phase5-search">
@@ -141,7 +141,24 @@
         </button>
       </div>
 
-
+      <div class="community-announcement-tools" id="announcementTools" aria-label="Search and filter announcements">
+        <label class="community-announcement-search" for="announcementSearchInput">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+          <input id="announcementSearchInput" type="search" placeholder="Search scholarships, jobs, grants, hackathons…" autocomplete="off">
+        </label>
+        <label class="community-announcement-sort" for="announcementSortQuick">
+          <span>Sort</span>
+          <select id="announcementSortQuick" aria-label="Sort announcements">
+            <option value="personalized">Best match</option>
+            <option value="latest">Latest</option>
+            <option value="closing">Closing soon</option>
+          </select>
+        </label>
+        <div class="community-quick-category-wrap">
+          <div class="community-quick-category-heading"><strong>Browse categories</strong><span id="announcementResultCount" aria-live="polite"></span></div>
+          <div class="community-quick-categories" id="announcementCategoryChips" role="group" aria-label="Announcement categories"></div>
+        </div>
+      </div>
 
       <div class="community-loading" id="feedLoading" aria-label="Loading community">
         <div class="skeleton-card"><span></span><span></span><span></span></div>
