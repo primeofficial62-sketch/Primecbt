@@ -33,7 +33,7 @@ test('Community Phase 2 renders content safely and supports live search', async 
 
 test('Community page loads versioned Phase 2 feed assets', async () => {
   const html = await read('community.html');
-  assert.match(html, /community\.js\?v=20261218-phase4-category-taxonomy-1/);
+  assert.match(html, /community\.js\?v=20261219-phase7-student-experience-1/);
   assert.match(html, /community\.css\?v=20261219-phase6-source-trust-1/);
   assert.match(html, /id="feedList"/);
 });
