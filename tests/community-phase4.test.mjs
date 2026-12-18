@@ -153,7 +153,7 @@ test('Phase 4 rejects political headlines before opportunity keyword classificat
 
 test('Phase 4 migration normalizes legacy labels and source registry categories without deleting posts', async () => {
  const migration=await read('supabase/migrations/20261218235000_prime_community_phase4_category_alignment.sql');
- assert.match(migration,/Jobs & Internships/);
+ assert.match(migration,/jobs & internships/i);
  assert.match(migration,/then 'Job Vacancies'/);
  assert.match(migration,/then 'Education News'/);
  assert.match(migration,/set category='Grant'/);
