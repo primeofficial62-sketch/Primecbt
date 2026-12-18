@@ -215,6 +215,7 @@ test('RSS aggregators may link to secure external publisher articles without all
  assert.equal(validSourceUrl('http://publisher.example/jobs/123', 'www.bing.com', true), '');
  assert.equal(validSourceUrl('https://www.github.blog/2026/update', 'github.blog', false), 'https://www.github.blog/2026/update');
  assert.equal(validSourceUrl('https://unrelated.example/story', 'github.blog', false), '');
+ assert.equal(validSourceUrl('https://publisher.example/jobs/123?utm_source=feed&fbclid=abc#details', 'publisher.example', false), 'https://publisher.example/jobs/123');
 });
 
 test('job and offer metadata extraction returns structured, evidence-backed fields', () => {
