@@ -29,4 +29,12 @@ where is_published=true
 and ((category='Tech' and lower(title) ~ '(wins? |won |emerges? winner|finalists?|named .* challenge|wins .* challenge)')
  or (category='Competitions' and lower(title) ~ '(top five .* named|named in .* challenge|finalists?)'));
 
+
+update public.connect_campus_posts
+set is_published=false,moderation_status='rejected',
+    moderation_note='Quarantined: unrelated political, crime or general-current-affairs headline. Original record retained.',
+    updated_at=now()
+where is_published=true and category='Education News'
+and lower(title) ~ '(assembly passes|house of representatives|court|judge|police|jail|crime|syndicate|robbery|arrested|doubles down|development area|small pipes|business—if|business if autofac)';
+
 commit;
