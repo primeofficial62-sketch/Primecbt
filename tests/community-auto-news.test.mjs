@@ -329,3 +329,12 @@ test('Phase 5 feed-quality gate retains actionable student and founder opportuni
  assert.equal(classify('Graduate trainee vacancy opens in Lagos', 'Applications are invited from recent graduates.').category, 'Job Vacancies');
  assert.equal(classify('FUNAAB announces upcoming student career fair', 'Registration is open to undergraduates.').category, 'Events & Programmes');
 });
+
+
+test('Education feed hard-stops crime, unrelated business and political-current-affairs headlines', () => {
+ assert.equal(classify('Enugu assembly passes bill renaming state university', 'The assembly approved a new bill.'), null);
+ assert.equal(classify('Kano man gets six months jail term', 'A court convicted the suspect.'), null);
+ assert.equal(classify('Cyber Crime Unit uncovers sextortion syndicate involving university students', 'Police arrested suspects.'), null);
+ assert.equal(classify('Small pipes could be a big business if Autofac can automate it', 'A startup business profile.'), null);
+ assert.equal(classify('Mbah doubles down on Nsukka designation as special development area', 'A political announcement.'), null);
+});
