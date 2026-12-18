@@ -246,7 +246,11 @@ export function extractStructuredOpportunity(item) {
   const body = String(item.fullContent || item.description || "");
   const text = (title + " " + body).replace(/\s+/g, " ");
   const lower = text.toLowerCase();
-  const isJob = /job vacancies|graduate trainee|internship|siwes|nysc|ppa|vacancy|recruitment|hiring|job opening/.test(String(item.category || "").toLowerCase() + " " + lower);
+  const category = String(item.category || "");
+  const isJob = /job vacancies|graduate trainee|internship|siwes|nysc|ppa|vacancy|recruitment|hiring|job opening/i.test(category + " " + lower);
+  const isGrant = /^(scholarships & grants|grant)$/i.test(category) || /\b(scholarship|bursary|grant|fellowship|stipend|award funding)\b/i.test(lower);
+  const isTechOrCompetition = /^(tech|competitions)$/i.test(category) || /\b(hackathon|coding challenge|developer challenge|competition|contest|buildathon|ideathon|ctf)\b/i.test(lower);
+  const isEvent = /^(events & programmes)$/i.test(category) || /\b(webinar|conference|summit|workshop|orientation|career fair|expo)\b/i.test(lower);
   const states = ["Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa","Benue","Borno","Cross River","Delta","Ebonyi","Edo","Ekiti","Enugu","Gombe","Imo","Jigawa","Kaduna","Kano","Katsina","Kebbi","Kogi","Kwara","Lagos","Nasarawa","Niger","Ogun","Ondo","Osun","Oyo","Plateau","Rivers","Sokoto","Taraba","Yobe","Zamfara"];
   const state = states.find(name => new RegExp("\\b" + name.replace(/ /g,"\\s+") + "(?:\\s+State)?\\b","i").test(text)) || (/\babuja\b|federal capital territory|\bfct\b/i.test(text) ? "FCT" : "");
   const remote = /\bremote\b|work from home|anywhere in nigeria|distributed team/i.test(text);
@@ -263,7 +267,7 @@ export function extractStructuredOpportunity(item) {
     /entry[- ]level/i.test(text) ? "Entry-level" : "Job Vacancy"
   ) : "";
   const industries = [
-    ["Banking & Finance",/bank|finance|fintech|insurance|accounting/],
+    ["Banking & Finance",/\bbank\b|finance|fintech|insurance|accounting/],
     ["Technology",/software|developer|technology|ict|cybersecurity|data science|artificial intelligence/],
     ["Engineering",/engineering|mechanical|electrical|civil engineer/],
     ["Healthcare",/healthcare|hospital|nursing|medical|pharmacy/],
@@ -276,7 +280,7 @@ export function extractStructuredOpportunity(item) {
     ["Construction & Manufacturing",/construction|manufacturing|factory/],
     ["NGO & Development",/ngo|non-governmental|humanitarian|development organization/]
   ];
-  const industry = isJob ? ((industries.find(x => x[1].test(lower)) || [])[0] || "") : "";
+  const industry = (isJob || isGrant) ? ((industries.find(x => x[1].test(lower)) || [])[0] || "") : "";
   const employer = isJob ? (
     text.match(/(?:employer|company|organisation|organization)\s*[:–-]\s*([^.;\n]{2,90})/i)?.[1] ||
     title.match(/^([A-Z][A-Za-z0-9&.' -]{2,55}?)\s+(?:is|are)\s+(?:hiring|recruiting|seeking|looking for)/)?.[1] ||
@@ -286,24 +290,35 @@ export function extractStructuredOpportunity(item) {
   ) : "";
   const salary = isJob ? (text.match(/(?:₦|NGN\s?)(?:\s?[\d,]+(?:\s?[-–to]+\s?(?:₦|NGN)?\s?[\d,]+)?)(?:\s?(?:per month|monthly|per annum|annually|p\.?a\.?))?/i)?.[0] || "") : "";
   const experience = isJob ? (text.match(/(?:\d+\+?\s*(?:-|to)?\s*\d*\s*years?[^.;]{0,70}|(?:no|zero)\s+experience|entry[- ]level)/i)?.[0] || "") : "";
-  const qualificationMatch = isJob ? text.match(/(?:qualifications?|requirements?|who can apply|eligibility)[:：]?\s*([^.!?]{30,420})/i) : null;
-  const qualifications = qualificationMatch ? qualificationMatch[1].trim() : (isJob ? (text.match(/(?:BSc|HND|OND|B\.?Eng|MSc|PhD|SSCE|Bachelor(?:'s)? degree)[^.!?]{0,180}/i)?.[0] || "") : "");
-  const eligibility = /eligible|eligibility|open to|must be|applicants? (?:must|should)/i.test(text) ? (text.match(/(?:eligible|eligibility|open to|must be|applicants? (?:must|should))[^.!?]{0,240}/i)?.[0] || "") : "";
-  const offerBusiness = /deals & bonanzas/i.test(String(item.category || "")) ? (["Jumia","Konga","Slot","MTN","Airtel","Glo","9mobile","Shoprite","Amazon","Flutterwave","OPay","PalmPay","Moniepoint","Interswitch","UBA","GTBank","Access Bank","FirstBank"].find(n => new RegExp("\\b"+n.replace(/ /g,"\\s+")+"\\b","i").test(text)) || "") : "";
-  const discount = /deals & bonanzas/i.test(String(item.category || "")) ? (text.match(/\b\d{1,3}\s?%\s?(?:off|discount|save)\b/i)?.[0] || "") : "";
-  const offerTerms = /deals & bonanzas/i.test(String(item.category || "")) ? (text.match(/(?:terms and conditions|promo code|valid (?:until|till)|offer applies to)[^.!?]{0,220}/i)?.[0] || "") : "";
+  const qualificationMatch = (isJob || isGrant) ? text.match(/(?:qualifications?|requirements?|who can apply|eligibility)[:：]?\s*([^.!?]{20,420})/i) : null;
+  const qualifications = qualificationMatch ? qualificationMatch[1].trim() : ((isJob || isGrant) ? (text.match(/(?:BSc|HND|OND|B\.?Eng|MSc|PhD|SSCE|Bachelor(?:'s)? degree)[^.!?]{0,180}/i)?.[0] || "") : "");
+  const eligibility = (isJob || isGrant || isTechOrCompetition) && /eligible|eligibility|open to|must be|applicants? (?:must|should)/i.test(text)
+    ? (text.match(/(?:eligible|eligibility|open to|must be|applicants? (?:must|should))[^.!?]{0,240}/i)?.[0] || "") : "";
+  const grantProvider = isGrant ? (text.match(/(?:provided|offered|funded|sponsored|administered)\s+by\s+([A-Z][A-Za-z0-9&.' -]{2,75}?)(?=[.;,]|$)/i)?.[1] || title.match(/^([A-Z][A-Za-z0-9&.' -]{2,55}?)\s+(?:scholarship|grant|fellowship|bursary)\b/)?.[1] || "") : "";
+  const grantAmount = isGrant ? (text.match(/(?:₦|NGN\s?|US\$|USD\s?|\$|£|€)\s?[\d,]+(?:\.\d{1,2})?(?:\s?(?:million|billion|k))?(?:\s?(?:per year|annually|monthly|one[- ]off))?/i)?.[0] || "") : "";
+  const grantCoverage = isGrant ? (text.match(/(?:tuition|living expenses|accommodation|travel|stipend|fully funded|partially funded|books|research costs)[^.!?]{0,180}/i)?.[0] || "") : "";
+  const eventLocation = (isEvent || isTechOrCompetition) ? (state ? state + (state === "FCT" ? "" : " State") + ", Nigeria" : (/\bonline|virtual|remote event/i.test(text) ? "Online" : "")) : "";
+  const eventMode = (isEvent || isTechOrCompetition) ? (/\bhybrid\b/i.test(text) ? "Hybrid" : /online|virtual|remote event/i.test(text) ? "Online" : /in[- ]person|onsite|on[- ]site|physical venue/i.test(text) ? "In person" : "") : "";
+  const organiser = (isEvent || isTechOrCompetition) ? (text.match(/(?:organised|organized|hosted|powered|presented)\s+by\s+([A-Z][A-Za-z0-9&.' -]{2,75}?)(?=[.;,]|$)/i)?.[1] || "") : "";
+  const prize = isTechOrCompetition ? (text.match(/(?:prize pool|cash prize|winning prize|awards? worth|up to)\s*[:：]?\s*(?:₦|NGN\s?|US\$|USD\s?|\$|£|€)?[\d,]+(?:\.\d{1,2})?(?:\s?(?:million|billion|k))?/i)?.[0] || "") : "";
+  const theme = isTechOrCompetition ? (text.match(/(?:theme|challenge topic|focus area)\s*[:：-]\s*([^.!?]{3,160})/i)?.[1]?.trim() || "") : "";
+  const offerBusiness = /deals & bonanzas/i.test(category) ? (["Jumia","Konga","Slot","MTN","Airtel","Glo","9mobile","Shoprite","Amazon","Flutterwave","OPay","PalmPay","Moniepoint","Interswitch","UBA","GTBank","Access Bank","FirstBank"].find(n => new RegExp("\\b"+n.replace(/ /g,"\\s+")+"\\b","i").test(text)) || "") : "";
+  const discount = /deals & bonanzas/i.test(category) ? (text.match(/\b\d{1,3}\s?%\s?(?:off|discount|save)\b/i)?.[0] || "") : "";
+  const offerTerms = /deals & bonanzas/i.test(category) ? (text.match(/(?:terms and conditions|promo code|valid (?:until|till)|offer applies to)[^.!?]{0,220}/i)?.[0] || "") : "";
   return {
     employerName: employer.trim() || null,
     jobLocation: isJob ? (remote && !state ? "Remote (confirm eligible countries on source)" : state ? state + (state === "FCT" ? "" : " State") + ", Nigeria" : null) : null,
-    jobState: state || (remote ? "Remote" : null),
-    jobType: jobType || null, jobWorkMode: workMode || null, jobIndustry: industry || null,
-    jobQualifications: qualifications.trim() || null, jobExperience: experience.trim() || null,
+    jobState: isJob ? (state || (remote ? "Remote" : null)) : null,
+    jobType: jobType || null, jobWorkMode: isJob ? (workMode || null) : null, jobIndustry: isJob ? (industry || null) : null,
+    jobQualifications: isJob ? (qualifications.trim() || null) : null, jobExperience: experience.trim() || null,
     salaryRange: salary.trim() || null, eligibilityText: eligibility.trim() || null,
-    offerBusinessName: offerBusiness || null, offerDiscount: discount.trim() || null,
-    offerTerms: offerTerms.trim() || null
+    grantProvider: grantProvider.trim() || null, grantAmount: grantAmount.trim() || null,
+    grantCoverage: grantCoverage.trim() || null, grantIndustry: isGrant ? (industry || null) : null,
+    eventOrganiser: organiser.trim() || null, eventLocation: eventLocation || null, eventMode: eventMode || null,
+    competitionPrize: prize.trim() || null, competitionTheme: theme || null,
+    offerBusinessName: offerBusiness || null, offerDiscount: discount.trim() || null, offerTerms: offerTerms.trim() || null
   };
 }
-
 export function opportunityMeta(title, body, publishedAt, category) {
   const text = (title + " " + body + " " + (category || "")).replace(/\s+/g, " ");
   const lower = text.toLowerCase();
