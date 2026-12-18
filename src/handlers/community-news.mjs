@@ -526,7 +526,7 @@ async function loadConfiguredFeeds(env) {
   const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) throw new Error("SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured.");
-  const response = await fetch(base + "/rest/v1/community_opportunity_sources?select=id,name,website_url,feed_url,source_type,category,is_active,verification_status,check_interval_minutes,last_checked_at,last_error,last_error_at&is_active=eq.true&feed_url=not.is.null&verification_status=neq.rejected&order=name.asc", {
+  const response = await fetch(base + "/rest/v1/community_opportunity_sources?select=id,name,website_url,feed_url,source_type,category,is_active,verification_status,check_interval_minutes,last_checked_at,last_error,last_error_at&is_active=eq.true&feed_url=not.is.null&verification_status=eq.verified&order=name.asc", {
     headers: { apikey: key, Authorization: "Bearer " + key },
     signal: AbortSignal.timeout(12000)
   });
@@ -539,7 +539,7 @@ async function loadConfiguredFeeds(env) {
     const verified = row.verification_status === "verified";
     const official = verified && row.source_type === "official";
     const allowExternalLinks = url.hostname === "bing.com" || url.hostname.endsWith(".bing.com") || url.hostname === "news.google.com" || url.hostname.endsWith(".news.google.com") || url.hostname === "hnrss.org" || url.hostname.endsWith(".hnrss.org");
-    return { id: row.id, name: row.name, url: url.href, host: url.hostname, allowExternalLinks, tier: official ? "official" : "publisher", sourceVerified: official, category: row.category, sourceType: row.source_type, checkInterval: Math.max(15, Number(row.check_interval_minutes) || 15), lastCheckedAt: row.last_checked_at, lastError: row.last_error || null, lastErrorAt: row.last_error_at || null };
+    return { id: row.id, name: row.name, url: url.href, host: url.hostname, allowExternalLinks, tier: official ? "official" : "publisher", sourceVerified: verified, category: row.category, sourceType: row.source_type, checkInterval: Math.max(15, Number(row.check_interval_minutes) || 15), lastCheckedAt: row.last_checked_at, lastError: row.last_error || null, lastErrorAt: row.last_error_at || null };
   }).filter(Boolean);
 }
 
