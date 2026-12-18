@@ -54,6 +54,8 @@ test('student announcement experience provides working inline search, category c
   const js = await read('community.js');
   const html = await read('community.html');
   const css = await read('community.css');
+  const reader = await read('community-read.js');
+  const readerHtml = await read('community-read.html');
   assert.match(html, /id="announcementSearchInput"/);
   assert.match(html, /id="announcementCategoryChips"/);
   assert.match(html, /id="announcementSortQuick"/);
@@ -68,4 +70,7 @@ test('student announcement experience provides working inline search, category c
   assert.match(css, /community-image-placeholder/);
   assert.match(html, /community\.js\?v=20261219-phase7-student-experience-1/);
   assert.match(html, /community\.css\?v=20261219-phase7-student-experience-1/);
+  assert.match(reader, /&source=/);
+  assert.match(reader, /strict-origin-when-cross-origin/);
+  assert.match(readerHtml, /community-read\.js\?v=20261219-phase7-student-experience-1/);
 });
