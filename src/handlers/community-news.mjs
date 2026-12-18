@@ -294,7 +294,7 @@ export function extractStructuredOpportunity(item) {
   const qualifications = qualificationMatch ? qualificationMatch[1].trim() : ((isJob || isGrant) ? (text.match(/(?:BSc|HND|OND|B\.?Eng|MSc|PhD|SSCE|Bachelor(?:'s)? degree)[^.!?]{0,180}/i)?.[0] || "") : "");
   const eligibility = (isJob || isGrant || isTechOrCompetition) && /eligible|eligibility|open to|must be|applicants? (?:must|should)/i.test(text)
     ? (text.match(/(?:eligible|eligibility|open to|must be|applicants? (?:must|should))[^.!?]{0,240}/i)?.[0] || "") : "";
-  const grantProvider = isGrant ? (text.match(/(?:provided|offered|funded|sponsored|administered)\s+by\s+([A-Z][A-Za-z0-9&.' -]{2,75}?)(?=[.;,]|$)/i)?.[1] || title.match(/^([A-Z][A-Za-z0-9&.' -]{2,55}?)\s+(?:scholarship|grant|fellowship|bursary)\b/)?.[1] || "") : "";
+  const grantProvider = isGrant ? (text.match(/(?:provided|offered|funded|sponsored|administered|awarded)\s+by\s+([A-Z][A-Za-z0-9&.' -]{2,75}?)(?=[.;,]|$)/i)?.[1] || text.match(/\bby\s+([A-Z][A-Za-z0-9&.' -]{2,75}?)(?=[.;,]|$)/i)?.[1] || title.match(/^([A-Z][A-Za-z0-9&.' -]{2,55}?)\s+(?:scholarship|grant|fellowship|bursary)\b/)?.[1] || "") : "";
   const grantAmount = isGrant ? (text.match(/(?:₦|NGN\s?|US\$|USD\s?|\$|£|€)\s?[\d,]+(?:\.\d{1,2})?(?:\s?(?:million|billion|k))?(?:\s?(?:per year|annually|monthly|one[- ]off))?/i)?.[0] || "") : "";
   const grantCoverage = isGrant ? (text.match(/(?:tuition|living expenses|accommodation|travel|stipend|fully funded|partially funded|books|equipment|research costs)[^.!?]{0,180}/i)?.[0] || "") : "";
   const eventLocation = (isEvent || isTechOrCompetition) ? (state ? state + (state === "FCT" ? "" : " State") + ", Nigeria" : (/\bonline|virtual|remote event/i.test(text) ? "Online" : "")) : "";
