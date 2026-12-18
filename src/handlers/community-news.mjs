@@ -245,7 +245,7 @@ export function classify(title, body, sourceName = "") {
     return { category: "Deals & Bonanzas", tags: ["deals","bonanza","student benefits"] };
   }
 
-  const competition = /\b(?:competition|contest|hackathon|challenge|innovation call|youth award|student award)\b/.test(text);
+  const competition = /\b(?:competition|contest|hackathon|challenge|innovation call|youth awards?|student awards?)\b/.test(text);
   if (competition && (isApplication || isStudentAudience) && !/\b(?:wins?|won|emerges? winner|named .* award|honou?rs? .* award|award night)\b/.test(titleText)) {
     return { category: "Competitions", tags: ["competition","students"] };
   }
