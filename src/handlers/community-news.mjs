@@ -1,4 +1,5 @@
 // PRIME CBT Community automatic education and opportunity collector.
+// Phase 5: evidence-backed structured extraction for jobs, grants, events and competitions.
 // Additive extension of the existing 15-minute RSS collection workflow.
 const FEEDS = [
   // Nigerian newspapers and publishers. Each endpoint is isolated: an unavailable feed
