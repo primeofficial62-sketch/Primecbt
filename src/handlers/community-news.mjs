@@ -684,7 +684,7 @@ async function backfillMissingAnnouncementImages(env) {
     or: "(image_url.is.null,image_url.eq.)",
     category: 'in.("Scholarships & Grants","Grant","Job Vacancies","Tech","Competitions","Events & Programmes","Deals & Bonanzas","Education News")',
     order: "created_at.desc",
-    limit: "8"
+    limit: "250"
   });
   try {
     const response = await fetch(base + "/rest/v1/connect_campus_posts?" + params.toString(), {
@@ -693,10 +693,13 @@ async function backfillMissingAnnouncementImages(env) {
     });
     if (!response.ok) throw new Error("image backfill query HTTP " + response.status);
     const rows = await response.json();
+    const batchSize = 8;
+    const start = rows.length ? (Math.floor(Date.now() / 300000) * batchSize) % rows.length : 0;
+    const batch = rows.slice(start, start + batchSize).concat(rows.slice(0, Math.max(0, start + batchSize - rows.length)));
     let cursor = 0, updated = 0;
     const workers = Array.from({ length: 4 }, async () => {
-      while (cursor < rows.length) {
-        const row = rows[cursor++];
+      while (cursor < batch.length) {
+        const row = batch[cursor++];
         const sourceUrl = validHttpsImage(row.source_url);
         if (!sourceUrl) continue;
         const details = await articleDetails({ sourceUrl, title: row.title || "" });
@@ -805,7 +808,7 @@ const IMAGE_CDN_HOSTS = new Set([
   "wixstatic.com", "wix.com", "unsplash.com", "pexels.com", "cdn.sanity.io", "substackcdn.com",
   "medium.com", "licdn.com", "linkedin.com", "shopify.com", "cdn.shopify.com",
   "squarespace-cdn.com", "squarespace.com", "azureedge.net", "b-cdn.net", "bunny.net",
-  "jsdelivr.net", "gstatic.com", "ggpht.com", "msn.com", "msn.net", "fastly.net", "fastlylb.net"
+  "jsdelivr.net", "gstatic.com", "ggpht.com", "msn.com", "msn.net", "fastly.net", "fastlylb.net", "r2.dev", "r2.cloudflarestorage.com", "cloudflareimages.com"
 ]);
 function isSafePublicImageHost(host) {
   const value = String(host || "").toLowerCase().replace(/\.$/, "");
