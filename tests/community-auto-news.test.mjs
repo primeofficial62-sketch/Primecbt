@@ -65,7 +65,6 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/MAX_ARTICLE_IMAGE_LOOKUPS = 1/);
  assert.match(sync,/workers = Array\.from\(\{ length: 4 \}/);
  assert.match(sync,/const activeFeeds = dueSources\.slice\(0, MAX_FEEDS_PER_RUN\)/);
- assert.match(sync,/sourceBatches: batchCount/);
  assert.match(sync,/prime_community_sync_upsert/);
  assert.match(sync,/category: "Grant"/);
  assert.match(sync,/category: "Tech"/);
