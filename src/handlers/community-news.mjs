@@ -203,6 +203,10 @@ export function classify(title, body, sourceName = "") {
   const bodyText = String(body || "").toLowerCase();
   const text = titleText + " " + bodyText;
   const source = String(sourceName || "").toLowerCase();
+  // Hard-stop political/current-affairs material before broad opportunity keywords
+  // (for example, a political story mentioning "grant", "award" or "technology").
+  const politicalNoise = /\\b(?:politics?|political|election(?:s)?|electoral|campaign(?:s|ing)?|politician(?:s)?|political party|apc|pdp|labour party|inec|voters? register|senator(?:s)?|senate|house of representatives|lawmakers?|legislators?|governor(?:s|ship)?|presidential|presidency|opposition party|party candidate|political candidate|political rally|constituency|defection|impeachment|billions? budget|political appointee)\\b/.test(text);
+  if (politicalNoise) return null;
   // Keep technology-specific jobs, events, challenges and funding together without
   // classifying a campus/news story as Tech merely because it mentions technology once.
   const techTerm = /\b(tech|technology|ai|hack|hackathons?|developer|devfest|coding|programming|software|cybersecurity|cyber security|artificial intelligence|machine learning|data science|cloud computing|blockchain|web3|robotics|fintech|devops|open source|app development|web development|mobile development|computer science|information technology|ict|internet of things|iot|virtual reality|augmented reality|quantum computing|digital skills|capture the flag|ctf|engineering biology)\b/gi;
