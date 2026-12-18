@@ -256,7 +256,7 @@ export function classify(title, body, sourceName = "") {
   }
 
   const education = /\b(?:universit(?:y|ies)|polytechnic|college|campus|student|education|school|jamb|waec|neco|nelfund|asuu|nans|funaab|admission|academic|lecture|examination|nuc|school fees|academic calendar|matriculation|convocation)\b/.test(text);
-  const educationHeadline = /\b(?:university|polytechnic|college|campus|student|education|school|jamb|waec|neco|nelfund|asuu|nans|funaab|admission|academic calendar|school fees|exam timetable|semester|lecture)\b/.test(titleText);
+  const educationHeadline = /\b(?:universit(?:y|ies)|polytechnic|college|campus|student|education|school|jamb|waec|neco|nelfund|asuu|nans|funaab|admission|academic calendar|school fees|exam timetable|semester|lecture)\b/.test(titleText);
   if (education && educationHeadline) return { category: "Education News", tags: ["education","students","Nigeria"] };
 
   return null;
