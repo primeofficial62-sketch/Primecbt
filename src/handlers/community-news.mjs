@@ -212,7 +212,7 @@ export function classify(title, body, sourceName = "") {
 
   // Reject current-affairs, crime, celebrity and general business reporting based
   // on the headline first. Body-only mentions do not veto a genuine opportunity.
-  const hardStopTitle = /\b(?:apc|pdp|adc|inec|labour party|senator|senate|governor|governorship|president|presidential|presidency|minister|ministry|lawmakers?|house of representatives|election|electoral|campaign|politician|political party|party candidate|voter(?:s)? register|defection|impeachment|court|judge|police|robbers?|kidnap|killed|murder|dies|death|security claim|insecurity|afcon|fifa|football federation|marriage|celebrity|stock levy|investors|grid collapse|fuel price|exchange rate)\b/i.test(rawTitle);
+  const hardStopTitle = /\b(?:apc|pdp|adc|inec|labour party|senator|senate|governor|governorship|president|presidential|presidency|minister|ministry|lawmakers?|house of representatives|election|electoral|campaign|politician|political party|party candidate|voter(?:s)? register|defection|impeachment|court|judge|police|robbers?|kidnap|killed|murder|dies|death|security claim|insecurity|afcon|fifa|football federation|marriage|celebrity|stock levy|investors|grid collapse|fuel price|exchange rate|assembly passes|house of representatives|court|judge|police|jail|crime|syndicate|robbery|arrested|doubles down|development area)\b/i.test(rawTitle);
   if (hardStopTitle) return null;
 
   const isStudentAudience = /\b(?:student|students|undergraduates?|postgraduates?|graduates?|young people|youth|early career|university|polytechnic|college|campus|school pupils|researcher|founder|startup|entrepreneur|small business|sme|innovator|developer|women entrepreneurs)\b/.test(text);
