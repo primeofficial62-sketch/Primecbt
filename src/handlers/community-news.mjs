@@ -215,7 +215,7 @@ export function classify(title, body, sourceName = "") {
   const hardStopTitle = /\b(?:apc|pdp|adc|inec|labour party|senator|senate|governor|governorship|president|presidential|presidency|minister|ministry|lawmakers?|house of representatives|election|electoral|campaign|politician|political party|party candidate|voter(?:s)? register|defection|impeachment|court|judge|police|robbers?|kidnap|killed|murder|dies|death|security claim|insecurity|afcon|fifa|football federation|marriage|celebrity|stock levy|investors|grid collapse|fuel price|exchange rate)\b/i.test(rawTitle);
   if (hardStopTitle) return null;
 
-  const isStudentAudience = /\b(?:student|students|undergraduate|postgraduate|graduate|young people|youth|early career|university|polytechnic|college|campus|school pupils|researcher|founder|startup|entrepreneur|small business|sme|innovator|developer|women entrepreneurs)\b/.test(text);
+  const isStudentAudience = /\b(?:student|students|undergraduates?|postgraduates?|graduates?|young people|youth|early career|university|polytechnic|college|campus|school pupils|researcher|founder|startup|entrepreneur|small business|sme|innovator|developer|women entrepreneurs)\b/.test(text);
   const isApplication = /\b(?:apply|applications? (?:are )?open|now open|call for applications|register|registration (?:is )?open|invites? (?:students|applicants|young)|accepting applications|deadline|how to apply|submit (?:your )?(?:entry|application|proposal)|nominate)\b/.test(text);
   const isOpportunityPublisher = /opportunities for africans|opportunity desk|afterschool africa|scholars4dev|scholarship region|myschool|studentship|ukri research funding|grant monitor|scholarship.*monitor|student competitions monitor|hackathon monitor/.test(source);
 
@@ -255,7 +255,7 @@ export function classify(title, body, sourceName = "") {
     return { category: "Events & Programmes", tags: ["events","campus"] };
   }
 
-  const education = /\b(?:university|polytechnic|college|campus|student|education|school|jamb|waec|neco|nelfund|asuu|nans|funaab|admission|academic|lecture|examination|nuc|school fees|academic calendar|matriculation|convocation)\b/.test(text);
+  const education = /\b(?:universit(?:y|ies)|polytechnic|college|campus|student|education|school|jamb|waec|neco|nelfund|asuu|nans|funaab|admission|academic|lecture|examination|nuc|school fees|academic calendar|matriculation|convocation)\b/.test(text);
   const educationHeadline = /\b(?:university|polytechnic|college|campus|student|education|school|jamb|waec|neco|nelfund|asuu|nans|funaab|admission|academic calendar|school fees|exam timetable|semester|lecture)\b/.test(titleText);
   if (education && educationHeadline) return { category: "Education News", tags: ["education","students","Nigeria"] };
 
