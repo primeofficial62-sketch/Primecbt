@@ -159,7 +159,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(upsertMigration,/connect_campus_posts_source_url_unique_idx/);
  assert.match(monitorMigration,/community_news_sync_runs/);
  assert.match(sync,/loadConfiguredFeeds/);
- assert.match(sync,/sourceVerified: official/);
+ assert.match(sync,/sourceVerified: verified/);
  assert.match(sync,/allowExternalLinks/);
  assert.match(sync,/AbortSignal\.timeout\(8000\)/);
  assert.match(sync,/feedWorkers = Array\.from\(\{ length: 8 \}/);
