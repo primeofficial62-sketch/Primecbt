@@ -14,7 +14,7 @@ const copy={
 let currentTab='all',modalToClose=null,toastTimer=null,refreshing=false,db=null,session=null,posts=[],events=[],channel=null,searchTerm='',mySchoolId=null,savedRows=[],savedKeys=new Set(),networkProfiles=[],networkConnections=[],networkRelatedProfiles=new Map(),networkLoading=false,networkLoaded=false,networkOffset=0,networkTotal=0,networkHasMore=false,networkView='discover',networkQuery='',networkInstitution='',networkDepartment='',networkLevel='',networkSearchTimer=null,notificationChannel=null,notificationPopupTimer=null;
 let communityCategories=[],categoryLabels=new Map(),selectedCategory='',selectedTag='',selectedSort='personalized';
 const FEED_PAGE_SIZE=10,FEED_CACHE_PREFIX='prime-community-feed-v5-student-opportunities:';
-const ANNOUNCEMENT_CATEGORIES=['Education News','Tech','Competitions','Events & Programmes','Scholarships & Grants','Grant','Jobs & Internships','Job Vacancies','Deals & Bonanzas','announcement'];
+const ANNOUNCEMENT_CATEGORIES=['Scholarships & Grants','Grant','Job Vacancies','Tech','Competitions','Events & Programmes','Deals & Bonanzas','Education News'];
 let feedCacheKey='',postOffset=0,eventOffset=0,hasMorePosts=true,hasMoreEvents=true,loadingMore=false,feedMoreObserver=null;
 let postLikes=new Map(),postLikeCounts=new Map(),commentCounts=new Map(),postViewCounts=new Map(),viewedPostIds=new Set(),expandedPosts=new Set(),commentChannels=null;
 let opportunityPreferences={location_state:'',interest_categories:[],preferred_job_types:[],personalized_feed:true,deadline_reminders:true};
@@ -28,7 +28,7 @@ function categoryKey(value){return String(value||'').toLowerCase()}
 function matchesTab(item,tab){
  const category=categoryKey([item.category,item.event_type,item.source_tag,...(Array.isArray(item.content_tags)?item.content_tags:[])].filter(Boolean).join(' '));
  if(tab==='school')return item.audience_scope==='global'||(item.audience_scope==='school'&&String(item.school_id||'')===String(mySchoolId||''));
- if(tab==='opportunities'){const isOpportunity=/opportun|scholar|grant|intern|job|career|nelfund|bursar|fellow|competition/.test(category);if(!isOpportunity)return false;if(item.source_url&&item.opportunity_status==='expired')return false;return true;}
+ if(tab==='opportunities'){const isOpportunity=ANNOUNCEMENT_CATEGORIES.includes(String(item.category||''));if(!isOpportunity)return false;if(item.source_url&&item.opportunity_status==='expired')return false;return true;}
  if(tab==='events')return item.kind==='event'||/event|seminar|workshop|conference|competition/.test(category);
  return true;
 }
