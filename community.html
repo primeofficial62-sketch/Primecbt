@@ -11,11 +11,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/prime-motion.css?v=1">
   <link rel="stylesheet" href="/nav.css?v=20261217-community-navy-emerald-fix-3">
-  <link rel="stylesheet" href="/community.css?v=20261217-structured-opportunities-1">
+  <link rel="stylesheet" href="/community.css?v=20261218-opportunity-filter-redesign-1">
   <link rel="stylesheet" href="/connect.css?v=20261218-group-member-pagination-2">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
   <script src="/prime-motion.js?v=1" defer></script>
-  <script src="/community.js?v=20261218-opportunity-feed-cutover-1&header=logo-only&phase5=1&phase6=3" defer></script>
+  <script src="/community.js?v=20261218-opportunity-filter-redesign-1&header=logo-only&phase5=1&phase6=3" defer></script>
   <script src="/connect.js?v=20261218-mobile-qa-fix-1" defer></script>
   <script src="/nav.js?v=20261217-connect-repair-1" defer></script>
 <style id="prime-community-phase5-search">
@@ -58,65 +58,71 @@
     </nav>
 
     <div class="community-filter-backdrop" id="communityFilterBackdrop" hidden></div>
-    <aside class="community-filter-panel" id="communityFilterPanel" aria-label="Community feed filters" hidden>
+    <aside class="community-filter-panel opportunity-filter-panel" id="communityFilterPanel" aria-label="Opportunity filters" hidden>
       <div class="community-filter-panel-head">
-        <div><span class="community-section-label">PERSONALISE YOUR FEED</span><h2>Filters</h2></div>
+        <div><span class="community-section-label">PRIME OPPORTUNITY DISCOVERY</span><h2>Find opportunities</h2><p>Choose what matters to you. Your feed will prioritise matching opportunities.</p></div>
         <button class="community-filter-close" id="communityFilterClose" type="button" aria-label="Close filters">×</button>
       </div>
-      <section class="community-filter-group" aria-labelledby="communitySectionFilterTitle">
-        <h3 id="communitySectionFilterTitle">Community section</h3>
-        <nav class="community-filter-sections" aria-label="Community sections" role="tablist">
-          <button class="community-tab is-active" type="button" role="tab" aria-selected="true" data-tab="all"><span>All Updates</span></button>
-          <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="school"><span>My School</span></button>
-          <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="network"><span>Network</span></button>
-          <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="opportunities"><span>Opportunities</span></button>
-          <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="events"><span>Events</span></button>
-          <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="saved"><span>Saved</span></button>
-        </nav>
+      <section class="community-filter-group">
+        <h3>Opportunity category</h3>
+        <label class="community-filter-field"><span>Show me</span><select id="communityCategoryFilter" aria-label="Opportunity category">
+          <option value="">All opportunities</option>
+          <option value="Scholarships & Grants">Scholarships</option><option value="Grant">Business & startup grants</option>
+          <option value="Job Vacancies">Jobs & internships</option><option value="Tech">Tech, hackathons & developer programmes</option>
+          <option value="Competitions">Competitions & challenges</option><option value="Events & Programmes">Conferences & events</option>
+          <option value="Deals & Bonanzas">Deals & student offers</option><option value="Education News">Education opportunities & updates</option>
+        </select></label>
       </section>
-      <section class="community-filter-group" aria-labelledby="communityCategoryFilterTitle">
-        <h3 id="communityCategoryFilterTitle">Category</h3>
-        <label class="community-filter-field"><span>Show category</span><select id="communityCategoryFilter" aria-label="Filter by category"><option value="">All categories</option></select></label>
+      <section class="community-filter-group">
+        <h3>Location</h3>
+        <label class="community-filter-field"><span>Where should opportunities be?</span><select id="opportunityLocationState" aria-label="Preferred state">
+          <option value="">Anywhere / International</option>
+          <option>Abia</option><option>Adamawa</option><option>Akwa Ibom</option><option>Anambra</option><option>Bauchi</option><option>Bayelsa</option><option>Benue</option><option>Borno</option><option>Cross River</option><option>Delta</option><option>Ebonyi</option><option>Edo</option><option>Ekiti</option><option>Enugu</option><option>FCT</option><option>Gombe</option><option>Imo</option><option>Jigawa</option><option>Kaduna</option><option>Kano</option><option>Katsina</option><option>Kebbi</option><option>Kogi</option><option>Kwara</option><option>Lagos</option><option>Nasarawa</option><option>Niger</option><option>Ogun</option><option>Ondo</option><option>Osun</option><option>Oyo</option><option>Plateau</option><option>Rivers</option><option>Sokoto</option><option>Taraba</option><option>Yobe</option><option>Zamfara</option>
+        </select></label>
       </section>
-      <section class="community-filter-group" aria-labelledby="communitySortFilterTitle">
-        <h3 id="communitySortFilterTitle">Feed order</h3>
-        <label class="community-filter-field"><span>Sort announcements</span><select id="communitySortFilter" aria-label="Sort announcements"><option value="personalized">For me</option><option value="latest">Latest first</option><option value="closing">Closing soon (next 7 days)</option></select></label>
-      </section>
-      <section class="community-filter-group" aria-labelledby="communityTagFilterTitle">
-        <h3 id="communityTagFilterTitle">Tags</h3>
-        <label class="community-filter-field"><span>Show posts tagged</span><select id="communityTagFilter" aria-label="Filter by tag"><option value="">All tags</option></select></label>
-      </section>
-      <section class="community-filter-group" aria-labelledby="communityPersonaliseTitle">
-        <h3 id="communityPersonaliseTitle">Your opportunity preferences</h3>
-        <label class="community-filter-field"><span>Your state</span><select id="opportunityLocationState"><option value="">Any state</option><option>Abia</option><option>Adamawa</option><option>Akwa Ibom</option><option>Anambra</option><option>Bauchi</option><option>Bayelsa</option><option>Benue</option><option>Borno</option><option>Cross River</option><option>Delta</option><option>Ebonyi</option><option>Edo</option><option>Ekiti</option><option>Enugu</option><option>FCT</option><option>Gombe</option><option>Imo</option><option>Jigawa</option><option>Kaduna</option><option>Kano</option><option>Katsina</option><option>Kebbi</option><option>Kogi</option><option>Kwara</option><option>Lagos</option><option>Nasarawa</option><option>Niger</option><option>Ogun</option><option>Ondo</option><option>Osun</option><option>Oyo</option><option>Plateau</option><option>Rivers</option><option>Sokoto</option><option>Taraba</option><option>Yobe</option><option>Zamfara</option></select></label>
-        <div class="community-preference-checks" aria-label="Categories of interest">
-          <label><input type="checkbox" data-opportunity-interest="Scholarships & Grants"> Scholarships</label>
-          <label><input type="checkbox" data-opportunity-interest="Grant"> Business grants</label>
-          <label><input type="checkbox" data-opportunity-interest="Job Vacancies"> Jobs & internships</label>
-          <label><input type="checkbox" data-opportunity-interest="Tech"> Tech & hackathons</label>
-          <label><input type="checkbox" data-opportunity-interest="Deals & Bonanzas"> Deals & offers</label>
-          <label><input type="checkbox" data-opportunity-interest="Education News"> Education news</label>
+      <section class="community-filter-group">
+        <h3>Areas of interest</h3>
+        <div class="opportunity-filter-options">
+          <label><input type="checkbox" data-opportunity-interest="Scholarships & Grants"><span>Scholarships & fellowships</span></label>
+          <label><input type="checkbox" data-opportunity-interest="Grant"><span>Business & startup grants</span></label>
+          <label><input type="checkbox" data-opportunity-interest="Job Vacancies"><span>Jobs & internships</span></label>
+          <label><input type="checkbox" data-opportunity-interest="Tech"><span>Technology & hackathons</span></label>
+          <label><input type="checkbox" data-opportunity-interest="Competitions"><span>Competitions & awards</span></label>
+          <label><input type="checkbox" data-opportunity-interest="Events & Programmes"><span>Conferences & programmes</span></label>
+          <label><input type="checkbox" data-opportunity-interest="Deals & Bonanzas"><span>Deals & student benefits</span></label>
+          <label><input type="checkbox" data-opportunity-interest="Education News"><span>Education opportunities</span></label>
         </div>
-        <div class="community-preference-checks" aria-label="Preferred job types">
-          <label><input type="checkbox" data-opportunity-job="Internship"> Internship</label>
-          <label><input type="checkbox" data-opportunity-job="Graduate Trainee"> Graduate trainee</label>
-          <label><input type="checkbox" data-opportunity-job="Full-time"> Full-time</label>
-          <label><input type="checkbox" data-opportunity-job="Part-time"> Part-time</label>
-          <label><input type="checkbox" data-opportunity-job="Remote"> Remote</label>
-          <label><input type="checkbox" data-opportunity-job="SIWES / Industrial Training"> SIWES</label>
-          <label><input type="checkbox" data-opportunity-job="NYSC / PPA"> NYSC / PPA</label>
-          <label><input type="checkbox" data-opportunity-job="Freelance"> Freelance</label>
+      </section>
+      <section class="community-filter-group">
+        <h3>Work arrangement & role</h3>
+        <div class="opportunity-filter-options two-col">
+          <label><input type="checkbox" data-opportunity-job="Remote"><span>Remote</span></label>
+          <label><input type="checkbox" data-opportunity-job="Hybrid"><span>Hybrid</span></label>
+          <label><input type="checkbox" data-opportunity-job="On-site"><span>On-site</span></label>
+          <label><input type="checkbox" data-opportunity-job="Internship"><span>Internship</span></label>
+          <label><input type="checkbox" data-opportunity-job="Graduate Trainee"><span>Graduate trainee</span></label>
+          <label><input type="checkbox" data-opportunity-job="Full-time"><span>Full-time</span></label>
+          <label><input type="checkbox" data-opportunity-job="Part-time"><span>Part-time</span></label>
+          <label><input type="checkbox" data-opportunity-job="SIWES / Industrial Training"><span>SIWES</span></label>
+          <label><input type="checkbox" data-opportunity-job="NYSC / PPA"><span>NYSC / PPA</span></label>
+          <label><input type="checkbox" data-opportunity-job="Freelance"><span>Freelance</span></label>
         </div>
-        <div class="community-preference-checks">
-          <label><input type="checkbox" id="personalizedFeedToggle" checked> Prioritise opportunities that match my interests</label>
-          <label><input type="checkbox" id="deadlineRemindersToggle" checked> Send application deadline reminders</label>
+      </section>
+      <section class="community-filter-group">
+        <h3>Sort opportunities</h3>
+        <label class="community-filter-field"><span>Order results</span><select id="communitySortFilter" aria-label="Sort opportunities"><option value="personalized">Best match for me</option><option value="latest">Recently added</option><option value="closing">Deadline approaching</option></select></label>
+      </section>
+      <section class="community-filter-group">
+        <div class="opportunity-filter-options">
+          <label><input type="checkbox" id="personalizedFeedToggle" checked><span>Prioritise opportunities matching my interests</span></label>
+          <label><input type="checkbox" id="deadlineRemindersToggle" checked><span>Send me application deadline reminders</span></label>
         </div>
         <button type="button" id="saveOpportunityPreferences" class="community-filter-save">Save my preferences</button>
         <p id="opportunityPreferencesStatus" class="community-filter-hint" aria-live="polite">Your preferences are private and can be changed anytime.</p>
       </section>
       <div class="community-filter-panel-actions">
-        <button type="button" id="clearCommunityFilters" hidden>Clear filters</button>
-        <button type="button" id="communityFilterDone">Done</button>
+        <button type="button" id="clearCommunityFilters">Reset filters</button>
+        <button type="button" id="communityFilterDone">Show opportunities</button>
       </div>
     </aside>
 
