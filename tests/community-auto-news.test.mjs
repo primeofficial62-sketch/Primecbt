@@ -42,8 +42,18 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/published > now \+ 5 \* 60 \* 1000/);
  assert.match(sync,/registeredSources: registry\.length/);
  assert.match(sync,/community_opportunity_sources/);
- assert.match(sync,/Math\.floor\(now \/ 60000\) % batchCount/);
- assert.match(sync,/sourceBatch \+ 1/);
+ assert.match(sync,/const MAX_FEEDS_PER_RUN = 8/);
+ assert.match(sync,/const SOURCE_RETRY_DELAY_MS = 5 \* 60 \* 1000/);
+ assert.match(sync,/last_error,last_error_at/);
+ assert.match(sync,/lastError: row\.last_error/);
+ assert.match(sync,/const dueSources = registry\.map/);
+ assert.match(sync,/lastChecked \+ \(retrying \? SOURCE_RETRY_DELAY_MS : source\.checkInterval \* 60000\)/);
+ assert.match(sync,/sort\(\(a, b\) => a\.nextDueAt - b\.nextDueAt/);
+ assert.match(sync,/dueSources\.slice\(0, MAX_FEEDS_PER_RUN\)/);
+ assert.match(sync,/queueRemaining: Math\.max\(0, dueSources\.length - activeFeeds\.length\)/);
+ assert.match(sync,/attempt <= 3/);
+ assert.match(sync,/500 \* \(2 \*\* \(attempt - 1\)\)/);
+ assert.doesNotMatch(sync,/Math\.floor\(now \/ 60000\) % batchCount/);
  assert.match(sync,/sourceBatches: batchCount/);
 
 
