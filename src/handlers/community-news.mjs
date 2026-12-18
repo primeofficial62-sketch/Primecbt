@@ -175,7 +175,7 @@ const MAX_TOTAL_ITEMS = 250;
 const MAX_FEEDS_PER_RUN = 8;
 const SOURCE_RETRY_DELAY_MS = 5 * 60 * 1000;
 const MAX_AGE_DAYS = 30;
-const MAX_ARTICLE_IMAGE_LOOKUPS = 1;
+const MAX_ARTICLE_IMAGE_LOOKUPS = 8;
 const enc = encodeURIComponent;
 
 function decodeXml(value = "") {
@@ -191,16 +191,41 @@ function rawTag(xml, name) {
   return xml.match(re)?.[1] || "";
 }
 function tag(xml, name) { return decodeXml(rawTag(xml, name)); }
-function validHttpsImage(raw) {
-  try { const u = new URL(decodeXml(raw)); return u.protocol === "https:" ? u.href : ""; } catch { return ""; }
+function bestSrcsetUrl(value) {
+  const entries = String(value || "").split(",").map(part => part.trim()).filter(Boolean);
+  if (!entries.length) return "";
+  return entries.map(part => ({ url: part.split(/\s+/)[0], score: Number((part.match(/([\d.]+)w/) || part.match(/([\d.]+)x/) || [])[1] || 0) }))
+    .sort((a, b) => b.score - a.score)[0].url;
 }
-function extractImage(block) {
-  const candidates = [
-    block.match(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*(?:url|href)=["']([^"']+)["']/i)?.[1],
-    block.match(/<img\b[^>]*src=["']([^"']+)["']/i)?.[1],
-    block.match(/<img\b[^>]*data-src=["']([^"']+)["']/i)?.[1]
-  ];
-  for (const candidate of candidates) { const image = validHttpsImage(candidate || ""); if (image) return image; }
+function imageAttribute(tagText, name) {
+  return tagText.match(new RegExp("\\b" + name + "\\s*=\\s*(['\\\"])(.*?)\\1", "i"))?.[2] || "";
+}
+function validHttpsImage(raw, baseUrl = "") {
+  try {
+    let candidate = decodeXml(String(raw || "")).trim();
+    if (!candidate) return "";
+    if (candidate.includes(",")) candidate = bestSrcsetUrl(candidate);
+    candidate = candidate.split(/\s+/)[0].replace(/^url\(["']?|["']?\)$/g, "");
+    if (candidate.startsWith("//")) candidate = "https:" + candidate;
+    const u = new URL(candidate, baseUrl || undefined);
+    return u.protocol === "https:" && !u.username && !u.password && u.hostname.includes(".") ? u.href : "";
+  } catch { return ""; }
+}
+function extractImage(block, baseUrl = "") {
+  const candidates = [];
+  const tags = [...String(block || "").matchAll(/<(?:media:content|media:thumbnail|enclosure|img|source)\b[^>]*>/gi)].map(match => match[0]);
+  for (const tagText of tags) {
+    if (/^<(?:media:content|media:thumbnail|enclosure)\b/i.test(tagText)) {
+      candidates.push(imageAttribute(tagText, "url"), imageAttribute(tagText, "href"));
+    } else {
+      candidates.push(imageAttribute(tagText, "data-lazy-src"), imageAttribute(tagText, "data-src"),
+        imageAttribute(tagText, "data-original"), imageAttribute(tagText, "srcset"), imageAttribute(tagText, "src"));
+    }
+  }
+  for (const candidate of candidates) {
+    const image = validHttpsImage(candidate, baseUrl);
+    if (image) return image;
+  }
   return "";
 }
 export function classify(title, body, sourceName = "") {
@@ -377,7 +402,7 @@ export function parseFeed(xml, source) {
     const description = decodeXml(descriptionRaw).slice(0, 900);
     const published = tag(block, "pubDate") || tag(block, "published") || tag(block, "updated") || tag(block, "date");
     const date = published ? new Date(published) : null;
-    return { title, sourceUrl, description, publishedAt: date && Number.isFinite(date.getTime()) ? date.toISOString() : "", imageUrl: extractImage(block), sourceName: source.name, sourceId: source.id || null, sourceTier: source.tier, sourceVerified: !!source.sourceVerified };
+    return { title, sourceUrl, description, publishedAt: date && Number.isFinite(date.getTime()) ? date.toISOString() : "", imageUrl: extractImage(block, sourceUrl), sourceName: source.name, sourceId: source.id || null, sourceTier: source.tier, sourceVerified: !!source.sourceVerified };
   }).filter(item => item.title && item.sourceUrl);
 }
 export function validSourceUrl(raw, host, allowExternal = false) {
@@ -452,13 +477,19 @@ async function articleDetails(item) {
       if (finalUrl.protocol === "https:" && finalUrl.hostname !== "news.google.com") details.sourceUrl = finalUrl.href;
     } catch {}
     const html = (await response.text()).slice(0, 500000);
-    const metaImage = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["'][^>]*>/i)
-      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*>/i);
-    const imageMatch = metaImage || html.match(/<(?:img|source)\b[^>]*(?:src|data-src|srcset)=["']([^"']+)["']/i);
-    if (imageMatch) {
-      const candidate = new URL(decodeXml(imageMatch[1]).split(",")[0].trim().split(" ")[0], item.sourceUrl);
-      if (candidate.protocol === "https:") details.imageUrl = candidate.href;
+    const articleBase = response.url || item.sourceUrl;
+    const metaTags = [...html.matchAll(/<meta\b[^>]*>/gi)].map(match => match[0]);
+    const metaImage = metaTags.find(tagText => /(?:property|name)=["'](?:og:image|twitter:image)["']/i.test(tagText));
+    let imageCandidate = metaImage ? imageAttribute(metaImage, "content") : "";
+    if (!imageCandidate) {
+      const imageTags = [...html.matchAll(/<(?:img|source)\b[^>]*>/gi)].map(match => match[0]);
+      for (const tagText of imageTags) {
+        imageCandidate = imageAttribute(tagText, "data-lazy-src") || imageAttribute(tagText, "data-src") ||
+          imageAttribute(tagText, "data-original") || imageAttribute(tagText, "srcset") || imageAttribute(tagText, "src");
+        if (imageCandidate) break;
+      }
     }
+    details.imageUrl = validHttpsImage(imageCandidate, articleBase);
     const articleHtml = html.match(/<(?:article|main)\b[^>]*>([\s\S]*?)<\/(?:article|main)>/i)?.[1] || "";
     const contentHtml = articleHtml || html.match(/<(?:div|section)[^>]*(?:class|id)=["'][^"']*(?:entry-content|post-content|article-content|content-area)[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|section)>/i)?.[1] || "";
     const full = stripArticleHtml(contentHtml).slice(0, 14000);
@@ -484,8 +515,12 @@ async function articleDetails(item) {
   return details;
 }
 async function enrichThumbnails(items) {
-  const priority = items.filter(item => ["Job Vacancies","Deals & Bonanzas","Grant","Scholarships & Grants"].includes(item.category));
-  const targets = [...priority.slice(0, MAX_ARTICLE_IMAGE_LOOKUPS), ...items.filter(item => !priority.includes(item)).slice(0, Math.max(0, MAX_ARTICLE_IMAGE_LOOKUPS - priority.length))];
+  // RSS image metadata is inconsistent. Only spend article-fetch budget on entries
+  // that do not already contain a usable image URL.
+  const missing = items.filter(item => !validHttpsImage(item.imageUrl, item.sourceUrl) && item.sourceUrl);
+  const priority = missing.filter(item => ["Job Vacancies","Deals & Bonanzas","Grant","Scholarships & Grants"].includes(item.category));
+  const remainder = missing.filter(item => !priority.includes(item));
+  const targets = [...priority.slice(0, MAX_ARTICLE_IMAGE_LOOKUPS), ...remainder.slice(0, Math.max(0, MAX_ARTICLE_IMAGE_LOOKUPS - Math.min(priority.length, MAX_ARTICLE_IMAGE_LOOKUPS)))];
   let cursor = 0;
   const workers = Array.from({ length: 4 }, async () => {
     while (cursor < targets.length) {
@@ -630,11 +665,59 @@ export async function runCommunityNewsSync(env) {
   const canonical = [...new Map(unique.map(item => [item.sourceUrl, item])).values()]
     .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt)).slice(0, MAX_TOTAL_ITEMS);
   const saved = canonical.length ? await saveItems(env, canonical) : { inserted: 0, updated: 0, skipped: 0 };
+  const backfilledImages = await backfillMissingAnnouncementImages(env);
   const rejectedSaved = await saveRejectedItems(env, rejected);
   await saveSourceHealth(env, health);
-  const result = { sources: activeFeeds.length, dueSources: dueSources.length, queueRemaining: Math.max(0, dueSources.length - activeFeeds.length), maxFeedsPerRun: MAX_FEEDS_PER_RUN, registeredSources: registry.length, collected: canonical.length, rejected: rejectedSaved, withThumbnails: canonical.filter(item => item.imageUrl).length, ...saved, failedSources: failures.length, failures };
+  const result = { sources: activeFeeds.length, dueSources: dueSources.length, queueRemaining: Math.max(0, dueSources.length - activeFeeds.length), maxFeedsPerRun: MAX_FEEDS_PER_RUN, registeredSources: registry.length, collected: canonical.length, rejected: rejectedSaved, withThumbnails: canonical.filter(item => item.imageUrl).length, backfilledImages, ...saved, failedSources: failures.length, failures };
   console.log("[community-news] completed scheduled cycle:", JSON.stringify({ at: new Date().toISOString(), ...result }));
   return result;
+}
+
+async function backfillMissingAnnouncementImages(env) {
+  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !key) return 0;
+  const params = new URLSearchParams({
+    select: "id,title,source_url",
+    is_published: "eq.true",
+    source_url: "not.is.null",
+    or: "(image_url.is.null,image_url.eq.)",
+    category: 'in.("Scholarships & Grants","Grant","Job Vacancies","Tech","Competitions","Events & Programmes","Deals & Bonanzas","Education News")',
+    order: "created_at.desc",
+    limit: "8"
+  });
+  try {
+    const response = await fetch(base + "/rest/v1/connect_campus_posts?" + params.toString(), {
+      headers: { apikey: key, Authorization: "Bearer " + key },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) throw new Error("image backfill query HTTP " + response.status);
+    const rows = await response.json();
+    let cursor = 0, updated = 0;
+    const workers = Array.from({ length: 4 }, async () => {
+      while (cursor < rows.length) {
+        const row = rows[cursor++];
+        const sourceUrl = validHttpsImage(row.source_url);
+        if (!sourceUrl) continue;
+        const details = await articleDetails({ sourceUrl, title: row.title || "" });
+        const imageUrl = validHttpsImage(details.imageUrl, sourceUrl);
+        if (!imageUrl) continue;
+        const patch = await fetch(base + "/rest/v1/connect_campus_posts?id=eq." + encodeURIComponent(row.id) + "&or=(image_url.is.null,image_url.eq.)", {
+          method: "PATCH",
+          headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=minimal" },
+          body: JSON.stringify({ image_url: imageUrl }),
+          signal: AbortSignal.timeout(10000)
+        });
+        if (patch.ok) updated++;
+        else console.warn("[community-news] image backfill update failed:", row.id, patch.status);
+      }
+    });
+    await Promise.all(workers);
+    return updated;
+  } catch (error) {
+    console.warn("[community-news] missing-image backfill skipped:", error?.message || String(error));
+    return 0;
+  }
 }
 
 export async function processCommunityOpportunityLifecycle(env) {
@@ -716,21 +799,40 @@ export async function finishCommunityNewsSyncRun(env, runId, result, error) {
 
 const IMAGE_CDN_HOSTS = new Set([
   ...FEEDS.map(feed => feed.host),
-  "wp.com", "wordpress.com", "cloudinary.com", "imgix.net",
-  "cloudfront.net", "googleusercontent.com", "fbcdn.net",
-  "twimg.com", "ytimg.com", "gravatar.com", "akamaized.net",
-  "amazonaws.com", "wpengine.com", "wixstatic.com", "unsplash.com"
+  "wp.com", "wordpress.com", "cloudinary.com", "imgix.net", "ctfassets.net",
+  "cloudfront.net", "googleusercontent.com", "fbcdn.net", "cdninstagram.com", "instagram.com",
+  "twimg.com", "ytimg.com", "gravatar.com", "akamaized.net", "amazonaws.com", "wpengine.com",
+  "wixstatic.com", "wix.com", "unsplash.com", "pexels.com", "cdn.sanity.io", "substackcdn.com",
+  "medium.com", "licdn.com", "linkedin.com", "shopify.com", "cdn.shopify.com",
+  "squarespace-cdn.com", "squarespace.com", "azureedge.net", "b-cdn.net", "bunny.net",
+  "jsdelivr.net", "gstatic.com", "ggpht.com", "msn.com", "msn.net", "fastly.net", "fastlylb.net"
 ]);
-function isAllowedImageHost(host) {
-  const value = String(host || "").toLowerCase();
+function isSafePublicImageHost(host) {
+  const value = String(host || "").toLowerCase().replace(/\.$/, "");
+  if (!value || !value.includes(".") || value === "localhost" || value.endsWith(".localhost") ||
+      value.endsWith(".local") || value.endsWith(".internal") || value.endsWith(".test") ||
+      value.endsWith(".invalid") || value.endsWith(".example") || value.includes(":") ||
+      /^\d{1,3}(?:\.\d{1,3}){3}$/.test(value)) return false;
+  return true;
+}
+function isAllowedImageHost(host, sourceHost = "") {
+  const value = String(host || "").toLowerCase().replace(/\.$/, "");
+  const source = String(sourceHost || "").toLowerCase().replace(/\.$/, "");
+  if (!isSafePublicImageHost(value)) return false;
+  if (source && (value === source || value.endsWith("." + source))) return true;
   return [...IMAGE_CDN_HOSTS].some(domain => value === domain || value.endsWith("." + domain));
 }
 export async function handleCommunityImage(request) {
   const requestUrl = new URL(request.url);
-  let target;
+  let target, sourceHost = "";
   try { target = new URL(requestUrl.searchParams.get("url") || ""); }
   catch { return new Response("Invalid image URL", { status: 400 }); }
-  if (target.protocol !== "https:" || !isAllowedImageHost(target.hostname)) return new Response("Image host is not approved", { status: 403 });
+  try {
+    const source = new URL(requestUrl.searchParams.get("source") || "");
+    if (source.protocol === "https:" && isSafePublicImageHost(source.hostname)) sourceHost = source.hostname;
+  } catch {}
+  if (target.protocol !== "https:" || target.username || target.password || (target.port && target.port !== "443") ||
+      !isAllowedImageHost(target.hostname, sourceHost)) return new Response("Image host is not approved", { status: 403 });
   try {
     let upstream;
     for (let hop = 0; hop < 4; hop++) {
@@ -747,7 +849,8 @@ export async function handleCommunityImage(request) {
       const location = upstream.headers.get("location");
       if (!location || hop === 3) return new Response("Image redirect unavailable", { status: 502 });
       target = new URL(location, target.href);
-      if (target.protocol !== "https:" || !isAllowedImageHost(target.hostname)) return new Response("Image redirect host is not approved", { status: 403 });
+      if (target.protocol !== "https:" || target.username || target.password || (target.port && target.port !== "443") ||
+          !isAllowedImageHost(target.hostname, sourceHost)) return new Response("Image redirect host is not approved", { status: 403 });
     }
     const type = (upstream.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
     const size = Number(upstream.headers.get("content-length") || 0);
