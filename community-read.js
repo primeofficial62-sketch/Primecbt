@@ -41,7 +41,13 @@ async function init(){
  }
  if(data.opportunity_status||data.application_deadline||data.source_verified){const details=$('readerEventDetails');details.hidden=false;if(data.opportunity_status)details.append(node('div','',({open:'Applications open',upcoming:'Applications upcoming',expired:'Applications expired',deadline_unconfirmed:'Application deadline not confirmed'}[data.opportunity_status]||'Opportunity status')));if(data.application_deadline)details.append(node('div','','Application deadline: '+dateLabel(data.application_deadline)));if(data.source_verified)details.append(node('div','','Verified source'));}
  const image=safeUrl(data.image_url);
- if(image){const imageOrigin=new URL(image).origin;$('readerImage').src=imageOrigin===location.origin?image:'/api/community-image?url='+encodeURIComponent(image);$('readerImage').addEventListener('error',()=>{$('readerImage').src=image;},{once:true});$('readerImage').alt=data.title||'Community image';$('readerImage').hidden=false;}
+ if(image){
+  const imageOrigin=new URL(image).origin,source=safeUrl(data.source_url);
+  const proxy=imageOrigin===location.origin?image:'/api/community-image?url='+encodeURIComponent(image)+(source?'&source='+encodeURIComponent(source):'');
+  const readerImage=$('readerImage');readerImage.referrerPolicy='strict-origin-when-cross-origin';readerImage.alt=data.title||'Community image';readerImage.hidden=false;
+  readerImage.addEventListener('error',()=>{if(!readerImage.dataset.directFallback){readerImage.dataset.directFallback='1';readerImage.src=image;return;}readerImage.hidden=true;});
+  readerImage.src=proxy;
+ }
  $('readerBody').textContent=type==='event'?(data.description||'No additional description was provided.'): (data.full_content||data.body||'No additional information was provided.');
  if(type==='post'&&data.attachment_url){const a=document.createElement('a');a.className='community-document-attachment';a.href=safeUrl(data.attachment_url);a.target='_blank';a.rel='noopener noreferrer';const icon=node('span','community-document-icon','FILE');const copy=node('span','community-document-copy',data.attachment_name||'Download attached document');const size=data.attachment_size?(data.attachment_size<1048576?(data.attachment_size/1024).toFixed(1)+' KB':(data.attachment_size/1048576).toFixed(1)+' MB'):'';copy.append(node('small','community-document-meta',(data.attachment_type||'Document').toUpperCase()+(size?' · '+size:'')));a.append(icon,copy);$('readerBody').insertAdjacentElement('afterend',a)}
  if(type==='post'){
