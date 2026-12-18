@@ -241,6 +241,20 @@ test('job and offer metadata extraction returns structured, evidence-backed fiel
  assert.equal(deadline.offerStatus, 'active');
 });
 
+test('Announcement taxonomy classifies all student categories and blocks political stories before keyword matching', () => {
+ assert.deepEqual(classify('Fully funded scholarship opens for undergraduates', 'Applications are now open.'), { category: 'Scholarships & Grants', tags: ['scholarship','funding','opportunity'] });
+ assert.equal(classify('Small business grant applications open for startups', 'Entrepreneurs can apply for seed funding.' ).category, 'Grant');
+ assert.equal(classify('Remote graduate trainee vacancy opens', 'Applications are invited from recent graduates.').category, 'Job Vacancies');
+ assert.equal(classify('AI hackathon invites student developers', 'Build a machine learning prototype.').category, 'Tech');
+ assert.equal(classify('National essay competition for undergraduates', 'Cash prizes for winners.').category, 'Competitions');
+ assert.equal(classify('Student webinar and campus workshop registration opens', 'Join the event online.').category, 'Events & Programmes');
+ assert.equal(classify('Student data discount and free data bonus', 'Limited-time offer.').category, 'Deals & Bonanzas');
+ assert.equal(classify('University academic calendar updated', 'Students should check the new academic schedule.').category, 'Education News');
+ assert.equal(classify('Senate approves new student scholarship programme', 'The Senate approved a scholarship grant for students.'), null);
+ assert.equal(classify('APC launches a grant for young entrepreneurs', 'The political party announced a new business grant.'), null);
+ assert.equal(classify('Governor announces a university coding challenge', 'The governor launched a student hackathon.'), null);
+});
+
 test('Tech classifier captures AI and developer challenges without mistaking campus names for technology news', () => {
   assert.equal(classify('Celebrity falls during holiday trip', 'The article page footer mentions technology and software tools.', 'Punch'), null);
   assert.equal(classify('FG upgrades YABATECH and KADPOLY to universities', 'The institutions will expand teaching and student access to technology.', 'Nigerian Tribune').category, 'Education News');
