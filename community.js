@@ -13,7 +13,7 @@ const copy={
 };
 let currentTab='all',modalToClose=null,toastTimer=null,refreshing=false,db=null,session=null,posts=[],events=[],channel=null,searchTerm='',mySchoolId=null,savedRows=[],savedKeys=new Set(),networkProfiles=[],networkConnections=[],networkRelatedProfiles=new Map(),networkLoading=false,networkLoaded=false,networkOffset=0,networkTotal=0,networkHasMore=false,networkView='discover',networkQuery='',networkInstitution='',networkDepartment='',networkLevel='',networkSearchTimer=null,notificationChannel=null,notificationPopupTimer=null;
 let communityCategories=[],categoryLabels=new Map(),selectedCategory='',selectedTag='',selectedSort='personalized';
-const FEED_PAGE_SIZE=10,FEED_CACHE_PREFIX='prime-community-feed-v6-phase4-categories:';
+const FEED_PAGE_SIZE=10,FEED_CACHE_PREFIX='prime-community-feed-v7-phase7-student-experience:';
 const ANNOUNCEMENT_CATEGORIES=['Scholarships & Grants','Grant','Job Vacancies','Tech','Competitions','Events & Programmes','Deals & Bonanzas','Education News'];
 let feedCacheKey='',postOffset=0,eventOffset=0,hasMorePosts=true,hasMoreEvents=true,loadingMore=false,feedMoreObserver=null;
 let postLikes=new Map(),postLikeCounts=new Map(),commentCounts=new Map(),postViewCounts=new Map(),viewedPostIds=new Set(),expandedPosts=new Set(),commentChannels=null;
@@ -48,7 +48,8 @@ function makeTags(item){
 }
 function cleanPreview(value){return String(value||'').replace(/\r/g,'').replace(/\*\*|__|~~|^\s{0,3}#{1,6}\s*/gm,'').replace(/^\s*[-*+]\s+/gm,'').replace(/^\s*>\s?/gm,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/\s+/g,' ').trim();}
 function shortText(value,max){const s=cleanPreview(value);if(s.length<=max)return s;return s.slice(0,max).replace(/\s+\S*$/,'')+'…'}
-function thumbnailUrl(value){const url=safeUrl(value);if(!url)return"";try{const parsed=new URL(url);return parsed.origin===location.origin?url:"/api/community-image?url="+encodeURIComponent(url)}catch(e){return""}}
+function thumbnailUrl(value,sourceUrl){const url=safeUrl(value);if(!url)return"";try{const parsed=new URL(url);if(parsed.origin===location.origin)return url;return "/api/community-image?url="+encodeURIComponent(url)+(sourceUrl?"&source="+encodeURIComponent(sourceUrl):"")}catch(e){return""}}
+function imagePlaceholder(item){const node=textNode('div','community-image-placeholder','');node.setAttribute('aria-label','No publisher image supplied');node.append(textNode('span','community-image-placeholder-mark','✦'),textNode('span','community-image-placeholder-label',categoryLabels.get(String(item.category||''))||String(item.category||'Student update')));return node;}
 function bindDoubleTapLike(node,postId,card){let last=0;node.addEventListener('click',event=>{if(event.target.closest('a,button'))return;const now=Date.now();if(last&&now-last<330){togglePostLike(postId,card);last=0;}else last=now;});}
 function cardFor(item){
  const card=document.createElement('article');card.className='community-post-card';card.dataset.postId=item.kind==='post'?item.id:'';
@@ -67,8 +68,12 @@ const publishedAt=item.created_at||item.starts_at;
  author.append(authorCopy);card.append(author,makeTags(item));
  if(item.kind==='post'&&item.is_pinned){const pinned=textNode('span','community-pinned-badge','Pinned announcement');card.append(pinned)}
  const postTitle=textNode('h3','community-post-title',item.title);card.append(postTitle);bindDoubleTapLike(postTitle,item.id,card);
- const image=thumbnailUrl(item.image_url);
- if(image){const img=document.createElement('img');img.className='community-post-image';img.src=image;img.alt=item.title||'Community update';img.loading='lazy';img.decoding='async';img.fetchPriority='low';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>{if(!img.dataset.directFallback){img.dataset.directFallback='1';img.src=safeUrl(item.image_url);}}, {once:true});card.append(img);img.addEventListener('click',()=>{const now=Date.now();if(img._lastTap&&now-img._lastTap<330){togglePostLike(item.id,card);img._lastTap=0}else img._lastTap=now;});}
+ const image=thumbnailUrl(item.image_url,item.source_url);
+ if(image){
+  const img=document.createElement('img');img.className='community-post-image';img.src=image;img.alt=item.title||'Community update';img.loading='lazy';img.decoding='async';img.fetchPriority='low';img.referrerPolicy='strict-origin-when-cross-origin';
+  img.addEventListener('error',()=>{if(!img.dataset.directFallback){img.dataset.directFallback='1';img.src=safeUrl(item.image_url);return;}img.replaceWith(imagePlaceholder(item));});
+  card.append(img);img.addEventListener('click',()=>{const now=Date.now();if(img._lastTap&&now-img._lastTap<330){togglePostLike(item.id,card);img._lastTap=0}else img._lastTap=now;});
+ }else card.append(imagePlaceholder(item));
  if(item.attachment_url){const link=document.createElement('a');link.className='community-document-attachment';link.href=safeUrl(item.attachment_url);link.target='_blank';link.rel='noopener noreferrer';const icon=textNode('span','community-document-icon','FILE');const copy=textNode('span','community-document-copy',item.attachment_name||'Open attached document');const size=item.attachment_size? (item.attachment_size<1048576?(item.attachment_size/1024).toFixed(1)+' KB':(item.attachment_size/1048576).toFixed(1)+' MB'):'';copy.append(textNode('small','community-document-meta',(item.attachment_type||'Document').replace('application/','').toUpperCase()+(size?' · '+size:'')));link.append(icon,copy);card.append(link)}
  const fullText=String(item.body||item.description||'').trim();
  if(fullText){const p=textNode('p','community-post-body community-post-excerpt',shortText(fullText,220));card.append(p);bindDoubleTapLike(p,item.id,card);}
@@ -81,12 +86,20 @@ const publishedAt=item.created_at||item.starts_at;
   fields.forEach(([label,value])=>{if(!value)return;const line=document.createElement('div');line.className='community-opportunity-detail';line.append(textNode('strong','',label),textNode('span','',value));details.append(line)});
   card.insertBefore(details,read);
  }
+ if(item.grant_provider||item.grant_amount||item.grant_coverage||item.grant_industry||item.event_organiser||item.event_location||item.event_mode||item.competition_prize||item.competition_theme){
+  const details=document.createElement('div');details.className='community-opportunity-details community-structured-details';
+  const fields=[['Funding provider',item.grant_provider],['Funding amount',item.grant_amount],['What it covers',item.grant_coverage],['Focus area',item.grant_industry],['Organiser',item.event_organiser],['Event location',item.event_location],['Event format',item.event_mode],['Prize',item.competition_prize],['Competition theme',item.competition_theme]];
+  fields.forEach(([label,value])=>{if(!value)return;const line=document.createElement('div');line.className='community-opportunity-detail';line.append(textNode('strong','',label),textNode('span','',value));details.append(line)});
+  card.insertBefore(details,read);
+ }
  if(item.offer_business_name||item.offer_discount||item.offer_valid_until||item.offer_terms){
   const details=document.createElement('div');details.className='community-opportunity-details community-offer-details';
   [['Business',item.offer_business_name],['Offer',item.offer_discount],['Valid until',item.offer_valid_until?dateLabel(item.offer_valid_until,false):''],['Terms',item.offer_terms]].forEach(([label,value])=>{if(!value)return;const line=document.createElement('div');line.className='community-opportunity-detail';line.append(textNode('strong','',label),textNode('span','',value));details.append(line)});
   card.insertBefore(details,read);
  }
  if(item.opportunity_status||item.application_deadline){const info=document.createElement('div');info.className='community-opportunity-meta';if(item.opportunity_status){const status=textNode('span','community-opportunity-status status-'+String(item.opportunity_status).replace(/[^a-z_]/g,''),({open:'Applications open',upcoming:'Upcoming',expired:'Expired',deadline_unconfirmed:'Deadline unconfirmed'}[item.opportunity_status]||'Opportunity'));info.append(status);}if(item.application_deadline){info.append(textNode('span','community-opportunity-deadline','Deadline: '+dateLabel(item.application_deadline,false)));}card.insertBefore(info,read);}
+ const actionUrl=safeUrl(item.application_url||item.registration_url);
+ if(actionUrl){const cta=document.createElement('a');cta.className='community-primary-link';cta.href=actionUrl;cta.target='_blank';cta.rel='noopener noreferrer';cta.textContent=item.registration_url?'Register / View event':'Apply / View opportunity';card.append(cta);}
  const actions=document.createElement('div');actions.className='community-post-actions';
  const like=actionButton('like','Like',postLikeCounts.get(item.id)||0,postLikes.has(item.id));like.addEventListener('click',()=>togglePostLike(item.id,card));
  const comment=actionButton('comment','Comments',commentCounts.get(item.id)||0,false);comment.addEventListener('click',()=>toggleComments(item.id,card));
@@ -107,7 +120,7 @@ async function loadSavedItems(){
  const rows=data||[];savedKeys=new Set(rows.map(x=>savedKey(x.item_type,x.item_id)));
  const postIds=rows.filter(x=>x.item_type==='post').map(x=>x.item_id),eventIds=rows.filter(x=>x.item_type==='event').map(x=>x.item_id);
  const [p,e]=await Promise.all([
-  postIds.length?db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified,application_url,employer_name,job_location,job_state,job_type,job_work_mode,job_industry,job_qualifications,job_experience,salary_range,eligibility_text,offer_business_name,offer_discount,offer_valid_until,offer_terms,offer_status').in('id',postIds).eq('is_published',true).in('category',ANNOUNCEMENT_CATEGORIES):Promise.resolve({data:[],error:null}),
+  postIds.length?db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified,application_url,employer_name,job_location,job_state,job_type,job_work_mode,job_industry,job_qualifications,job_experience,salary_range,eligibility_text,offer_business_name,offer_discount,offer_valid_until,offer_terms,offer_status,grant_provider,grant_amount,grant_coverage,grant_industry,event_organiser,event_location,event_mode,competition_prize,competition_theme').in('id',postIds).eq('is_published',true).in('category',ANNOUNCEMENT_CATEGORIES):Promise.resolve({data:[],error:null}),
   eventIds.length?db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').in('id',eventIds).eq('is_published',true):Promise.resolve({data:[],error:null})
  ]);
  if(p.error||e.error)throw(p.error||e.error);
@@ -276,7 +289,7 @@ function startCommunityNotifications(){
 }
 
 function updateFilterTrigger(){
- const count=(currentTab!=='all'?1:0)+(selectedCategory?1:0)+(selectedTag?1:0)+(selectedSort!=='latest'?1:0),badge=$('communityFilterCount'),trigger=$('communityFilterTrigger');
+ const count=(currentTab!=='all'?1:0)+(selectedCategory?1:0)+(selectedTag?1:0)+(selectedSort!=='latest'?1:0)+(searchTerm?1:0),badge=$('communityFilterCount'),trigger=$('communityFilterTrigger');
  if(badge){badge.textContent=String(count);badge.hidden=count===0;}
  if(trigger)trigger.setAttribute('aria-label',count?'Filter community feed, '+count+' active':'Filter community feed');
 }
@@ -315,7 +328,19 @@ function renderFilterOptions(){
  selectedCategory=categories.some(([value])=>value===previousCategory)?previousCategory:'';
  categorySelect.value=selectedCategory;
  const clear=$('clearCommunityFilters');if(clear)clear.hidden=!selectedCategory;
+ renderQuickCategoryChips();
  updateFilterTrigger();
+}
+function renderQuickCategoryChips(){
+ const host=$('announcementCategoryChips');if(!host)return;
+ const options=[['','All'],['Scholarships & Grants','Scholarships'],['Grant','Grants'],['Job Vacancies','Jobs'],['Tech','Tech'],['Competitions','Competitions'],['Events & Programmes','Events'],['Deals & Bonanzas','Student deals'],['Education News','Education']];
+ host.replaceChildren();
+ options.forEach(([value,label])=>{
+  const button=document.createElement('button');button.type='button';button.className='community-quick-chip'+(selectedCategory===value?' is-active':'');
+  button.textContent=label;button.setAttribute('aria-pressed',String(selectedCategory===value));
+  button.addEventListener('click',()=>{selectedCategory=value;const select=$('communityCategoryFilter');if(select)select.value=value;const clear=$('clearCommunityFilters');if(clear)clear.hidden=!selectedCategory&&!selectedTag;renderQuickCategoryChips();renderFeed();updateFilterTrigger();});
+  host.append(button);
+ });
 }
 function renderOpportunityPreferenceControls(){
  const prefs=opportunityPreferences||{};
@@ -355,10 +380,13 @@ async function saveOpportunityPreferences(){
 }
 function bindCommunityFilters(){
  const category=$('communityCategoryFilter'),tag=$('communityTagFilter'),sort=$('communitySortFilter'),clear=$('clearCommunityFilters');
+ const quickSearch=$('announcementSearchInput'),quickSort=$('announcementSortQuick');
+ if(quickSearch){quickSearch.value=searchTerm;quickSearch.addEventListener('input',()=>{searchTerm=quickSearch.value;renderFeed();updateFilterTrigger();});}
+ if(quickSort){quickSort.value=selectedSort;quickSort.addEventListener('change',()=>{selectedSort=quickSort.value||'personalized';if(sort)sort.value=selectedSort;renderFeed();updateFilterTrigger();});}
  if(category)category.addEventListener('change',()=>{selectedCategory=category.value;renderFeed();if(clear)clear.hidden=!selectedCategory&&!selectedTag;updateFilterTrigger();});
- if(sort)sort.addEventListener('change',()=>{selectedSort=sort.value||'latest';renderFeed();updateFilterTrigger();});
+ if(sort)sort.addEventListener('change',()=>{selectedSort=sort.value||'latest';if(quickSort)quickSort.value=selectedSort;renderFeed();updateFilterTrigger();});
  if(tag)tag.addEventListener('change',()=>{selectedTag=tag.value;renderFeed();if(clear)clear.hidden=!selectedCategory&&!selectedTag;updateFilterTrigger();});
- if(clear)clear.addEventListener('click',()=>{selectedCategory='';selectedTag='';selectedSort='personalized';if(category)category.value='';if(tag)tag.value='';if(sort)sort.value='personalized';clear.hidden=true;renderFeed();updateFilterTrigger();});
+ if(clear)clear.addEventListener('click',()=>{selectedCategory='';selectedTag='';selectedSort='personalized';searchTerm='';if(category)category.value='';if(tag)tag.value='';if(sort)sort.value='personalized';if(quickSort)quickSort.value='personalized';if(quickSearch)quickSearch.value='';clear.hidden=true;renderQuickCategoryChips();renderFeed();updateFilterTrigger();});
  const trigger=$('communityFilterTrigger'),panel=$('communityFilterPanel'),backdrop=$('communityFilterBackdrop');
  const open=()=>{if(!panel)return;panel.hidden=false;if(backdrop)backdrop.hidden=false;document.body.classList.add('community-filter-open');if(trigger){trigger.setAttribute('aria-expanded','true');}const first=panel.querySelector('button,select');if(first)first.focus();};
  if(trigger)trigger.addEventListener('click',()=>panel&&panel.hidden?open():closeCommunityFilter());
@@ -385,6 +413,7 @@ function opportunityMatchScore(item){
 }
 function renderFeed(){
  const host=$('feedList');if(!host)return;host.replaceChildren();
+ const tools=$('announcementTools');if(tools)tools.hidden=currentTab==='network';
  if(currentTab==='network'){renderNetwork(host);return;}
  const rows=currentTab==='saved'?savedRows:[...posts.map(p=>({...p,kind:'post'})),...events.map(e=>({...e,kind:'event',body:e.description,category:e.event_type}))],q=searchTerm.trim().toLowerCase();
  const filtered=rows.filter(item=>currentTab==='saved'?savedKeys.has(item.kind+':'+item.id):matchesTab(item,currentTab))
@@ -395,7 +424,7 @@ function renderFeed(){
   .filter(item=>!(item.source_url&&item.offer_valid_until&&new Date(item.offer_valid_until+'T23:59:59Z').getTime()<Date.now()))
   .filter(item=>item.offer_status!=='expired')
   .filter(item=>!selectedTag||(Array.isArray(item.content_tags)&&item.content_tags.some(tag=>String(tag||'').toLowerCase()===selectedTag.toLowerCase())))
-  .filter(item=>!q||[item.title,item.body,item.description,item.category,item.event_type,item.source_tag,...(Array.isArray(item.content_tags)?item.content_tags:[]),item.venue].some(v=>String(v||'').toLowerCase().includes(q)))
+  .filter(item=>!q||[item.title,item.body,item.description,item.category,item.event_type,item.source_tag,item.employer_name,item.job_location,item.job_state,item.job_type,item.grant_provider,item.event_organiser,item.event_location,item.competition_theme,...(Array.isArray(item.content_tags)?item.content_tags:[]),item.venue].some(v=>String(v||'').toLowerCase().includes(q)))
   .filter(item=>selectedSort!=='closing'||(item.application_deadline&&new Date(item.application_deadline+'T23:59:59Z').getTime()>=Date.now()&&new Date(item.application_deadline+'T23:59:59Z').getTime()<=Date.now()+7*86400000))
   .sort((a,b)=>selectedSort==='closing'
     ?new Date(a.application_deadline||'9999-12-31')-new Date(b.application_deadline||'9999-12-31')
@@ -404,7 +433,8 @@ function renderFeed(){
       :Number(Boolean(b.is_pinned))-Number(Boolean(a.is_pinned))||new Date(b.created_at||b.starts_at||0)-new Date(a.created_at||a.starts_at||0));
  filtered.forEach(item=>host.append(cardFor(item)));
  $('feedEmpty').hidden=filtered.length>0;host.hidden=filtered.length===0;
- const more=$('feedLoadMore');if(more){more.hidden=!(hasMorePosts||hasMoreEvents)||!!searchTerm||currentTab==='network'||currentTab==='saved';more.textContent=loadingMore?'Loading more announcements…':'Scroll for more';}
+ const more=$('feedLoadMore');if(more){more.hidden=!(hasMorePosts||hasMoreEvents)||currentTab==='network'||currentTab==='saved';more.textContent=loadingMore?'Loading more announcements…':'Load more announcements';}
+ const countNode=$('announcementResultCount');if(countNode)countNode.textContent=filtered.length+' announcement'+(filtered.length===1?'':'s')+' shown';
  observePostViews(host);observeFeedMore();
 }
 function showFeedSkeleton(){
@@ -433,7 +463,7 @@ async function loadMoreFeed(){
  try{
   const now=new Date().toISOString();
   const [pr,er]=await Promise.all([
-   hasMorePosts?db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified,application_url,employer_name,job_location,job_state,job_type,job_work_mode,job_industry,job_qualifications,job_experience,salary_range,eligibility_text,offer_business_name,offer_discount,offer_valid_until,offer_terms,offer_status').eq('is_published',true).in('category',ANNOUNCEMENT_CATEGORIES).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).range(postOffset,postOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null}),
+   hasMorePosts?db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified,application_url,employer_name,job_location,job_state,job_type,job_work_mode,job_industry,job_qualifications,job_experience,salary_range,eligibility_text,offer_business_name,offer_discount,offer_valid_until,offer_terms,offer_status,grant_provider,grant_amount,grant_coverage,grant_industry,event_organiser,event_location,event_mode,competition_prize,competition_theme').eq('is_published',true).in('category',ANNOUNCEMENT_CATEGORIES).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).range(postOffset,postOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null}),
    hasMoreEvents?db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).or('starts_at.is.null,starts_at.gte.'+now).order('starts_at',{ascending:true,nullsFirst:false}).range(eventOffset,eventOffset+FEED_PAGE_SIZE-1):Promise.resolve({data:[],error:null})
   ]);
   if(pr.error||er.error)throw(pr.error||er.error);
@@ -470,7 +500,7 @@ async function loadFeed(){
  if(!hasCache)showFeedSkeleton();
  const now=new Date().toISOString();
  const [postResult,eventResult]=await Promise.all([
-  db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified,application_url,employer_name,job_location,job_state,job_type,job_work_mode,job_industry,job_qualifications,job_experience,salary_range,eligibility_text,offer_business_name,offer_discount,offer_valid_until,offer_terms,offer_status').eq('is_published',true).in('category',ANNOUNCEMENT_CATEGORIES).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).range(0,FEED_PAGE_SIZE-1),
+  db.from('connect_campus_posts').select('id,title,body,image_url,attachment_url,attachment_name,attachment_type,attachment_size,is_pinned,pinned_at,category,created_by,created_at,updated_at,audience_scope,school_id,source_tag,content_tags,source_url,application_deadline,opportunity_status,source_verified,application_url,employer_name,job_location,job_state,job_type,job_work_mode,job_industry,job_qualifications,job_experience,salary_range,eligibility_text,offer_business_name,offer_discount,offer_valid_until,offer_terms,offer_status,grant_provider,grant_amount,grant_coverage,grant_industry,event_organiser,event_location,event_mode,competition_prize,competition_theme').eq('is_published',true).in('category',ANNOUNCEMENT_CATEGORIES).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).range(0,FEED_PAGE_SIZE-1),
   db.from('connect_campus_events').select('id,title,description,event_type,starts_at,ends_at,venue,image_url,registration_url,created_by,created_at,audience_scope,school_id,source_tag,content_tags').eq('is_published',true).or('starts_at.is.null,starts_at.gte.'+now).order('starts_at',{ascending:true,nullsFirst:false}).range(0,FEED_PAGE_SIZE-1)
  ]);
  if(postResult.error||eventResult.error){
