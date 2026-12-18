@@ -3124,6 +3124,40 @@ const actions = {
     return { ok: true, verification_status: 'verified', source_id: id };
   },
 
+  async community_sources_probe_batch(req) {
+    await requireAuth(req);
+    const rows = (await sb('/rest/v1/community_opportunity_sources?select=id,name,feed_url,last_checked_at,last_success_at&is_active=eq.true&order=last_checked_at.asc.nullsfirst&limit=12')).data || [];
+    let cursor = 0;
+    const results = [];
+    const workers = Array.from({ length: 4 }, async function () {
+      while (cursor < rows.length) {
+        const row = rows[cursor++];
+        let status = 0, count = 0, error = null;
+        try {
+          const url = new URL(String(row.feed_url || ''));
+          if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Feed URL must be a public HTTPS address.');
+          const response = await fetch(url.href, {
+            headers: { Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml', 'User-Agent': 'PRIME-CBT-Source-Health/1.0 (+https://prime-cbt.name.ng)' },
+            signal: AbortSignal.timeout(9000)
+          });
+          status = response.status;
+          const xml = (await response.text()).slice(0, 1500000);
+          count = (xml.match(/<(?:item|entry)\b/gi) || []).length;
+          if (!response.ok) error = 'Feed returned HTTP ' + response.status + '.';
+          else if (!/<(?:rss|feed|rdf:RDF)\b/i.test(xml) || !count) error = 'The URL did not return a readable RSS or Atom feed with entries.';
+        } catch (e) { error = String(e && e.message || e).slice(0, 400); }
+        const checkedAt = new Date().toISOString();
+        await sb('/rest/v1/community_opportunity_sources?id=eq.' + enc(row.id), {
+          method: 'PATCH',
+          body: { last_checked_at: checkedAt, last_run_at: checkedAt, last_http_status: status || null, last_items_found: count, last_error: error, last_error_at: error ? checkedAt : null, last_success_at: !error ? checkedAt : row.last_success_at }
+        });
+        results.push({ id: row.id, name: row.name, ok: !error, status: status, items_found: count, error: error });
+      }
+    });
+    await Promise.all(workers);
+    return { checked: results.length, healthy: results.filter(function (x) { return x.ok; }).length, failed: results.filter(function (x) { return !x.ok; }).length, results: results };
+  },
+
   async community_rejected_restore(req, res, b) {
     await requireAuth(req);
     const id = String(b.id || '');
@@ -5317,7 +5351,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       }
       const out = await actions[b.action](req, res, b);
       const actor=req.adminActor;
-      const writeActions=new Set(['community_source_probe','community_source_verify','community_rejected_restore','save','remove','queue_pdf_generation','convert_pdf','convert_legacy_doc','bulk_topic_import','bulk_topic_import_selected','drive_import','retry_material_index_jobs','retry_material_job','generate_questions','generate_course_questions','queue_generation','cancel_jobs','notify','del_notifs','publish_lesson','review_lesson_question','import_course_outlines','remove_learning_topic_duplicates','maintenance_set','premium_set','quiz_challenge_create','quiz_challenge_publish','quiz_challenge_cancel','quiz_challenge_announce','quiz_challenge_visibility_set','quiz_challenge_test_accounts_set','storage_quota_update','staff_application_review','build_rollout_set','theme_rollout_set','sync_course_topics','import_scanned_material_topics','quality_review_process','fix_math','refile_questions','move_material_questions','normalize_material_courses','import_questions','pc_create_approval','pc_decide_approval','prime_command','pro_set_semester','pro_extend_subscription','pro_set_mode','pro_notify_waitlist','premium_unlimited_grant','premium_unlimited_revoke','lesson_ai']);
+      const writeActions=new Set(['community_source_probe','community_source_verify','community_sources_probe_batch','community_rejected_restore','save','remove','queue_pdf_generation','convert_pdf','convert_legacy_doc','bulk_topic_import','bulk_topic_import_selected','drive_import','retry_material_index_jobs','retry_material_job','generate_questions','generate_course_questions','queue_generation','cancel_jobs','notify','del_notifs','publish_lesson','review_lesson_question','import_course_outlines','remove_learning_topic_duplicates','maintenance_set','premium_set','quiz_challenge_create','quiz_challenge_publish','quiz_challenge_cancel','quiz_challenge_announce','quiz_challenge_visibility_set','quiz_challenge_test_accounts_set','storage_quota_update','staff_application_review','build_rollout_set','theme_rollout_set','sync_course_topics','import_scanned_material_topics','quality_review_process','fix_math','refile_questions','move_material_questions','normalize_material_courses','import_questions','pc_create_approval','pc_decide_approval','prime_command','pro_set_semester','pro_extend_subscription','pro_set_mode','pro_notify_waitlist','premium_unlimited_grant','premium_unlimited_revoke','lesson_ai']);
       if(actor&&actor.role==='subadmin'&&writeActions.has(b.action)){
         try{
           const resource=String(b.table||(/material|drive|bulk_topic/.test(b.action)?'materials':b.action.split('_')[0])).slice(0,80);
