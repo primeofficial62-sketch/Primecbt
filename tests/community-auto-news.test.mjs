@@ -82,7 +82,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/Techpoint Africa News Monitor/);
  assert.match(sync,/Data Science Challenge Monitor/);
  assert.match(sync,/Devfolio Hackathons/);
- assert.ok(sync.includes("technology|ai|hack|"));
+ assert.match(sync,/const techTraining = \/\\b\(\?:tech\|technology\|software/);
  assert.match(sync,/coding challenge/);
  assert.match(sync,/TechCabal/);
  assert.match(sync,/Techpoint Africa/);
@@ -263,7 +263,7 @@ test('Tech classifier captures AI and developer challenges without mistaking cam
   assert.equal(classify('Christmas bonanza discounts for Nigerian students', 'Limited-time student offers and promo deals.', 'Christmas Bonanza Monitor').category, 'Deals & Bonanzas');
   assert.equal(classify('AI coding challenge opens for university students', 'Build a prototype using machine learning.', 'Unknown Publisher').category, 'Tech');
   assert.equal(classify('Coding challenge for student developers', 'Build a working prototype.', 'Unknown Publisher').category, 'Tech');
-  assert.equal(classify('Amazon ElastiCache now supports Valkey 9.2', 'The AWS service update is available to developers.', "AWS What's New").category, 'Tech');
+  assert.equal(classify('Amazon ElastiCache now supports Valkey 9.2', 'The AWS service update is available to developers.', "AWS What's New"), null);
   assert.equal(classify('Software developer internship programme opens', 'Applications are invited from engineering students.', 'Africa Tech Jobs Monitor').category, 'Tech');
 });
 
