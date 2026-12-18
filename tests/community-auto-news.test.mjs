@@ -42,7 +42,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/published > now \+ 5 \* 60 \* 1000/);
  assert.match(sync,/registeredSources: registry\.length/);
  assert.match(sync,/community_opportunity_sources/);
- assert.match(sync,/Math\.floor\(now \/ 300000\) % 3/);
+ assert.match(sync,/Math\.floor\(now \/ 60000\) % batchCount/);
  assert.match(sync,/sourceBatch \+ 1/);
  assert.match(sync,/sourceBatches: batchCount/);
 
