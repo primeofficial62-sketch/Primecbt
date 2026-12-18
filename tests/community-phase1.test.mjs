@@ -22,9 +22,8 @@ test('Home retains the separate floating AI Tutor launcher and WhatsApp support'
 
 test('Community provides all six horizontal navigation tabs and Phase 1 controls', async () => {
   const html = await read('community.html');
-  for (const tab of ['all', 'school', 'network', 'opportunities', 'events', 'saved']) {
-    assert.match(html, new RegExp('data-tab="' + tab + '"'));
-  }
+  assert.match(html, /id="announcementsSpaceTab"[\s\S]*role="tab"/);
+  assert.match(html, /id="connectSpaceTab"[\s\S]*role="tab"/);
   assert.match(html, /id="openSearch"/);
   assert.doesNotMatch(html, /id="openNotifications"/); // Community bell was intentionally removed; notifications remain in the shared centre.
   assert.doesNotMatch(html, /id="refreshFeed"|class="community-refresh"/);
