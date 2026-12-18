@@ -352,8 +352,13 @@ export function validSourceUrl(raw, host, allowExternal = false) {
     const normalizeHost = value => String(value || "").toLowerCase().replace(/^www\./, "");
     const actualHost = normalizeHost(url.hostname);
     const expectedHost = normalizeHost(host);
-    if (actualHost === expectedHost || actualHost.endsWith("." + expectedHost)) return url.href;
-    return allowExternal ? url.href : "";
+    if (actualHost !== expectedHost && !actualHost.endsWith("." + expectedHost) && !allowExternal) return "";
+    // Collapse tracking variants to one canonical article URL before persistence.
+    for (const key of [...url.searchParams.keys()]) {
+      if (/^(utm_[a-z0-9_]+|fbclid|gclid|mc_cid|mc_eid|ref|source)$/i.test(key)) url.searchParams.delete(key);
+    }
+    url.hash = "";
+    return url.href;
   } catch { return ""; }
 }
 async function fetchFeed(source) {
