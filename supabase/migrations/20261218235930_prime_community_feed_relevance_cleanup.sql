@@ -20,4 +20,13 @@ or not lower(title) ~ '(open call|applications? open|apply now|how to apply|appl
 update public.connect_campus_posts set is_published=false,moderation_status='rejected',moderation_note='Quarantined: unrelated current affairs/politics/crime. Original record retained.',updated_at=now()
 where is_published=true and category='Education News'
 and lower(title) ~ '(apc|pdp|adc|inec|ribadu|tinubu|governor|senator|senate|president|minister|political|election|voter|police|robbers|killed|murder|death|insecurity|afcon|fifa|football|celebrity|marriage|grid collapse|stock market|investors|fuel price|court dismisses|court rejects)';
+
+update public.connect_campus_posts
+set is_published=false,moderation_status='rejected',
+    moderation_note='Quarantined: completed competition result, not an open student opportunity. Original record retained.',
+    updated_at=now()
+where is_published=true
+and ((category='Tech' and lower(title) ~ '(wins? |won |emerges? winner|finalists?|named .* challenge|wins .* challenge)')
+ or (category='Competitions' and lower(title) ~ '(top five .* named|named in .* challenge|finalists?)'));
+
 commit;
