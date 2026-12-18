@@ -23,7 +23,7 @@ test('Phase 2 source registry is a real admin-managed collection source', async 
   assert.match(api, /verification_status: 'verified'/);
   assert.match(collector, /community_opportunity_sources\?select=/);
   assert.match(collector, /is_active=eq\.true/);
-  assert.match(collector, /verification_status=neq\.rejected/);
+  assert.match(collector, /verification_status=eq\.verified/);
 });
 
 test('Source verification requires a successful feed probe with entries', async () => {
