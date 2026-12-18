@@ -43,7 +43,9 @@ test('image enrichment is bounded, skips entries with feed images and backfills 
   assert.match(sync, /MAX_ARTICLE_IMAGE_LOOKUPS = 8/);
   assert.match(sync, /const missing = items\.filter\(item => !validHttpsImage\(item\.imageUrl, item\.sourceUrl\)/);
   assert.match(sync, /backfillMissingAnnouncementImages\(env\)/);
-  assert.match(sync, /limit: "8"/);
+  assert.match(sync, /limit: "250"/);
+  assert.match(sync, /const batchSize = 8/);
+  assert.match(sync, /Math\.floor\(Date\.now\(\) \/ 300000\) \* batchSize/);
   assert.match(sync, /backfilledImages/);
   assert.match(sync, /image_url: imageUrl/);
 });
