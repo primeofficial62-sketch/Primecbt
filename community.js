@@ -13,7 +13,7 @@ const copy={
 };
 let currentTab='all',modalToClose=null,toastTimer=null,refreshing=false,db=null,session=null,posts=[],events=[],channel=null,searchTerm='',mySchoolId=null,savedRows=[],savedKeys=new Set(),networkProfiles=[],networkConnections=[],networkRelatedProfiles=new Map(),networkLoading=false,networkLoaded=false,networkOffset=0,networkTotal=0,networkHasMore=false,networkView='discover',networkQuery='',networkInstitution='',networkDepartment='',networkLevel='',networkSearchTimer=null,notificationChannel=null,notificationPopupTimer=null;
 let communityCategories=[],categoryLabels=new Map(),selectedCategory='',selectedTag='',selectedSort='personalized';
-const FEED_PAGE_SIZE=10,FEED_CACHE_PREFIX='prime-community-feed-v5-student-opportunities:';
+const FEED_PAGE_SIZE=10,FEED_CACHE_PREFIX='prime-community-feed-v6-phase4-categories:';
 const ANNOUNCEMENT_CATEGORIES=['Scholarships & Grants','Grant','Job Vacancies','Tech','Competitions','Events & Programmes','Deals & Bonanzas','Education News'];
 let feedCacheKey='',postOffset=0,eventOffset=0,hasMorePosts=true,hasMoreEvents=true,loadingMore=false,feedMoreObserver=null;
 let postLikes=new Map(),postLikeCounts=new Map(),commentCounts=new Map(),postViewCounts=new Map(),viewedPostIds=new Set(),expandedPosts=new Set(),commentChannels=null;
