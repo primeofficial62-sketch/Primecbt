@@ -1629,6 +1629,25 @@ async function generateForMaterialInner(mat, courseId, opts) {
     });
 
     const stats = { saved: 0, rejected: 0, duplicates: 0, apiErrors: 0, lastError: '' };
+    // Persist progress after each successful insert batch, not only when the whole
+    // material run finishes. This keeps the admin counter truthful after slow runs
+    // and lets the queue resume from the exact saved question count after interruption.
+    let progressWrite = Promise.resolve();
+    function reportProgress() {
+      const count = have + stats.saved;
+      progressWrite = progressWrite.then(async function () {
+        await setStatus(mat.id, { qgen_status: 'processing', qgen_count: count, qgen_error: null });
+        if (opts.jobId) {
+          await sb('/rest/v1/question_jobs?id=eq.' + enc(opts.jobId), {
+            method: 'PATCH',
+            body: { saved: count, updated_at: new Date().toISOString(), locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString() }
+          });
+        }
+      }).catch(function (error) {
+        console.warn('Question-generation progress update failed:', String(error && error.message || error).slice(0, 180));
+      });
+      return progressWrite;
+    }
 
     function validateAndKeep(items) {
       const rows = [];
@@ -1706,6 +1725,7 @@ async function generateForMaterialInner(mat, courseId, opts) {
               await insertQuestions(rows);
               stats.saved += rows.length;
               inserted = rows.length;
+              await reportProgress();
             }
             console.info('PRIME CBT question batch completed', JSON.stringify({
               material_id: matKey, course_id: courseId, chunk: i + 1, chunks: chunks.length,
@@ -1919,7 +1939,7 @@ async function runJob(req, job, t0) {
         if (ids.length === 1 && String(generationCourse.id) !== String(job.course_id)) {
           await jobPatch(job.id, { course_id: generationCourse.id, course_title: generationCourse.title });
         }
-        await generateForMaterial(mat, generationCourse.id, { target: job.target });
+        await generateForMaterial(mat, generationCourse.id, { target: job.target, jobId: job.id });
         const countNow = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
         totalSaved += countNow; processed++;
         if (countNow < job.target) {
