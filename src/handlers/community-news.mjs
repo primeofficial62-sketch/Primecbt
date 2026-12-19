@@ -172,8 +172,8 @@ const MAX_ITEMS_PER_FEED = 20;
 const MAX_TOTAL_ITEMS = 250;
 // Process the oldest due sources first instead of assigning feeds to wall-clock
 // minute buckets. This prevents missed cron ticks from leaving a source stranded.
-const MAX_FEEDS_PER_RUN = 8;
-const SOURCE_RETRY_DELAY_MS = 5 * 60 * 1000;
+const MAX_FEEDS_PER_RUN = 7;
+const SOURCE_RETRY_DELAY_MS = 10 * 60 * 1000;
 const MAX_AGE_DAYS = 30;
 const MAX_ARTICLE_IMAGE_LOOKUPS = 8;
 const enc = encodeURIComponent;
