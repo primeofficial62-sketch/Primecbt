@@ -1264,14 +1264,18 @@ const materialTextCache = new Map();
 function withStageTimeout(promise, ms, stage) {
   let timer = null;
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timeout = typeof scheduler !== 'undefined' && scheduler && typeof scheduler.wait === 'function'
-    ? scheduler.wait(ms, controller ? { signal: controller.signal } : undefined).then(function () {
-        throw new Error('Material processing timed out during ' + stage + ' after ' + Math.round(ms / 1000) + ' seconds.');
-      })
-    : new Promise(function (_, reject) {
-        timer = setTimeout(function () { reject(new Error('Material processing timed out during ' + stage + ' after ' + Math.round(ms / 1000) + ' seconds.')); }, ms);
-      });
-  return Promise.race([Promise.resolve(promise), timeout]).finally(function () {
+  const timeoutError = function () {
+    return new Error('Material processing timed out during ' + stage + ' after ' + Math.round(ms / 1000) + ' seconds.');
+  };
+  // scheduler.wait is the preferred Worker/Cron timer. Keep a setTimeout fallback
+  // as a second independent deadline so a stalled scheduler timer cannot strand a job.
+  const schedulerTimeout = typeof scheduler !== 'undefined' && scheduler && typeof scheduler.wait === 'function'
+    ? scheduler.wait(ms, controller ? { signal: controller.signal } : undefined).then(function () { throw timeoutError(); })
+    : new Promise(function () {});
+  const timerTimeout = new Promise(function (_, reject) {
+    timer = setTimeout(function () { reject(timeoutError()); }, ms);
+  });
+  return Promise.race([Promise.resolve(promise), schedulerTimeout, timerTimeout]).finally(function () {
     if (controller) controller.abort();
     if (timer) clearTimeout(timer);
   });
