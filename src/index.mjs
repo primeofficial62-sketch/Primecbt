@@ -214,6 +214,7 @@ export default {
         return new Response(JSON.stringify({ ok: false, runId, error: String(error?.message || error) }), { status: 500, headers: { "content-type": "application/json", "cache-control": "no-store" } });
       }
     }
+    // Phase 7 image delivery uses the publisher source context for safe CDN-host and redirect validation.
     if (incomingUrl.pathname === "/api/community-image") return handleCommunityImage(request);
     if (incomingUrl.pathname === "/api/admin") return handleAdmin(request, env, ctx);
     if (incomingUrl.pathname.startsWith("/api/r2-upload/")) return handleR2Upload(request, env);
