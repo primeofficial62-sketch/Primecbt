@@ -865,6 +865,17 @@ test('Course PDF reading never silently truncates long or image-only PDF pages',
   assert.match(chat, /options.skipDataUrl/);
 });
 
+test('question writer falls back to Gemini after the primary providers are rate-limited', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const start = admin.indexOf('async function askQuestionBankWriter(prompt, customBody)');
+  const end = admin.indexOf('\nasync function askGemini', start);
+  const writer = admin.slice(start, end);
+  assert.match(writer, /\['groq', askGroq\]/);
+  assert.match(writer, /\['xkiro', askXkiro\]/);
+  assert.match(writer, /\['nvidia', askNvidia\]/);
+  assert.match(writer, /\['gemini', askGemini\]/);
+});
+
 test('question provider attempts have a hard timeout within the job runtime budget', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async function askQuestionBankWriter(prompt, customBody)');
