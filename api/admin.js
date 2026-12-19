@@ -447,6 +447,30 @@ function pick(obj, cols) {
   cols.forEach(function (c) { if (obj && Object.prototype.hasOwnProperty.call(obj, c)) out[c] = obj[c]; });
   return out;
 }
+function countSafeFeedEntries(xml) {
+  const blocks = String(xml || '').match(/<(?:item|entry)\\b[\\s\\S]*?<\\/(?:item|entry)>/gi) || [];
+  return blocks.filter(function (block) {
+    const title = block.match(/<(?:title)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/title>/i);
+    if (!title || !String(title[1] || '').replace(/<!\\[CDATA\\[|\\]\\]>/g, '').replace(/<[^>]+>/g, '').trim()) return false;
+    const links = [];
+    const rssLink = block.match(/<link(?:\\s[^>]*)?>([\\s\\S]*?)<\\/link>/i);
+    if (rssLink) links.push(String(rssLink[1] || '').replace(/<!\\[CDATA\\[|\\]\\]>/g, '').trim());
+    const atomLinks = block.matchAll(/<link\\b[^>]*\\bhref\\s*=\\s*["']([^"']+)["'][^>]*>/gi);
+    for (const match of atomLinks) links.push(match[1]);
+    return links.some(function (candidate) {
+      try {
+        const url = new URL(candidate.replace(/&amp;/g, '&'));
+        return url.protocol === 'https:' && !!url.hostname && !url.username && !url.password;
+      } catch (_) { return false; }
+    });
+  }).length;
+}
+function communityProbeCooldown(status, name) {
+  if (Number(status) === 429) return 30 * 60 * 1000;
+  if (Number(status) === 503) return /grants\\.gov/i.test(String(name || '')) ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000;
+  if (Number(status) >= 200 && Number(status) < 300) return 15 * 60 * 1000;
+  return 10 * 60 * 1000;
+}
 async function count(table, filter) {
   const r = await sb('/rest/v1/' + table + '?select=id' + (filter || '') + '&limit=1', { headers: { Prefer: 'count=exact' } });
   const cr = r.res.headers.get('content-range') || '';
@@ -3107,9 +3131,9 @@ const actions = {
       safeCount('community_opportunity_sources','&is_active=eq.false'),
       safeCount('community_opportunity_sources','&verification_status=eq.verified'),
       safeCount('community_opportunity_sources','&is_active=eq.true&last_error=not.is.null'),
-      safeCount('connect_campus_posts','&moderation_status=eq.pending&source_url=not.is.null'),
-      safeCount('connect_campus_posts','&moderation_status=eq.approved&source_url=not.is.null'),
-      safeCount('connect_campus_posts','&moderation_status=eq.rejected&source_url=not.is.null'),
+      safeCount('connect_campus_posts','&moderation_status=eq.pending'),
+      safeCount('connect_campus_posts','&moderation_status=eq.approved'),
+      safeCount('connect_campus_posts','&moderation_status=eq.rejected'),
       safeCount('community_rejected_items','&status=eq.pending'),
       safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null'),
       safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null&source_verified=eq.true'),
@@ -3151,9 +3175,9 @@ const actions = {
       const response = await fetch(url.href, { headers: { Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml', 'User-Agent': 'PRIME-CBT-Source-Health/1.0 (+https://prime-cbt.name.ng)' }, signal: AbortSignal.timeout(12000) });
       status = response.status;
       const body = (await response.text()).slice(0, 1500000);
-      count = (body.match(/<(?:item|entry)\\b/gi) || []).length;
+      count = countSafeFeedEntries(body);
       if (!response.ok) error = 'Feed returned HTTP ' + response.status + '.';
-      else if (!/<(?:rss|feed|rdf:RDF)\\b/i.test(body) || !count) error = 'The URL responded but did not return a readable RSS or Atom feed with entries.';
+      else if (!/<(?:rss|feed|rdf:RDF)\\b/i.test(body) || !count) error = 'The feed responded but contained no entries with a title and a safe HTTPS article link.';
     } catch (e) { error = String(e && e.message || e).slice(0, 400); }
     const checkedAt = new Date().toISOString();
     await sb('/rest/v1/community_opportunity_sources?id=eq.' + enc(id), { method: 'PATCH', body: { last_checked_at: checkedAt, last_run_at: checkedAt, last_http_status: status || null, last_items_found: count, last_error: error, last_error_at: error ? checkedAt : null, last_success_at: !error ? checkedAt : row.last_success_at } });
@@ -3166,7 +3190,7 @@ const actions = {
     if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(400, 'Choose a valid source.');
     const row = ((await sb('/rest/v1/community_opportunity_sources?id=eq.' + enc(id) + '&select=*&limit=1')).data || [])[0];
     if (!row) throw new HttpError(404, 'Source not found.');
-    if (!(Number(row.last_http_status) >= 200 && Number(row.last_http_status) < 300 && Number(row.last_items_found) > 0)) throw new HttpError(409, 'Test this feed successfully before marking the source verified.');
+    if (!(Number(row.last_http_status) >= 200 && Number(row.last_http_status) < 300 && Number(row.last_items_found) > 0 && !row.last_error)) throw new HttpError(409, 'Test this feed successfully before marking the source verified.');
     const now = new Date().toISOString();
     await sb('/rest/v1/community_opportunity_sources?id=eq.' + enc(id), { method: 'PATCH', body: { verification_status: 'verified', verified_at: now, last_error: null, updated_at: now } });
     return { ok: true, verification_status: 'verified', source_id: id };
@@ -3174,12 +3198,14 @@ const actions = {
 
   async community_sources_probe_batch(req) {
     await requireAuth(req);
-    const rows = (await sb('/rest/v1/community_opportunity_sources?select=id,name,feed_url,last_checked_at,last_success_at&is_active=eq.true&order=last_checked_at.asc.nullsfirst&limit=12')).data || [];
+    const rows = (await sb('/rest/v1/community_opportunity_sources?select=id,name,feed_url,last_checked_at,last_http_status,last_success_at&is_active=eq.true&order=last_checked_at.asc.nullsfirst&limit=100')).data || [];
+    const now = Date.now();
+    const eligible = rows.filter(function(row){ return !row.last_checked_at || now - new Date(row.last_checked_at).getTime() >= communityProbeCooldown(row.last_http_status, row.name); }).slice(0,12);
     let cursor = 0;
     const results = [];
     const workers = Array.from({ length: 4 }, async function () {
-      while (cursor < rows.length) {
-        const row = rows[cursor++];
+      while (cursor < eligible.length) {
+        const row = eligible[cursor++];
         let status = 0, count = 0, error = null;
         try {
           const url = new URL(String(row.feed_url || ''));
@@ -3203,7 +3229,7 @@ const actions = {
       }
     });
     await Promise.all(workers);
-    return { checked: results.length, healthy: results.filter(function (x) { return x.ok; }).length, failed: results.filter(function (x) { return !x.ok; }).length, results: results };
+    return { checked: results.length, skipped: rows.length - eligible.length, healthy: results.filter(function (x) { return x.ok; }).length, failed: results.filter(function (x) { return !x.ok; }).length, results: results };
   },
 
   async community_rejected_restore(req, res, b) {
