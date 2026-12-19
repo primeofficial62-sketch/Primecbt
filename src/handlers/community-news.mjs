@@ -740,6 +740,65 @@ async function saveRejectedItems(env, items) {
   return items.length;
 }
 
+async function probePendingGitHubBlog(env) {
+  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !key) return { skipped: true, reason: "missing_supabase_configuration" };
+  try {
+    const query = new URLSearchParams({
+      select: "id,name,feed_url,last_checked_at",
+      name: "eq.GitHub Blog",
+      is_active: "eq.true",
+      verification_status: "eq.pending",
+      limit: "1"
+    });
+    const response = await fetch(base + "/rest/v1/community_opportunity_sources?" + query.toString(), {
+      headers: { apikey: key, Authorization: "Bearer " + key },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) throw new Error("GitHub Blog source lookup HTTP " + response.status);
+    const rows = await response.json();
+    const row = rows[0];
+    if (!row?.feed_url) return { skipped: true, reason: "pending_source_not_found" };
+    if (row.last_checked_at && Date.now() - new Date(row.last_checked_at).getTime() < 15 * 60 * 1000) {
+      return { skipped: true, reason: "recently_probed" };
+    }
+    const feedUrl = new URL(row.feed_url);
+    const source = {
+      id: row.id, name: row.name, url: feedUrl.href, host: feedUrl.hostname,
+      allowExternalLinks: false, tier: "publisher", sourceVerified: false
+    };
+    let entries = [];
+    let errorMessage = null;
+    try {
+      entries = await fetchFeed(source);
+      if (!entries.length) errorMessage = "GitHub Blog feed responded, but no safe article entries were parsed.";
+    } catch (error) {
+      errorMessage = String(error?.message || error).slice(0, 500);
+    }
+    const now = new Date().toISOString();
+    const patch = {
+      last_checked_at: now,
+      last_http_status: source.httpStatus || null,
+      last_items_found: entries.length,
+      last_error: errorMessage,
+      last_error_at: errorMessage ? now : null
+    };
+    if (!errorMessage) patch.last_success_at = now;
+    const saved = await fetch(base + "/rest/v1/community_opportunity_sources?id=eq." + encodeURIComponent(row.id), {
+      method: "PATCH",
+      headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify(patch),
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!saved.ok) throw new Error("GitHub Blog source health update HTTP " + saved.status);
+    return { checked: true, itemsFound: entries.length, httpStatus: source.httpStatus || null, error: errorMessage };
+  } catch (error) {
+    console.warn("[community-news] GitHub Blog pending-source probe failed:", error?.message || String(error));
+    return { checked: false, error: String(error?.message || error).slice(0, 300) };
+  }
+}
+
 export async function runCommunityNewsSync(env) {
   const now = Date.now(), cutoff = now - MAX_AGE_DAYS * 86400000;
   const registry = await loadConfiguredFeeds(env);
@@ -769,7 +828,7 @@ export async function runCommunityNewsSync(env) {
         sourceResults.push({ source, entries });
       } catch (error) {
         const message = error?.message || String(error);
-        const status = Number(message.match(/HTTP (\\d{3})/)?.[1]) || source.httpStatus || null;
+        const status = Number(message.match(/HTTP (\d{3})/)?.[1]) || source.httpStatus || null;
         failures.push({ source: source.name, error: message });
         health.push({ sourceId: source.id, checkedAt, httpStatus: status, itemsFound: 0, errorMessage: message.slice(0, 500) });
         console.error("[community-news] source failed:", source.name, message);
@@ -808,7 +867,8 @@ export async function runCommunityNewsSync(env) {
   const backfilledImages = await backfillMissingAnnouncementImages(env);
   const rejectedSaved = await saveRejectedItems(env, rejected);
   await saveSourceHealth(env, health);
-  const result = { sources: activeFeeds.length, dueSources: dueSources.length, queueRemaining: Math.max(0, dueSources.length - activeFeeds.length), maxFeedsPerRun: MAX_FEEDS_PER_RUN, registeredSources: registry.length, collected: canonical.length, rejected: rejectedSaved, withThumbnails: canonical.filter(item => item.imageUrl).length, backfilledImages, ...saved, failedSources: failures.length, failures };
+  const githubBlogProbe = await probePendingGitHubBlog(env);
+  const result = { githubBlogProbe, sources: activeFeeds.length, dueSources: dueSources.length, queueRemaining: Math.max(0, dueSources.length - activeFeeds.length), maxFeedsPerRun: MAX_FEEDS_PER_RUN, registeredSources: registry.length, collected: canonical.length, rejected: rejectedSaved, withThumbnails: canonical.filter(item => item.imageUrl).length, backfilledImages, ...saved, failedSources: failures.length, failures };
   console.log("[community-news] completed scheduled cycle:", JSON.stringify({ at: new Date().toISOString(), ...result }));
   return result;
 }
