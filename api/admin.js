@@ -1019,14 +1019,15 @@ async function askGroq(prompt, customBody) {
   return content;
 }
 
-// Dedicated question-bank writer: Gemini is intentionally excluded because its
-// quota/timeouts were stalling background jobs. Prefer Groq, then xKiro, then NVIDIA.
+// Dedicated question-bank writer. Prefer Groq, xKiro, and NVIDIA, then use the
+// large Gemini key pool as a bounded fallback when the primary providers are rate-limited.
 async function askQuestionBankWriter(prompt, customBody) {
   const failures = [];
   const providers = [
     ['groq', askGroq],
     ['xkiro', askXkiro],
-    ['nvidia', askNvidia]
+    ['nvidia', askNvidia],
+    ['gemini', askGemini]
   ];
   for (const entry of providers) {
     const name = entry[0], call = entry[1];
