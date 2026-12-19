@@ -448,14 +448,14 @@ function pick(obj, cols) {
   return out;
 }
 function countSafeFeedEntries(xml) {
-  const blocks = String(xml || '').match(/<(?:item|entry)\\b[\\s\\S]*?<\\/(?:item|entry)>/gi) || [];
+  const blocks = String(xml || '').match(/<(?:item|entry)\b[\s\S]*?<\/(?:item|entry)>/gi) || [];
   return blocks.filter(function (block) {
-    const title = block.match(/<(?:title)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/title>/i);
-    if (!title || !String(title[1] || '').replace(/<!\\[CDATA\\[|\\]\\]>/g, '').replace(/<[^>]+>/g, '').trim()) return false;
+    const title = block.match(/<(?:title)(?:\s[^>]*)?>([\s\S]*?)<\/title>/i);
+    if (!title || !String(title[1] || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, '').trim()) return false;
     const links = [];
-    const rssLink = block.match(/<link(?:\\s[^>]*)?>([\\s\\S]*?)<\\/link>/i);
-    if (rssLink) links.push(String(rssLink[1] || '').replace(/<!\\[CDATA\\[|\\]\\]>/g, '').trim());
-    const atomLinks = block.matchAll(/<link\\b[^>]*\\bhref\\s*=\\s*["']([^"']+)["'][^>]*>/gi);
+    const rssLink = block.match(/<link(?:\s[^>]*)?>([\s\S]*?)<\/link>/i);
+    if (rssLink) links.push(String(rssLink[1] || '').replace(/<!\[CDATA\[|\]\]>/g, '').trim());
+    const atomLinks = block.matchAll(/<link\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>/gi);
     for (const match of atomLinks) links.push(match[1]);
     return links.some(function (candidate) {
       try {
@@ -467,7 +467,7 @@ function countSafeFeedEntries(xml) {
 }
 function communityProbeCooldown(status, name) {
   if (Number(status) === 429) return 30 * 60 * 1000;
-  if (Number(status) === 503) return /grants\\.gov/i.test(String(name || '')) ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000;
+  if (Number(status) === 503) return /grants\.gov/i.test(String(name || '')) ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000;
   if (Number(status) >= 200 && Number(status) < 300) return 15 * 60 * 1000;
   return 10 * 60 * 1000;
 }
@@ -3177,7 +3177,7 @@ const actions = {
       const body = (await response.text()).slice(0, 1500000);
       count = countSafeFeedEntries(body);
       if (!response.ok) error = 'Feed returned HTTP ' + response.status + '.';
-      else if (!/<(?:rss|feed|rdf:RDF)\\b/i.test(body) || !count) error = 'The feed responded but contained no entries with a title and a safe HTTPS article link.';
+      else if (!/<(?:rss|feed|rdf:RDF)\b/i.test(body) || !count) error = 'The feed responded but contained no entries with a title and a safe HTTPS article link.';
     } catch (e) { error = String(e && e.message || e).slice(0, 400); }
     const checkedAt = new Date().toISOString();
     await sb('/rest/v1/community_opportunity_sources?id=eq.' + enc(id), { method: 'PATCH', body: { last_checked_at: checkedAt, last_run_at: checkedAt, last_http_status: status || null, last_items_found: count, last_error: error, last_error_at: error ? checkedAt : null, last_success_at: !error ? checkedAt : row.last_success_at } });
@@ -3221,7 +3221,7 @@ const actions = {
           const xml = (await response.text()).slice(0, 1500000);
           count = countSafeFeedEntries(xml);
           if (!response.ok) error = 'Feed returned HTTP ' + response.status + '.';
-          else if (!/<(?:rss|feed|rdf:RDF)\\b/i.test(xml) || !count) error = 'The feed responded but contained no entries with a title and a safe HTTPS article link.';
+          else if (!/<(?:rss|feed|rdf:RDF)\b/i.test(xml) || !count) error = 'The feed responded but contained no entries with a title and a safe HTTPS article link.';
         } catch (e) { error = String(e && e.message || e).slice(0, 400); }
         const checkedAt = new Date().toISOString();
         await sb('/rest/v1/community_opportunity_sources?id=eq.' + enc(row.id), {
