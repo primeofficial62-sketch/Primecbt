@@ -531,6 +531,9 @@ test('503 source failures use outage-aware backoff and do not hammer Grants.gov 
   assert.equal(sourceRetryDelayMs('HTTP 503', 'GitHub Blog'), 60 * 60 * 1000);
   assert.equal(sourceRetryDelayMs('HTTP 429', 'GitHub Blog'), 30 * 60 * 1000);
   assert.equal(sourceRetryDelayMs('network timeout', 'GitHub Blog'), 10 * 60 * 1000);
+  assert.equal(sourceRetryDelayMs('The operation was aborted due to timeout', 'Jobberman Nigeria Jobs Monitor', 429), 30 * 60 * 1000);
+  assert.equal(sourceRetryDelayMs('The operation was aborted due to timeout', 'GitHub Blog', 503), 60 * 60 * 1000);
+  assert.equal(sourceRetryDelayMs('The operation was aborted due to timeout', 'Grants.gov Federal Opportunities', 503), 6 * 60 * 60 * 1000);
   assert.equal(pendingSourceProbeDelayMs(503, 'Grants.gov Federal Opportunities'), 6 * 60 * 60 * 1000);
   assert.equal(pendingSourceProbeDelayMs(503, 'GitHub Blog'), 60 * 60 * 1000);
   assert.equal(pendingSourceProbeDelayMs(429, 'GitHub Blog'), 30 * 60 * 1000);
