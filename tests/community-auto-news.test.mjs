@@ -230,6 +230,15 @@ test('Atom and RSS link extraction handles namespaced links, protocol-relative U
  assert.equal(unsafe.length, 0);
 });
 
+test('Atom feed falls back to a safe HTTPS href when rel is non-standard', () => {
+ const entries = parseFeed(
+  '<feed><entry><title>Publisher update</title><link rel="related" href="https://github.blog/changelog/example/"/></entry></feed>',
+  { id: 'github-blog', name: 'GitHub Blog', host: 'github.blog', url: 'https://github.blog/feed/', tier: 'publisher' }
+ );
+ assert.equal(entries.length, 1);
+ assert.equal(entries[0].sourceUrl, 'https://github.blog/changelog/example/');
+});
+
 test('RSS aggregators may link to secure external publisher articles without allowing HTTP links', () => {
  assert.equal(validSourceUrl('https://publisher.example/jobs/123', 'www.bing.com', true), 'https://publisher.example/jobs/123');
  assert.equal(validSourceUrl('http://publisher.example/jobs/123', 'www.bing.com', true), '');
