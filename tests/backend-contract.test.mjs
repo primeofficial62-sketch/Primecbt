@@ -865,7 +865,7 @@ test('Course PDF reading never silently truncates long or image-only PDF pages',
   assert.match(chat, /options.skipDataUrl/);
 });
 
-test('question writer falls back to Gemini after the primary providers are rate-limited', async () => {
+test('question writer prioritises Gemini and retains the other providers as fallbacks', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async function askQuestionBankWriter(prompt, customBody)');
   const end = admin.indexOf('\nasync function askGemini', start);
@@ -874,6 +874,9 @@ test('question writer falls back to Gemini after the primary providers are rate-
   assert.match(writer, /\['xkiro', askXkiro\]/);
   assert.match(writer, /\['nvidia', askNvidia\]/);
   assert.match(writer, /\['gemini', askGemini\]/);
+  assert.ok(writer.indexOf("['gemini', askGemini]") < writer.indexOf("['groq', askGroq]"));
+  assert.match(admin, /geminiKeyCursor = \(geminiKeyCursor \+ keyAttemptLimit\) % usable\.length/);
+  assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math\.min\(usable\.length, 16\) : Math\.min\(usable\.length, 3\)/);
 });
 
 test('PDF generation persists question counts after each successful batch', async () => {
