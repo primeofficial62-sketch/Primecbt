@@ -479,7 +479,7 @@ test('course question generation uses bounded 20-question batches and structured
   assert.match(admin, /maxOutputTokens: Math\.min\(6000, Math\.max\(2600, want \* 260\)\), responseMimeType: 'application\/json', responseSchema: schema/);
   assert.match(admin, /let want = Math\.min\(Math\.max\(parseInt\(b\.count, 10\) \|\| 10, 1\), 20\)/);
   assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
-  assert.match(admin, /rotatedGroqCandidates\\.slice\\(0, 2\\)/);
+  assert.match(admin, /rotatedGroqCandidates\.slice\(0, 2\)/);
   const askStart = admin.indexOf('async function askGemini(prompt, customBody)');
   const askEnd = admin.indexOf('\n}', askStart);
   const askBlock = admin.slice(askStart, askEnd);
@@ -855,7 +855,7 @@ test('Admin section action buttons use deep navy and mint text', () => {
 test('Question generation rotates Gemini keys across concurrent batches', () => {
   assert.match(admin, /let geminiKeyCursor = 0/);
   assert.match(admin, /const startAt = usable\.length \? \(geminiKeyCursor\+\+ % usable\.length\)/);
-  assert.match(admin, /for \\(const k of rotated\\.slice\\(0, hasInlineData \\? 8 : 3\\)\\)/);
+  assert.match(admin, /for \(const k of rotated\.slice\(0, hasInlineData \? 8 : 3\)\)/);
 });
 
 test('Question queue stops retrying inaccessible legacy PDFs until they are migrated', () => {
