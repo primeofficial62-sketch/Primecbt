@@ -177,10 +177,12 @@ const SOURCE_RETRY_DELAY_MS = 10 * 60 * 1000;
 
 // Upstream 503s are outages, not fast-retry conditions. Grants.gov has a
 // published multi-day maintenance window, so probe it sparingly while offline.
-export function sourceRetryDelayMs(lastError = "", sourceName = "") {
-  if (/HTTP 429\b/i.test(String(lastError))) return 30 * 60 * 1000;
-  if (/HTTP 503\b/i.test(String(lastError))) {
-    return /grants\.gov/i.test(String(sourceName)) ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000;
+export function sourceRetryDelayMs(lastError = "", sourceName = "", lastHttpStatus = 0) {
+  const message = String(lastError);
+  const status = Number(message.match(/HTTP (429|503)\\b/i)?.[1] || lastHttpStatus) || 0;
+  if (status === 429) return 30 * 60 * 1000;
+  if (status === 503) {
+    return /grants\\.gov/i.test(String(sourceName)) ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000;
   }
   return SOURCE_RETRY_DELAY_MS;
 }
@@ -539,6 +541,9 @@ async function fetchFeed(source) {
       feedSource.httpStatus = response.status;
       throw new Error(source.name + " feed returned HTTP " + response.status);
     }
+    // Record the actual upstream response before parsing. Parser failures are HTTP 200
+    // responses, not stale 429/503 outages from an earlier attempt.
+    feedSource.httpStatus = response.status;
     const contentType = String(response.headers.get("content-type") || "").toLowerCase();
     const xml = await response.text();
     const entries = parseFeed(xml, feedSource);
@@ -770,7 +775,7 @@ async function loadConfiguredFeeds(env) {
   const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) throw new Error("SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured.");
-  const response = await fetch(base + "/rest/v1/community_opportunity_sources?select=id,name,website_url,feed_url,source_type,category,is_active,verification_status,check_interval_minutes,last_checked_at,last_error,last_error_at&is_active=eq.true&feed_url=not.is.null&verification_status=eq.verified&order=name.asc", {
+  const response = await fetch(base + "/rest/v1/community_opportunity_sources?select=id,name,website_url,feed_url,source_type,category,is_active,verification_status,check_interval_minutes,last_checked_at,last_http_status,last_error,last_error_at&is_active=eq.true&feed_url=not.is.null&verification_status=eq.verified&order=name.asc", {
     headers: { apikey: key, Authorization: "Bearer " + key },
     signal: AbortSignal.timeout(12000)
   });
@@ -783,7 +788,7 @@ async function loadConfiguredFeeds(env) {
     const verified = row.verification_status === "verified";
     const official = verified && row.source_type === "official";
     const allowExternalLinks = url.hostname === "bing.com" || url.hostname.endsWith(".bing.com") || url.hostname === "news.google.com" || url.hostname.endsWith(".news.google.com") || url.hostname === "hnrss.org" || url.hostname.endsWith(".hnrss.org");
-    return { id: row.id, name: row.name, url: url.href, host: url.hostname, allowExternalLinks, tier: official ? "official" : "publisher", sourceVerified: verified, category: row.category, sourceType: row.source_type, checkInterval: Math.max(15, Number(row.check_interval_minutes) || 15), lastCheckedAt: row.last_checked_at, lastError: row.last_error || null, lastErrorAt: row.last_error_at || null };
+    return { id: row.id, name: row.name, url: url.href, host: url.hostname, allowExternalLinks, tier: official ? "official" : "publisher", sourceVerified: verified, category: row.category, sourceType: row.source_type, checkInterval: Math.max(15, Number(row.check_interval_minutes) || 15), lastCheckedAt: row.last_checked_at, lastHttpStatus: row.last_http_status || null, lastError: row.last_error || null, lastErrorAt: row.last_error_at || null };
   }).filter(Boolean);
 }
 
@@ -881,7 +886,7 @@ export async function runCommunityNewsSync(env) {
   const dueSources = registry.map(source => {
     const lastChecked = source.lastCheckedAt ? new Date(source.lastCheckedAt).getTime() : 0;
     const retrying = !!source.lastError;
-    const retryDelay = sourceRetryDelayMs(source.lastError, source.name);
+    const retryDelay = sourceRetryDelayMs(source.lastError, source.name, source.lastHttpStatus);
     const nextDueAt = !lastChecked ? 0 : lastChecked + (retrying ? retryDelay : source.checkInterval * 60000);
     return { ...source, nextDueAt };
   }).filter(source => source.nextDueAt <= now)
