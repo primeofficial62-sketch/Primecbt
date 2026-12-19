@@ -462,6 +462,18 @@ test('PDF question-generation queue creates a per-material 100-question job', as
   assert.match(admin, /generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target \}\)/);
 });
 
+test('question jobs stop retrying after a bounded failure count and preserve failed records for manual review', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  assert.match(admin, /const MAX_JOB_FAILURES = 8/);
+  assert.match(admin, /fails >= MAX_JOB_FAILURES/);
+  assert.match(admin, /status:exhausted\?'failed':'pending'/);
+  assert.match(admin, /retry_at:exhausted\?null:/);
+  assert.match(admin, /status:'failed',locked_until:null,retry_at:null/);
+  assert.match(admin, /Automatic retries stopped after /);
+  assert.match(admin, /qgen_status:exhausted\?'failed':'pending'/);
+  assert.match(admin, /retryFails >= MAX_JOB_FAILURES/);
+});
+
 test('R2 verifies the complete upload before writing bytes to the bucket', async () => {
   const r2 = await readFile(new URL('../src/handlers/r2-materials.mjs', import.meta.url), 'utf8');
   assert.match(r2, /const bytes = await request\.arrayBuffer\(\)/);
