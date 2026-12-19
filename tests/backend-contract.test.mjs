@@ -784,6 +784,11 @@ test('Material similarity checks use normalized fingerprints and a durable backg
   const migration = await readFile(new URL('../supabase/migrations/20261212233000_material_similarity_and_drive_import.sql', import.meta.url), 'utf8');
   const indexMigration = await readFile(new URL('../supabase/migrations/20261212234500_material_fingerprint_background_queue.sql', import.meta.url), 'utf8');
   assert.match(admin, /function simHash64/);
+  const generationStart = admin.indexOf('async function generateForMaterialInner');
+  const generationEnd = admin.indexOf('/* ---------- fix old questions', generationStart);
+  const generationPath = admin.slice(generationStart, generationEnd);
+  assert.doesNotMatch(generationPath, /simHash64\(text\)/);
+  assert.match(admin, /const fingerprint = simHash64\(text\)/);
   const fingerprintStart = admin.indexOf('function simHash64');
   const fingerprintEnd = admin.indexOf('\nfunction simHashDistance', fingerprintStart);
   const fingerprint = admin.slice(fingerprintStart, fingerprintEnd);
