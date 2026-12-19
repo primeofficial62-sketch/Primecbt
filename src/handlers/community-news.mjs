@@ -764,7 +764,7 @@ async function backfillMissingAnnouncementImages(env) {
     });
     if (!response.ok) throw new Error("image backfill query HTTP " + response.status);
     const rows = await response.json();
-    const batchSize = 8;
+    const batchSize = 16;
     const start = rows.length ? (Math.floor(Date.now() / 60000) * batchSize) % rows.length : 0;
     const batch = rows.slice(start, start + batchSize).concat(rows.slice(0, Math.max(0, start + batchSize - rows.length)));
     let cursor = 0, updated = 0;
