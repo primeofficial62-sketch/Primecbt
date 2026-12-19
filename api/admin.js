@@ -185,7 +185,7 @@ async function extractText(buf, fileName) {
 
 // Speed + size settings
 const MAX_TEXT = 800000;      // max characters read from one file
-function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '3'), 10) || 3, 1), 3); }
+function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '2'), 10) || 2, 1), 2); }
 function ocrConcurrency() { return Math.min(Math.max(parseInt(setting('OCR_CONCURRENCY', '3'), 10) || 3, 1), 4); }
 const OCR_PAGES = 6;                     // smaller batches reduce vision payload/token failures
 const OCR_MAX_BYTES = 8 * 1024 * 1024;   // keep inline vision payloads below provider request limits
