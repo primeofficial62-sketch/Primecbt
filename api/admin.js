@@ -1991,6 +1991,28 @@ async function runJob(req, job, t0) {
     } catch (e2) {}
   }
 }
+async function cleanupExhaustedQuestionJobs(now) {
+  // Batch cleanup: preserve failed job records, saved counts, and material links.
+  const exhaustedJobs = (await sb('/rest/v1/question_jobs?select=id,job_kind,material_ids&status=eq.pending&fails=gte.' + MAX_JOB_FAILURES + '&and=(or(locked_until.is.null,locked_until.lt.' + enc(now) + '),or(retry_at.is.null,retry_at.lte.' + enc(now) + '))&limit=100')).data || [];
+  if (!exhaustedJobs.length) return 0;
+  const ids = exhaustedJobs.map(function (job) { return String(job.id); }).filter(Boolean);
+  const failureText = 'Automatic retries stopped after ' + MAX_JOB_FAILURES + ' failed attempts. Review the stored error and explicitly retry after fixing the cause.';
+  const failedRows = (await sb('/rest/v1/question_jobs?id=in.(' + ids.map(enc).join(',') + ')&status=eq.pending&fails=gte.' + MAX_JOB_FAILURES + '&and=(or(locked_until.is.null,locked_until.lt.' + enc(now) + '),or(retry_at.is.null,retry_at.lte.' + enc(now) + '))', {
+    method:'PATCH', headers:{Prefer:'return=representation'},
+    body:{status:'failed',locked_until:null,retry_at:null,updated_at:now,error:failureText}
+  })).data || [];
+  const materialIds = [...new Set(failedRows.filter(function (job) {
+    return job.job_kind === 'pdf' && Array.isArray(job.material_ids);
+  }).flatMap(function (job) { return job.material_ids.map(String); }).filter(Boolean))];
+  if (materialIds.length) {
+    await sb('/rest/v1/materials?id=in.(' + materialIds.map(enc).join(',') + ')', {
+      method:'PATCH',
+      body:{qgen_status:'failed',qgen_error:failureText}
+    });
+  }
+  return failedRows.length;
+}
+
 async function processJobs(req) {
   const now = new Date().toISOString();
   // Serialize scheduler invocations. Without this global lease, two minute-cron
@@ -2036,22 +2058,7 @@ async function processJobs(req) {
     const slots = Math.max(0, maxParallel - busy.length);
     if (!slots) return { skipped: 'busy', running: busy.length, max_parallel: maxParallel, stale_recovered: staleRecovered };
 
-    // Move due jobs that have exhausted automatic retries out of the active queue.
-    // Keep their rows, saved counts, and material links for inspection/manual retry.
-    const exhaustedJobs = (await sb('/rest/v1/question_jobs?select=id,job_kind,material_ids&status=eq.pending&fails=gte.' + MAX_JOB_FAILURES + '&and=(or(locked_until.is.null,locked_until.lt.' + enc(now) + '),or(retry_at.is.null,retry_at.lte.' + enc(now) + '))&limit=100')).data || [];
-    for (const exhausted of exhaustedJobs) {
-      const failureText = 'Automatic retries stopped after ' + MAX_JOB_FAILURES + ' failed attempts. Review the stored error and explicitly retry after fixing the cause.';
-      const failed = (await sb('/rest/v1/question_jobs?id=eq.' + enc(exhausted.id) + '&status=eq.pending&fails=gte.' + MAX_JOB_FAILURES + '&and=(or(locked_until.is.null,locked_until.lt.' + enc(now) + '),or(retry_at.is.null,retry_at.lte.' + enc(now) + '))', {
-        method:'PATCH', headers:{Prefer:'return=representation'},
-        body:{status:'failed',locked_until:null,retry_at:null,updated_at:now,error:failureText}
-      })).data || [];
-      if (failed.length && exhausted.job_kind === 'pdf' && Array.isArray(exhausted.material_ids)) {
-        for (const materialId of exhausted.material_ids) {
-          await setStatus(materialId,{qgen_status:'failed',qgen_error:failureText});
-        }
-      }
-    }
-
+    // Failed-job housekeeping is registered after queue selection so it cannot delay claims.
     // Fair two-lane scheduling: recent uploads get prompt service, while at least
     // half of the available slots remain reserved for the older backlog. This avoids
     // both the old FIFO backlog blocking new uploads and a continuous stream of new
@@ -2066,6 +2073,10 @@ async function processJobs(req) {
     const backlogEligibleUnique = backlogEligible.filter(function (j) { return !freshIds.has(String(j.id)); });
     const freshFirstLimit = Math.ceil(slots / 2);
     const eligible = freshEligible.slice(0, freshFirstLimit).concat(backlogEligibleUnique.slice(0, slots - freshFirstLimit), freshEligible.slice(freshFirstLimit));
+    // Failure housekeeping runs in waitUntil after queue selection; it cannot block claims.
+    background(cleanupExhaustedQuestionJobs(now).then(function (count) {
+      if (count) console.info('Question scheduler archived exhausted jobs:', count);
+    }));
     const claimedJobs = [];
     for (const job of eligible) {
       if (claimedJobs.length >= slots) break;
