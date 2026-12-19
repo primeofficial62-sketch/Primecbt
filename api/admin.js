@@ -1879,6 +1879,7 @@ async function signUpload(path) {
 // "run_jobs" every minute while jobs are waiting. Each run writes questions in parallel batches of up to 100 until its time is used up,
 // saves its progress, and the next minute carries on from there.
 const JOB_LOCK_MS = 6 * 60000;
+const MAX_JOB_FAILURES = 8;
 const jobPatch = function (id, body) {
   return sb('/rest/v1/question_jobs?id=eq.' + enc(id), { method: 'PATCH', body: Object.assign({ updated_at: new Date().toISOString() }, body) });
 };
@@ -1935,6 +1936,11 @@ async function runJob(req, job, t0) {
               return;
             }
             const retryFails = (Number(job.fails)||0)+1;
+            if (retryFails >= MAX_JOB_FAILURES) {
+              await setStatus(materialId,{qgen_status:'failed',qgen_count:countNow,qgen_error:failureMessage});
+              await release({status:'failed',saved:countNow,fails:retryFails,error:failureMessage,retry_at:null});
+              return;
+            }
             const retryMinutes = Math.min(360,Math.max(2,Math.pow(2,Math.min(retryFails,8))));
             await setStatus(materialId,{qgen_status:'pending',qgen_count:countNow,qgen_error:failureMessage});
             await release({status:'pending',saved:countNow,fails:retryFails,error:failureMessage,retry_at:new Date(Date.now()+retryMinutes*60000).toISOString()});
@@ -1961,7 +1967,11 @@ async function runJob(req, job, t0) {
         const msg = (e && e.message) || 'Question writing failed.';
         if (/Ran out of time/i.test(msg)) { await release({ saved: saved, batch_no: batchNo, empty_batches: empty }); return; }
         fails++;
-        // Provider outages and missing keys remain recoverable; retry automatically with capped backoff.
+        // Transient provider failures remain retryable, but repeated failures are bounded.
+        if (fails >= MAX_JOB_FAILURES) {
+          await release({status:'failed',error:msg,saved:saved,batch_no:batchNo,empty_batches:empty,fails:fails,retry_at:null});
+          return;
+        }
         const retryMinutes = Math.min(360,Math.max(2,Math.pow(2,Math.min(fails,8))));
         await release({status:'pending',error:msg,saved:saved,batch_no:batchNo,empty_batches:empty,fails:fails,retry_at:new Date(Date.now()+retryMinutes*60000).toISOString()});
         return;
@@ -1971,11 +1981,12 @@ async function runJob(req, job, t0) {
   } catch (e) {
     const msg=(e&&e.message)||'Background job failed.';
     const fails=(Number(job.fails)||0)+1;
+    const exhausted = fails >= MAX_JOB_FAILURES;
     const retryMinutes=Math.min(360,Math.max(2,Math.pow(2,Math.min(fails,8))));
     try {
-      await release({status:'pending',error:msg,fails:fails,retry_at:new Date(Date.now()+retryMinutes*60000).toISOString()});
+      await release({status:exhausted?'failed':'pending',error:msg,fails:fails,retry_at:exhausted?null:new Date(Date.now()+retryMinutes*60000).toISOString()});
       if(job.job_kind==='pdf'&&Array.isArray(job.material_ids)){
-        for(const materialId of job.material_ids) await setStatus(materialId,{qgen_status:'pending',qgen_error:msg});
+        for(const materialId of job.material_ids) await setStatus(materialId,{qgen_status:exhausted?'failed':'pending',qgen_error:msg});
       }
     } catch (e2) {}
   }
@@ -2024,6 +2035,22 @@ async function processJobs(req) {
     const busy = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&locked_until=gt.' + enc(now) + '&limit=' + maxParallel)).data || [];
     const slots = Math.max(0, maxParallel - busy.length);
     if (!slots) return { skipped: 'busy', running: busy.length, max_parallel: maxParallel, stale_recovered: staleRecovered };
+
+    // Move due jobs that have exhausted automatic retries out of the active queue.
+    // Keep their rows, saved counts, and material links for inspection/manual retry.
+    const exhaustedJobs = (await sb('/rest/v1/question_jobs?select=id,job_kind,material_ids&status=eq.pending&fails=gte.' + MAX_JOB_FAILURES + '&and=(or(locked_until.is.null,locked_until.lt.' + enc(now) + '),or(retry_at.is.null,retry_at.lte.' + enc(now) + '))&limit=100')).data || [];
+    for (const exhausted of exhaustedJobs) {
+      const failureText = 'Automatic retries stopped after ' + MAX_JOB_FAILURES + ' failed attempts. Review the stored error and explicitly retry after fixing the cause.';
+      const failed = (await sb('/rest/v1/question_jobs?id=eq.' + enc(exhausted.id) + '&status=eq.pending&fails=gte.' + MAX_JOB_FAILURES + '&and=(or(locked_until.is.null,locked_until.lt.' + enc(now) + '),or(retry_at.is.null,retry_at.lte.' + enc(now) + '))', {
+        method:'PATCH', headers:{Prefer:'return=representation'},
+        body:{status:'failed',locked_until:null,retry_at:null,updated_at:now,error:failureText}
+      })).data || [];
+      if (failed.length && exhausted.job_kind === 'pdf' && Array.isArray(exhausted.material_ids)) {
+        for (const materialId of exhausted.material_ids) {
+          await setStatus(materialId,{qgen_status:'failed',qgen_error:failureText});
+        }
+      }
+    }
 
     // Fair two-lane scheduling: recent uploads get prompt service, while at least
     // half of the available slots remain reserved for the older backlog. This avoids
