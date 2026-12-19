@@ -833,6 +833,13 @@ test('Question queue limits concurrent jobs to protect provider rate limits', ()
   assert.doesNotMatch(admin, /setInterval\(/, 'scheduled queue workers must not depend on request-context timers');
 });
 
+test('PDF stage timeouts use the Cloudflare scheduler in Cron context', () => {
+  const block = admin.match(/function withStageTimeout\([\s\S]*?\n\}/);
+  assert.ok(block, 'withStageTimeout helper should exist');
+  assert.match(block[0], /scheduler\.wait\(ms/);
+  assert.match(block[0], /controller\.abort\(\)/);
+});
+
 test('Legacy material downloads have bounded request and body-read timeouts', () => {
   assert.match(admin, /fetch\(mat\.file_url, \{ signal: AbortSignal\.timeout\(25000\) \}\)/);
   assert.match(admin, /withStageTimeout\(dl\.arrayBuffer\(\), 45000, 'material file download'\)/);
