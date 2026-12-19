@@ -52,7 +52,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/dueSources\.slice\(0, MAX_FEEDS_PER_RUN\)/);
  assert.match(sync,/queueRemaining: Math\.max\(0, dueSources\.length - activeFeeds\.length\)/);
  assert.match(sync,/attempt <= 2/);
- assert.match(sync,/500 \* \(2 \*\* \(attempt - 1\)\)/);
+ assert.match(sync,/setTimeout\(resolve, 1200\)/);
  assert.doesNotMatch(sync,/Math\.floor\(now \/ 60000\) % batchCount/);
  assert.match(sync,/maxFeedsPerRun: MAX_FEEDS_PER_RUN/);
 
