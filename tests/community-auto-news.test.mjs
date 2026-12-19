@@ -556,3 +556,11 @@ test('pending Grants.gov source is probed but never auto-verified', async () => 
   assert.ok(source.includes('name: "Grants.gov Federal Opportunities"') || source.includes('"Grants.gov Federal Opportunities"'));
   assert.ok(!source.includes('verification_status: "verified"'));
 });
+
+
+test('Google News RSS parser failures trigger the alternate Bing News feed', async () => {
+  const source = await read('src/handlers/community-news.mjs');
+  assert.match(source, /no safe HTTPS article links could be parsed\\/i);
+  assert.ok(source.includes('alternateNewsFeedUrl(source.url)'));
+  assert.ok(source.includes('allowExternalLinks: true'));
+});
