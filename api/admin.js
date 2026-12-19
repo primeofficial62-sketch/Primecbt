@@ -426,7 +426,7 @@ async function authorizeSubadmin(actor, b) {
     return;
   }
   if (action === 'upload_url' && ['campus-feed_add','campus-feed_edit','campus-events_add','campus-events_edit','materials_add'].some(has)) return;
-  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_application_review:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_bulk_import',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'topics_manage',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',job_status:'materials_processing_queue',cancel_jobs:'questions_generate',quality_review_status:'questions_view',quality_review_process:'questions_manage',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_test_accounts_set:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_rejected_restore:'announcement-review_manage'};
+  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_application_review:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_bulk_import',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'topics_manage',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',job_status:'materials_processing_queue',cancel_jobs:'questions_generate',quality_review_status:'questions_view',quality_review_process:'questions_manage',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_test_accounts_set:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_sources_probe_batch:'announcement-sources_manage',announcement_intelligence_metrics:'announcement-logs_view',community_rejected_restore:'announcement-review_manage'};
   permission=actionMap[action]||null;
   if(action==='job_status' && (has('materials_processing_queue')||has('materials_add')||has('questions_generate'))) return;
   if (!permission || !has(permission)) throw new HttpError(403,'You do not have permission to use this feature.');
@@ -3087,6 +3087,53 @@ const actions = {
     });
     out.sort(function (a, b) { return String(b.last_seen || '').localeCompare(String(a.last_seen || '')); });
     return { students: out };
+  },
+
+  async announcement_intelligence_metrics(req) {
+    await requireAuth(req);
+    const now = new Date();
+    const iso = now.toISOString();
+    const inThreeDays = new Date(now.getTime() + 3 * 86400000).toISOString();
+    const categories = ['Scholarships & Grants','Grant','Job Vacancies','Tech','Competitions','Events & Programmes','Deals & Bonanzas','Education News'];
+    const [
+      totalSources, activeSources, pausedSources, verifiedSources, activeErrors,
+      pendingPosts, approvedPosts, rejectedPosts, pendingRejected,
+      publishedExternal, verifiedPublished, unverifiedPublished, missingImages,
+      expiredJobs, expiredOffers, closingSoon, runs
+    ] = await Promise.all([
+      safeCount('community_opportunity_sources'),
+      safeCount('community_opportunity_sources','&is_active=eq.true'),
+      safeCount('community_opportunity_sources','&is_active=eq.false'),
+      safeCount('community_opportunity_sources','&verification_status=eq.verified'),
+      safeCount('community_opportunity_sources','&is_active=eq.true&last_error=not.is.null'),
+      safeCount('connect_campus_posts','&moderation_status=eq.pending&source_url=not.is.null'),
+      safeCount('connect_campus_posts','&moderation_status=eq.approved&source_url=not.is.null'),
+      safeCount('connect_campus_posts','&moderation_status=eq.rejected&source_url=not.is.null'),
+      safeCount('community_rejected_items','&status=eq.pending'),
+      safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null'),
+      safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null&source_verified=eq.true'),
+      safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null&source_verified=eq.false'),
+      safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null&or=(image_url.is.null,image_url.eq.)'),
+      safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null&application_deadline=lt.'+encodeURIComponent(iso)+'&opportunity_status=neq.expired'),
+      safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null&offer_valid_until=lt.'+encodeURIComponent(iso)+'&offer_status=neq.expired'),
+      safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null&application_deadline=gte.'+encodeURIComponent(iso)+'&application_deadline=lte.'+encodeURIComponent(inThreeDays)),
+      sb('/rest/v1/community_news_sync_runs?select=id,started_at,finished_at,status,sources_checked,collected,inserted,skipped,failed_sources,error_message&order=started_at.desc&limit=10').then(function(r){return r.data||[];}).catch(function(){return [];})
+    ]);
+    const categoryCounts = await Promise.all(categories.map(async function(category){
+      return {category:category,count:await safeCount('connect_campus_posts','&is_published=eq.true&category=eq.'+encodeURIComponent(category))};
+    }));
+    const latestRun = runs[0] || null;
+    const runAgeMinutes = latestRun && latestRun.started_at ? Math.max(0,Math.round((now.getTime()-new Date(latestRun.started_at).getTime())/60000)) : null;
+    const staleRun = !!(latestRun && latestRun.status === 'running' && runAgeMinutes > 20);
+    return {
+      generated_at: iso,
+      sources: {total:totalSources,active:activeSources,paused:pausedSources,verified:verifiedSources,active_errors:activeErrors},
+      moderation: {pending_posts:pendingPosts,approved_posts:approvedPosts,rejected_posts:rejectedPosts,rejected_queue:pendingRejected},
+      published: {external_total:publishedExternal,verified:verifiedPublished,unverified:unverifiedPublished,missing_images:missingImages},
+      lifecycle: {expired_jobs_not_closed:expiredJobs,expired_offers_not_closed:expiredOffers,deadlines_within_three_days:closingSoon},
+      collection: {latest:latestRun,run_age_minutes:runAgeMinutes,stale_run:staleRun,recent_runs:runs},
+      categories: categoryCounts
+    };
   },
 
   async community_source_probe(req, res, b) {
