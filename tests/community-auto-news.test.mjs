@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { classify, extractStructuredOpportunity, opportunityMeta, validSourceUrl, parseFeed, extractArticleImage, alternateNewsFeedUrl, extractCanonicalArticleUrl, fetchGrantsGovOpportunities, sourceRetryDelayMs, pendingSourceProbeDelayMs } from '../src/handlers/community-news.mjs';
+import { classify, extractStructuredOpportunity, opportunityMeta, validSourceUrl, parseFeed, extractArticleImage, alternateNewsFeedUrl, extractCanonicalArticleUrl, fetchGrantsGovOpportunities, fetchFeed, sourceRetryDelayMs, pendingSourceProbeDelayMs } from '../src/handlers/community-news.mjs';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('automatic Community news sync is scheduled and source attribution is rendered', async () => {
@@ -563,4 +563,43 @@ test('Google News RSS parser failures trigger the alternate Bing News feed', asy
   assert.ok(source.includes('no safe HTTPS article links could be parsed'));
   assert.ok(source.includes('alternateNewsFeedUrl(source.url)'));
   assert.ok(source.includes('allowExternalLinks: true'));
+});
+
+
+test('Google News unsafe-wrapper parser failures retry Bing RSS and record fallback status', async () => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  globalThis.fetch = async (url) => {
+    requested.push(String(url));
+    if (requested.length === 1) {
+      return new Response(
+        '<rss><channel><item><title>Student opportunity update</title><link>javascript:alert(1)</link><pubDate>Sat, 19 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>',
+        { status: 200, headers: { 'content-type': 'application/rss+xml' } }
+      );
+    }
+    return new Response(
+      '<rss><channel><item><title>Student opportunity update</title><link>https://publisher.example/opportunity</link><description>Applications are open.</description><pubDate>Sat, 19 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>',
+      { status: 200, headers: { 'content-type': 'application/rss+xml' } }
+    );
+  };
+  try {
+    const source = {
+      id: 'google-news-test',
+      name: 'Nigeria Nationwide Jobs Monitor',
+      url: 'https://news.google.com/rss/search?q=student+jobs&hl=en-NG',
+      host: 'news.google.com',
+      allowExternalLinks: true,
+      tier: 'publisher',
+      sourceVerified: true
+    };
+    const entries = await fetchFeed(source);
+    assert.equal(requested.length, 2);
+    assert.match(requested[1], /^https:\/\/www\.bing\.com\/news\/search\?/);
+    assert.equal(source.httpStatus, 200);
+    assert.equal(source.providerFallback, 'Bing News RSS');
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].sourceUrl, 'https://publisher.example/opportunity');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
