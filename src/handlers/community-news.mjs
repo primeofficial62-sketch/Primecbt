@@ -472,7 +472,10 @@ async function fetchFeed(source) {
       }
       source.httpStatus = response.status;
       lastError = new Error(source.name + " feed returned HTTP " + response.status);
-      if (![408, 425, 429, 500, 502, 503, 504].includes(response.status)) throw lastError;
+      // Do not hammer providers that explicitly rate-limit or are unavailable.
+      // They re-enter the queue with a longer status-specific backoff.
+      if ([429, 503].includes(response.status)) throw lastError;
+      if (![408, 425, 500, 502, 504].includes(response.status)) throw lastError;
     } catch (error) {
       lastError = error;
       const transient = error?.name === "TimeoutError" || error?.name === "AbortError" ||
@@ -673,7 +676,10 @@ export async function runCommunityNewsSync(env) {
   const dueSources = registry.map(source => {
     const lastChecked = source.lastCheckedAt ? new Date(source.lastCheckedAt).getTime() : 0;
     const retrying = !!source.lastError;
-    const nextDueAt = !lastChecked ? 0 : lastChecked + (retrying ? SOURCE_RETRY_DELAY_MS : source.checkInterval * 60000);
+    const retryDelay = /HTTP 429\b/.test(source.lastError || "") ? 30 * 60 * 1000
+      : /HTTP 503\b/.test(source.lastError || "") ? 15 * 60 * 1000
+      : SOURCE_RETRY_DELAY_MS;
+    const nextDueAt = !lastChecked ? 0 : lastChecked + (retrying ? retryDelay : source.checkInterval * 60000);
     return { ...source, nextDueAt };
   }).filter(source => source.nextDueAt <= now)
     .sort((a, b) => a.nextDueAt - b.nextDueAt || String(a.name).localeCompare(String(b.name)));
