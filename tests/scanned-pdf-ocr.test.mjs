@@ -28,3 +28,8 @@ test('blank or unusable vision responses fail with an actionable OCR error', () 
 test('oversized single scanned pages are reported instead of silently skipped', () => {
   assert.match(admin, /A scanned PDF page is too large for OCR/);
 });
+
+test('Gemini 4 Hydrogen is an OCR-only fallback after the configured Gemini models', () => {
+  assert.match(admin, /const modelCandidates = hasInlineData \? geminiModels\(\)\.concat\(\['gemini-4-hydrogen'\]\) : geminiModels\(\)/);
+  assert.match(admin, /for \(const model of Array\.from\(new Set\(modelCandidates\)\)\)/);
+});
