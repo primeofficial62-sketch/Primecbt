@@ -47,7 +47,12 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/last_error,last_error_at/);
  assert.match(sync,/lastError: row\.last_error/);
  assert.match(sync,/const dueSources = registry\.map/);
- assert.match(sync,/lastChecked \+ \(retrying \? SOURCE_RETRY_DELAY_MS : source\.checkInterval \* 60000\)/);
+ assert.match(sync,/HTTP 429\\b/);
+ assert.match(sync,/HTTP 503\\b/);
+ assert.match(sync,/30 \* 60 \* 1000/);
+ assert.match(sync,/15 \* 60 \* 1000/);
+ assert.match(sync,/lastChecked \+ \(retrying \? retryDelay : source\.checkInterval \* 60000\)/);
+ assert.match(sync,/if \(\[429, 503\]\.includes\(response\.status\)\) throw lastError/);
  assert.match(sync,/sort\(\(a, b\) => a\.nextDueAt - b\.nextDueAt/);
  assert.match(sync,/dueSources\.slice\(0, MAX_FEEDS_PER_RUN\)/);
  assert.match(sync,/queueRemaining: Math\.max\(0, dueSources\.length - activeFeeds\.length\)/);
