@@ -2220,13 +2220,25 @@ function validateConversionUrl(raw) {
 
 function simHash64(text) {
   const tokens = String(text || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(function (x) { return x.length > 2; });
-  const shingles = [];
-  for (let i = 0; i < tokens.length; i++) shingles.push(tokens.slice(i, Math.min(tokens.length, i + 3)).join(' '));
-  const source = shingles.length ? shingles : tokens, weights = new Array(64).fill(0);
-  source.slice(0, 25000).forEach(function (token) {
-    const digest = crypto.createHash('sha256').update(token).digest();
-    for (let bit = 0; bit < 64; bit++) weights[bit] += (digest[Math.floor(bit / 8)] & (1 << (bit % 8))) ? 1 : -1;
-  });
+  if (!tokens.length) return '0000000000000000';
+  const sourceCount = Math.max(1, tokens.length - 2);
+  const sampleStride = Math.max(1, Math.ceil(sourceCount / 4096));
+  const weights = new Int32Array(64);
+  // Two inexpensive 32-bit FNV-style hashes produce the 64-bit SimHash input.
+  // Sampling bounds CPU work for very large PDFs; the fingerprint remains deterministic.
+  for (let i = 0; i < sourceCount; i += sampleStride) {
+    const token = tokens.length >= 3 ? tokens.slice(i, i + 3).join(' ') : tokens.slice(i).join(' ');
+    let h1 = 2166136261, h2 = 0x9e3779b9;
+    for (let j = 0; j < token.length; j++) {
+      const code = token.charCodeAt(j);
+      h1 = Math.imul(h1 ^ code, 16777619) >>> 0;
+      h2 = Math.imul(h2 ^ code, 2246822519) >>> 0;
+    }
+    for (let bit = 0; bit < 32; bit++) {
+      weights[bit] += (h1 & (1 << bit)) ? 1 : -1;
+      weights[bit + 32] += (h2 & (1 << bit)) ? 1 : -1;
+    }
+  }
   let out = 0n;
   for (let bit = 0; bit < 64; bit++) if (weights[bit] >= 0) out |= (1n << BigInt(bit));
   return out.toString(16).padStart(16, '0');
