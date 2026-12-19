@@ -923,6 +923,7 @@ test('PDF stage timeouts use the Cloudflare scheduler in Cron context', () => {
   assert.ok(block, 'withStageTimeout helper should exist');
   assert.match(block[0], /scheduler\.wait\(ms/);
   assert.match(block[0], /controller\.abort\(\)/);
+  assert.match(block[0], /timer = setTimeout\(function \(\) \{ reject\(timeoutError\(\)\); \}, ms\)/);
 });
 
 test('Legacy material downloads have bounded request and body-read timeouts', () => {
