@@ -876,6 +876,16 @@ test('question writer falls back to Gemini after the primary providers are rate-
   assert.match(writer, /\['gemini', askGemini\]/);
 });
 
+test('PDF generation persists question counts after each successful batch', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  assert.match(admin, /function reportProgress\(\)/);
+  assert.match(admin, /qgen_count: count/);
+  assert.match(admin, /body: \{ saved: count, updated_at:/);
+  assert.match(admin, /locked_until: new Date\(Date\.now\(\) \+ JOB_LOCK_MS\)/);
+  assert.match(admin, /await reportProgress\(\)/);
+  assert.match(admin, /generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target, jobId: job\.id \}\)/);
+});
+
 test('question provider attempts have a hard timeout within the job runtime budget', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async function askQuestionBankWriter(prompt, customBody)');
