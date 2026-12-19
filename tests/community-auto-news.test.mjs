@@ -603,3 +603,36 @@ test('Google News unsafe-wrapper parser failures retry Bing RSS and record fallb
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test('failed Bing fallback preserves the actual upstream HTTP status', async () => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  globalThis.fetch = async (url) => {
+    requested.push(String(url));
+    if (requested.length === 1) {
+      return new Response(
+        '<rss><channel><item><title>Student opportunity update</title><link>javascript:alert(1)</link></item></channel></rss>',
+        { status: 200, headers: { 'content-type': 'application/rss+xml' } }
+      );
+    }
+    return new Response('temporarily unavailable', { status: 503 });
+  };
+  try {
+    const source = {
+      id: 'google-news-fallback-failure-test',
+      name: 'NYSC',
+      url: 'https://news.google.com/rss/search?q=NYSC+Nigeria&hl=en-NG',
+      host: 'news.google.com',
+      allowExternalLinks: true,
+      tier: 'publisher',
+      sourceVerified: true
+    };
+    await assert.rejects(fetchFeed(source), /HTTP 503/);
+    assert.equal(requested.length, 2);
+    assert.match(requested[1], /^https:\/\/www\\.bing\\.com\/news\/search\\?/);
+    assert.equal(source.httpStatus, 503);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
