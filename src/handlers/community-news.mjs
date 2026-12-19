@@ -448,42 +448,67 @@ export function validSourceUrl(raw, host, allowExternal = false) {
     return url.href;
   } catch { return ""; }
 }
+export function alternateNewsFeedUrl(rawUrl) {
+  try {
+    const original = new URL(rawUrl);
+    if (original.protocol !== "https:" || !/(^|\.)news\.google\.com$/i.test(original.hostname)) return "";
+    const query = original.searchParams.get("q");
+    if (!query) return "";
+    return "https://www.bing.com/news/search?q=" + encodeURIComponent(query) + "&format=rss";
+  } catch { return ""; }
+}
 async function fetchFeed(source) {
+  const fetchAndParse = async (feedUrl, feedSource) => {
+    const response = await fetch(feedUrl, {
+      headers: { "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml", "User-Agent": "PRIME-CBT-CommunityBot/1.2 (+https://prime-cbt.name.ng)" },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) {
+      feedSource.httpStatus = response.status;
+      throw new Error(source.name + " feed returned HTTP " + response.status);
+    }
+    const contentType = String(response.headers.get("content-type") || "").toLowerCase();
+    const xml = await response.text();
+    const entries = parseFeed(xml, feedSource);
+    if (!entries.length && (/text\/html|application\/json/.test(contentType) || /<html[\s>]/i.test(xml.slice(0, 500)))) {
+      throw new Error(source.name + " feed returned a web page instead of RSS/Atom (" + (contentType || "unknown content type") + ").");
+    }
+    if (!entries.length && /<(?:item|entry)\b/i.test(xml)) {
+      throw new Error(source.name + " RSS/Atom entries were returned, but no safe HTTPS article links could be parsed.");
+    }
+    feedSource.httpStatus = response.status;
+    return entries;
+  };
   let lastError;
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
-      const response = await fetch(source.url, {
-        headers: { "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml", "User-Agent": "PRIME-CBT-CommunityBot/1.2 (+https://prime-cbt.name.ng)" },
-        signal: AbortSignal.timeout(8000)
-      });
-      if (response.ok) {
-        source.httpStatus = response.status;
-        const contentType = String(response.headers.get("content-type") || "").toLowerCase();
-        const xml = await response.text();
-        const entries = parseFeed(xml, source);
-        if (!entries.length && (/text\/html|application\/json/.test(contentType) || /<html[\s>]/i.test(xml.slice(0, 500)))) {
-          source.parseError = "Feed URL returned a web page instead of RSS/Atom (" + (contentType || "unknown content type") + ").";
-          throw new Error(source.parseError);
-        }
-        if (!entries.length && /<(?:item|entry)\b/i.test(xml)) {
-          source.parseError = "RSS/Atom entries were returned, but no safe HTTPS article links could be parsed.";
-          throw new Error(source.parseError);
-        }
-        return entries;
-      }
-      source.httpStatus = response.status;
-      lastError = new Error(source.name + " feed returned HTTP " + response.status);
-      // Do not hammer providers that explicitly rate-limit or are unavailable.
-      // They re-enter the queue with a longer status-specific backoff.
-      if ([429, 503].includes(response.status)) throw lastError;
-      if (![408, 425, 500, 502, 504].includes(response.status)) throw lastError;
+      const entries = await fetchAndParse(source.url, source);
+      source.httpStatus = source.httpStatus || 200;
+      return entries;
     } catch (error) {
       lastError = error;
+      const fallbackUrl = alternateNewsFeedUrl(source.url);
+      const retryable = error?.name === "TimeoutError" || error?.name === "AbortError" ||
+        /fetch failed|network|temporarily|HTTP (?:429|503)\b/i.test(error?.message || "");
+      if (fallbackUrl && retryable) {
+        try {
+          // Google News is intermittently rate-limited from edge regions. Use
+          // Bing News RSS as a provider fallback, while retaining the original
+          // source identity and the HTTPS-only article-link validation.
+          const fallbackSource = { ...source, url: fallbackUrl, host: "www.bing.com", allowExternalLinks: true };
+          const entries = await fetchAndParse(fallbackUrl, fallbackSource);
+          source.httpStatus = 200;
+          source.providerFallback = "Bing News RSS";
+          return entries;
+        } catch (fallbackError) {
+          lastError = fallbackError;
+        }
+      }
       const transient = error?.name === "TimeoutError" || error?.name === "AbortError" ||
         /fetch failed|network|temporarily/i.test(error?.message || "");
-      if (!transient) throw error;
+      if (!transient || attempt === 2) throw lastError;
+      await new Promise(resolve => setTimeout(resolve, 1200));
     }
-    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1200));
   }
   throw lastError || new Error(source.name + " feed could not be reached.");
 }
