@@ -14,8 +14,8 @@
 // API KEY ROTATION: keys are stored in the Supabase table "api_keys" (add them in Admin > API Keys).
 // When one key hits its limit, the same request is retried on the next key straight away.
 //
-// BACKGROUND JOBS: "queue_generation" saves a job per course in the table "question_jobs". A Supabase schedule (pg_cron)
-// calls the "run_jobs" action every minute while jobs are waiting, so question writing continues after you leave the site.
+// BACKGROUND JOBS: "queue_generation" saves jobs in "question_jobs". The Cloudflare Worker schedule
+// invokes "run_jobs" every 2 minutes; each invocation safely claims, processes, and checkpoints work.
 //
 // PRIME PRO: the switch lives in admin_settings (keys pro_mode and pro_test_emails). The waitlist is the table pro_waitlist
 // (notified_at). Payments are in pro_payments. Packages are in pro_packages.
@@ -183,7 +183,7 @@ async function extractText(buf, fileName) {
 
 // Speed + size settings
 const MAX_TEXT = 800000;      // max characters read from one file
-function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '5'), 10) || 5, 1), 5); }
+function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '4'), 10) || 4, 1), 5); }
 function ocrConcurrency() { return Math.min(Math.max(parseInt(setting('OCR_CONCURRENCY', '3'), 10) || 3, 1), 4); }
 const OCR_PAGES = 12;                    // pages per OCR request
 const OCR_MAX_BYTES = 10 * 1024 * 1024;  // max size of one OCR piece
@@ -556,6 +556,7 @@ const QUESTIONS_SCHEMA = {
 // Keys live in the Supabase table "api_keys" (Admin > API Keys). The Worker GEMINI_API_KEY is only a last-resort fallback.
 // When a key hits its limit it is parked and the SAME request is retried on the next key straight away.
 const keyCool = {};   // "keyId|model" -> time (ms) when that key can be used again for that model
+let groqKeyCursor = 0; // spread concurrent question-writing calls across the active Groq key pool
 
 function nextPacificMidnight() {
   const now = new Date();
@@ -939,11 +940,14 @@ async function askGroq(prompt, customBody) {
     }
   }
 
-  // Try active Groq keys in least-recently-used order. A rate-limited or invalid key
-  // is cooled down/disabled and the same request moves to the next configured key.
+  // Rotate the starting key across concurrent calls. Without this, parallel PDF batches
+  // all select the same first keys before their asynchronous usage updates are saved.
+  const groqStart = groqCandidates.length ? (groqKeyCursor++ % groqCandidates.length) : 0;
+  const rotatedGroqCandidates = groqCandidates.slice(groqStart).concat(groqCandidates.slice(0, groqStart));
+  // Try up to two keys per call; rate-limited/invalid keys are parked before fallback.
   const startedAt = Date.now();
   let response = null, data = {}, selectedGroqKey = null;
-  for (const candidate of groqCandidates.slice(0, 2)) {
+  for (const candidate of rotatedGroqCandidates.slice(0, 2)) {
     for (let attempt = 0; attempt < 1; attempt++) {
       response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
@@ -1324,7 +1328,16 @@ async function extractMaterialTopicCandidates(text) {
   if (!String(text || '').trim()) return [];
   const prompt = 'Extract the actual academic topics and subtopics covered in this course PDF. Return a concise ordered syllabus, not page headings, examples, names, learning outcomes, or generic phrases. Merge repeated/overlapping headings. Preserve meaningful technical terminology. Return 5 to 60 topics when supported by the source; do not invent topics. Source text:\n' + String(text).slice(0, 26000);
   const schema = { type: 'ARRAY', items: { type: 'OBJECT', properties: { topic: { type: 'STRING' }, description: { type: 'STRING' } }, required: ['topic','description'] } };
-  const raw = await askGemini(prompt, { systemInstruction: { parts: [{ text: 'You are a careful academic syllabus extractor. Use only the supplied PDF text. Return valid JSON matching the schema.' }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 5000, responseMimeType: 'application/json', responseSchema: schema } });
+  const topicBody = { systemInstruction: { parts: [{ text: 'You are a careful academic syllabus extractor. Use only the supplied PDF text. Return valid JSON matching the schema.' }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 5000, responseMimeType: 'application/json', responseSchema: schema } };
+  let raw;
+  try {
+    // Use the same fast, independently rotated provider path as question writing.
+    // Gemini remains a fallback for installations where the text-provider pool is unavailable.
+    raw = await askQuestionBankWriter(prompt, topicBody);
+  } catch (providerError) {
+    console.warn('Fast topic extraction providers unavailable; falling back to Gemini:', String(providerError && providerError.message || providerError).slice(0, 180));
+    raw = await askGemini(prompt, topicBody);
+  }
   const items = parseJsonArray(raw) || [], clean = [], seen = {};
   items.forEach(function (item) {
     const rawTitle = String(item && item.topic || '').replace(/\\s+/g, ' ').trim().slice(0, 180);
@@ -1845,7 +1858,7 @@ async function signUpload(path) {
 // "queue_generation" saves one job per course in the table question_jobs. A Supabase schedule (pg_cron) calls
 // "run_jobs" every minute while jobs are waiting. Each run writes questions in parallel batches of up to 100 until its time is used up,
 // saves its progress, and the next minute carries on from there.
-const JOB_LOCK_MS = 6 * 60000;
+const JOB_LOCK_MS = 4 * 60000;
 const jobPatch = function (id, body) {
   return sb('/rest/v1/question_jobs?id=eq.' + enc(id), { method: 'PATCH', body: Object.assign({ updated_at: new Date().toISOString() }, body) });
 };
@@ -1955,9 +1968,34 @@ async function processJobs(req) {
   const workerLease = (await sb('/rest/v1/question_job_worker_lock?id=eq.1&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')', {
     method: 'PATCH',
     headers: { Prefer: 'return=representation' },
-    body: { owner_token: workerToken, locked_until: new Date(Date.now() + 10 * 60000).toISOString(), updated_at: now }
+    body: { owner_token: workerToken, locked_until: new Date(Date.now() + 4 * 60000).toISOString(), updated_at: now }
   })).data || [];
   if (!workerLease.length) return { skipped: 'another_worker_invocation_is_active' };
+
+  // Renew both leases while this invocation is alive. If Cloudflare terminates the
+  // invocation, the heartbeat stops and the 4-minute leases expire for safe recovery.
+  let activeJobIds = [];
+  let heartbeatWork = Promise.resolve();
+  const heartbeatTimer = setInterval(function () {
+    heartbeatWork = heartbeatWork.then(async function () {
+      const heartbeatAt = new Date().toISOString();
+      const renewed = (await sb('/rest/v1/question_job_worker_lock?id=eq.1&owner_token=eq.' + enc(workerToken) + '&locked_until=gt.' + enc(heartbeatAt), {
+        method: 'PATCH', headers: { Prefer: 'return=representation' },
+        body: { locked_until: new Date(Date.now() + 4 * 60000).toISOString(), updated_at: heartbeatAt }
+      })).data || [];
+      if (!renewed.length) {
+        console.error('Question worker heartbeat could not renew its owner lease.');
+        return;
+      }
+      if (activeJobIds.length) {
+        await sb('/rest/v1/question_jobs?id=in.(' + activeJobIds.map(enc).join(',') + ')&status=eq.running', {
+          method: 'PATCH', body: { locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString(), updated_at: heartbeatAt }
+        });
+      }
+    }).catch(function (error) {
+      console.error('Question worker heartbeat failed:', error && error.message || String(error));
+    });
+  }, 60000);
 
   try {
     // Recover abandoned jobs before calculating capacity. The global worker lease
@@ -1983,7 +2021,9 @@ async function processJobs(req) {
 
     // Run a bounded pool of independent courses. Each job has its own lease;
     // the global lease prevents overlapping cron invocations from oversubscribing it.
-    const maxParallel = Math.min(6, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '6'), 10) || 6));
+    // Four independent jobs × four generation calls keeps useful throughput without
+    // stampeding the configured provider keys and triggering avoidable 429 cooldowns.
+    const maxParallel = Math.min(4, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '4'), 10) || 4));
     const busy = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&locked_until=gt.' + enc(now) + '&limit=' + maxParallel)).data || [];
     const slots = Math.max(0, maxParallel - busy.length);
     if (!slots) return { skipped: 'busy', running: busy.length, max_parallel: maxParallel, stale_recovered: staleRecovered };
@@ -2007,6 +2047,7 @@ async function processJobs(req) {
     }
     if (!claimedJobs.length) return { worked: 0, queued: eligible.length, running: busy.length };
 
+    activeJobIds = claimedJobs.map(function (job) { return String(job.id); });
     const results = await Promise.allSettled(claimedJobs.map(function (job) {
       return runJob(req, job, Date.now());
     }));
@@ -2019,6 +2060,8 @@ async function processJobs(req) {
       stale_recovered: staleRecovered
     };
   } finally {
+    clearInterval(heartbeatTimer);
+    await heartbeatWork.catch(function () {});
     // Only this invocation may release its own global lease.
     await sb('/rest/v1/question_job_worker_lock?id=eq.1&owner_token=eq.' + enc(workerToken), {
       method: 'PATCH',
