@@ -185,8 +185,8 @@ async function extractText(buf, fileName) {
 const MAX_TEXT = 800000;      // max characters read from one file
 function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '2'), 10) || 2, 1), 2); }
 function ocrConcurrency() { return Math.min(Math.max(parseInt(setting('OCR_CONCURRENCY', '3'), 10) || 3, 1), 4); }
-const OCR_PAGES = 12;                    // pages per OCR request
-const OCR_MAX_BYTES = 10 * 1024 * 1024;  // max size of one OCR piece
+const OCR_PAGES = 6;                     // smaller batches reduce vision payload/token failures
+const OCR_MAX_BYTES = 8 * 1024 * 1024;   // keep inline vision payloads below provider request limits
 
 // What the panel may touch. columns = fields it may write. search = fields the search box looks in.
 const TABLES = {
@@ -597,6 +597,7 @@ async function geminiCall(model, body, timeoutMs) {
   const keys = await getKeys();
   if (!keys.length) return { res: { ok: false, status: 401 }, data: { error: { message: 'No API key. Add one in the API Keys section.' } } };
   const now = Date.now();
+  const hasInlineData = (body.contents || []).some(function (item) { return (item.parts || []).some(function (part) { return !!(part && part.inlineData); }); });
   const usable = keys.filter(function (k) {
     const ck = k.id + '|' + model;
     if (keyCool[ck] && keyCool[ck] > now) return false;
@@ -631,7 +632,9 @@ async function geminiCall(model, body, timeoutMs) {
     });
   };
   let last = null;
-  for (const k of rotated.slice(0, 3)) {
+  // Vision requests need a wider key rotation pool: a text-generation key may be
+  // available while its per-model vision quota is exhausted.
+  for (const k of rotated.slice(0, hasInlineData ? 8 : 3)) {
     const ck = k.id + '|' + model;
     if (keyCool[ck] && keyCool[ck] > Date.now()) continue;   // this key is at its limit for this model: skip it
     let bd = body;
@@ -1087,18 +1090,19 @@ async function askGemini(prompt, customBody) {
       break;
     }
     if (res.status === 404) { deadModel[model] = Date.now() + 6 * 3600000; continue; }
-    // A 429 means the active Gemini key pool is throttled. Do not spend the
-    // remaining job budget trying every Gemini model; switch to independent
-    // text providers below immediately. The Gemini key/model cooldown is
-    // already persisted by geminiCall(), so the next run can retry safely.
+    // Quotas are model-specific. For image/PDF OCR, try the next configured
+    // Gemini model instead of falling through to text-only providers (which
+    // cannot read inlineData). Text generation keeps its fast provider fallback.
     if (res.status === 429) {
-      console.warn('Gemini question-generation quota reached; switching to independent providers.', { model: model, message: String(lastMsg).slice(0, 180) });
+      console.warn('Gemini model quota reached.', { model: model, vision: hasInlineData, message: String(lastMsg).slice(0, 180) });
+      if (hasInlineData) continue;
       break;
     }
     if (res.status === 503) {
-      console.warn('Gemini model unavailable; activating independent provider fallback.', {
-        model: model, duration_ms: Date.now() - generationStartedAt, message: String(lastMsg).slice(0, 160)
+      console.warn('Gemini model unavailable.', {
+        model: model, vision: hasInlineData, duration_ms: Date.now() - generationStartedAt, message: String(lastMsg).slice(0, 160)
       });
+      if (hasInlineData) continue;
       break;
     }
     if (res.status === 400 || res.status === 403) continue;
@@ -1217,7 +1221,7 @@ async function ocrPdfWithGemini(buf) {
     (await doc.copyPages(src, idx)).forEach(function (p) { doc.addPage(p); });
     const bytes = await doc.save({ useObjectStreams: false });
     if (bytes.length > OCR_MAX_BYTES) {
-      if (to - from <= 1) return '';   // one enormous page: skip it
+      if (to - from <= 1) throw new HttpError(413, 'A scanned PDF page is too large for OCR. Reduce the PDF scan resolution or split that page into a separate, smaller PDF.');
       const mid = from + Math.ceil((to - from) / 2);
       return (await piece(from, mid)) + '\n' + (await piece(mid, to));
     }
