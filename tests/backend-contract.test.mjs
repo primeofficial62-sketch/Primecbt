@@ -887,6 +887,7 @@ test('question writer prioritises Gemini and retains the other providers as fall
   assert.match(writer, /\['nvidia', askNvidia\]/);
   assert.match(writer, /\['gemini', askGemini\]/);
   assert.ok(writer.indexOf("['gemini', askGemini]") < writer.indexOf("['groq', askGroq]"));
+  assert.match(admin, /gemini-3\.1-flash-lite/);
   assert.match(admin, /geminiKeyCursor = \(geminiKeyCursor \+ keyAttemptLimit\) % usable\.length/);
   assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math\.min\(usable\.length, 16\) : Math\.min\(usable\.length, 3\)/);
 });
