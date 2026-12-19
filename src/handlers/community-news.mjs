@@ -467,7 +467,53 @@ export function alternateNewsFeedUrl(rawUrl) {
     return "https://www.bing.com/news/search?q=" + encodeURIComponent(query) + "&format=rss";
   } catch { return ""; }
 }
+export async function fetchGrantsGovOpportunities(source) {
+  const response = await fetch("https://api.grants.gov/v1/api/search2", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "PRIME-CBT-CommunityBot/1.2 (+https://prime-cbt.name.ng)" },
+    body: JSON.stringify({ rows: 20, startRecordNum: 0, keyword: "education", oppStatuses: "forecasted|posted" }),
+    signal: AbortSignal.timeout(12000)
+  });
+  source.httpStatus = response.status;
+  if (!response.ok) throw new Error("Grants.gov Search2 API returned HTTP " + response.status);
+  const payload = await response.json();
+  if (Number(payload?.errorcode) !== 0 || !Array.isArray(payload?.data?.oppHits)) {
+    throw new Error("Grants.gov Search2 API returned an invalid response.");
+  }
+  return payload.data.oppHits.map(hit => {
+    const openDate = String(hit.openDate || "").trim();
+    const closeDate = String(hit.closeDate || "").trim();
+    const opened = openDate ? new Date(openDate) : null;
+    const publishedAt = opened && Number.isFinite(opened.getTime()) ? opened.toISOString() : "";
+    const id = String(hit.id || "").trim();
+    const sourceUrl = validSourceUrl("https://www.grants.gov/search-results-detail/" + encodeURIComponent(id), source.host, true);
+    const description = [
+      "Federal grant opportunity from Grants.gov.",
+      hit.agencyName ? "Agency: " + hit.agencyName + "." : "",
+      hit.number ? "Funding opportunity number: " + hit.number + "." : "",
+      hit.oppStatus ? "Status: " + hit.oppStatus + "." : "",
+      openDate ? "Open date: " + openDate + "." : "",
+      closeDate ? "Closing date: " + closeDate + "." : "",
+      "Check the official Grants.gov page for applicant eligibility and full requirements."
+    ].filter(Boolean).join(" ");
+    return {
+      title: String(hit.title || "").trim(),
+      sourceUrl,
+      description,
+      publishedAt,
+      imageUrl: "",
+      sourceName: source.name,
+      sourceId: source.id || null,
+      sourceTier: source.tier || "official",
+      sourceVerified: !!source.sourceVerified
+    };
+  }).filter(item => item.title && item.sourceUrl && item.publishedAt);
+}
+
 async function fetchFeed(source) {
+  if (source.name === "Grants.gov Federal Opportunities" || source.url === "https://api.grants.gov/v1/api/search2") {
+    return await fetchGrantsGovOpportunities(source);
+  }
   const fetchAndParse = async (feedUrl, feedSource) => {
     const response = await fetch(feedUrl, {
       headers: { "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml", "User-Agent": "PRIME-CBT-CommunityBot/1.2 (+https://prime-cbt.name.ng)" },
