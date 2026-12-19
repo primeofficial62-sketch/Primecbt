@@ -459,13 +459,15 @@ test('Google News wrapper pages resolve canonical publisher articles safely', ()
   );
 });
 
-test('pending GitHub Blog sources are probed but never automatically verified or ingested', async () => {
+test('all due active pending sources receive bounded health probes without auto-verification or ingestion', async () => {
   const source = await read('src/handlers/community-news.mjs');
-  assert.match(source, /probePendingGitHubBlog/);
-  assert.ok(source.includes('probePendingSource(env, "GitHub Blog")'));
+  assert.match(source, /async function probePendingSources\(env, maxChecks = 3\)/);
   assert.ok(source.includes('verification_status: "eq.pending"'));
-  assert.ok(source.includes("last_items_found: entries.length"));
-  assert.ok(!source.includes('verification_status: "verified"'));
+  assert.ok(source.includes('pendingSourceProbeDelayMs(row.last_http_status, row.name)'));
+  assert.ok(source.includes('last_items_found: entries.length'));
+  assert.ok(source.includes('const pendingSourceProbes = await probePendingSources(env, 3)'));
+  assert.ok(!source.includes('patch.verification_status'));
+  assert.ok(!source.includes('probePendingGitHubBlog'));
 });
 
 test('collector lease migration marks stale runs before lease expiry', async () => {
@@ -550,11 +552,12 @@ test('503 source failures use outage-aware backoff and do not hammer Grants.gov 
   assert.equal(pendingSourceProbeDelayMs(200, 'GitHub Blog'), 15 * 60 * 1000);
 });
 
-test('pending Grants.gov source is probed but never auto-verified', async () => {
+test('pending source probes preserve the pending state and apply safe aggregator link rules', async () => {
   const source = await read('src/handlers/community-news.mjs');
-  assert.ok(source.includes('probePendingGrantsGov'));
-  assert.ok(source.includes('name: "Grants.gov Federal Opportunities"') || source.includes('"Grants.gov Federal Opportunities"'));
-  assert.ok(!source.includes('verification_status: "verified"'));
+  assert.ok(source.includes('sourceVerified: false'));
+  assert.ok(source.includes('host === "news.google.com"'));
+  assert.ok(source.includes('host === "bing.com"'));
+  assert.ok(!source.includes('patch.verification_status'));
 });
 
 
