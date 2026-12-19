@@ -76,7 +76,7 @@ const FEEDS = [
   { url: "https://techcabal.com/feed/", name: "TechCabal", host: "techcabal.com", tier: "publisher" },
   { url: "https://techpoint.africa/feed/", name: "Techpoint Africa", host: "techpoint.africa", tier: "publisher" },
   { url: "https://techcrunch.com/feed/", name: "TechCrunch", host: "techcrunch.com", tier: "publisher" },
-  { url: "https://github.blog/feed/", name: "GitHub Blog", host: "github.blog", tier: "official" },
+  { url: "https://github.blog/all.atom", name: "GitHub Blog", host: "github.blog", tier: "official" },
   { url: "https://developers.googleblog.com/feeds/posts/default?alt=rss", name: "Google Developers Blog", host: "developers.googleblog.com", tier: "official" },
   { url: "https://hacks.mozilla.org/feed/", name: "Mozilla Hacks", host: "hacks.mozilla.org", tier: "official" },
   { url: "https://devblogs.microsoft.com/feed/", name: "Microsoft Developer Blogs", host: "devblogs.microsoft.com", tier: "official" },
@@ -198,7 +198,8 @@ function bestSrcsetUrl(value) {
     .sort((a, b) => b.score - a.score)[0].url;
 }
 function imageAttribute(tagText, name) {
-  return tagText.match(new RegExp("\\b" + name + "\\s*=\\s*(['\\\"])(.*?)\\1", "i"))?.[2] || "";
+  // Match the exact attribute name; a word boundary alone also matches data-src as src.
+  return tagText.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*(['\\\"])(.*?)\\1", "i"))?.[2] || "";
 }
 function validHttpsImage(raw, baseUrl = "") {
   try {
