@@ -855,7 +855,7 @@ test('Admin section action buttons use deep navy and mint text', () => {
 test('Question generation rotates Gemini keys across concurrent batches', () => {
   assert.match(admin, /let geminiKeyCursor = 0/);
   assert.match(admin, /const startAt = usable\.length \? \(geminiKeyCursor\+\+ % usable\.length\)/);
-  assert.match(admin, /for \(const k of rotated\.slice\(0, hasInlineData \? 8 : 3\)\)/);
+  assert.match(admin, /for \(const k of rotated\.slice\(0, hasInlineData \? Math.min\(usable.length, 16\) : 3\)\)/);
 });
 
 test('Question queue stops retrying inaccessible legacy PDFs until they are migrated', () => {
