@@ -518,7 +518,7 @@ test('Grants.gov Search2 adapter converts official API results into safe opportu
     assert.equal(source.httpStatus, 200);
     assert.equal(entries.length, 1);
     assert.equal(entries[0].sourceUrl, 'https://www.grants.gov/search-results-detail/363971');
-    assert.match(entries[0].description, /Closing date: 02\\/08\\/2027/);
+    assert.ok(entries[0].description.includes("Closing date: 02/08/2027"));
     assert.equal(entries[0].sourceVerified, false);
   } finally {
     globalThis.fetch = originalFetch;
