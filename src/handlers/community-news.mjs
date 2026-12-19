@@ -179,10 +179,10 @@ const SOURCE_RETRY_DELAY_MS = 10 * 60 * 1000;
 // published multi-day maintenance window, so probe it sparingly while offline.
 export function sourceRetryDelayMs(lastError = "", sourceName = "", lastHttpStatus = 0) {
   const message = String(lastError);
-  const status = Number(message.match(/HTTP (429|503)\\b/i)?.[1] || lastHttpStatus) || 0;
+  const status = Number(message.match(/HTTP (429|503)\b/i)?.[1] || lastHttpStatus) || 0;
   if (status === 429) return 30 * 60 * 1000;
   if (status === 503) {
-    return /grants\\.gov/i.test(String(sourceName)) ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000;
+    return /grants\.gov/i.test(String(sourceName)) ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000;
   }
   return SOURCE_RETRY_DELAY_MS;
 }
