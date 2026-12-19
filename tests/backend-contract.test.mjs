@@ -479,7 +479,7 @@ test('course question generation uses bounded 20-question batches and structured
   assert.match(admin, /maxOutputTokens: Math\.min\(6000, Math\.max\(2600, want \* 260\)\), responseMimeType: 'application\/json', responseSchema: schema/);
   assert.match(admin, /let want = Math\.min\(Math\.max\(parseInt\(b\.count, 10\) \|\| 10, 1\), 20\)/);
   assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
-  assert.match(admin, /groqCandidates\.slice\(0, 2\)/);
+  assert.match(admin, /rotatedGroqCandidates\.slice\(0, 2\)/);
   const askStart = admin.indexOf('async function askGemini(prompt, customBody)');
   const askEnd = admin.indexOf('\n}', askStart);
   const askBlock = admin.slice(askStart, askEnd);
@@ -825,8 +825,10 @@ test('Course PDF reading never silently truncates long or image-only PDF pages',
   assert.match(chat, /options.skipDataUrl/);
 });
 
-test('Question queue supports six concurrent jobs by default', () => {
-  assert.match(admin, /Math\.min\(6, Math\.max\(1, parseInt\(setting\('PDF_JOB_CONCURRENCY', '6'\), 10\) \|\| 6\)\)/);
+test('Question queue limits concurrent jobs to protect provider rate limits', () => {
+  assert.match(admin, /Math\.min\(4, Math\.max\(1, parseInt\(setting\('PDF_JOB_CONCURRENCY', '4'\), 10\) \|\| 4\)\)/);
+  assert.match(admin, /let groqKeyCursor = 0/);
+  assert.match(admin, /heartbeatTimer = setInterval/);
 });
 
 test('Admin section action buttons use deep navy and mint text', () => {
