@@ -463,3 +463,14 @@ test('collector lease migration marks stale runs before lease expiry', async () 
   assert.match(migration, /interval '6 minutes'/);
   assert.match(migration, /interval '5 minutes'/);
 });
+
+
+test('GitHub Blog Atom entries accept only the trusted github.blog/github.com publisher family', () => {
+  const entries = parseFeed(
+    '<feed><entry><title>GitHub developer update</title><link rel="alternate" href="http://github.com/blog/2026/update"/></entry></feed>',
+    { id: 'github-blog', name: 'GitHub Blog', host: 'github.blog', url: 'https://github.blog/all.atom', tier: 'official' }
+  );
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].sourceUrl, 'https://github.com/blog/2026/update');
+  assert.equal(validSourceUrl('https://unrelated.example/story', 'github.blog', false), '');
+});
