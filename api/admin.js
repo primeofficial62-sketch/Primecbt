@@ -8,7 +8,7 @@
 //   STORAGE_BUCKET               (optional) Supabase Storage bucket for uploads. Defaults to "materials".
 //   GEMINI_MODEL                 (optional) force one Gemini model first. Otherwise the newest available one is used.
 //   QUESTIONS_PER_PDF            (optional) questions to write for every file. Defaults to 500.
-//   GEN_CONCURRENCY              (optional) parallel question-writing calls. Defaults to 4 (use 3 on a free Gemini key).
+//   GEN_CONCURRENCY              (optional) parallel question-writing calls. Defaults to 2 to protect the two-key Groq pool.
 //   OCR_CONCURRENCY              (optional) parallel OCR calls for scanned PDFs. Defaults to 3 (use 2 on a free Gemini key).
 //
 // API KEY ROTATION: keys are stored in the Supabase table "api_keys" (add them in Admin > API Keys).
@@ -183,7 +183,7 @@ async function extractText(buf, fileName) {
 
 // Speed + size settings
 const MAX_TEXT = 800000;      // max characters read from one file
-function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '4'), 10) || 4, 1), 5); }
+function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '2'), 10) || 2, 1), 2); }
 function ocrConcurrency() { return Math.min(Math.max(parseInt(setting('OCR_CONCURRENCY', '3'), 10) || 3, 1), 4); }
 const OCR_PAGES = 12;                    // pages per OCR request
 const OCR_MAX_BYTES = 10 * 1024 * 1024;  // max size of one OCR piece
