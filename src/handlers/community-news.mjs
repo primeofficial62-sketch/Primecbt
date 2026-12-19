@@ -754,19 +754,41 @@ async function backfillMissingAnnouncementImages(env) {
     source_url: "not.is.null",
     or: "(image_url.is.null,image_url.eq.)",
     category: 'in.("Scholarships & Grants","Grant","Job Vacancies","Tech","Competitions","Events & Programmes","Deals & Bonanzas","Education News")',
-    order: "created_at.desc",
-    limit: "250"
+    order: "created_at.asc"
   });
+  const headers = { apikey: key, Authorization: "Bearer " + key, Prefer: "count=exact" };
   try {
-    const response = await fetch(base + "/rest/v1/connect_campus_posts?" + params.toString(), {
-      headers: { apikey: key, Authorization: "Bearer " + key },
+    // Count the full backlog, then rotate a small page across ALL missing-image
+    // announcements. This avoids repeatedly scanning only the newest 250 rows
+    // and starving older announcements.
+    const countResponse = await fetch(base + "/rest/v1/connect_campus_posts?" + params.toString() + "&limit=1", {
+      method: "HEAD",
+      headers: { ...headers, "Range-Unit": "items", Range: "0-0" },
       signal: AbortSignal.timeout(10000)
     });
-    if (!response.ok) throw new Error("image backfill query HTTP " + response.status);
-    const rows = await response.json();
-    const batchSize = 16;
-    const start = rows.length ? (Math.floor(Date.now() / 60000) * batchSize) % rows.length : 0;
-    const batch = rows.slice(start, start + batchSize).concat(rows.slice(0, Math.max(0, start + batchSize - rows.length)));
+    if (!countResponse.ok) throw new Error("image backfill count HTTP " + countResponse.status);
+    const contentRange = countResponse.headers.get("content-range") || "";
+    const total = Number(contentRange.split("/").pop());
+    if (!Number.isFinite(total) || total <= 0) return 0;
+    const batchSize = 8;
+    const offset = (Math.floor(Date.now() / 60000) * batchSize) % total;
+    const fetchPage = async (pageOffset, pageLimit) => {
+      if (pageLimit <= 0) return [];
+      const pageParams = new URLSearchParams(params);
+      pageParams.set("offset", String(pageOffset));
+      pageParams.set("limit", String(pageLimit));
+      const response = await fetch(base + "/rest/v1/connect_campus_posts?" + pageParams.toString(), {
+        headers,
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) throw new Error("image backfill query HTTP " + response.status);
+      return await response.json();
+    };
+    const firstLimit = Math.min(batchSize, total - offset);
+    const batch = await fetchPage(offset, firstLimit);
+    if (batch.length < batchSize && offset > 0) {
+      batch.push(...await fetchPage(0, batchSize - batch.length));
+    }
     let cursor = 0, updated = 0;
     const workers = Array.from({ length: 4 }, async () => {
       while (cursor < batch.length) {
