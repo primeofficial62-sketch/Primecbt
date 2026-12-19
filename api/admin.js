@@ -8,7 +8,7 @@
 //   STORAGE_BUCKET               (optional) Supabase Storage bucket for uploads. Defaults to "materials".
 //   GEMINI_MODEL                 (optional) force one Gemini model first. Otherwise the newest available one is used.
 //   QUESTIONS_PER_PDF            (optional) questions to write for every file. Defaults to 500.
-//   GEN_CONCURRENCY              (optional) parallel question-writing calls. Defaults to 2 to protect the two-key Groq pool.
+//   GEN_CONCURRENCY              (optional) parallel question-writing calls. Defaults to 3, bounded for the configured Groq pool.
 //   OCR_CONCURRENCY              (optional) parallel OCR calls for scanned PDFs. Defaults to 3 (use 2 on a free Gemini key).
 //
 // API KEY ROTATION: keys are stored in the Supabase table "api_keys" (add them in Admin > API Keys).
