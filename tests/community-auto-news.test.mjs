@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { classify, extractStructuredOpportunity, opportunityMeta, validSourceUrl, parseFeed, extractArticleImage } from '../src/handlers/community-news.mjs';
+import { classify, extractStructuredOpportunity, opportunityMeta, validSourceUrl, parseFeed, extractArticleImage, alternateNewsFeedUrl } from '../src/handlers/community-news.mjs';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('automatic Community news sync is scheduled and source attribution is rendered', async () => {
@@ -410,4 +410,23 @@ test('missing announcement image recovery processes a larger bounded batch each 
   const sync = await read('src/handlers/community-news.mjs');
   assert.match(sync, /const batchSize = 8/);
   assert.match(sync, /Array\.from\(\{ length: 4 \}/);
+});
+
+
+test('Google News feeds receive a safe Bing News RSS fallback URL', () => {
+  assert.equal(
+    alternateNewsFeedUrl('https://news.google.com/rss/search?q=site%3Afunaab.edu.ng+scholarship&hl=en-NG&gl=NG&ceid=NG:en'),
+    'https://www.bing.com/news/search?q=site%3Afunaab.edu.ng%20scholarship&format=rss'
+  );
+  assert.equal(alternateNewsFeedUrl('https://example.com/feed.xml'), '');
+  assert.equal(alternateNewsFeedUrl('http://news.google.com/rss/search?q=student'), '');
+  assert.equal(alternateNewsFeedUrl('https://news.google.com/rss/topstories'), '');
+});
+
+test('collector fallback only accepts HTTPS article links from alternate RSS providers', async () => {
+  const source = await read('src/handlers/community-news.mjs');
+  assert.match(source, /alternateNewsFeedUrl\\(source\\.url\\)/);
+  assert.match(source, /Bing News RSS/);
+  assert.match(source, /allowExternalLinks: true/);
+  assert.match(source, /protocol !== "https:"/);
 });
