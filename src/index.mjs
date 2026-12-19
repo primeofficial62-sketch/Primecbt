@@ -52,6 +52,9 @@ export default {
     const secret = env.CRON_SECRET || "";
 
     if (controller.cron === "* * * * *") {
+      // The question-generation cron runs on even UTC minutes. Run Community
+      // collection on odd minutes so its network workload does not overlap it.
+      if (new Date(controller.scheduledTime).getUTCMinutes() % 2 === 0) return;
       const startedAt = new Date().toISOString();
       const runId = await startCommunityNewsSyncRun(env, startedAt);
       if (!runId) {
