@@ -462,6 +462,21 @@ test('PDF question-generation queue creates a per-material 100-question job', as
   assert.match(admin, /generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target \}\)/);
 });
 
+test('exhausted-job cleanup is batched and cannot block generation queue selection', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const cleanupStart = admin.indexOf('async function cleanupExhaustedQuestionJobs(now)');
+  const schedulerStart = admin.indexOf('async function processJobs(req)');
+  const claimStart = admin.indexOf('const claimedJobs = []', schedulerStart);
+  assert.ok(cleanupStart >= 0 && schedulerStart > cleanupStart);
+  assert.ok(claimStart > schedulerStart);
+  const cleanup = admin.slice(cleanupStart, schedulerStart);
+  assert.match(cleanup, /id=in\.\('/);
+  assert.match(cleanup, /flatMap\(function \(job\)/);
+  assert.match(cleanup, /method:'PATCH'/);
+  assert.match(admin.slice(schedulerStart, claimStart), /background\(cleanupExhaustedQuestionJobs\(now\)/);
+  assert.doesNotMatch(admin.slice(schedulerStart, claimStart), /for \(const exhausted of exhaustedJobs\)/);
+});
+
 test('question jobs stop retrying after a bounded failure count and preserve failed records for manual review', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   assert.match(admin, /const MAX_JOB_FAILURES = 8/);
