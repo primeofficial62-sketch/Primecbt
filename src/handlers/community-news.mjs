@@ -491,6 +491,55 @@ function stripArticleHtml(html) {
     .replace(/[ \t]+/g, " ").replace(/\n[ \t]+/g, "\n")
     .replace(/\n{3,}/g, "\n\n").trim();
 }
+export function extractArticleImage(html, baseUrl = "") {
+  const source = String(html || "");
+  const candidates = [];
+  const metaTags = [...source.matchAll(/<meta\b[^>]*>/gi)].map(match => match[0]);
+  for (const tagText of metaTags) {
+    const key = (imageAttribute(tagText, "property") || imageAttribute(tagText, "name") || "").toLowerCase();
+    if (/^(og:image(?::secure_url|:url)?|twitter:image(?::src)?|image)$/.test(key)) {
+      const value = imageAttribute(tagText, "content");
+      if (value) candidates.push(value);
+    }
+  }
+  const linkTags = [...source.matchAll(/<link\b[^>]*>/gi)].map(match => match[0]);
+  for (const tagText of linkTags) {
+    if (/\brel\s*=\s*["'][^"']*image_src[^"']*["']/i.test(tagText)) {
+      const href = imageAttribute(tagText, "href");
+      if (href) candidates.push(href);
+    }
+  }
+  const addStructuredImages = (value, depth = 0) => {
+    if (depth > 8 || value == null) return;
+    if (typeof value === "string") { candidates.push(value); return; }
+    if (Array.isArray(value)) { for (const item of value) addStructuredImages(item, depth + 1); return; }
+    if (typeof value !== "object") return;
+    for (const key of ["image", "thumbnailUrl", "primaryImageOfPage", "associatedMedia"]) {
+      if (Object.prototype.hasOwnProperty.call(value, key)) addStructuredImages(value[key], depth + 1);
+    }
+    if (value.url && typeof value.url === "string") candidates.push(value.url);
+    if (value.contentUrl && typeof value.contentUrl === "string") candidates.push(value.contentUrl);
+    if (value["@graph"]) addStructuredImages(value["@graph"], depth + 1);
+    if (value.item) addStructuredImages(value.item, depth + 1);
+  };
+  const jsonLd = [...source.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+  for (const match of jsonLd) {
+    try { addStructuredImages(JSON.parse(match[1].replace(/^\s*<!--|-->\s*$/g, "").trim())); } catch {}
+  }
+  const imageTags = [...source.matchAll(/<(?:img|source)\b[^>]*>/gi)].map(match => match[0]);
+  for (const tagText of imageTags) {
+    for (const attr of ["data-lazy-src", "data-lazy-srcset", "data-src", "data-srcset", "data-original", "data-original-src", "srcset", "src", "data-bg", "data-background", "poster"]) {
+      const value = imageAttribute(tagText, attr);
+      if (value) candidates.push(value);
+    }
+  }
+  for (const candidate of candidates) {
+    const valid = validHttpsImage(candidate, baseUrl);
+    if (valid) return valid;
+  }
+  return "";
+}
+
 async function articleDetails(item) {
   const details = { fullContent: "", applicationSteps: [], applicationUrl: "", imageUrl: "", sourceUrl: "" };
   try {
@@ -504,25 +553,7 @@ async function articleDetails(item) {
     } catch {}
     const html = (await response.text()).slice(0, 500000);
     const articleBase = response.url || item.sourceUrl;
-    const metaTags = [...html.matchAll(/<meta\b[^>]*>/gi)].map(match => match[0]);
-    const imageCandidates = [];
-    for (const tagText of metaTags) {
-      if (/(?:property|name)=["'](?:og:image(?::secure_url)?|twitter:image)["']/i.test(tagText)) {
-        const value = imageAttribute(tagText, "content");
-        if (value) imageCandidates.push(value);
-      }
-    }
-    const imageTags = [...html.matchAll(/<(?:img|source)\b[^>]*>/gi)].map(match => match[0]);
-    for (const tagText of imageTags) {
-      for (const attr of ["data-lazy-src", "data-lazy-srcset", "data-src", "data-srcset", "data-original", "data-original-src", "srcset", "src"]) {
-        const value = imageAttribute(tagText, attr);
-        if (value) imageCandidates.push(value);
-      }
-    }
-    for (const candidate of imageCandidates) {
-      const valid = validHttpsImage(candidate, articleBase);
-      if (valid) { details.imageUrl = valid; break; }
-    }
+    details.imageUrl = extractArticleImage(html, articleBase);
     const articleHtml = html.match(/<(?:article|main)\b[^>]*>([\s\S]*?)<\/(?:article|main)>/i)?.[1] || "";
     const contentHtml = articleHtml || html.match(/<(?:div|section)[^>]*(?:class|id)=["'][^"']*(?:entry-content|post-content|article-content|content-area)[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|section)>/i)?.[1] || "";
     const full = stripArticleHtml(contentHtml).slice(0, 14000);
