@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { classify, extractStructuredOpportunity, opportunityMeta, validSourceUrl, parseFeed, extractArticleImage, alternateNewsFeedUrl, extractCanonicalArticleUrl, fetchGrantsGovOpportunities } from '../src/handlers/community-news.mjs';
+import { classify, extractStructuredOpportunity, opportunityMeta, validSourceUrl, parseFeed, extractArticleImage, alternateNewsFeedUrl, extractCanonicalArticleUrl, fetchGrantsGovOpportunities, sourceRetryDelayMs, pendingSourceProbeDelayMs } from '../src/handlers/community-news.mjs';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('automatic Community news sync is scheduled and source attribution is rendered', async () => {
@@ -523,6 +523,18 @@ test('Grants.gov Search2 adapter converts official API results into safe opportu
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test('503 source failures use outage-aware backoff and do not hammer Grants.gov maintenance', () => {
+  assert.equal(sourceRetryDelayMs('HTTP 503', 'Grants.gov Federal Opportunities'), 6 * 60 * 60 * 1000);
+  assert.equal(sourceRetryDelayMs('HTTP 503', 'GitHub Blog'), 60 * 60 * 1000);
+  assert.equal(sourceRetryDelayMs('HTTP 429', 'GitHub Blog'), 30 * 60 * 1000);
+  assert.equal(sourceRetryDelayMs('network timeout', 'GitHub Blog'), 10 * 60 * 1000);
+  assert.equal(pendingSourceProbeDelayMs(503, 'Grants.gov Federal Opportunities'), 6 * 60 * 60 * 1000);
+  assert.equal(pendingSourceProbeDelayMs(503, 'GitHub Blog'), 60 * 60 * 1000);
+  assert.equal(pendingSourceProbeDelayMs(429, 'GitHub Blog'), 30 * 60 * 1000);
+  assert.equal(pendingSourceProbeDelayMs(200, 'GitHub Blog'), 15 * 60 * 1000);
 });
 
 test('pending Grants.gov source is probed but never auto-verified', async () => {
