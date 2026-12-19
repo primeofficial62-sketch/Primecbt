@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { classify, extractStructuredOpportunity, opportunityMeta, validSourceUrl, parseFeed, extractArticleImage, alternateNewsFeedUrl } from '../src/handlers/community-news.mjs';
+import { classify, extractStructuredOpportunity, opportunityMeta, validSourceUrl, parseFeed, extractArticleImage, alternateNewsFeedUrl, extractCanonicalArticleUrl } from '../src/handlers/community-news.mjs';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('automatic Community news sync is scheduled and source attribution is rendered', async () => {
@@ -429,4 +429,35 @@ test('collector fallback only accepts HTTPS article links from alternate RSS pro
   assert.match(source, /Bing News RSS/);
   assert.match(source, /allowExternalLinks: true/);
   assert.match(source, /protocol !== "https:"/);
+});
+
+
+test('Google News wrapper pages resolve canonical publisher articles safely', () => {
+  assert.equal(
+    extractCanonicalArticleUrl('<link rel="canonical" href="https://publisher.example/scholarships/2027/"><meta property="og:url" content="https://news.google.com/articles/example">', 'https://news.google.com/rss/articles/example'),
+    'https://publisher.example/scholarships/2027/'
+  );
+  assert.equal(
+    extractCanonicalArticleUrl('<link rel="canonical" href="http://publisher.example/story">', 'https://news.google.com/rss/articles/example'),
+    ''
+  );
+  assert.equal(
+    extractCanonicalArticleUrl('<link rel="canonical" href="https://news.google.com/articles/example">', 'https://news.google.com/rss/articles/example'),
+    ''
+  );
+});
+
+test('pending GitHub Blog sources are probed but never automatically verified or ingested', async () => {
+  const source = await read('src/handlers/community-news.mjs');
+  assert.match(source, /probePendingGitHubBlog/);
+  assert.match(source, /name: "eq\\.GitHub Blog"/);
+  assert.match(source, /verification_status: "eq\\.pending"/);
+  assert.match(source, /last_items_found: entries\\.length/);
+  assert.doesNotMatch(source, /verification_status:\\s*["']verified["']/);
+});
+
+test('collector lease migration uses a bounded five-minute lease and seven-minute stale recovery', async () => {
+  const migration = await read('supabase/migrations/20261219020000_prime_community_collector_lease_window.sql');
+  assert.match(migration, /interval '5 minutes'/);
+  assert.match(migration, /interval '7 minutes'/);
 });
