@@ -619,7 +619,12 @@ async function geminiCall(model, body, timeoutMs) {
   }
   // Rotate the starting key for each concurrent request. Without this, parallel
   // question batches all choose the same three least-used keys and trigger a 429 stampede.
-  const startAt = usable.length ? (geminiKeyCursor++ % usable.length) : 0;
+  // Give concurrent requests disjoint key slices instead of making all of them
+  // stampede the same first three keys. Text generation uses three keys per call;
+  // vision can rotate through a wider pool.
+  const keyAttemptLimit = hasInlineData ? Math.min(usable.length, 16) : Math.min(usable.length, 3);
+  const startAt = usable.length ? (geminiKeyCursor % usable.length) : 0;
+  if (usable.length) geminiKeyCursor = (geminiKeyCursor + keyAttemptLimit) % usable.length;
   const rotated = usable.slice(startAt).concat(usable.slice(0, startAt));
 
   // Every request has a time limit, so one slow answer can never use up the whole 5 minutes.
@@ -636,7 +641,7 @@ async function geminiCall(model, body, timeoutMs) {
   let last = null;
   // Vision requests need a wider key rotation pool: a text-generation key may be
   // available while its per-model vision quota is exhausted.
-  for (const k of rotated.slice(0, hasInlineData ? Math.min(usable.length, 16) : 3)) {
+  for (const k of rotated.slice(0, keyAttemptLimit)) {
     const ck = k.id + '|' + model;
     if (keyCool[ck] && keyCool[ck] > Date.now()) continue;   // this key is at its limit for this model: skip it
     let bd = body;
@@ -1019,15 +1024,15 @@ async function askGroq(prompt, customBody) {
   return content;
 }
 
-// Dedicated question-bank writer. Prefer Groq, xKiro, and NVIDIA, then use the
-// large Gemini key pool as a bounded fallback when the primary providers are rate-limited.
+// Gemini is the primary question writer because the configured Gemini pool is larger.
+// Groq remains a fallback, but its shared organisation token limit must not block every batch.
 async function askQuestionBankWriter(prompt, customBody) {
   const failures = [];
   const providers = [
+    ['gemini', askGemini],
     ['groq', askGroq],
     ['xkiro', askXkiro],
-    ['nvidia', askNvidia],
-    ['gemini', askGemini]
+    ['nvidia', askNvidia]
   ];
   for (const entry of providers) {
     const name = entry[0], call = entry[1];
