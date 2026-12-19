@@ -162,7 +162,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/sourceVerified: verified/);
  assert.match(sync,/allowExternalLinks/);
  assert.match(sync,/AbortSignal\.timeout\(8000\)/);
- assert.match(sync,/feedWorkers = Array\.from\(\{ length: 8 \}/);
+ assert.match(sync,/feedWorkers = Array\.from\(\{ length: 2 \}/);
  assert.match(sync,/attempt <= 2/);
  assert.match(sync,/prime_community_start_sync_run/);
  assert.match(sync,/prime_community_release_sync_run/);
