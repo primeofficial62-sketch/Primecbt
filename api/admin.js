@@ -1082,7 +1082,7 @@ async function askGemini(prompt, customBody) {
   for (const model of Array.from(new Set(modelCandidates))) {
     if (deadModel[model] && deadModel[model] > Date.now()) continue;
     if (timeLeft() < 12000) break;
-    const r = await geminiCall(model, body, 18000), res = r.res, data = r.data;
+    const r = await geminiCall(model, body, 12000), res = r.res, data = r.data;
     if (res.ok) {
       const cand = (data.candidates || [])[0];
       if (!cand) {
