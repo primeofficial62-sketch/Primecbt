@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { classify, extractStructuredOpportunity, opportunityMeta, validSourceUrl, parseFeed, extractArticleImage, alternateNewsFeedUrl, extractCanonicalArticleUrl } from '../src/handlers/community-news.mjs';
+import { classify, extractStructuredOpportunity, opportunityMeta, validSourceUrl, parseFeed, extractArticleImage, alternateNewsFeedUrl, extractCanonicalArticleUrl, fetchGrantsGovOpportunities } from '../src/handlers/community-news.mjs';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('automatic Community news sync is scheduled and source attribution is rendered', async () => {
@@ -484,4 +484,50 @@ test('parseFeed handles namespace-prefixed Atom feed and entry tags', () => {
   assert.equal(entries.length, 1);
   assert.equal(entries[0].sourceUrl, 'https://github.blog/changelog/copilot-update/');
   assert.equal(entries[0].title, 'GitHub Copilot developer update');
+});
+
+
+test('Grants.gov Search2 adapter converts official API results into safe opportunity entries', async () => {
+  const originalFetch = globalThis.fetch;
+  let requestUrl = '';
+  let requestOptions = null;
+  globalThis.fetch = async (url, options) => {
+    requestUrl = String(url);
+    requestOptions = options;
+    return new Response(JSON.stringify({
+      errorcode: 0,
+      data: {
+        oppHits: [{
+          id: '363971',
+          number: 'HHS-2027-ACL-NIDILRR-IFDV-0304',
+          title: 'Field Initiated Projects Program (Development)',
+          agencyName: 'Department of Health and Human Services',
+          openDate: '12/10/2026',
+          closeDate: '02/08/2027',
+          oppStatus: 'posted'
+        }]
+      }
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const source = { id: 'grants-gov', name: 'Grants.gov Federal Opportunities', host: 'api.grants.gov', tier: 'official', sourceVerified: false };
+    const entries = await fetchGrantsGovOpportunities(source);
+    assert.equal(requestUrl, 'https://api.grants.gov/v1/api/search2');
+    assert.equal(requestOptions.method, 'POST');
+    assert.equal(JSON.parse(requestOptions.body).oppStatuses, 'forecasted|posted');
+    assert.equal(source.httpStatus, 200);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].sourceUrl, 'https://www.grants.gov/search-results-detail/363971');
+    assert.match(entries[0].description, /Closing date: 02\\/08\\/2027/);
+    assert.equal(entries[0].sourceVerified, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('pending Grants.gov source is probed but never auto-verified', async () => {
+  const source = await read('src/handlers/community-news.mjs');
+  assert.ok(source.includes('probePendingGrantsGov'));
+  assert.ok(source.includes('name: "Grants.gov Federal Opportunities"') || source.includes('"Grants.gov Federal Opportunities"'));
+  assert.ok(!source.includes('verification_status: "verified"'));
 });
