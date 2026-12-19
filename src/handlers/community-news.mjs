@@ -569,7 +569,7 @@ export function extractArticleImage(html, baseUrl = "") {
   return "";
 }
 
-function extractCanonicalArticleUrl(html, baseUrl = "") {
+export function extractCanonicalArticleUrl(html, baseUrl = "") {
   const source = String(html || "");
   const candidates = [];
   for (const tagText of [...source.matchAll(/<link\b[^>]*>/gi)].map(match => match[0])) {
@@ -586,7 +586,9 @@ function extractCanonicalArticleUrl(html, baseUrl = "") {
     }
   }
   for (const candidate of candidates) {
-    const safe = validSourceUrl(new URL(candidate, baseUrl).href, "", true);
+    let resolved = "";
+    try { resolved = new URL(candidate, baseUrl).href; } catch { continue; }
+    const safe = validSourceUrl(resolved, "", true);
     if (!safe) continue;
     const host = new URL(safe).hostname.toLowerCase();
     if (host !== "news.google.com" && !host.endsWith(".news.google.com")) return safe;
