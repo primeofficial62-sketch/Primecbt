@@ -4737,8 +4737,11 @@ const actions = {
   // before the next scheduled invocation, so long course targets continue safely.
   async run_jobs(req) {
     if (!req.cronOk) await requireAuth(req);
-    background(processMaterialIndexJobs());
-    return await processJobs({ cronOk: true });
+    // Give question generation first use of the Worker. Similarity indexing is
+    // optional background work and must not compete with active question batches.
+    const result = await processJobs({ cronOk: true });
+    if (!result.skipped) background(processMaterialIndexJobs());
+    return result;
   },
 
   // Legacy question quality review: creates AI-suggested drafts only. Live questions are never changed here.
