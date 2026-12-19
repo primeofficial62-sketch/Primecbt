@@ -1284,8 +1284,10 @@ async function loadMaterialText(mat, fallback) {
         if (!object) throw new Error('PDF not found in Cloudflare R2.');
         buf = Buffer.from(await withStageTimeout(object.arrayBuffer(), 45000, 'R2 file download'));
       } else {
-        const dl = await fetch(mat.file_url);
-        if (dl.ok) buf = Buffer.from(await dl.arrayBuffer());
+        // Bound both the upstream request and response-body read. A stalled legacy
+        // Supabase Storage URL must not hold a question-job worker lease indefinitely.
+        const dl = await fetch(mat.file_url, { signal: AbortSignal.timeout(25000) });
+        if (dl.ok) buf = Buffer.from(await withStageTimeout(dl.arrayBuffer(), 45000, 'material file download'));
         else problem = 'Could not download the file (' + dl.status + ').';
       }
     } catch (e) { problem = (e && e.message) || ''; }
