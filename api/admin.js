@@ -1629,7 +1629,8 @@ async function generateForMaterialInner(mat, courseId, opts) {
     const text = await loadMaterialText(mat, opts.text);
     const materialTopics = await extractAndSaveMaterialTopics(mat, course, text);
     const topicCoverage = (materialTopics || []).map(function (item) { return String(item.topic || '').trim(); }).filter(Boolean).slice(0, 60);
-    try { await sb('/rest/v1/materials?id=eq.' + enc(mat.id), { method: 'PATCH', body: { content_fingerprint: simHash64(text) } }); } catch (fingerprintError) { console.warn('Could not save document similarity fingerprint:', fingerprintError.message); }
+    // Similarity fingerprints are calculated by processMaterialIndexJobs in the background.
+    // Do not block question generation on document indexing.
 
     const haystack = normText(text);
     const existing = {}, stems = [];
