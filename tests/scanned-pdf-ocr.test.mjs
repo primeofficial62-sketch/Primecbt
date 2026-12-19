@@ -10,7 +10,7 @@ test('scanned PDF OCR uses smaller bounded page batches', () => {
 });
 
 test('Gemini vision requests rotate across a wider key pool', () => {
-  assert.match(admin, /rotated\.slice\(0, hasInlineData \? 8 : 3\)/);
+  assert.match(admin, /rotated\\.slice\\(0, hasInlineData \\? Math.min\\(usable.length, 16\\) : 3\\)/);
   assert.match(admin, /const hasInlineData = \(body\.contents \|\| \[\]\)\.some/);
 });
 
@@ -18,6 +18,11 @@ test('vision quota and transient failures try the next Gemini model', () => {
   assert.match(admin, /if \(res\.status === 429\)[\s\S]{0,320}if \(hasInlineData\) continue;/);
   assert.match(admin, /if \(res\.status === 503\)[\s\S]{0,320}if \(hasInlineData\) continue;/);
   assert.match(admin, /if \(!hasInlineData && timeLeft\(\) > 10000\)/);
+});
+
+test('blank or unusable vision responses fail with an actionable OCR error', () => {
+  assert.match(admin, /const readable = transcript\.replace/);
+  assert.match(admin, /Gemini vision returned no usable OCR text/);
 });
 
 test('oversized single scanned pages are reported instead of silently skipped', () => {
