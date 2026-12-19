@@ -824,47 +824,58 @@ async function saveRejectedItems(env, items) {
   return items.length;
 }
 
-async function probePendingSource(env, sourceName) {
+async function probePendingSources(env, maxChecks = 3) {
   const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !key) return { skipped: true, reason: "missing_supabase_configuration" };
-  try {
-    const query = new URLSearchParams({
-      select: "id,name,feed_url,last_checked_at,last_http_status",
-      name: "eq." + sourceName,
-      is_active: "eq.true",
-      verification_status: "eq.pending",
-      limit: "1"
-    });
-    const response = await fetch(base + "/rest/v1/community_opportunity_sources?" + query.toString(), {
-      headers: { apikey: key, Authorization: "Bearer " + key },
-      signal: AbortSignal.timeout(8000)
-    });
-    if (!response.ok) throw new Error(sourceName + " source lookup HTTP " + response.status);
-    const rows = await response.json();
-    const row = rows[0];
-    if (!row?.feed_url) return { skipped: true, reason: "pending_source_not_found" };
-    const probeCooldown = pendingSourceProbeDelayMs(row.last_http_status, sourceName);
-    if (row.last_checked_at && Date.now() - new Date(row.last_checked_at).getTime() < probeCooldown) {
-      return { skipped: true, reason: "recently_probed", retryAfterMs: probeCooldown };
+  if (!base || !key) return { checked: 0, skipped: 0, results: [], error: "missing_supabase_configuration" };
+  const query = new URLSearchParams({
+    select: "id,name,feed_url,source_type,last_checked_at,last_http_status",
+    is_active: "eq.true",
+    verification_status: "eq.pending",
+    feed_url: "not.is.null",
+    order: "last_checked_at.asc.nullsfirst",
+    limit: "100"
+  });
+  const response = await fetch(base + "/rest/v1/community_opportunity_sources?" + query.toString(), {
+    headers: { apikey: key, Authorization: "Bearer " + key },
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) throw new Error("Pending source lookup HTTP " + response.status);
+  const rows = await response.json();
+  let checked = 0;
+  let skipped = 0;
+  const results = [];
+  for (const row of rows) {
+    if (checked >= Math.max(1, Math.min(5, Number(maxChecks) || 3))) break;
+    const cooldown = pendingSourceProbeDelayMs(row.last_http_status, row.name);
+    if (row.last_checked_at && Date.now() - new Date(row.last_checked_at).getTime() < cooldown) {
+      skipped++;
+      continue;
     }
-    const feedUrl = new URL(row.feed_url);
-    const source = {
-      id: row.id, name: row.name, url: feedUrl.href, host: feedUrl.hostname,
-      allowExternalLinks: false, tier: "official", sourceVerified: false
-    };
+    const now = new Date().toISOString();
+    let source = null;
     let entries = [];
     let errorMessage = null;
     try {
+      const feedUrl = new URL(row.feed_url);
+      if (feedUrl.protocol !== "https:") throw new Error("Feed URL must use HTTPS.");
+      const host = feedUrl.hostname.toLowerCase();
+      const allowExternalLinks = host === "news.google.com" || host.endsWith(".news.google.com") ||
+        host === "bing.com" || host.endsWith(".bing.com") ||
+        host === "hnrss.org" || host.endsWith(".hnrss.org");
+      source = {
+        id: row.id, name: row.name, url: feedUrl.href, host,
+        allowExternalLinks, tier: row.source_type === "official" ? "official" : "publisher",
+        sourceVerified: false
+      };
       entries = await fetchFeed(source);
-      if (!entries.length) errorMessage = sourceName + " feed responded, but no safe article entries were parsed.";
+      if (!entries.length) errorMessage = row.name + " feed responded, but no safe article entries were parsed.";
     } catch (error) {
       errorMessage = String(error?.message || error).slice(0, 500);
     }
-    const now = new Date().toISOString();
     const patch = {
       last_checked_at: now,
-      last_http_status: source.httpStatus || null,
+      last_http_status: source?.httpStatus || null,
       last_items_found: entries.length,
       last_error: errorMessage,
       last_error_at: errorMessage ? now : null
@@ -876,16 +887,12 @@ async function probePendingSource(env, sourceName) {
       body: JSON.stringify(patch),
       signal: AbortSignal.timeout(8000)
     });
-    if (!saved.ok) throw new Error(sourceName + " source health update HTTP " + saved.status);
-    return { checked: true, itemsFound: entries.length, httpStatus: source.httpStatus || null, error: errorMessage };
-  } catch (error) {
-    console.warn("[community-news] pending-source probe failed:", sourceName, error?.message || String(error));
-    return { checked: false, error: String(error?.message || error).slice(0, 300) };
+    if (!saved.ok) throw new Error(row.name + " source health update HTTP " + saved.status);
+    checked++;
+    results.push({ name: row.name, itemsFound: entries.length, httpStatus: source?.httpStatus || null, error: errorMessage });
   }
+  return { checked, skipped, results };
 }
-const probePendingGitHubBlog = env => probePendingSource(env, "GitHub Blog");
-const probePendingGrantsGov = env => probePendingSource(env, "Grants.gov Federal Opportunities");
-
 
 export async function runCommunityNewsSync(env) {
   const now = Date.now(), cutoff = now - MAX_AGE_DAYS * 86400000;
@@ -954,11 +961,8 @@ export async function runCommunityNewsSync(env) {
   const backfilledImages = await backfillMissingAnnouncementImages(env);
   const rejectedSaved = await saveRejectedItems(env, rejected);
   await saveSourceHealth(env, health);
-  const [githubBlogProbe, grantsGovProbe] = await Promise.all([
-    probePendingGitHubBlog(env),
-    probePendingGrantsGov(env)
-  ]);
-  const result = { githubBlogProbe, grantsGovProbe, sources: activeFeeds.length, dueSources: dueSources.length, queueRemaining: Math.max(0, dueSources.length - activeFeeds.length), maxFeedsPerRun: MAX_FEEDS_PER_RUN, registeredSources: registry.length, collected: canonical.length, rejected: rejectedSaved, withThumbnails: canonical.filter(item => item.imageUrl).length, backfilledImages, ...saved, failedSources: failures.length, failures };
+  const pendingSourceProbes = await probePendingSources(env, 3);
+  const result = { pendingSourceProbes, sources: activeFeeds.length, dueSources: dueSources.length, queueRemaining: Math.max(0, dueSources.length - activeFeeds.length), maxFeedsPerRun: MAX_FEEDS_PER_RUN, registeredSources: registry.length, collected: canonical.length, rejected: rejectedSaved, withThumbnails: canonical.filter(item => item.imageUrl).length, backfilledImages, ...saved, failedSources: failures.length, failures };
   console.log("[community-news] completed scheduled cycle:", JSON.stringify({ at: new Date().toISOString(), ...result }));
   return result;
 }
