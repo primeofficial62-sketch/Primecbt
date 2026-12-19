@@ -938,6 +938,15 @@ test('Question queue limits concurrent jobs to protect provider rate limits', ()
   assert.doesNotMatch(admin, /setInterval\(/, 'scheduled queue workers must not depend on request-context timers');
 });
 
+test('Community sync cron skips even minutes reserved for question generation', async () => {
+  const worker = await readFile(new URL('../src/index.mjs', import.meta.url), 'utf8');
+  const start = worker.indexOf('if (controller.cron === "* * * * *")');
+  const end = worker.indexOf('if (controller.cron !== "0 7 * * *")', start);
+  const communityCron = worker.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(communityCron, /getUTCMinutes\(\) % 2 === 0\) return/);
+});
+
 test('PDF stage timeouts use the Cloudflare scheduler in Cron context', () => {
   const block = admin.match(/function withStageTimeout\([\s\S]*?\n\}/);
   assert.ok(block, 'withStageTimeout helper should exist');
