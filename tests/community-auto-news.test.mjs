@@ -427,7 +427,7 @@ test('Google News feeds receive a safe Bing News RSS fallback URL', () => {
 
 test('collector fallback only accepts HTTPS article links from alternate RSS providers', async () => {
   const source = await read('src/handlers/community-news.mjs');
-  assert.match(source, /alternateNewsFeedUrl\\(source\\.url\\)/);
+  assert.ok(source.includes("alternateNewsFeedUrl(source.url)"));
   assert.match(source, /Bing News RSS/);
   assert.match(source, /allowExternalLinks: true/);
   assert.match(source, /protocol !== "https:"/);
@@ -452,7 +452,7 @@ test('Google News wrapper pages resolve canonical publisher articles safely', ()
 test('pending GitHub Blog sources are probed but never automatically verified or ingested', async () => {
   const source = await read('src/handlers/community-news.mjs');
   assert.match(source, /probePendingGitHubBlog/);
-  assert.match(source, /name: "eq\\.GitHub Blog"/);
+  assert.ok(source.includes('name: "eq.GitHub Blog"'));
   assert.match(source, /verification_status: "eq\\.pending"/);
   assert.match(source, /last_items_found: entries\\.length/);
   assert.doesNotMatch(source, /verification_status:\\s*["']verified["']/);
