@@ -2871,7 +2871,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       id: 'announcement-sources', label: 'Opportunity Sources', group: 'CONNECT', icon: 'rss', kind: 'list',
       table: 'community_opportunity_sources', noun: 'source', editBtn: true, empty: 'No RSS or Atom sources configured yet.',
       filter: { key: 'is_active', label: 'All source states', opts: [['true','Active sources'],['false','Paused sources']] },
-      tools: [{ label: 'Test next 12 active feeds', icon: 'activity', run: async function (done) { try { var out = await api('community_sources_probe_batch', {}, 45000); toast(out.checked + ' feeds tested · ' + out.healthy + ' usable · ' + out.failed + ' need attention · ' + (out.skipped || 0) + ' skipped by cooldown.'); done(); } catch (e) { toast(e.message, true); } } }],
+      tools: [{ label: 'Test next 12 active feeds', icon: 'activity', run: async function (done) { try { var out = await api('community_sources_probe_batch', {}, 45000); toast(out.checked + ' feeds tested · ' + out.healthy + ' usable · ' + out.failed + ' need attention · ' + (out.skipped || 0) + ' skipped by cooldown · ' + (out.deferred || 0) + ' queued for later.'); done(); } catch (e) { toast(e.message, true); } } }],
       fields: [
         { key: 'name', label: 'Source name', type: 'text', required: true },
         { key: 'website_url', label: 'Official website', type: 'text', required: false, hint: 'The publisher or organisation homepage (optional).' },
