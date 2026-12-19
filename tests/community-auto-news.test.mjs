@@ -43,7 +43,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/registeredSources: registry\.length/);
  assert.match(sync,/community_opportunity_sources/);
  assert.match(sync,/const MAX_FEEDS_PER_RUN = 7/);
- assert.match(sync,/const SOURCE_RETRY_DELAY_MS = 5 \* 60 \* 1000/);
+ assert.match(sync,/const SOURCE_RETRY_DELAY_MS = 10 \* 60 \* 1000/);
  assert.match(sync,/last_error,last_error_at/);
  assert.match(sync,/lastError: row\.last_error/);
  assert.match(sync,/const dueSources = registry\.map/);
