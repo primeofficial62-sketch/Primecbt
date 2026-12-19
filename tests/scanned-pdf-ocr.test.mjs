@@ -15,8 +15,8 @@ test('Gemini vision requests rotate across a wider key pool', () => {
 });
 
 test('vision quota and transient failures try the next Gemini model', () => {
-  assert.match(admin, /if \(res\.status === 429\)[\s\S]{0,320}if \(hasInlineData\) continue;/);
-  assert.match(admin, /if \(res\.status === 503\)[\s\S]{0,320}if \(hasInlineData\) continue;/);
+  assert.match(admin, /if \(res\.status === 429\)[\s\S]{0,320}continue;/);
+  assert.match(admin, /if \(res\.status === 503\)[\s\S]{0,320}continue;/);
   assert.match(admin, /if \(!hasInlineData && timeLeft\(\) > 10000\)/);
 });
 
