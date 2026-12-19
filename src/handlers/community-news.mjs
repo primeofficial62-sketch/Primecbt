@@ -501,17 +501,24 @@ async function articleDetails(item) {
     const html = (await response.text()).slice(0, 500000);
     const articleBase = response.url || item.sourceUrl;
     const metaTags = [...html.matchAll(/<meta\b[^>]*>/gi)].map(match => match[0]);
-    const metaImage = metaTags.find(tagText => /(?:property|name)=["'](?:og:image|twitter:image)["']/i.test(tagText));
-    let imageCandidate = metaImage ? imageAttribute(metaImage, "content") : "";
-    if (!imageCandidate) {
-      const imageTags = [...html.matchAll(/<(?:img|source)\b[^>]*>/gi)].map(match => match[0]);
-      for (const tagText of imageTags) {
-        imageCandidate = imageAttribute(tagText, "data-lazy-src") || imageAttribute(tagText, "data-src") ||
-          imageAttribute(tagText, "data-original") || imageAttribute(tagText, "srcset") || imageAttribute(tagText, "src");
-        if (imageCandidate) break;
+    const imageCandidates = [];
+    for (const tagText of metaTags) {
+      if (/(?:property|name)=["'](?:og:image(?::secure_url)?|twitter:image)["']/i.test(tagText)) {
+        const value = imageAttribute(tagText, "content");
+        if (value) imageCandidates.push(value);
       }
     }
-    details.imageUrl = validHttpsImage(imageCandidate, articleBase);
+    const imageTags = [...html.matchAll(/<(?:img|source)\b[^>]*>/gi)].map(match => match[0]);
+    for (const tagText of imageTags) {
+      for (const attr of ["data-lazy-src", "data-lazy-srcset", "data-src", "data-srcset", "data-original", "data-original-src", "srcset", "src"]) {
+        const value = imageAttribute(tagText, attr);
+        if (value) imageCandidates.push(value);
+      }
+    }
+    for (const candidate of imageCandidates) {
+      const valid = validHttpsImage(candidate, articleBase);
+      if (valid) { details.imageUrl = valid; break; }
+    }
     const articleHtml = html.match(/<(?:article|main)\b[^>]*>([\s\S]*?)<\/(?:article|main)>/i)?.[1] || "";
     const contentHtml = articleHtml || html.match(/<(?:div|section)[^>]*(?:class|id)=["'][^"']*(?:entry-content|post-content|article-content|content-area)[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|section)>/i)?.[1] || "";
     const full = stripArticleHtml(contentHtml).slice(0, 14000);
