@@ -1107,15 +1107,15 @@ async function askGemini(prompt, customBody) {
     // cannot read inlineData). Text generation keeps its fast provider fallback.
     if (res.status === 429) {
       console.warn('Gemini model quota reached.', { model: model, vision: hasInlineData, message: String(lastMsg).slice(0, 180) });
-      if (hasInlineData) continue;
-      break;
+      // Quotas are model-specific for both text and vision. Try the next configured
+      // Gemini model before falling back to a different provider.
+      continue;
     }
     if (res.status === 503) {
       console.warn('Gemini model unavailable.', {
         model: model, vision: hasInlineData, duration_ms: Date.now() - generationStartedAt, message: String(lastMsg).slice(0, 160)
       });
-      if (hasInlineData) continue;
-      break;
+      continue;
     }
     if (res.status === 400 || res.status === 403) continue;
     break;
