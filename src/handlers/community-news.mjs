@@ -569,6 +569,30 @@ export function extractArticleImage(html, baseUrl = "") {
   return "";
 }
 
+function extractCanonicalArticleUrl(html, baseUrl = "") {
+  const source = String(html || "");
+  const candidates = [];
+  for (const tagText of [...source.matchAll(/<link\b[^>]*>/gi)].map(match => match[0])) {
+    if (/\brel\s*=\s*["'][^"']*\bcanonical\b[^"']*["']/i.test(tagText)) {
+      const href = imageAttribute(tagText, "href");
+      if (href) candidates.push(href);
+    }
+  }
+  for (const tagText of [...source.matchAll(/<meta\b[^>]*>/gi)].map(match => match[0])) {
+    const key = (imageAttribute(tagText, "property") || imageAttribute(tagText, "name") || "").toLowerCase();
+    if (key === "og:url") {
+      const value = imageAttribute(tagText, "content");
+      if (value) candidates.push(value);
+    }
+  }
+  for (const candidate of candidates) {
+    const safe = validSourceUrl(new URL(candidate, baseUrl).href, "", true);
+    if (!safe) continue;
+    const host = new URL(safe).hostname.toLowerCase();
+    if (host !== "news.google.com" && !host.endsWith(".news.google.com")) return safe;
+  }
+  return "";
+}
 async function articleDetails(item) {
   const details = { fullContent: "", applicationSteps: [], applicationUrl: "", imageUrl: "", sourceUrl: "" };
   try {
@@ -580,8 +604,26 @@ async function articleDetails(item) {
       const finalUrl = new URL(response.url || item.sourceUrl);
       if (finalUrl.protocol === "https:" && finalUrl.hostname !== "news.google.com") details.sourceUrl = finalUrl.href;
     } catch {}
-    const html = (await response.text()).slice(0, 500000);
-    const articleBase = response.url || item.sourceUrl;
+    let html = (await response.text()).slice(0, 500000);
+    let articleBase = response.url || item.sourceUrl;
+    let finalHost = "";
+    try { finalHost = new URL(articleBase).hostname.toLowerCase(); } catch {}
+    if (finalHost === "news.google.com" || finalHost.endsWith(".news.google.com")) {
+      const canonicalUrl = extractCanonicalArticleUrl(html, articleBase);
+      if (canonicalUrl) {
+        details.sourceUrl = canonicalUrl;
+        try {
+          const publisherResponse = await fetch(canonicalUrl, {
+            headers: { "Accept": "text/html", "User-Agent": "PRIME-CBT-CommunityBot/1.2 (+https://prime-cbt.name.ng)" },
+            signal: AbortSignal.timeout(9000)
+          });
+          if (publisherResponse.ok) {
+            articleBase = publisherResponse.url || canonicalUrl;
+            html = (await publisherResponse.text()).slice(0, 500000);
+          }
+        } catch {}
+      }
+    }
     details.imageUrl = extractArticleImage(html, articleBase);
     const articleHtml = html.match(/<(?:article|main)\b[^>]*>([\s\S]*?)<\/(?:article|main)>/i)?.[1] || "";
     const contentHtml = articleHtml || html.match(/<(?:div|section)[^>]*(?:class|id)=["'][^"']*(?:entry-content|post-content|article-content|content-area)[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|section)>/i)?.[1] || "";
