@@ -465,96 +465,7 @@
     .theme-mode-buttons .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
     .theme-mode-buttons .btn:disabled { opacity: .55; cursor: wait; }
   
-/* PRIME CBT admin: deep navy surfaces with soft mint-green typography. */
-:root,[data-theme="dark"] {
-  --bg:#06142E; --surface:#0A1B35; --surface-2:#0D2342; --line:#17365F; --line-2:#24466F;
-  --text:#62F5D0; --muted:#B5EBDD; --faint:#9DDCCB;
-  --accent:#62F5D0; --accent-2:#62F5D0; --accent-soft:rgba(98,245,208,.12); --on-accent:#06142E;
-  --live:#62F5D0; --live-soft:rgba(98,245,208,.12);
-  --warn:#F0C674; --warn-soft:rgba(240,198,116,.12);
-  --danger:#F08A8A; --danger-soft:rgba(240,138,138,.12);
-  --side:#06142E; --side-2:#0A1B35; --side-text:#62F5D0; --side-faint:#B5EBDD;
-}
-html,body { background:#06142E !important; color:#62F5D0 !important; }
-body,main,header,footer,nav,aside,section,article,form,fieldset,
-.content,.topbar,.sidebar,.side,.drawer,.panel,.card,.modal,.dialog,
-.dropdown,.menu,.popover,.table-wrap,.stat-card,.admin-card,.form-card,
-.settings-card,.subadmin-block,.subadmin-panel-box,.subperm-group,
-.subperm-option,.subadmin-empty,.table-container,.tab-panel,.tab-content {
-  background-color:#06142E;
-  border-color:#17365F;
-}
-body *:not(svg):not(path):not(img):not(canvas):not(video):not(iframe) {
-  color:#62F5D0;
-}
-input,select,textarea,option,button,.btn,
-button.primary,.btn-primary,.button-primary,[data-primary="true"],
-.theme-mode-buttons .btn[aria-pressed="true"] {
-  background:#06142E;
-  color:#62F5D0;
-  border-color:#24466F;
-}
-input::placeholder,textarea::placeholder { color:#9DDCCB; opacity:.78; }
-a,.active,.selected,.nav-item.active,.sidebar-nav .active,
-.muted,.subtle,.hint,.help-text,.description { color:#62F5D0; }
-#chart .activity-bar-fill { background:#62F5D0; box-shadow:0 0 10px rgba(98,245,208,.18); }
-#chart .activity-bar-item.is-today .activity-bar-label { color:#62F5D0; }
-/* Analytics chart selectors: deep navy buttons with mint-green labels. */
-.seg button[data-metric],
-.seg button[data-days] { background:#06142E !important; color:#62F5D0 !important; border:1px solid #17365F !important; }
-.seg button[data-metric]:hover,
-.seg button[data-days]:hover { background:#0B2145 !important; color:#62F5D0 !important; border-color:#24466F !important; }
-.seg button[data-metric][aria-pressed="true"],
-.seg button[data-days][aria-pressed="true"] { background:#06142E !important; color:#62F5D0 !important; border-color:#62F5D0 !important; box-shadow:inset 0 0 0 1px rgba(98,245,208,.2); }
-/* Activity section: replace the former mint-green chart accents with white. */
-#chart, #chart * { color:#FFFFFF !important; }
-#chart .activity-bar-fill { background:#FFFFFF !important; box-shadow:none !important; }
-#chart .activity-bar-fill.is-zero { background:#20365E !important; }
-/* Improve activity chart contrast, bar width and height visibility. */
-#chart.activity-chart { height:240px !important; min-height:240px !important; padding:10px 8px 4px; border-radius:12px; background:#0A1B35; }
-#chart .activity-bar-item { gap:9px; }
-#chart .activity-bar-track { background:#17365F; border-radius:9px 9px 3px 3px; min-height:12px; overflow:hidden; }
-#chart .activity-bar-fill { width:min(72%,48px) !important; min-height:12px !important; border:1px solid rgba(255,255,255,.9); border-radius:8px 8px 2px 2px; background:#FFFFFF !important; box-shadow:0 0 0 1px rgba(255,255,255,.16),0 3px 12px rgba(255,255,255,.22) !important; }
-#chart .activity-bar-fill.is-zero { min-height:7px !important; background:#58708F !important; border:0; box-shadow:none !important; }
-#chart .activity-bar-value { font-size:.76rem !important; font-weight:900 !important; text-shadow:0 1px 3px #06142E; }
-#chart .activity-bar-label { font-size:.72rem !important; font-weight:700 !important; text-shadow:0 1px 3px #06142E; }
-@media(max-width:480px){#chart.activity-chart{height:210px !important;min-height:210px !important;padding:8px 3px 3px}#chart .activity-bar-fill{width:78% !important}}
-hr,.divider,.separator { border-color:#17365F; }
-
-
-/* Topbar hamburger, refresh and search icon controls. */
-#menuBtn, #refreshBtn, #searchBtn {
-  background:#06142E !important;
-  color:#62F5D0 !important;
-  border:1px solid #17365F !important;
-}
-#menuBtn svg, #refreshBtn svg, #searchBtn svg,
-#menuBtn .i, #refreshBtn .i, #searchBtn .i {
-  color:#62F5D0 !important;
-  stroke:#62F5D0 !important;
-}
-#menuBtn:hover, #refreshBtn:hover, #searchBtn:hover {
-  background:#0B2145 !important;
-  color:#62F5D0 !important;
-  border-color:#24466F !important;
-}
-/* Hamburger drawer: every navigation button uses navy with green text. */
-.side .department-trigger,
-.side .nav,
-.side .drawer-close {
-  background:#06142E !important;
-  color:#62F5D0 !important;
-  border:1px solid #17365F !important;
-}
-.side .department-trigger:hover,
-.side .nav:hover,
-.side .nav.active,
-.side .drawer-close:hover {
-  background:#0B2145 !important;
-  color:#62F5D0 !important;
-  border-color:#24466F !important;
-}
-
+/* Removed obsolete navy/mint admin override; use the canonical PRIME palette above. */
 </style>
 <link rel="stylesheet" href="../prime-motion.css?v=1">
 
@@ -3176,7 +3087,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         metric('Registered sources', sources.length, active + ' active · ' + (sources.length - active) + ' paused') +
         metric('Verified feeds', verified, Math.max(0, active - verified) + ' active feeds still need testing or review') +
         metric('Source errors', failed, 'Sources with a recorded latest error') +
-        metric('Pending moderation', results[2].total || 0, 'Valid items from unverified or review-required sources') +
+        metric('Pending moderation', intelligence.moderation && intelligence.moderation.pending_posts != null ? intelligence.moderation.pending_posts : (results[2].total || 0), 'Announcements awaiting moderator review') +
         metric('Rejected items', results[3].total || 0, 'Items excluded by the relevance filter') +
         metric('Latest collection', latest ? String(latest.status || 'unknown').toUpperCase() : 'No runs', latest ? (latest.collected || 0) + ' collected · ' + (latest.inserted || 0) + ' inserted' : 'The collector has not recorded a run') +
         metric('Published opportunities', publishedMetrics.external_total == null ? '—' : publishedMetrics.external_total, (publishedMetrics.verified || 0) + ' verified · ' + (publishedMetrics.unverified || 0) + ' publisher-labelled') +
