@@ -174,6 +174,22 @@ const MAX_TOTAL_ITEMS = 250;
 // minute buckets. This prevents missed cron ticks from leaving a source stranded.
 const MAX_FEEDS_PER_RUN = 7;
 const SOURCE_RETRY_DELAY_MS = 10 * 60 * 1000;
+
+// Upstream 503s are outages, not fast-retry conditions. Grants.gov has a
+// published multi-day maintenance window, so probe it sparingly while offline.
+export function sourceRetryDelayMs(lastError = "", sourceName = "") {
+  if (/HTTP 429\b/i.test(String(lastError))) return 30 * 60 * 1000;
+  if (/HTTP 503\b/i.test(String(lastError))) {
+    return /grants\.gov/i.test(String(sourceName)) ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000;
+  }
+  return SOURCE_RETRY_DELAY_MS;
+}
+export function pendingSourceProbeDelayMs(lastHttpStatus, sourceName = "") {
+  const status = Number(lastHttpStatus) || 0;
+  if (status === 429) return 30 * 60 * 1000;
+  if (status === 503) return /grants\.gov/i.test(String(sourceName)) ? 6 * 60 * 60 * 1000 : 60 * 60 * 1000;
+  return 15 * 60 * 1000;
+}
 const MAX_AGE_DAYS = 30;
 const MAX_ARTICLE_IMAGE_LOOKUPS = 8;
 const enc = encodeURIComponent;
@@ -802,7 +818,7 @@ async function probePendingSource(env, sourceName) {
   if (!base || !key) return { skipped: true, reason: "missing_supabase_configuration" };
   try {
     const query = new URLSearchParams({
-      select: "id,name,feed_url,last_checked_at",
+      select: "id,name,feed_url,last_checked_at,last_http_status",
       name: "eq." + sourceName,
       is_active: "eq.true",
       verification_status: "eq.pending",
@@ -816,8 +832,9 @@ async function probePendingSource(env, sourceName) {
     const rows = await response.json();
     const row = rows[0];
     if (!row?.feed_url) return { skipped: true, reason: "pending_source_not_found" };
-    if (row.last_checked_at && Date.now() - new Date(row.last_checked_at).getTime() < 15 * 60 * 1000) {
-      return { skipped: true, reason: "recently_probed" };
+    const probeCooldown = pendingSourceProbeDelayMs(row.last_http_status, sourceName);
+    if (row.last_checked_at && Date.now() - new Date(row.last_checked_at).getTime() < probeCooldown) {
+      return { skipped: true, reason: "recently_probed", retryAfterMs: probeCooldown };
     }
     const feedUrl = new URL(row.feed_url);
     const source = {
@@ -864,15 +881,14 @@ export async function runCommunityNewsSync(env) {
   const dueSources = registry.map(source => {
     const lastChecked = source.lastCheckedAt ? new Date(source.lastCheckedAt).getTime() : 0;
     const retrying = !!source.lastError;
-    const retryDelay = /HTTP 429\b/.test(source.lastError || "") ? 30 * 60 * 1000
-      : /HTTP 503\b/.test(source.lastError || "") ? 15 * 60 * 1000
-      : SOURCE_RETRY_DELAY_MS;
+    const retryDelay = sourceRetryDelayMs(source.lastError, source.name);
     const nextDueAt = !lastChecked ? 0 : lastChecked + (retrying ? retryDelay : source.checkInterval * 60000);
     return { ...source, nextDueAt };
   }).filter(source => source.nextDueAt <= now)
     .sort((a, b) => a.nextDueAt - b.nextDueAt || String(a.name).localeCompare(String(b.name)));
-  // A bounded oldest-due queue completes a full 102-source rotation in about
-  // 13 minutes at 8 feeds/minute, while failed sources re-enter after 5 minutes.
+  // A bounded oldest-due queue prevents one slow publisher from blocking
+  // other sources; upstream 503s are retried with an outage-aware cooldown.
+
   const activeFeeds = dueSources.slice(0, MAX_FEEDS_PER_RUN);
   const collected = [], rejected = [], failures = [], health = [];
   let feedCursor = 0;
