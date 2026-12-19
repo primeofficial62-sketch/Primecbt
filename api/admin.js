@@ -3219,9 +3219,9 @@ const actions = {
           });
           status = response.status;
           const xml = (await response.text()).slice(0, 1500000);
-          count = (xml.match(/<(?:item|entry)\b/gi) || []).length;
+          count = countSafeFeedEntries(xml);
           if (!response.ok) error = 'Feed returned HTTP ' + response.status + '.';
-          else if (!/<(?:rss|feed|rdf:RDF)\b/i.test(xml) || !count) error = 'The URL did not return a readable RSS or Atom feed with entries.';
+          else if (!/<(?:rss|feed|rdf:RDF)\\b/i.test(xml) || !count) error = 'The feed responded but contained no entries with a title and a safe HTTPS article link.';
         } catch (e) { error = String(e && e.message || e).slice(0, 400); }
         const checkedAt = new Date().toISOString();
         await sb('/rest/v1/community_opportunity_sources?id=eq.' + enc(row.id), {
