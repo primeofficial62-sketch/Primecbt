@@ -2071,8 +2071,13 @@ async function processJobs(req) {
     const backlogEligible = backlogRows.filter(function (j) { return !j.retry_at || new Date(j.retry_at) <= new Date(); });
     const freshIds = new Set(freshEligible.map(function (j) { return String(j.id); }));
     const backlogEligibleUnique = backlogEligible.filter(function (j) { return !freshIds.has(String(j.id)); });
-    const freshFirstLimit = Math.ceil(slots / 2);
-    const eligible = freshEligible.slice(0, freshFirstLimit).concat(backlogEligibleUnique.slice(0, slots - freshFirstLimit), freshEligible.slice(freshFirstLimit));
+    // Allocate all available slots. Reserve up to half for fresh uploads, but never
+    // leave capacity idle when the fresh lane has fewer jobs (or none).
+    const freshFirstLimit = Math.min(freshEligible.length, Math.ceil(slots / 2));
+    const backlogLimit = Math.min(backlogEligibleUnique.length, slots - freshFirstLimit);
+    const extraFreshLimit = Math.min(freshEligible.length - freshFirstLimit, slots - freshFirstLimit - backlogLimit);
+    const eligible = freshEligible.slice(0, freshFirstLimit)
+      .concat(backlogEligibleUnique.slice(0, backlogLimit), freshEligible.slice(freshFirstLimit, freshFirstLimit + extraFreshLimit));
     // Failure housekeeping runs in waitUntil after queue selection; it cannot block claims.
     background(cleanupExhaustedQuestionJobs(now).then(function (count) {
       if (count) console.info('Question scheduler archived exhausted jobs:', count);
