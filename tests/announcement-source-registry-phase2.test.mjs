@@ -38,7 +38,11 @@ test('Source verification requires a successful feed probe with entries', async 
 test('Batch source health check is bounded and persists per-source diagnostics', async () => {
   const api = await read('api/admin.js');
   const batch = api.slice(api.indexOf('async community_sources_probe_batch'), api.indexOf('async community_rejected_restore'));
-  assert.match(batch, /limit=12/);
+  assert.match(batch, /limit=100/);
+  assert.match(batch, /slice\\(0,12\\)/);
+  assert.match(batch, /communityProbeCooldown/);
+  assert.match(batch, /countSafeFeedEntries\\(xml\\)/);
+  assert.match(batch, /cooldownSkipped/);
   assert.match(batch, /length: 4/);
   assert.match(batch, /AbortSignal\.timeout\(9000\)/);
   assert.match(batch, /last_http_status/);
