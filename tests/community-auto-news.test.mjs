@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { classify, extractStructuredOpportunity, opportunityMeta, validSourceUrl, parseFeed } from '../src/handlers/community-news.mjs';
+import { classify, extractStructuredOpportunity, opportunityMeta, validSourceUrl, parseFeed, extractArticleImage } from '../src/handlers/community-news.mjs';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('automatic Community news sync is scheduled and source attribution is rendered', async () => {
@@ -366,4 +366,24 @@ test('Education feed hard-stops crime, unrelated business and political-current-
  assert.equal(classify('Cyber Crime Unit uncovers sextortion syndicate involving university students', 'Police arrested suspects.'), null);
  assert.equal(classify('Small pipes could be a big business if Autofac can automate it', 'A startup business profile.'), null);
  assert.equal(classify('Mbah doubles down on Nsukka designation as special development area', 'A political announcement.'), null);
+});
+
+
+test('article image recovery extracts JSON-LD, link image_src and lazy-loaded publisher images safely', () => {
+  assert.equal(
+    extractArticleImage('<script type="application/ld+json">{"@type":"NewsArticle","image":{"url":"https://publisher.example/media/story.jpg"}}</script>', 'https://publisher.example/story/'),
+    'https://publisher.example/media/story.jpg'
+  );
+  assert.equal(
+    extractArticleImage('<link href="/media/cover.webp" rel="image_src">', 'https://publisher.example/story/'),
+    'https://publisher.example/media/cover.webp'
+  );
+  assert.equal(
+    extractArticleImage('<meta content="/media/cover.jpg" property="og:image"><img data-srcset="/media/small.jpg 320w, /media/large.jpg 1200w">', 'https://publisher.example/story/'),
+    'https://publisher.example/media/cover.jpg'
+  );
+  assert.equal(
+    extractArticleImage('<meta property="og:image" content="http://insecure.example/image.jpg">', 'https://publisher.example/story/'),
+    ''
+  );
 });
