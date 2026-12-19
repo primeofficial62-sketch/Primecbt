@@ -535,7 +535,7 @@ async function fetchFeed(source) {
   const fetchAndParse = async (feedUrl, feedSource) => {
     const response = await fetch(feedUrl, {
       headers: { "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml", "User-Agent": "PRIME-CBT-CommunityBot/1.2 (+https://prime-cbt.name.ng)" },
-      signal: AbortSignal.timeout(8000)
+      signal: AbortSignal.timeout(12000)
     });
     if (!response.ok) {
       feedSource.httpStatus = response.status;
