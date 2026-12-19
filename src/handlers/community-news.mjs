@@ -416,7 +416,7 @@ function resolveFeedEntryUrl(raw, source) {
   } catch { return ""; }
 }
 export function parseFeed(xml, source) {
-  const blocks = [...xml.matchAll(/<(item|entry)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1>/gi)].map(x => x[2]);
+  const blocks = [...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)].map(x => x[2]);
   return blocks.slice(0, MAX_ITEMS_PER_FEED).map(block => {
     const title = tag(block, "title");
     const sourceUrl = resolveFeedEntryUrl(feedEntryLink(block), source);
