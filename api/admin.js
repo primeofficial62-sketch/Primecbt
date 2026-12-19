@@ -2087,7 +2087,9 @@ async function processJobs(req) {
     // the global lease prevents overlapping cron invocations from oversubscribing it.
     // Four independent jobs × four generation calls keeps useful throughput without
     // stampeding the configured provider keys and triggering avoidable 429 cooldowns.
-    const maxParallel = Math.min(3, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '3'), 10) || 3));
+    // One PDF job per Cron invocation protects the Free Worker 50-subrequest budget.
+    // That material still generates multiple batches in parallel via generationConcurrency().
+    const maxParallel = Math.min(3, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '1'), 10) || 1));
     const busy = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&locked_until=gt.' + enc(now) + '&limit=' + maxParallel)).data || [];
     const slots = Math.max(0, maxParallel - busy.length);
     if (!slots) return { skipped: 'busy', running: busy.length, max_parallel: maxParallel, stale_recovered: staleRecovered };
