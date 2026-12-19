@@ -383,7 +383,7 @@ function bindCommunityFilters(){
  const quickSearch=$('announcementSearchInput'),quickSort=$('announcementSortQuick');
  if(quickSearch){quickSearch.value=searchTerm;quickSearch.addEventListener('input',()=>{searchTerm=quickSearch.value;renderFeed();updateFilterTrigger();});}
  if(quickSort){quickSort.value=selectedSort;quickSort.addEventListener('change',()=>{selectedSort=quickSort.value||'personalized';if(sort)sort.value=selectedSort;renderFeed();updateFilterTrigger();});}
- if(category)category.addEventListener('change',()=>{selectedCategory=category.value;renderFeed();if(clear)clear.hidden=!selectedCategory&&!selectedTag;updateFilterTrigger();});
+ if(category)category.addEventListener('change',()=>{selectedCategory=category.value;renderQuickCategoryChips();renderFeed();if(clear)clear.hidden=!selectedCategory&&!selectedTag;updateFilterTrigger();});
  if(sort)sort.addEventListener('change',()=>{selectedSort=sort.value||'latest';if(quickSort)quickSort.value=selectedSort;renderFeed();updateFilterTrigger();});
  if(tag)tag.addEventListener('change',()=>{selectedTag=tag.value;renderFeed();if(clear)clear.hidden=!selectedCategory&&!selectedTag;updateFilterTrigger();});
  if(clear)clear.addEventListener('click',()=>{selectedCategory='';selectedTag='';selectedSort='personalized';searchTerm='';if(category)category.value='';if(tag)tag.value='';if(sort)sort.value='personalized';if(quickSort)quickSort.value='personalized';if(quickSearch)quickSearch.value='';clear.hidden=true;renderQuickCategoryChips();renderFeed();updateFilterTrigger();});
