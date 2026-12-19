@@ -392,10 +392,10 @@ export function opportunityMeta(title, body, publishedAt, category) {
   return { applicationDeadline: null, opportunityStatus: "deadline_unconfirmed", offerValidUntil: null, offerStatus: /deals & bonanzas/i.test(text) ? "deadline_unconfirmed" : null };
 }
 function feedEntryLink(block) {
-  const atomLinks = [...block.matchAll(/<(?:[\\w.-]+:)?link\\b([^>]*)\\/?\\s*>/gi)].map(match => {
+  const atomLinks = [...block.matchAll(/<(?:[\w.-]+:)?link\b([^>]*)\/?\s*>/gi)].map(match => {
     const attrs = match[1] || "";
-    const href = attrs.match(/\\bhref\\s*=\\s*(["'])(.*?)\\1/i)?.[2] || "";
-    const rel = attrs.match(/\\brel\\s*=\\s*(["'])(.*?)\\1/i)?.[2] || "";
+    const href = attrs.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2] || "";
+    const rel = attrs.match(/\brel\s*=\s*(["'])(.*?)\1/i)?.[2] || "";
     return { href, rel: rel.toLowerCase() };
   }).filter(item => item.href);
   const alternate = atomLinks.find(item => item.rel === "alternate") || atomLinks.find(item => !item.rel);
@@ -409,7 +409,7 @@ function feedEntryLink(block) {
 }
 function resolveFeedEntryUrl(raw, source) {
   try {
-    const base = source.url && /^https:\\/\\//i.test(source.url) ? source.url : undefined;
+    const base = source.url && /^https:\/\//i.test(source.url) ? source.url : undefined;
     const resolved = new URL(decodeXml(String(raw || "").trim()), base);
     if (resolved.protocol !== "https:") return "";
     return validSourceUrl(resolved.href, source.host, !!source.allowExternalLinks);
