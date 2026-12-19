@@ -827,6 +827,7 @@ test('Course PDF reading never silently truncates long or image-only PDF pages',
 
 test('Question queue limits concurrent jobs to protect provider rate limits', () => {
   assert.match(admin, /Math\.min\(4, Math\.max\(1, parseInt\(setting\('PDF_JOB_CONCURRENCY', '4'\), 10\) \|\| 4\)\)/);
+  assert.match(admin, /function generationConcurrency\(\) \{ return Math\.min\(Math\.max\(parseInt\(setting\('GEN_CONCURRENCY', '2'\), 10\) \|\| 2, 1\), 2\); \}/);
   assert.match(admin, /let groqKeyCursor = 0/);
   assert.match(admin, /heartbeatTimer = setInterval/);
 });
