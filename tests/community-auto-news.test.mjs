@@ -210,6 +210,26 @@ test('Atom feeds parse alternate links, updated timestamps and summaries', () =>
  assert.equal(entries[0].publishedAt, '2026-12-17T10:00:00.000Z');
 });
 
+test('Atom and RSS link extraction handles namespaced links, protocol-relative URLs and safe relative URLs', () => {
+ const namespaced = parseFeed(
+  '<feed><entry><title>GitHub security update</title><atom:link xmlns:atom="http://www.w3.org/2005/Atom" rel="alternate" href="https://github.blog/changelog/security-update/"/><updated>2026-12-19T08:00:00Z</updated></entry></feed>',
+  { id: 'github-blog', name: 'GitHub Blog', host: 'github.blog', url: 'https://github.blog/feed/', tier: 'publisher' }
+ );
+ assert.equal(namespaced.length, 1);
+ assert.equal(namespaced[0].sourceUrl, 'https://github.blog/changelog/security-update/');
+ const relative = parseFeed(
+  '<rss><channel><item><title>Relative article</title><link>/news/student-opportunity</link></item></channel></rss>',
+  { id: 'relative-feed', name: 'Publisher', host: 'publisher.example', url: 'https://publisher.example/feed.xml', tier: 'publisher' }
+ );
+ assert.equal(relative.length, 1);
+ assert.equal(relative[0].sourceUrl, 'https://publisher.example/news/student-opportunity');
+ const unsafe = parseFeed(
+  '<feed><entry><title>Unsafe article</title><link href="http://publisher.example/insecure" rel="alternate"/></entry></feed>',
+  { id: 'unsafe-feed', name: 'Publisher', host: 'publisher.example', url: 'https://publisher.example/feed.xml', tier: 'publisher' }
+ );
+ assert.equal(unsafe.length, 0);
+});
+
 test('RSS aggregators may link to secure external publisher articles without allowing HTTP links', () => {
  assert.equal(validSourceUrl('https://publisher.example/jobs/123', 'www.bing.com', true), 'https://publisher.example/jobs/123');
  assert.equal(validSourceUrl('http://publisher.example/jobs/123', 'www.bing.com', true), '');
