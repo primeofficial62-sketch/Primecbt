@@ -2025,11 +2025,20 @@ async function processJobs(req) {
     const slots = Math.max(0, maxParallel - busy.length);
     if (!slots) return { skipped: 'busy', running: busy.length, max_parallel: maxParallel, stale_recovered: staleRecovered };
 
-    // Apply retry and lease eligibility before limiting the candidate rows.
-    const cand = (await sb('/rest/v1/question_jobs?select=*&status=in.(pending,running)&and=(or(locked_until.is.null,locked_until.lt.' + enc(now) + '),or(retry_at.is.null,retry_at.lte.' + enc(now) + '))&order=created_at.asc&limit=40')).data || [];
-    const eligible = cand.filter(function (j) {
-      return !j.retry_at || new Date(j.retry_at) <= new Date();
-    });
+    // Fair two-lane scheduling: recent uploads get prompt service, while at least
+    // half of the available slots remain reserved for the older backlog. This avoids
+    // both the old FIFO backlog blocking new uploads and a continuous stream of new
+    // uploads starving older jobs. Retry/lease eligibility is applied in both lanes.
+    const freshSince = new Date(Date.now() - 15 * 60000).toISOString();
+    const eligibility = '&status=in.(pending,running)&and=(or(locked_until.is.null,locked_until.lt.' + enc(now) + '),or(retry_at.is.null,retry_at.lte.' + enc(now) + '))';
+    const freshRows = (await sb('/rest/v1/question_jobs?select=*' + eligibility + '&created_at=gte.' + enc(freshSince) + '&order=created_at.asc&limit=40')).data || [];
+    const backlogRows = (await sb('/rest/v1/question_jobs?select=*' + eligibility + '&created_at=lt.' + enc(freshSince) + '&order=fails.asc,created_at.asc&limit=80')).data || [];
+    const freshEligible = freshRows.filter(function (j) { return !j.retry_at || new Date(j.retry_at) <= new Date(); });
+    const backlogEligible = backlogRows.filter(function (j) { return !j.retry_at || new Date(j.retry_at) <= new Date(); });
+    const freshIds = new Set(freshEligible.map(function (j) { return String(j.id); }));
+    const backlogEligibleUnique = backlogEligible.filter(function (j) { return !freshIds.has(String(j.id)); });
+    const freshFirstLimit = Math.ceil(slots / 2);
+    const eligible = freshEligible.slice(0, freshFirstLimit).concat(backlogEligibleUnique.slice(0, slots - freshFirstLimit), freshEligible.slice(freshFirstLimit));
     const claimedJobs = [];
     for (const job of eligible) {
       if (claimedJobs.length >= slots) break;
