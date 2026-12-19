@@ -392,6 +392,16 @@ test('database migration pins function search paths and removes duplicate indexe
 });
 
 
+test('question scheduler prioritises recent uploads without starving the older backlog', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  assert.match(admin, /const freshSince = new Date\(Date\.now\(\) - 15 \* 60000\)/);
+  assert.match(admin, /created_at=gte\.' \+ enc\(freshSince\)/);
+  assert.match(admin, /created_at=lt\.' \+ enc\(freshSince\)/);
+  assert.match(admin, /order=fails\.asc,created_at\.asc/);
+  assert.match(admin, /const freshFirstLimit = Math\.ceil\(slots \/ 2\)/);
+  assert.match(admin, /backlogEligibleUnique\.slice\(0, slots - freshFirstLimit\)/);
+});
+
 test('course question-generation jobs resume through the durable worker', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async run_jobs(req)');
