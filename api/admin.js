@@ -1860,7 +1860,7 @@ async function signUpload(path) {
 // "queue_generation" saves one job per course in the table question_jobs. A Supabase schedule (pg_cron) calls
 // "run_jobs" every minute while jobs are waiting. Each run writes questions in parallel batches of up to 100 until its time is used up,
 // saves its progress, and the next minute carries on from there.
-const JOB_LOCK_MS = 4 * 60000;
+const JOB_LOCK_MS = 6 * 60000;
 const jobPatch = function (id, body) {
   return sb('/rest/v1/question_jobs?id=eq.' + enc(id), { method: 'PATCH', body: Object.assign({ updated_at: new Date().toISOString() }, body) });
 };
@@ -1970,35 +1970,12 @@ async function processJobs(req) {
   const workerLease = (await sb('/rest/v1/question_job_worker_lock?id=eq.1&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')', {
     method: 'PATCH',
     headers: { Prefer: 'return=representation' },
-    body: { owner_token: workerToken, locked_until: new Date(Date.now() + 4 * 60000).toISOString(), updated_at: now }
+    body: { owner_token: workerToken, locked_until: new Date(Date.now() + 6 * 60000).toISOString(), updated_at: now }
   })).data || [];
   if (!workerLease.length) return { skipped: 'another_worker_invocation_is_active' };
 
-  // Renew both leases while this invocation is alive. If Cloudflare terminates the
-  // invocation, the heartbeat stops and the 4-minute leases expire for safe recovery.
-  let activeJobIds = [];
-  let heartbeatWork = Promise.resolve();
-  const heartbeatTimer = setInterval(function () {
-    heartbeatWork = heartbeatWork.then(async function () {
-      const heartbeatAt = new Date().toISOString();
-      const renewed = (await sb('/rest/v1/question_job_worker_lock?id=eq.1&owner_token=eq.' + enc(workerToken) + '&locked_until=gt.' + enc(heartbeatAt), {
-        method: 'PATCH', headers: { Prefer: 'return=representation' },
-        body: { locked_until: new Date(Date.now() + 4 * 60000).toISOString(), updated_at: heartbeatAt }
-      })).data || [];
-      if (!renewed.length) {
-        console.error('Question worker heartbeat could not renew its owner lease.');
-        return;
-      }
-      if (activeJobIds.length) {
-        await sb('/rest/v1/question_jobs?id=in.(' + activeJobIds.map(enc).join(',') + ')&status=eq.running', {
-          method: 'PATCH', body: { locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString(), updated_at: heartbeatAt }
-        });
-      }
-    }).catch(function (error) {
-      console.error('Question worker heartbeat failed:', error && error.message || String(error));
-    });
-  }, 60000);
-
+  // Cron invocations are not request-context timers. Keep each job bounded by
+  // its generation/download deadlines and use a lease longer than the maximum job budget.
   try {
     // Recover abandoned jobs before calculating capacity. The global worker lease
     // guarantees the previous scheduler invocation is no longer active; an expired
@@ -2049,7 +2026,6 @@ async function processJobs(req) {
     }
     if (!claimedJobs.length) return { worked: 0, queued: eligible.length, running: busy.length };
 
-    activeJobIds = claimedJobs.map(function (job) { return String(job.id); });
     const results = await Promise.allSettled(claimedJobs.map(function (job) {
       return runJob(req, job, Date.now());
     }));
@@ -2062,8 +2038,6 @@ async function processJobs(req) {
       stale_recovered: staleRecovered
     };
   } finally {
-    clearInterval(heartbeatTimer);
-    await heartbeatWork.catch(function () {});
     // Only this invocation may release its own global lease.
     await sb('/rest/v1/question_job_worker_lock?id=eq.1&owner_token=eq.' + enc(workerToken), {
       method: 'PATCH',
