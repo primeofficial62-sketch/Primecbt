@@ -399,7 +399,9 @@ test('question scheduler prioritises recent uploads without starving the older b
   assert.match(admin, /created_at=lt\.' \+ enc\(freshSince\)/);
   assert.match(admin, /order=fails\.asc,created_at\.asc/);
   assert.match(admin, /const freshFirstLimit = Math\.min\(freshEligible\.length, Math\.ceil\(slots \/ 2\)\)/);
-  assert.match(admin, /const backlogLimit = Math\.min\(backlogEligibleUnique\.length, slots - freshFirstLimit\)/);\n  assert.match(admin, /const extraFreshLimit = Math\.min\(freshEligible\.length - freshFirstLimit, slots - freshFirstLimit - backlogLimit\)/);\n  assert.match(admin, /backlogEligibleUnique\.slice\(0, backlogLimit\)/);
+  assert.match(admin, /const backlogLimit = Math\.min\(backlogEligibleUnique\.length, slots - freshFirstLimit\)/);
+  assert.match(admin, /const extraFreshLimit = Math\.min\(freshEligible\.length - freshFirstLimit, slots - freshFirstLimit - backlogLimit\)/);
+  assert.match(admin, /backlogEligibleUnique\.slice\(0, backlogLimit\)/);
 });
 
 test('course question-generation jobs resume through the durable worker', async () => {
