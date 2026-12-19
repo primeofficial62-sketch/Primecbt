@@ -3167,9 +3167,11 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         api('list', { table: 'community_opportunity_sources', limit: 500 }),
         api('list', { table: 'community_news_sync_runs', limit: 10 }),
         api('list', { table: 'connect_campus_posts', filters: { moderation_status: 'pending' }, limit: 1 }),
-        api('list', { table: 'community_rejected_items', filters: { status: 'pending' }, limit: 1 })
+        api('list', { table: 'community_rejected_items', filters: { status: 'pending' }, limit: 1 }),
+        api('announcement_intelligence_metrics', {}, 20000)
       ]);
       var sources = results[0].rows || [], runs = results[1].rows || [];
+      var intelligence = results[4] || {}, publishedMetrics = intelligence.published || {}, lifecycleMetrics = intelligence.lifecycle || {}, collectionMetrics = intelligence.collection || {};
       var active = sources.filter(function (x) { return x.is_active; }).length;
       var verified = sources.filter(function (x) { return x.verification_status === 'verified'; }).length;
       var failed = sources.filter(function (x) { return x.is_active && !!x.last_error; }).length;
@@ -3182,6 +3184,10 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         metric('Pending moderation', results[2].total || 0, 'Valid items from unverified or review-required sources') +
         metric('Rejected items', results[3].total || 0, 'Items excluded by the relevance filter') +
         metric('Latest collection', latest ? String(latest.status || 'unknown').toUpperCase() : 'No runs', latest ? (latest.collected || 0) + ' collected · ' + (latest.inserted || 0) + ' inserted' : 'The collector has not recorded a run') +
+        metric('Published opportunities', publishedMetrics.external_total == null ? '—' : publishedMetrics.external_total, (publishedMetrics.verified || 0) + ' verified · ' + (publishedMetrics.unverified || 0) + ' publisher-labelled') +
+        metric('Missing publisher images', publishedMetrics.missing_images == null ? '—' : publishedMetrics.missing_images, 'Published source items still awaiting image recovery') +
+        metric('Closing in 3 days', lifecycleMetrics.deadlines_within_three_days == null ? '—' : lifecycleMetrics.deadlines_within_three_days, 'Published opportunities with an approaching deadline') +
+        metric('Lifecycle exceptions', Number(lifecycleMetrics.expired_jobs_not_closed || 0) + Number(lifecycleMetrics.expired_offers_not_closed || 0), 'Expired jobs or offers not yet closed') +
         '</div>';
       html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Announcement operations</h2><span class="muted">Live database metrics</span></div><div class="bar" style="flex-wrap:wrap">' +
         '<button class="btn primary" data-go="announcement-sources">Manage sources</button>' +
@@ -3198,6 +3204,27 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         html += '<div class="card" style="margin-top:12px"><div class="card-head"><h2>Latest collection details</h2><span class="muted">' + esc(fmtDate(latest.started_at)) + '</span></div><p class="muted">' + esc((latest.sources_checked || 0) + ' source checks · ' + (latest.collected || 0) + ' relevant items · ' + (latest.inserted || 0) + ' inserted · ' + (latest.skipped || 0) + ' duplicates/skipped') + '</p>' +
           (failures.length ? '<div class="rows">' + failures.slice(0, 8).map(function (x) { return '<div class="row"><div class="row-main"><b>' + esc(x.source || 'Source') + '</b><small>' + esc(x.error || 'Feed failed') + '</small></div></div>'; }).join('') + '</div>' : '<p class="muted">No source failures were recorded in the latest run.</p>') + '</div>';
       }
+      if (intelligence.categories && intelligence.categories.length) {
+        var maxCategory = Math.max(1, ...intelligence.categories.map(function(x){return Number(x.count)||0;}));
+        html += '<div class="card" style="margin-top:12px"><div class="card-head"><h2>Published category distribution</h2><span class="muted">Approved student taxonomy</span></div><div class="rows">' +
+          intelligence.categories.map(function(x){var n=Number(x.count)||0;return '<div class="row"><div class="row-main"><b>'+esc(x.category)+'</b><small>'+n+' published items</small><div style="height:6px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:7px"><i style="display:block;height:100%;width:'+Math.round(n/maxCategory*100)+'%;background:var(--accent);border-radius:8px"></i></div></div><strong>'+n+'</strong></div>';}).join('') +
+          '</div></div>';
+      }
+      var recentRuns = Array.isArray(collectionMetrics.recent_runs) ? collectionMetrics.recent_runs : [];
+      if (collectionMetrics.stale_run) {
+        html += '<div class="card" style="margin-top:12px;border-color:#D97706"><div class="card-head"><h2>Collection run needs attention</h2><span class="tag amber">Stale run</span></div><p class="muted">The latest collection run has remained in running state for '+esc(collectionMetrics.run_age_minutes)+' minutes. Check its log before assuming the collector is healthy.</p></div>';
+      }
+      if (recentRuns.length) {
+        html += '<div class="card" style="margin-top:12px"><div class="card-head"><h2>Recent collection history</h2><span class="muted">Last '+recentRuns.length+' runs</span></div><div class="rows">' +
+          recentRuns.slice(0,6).map(function(x){var failed=Array.isArray(x.failed_sources)?x.failed_sources.length:0;var tag=x.status==='success'?'green':'amber';return '<div class="row"><div class="row-main"><b>Run #'+esc(x.id)+' · '+esc(String(x.status||'unknown').toUpperCase())+'</b><small>'+esc(fmtDate(x.started_at))+' · '+(x.sources_checked||0)+' sources · '+(x.collected||0)+' relevant · '+(x.inserted||0)+' inserted · '+failed+' failures</small></div><span class="tag '+tag+'">'+esc(x.status||'unknown')+'</span></div>';}).join('')+
+          '</div></div>';
+      }
+      html += '<div class="card" style="margin-top:12px"><div class="card-head"><h2>Phase 8 final operations checks</h2><span class="muted">Live database diagnostics</span></div><div class="rows">' +
+        '<div class="row"><div class="row-main"><b>Source verification</b><small>'+esc((intelligence.sources||{}).verified||0)+' verified out of '+esc((intelligence.sources||{}).total||0)+' registered sources</small></div><span class="tag '+(((intelligence.sources||{}).active_errors||0)>0?'amber':'green')+'">'+(((intelligence.sources||{}).active_errors||0)>0?esc((intelligence.sources||{}).active_errors)+' errors':'No active errors')+'</span></div>'+
+        '<div class="row"><div class="row-main"><b>Moderation backlog</b><small>'+esc((intelligence.moderation||{}).pending_posts||0)+' valid items awaiting approval · '+esc((intelligence.moderation||{}).rejected_queue||0)+' rejected items awaiting review</small></div><span class="tag amber">Review queue</span></div>'+
+        '<div class="row"><div class="row-main"><b>Image coverage</b><small>'+esc((publishedMetrics.external_total||0)-(publishedMetrics.missing_images||0))+' of '+esc(publishedMetrics.external_total||0)+' published source items have an image URL</small></div><span class="tag '+((publishedMetrics.missing_images||0)>0?'amber':'green')+'">'+esc(publishedMetrics.missing_images||0)+' missing</span></div>'+
+        '<div class="row"><div class="row-main"><b>Deadline and offer expiry</b><small>'+esc(lifecycleMetrics.expired_jobs_not_closed||0)+' expired jobs · '+esc(lifecycleMetrics.expired_offers_not_closed||0)+' expired offers still needing closure</small></div><span class="tag '+((Number(lifecycleMetrics.expired_jobs_not_closed||0)+Number(lifecycleMetrics.expired_offers_not_closed||0))>0?'amber':'green')+'">'+((Number(lifecycleMetrics.expired_jobs_not_closed||0)+Number(lifecycleMetrics.expired_offers_not_closed||0))>0?'Attention':'Clear')+'</span></div>'+
+        '</div></div>';
       $('view').innerHTML = html;
     }
     try { await pull(); } catch (e) { $('view').innerHTML = emptyHtml(e.message, true); }
