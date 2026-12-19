@@ -865,6 +865,16 @@ test('Course PDF reading never silently truncates long or image-only PDF pages',
   assert.match(chat, /options.skipDataUrl/);
 });
 
+test('question provider attempts have a hard timeout within the job runtime budget', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const start = admin.indexOf('async function askQuestionBankWriter(prompt, customBody)');
+  const end = admin.indexOf('\nasync function askGemini', start);
+  const writer = admin.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(writer, /Math\.min\(45000, timeLeft\(\) - 5000\)/);
+  assert.match(writer, /withStageTimeout\(call\(prompt, customBody\), providerTimeout, 'question-bank ' \+ name\)/);
+});
+
 test('Question queue limits concurrent jobs to protect provider rate limits', () => {
   assert.match(admin, /Math\.min\(3, Math\.max\(1, parseInt\(setting\('PDF_JOB_CONCURRENCY', '3'\), 10\) \|\| 3\)\)/);
   assert.match(admin, /function generationConcurrency\(\) \{ return Math\.min\(Math\.max\(parseInt\(setting\('GEN_CONCURRENCY', '3'\), 10\) \|\| 3, 1\), 3\); \}/);
