@@ -565,8 +565,10 @@ async function fetchFeed(source) {
     } catch (error) {
       lastError = error;
       const fallbackUrl = alternateNewsFeedUrl(source.url);
+      // Aggregator feeds may return valid RSS with newly changed redirect wrappers.
+      // Retry parser/link-validation failures through Bing News RSS as well as outages.
       const retryable = error?.name === "TimeoutError" || error?.name === "AbortError" ||
-        /fetch failed|network|temporarily|HTTP (?:429|503)\b/i.test(error?.message || "");
+        /fetch failed|network|temporarily|HTTP (?:429|503)\b|no safe HTTPS article links could be parsed/i.test(error?.message || "");
       if (fallbackUrl && retryable) {
         try {
           // Google News is intermittently rate-limited from edge regions. Use
