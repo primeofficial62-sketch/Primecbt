@@ -3093,7 +3093,8 @@ const actions = {
     await requireAuth(req);
     const now = new Date();
     const iso = now.toISOString();
-    const inThreeDays = new Date(now.getTime() + 3 * 86400000).toISOString();
+    const today = iso.slice(0,10);
+    const inThreeDays = new Date(now.getTime() + 3 * 86400000).toISOString().slice(0,10);
     const categories = ['Scholarships & Grants','Grant','Job Vacancies','Tech','Competitions','Events & Programmes','Deals & Bonanzas','Education News'];
     const [
       totalSources, activeSources, pausedSources, verifiedSources, activeErrors,
@@ -3114,9 +3115,9 @@ const actions = {
       safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null&source_verified=eq.true'),
       safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null&source_verified=eq.false'),
       safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null&or=(image_url.is.null,image_url.eq.)'),
-      safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null&application_deadline=lt.'+encodeURIComponent(iso)+'&or=(opportunity_status.neq.expired,opportunity_status.is.null)'),
-      safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null&offer_valid_until=lt.'+encodeURIComponent(iso)+'&or=(offer_status.neq.expired,offer_status.is.null)'),
-      safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null&application_deadline=gte.'+encodeURIComponent(iso)+'&application_deadline=lte.'+encodeURIComponent(inThreeDays)),
+      safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null&application_deadline=lt.'+encodeURIComponent(today)+'&or=(opportunity_status.neq.expired,opportunity_status.is.null)'),
+      safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null&offer_valid_until=lt.'+encodeURIComponent(today)+'&or=(offer_status.neq.expired,offer_status.is.null)'),
+      safeCount('connect_campus_posts','&is_published=eq.true&source_url=not.is.null&application_deadline=gte.'+encodeURIComponent(today)+'&application_deadline=lte.'+encodeURIComponent(inThreeDays)),
       sb('/rest/v1/community_news_sync_runs?select=id,started_at,finished_at,status,sources_checked,collected,inserted,skipped,failed_sources,error_message&order=started_at.desc&limit=10').then(function(r){return r.data||[];}).catch(function(){return [];})
     ]);
     const categoryCounts = await Promise.all(categories.map(async function(category){
