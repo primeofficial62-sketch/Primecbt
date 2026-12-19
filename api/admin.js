@@ -1241,13 +1241,19 @@ async function ocrPdfWithGemini(buf) {
 // "fallback" is text the admin page already read in the browser; it is used only if the server cannot read the file.
 const materialTextCache = new Map();
 function withStageTimeout(promise, ms, stage) {
-  let timer;
-  return Promise.race([
-    Promise.resolve(promise),
-    new Promise(function (_, reject) {
-      timer = setTimeout(function () { reject(new Error('Material processing timed out during ' + stage + ' after ' + Math.round(ms / 1000) + ' seconds.')); }, ms);
-    })
-  ]).finally(function () { if (timer) clearTimeout(timer); });
+  let timer = null;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeout = typeof scheduler !== 'undefined' && scheduler && typeof scheduler.wait === 'function'
+    ? scheduler.wait(ms, controller ? { signal: controller.signal } : undefined).then(function () {
+        throw new Error('Material processing timed out during ' + stage + ' after ' + Math.round(ms / 1000) + ' seconds.');
+      })
+    : new Promise(function (_, reject) {
+        timer = setTimeout(function () { reject(new Error('Material processing timed out during ' + stage + ' after ' + Math.round(ms / 1000) + ' seconds.')); }, ms);
+      });
+  return Promise.race([Promise.resolve(promise), timeout]).finally(function () {
+    if (controller) controller.abort();
+    if (timer) clearTimeout(timer);
+  });
 }
 async function loadMaterialText(mat, fallback) {
   const cacheKey = mat && mat.id && mat.file_url ? String(mat.id) + '|' + String(mat.file_hash || mat.file_url) : '';
@@ -1286,7 +1292,7 @@ async function loadMaterialText(mat, fallback) {
       } else {
         // Bound both the upstream request and response-body read. A stalled legacy
         // Supabase Storage URL must not hold a question-job worker lease indefinitely.
-        const dl = await fetch(mat.file_url, { signal: AbortSignal.timeout(25000) });
+        const dl = await withStageTimeout(fetch(mat.file_url, { signal: AbortSignal.timeout(25000) }), 25000, 'material file request');
         if (dl.ok) buf = Buffer.from(await withStageTimeout(dl.arrayBuffer(), 45000, 'material file download'));
         else problem = 'Could not download the file (' + dl.status + ').';
       }
