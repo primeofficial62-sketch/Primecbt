@@ -48,7 +48,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/lastError: row\.last_error/);
  assert.match(sync,/const dueSources = registry\.map/);
  assert.ok(sync.includes("HTTP (?:429|503)"));
- assert.match(sync,/HTTP 503\\b/);
+ assert.match(sync,/HTTP \(429\|503\)\\b/);
  assert.match(sync,/30 \* 60 \* 1000/);
  assert.match(sync,/15 \* 60 \* 1000/);
  assert.match(sync,/lastChecked \+ \(retrying \? retryDelay : source\.checkInterval \* 60000\)/);
@@ -204,6 +204,16 @@ test('Bing-style RSS entries resolve to secure external publisher URLs', () => {
  assert.equal(entries.length, 1);
  assert.equal(entries[0].sourceUrl, 'https://publisher.example/jobs/graduate-trainee');
  assert.equal(entries[0].sourceName, 'Jobs Monitor');
+});
+
+
+test('Google News RSS aggregator links parse as HTTPS feed articles', () => {
+ const entries = parseFeed(
+  '<rss><channel><item><title>NYSC mobilisation update</title><link>https://news.google.com/rss/articles/CBMiQ0FVX3lxTE9x?oc=5</link><pubDate>Sat, 19 Dec 2026 10:00:00 GMT</pubDate><description>Official service year update.</description></item></channel></rss>',
+  { id: 'google-news-nysc', name: 'NYSC', host: 'news.google.com', url: 'https://news.google.com/rss/search?q=NYSC', allowExternalLinks: true, tier: 'publisher', sourceVerified: true }
+ );
+ assert.equal(entries.length, 1);
+ assert.match(entries[0].sourceUrl, /^https:\/\/news\.google\.com\/rss\/articles\//);
 });
 
 test('Atom feeds parse alternate links, updated timestamps and summaries', () => {
