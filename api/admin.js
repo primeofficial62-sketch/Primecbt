@@ -3200,7 +3200,10 @@ const actions = {
     await requireAuth(req);
     const rows = (await sb('/rest/v1/community_opportunity_sources?select=id,name,feed_url,last_checked_at,last_http_status,last_success_at&is_active=eq.true&order=last_checked_at.asc.nullsfirst&limit=100')).data || [];
     const now = Date.now();
-    const eligible = rows.filter(function(row){ return !row.last_checked_at || now - new Date(row.last_checked_at).getTime() >= communityProbeCooldown(row.last_http_status, row.name); }).slice(0,12);
+    const due = rows.filter(function(row){ return !row.last_checked_at || now - new Date(row.last_checked_at).getTime() >= communityProbeCooldown(row.last_http_status, row.name); });
+    const eligible = due.slice(0,12);
+    const cooldownSkipped = rows.length - due.length;
+    const deferred = Math.max(0, due.length - eligible.length);
     let cursor = 0;
     const results = [];
     const workers = Array.from({ length: 4 }, async function () {
@@ -3229,7 +3232,7 @@ const actions = {
       }
     });
     await Promise.all(workers);
-    return { checked: results.length, skipped: rows.length - eligible.length, healthy: results.filter(function (x) { return x.ok; }).length, failed: results.filter(function (x) { return !x.ok; }).length, results: results };
+    return { checked: results.length, skipped: cooldownSkipped, deferred: deferred, healthy: results.filter(function (x) { return x.ok; }).length, failed: results.filter(function (x) { return !x.ok; }).length, results: results };
   },
 
   async community_rejected_restore(req, res, b) {
