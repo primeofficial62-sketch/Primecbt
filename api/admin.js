@@ -1911,7 +1911,7 @@ async function signUpload(path) {
 // "queue_generation" saves one job per course in the table question_jobs. A Supabase schedule (pg_cron) calls
 // "run_jobs" every minute while jobs are waiting. Each run writes questions in parallel batches of up to 100 until its time is used up,
 // saves its progress, and the next minute carries on from there.
-const JOB_LOCK_MS = 6 * 60000;
+const JOB_LOCK_MS = RUN_BUDGET_MS + 30000;
 const MAX_JOB_FAILURES = 8;
 const jobPatch = function (id, body) {
   return sb('/rest/v1/question_jobs?id=eq.' + enc(id), { method: 'PATCH', body: Object.assign({ updated_at: new Date().toISOString() }, body) });
