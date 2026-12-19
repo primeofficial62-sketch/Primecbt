@@ -205,12 +205,7 @@
     .btn:disabled { opacity: .5; pointer-events: none; }
     .btn svg.i { width: 17px; height: 17px; }
 
-    /* PRIME admin action buttons: deep navy with soft mint text. */
-    .btn { background: #06142E; color: #B5EBDD; border-color: #17365F; }
-    .btn:hover { background: #0B2145; border-color: #24466F; }
-    .btn.primary { background: #06142E; color: #B5EBDD; border-color: #24466F; }
-    .btn.primary:hover { background: #0B2145; }
-    .seg button[aria-pressed="true"] { background: #06142E; color: #B5EBDD; }
+    /* Keep every admin action aligned with PRIME's burnt-orange palette. */
 
     .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
     .seg button { padding: 6px 11px; border-radius: 7px; font-size: .82rem; font-weight: 600; color: var(--muted); }
@@ -2965,7 +2960,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       id: 'announcement-sources', label: 'Opportunity Sources', group: 'CONNECT', icon: 'rss', kind: 'list',
       table: 'community_opportunity_sources', noun: 'source', editBtn: true, empty: 'No RSS or Atom sources configured yet.',
       filter: { key: 'is_active', label: 'All source states', opts: [['true','Active sources'],['false','Paused sources']] },
-      tools: [{ label: 'Test next 12 active feeds', icon: 'activity', run: async function (done) { try { var out = await api('community_sources_probe_batch', {}, 45000); toast(out.checked + ' sources tested · ' + out.healthy + ' healthy · ' + out.failed + ' need attention.'); done(); } catch (e) { toast(e.message, true); } } }],
+      tools: [{ label: 'Test next 12 active feeds', icon: 'activity', run: async function (done) { try { var out = await api('community_sources_probe_batch', {}, 45000); toast(out.checked + ' feeds tested · ' + out.healthy + ' usable · ' + out.failed + ' need attention · ' + (out.skipped || 0) + ' skipped by cooldown.'); done(); } catch (e) { toast(e.message, true); } } }],
       fields: [
         { key: 'name', label: 'Source name', type: 'text', required: true },
         { key: 'website_url', label: 'Official website', type: 'text', required: false, hint: 'The publisher or organisation homepage (optional).' },
@@ -2975,7 +2970,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         { key: 'check_interval_minutes', label: 'Check interval (minutes)', type: 'number', def: 15 },
         { key: 'is_active', label: 'Collect from this source', type: 'bool', def: true },
       ],
-      row: function (r) { var healthy = !r.last_error && Number(r.last_http_status) >= 200 && Number(r.last_http_status) < 300 && Number(r.last_items_found) > 0; var state = !r.is_active ? 'Paused' : r.last_error ? 'Needs attention' : r.verification_status === 'verified' ? 'Verified' : healthy ? 'Healthy · pending verification' : 'Pending first check'; return { title: r.name, tag: state, tagClass: !r.is_active ? '' : r.last_error ? 'amber' : r.verification_status === 'verified' && healthy ? 'green' : 'amber', sub: (r.category || 'Uncategorised') + ' · ' + (r.source_type || 'publisher') + ' · ' + (r.last_http_status ? 'HTTP ' + r.last_http_status : 'Not tested') + ' · ' + (r.last_items_found || 0) + ' entries', sub2: r.last_error ? clip(r.last_error, 130) : (r.last_checked_at ? 'Last checked ' + ago(r.last_checked_at) : 'Never checked') + (r.last_success_at ? ' · Last successful check ' + ago(r.last_success_at) : '') }; },
+      row: function (r) { var usable = !r.last_error && Number(r.last_http_status) >= 200 && Number(r.last_http_status) < 300 && Number(r.last_items_found) > 0; var state = !r.is_active ? 'Paused' : r.last_error ? 'Needs attention' : r.verification_status === 'verified' ? 'Verified' : usable ? 'Usable · pending verification' : Number(r.last_http_status) >= 200 && Number(r.last_http_status) < 300 ? 'Responding · no usable articles' : r.last_checked_at ? 'Check did not confirm a usable feed' : 'Not tested'; return { title: r.name, tag: state, tagClass: !r.is_active ? '' : r.last_error ? 'amber' : r.verification_status === 'verified' && usable ? 'green' : 'amber', sub: (r.category || 'Uncategorised') + ' · ' + (r.source_type || 'publisher') + ' · ' + (r.last_http_status ? 'HTTP ' + r.last_http_status : 'Not tested') + ' · ' + (r.last_items_found || 0) + ' usable entries', sub2: r.last_error ? clip(r.last_error, 130) : (r.last_checked_at ? 'Last checked ' + ago(r.last_checked_at) : 'Never checked') + (r.last_success_at ? ' · Last successful check ' + ago(r.last_success_at) : '') }; },
       actions: [
         { label: 'Test feed', run: async function (r, done) { try { var out = await api('community_source_probe', { id: r.id }, 18000); toast(out.ok ? 'Feed test passed · ' + out.items_found + ' entries found.' : (out.error || 'Feed test failed.'), !out.ok); done(); } catch (e) { toast(e.message, true); } } },
         { label: function (r) { return r.verification_status === 'verified' ? 'Verified' : 'Verify source'; }, run: async function (r, done) { try { await api('community_source_verify', { id: r.id }); toast('Feed endpoint verified. Publisher and aggregator posts still enter moderation.'); done(); } catch (e) { toast(e.message, true); } } },
