@@ -570,11 +570,13 @@ export async function fetchFeed(source) {
       const retryable = error?.name === "TimeoutError" || error?.name === "AbortError" ||
         /fetch failed|network|temporarily|HTTP (?:429|503)\b|no safe HTTPS article links could be parsed/i.test(error?.message || "");
       if (fallbackUrl && retryable) {
+        // Keep this outside the try block so its response status remains
+        // available to the catch handler when Bing itself fails.
+        const fallbackSource = { ...source, url: fallbackUrl, host: "www.bing.com", allowExternalLinks: true };
         try {
           // Google News is intermittently rate-limited from edge regions. Use
           // Bing News RSS as a provider fallback, while retaining the original
           // source identity and the HTTPS-only article-link validation.
-          const fallbackSource = { ...source, url: fallbackUrl, host: "www.bing.com", allowExternalLinks: true };
           const entries = await fetchAndParse(fallbackUrl, fallbackSource);
           source.httpStatus = 200;
           source.providerFallback = "Bing News RSS";
