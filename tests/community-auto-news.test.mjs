@@ -452,7 +452,7 @@ test('Google News wrapper pages resolve canonical publisher articles safely', ()
 test('pending GitHub Blog sources are probed but never automatically verified or ingested', async () => {
   const source = await read('src/handlers/community-news.mjs');
   assert.match(source, /probePendingGitHubBlog/);
-  assert.ok(source.includes('name: "eq.GitHub Blog"'));
+  assert.ok(source.includes('probePendingSource(env, "GitHub Blog")'));
   assert.ok(source.includes('verification_status: "eq.pending"'));
   assert.ok(source.includes("last_items_found: entries.length"));
   assert.ok(!source.includes('verification_status: "verified"'));
