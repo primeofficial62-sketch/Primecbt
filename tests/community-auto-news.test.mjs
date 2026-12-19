@@ -32,7 +32,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  const syncTagMigration = await read('supabase/migrations/20261218210000_prime_community_sync_refresh_tech_tags.sql');
  assert.match(worker,/runCommunityNewsSync/);
  assert.match(worker,/controller\.cron === "\* \* \* \* \*"/);
- assert.match(config,/"\*\/5 \* \* \* \*"/);
+ assert.match(config,/"\*\/2 \* \* \* \*"/);
  assert.match(sync,/myschool\.ng/);
  assert.match(sync,/campusportalng\.com/);
  assert.doesNotMatch(sync,/fmino\.gov\.ng/);
