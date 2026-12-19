@@ -37,6 +37,8 @@ const { AsyncLocalStorage } = require('async_hooks');
 const runCtx = new AsyncLocalStorage();
 const executionCtx = new AsyncLocalStorage();
 const RUN_BUDGET_MS = 150000;
+// The scheduler lease only needs to outlast one bounded generation pass; per-job leases prevent duplicate claims.
+const WORKER_LOCK_MS = RUN_BUDGET_MS + 30000;
 const timeLeft = function () { const c = runCtx.getStore(); return c ? c.deadline - Date.now() : Infinity; };
 const deadModel = {};   // a model that answered "not found" is skipped for 6 hours
 let lastSweep = 0;      // the automatic sweep starts at most once every 2 minutes
@@ -2021,7 +2023,7 @@ async function processJobs(req) {
   const workerLease = (await sb('/rest/v1/question_job_worker_lock?id=eq.1&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')', {
     method: 'PATCH',
     headers: { Prefer: 'return=representation' },
-    body: { owner_token: workerToken, locked_until: new Date(Date.now() + 6 * 60000).toISOString(), updated_at: now }
+    body: { owner_token: workerToken, locked_until: new Date(Date.now() + WORKER_LOCK_MS).toISOString(), updated_at: now }
   })).data || [];
   if (!workerLease.length) return { skipped: 'another_worker_invocation_is_active' };
 
