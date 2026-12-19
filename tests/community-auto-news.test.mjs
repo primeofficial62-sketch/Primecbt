@@ -392,3 +392,15 @@ test('article image recovery extracts JSON-LD, link image_src and lazy-loaded pu
     ''
   );
 });
+
+
+test('image metadata parser matches exact attributes and rejects lookalike data attributes', () => {
+  assert.equal(
+    extractArticleImage('<meta data-property="og:image" content="https://evil.example/not-meta.jpg">', 'https://publisher.example/story/'),
+    ''
+  );
+  assert.equal(
+    extractArticleImage('<img data-srcset="/images/small.jpg 320w, /images/large.jpg 1200w">', 'https://publisher.example/story/'),
+    'https://publisher.example/images/large.jpg'
+  );
+});
