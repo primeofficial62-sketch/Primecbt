@@ -183,7 +183,7 @@ async function extractText(buf, fileName) {
 
 // Speed + size settings
 const MAX_TEXT = 800000;      // max characters read from one file
-function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '2'), 10) || 2, 1), 2); }
+function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '3'), 10) || 3, 1), 3); }
 function ocrConcurrency() { return Math.min(Math.max(parseInt(setting('OCR_CONCURRENCY', '3'), 10) || 3, 1), 4); }
 const OCR_PAGES = 6;                     // smaller batches reduce vision payload/token failures
 const OCR_MAX_BYTES = 8 * 1024 * 1024;   // keep inline vision payloads below provider request limits
@@ -2031,7 +2031,7 @@ async function processJobs(req) {
     // the global lease prevents overlapping cron invocations from oversubscribing it.
     // Four independent jobs × four generation calls keeps useful throughput without
     // stampeding the configured provider keys and triggering avoidable 429 cooldowns.
-    const maxParallel = Math.min(4, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '4'), 10) || 4));
+    const maxParallel = Math.min(3, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '3'), 10) || 3));
     const busy = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&locked_until=gt.' + enc(now) + '&limit=' + maxParallel)).data || [];
     const slots = Math.max(0, maxParallel - busy.length);
     if (!slots) return { skipped: 'busy', running: busy.length, max_parallel: maxParallel, stale_recovered: staleRecovered };
