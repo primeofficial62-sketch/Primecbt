@@ -398,8 +398,12 @@ function feedEntryLink(block) {
     const rel = attrs.match(/\brel\s*=\s*(["'])(.*?)\1/i)?.[2] || "";
     return { href, rel: rel.toLowerCase() };
   }).filter(item => item.href);
-  const alternate = atomLinks.find(item => item.rel === "alternate") || atomLinks.find(item => !item.rel);
-  if (alternate) return decodeXml(alternate.href);
+  // Prefer the canonical article URL, but some Atom publishers omit rel="alternate"
+  // or expose only a related/enclosure-style href. Use the first HTTPS candidate as
+  // a final fallback; resolveFeedEntryUrl still enforces HTTPS and publisher-host rules.
+  const preferred = atomLinks.find(item => item.rel === "alternate") || atomLinks.find(item => !item.rel);
+  const fallback = preferred || atomLinks[0];
+  if (fallback) return decodeXml(fallback.href);
   const textLink = tag(block, "link").trim();
   if (textLink) return textLink;
   // RSS guid is a valid fallback only when it is a URL; validSourceUrl
