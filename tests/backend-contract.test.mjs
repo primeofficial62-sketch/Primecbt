@@ -879,6 +879,15 @@ test('question writer prioritises Gemini and retains the other providers as fall
   assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math\.min\(usable\.length, 16\) : Math\.min\(usable\.length, 3\)/);
 });
 
+test('Gemini quota and temporary model failures advance to the next configured model', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const start = admin.indexOf('async function askGemini(prompt, customBody)');
+  const end = admin.indexOf('\nasync function ', start + 20);
+  const gemini = admin.slice(start, end);
+  assert.match(gemini, /if \(res\.status === 429\) \{[\s\S]*?continue;/);
+  assert.match(gemini, /if \(res\.status === 503\) \{[\s\S]*?continue;/);
+});
+
 test('PDF generation persists question counts after each successful batch', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   assert.match(admin, /function reportProgress\(\)/);
