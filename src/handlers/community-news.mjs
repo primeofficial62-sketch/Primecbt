@@ -528,7 +528,7 @@ export async function fetchGrantsGovOpportunities(source) {
   }).filter(item => item.title && item.sourceUrl && item.publishedAt);
 }
 
-async function fetchFeed(source) {
+export async function fetchFeed(source) {
   if (source.name === "Grants.gov Federal Opportunities" || source.url === "https://api.grants.gov/v1/api/search2") {
     return await fetchGrantsGovOpportunities(source);
   }
@@ -580,6 +580,9 @@ async function fetchFeed(source) {
           source.providerFallback = "Bing News RSS";
           return entries;
         } catch (fallbackError) {
+          // Preserve the provider's actual response status in source-health logs;
+          // otherwise a Google parser failure can mask a Bing 429/503 response.
+          source.httpStatus = fallbackSource.httpStatus || source.httpStatus;
           lastError = fallbackError;
         }
       }
