@@ -630,7 +630,7 @@ test('failed Bing fallback preserves the actual upstream HTTP status', async () 
     };
     await assert.rejects(fetchFeed(source), /HTTP 503/);
     assert.equal(requested.length, 2);
-    assert.match(requested[1], /^https:\/\/www\\.bing\\.com\/news\/search\\?/);
+    assert.match(requested[1], /^https:\/\/www\.bing\.com\/news\/search\?/);
     assert.equal(source.httpStatus, 503);
   } finally {
     globalThis.fetch = originalFetch;
