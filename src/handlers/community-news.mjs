@@ -416,6 +416,14 @@ function resolveFeedEntryUrl(raw, source) {
   try {
     const base = source.url && /^https:\/\//i.test(source.url) ? source.url : undefined;
     const resolved = new URL(decodeXml(String(raw || "").trim()), base);
+    const githubHosts = new Set(["github.blog", "github.com"]);
+    const sourceHost = String(source.host || "").toLowerCase().replace(/^www\./, "");
+    const entryHost = resolved.hostname.toLowerCase().replace(/^www\./, "");
+    // The official GitHub Blog Atom feed can publish legacy github.com links.
+    // Upgrade those trusted first-party links to HTTPS before validation.
+    if (resolved.protocol === "http:" && githubHosts.has(sourceHost) && githubHosts.has(entryHost)) {
+      resolved.protocol = "https:";
+    }
     if (resolved.protocol !== "https:") return "";
     return validSourceUrl(resolved.href, source.host, !!source.allowExternalLinks);
   } catch { return ""; }
@@ -439,7 +447,9 @@ export function validSourceUrl(raw, host, allowExternal = false) {
     const normalizeHost = value => String(value || "").toLowerCase().replace(/^www\./, "");
     const actualHost = normalizeHost(url.hostname);
     const expectedHost = normalizeHost(host);
-    if (actualHost !== expectedHost && !actualHost.endsWith("." + expectedHost) && !allowExternal) return "";
+    const githubBlogFamily = ["github.blog", "github.com"].includes(actualHost) &&
+      ["github.blog", "github.com"].includes(expectedHost);
+    if (actualHost !== expectedHost && !actualHost.endsWith("." + expectedHost) && !allowExternal && !githubBlogFamily) return "";
     // Collapse tracking variants to one canonical article URL before persistence.
     for (const key of [...url.searchParams.keys()]) {
       if (/^(utm_[a-z0-9_]+|fbclid|gclid|mc_cid|mc_eid|ref|source)$/i.test(key)) url.searchParams.delete(key);
