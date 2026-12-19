@@ -45,7 +45,7 @@ test('image enrichment is bounded, skips entries with feed images and backfills 
   assert.match(sync, /backfillMissingAnnouncementImages\(env\)/);
   assert.match(sync, /Prefer: "count=exact"/);
   assert.match(sync, /method: "HEAD"/);
-  assert.match(sync, /order: "created_at\\.asc"/);
+  assert.ok(sync.includes('order: "created_at.asc"'));
   assert.match(sync, /const batchSize = 8/);
   assert.match(sync, /pageParams\.set\("offset"/);
   assert.match(sync, /pageParams\.set\("limit"/);
