@@ -58,7 +58,7 @@ const geminiKey = function () { return String(setting('GEMINI_API_KEY', setting(
 const questionTarget = function () { return Math.min(Math.max(parseInt(setting('QUESTIONS_PER_PDF', '100'), 10) || 100, 10), 100); };
 const cronSecret = function () { return String(setting('CRON_SECRET', '')); };
 const geminiModels = function () {
-  return Array.from(new Set([setting('GEMINI_MODEL', 'gemini-3.5-flash-lite'), 'gemini-3.5-flash-lite', 'gemini-3.8-flash'].filter(Boolean)));
+  return Array.from(new Set([setting('GEMINI_MODEL', 'gemini-3.5-flash-lite'), 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'].filter(Boolean)));
 };
 // Model fallback order is read from the current request's Worker environment.
 const COOKIE = 'admin_session';
