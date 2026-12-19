@@ -898,6 +898,14 @@ test('PDF generation persists question counts after each successful batch', asyn
   assert.match(admin, /generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target, jobId: job\.id \}\)/);
 });
 
+test('question writer keeps each Gemini key attempt short enough to rotate the pool', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const start = admin.indexOf('async function askGemini(prompt, customBody)');
+  const end = admin.indexOf('\nasync function ', start + 20);
+  const writer = admin.slice(start, end);
+  assert.match(writer, /geminiCall\(model, body, 12000\)/);
+});
+
 test('question provider attempts have a hard timeout within the job runtime budget', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async function askQuestionBankWriter(prompt, customBody)');
