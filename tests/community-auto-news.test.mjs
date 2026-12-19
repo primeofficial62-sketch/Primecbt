@@ -458,8 +458,8 @@ test('pending GitHub Blog sources are probed but never automatically verified or
   assert.ok(!source.includes('verification_status: "verified"'));
 });
 
-test('collector lease migration uses a bounded five-minute lease and seven-minute stale recovery', async () => {
-  const migration = await read('supabase/migrations/20261219020000_prime_community_collector_lease_window.sql');
+test('collector lease migration marks stale runs before lease expiry', async () => {
+  const migration = await read('supabase/migrations/20261219021000_prime_community_collector_lease_recovery_order.sql');
+  assert.match(migration, /interval '6 minutes'/);
   assert.match(migration, /interval '5 minutes'/);
-  assert.match(migration, /interval '7 minutes'/);
 });
