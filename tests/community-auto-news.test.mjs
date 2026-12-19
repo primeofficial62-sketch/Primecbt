@@ -474,3 +474,14 @@ test('GitHub Blog Atom entries accept only the trusted github.blog/github.com pu
   assert.equal(entries[0].sourceUrl, 'https://github.com/blog/2026/update');
   assert.equal(validSourceUrl('https://unrelated.example/story', 'github.blog', false), '');
 });
+
+
+test('parseFeed handles namespace-prefixed Atom feed and entry tags', () => {
+  const entries = parseFeed(
+    '<atom:feed xmlns:atom="http://www.w3.org/2005/Atom"><atom:entry><atom:title>GitHub Copilot developer update</atom:title><atom:link rel="alternate" href="https://github.blog/changelog/copilot-update/"/><atom:updated>2026-12-19T09:00:00Z</atom:updated></atom:entry></atom:feed>',
+    { id: 'github-blog', name: 'GitHub Blog', host: 'github.com', url: 'https://github.com/blog/all.atom', tier: 'official' }
+  );
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].sourceUrl, 'https://github.blog/changelog/copilot-update/');
+  assert.equal(entries[0].title, 'GitHub Copilot developer update');
+});
