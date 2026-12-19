@@ -634,7 +634,7 @@ async function geminiCall(model, body, timeoutMs) {
   let last = null;
   // Vision requests need a wider key rotation pool: a text-generation key may be
   // available while its per-model vision quota is exhausted.
-  for (const k of rotated.slice(0, hasInlineData ? 8 : 3)) {
+  for (const k of rotated.slice(0, hasInlineData ? Math.min(usable.length, 16) : 3)) {
     const ck = k.id + '|' + model;
     if (keyCool[ck] && keyCool[ck] > Date.now()) continue;   // this key is at its limit for this model: skip it
     let bd = body;
@@ -1199,7 +1199,12 @@ async function ocrPiece(bytes, mime) {
     ] }],
     generationConfig: { temperature: 0, maxOutputTokens: 24000 }
   };
-  return String(await askGemini('', body) || '');
+  const transcript = String(await askGemini('', body) || '').trim();
+  const readable = transcript.replace(/\\s+/g, '').replace(/[^\\p{L}\\p{N}]/gu, '');
+  if (readable.length < 20) {
+    throw new HttpError(502, 'Gemini vision returned no usable OCR text for this scanned PDF page group. Check the Gemini vision model quota/access or upload a clearer scan.');
+  }
+  return transcript;
 }
 
 // Scanned PDF of ANY size: cut into small page groups and read them in parallel.
