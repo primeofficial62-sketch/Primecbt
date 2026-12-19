@@ -391,13 +391,35 @@ export function opportunityMeta(title, body, publishedAt, category) {
   // Never claim that an opportunity is open when the source does not provide a deadline.
   return { applicationDeadline: null, opportunityStatus: "deadline_unconfirmed", offerValidUntil: null, offerStatus: /deals & bonanzas/i.test(text) ? "deadline_unconfirmed" : null };
 }
+function feedEntryLink(block) {
+  const atomLinks = [...block.matchAll(/<(?:[\\w.-]+:)?link\\b([^>]*)\\/?\\s*>/gi)].map(match => {
+    const attrs = match[1] || "";
+    const href = attrs.match(/\\bhref\\s*=\\s*(["'])(.*?)\\1/i)?.[2] || "";
+    const rel = attrs.match(/\\brel\\s*=\\s*(["'])(.*?)\\1/i)?.[2] || "";
+    return { href, rel: rel.toLowerCase() };
+  }).filter(item => item.href);
+  const alternate = atomLinks.find(item => item.rel === "alternate") || atomLinks.find(item => !item.rel);
+  if (alternate) return decodeXml(alternate.href);
+  const textLink = tag(block, "link").trim();
+  if (textLink) return textLink;
+  // RSS guid is a valid fallback only when it is a URL; validSourceUrl
+  // still enforces HTTPS and the registered publisher host.
+  const guid = tag(block, "guid").trim();
+  return guid;
+}
+function resolveFeedEntryUrl(raw, source) {
+  try {
+    const base = source.url && /^https:\\/\\//i.test(source.url) ? source.url : undefined;
+    const resolved = new URL(decodeXml(String(raw || "").trim()), base);
+    if (resolved.protocol !== "https:") return "";
+    return validSourceUrl(resolved.href, source.host, !!source.allowExternalLinks);
+  } catch { return ""; }
+}
 export function parseFeed(xml, source) {
-  const blocks = [...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)].map(x => x[2]);
+  const blocks = [...xml.matchAll(/<(item|entry)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1>/gi)].map(x => x[2]);
   return blocks.slice(0, MAX_ITEMS_PER_FEED).map(block => {
     const title = tag(block, "title");
-    let link = tag(block, "link");
-    if (!link) link = block.match(/<(?:[\w.-]+:)?link\b[^>]*href=["']([^"']+)["']/i)?.[1] || "";
-    const sourceUrl = validSourceUrl(link, source.host, !!source.allowExternalLinks);
+    const sourceUrl = resolveFeedEntryUrl(feedEntryLink(block), source);
     const descriptionRaw = rawTag(block, "description") || rawTag(block, "summary") || rawTag(block, "encoded") || rawTag(block, "content");
     const description = decodeXml(descriptionRaw).slice(0, 900);
     const published = tag(block, "pubDate") || tag(block, "published") || tag(block, "updated") || tag(block, "date");
