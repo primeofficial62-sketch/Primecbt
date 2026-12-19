@@ -870,6 +870,7 @@ test('Question queue limits concurrent jobs to protect provider rate limits', ()
   assert.match(admin, /function generationConcurrency\(\) \{ return Math\.min\(Math\.max\(parseInt\(setting\('GEN_CONCURRENCY', '3'\), 10\) \|\| 3, 1\), 3\); \}/);
   assert.match(admin, /let groqKeyCursor = 0/);
   assert.match(admin, /const JOB_LOCK_MS = 6 \* 60000/);
+  assert.match(admin, /const WORKER_LOCK_MS = RUN_BUDGET_MS \+ 30000/);\n  assert.match(admin, /Date\.now\(\) \+ WORKER_LOCK_MS/);
   assert.doesNotMatch(admin, /setInterval\(/, 'scheduled queue workers must not depend on request-context timers');
 });
 
