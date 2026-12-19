@@ -1033,7 +1033,8 @@ async function askQuestionBankWriter(prompt, customBody) {
     if (timeLeft() < 9000) break;
     const startedAt = Date.now();
     try {
-      const answer = await call(prompt, customBody);
+      const providerTimeout = Math.max(5000, Math.min(45000, timeLeft() - 5000));
+      const answer = await withStageTimeout(call(prompt, customBody), providerTimeout, 'question-bank ' + name);
       if (typeof answer === 'string' && answer.trim()) {
         console.info('PRIME CBT question-bank provider selected', JSON.stringify({
           provider: name, elapsed_ms: Date.now() - startedAt, response_chars: answer.length
