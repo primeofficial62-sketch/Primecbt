@@ -1067,7 +1067,10 @@ async function askGemini(prompt, customBody) {
   });
   let lastMsg = '', lastStatus = 0, groqAttempted = false;
   const generationStartedAt = Date.now();
-  for (const model of geminiModels()) {
+  // Keep the newer Gemini 4 vision model as an OCR-only fallback so routine text generation
+  // does not silently move to a different pricing/performance tier.
+  const modelCandidates = hasInlineData ? geminiModels().concat(['gemini-4-hydrogen']) : geminiModels();
+  for (const model of Array.from(new Set(modelCandidates))) {
     if (deadModel[model] && deadModel[model] > Date.now()) continue;
     if (timeLeft() < 12000) break;
     const r = await geminiCall(model, body, 18000), res = r.res, data = r.data;
