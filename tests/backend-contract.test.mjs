@@ -462,7 +462,7 @@ test('PDF question-generation queue creates a per-material 100-question job', as
   assert.match(admin, /const picked = await courseForMaterial\(mat\)/);
   assert.match(admin, /Selected course does not match this material/);
   assert.match(admin, /const materialCourse = await courseForMaterial\(mat\)/);
-  assert.match(admin, /generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target \}\)/);
+  assert.match(admin, /generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target, jobId: job\.id \}\)/);
 });
 
 test('exhausted-job cleanup is batched and cannot block generation queue selection', async () => {
