@@ -832,6 +832,11 @@ test('Question queue limits concurrent jobs to protect provider rate limits', ()
   assert.match(admin, /heartbeatTimer = setInterval/);
 });
 
+test('Legacy material downloads have bounded request and body-read timeouts', () => {
+  assert.match(admin, /fetch\(mat\.file_url, \{ signal: AbortSignal\.timeout\(25000\) \}\)/);
+  assert.match(admin, /withStageTimeout\(dl\.arrayBuffer\(\), 45000, 'material file download'\)/);
+});
+
 test('Admin section action buttons use deep navy and mint text', () => {
   assert.match(adminHtml, /\.content \.subadmin-nav-card/);
   assert.match(adminHtml, /\.content \.pc-send/);
