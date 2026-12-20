@@ -415,6 +415,12 @@
     const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
     const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
     const LOGIN_URL = 'auth.html?mode=login';
+    function isPrimeR2MaterialUrl(value) {
+      try {
+        const url = new URL(String(value || ''), location.origin);
+        return url.origin === location.origin && url.pathname.startsWith('/api/material-pdf/course-materials/') && /\\.pdf$/i.test(decodeURIComponent(url.pathname));
+      } catch (_) { return false; }
+    }
     const SEED_PREFIX = 'primecbt_material_v1_';           // last-seen copy of each material
     const LIST_CACHE_KEY = 'primecbt_materials_cache_v2';  // written by materials.html
     const MIN_REFRESH_MS = 30000;                          // throttle refetch on tab focus
@@ -569,6 +575,9 @@
         .select('id, title, course, topic, material_type, file_url, page_count, size_bytes, created_at, updated_at')
         .eq('id', materialId).maybeSingle();
       if (error) throw error;
+      if (data && data.file_url && !isPrimeR2MaterialUrl(data.file_url)) {
+        throw new Error('This material is not stored in PRIME CBT Cloudflare R2. It has been hidden until its R2 file is correctly linked.');
+      }
       return data;
     }
     async function loadSaved() {
