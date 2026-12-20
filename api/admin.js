@@ -4851,7 +4851,7 @@ const actions = {
     const internalJob = !!(b && b[INTERNAL_JOB_GENERATION] === true);
     let shardStage = 'starting';
     const shardStartedAt = Date.now();
-    const recordShardStage = async function (stage, extra) {
+    const recordShardStage = function (stage, extra) {
       if (!internalJob) return;
       const row = Object.assign({
         job_id: b.job_id,
@@ -4861,50 +4861,50 @@ const actions = {
         stage: stage,
         elapsed_ms: Date.now() - shardStartedAt
       }, extra || {});
-      await recordQuestionGenerationShardMetric(row);
+      recordQuestionGenerationShardMetric(row);
     };
     const execute = async function () {
       shardStage = 'source';
-      await recordShardStage('source_start');
+      recordShardStage('source_start');
       const sourceStartedAt = Date.now();
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
     let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 50);
     const batchNo = Math.max(parseInt(b.batch_no, 10) || 0, 0);
     shardStage = 'course_lookup';
-    await recordShardStage('course_lookup_start');
+    recordShardStage('course_lookup_start');
     const course = b.preloaded_course && String(b.preloaded_course.id) === String(b.course_id)
       ? b.preloaded_course
       : ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
-    await recordShardStage('course_lookup_success');
+    recordShardStage('course_lookup_success');
     if (!course) throw new HttpError(404, 'Course not found.');
     const totalTarget = Math.max(0, parseInt(b.total_target, 10) || 0);
     shardStage = 'course_count';
-    await recordShardStage('course_count_start');
+    recordShardStage('course_count_start');
     const currentCourseCount = Number.isFinite(Number(b.preloaded_course_count))
       ? Number(b.preloaded_course_count)
       : await count('questions', '&course_id=eq.' + enc(course.id));
-    await recordShardStage('course_count_success');
+    recordShardStage('course_count_success');
     if (totalTarget > 0) want = Math.min(want, Math.max(0, totalTarget - currentCourseCount));
     if (want <= 0) return { saved: 0, already_at_target: true, existing_question_count: currentCourseCount, target: totalTarget, course_title: course.title };
 
     // Use the same topic list and source priority displayed by the student Practice page.
     shardStage = 'topic_lookup';
-    await recordShardStage('topic_lookup_start');
+    recordShardStage('topic_lookup_start');
     const practice = b.preloaded_practice && Array.isArray(b.preloaded_practice.topics)
       ? b.preloaded_practice
       : await withStageTimeout(getPracticeCourseTopics(course), 20000, 'course practice topic lookup');
     const allTopics = practice.topics;
     const topicSource = String(b.preloaded_topic_source || practice.source || '');
-    await recordShardStage('topic_lookup_success', { valid_rows: allTopics.length, provider: topicSource || 'none' });
+    recordShardStage('topic_lookup_success', { valid_rows: allTopics.length, provider: topicSource || 'none' });
     if (!allTopics.length) throw new HttpError(409, 'Practice has no topics for this course yet. Check the topics shown on the Practice page.');
 
     shardStage = 'topic_filter';
-    await recordShardStage('topic_filter_start', { provider: 'requested_ids=' + (Array.isArray(b.topic_ids) ? b.topic_ids.length : 0) });
+    recordShardStage('topic_filter_start', { provider: 'requested_ids=' + (Array.isArray(b.topic_ids) ? b.topic_ids.length : 0) });
     const requestedIds = Array.isArray(b.topic_ids) ? b.topic_ids.map(String).filter(function (x) { return !!x.trim(); }) : [];
     const topics = Array.isArray(b.preloaded_topics)
       ? b.preloaded_topics
       : (requestedIds.length ? allTopics.filter(function (t) { return requestedIds.indexOf(String(t.id)) >= 0; }) : allTopics);
-    await recordShardStage('topic_filter_success', { valid_rows: topics.length });
+    recordShardStage('topic_filter_success', { valid_rows: topics.length });
     if (!topics.length) throw new HttpError(400, 'Select at least one existing course topic.');
     // Use every selected topic and all published lesson content as the course-wide syllabus.
     // A short topic description is not a reason to stop generation: the model may use
@@ -4913,15 +4913,15 @@ const actions = {
     const topicIds = Array.isArray(b.preloaded_topic_ids)
       ? b.preloaded_topic_ids
       : (topicSource.split('+').indexOf('lessons') >= 0 ? topics.map(function (t) { return String(t.id); }).filter(isId) : []);
-    await recordShardStage('lesson_ids_resolved', { valid_rows: topicIds.length, provider: topicSource || 'none' });
+    recordShardStage('lesson_ids_resolved', { valid_rows: topicIds.length, provider: topicSource || 'none' });
     shardStage = 'lesson_lookup';
-    await recordShardStage('lesson_lookup_start');
+    recordShardStage('lesson_lookup_start');
     const lessons = Array.isArray(b.preloaded_lessons)
       ? b.preloaded_lessons
       : (topicIds.length
         ? ((await sb('/rest/v1/learning_lessons?topic_id=in.(' + topicIds.map(enc).join(',') + ')&status=eq.published&select=topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000')).data || [])
         : []);
-    await recordShardStage('lesson_lookup_success', { valid_rows: lessons.length });
+    recordShardStage('lesson_lookup_success', { valid_rows: lessons.length });
     const lessonParts = lessons.map(function (l) {
       const owner = topics.find(function (t) { return String(t.id) === String(l.topic_id); });
       return [(owner ? owner.title + ' — ' : '') + (l.title || 'Lesson'), l.summary, l.content].filter(Boolean).join('\n');
@@ -4930,14 +4930,14 @@ const actions = {
       return '- ' + String(t.title || 'Untitled topic') + (t.description ? ': ' + String(t.description) : '');
     }).join('\n');
     shardStage = 'pdf_list';
-    await recordShardStage('pdf_list_start');
+    recordShardStage('pdf_list_start');
     const preloadedPdfParts = Array.isArray(b.preloaded_pdf_parts) ? b.preloaded_pdf_parts : null;
     const pdfRows = preloadedPdfParts ? [] : (course.code ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(course.code).trim()) + '&select=id,title,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url); }) : []);
-    await recordShardStage('pdf_list_success', { valid_rows: preloadedPdfParts ? preloadedPdfParts.length : pdfRows.length });
+    recordShardStage('pdf_list_success', { valid_rows: preloadedPdfParts ? preloadedPdfParts.length : pdfRows.length });
     const pdfParts = preloadedPdfParts ? preloadedPdfParts.slice(0) : [];
     let pdfCharacters = pdfParts.reduce(function (sum, part) { return sum + String(part || '').length; }, 0);
     shardStage = 'pdf_text';
-    await recordShardStage('pdf_text_start', { valid_rows: pdfRows.length });
+    recordShardStage('pdf_text_start', { valid_rows: pdfRows.length });
     // Read course PDFs in small parallel groups. The old serial loop could spend
     // one full download timeout per file before a shard even reached the AI provider.
     // materialTextInFlight deduplicates the same source across sibling shards.
@@ -4962,7 +4962,7 @@ const actions = {
         }
       }
     }
-    await recordShardStage('pdf_text_success', { valid_rows: pdfParts.length });
+    recordShardStage('pdf_text_success', { valid_rows: pdfParts.length });
     const source = [
       'Course: ' + (course.code ? course.code + ' — ' : '') + course.title,
       course.description ? 'Course description: ' + course.description : '',
@@ -4973,7 +4973,7 @@ const actions = {
 
     const sourceElapsedMs = Date.now() - sourceStartedAt;
     shardStage = 'provider';
-    await recordShardStage('source_ready', { elapsed_ms: Date.now() - shardStartedAt });
+    recordShardStage('source_ready', { elapsed_ms: Date.now() - shardStartedAt });
     // The full course count is queried separately above. Keep a recent dedupe window
     // rather than downloading thousands of full question stems on every batch.
     const existingRows = (await sb('/rest/v1/questions?course_id=eq.' + enc(course.id) + '&select=question&order=created_at.desc&limit=1000')).data || [];
@@ -5019,7 +5019,7 @@ const actions = {
     };
     // Use this generator's own compact schema; do not require source_quote from the PDF workflow.
     const providerStartedAt = Date.now();
-    await recordShardStage('provider_start');
+    recordShardStage('provider_start');
     const raw = await askQuestionBankWriter(prompt, {
       systemInstruction: { parts: [{ text: 'You create academically accurate university examination MCQs. Follow the supplied course and complete syllabus scope. Where lesson text is brief, use established subject knowledge that directly fits the listed syllabus. Return only a JSON array matching the requested schema.' }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -5033,7 +5033,7 @@ const actions = {
     });
     const providerElapsedMs = Date.now() - providerStartedAt;
     shardStage = 'validation';
-    await recordShardStage('provider_success', { provider: 'provider-chain', elapsed_ms: providerElapsedMs, response_chars: String(raw || '').length });
+    recordShardStage('provider_success', { provider: 'provider-chain', elapsed_ms: providerElapsedMs, response_chars: String(raw || '').length });
     const validationStartedAt = Date.now();
     const items = parseJsonArray(raw) || [];
     let rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0;
@@ -5067,7 +5067,7 @@ const actions = {
     });
     const validationElapsedMs = Date.now() - validationStartedAt;
     shardStage = 'validated';
-    await recordShardStage('validated', { valid_rows: rows.length, elapsed_ms: validationElapsedMs });
+    recordShardStage('validated', { valid_rows: rows.length, elapsed_ms: validationElapsedMs });
     if (rows.length && b.defer_insert !== true) await insertQuestions(rows);
     return {
       saved: b.defer_insert === true ? 0 : rows.length,
@@ -5097,17 +5097,17 @@ const actions = {
     const runExecute = async function () {
       try {
         const result = await execute();
-        await recordShardStage('candidate_ready', { valid_rows: Number(result && result.candidate_rows && result.candidate_rows.length || result && result.saved || 0) });
+        recordShardStage('candidate_ready', { valid_rows: Number(result && result.candidate_rows && result.candidate_rows.length || result && result.saved || 0) });
         return result;
       } catch (error) {
-        await recordShardStage('failed', { provider: shardStage, error: String(error && error.message || error).slice(0, 700) });
+        recordShardStage('failed', { provider: shardStage, error: String(error && error.message || error).slice(0, 700) });
         throw error;
       }
     };
     if (internalJob) {
       const inheritedContext = runCtx.getStore();
       if (!inheritedContext || !inheritedContext.fastQuestionBatch) {
-        await recordShardStage('context_missing', { error: 'Internal shard did not inherit the shared batch deadline context.' });
+        recordShardStage('context_missing', { error: 'Internal shard did not inherit the shared batch deadline context.' });
         throw new Error('Internal question shard is missing its shared generation deadline context.');
       }
       return runExecute();
