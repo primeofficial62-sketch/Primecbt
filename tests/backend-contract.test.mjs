@@ -1274,6 +1274,7 @@ test('Groq provider fetch receives the parallel-shard cancellation signal', asyn
   const writer = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(writer, /signal: combineAbortSignals\(requestSignal,/);
+  assert.match(writer, /Math.min\(20000, Math.max\(timeLeft\(\) - 5000, 5000\)\)/);
 });
 
 test('provider cancellation reaches Gemini and Groq key-pool lookups', async () => {
