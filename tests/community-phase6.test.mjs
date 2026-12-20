@@ -71,7 +71,7 @@ test('Phase 6 gates new feed ingestion on verified sources and displays trust an
   assert.match(client, /item\.application_deadline&&new Date\(item\.application_deadline/);
   assert.match(client, /item\.offer_valid_until&&new Date\(item\.offer_valid_until/);
   assert.match(css, /\.community-source-verified/);
-  assert.match(html, /phase6=4/);
+  assert.match(html, /announcement-thumbnail-cta-fix-1/);
   assert.match(migration, /sourceVerified/);
   assert.match(migration, /prime-community-opportunity-lifecycle/);
 });
