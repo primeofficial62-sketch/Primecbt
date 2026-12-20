@@ -4878,18 +4878,22 @@ const actions = {
       ? b.preloaded_practice
       : await withStageTimeout(getPracticeCourseTopics(course), 20000, 'course practice topic lookup');
     const allTopics = practice.topics;
-    await recordShardStage('topic_lookup_success', { valid_rows: allTopics.length });
-    const topicSource = practice.source;
+    const topicSource = String(practice.source || '');
+    await recordShardStage('topic_lookup_success', { valid_rows: allTopics.length, provider: topicSource || 'none' });
     if (!allTopics.length) throw new HttpError(409, 'Practice has no topics for this course yet. Check the topics shown on the Practice page.');
 
+    shardStage = 'topic_filter';
+    await recordShardStage('topic_filter_start', { provider: 'requested_ids=' + (Array.isArray(b.topic_ids) ? b.topic_ids.length : 0) });
     const requestedIds = Array.isArray(b.topic_ids) ? b.topic_ids.map(String).filter(function (x) { return !!x.trim(); }) : [];
     const topics = requestedIds.length ? allTopics.filter(function (t) { return requestedIds.indexOf(String(t.id)) >= 0; }) : allTopics;
+    await recordShardStage('topic_filter_success', { valid_rows: topics.length });
     if (!topics.length) throw new HttpError(400, 'Select at least one existing course topic.');
     // Use every selected topic and all published lesson content as the course-wide syllabus.
     // A short topic description is not a reason to stop generation: the model may use
     // established subject knowledge within the listed course/topic boundaries.
     const topic = topics[0]; // Display label only; every batch uses the complete syllabus below.
-    const topicIds = topicSource === 'lessons' ? topics.map(function (t) { return String(t.id); }).filter(isId) : [];
+    const topicIds = topicSource.split('+').indexOf('lessons') >= 0 ? topics.map(function (t) { return String(t.id); }).filter(isId) : [];
+    await recordShardStage('lesson_ids_resolved', { valid_rows: topicIds.length, provider: topicSource || 'none' });
     shardStage = 'lesson_lookup';
     await recordShardStage('lesson_lookup_start');
     const lessons = topicIds.length
