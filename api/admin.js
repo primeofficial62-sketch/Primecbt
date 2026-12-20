@@ -4836,7 +4836,7 @@ const actions = {
     const fileUrl = String(b.file_url || '').trim();
     const courseId = String(b.course_id || '').trim();
     const courseValue = String(b.course || '').trim();
-    if (!fileUrl || !/\\/api\\/material-pdf\\//.test(fileUrl)) throw new HttpError(400, 'Upload a PDF before scanning it.');
+    if (!fileUrl || !/\/api\/material-pdf\//.test(fileUrl)) throw new HttpError(400, 'Upload a PDF before scanning it.');
     const text = await loadMaterialText({ file_url: fileUrl });
     const courses = (await sb('/rest/v1/courses?select=id,title,code&limit=3000')).data || [];
     let explicitCourse = null;
