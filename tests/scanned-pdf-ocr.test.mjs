@@ -31,6 +31,6 @@ test('oversized single scanned pages are reported instead of silently skipped', 
 });
 
 test('Gemini 4 Hydrogen is an OCR-only fallback after the configured Gemini models', () => {
-  assert.match(admin, /const modelCandidates = hasInlineData \? geminiModels\(\)\.concat\(\['gemini-4-hydrogen'\]\) : \(fastQuestionBatch \? geminiModels\(\)\.slice\(0, 1\) : geminiModels\(\)\)/);
+  assert.match(admin, /const modelCandidates = hasInlineData \? geminiModels\(\)\.concat\(\['gemini-4-hydrogen'\]\) : \(fastQuestionBatch \? geminiModels\(\)\.slice\(0, 2\) : geminiModels\(\)\)/);
   assert.match(admin, /for \(const model of Array\.from\(new Set\(modelCandidates\)\)\)/);
 });
