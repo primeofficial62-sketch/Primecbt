@@ -4716,6 +4716,18 @@ const actions = {
       data.priority = Number(data.priority) === 0 ? 0 : 100;
       keyCache = { at: 0, list: null };
     }
+    // Never publish a Community announcement/event without a real HTTPS thumbnail.
+    if (['connect_campus_posts','connect_campus_events'].includes(b.table)) {
+      const publishing = !b.id || data.is_published === true;
+      if (publishing) {
+        const image = String(data.image_url || '').trim();
+        let parsedImage = null;
+        try { parsedImage = new URL(image); } catch (_) {}
+        if (!parsedImage || parsedImage.protocol !== 'https:' || !parsedImage.hostname) {
+          throw new HttpError(400, 'Add a valid HTTPS thumbnail image before publishing this announcement.');
+        }
+      }
+    }
     // The student site reads "category", so keep it in step with the material type.
     if (b.table === 'materials' && data.material_type && !data.category) data.category = data.material_type;
     // Questions: only keep a diagram that is a plain https image link or a clean SVG.
