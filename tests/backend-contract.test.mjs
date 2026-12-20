@@ -553,7 +553,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /practiceCourseTopicsInFlight/);
   assert.match(admin, /fastQuestionBatch/);
   assert.match(admin, /withStageTimeout\(actions\.generate_course_questions/);
-  assert.match(admin, /const answer = await askGemini\(prompt, customBody\)/);
+  assert.match(admin, /const answer = await askGemini\(prompt, customBody, options\)/);
   assert.match(admin, /await insertQuestions\(uniqueRows\)/);
   assert.match(admin, /inserted_count: shardInserted/);
   assert.match(admin, /Question shard progress checkpoint failed/);
