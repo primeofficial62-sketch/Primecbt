@@ -1048,21 +1048,41 @@ async function askQuestionBankWriter(prompt, customBody, options) {
       ['nvidia', function () { return askNvidia(prompt, customBody); }, 18000]
     ];
     const fastFailures = [];
+    const diagnosticContext = options && options.job_id ? {
+      job_id: options.job_id,
+      batch_no: Math.max(0, Number(options.job_batch_no) || 0),
+      shard_no: Math.max(0, Number(options.shard_no) || 0),
+      requested: Math.max(0, Number(options.requested) || 0)
+    } : null;
     for (const entry of fastProviders) {
       const startedAt = Date.now();
+      if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
+        stage: 'provider_attempt_start', provider: entry[0]
+      }));
       try {
         const providerTimeout = entry[2]; // The enclosing shard deadline is the hard total budget.
         const answer = await withStageTimeout(entry[1](), providerTimeout, 'fast question-bank ' + entry[0]);
         if (typeof answer === 'string' && answer.trim()) {
+          if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
+            stage: 'provider_attempt_success', provider: entry[0],
+            elapsed_ms: Date.now() - startedAt, response_chars: answer.length
+          }));
           console.info('PRIME CBT fast question-bank provider selected', JSON.stringify({
             provider: entry[0], elapsed_ms: Date.now() - startedAt, response_chars: answer.length
           }));
           return answer;
         }
         fastFailures.push(entry[0] + ': no usable response');
+        if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
+          stage: 'provider_attempt_empty', provider: entry[0], elapsed_ms: Date.now() - startedAt
+        }));
       } catch (error) {
         const message = String(error && error.message || error).slice(0, 180);
         fastFailures.push(entry[0] + ': ' + message);
+        if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
+          stage: 'provider_attempt_failed', provider: entry[0],
+          elapsed_ms: Date.now() - startedAt, error: message
+        }));
         console.warn('PRIME CBT fast question-bank provider failed', {
           provider: entry[0], elapsed_ms: Date.now() - startedAt, error: message
         });
@@ -4866,7 +4886,13 @@ const actions = {
       systemInstruction: { parts: [{ text: 'You create academically accurate university examination MCQs. Follow the supplied course and complete syllabus scope. Where lesson text is brief, use established subject knowledge that directly fits the listed syllabus. Return only a JSON array matching the requested schema.' }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.25, maxOutputTokens: Math.min(14000, Math.max(2600, want * 260)), responseMimeType: 'application/json', responseSchema: schema }
-    }, { fastQuestionBatch: internalJob });
+    }, {
+      fastQuestionBatch: internalJob,
+      job_id: b.job_id,
+      job_batch_no: b.job_batch_no,
+      shard_no: b.shard_no,
+      requested: want
+    });
     const providerElapsedMs = Date.now() - providerStartedAt;
     shardStage = 'validation';
     await recordShardStage('provider_success', { provider: 'provider-chain', elapsed_ms: providerElapsedMs, response_chars: String(raw || '').length });
