@@ -443,7 +443,7 @@ async function authorizeSubadmin(actor, b) {
     return;
   }
   if (action === 'upload_url' && ['campus-feed_add','campus-feed_edit','campus-events_add','campus-events_edit','materials_add'].some(has)) return;
-  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_application_review:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_bulk_import',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'topics_manage',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',cancel_jobs:'questions_generate',quality_review_status:'questions_view',quality_review_process:'questions_manage',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_test_accounts_set:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_sources_probe_batch:'announcement-sources_manage',announcement_intelligence_metrics:'announcement-logs_view',community_rejected_restore:'announcement-review_manage'};
+  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_application_review:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_add',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'materials_add',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',cancel_jobs:'questions_generate',quality_review_status:'questions_view',quality_review_process:'questions_manage',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_test_accounts_set:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_sources_probe_batch:'announcement-sources_manage',announcement_intelligence_metrics:'announcement-logs_view',community_rejected_restore:'announcement-review_manage'};
   permission=actionMap[action]||null;
   if(action==='job_status' && (has('materials_processing_queue')||has('materials_add')||has('questions_generate'))) return;
   if (!permission || !has(permission)) throw new HttpError(403,'You do not have permission to use this feature.');
@@ -4830,24 +4830,40 @@ const actions = {
     return { sent: Number(r.data) || 0 };
   },
 
-  // Scan an uploaded material and return a reviewable topic preview without saving topics or starting question generation.
+  // Scan an uploaded material and return editable per-course topic groups without saving them.
   async scan_material_topics(req, res, b) {
     await requireAuth(req);
     const fileUrl = String(b.file_url || '').trim();
     const courseId = String(b.course_id || '').trim();
     const courseValue = String(b.course || '').trim();
-    if (!fileUrl || !/\/api\/material-pdf\//.test(fileUrl)) throw new HttpError(400, 'Upload a PDF before scanning it.');
+    if (!fileUrl || !/\\/api\\/material-pdf\\//.test(fileUrl)) throw new HttpError(400, 'Upload a PDF before scanning it.');
     const text = await loadMaterialText({ file_url: fileUrl });
-    if (!courseId && !courseValue) return { course: null, topics: [], source_text: text.slice(0, 100000), extracted_characters: text.length, preview: text.slice(0, 1200) };
     const courses = (await sb('/rest/v1/courses?select=id,title,code&limit=3000')).data || [];
-    const matches = courseId
-      ? courses.filter(function (course) { return String(course.id) === courseId; })
-      : courses.filter(function (course) { return normText(course.code || course.title) === normText(courseValue); });
-    if (!matches.length) throw new HttpError(404, 'The selected course could not be found. Refresh the course list and try again.');
-    if (matches.length > 1) throw new HttpError(409, 'More than one course matches this selection. Select the exact course record and try again.');
-    const topics = await extractMaterialTopicCandidates(text);
-    if (!topics.length) throw new HttpError(422, 'The PDF was readable, but no reliable academic topics could be identified. Check that it contains course content and try again.');
-    return { course: matches[0], topics: topics, source_text: '', extracted_characters: text.length, preview: text.slice(0, 1200) };
+    let explicitCourse = null;
+    if (courseId || courseValue) {
+      const matches = courseId
+        ? courses.filter(function (course) { return String(course.id) === courseId; })
+        : courses.filter(function (course) { return normText(course.code || course.title) === normText(courseValue); });
+      if (!matches.length) throw new HttpError(404, 'The selected course could not be found. Refresh the course list and try again.');
+      if (matches.length > 1) throw new HttpError(409, 'More than one course matches this selection. Select the exact course record and try again.');
+      explicitCourse = matches[0];
+    }
+    const category = detectMaterialCategory({ title: String(b.title || ''), material_type: 'PDF' }, text);
+    if (category === 'Past questions') return { category: category, groups: [], topics: [], source_text: '', extracted_characters: text.length, preview: text.slice(0, 1200) };
+    let sections = splitMaterialTextByCourse(text, courses);
+    const selectedCourses = detectMaterialCourses(text, courses, explicitCourse);
+    if (explicitCourse && !selectedCourses.some(function(course){return String(course.id)===String(explicitCourse.id);})) selectedCourses.unshift(explicitCourse);
+    if (!sections.length && explicitCourse) sections = [{ course: explicitCourse, text: text }];
+    if (!sections.length && selectedCourses.length === 1) sections = [{ course: selectedCourses[0], text: text }];
+    if (!sections.length) return { category: category, groups: [], topics: [], source_text: text.slice(0, 100000), extracted_characters: text.length, preview: text.slice(0, 1200), needs_course: true };
+    const groups = [];
+    for (const section of sections) {
+      const topics = await extractMaterialTopicCandidates(section.text);
+      groups.push({ course: section.course, topics: topics });
+    }
+    const total = groups.reduce(function(sum, group){return sum + group.topics.length;}, 0);
+    if (!total) throw new HttpError(422, 'The PDF was readable, but no reliable academic topics could be identified. Check that it contains course content and try again.');
+    return { category: category, groups: groups, course: groups.length === 1 ? groups[0].course : null, topics: groups.length === 1 ? groups[0].topics : [], source_text: '', extracted_characters: text.length, preview: text.slice(0, 1200) };
   },
 
   // Gives the admin page a one-time link to upload a file straight to Supabase Storage,
