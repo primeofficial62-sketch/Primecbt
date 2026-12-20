@@ -1063,7 +1063,8 @@ test('course generation bounds supplemental PDF extraction to one parallel wave'
   assert.match(admin, /material_processing_cache\?material_id=in\.\(/);
   assert.match(admin, /source_signature/);
   assert.doesNotMatch(admin.slice(admin.indexOf('async function runJob(req, job, t0)'), admin.indexOf('async function cleanupExhaustedQuestionJobs')), /loadMaterialTextUncached\(material\)/);
-  assert.match(admin, /PDFs are supplemental to the published syllabus and lesson topics/);
+  assert.match(admin, /Course topics and published lessons are the primary sources/);
+  assert.match(admin, /never download or parse course PDFs inside a time-critical generation job/);
 });
 
 test('Question queue limits concurrent jobs to protect provider rate limits', () => {
@@ -1493,8 +1494,8 @@ test('Past Questions are blocked from both manual PDF queueing and legacy genera
 
 test('Past Questions are excluded from shared course generation and Practice topic-source material lists', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  assert.match(admin, /sharedPdfRows = sharedCourse\.code[\s\S]{0,450}select=id,title,category,file_url,material_type[\s\S]{0,300}!isPastQuestionCategory\(m\.category\)/);
-  assert.match(admin, /const pdfRows = preloadedPdfParts[\s\S]{0,400}select=id,title,category,file_url,material_type[\s\S]{0,300}!isPastQuestionCategory\(m\.category\)/);
+  assert.match(admin, /sharedPdfRows = sharedCourse\.code[\s\S]{0,450}select=id,title,category,file_url,file_hash,material_type[\s\S]{0,300}!isPastQuestionCategory\(m\.category\)/);
+  assert.match(admin, /const pdfRows = preloadedPdfParts[\s\S]{0,700}select=id,title,category,file_url,material_type[\s\S]{0,300}!isPastQuestionCategory\(m\.category\)/);
   assert.match(admin, /select=id,title,category&limit=1000/);
   assert.match(admin, /if\(isPastQuestionCategory\(m\.category\)\)return false/);
 });
