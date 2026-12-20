@@ -33,7 +33,9 @@
     .pc-room-head small{display:block;color:#00E5B0;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
     .pc-room-head strong{display:block;margin-top:4px;font-size:15px}
     .pc-room-home{display:none;border:1px solid rgba(0,229,176,.35);border-radius:10px;padding:9px 12px;background:rgba(0,229,176,.1);color:#00E5B0;font-size:11px;font-weight:800;white-space:nowrap}
-    body.pc-challenge-open nav.pn-bottom,body.pc-challenge-open .bottom-nav,body.pc-challenge-open .mobile-bottom-nav{display:none!important}
+    html body.pc-challenge-open[data-nav="bottom-only"].pn-has-bottom nav.pn-bottom,
+    html body.pc-challenge-open.pn-has-bottom nav.pn-bottom,
+    body.pc-challenge-open .bottom-nav,body.pc-challenge-open .mobile-bottom-nav{display:none!important;visibility:hidden!important;pointer-events:none!important}
     .pc-room-close{width:36px;height:36px;border:1px solid rgba(255,255,255,.13);border-radius:11px;background:#171717;color:#fff;font-size:20px}
     .pc-room-content{padding:18px}
     .pc-room-hero{padding:20px;border-radius:18px;background:linear-gradient(140deg,rgba(0,229,176,.15),rgba(16,25,45,.8));border:1px solid rgba(0,229,176,.22);text-align:center}
