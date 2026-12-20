@@ -1299,6 +1299,10 @@ test('fast 50-question batches rotate a second Gemini key and recover partial sh
   assert.match(admin, /return Math\.min\(25, Math\.ceil\(requested \/ shardCount\) \+ \(requested <= 3 \? 2 : 0\)\)/);
   assert.match(admin, /const remainingSlots = Math\.max\(0, requested - inserted\)/);
   assert.match(admin, /if \(uniqueRows\.length >= remainingSlots\) return/);
+  assert.match(admin, /let cachedJobSource = null/);
+  assert.match(admin, /if \(!cachedJobSource\) \{/);
+  assert.match(admin, /reuse them when a partial batch needs/);
+  assert.match(admin, /Refresh deduplication data for every batch/);
   assert.match(admin, /batch_no: batchNo \* 2 \+ shard/);
 });
 
