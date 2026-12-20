@@ -1067,7 +1067,13 @@ async function askQuestionBankWriter(prompt, customBody, options) {
           }));
         }
         try {
-          const raw = await entry[1](controllers[index].signal);
+          // Enforce an independent wall-clock cap even if key lookup, response
+          // body parsing, or an upstream subrequest ignores AbortSignal.
+          const raw = await withStageTimeout(
+            entry[1](controllers[index].signal),
+            18000,
+            'fast provider ' + entry[0]
+          );
           const parsed = parseJsonArray(raw);
           if (!Array.isArray(parsed) || !parsed.length) throw new Error(entry[0] + ' returned no usable JSON question array.');
           if (diagnosticContext) {
@@ -1078,11 +1084,12 @@ async function askQuestionBankWriter(prompt, customBody, options) {
           }
           return { provider: entry[0], raw: raw, index: index };
         } catch (error) {
+          try { controllers[index].abort(); } catch (_) { /* already aborted */ }
           if (diagnosticContext) {
             await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
               stage: 'provider_attempt_failed', provider: entry[0],
               elapsed_ms: Date.now() - startedAt,
-              error_summary: String(error && error.message || error).slice(0, 300)
+              error: String(error && error.message || error).slice(0, 300)
             }));
           }
           throw error;
