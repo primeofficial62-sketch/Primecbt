@@ -403,7 +403,7 @@ test('question scheduler prioritises recent uploads without starving the older b
   assert.match(admin, /const eligibility = '&status=in\.\(pending,running\)&fails=lt\.' \+ MAX_JOB_FAILURES/);
   assert.match(admin, /created_at=gte\.' \+ enc\(freshSince\) \+ '&order=created_at\.desc/);
   assert.match(admin, /created_at=lt\.' \+ enc\(freshSince\)/);
-  assert.match(admin, /order=fails\.asc,created_at\.asc/);
+  assert.match(admin, /order=fails\.asc,saved\.desc,created_at\.asc/);
   assert.match(admin, /const freshTurn = new Date\(now\)\.getUTCMinutes\(\) % 4 === 0/);
   assert.match(admin, /const freshFirstLimit = Math\.min\(freshEligible\.length, slots === 1 \? \(freshTurn \? 1 : 0\) : Math\.floor\(slots \/ 2\)\)/);
   assert.match(admin, /const backlogLimit = Math\.min\(backlogEligibleUnique\.length, slots - freshFirstLimit\)/);
