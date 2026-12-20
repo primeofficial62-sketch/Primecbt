@@ -2526,14 +2526,14 @@ async function runJob(req, job, t0) {
       const cur = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=status')).data || [])[0];
       if (!cur || cur.status !== 'running') return;
       try {
-        // Generate up to 50 questions as five independent 10-question AI calls. Small shards keep Gemini responses fast and reduce provider timeout risk.
+        // Generate up to 50 questions as three independent ~17-question AI calls. This caps provider fan-out while keeping each response below the long-output timeout seen with 25-question shards.
         // Each completed shard is deduplicated and saved immediately so one slow
         // shard cannot hide progress from the other completed shards.
         const batchStartedAt = Date.now();
         const requested = Math.min(50, job.target - saved);
-        const shardCount = Math.ceil(requested / 10);
+        const shardCount = Math.ceil(requested / 17);
         const shardSizes = Array.from({ length: shardCount }, function (_, i) {
-          return Math.min(10, requested - (i * 10));
+          return Math.min(17, requested - (i * 17));
         });
         const savedAtBatchStart = saved;
         let inserted = 0, insertElapsedMs = 0;
@@ -2631,7 +2631,7 @@ async function runJob(req, job, t0) {
                 count: shardSize,
                 total_target: (Number(job.total_before) || 0) + Number(job.target),
                 topic_ids: Array.isArray(job.topic_ids) ? job.topic_ids : [],
-                batch_no: batchNo * 5 + shard,
+                batch_no: batchNo * 3 + shard,
                 shard_no: shard,
                 defer_insert: true,
                 budget_ms: shardBudget
