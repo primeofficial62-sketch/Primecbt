@@ -44,6 +44,7 @@ const studentContentMigration = await readFile(new URL('../supabase/migrations/2
 const topicBindingMigration = await readFile(new URL('../supabase/migrations/20261216071342_fix_student_topic_material_binding.sql', import.meta.url), 'utf8');
 const studentTopicKeyMigration = await readFile(new URL('../supabase/migrations/20261220180000_student_topic_question_key_normalization.sql', import.meta.url), 'utf8');
 const studentPracticeTopicMigration = await readFile(new URL('../supabase/migrations/20261220190000_persist_student_practice_topic_results.sql', import.meta.url), 'utf8');
+const materialProcessingMigration = await readFile(new URL('../supabase/migrations/20261220200000_durable_material_processing_jobs.sql', import.meta.url), 'utf8');
 
 const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
@@ -330,6 +331,21 @@ test('bulk topic preview parses PDF text into course-code groups', () => {
   assert.match(block, /courseKey/);
   assert.match(block, /source\.split\(/);
   assert.match(block, /Course code and course title may share a PDF line/);
+});
+
+
+test('Add Material extraction is durably queued and can recover stalled R2 uploads', () => {
+  assert.match(materialProcessingMigration, /material_id uuid not null unique references public\\.materials\\(id\\)/i);
+  assert.match(materialProcessingMigration, /enable row level security/i);
+  assert.match(admin, /async function enqueueMaterialProcessingJob\\(materialId, reset\\)/);
+  assert.match(admin, /async function processMaterialUploadJobs\\(limit\\)/);
+  assert.match(admin, /async function enqueueStalledR2MaterialJobs\\(\\)/);
+  assert.match(admin, /locked_until:new Date\\(Date\\.now\\(\\)\\+180000\\)/);
+  assert.match(admin, /await enqueueStalledR2MaterialJobs\\(\\)/);
+  assert.match(admin, /await processMaterialUploadJobs\\(1\\)/);
+  assert.match(admin, /material_processing_jobs/);
+  assert.match(adminHtml, /Upload course PDF/);
+  assert.doesNotMatch(adminHtml, /key: 'category', label: 'Document type/);
 });
 
 test('admin Supabase requests have a bounded timeout', () => {
