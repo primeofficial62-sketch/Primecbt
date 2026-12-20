@@ -824,6 +824,8 @@ test('Add Material is a simple course-and-PDF flow; PDF processing syncs topics 
   assert.match(adminHtml, /materialAddTopics/);
   assert.match(adminHtml, /material-topic-lines/);
   assert.match(admin, /groups: groups/);
+  assert.match(admin, /unmatched_course_headings/);
+  assert.match(admin, /material_topics_added/);
   assert.match(admin, /scan_material_topics:'materials_add'/);
   assert.match(admin, /import_scanned_material_topics:'materials_add'/);
   assert.match(adminHtml, /openBulkTopicImporter/);
