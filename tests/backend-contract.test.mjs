@@ -329,7 +329,10 @@ test('bulk topic preview parses PDF text into course-code groups', () => {
 });
 
 test('admin Supabase requests have a bounded timeout', () => {
-  assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
+  assert.match(admin, /const controller = new AbortController\(\)/);
+  assert.match(admin, /setTimeout\(function \(\) \{ controller\.abort\(\); \}, 19000\)/);
+  assert.match(admin, /signal: controller\.signal/);
+  assert.match(admin, /withStageTimeout\(fetch\(supabaseUrl\(\) \+ path/);
 });
 
 test('PRIME COMMAND approval decisions are pending-only and action-allowlisted', () => {
