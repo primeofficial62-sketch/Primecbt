@@ -98,8 +98,9 @@ const publishedAt=item.created_at||item.starts_at;
   card.insertBefore(details,read);
  }
  if(item.opportunity_status||item.application_deadline){const info=document.createElement('div');info.className='community-opportunity-meta';if(item.opportunity_status){const status=textNode('span','community-opportunity-status status-'+String(item.opportunity_status).replace(/[^a-z_]/g,''),({open:'Applications open',upcoming:'Upcoming',expired:'Expired',deadline_unconfirmed:'Deadline unconfirmed'}[item.opportunity_status]||'Opportunity'));info.append(status);}if(item.application_deadline){info.append(textNode('span','community-opportunity-deadline','Deadline: '+dateLabel(item.application_deadline,false)));}card.insertBefore(info,read);}
- const actionUrl=safeUrl(item.application_url||item.registration_url);
- if(actionUrl){const cta=document.createElement('a');cta.className='community-primary-link';cta.href=actionUrl;cta.target='_blank';cta.rel='noopener noreferrer';cta.textContent=item.registration_url?'Register / View event':'Apply / View opportunity';card.append(cta);}
+ const applicationUrl=safeUrl(item.application_url),registrationUrl=safeUrl(item.registration_url),viewUrl=safeUrl(item.source_url);
+ const actionUrl=registrationUrl||applicationUrl||viewUrl;
+ if(actionUrl){const cta=document.createElement('a');cta.className='community-primary-link';cta.href=actionUrl;cta.target='_blank';cta.rel='noopener noreferrer';cta.textContent=registrationUrl?'Register for Event':applicationUrl?'Apply for Opportunity':'View';card.append(cta);}
  const actions=document.createElement('div');actions.className='community-post-actions';
  const like=actionButton('like','Like',postLikeCounts.get(item.id)||0,postLikes.has(item.id));like.addEventListener('click',()=>togglePostLike(item.id,card));
  const comment=actionButton('comment','Comments',commentCounts.get(item.id)||0,false);comment.addEventListener('click',()=>toggleComments(item.id,card));
