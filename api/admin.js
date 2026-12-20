@@ -2224,12 +2224,13 @@ async function generateForMaterialInner(mat, courseId, opts) {
         '- "source_quote" must be copied word for word from the material (15 to 200 characters) and must support the correct answer. It must stay plain text copied from the material, never LaTeX.\n' +
         '- Do not mention "the text", "the slide" or "the material" inside a question.\n' +
         '- Target difficulty for FUNAAB course banks: about 10% easy, 55% hard, and 35% very challenging university-level items. Because the current database uses only easy/medium/hard labels, store both hard and very challenging items as "hard"; do not invent a new label.\n- Most questions should test application, calculations, interpretation, comparison, analysis, and multi-step reasoning rather than direct recall. Build unfamiliar but course-grounded scenarios. Do not use trick wording or facts outside the supplied PDF.\n- Distractors must be plausible, mutually exclusive, and based on common misconceptions. Exactly one option must be defensibly correct.\n- "explanation" should normally be 2 to 4 sentences: show the principle or essential reasoning and why the answer follows from the PDF.\n' +
+        (topicCoverage.length ? '- Every question must include a "topic" field whose value exactly matches one extracted topic above. Choose the topic best supported by the question and source_quote; never invent or rename a topic.\\n' : '') +
         '- "correct_index" is the position of the correct option, starting at 0.\n' +
         '- Write all maths, formulas and chemical equations in LaTeX. Inline: \\( ... \\)  On its own line: \\[ ... \\]  Chemistry: \\(\\ce{H2SO4}\\). Never use a single dollar sign for maths. Inside the JSON every backslash must be doubled.\n' +
         '- Add "svg" only when a question truly needs a diagram you can draw exactly (triangles, number lines, simple angles): a small clean <svg viewBox="0 0 400 300"> with dark strokes, no scripts, no images, under 6000 characters. Otherwise leave "svg" out.\n' +
         (avoid ? '- These questions already exist. Do not repeat or reword them:\n' + avoid + '\n' : '') +
         'Return a JSON array only, in this shape:\n' +
-        '[{"question":"","options":["","","",""],"correct_index":0,"explanation":"","difficulty":"easy","source_quote":""}]\n\n' +
+        '[{"question":"","options":["","","",""],"correct_index":0,"explanation":"","difficulty":"easy","source_quote":"","topic":""}]\n\n' +
         '<material>\n' + chunk + '\n</material>';
     }
 
