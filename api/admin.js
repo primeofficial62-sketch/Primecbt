@@ -2024,12 +2024,15 @@ async function runJob(req, job, t0) {
         const seen = Object.create(null);
         let shardFailures = 0;
         const shardErrors = [];
+        const providerTimes = [], validationTimes = [];
         shardResults.forEach(function (result) {
           if (result.status !== 'fulfilled') {
             shardFailures++;
             shardErrors.push(String(result.reason && result.reason.message || result.reason || 'AI shard failed').slice(0, 180));
             return;
           }
+          providerTimes.push(Number(result.value.provider_elapsed_ms) || 0);
+          validationTimes.push(Number(result.value.validation_elapsed_ms) || 0);
           const rows = Array.isArray(result.value && result.value.candidate_rows) ? result.value.candidate_rows : [];
           rows.forEach(function (row) {
             const key = normQ(row && row.question);
@@ -2048,6 +2051,10 @@ async function runJob(req, job, t0) {
         console.info('PRIME CBT parallel course batch', JSON.stringify({
           job_id: job.id, course_id: job.course_id, requested: requested,
           shards: shardCount, shard_failures: shardFailures, saved: inserted,
+          provider_max_ms: providerTimes.length ? Math.max.apply(null, providerTimes) : null,
+          provider_avg_ms: providerTimes.length ? Math.round(providerTimes.reduce(function (sum, n) { return sum + n; }, 0) / providerTimes.length) : null,
+          validation_max_ms: validationTimes.length ? Math.max.apply(null, validationTimes) : null,
+          validation_avg_ms: validationTimes.length ? Math.round(validationTimes.reduce(function (sum, n) { return sum + n; }, 0) / validationTimes.length) : null,
           elapsed_ms: Date.now() - t0, insert_ms: Date.now() - insertStartedAt,
           shortfall: Math.max(0, requested - inserted)
         }));
@@ -4639,11 +4646,14 @@ const actions = {
       }
     };
     // Use this generator's own compact schema; do not require source_quote from the PDF workflow.
+    const providerStartedAt = Date.now();
     const raw = await askQuestionBankWriter(prompt, {
       systemInstruction: { parts: [{ text: 'You create academically accurate university examination MCQs. Follow the supplied course and complete syllabus scope. Where lesson text is brief, use established subject knowledge that directly fits the listed syllabus. Return only a JSON array matching the requested schema.' }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.25, maxOutputTokens: Math.min(14000, Math.max(2600, want * 260)), responseMimeType: 'application/json', responseSchema: schema }
     });
+    const providerElapsedMs = Date.now() - providerStartedAt;
+    const validationStartedAt = Date.now();
     const items = parseJsonArray(raw) || [];
     let rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0;
     const rows = [];
@@ -4674,10 +4684,13 @@ const actions = {
       });
       if (difficulty === 'hard') hardSaved++; else mediumSaved++;
     });
+    const validationElapsedMs = Date.now() - validationStartedAt;
     if (rows.length && b.defer_insert !== true) await insertQuestions(rows);
     return {
       saved: b.defer_insert === true ? 0 : rows.length,
       candidate_rows: b.defer_insert === true ? rows : undefined,
+      provider_elapsed_ms: providerElapsedMs,
+      validation_elapsed_ms: validationElapsedMs,
       rejected: rejected,
       duplicates: duplicates,
       course_title: course.title,
