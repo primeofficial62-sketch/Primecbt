@@ -1058,6 +1058,16 @@ test('question provider attempts have a hard timeout within the job runtime budg
   assert.match(writer, /withStageTimeout\(call\(prompt, customBody\), providerTimeout, 'question-bank ' \+ name\)/);
 });
 
+test('course jobs resume partial 50-question batches within the same scheduler invocation', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  assert.match(admin, /const runClaimedJob = async function \(job\)/);
+  assert.match(admin, /if \(job\.job_kind === 'pdf'\) return runJob\(req, job, started\)/);
+  assert.match(admin, /for \(let pass = 0; pass < 3 && Date\.now\(\) - started < 100000; pass\+\+\)/);
+  assert.match(admin, /await runJob\(req, current, started\)/);
+  assert.match(admin, /savedNow >= Number\(refreshed\.target\)/);
+  assert.match(admin, /Continuing partial course job within the same scheduler invocation/);
+});
+
 test('course generation bounds supplemental PDF extraction to one parallel wave', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   assert.match(admin, /material_processing_cache\?material_id=in\.\(/);
