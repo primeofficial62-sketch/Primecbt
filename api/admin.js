@@ -1037,6 +1037,12 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     ['nvidia', askNvidia]
   ];
   const fastQuestionBatch = !!(options && options.fastQuestionBatch);
+  const diagnosticContext = options && options.job_id ? {
+    job_id: options.job_id,
+    batch_no: Math.max(0, Number(options.job_batch_no) || 0),
+    shard_no: Math.max(0, Number(options.shard_no) || 0),
+    requested: Math.max(0, Number(options.requested) || 0)
+  } : null;
   if (fastQuestionBatch) {
     // A fast shard must remain bounded, but a single Gemini model/key outage must
     // not discard the whole shard. Try one bounded Gemini key/model attempt, then the
@@ -1048,12 +1054,6 @@ async function askQuestionBankWriter(prompt, customBody, options) {
       ['nvidia', function () { return askNvidia(prompt, customBody); }, 18000]
     ];
     const fastFailures = [];
-    const diagnosticContext = options && options.job_id ? {
-      job_id: options.job_id,
-      batch_no: Math.max(0, Number(options.job_batch_no) || 0),
-      shard_no: Math.max(0, Number(options.shard_no) || 0),
-      requested: Math.max(0, Number(options.requested) || 0)
-    } : null;
     for (const entry of fastProviders) {
       const startedAt = Date.now();
       if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
@@ -1094,23 +1094,37 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     const name = entry[0], call = entry[1];
     if (timeLeft() < 9000) break;
     const startedAt = Date.now();
+    if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
+      stage: 'provider_attempt_start', provider: name + ':standard'
+    }));
     try {
       const fastQuestionBatch = !!(runCtx.getStore() && runCtx.getStore().fastQuestionBatch);
       const providerTimeout = Math.max(5000, Math.min(fastQuestionBatch ? 25000 : 45000, timeLeft() - 5000));
       const answer = await withStageTimeout(call(prompt, customBody), providerTimeout, 'question-bank ' + name);
       if (typeof answer === 'string' && answer.trim()) {
+        if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
+          stage: 'provider_attempt_success', provider: name + ':standard',
+          elapsed_ms: Date.now() - startedAt, response_chars: answer.length
+        }));
         console.info('PRIME CBT question-bank provider selected', JSON.stringify({
           provider: name, elapsed_ms: Date.now() - startedAt, response_chars: answer.length
         }));
         return answer;
       }
       failures.push(name + ': no usable response');
+      if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
+        stage: 'provider_attempt_empty', provider: name + ':standard', elapsed_ms: Date.now() - startedAt
+      }));
       console.warn('PRIME CBT question-bank provider returned no usable response', {
         provider: name, elapsed_ms: Date.now() - startedAt
       });
     } catch (error) {
       const message = String(error && error.message || error).slice(0, 180);
       failures.push(name + ': ' + message);
+      if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
+        stage: 'provider_attempt_failed', provider: name + ':standard',
+        elapsed_ms: Date.now() - startedAt, error: message
+      }));
       console.error('PRIME CBT question-bank provider failed', JSON.stringify({
         provider: name, elapsed_ms: Date.now() - startedAt, error: message
       }));
@@ -2137,7 +2151,9 @@ async function runJob(req, job, t0) {
         const shardErrors = [];
         const sourceTimes = [], providerTimes = [], validationTimes = [];
         const shardResults = await Promise.allSettled(shardSizes.map(function (shardSize, shard) {
-          return withStageTimeout(actions.generate_course_questions(req, null, {
+          return recordQuestionGenerationShardMetric({
+            job_id: job.id, batch_no: batchNo, shard_no: shard, requested: shardSize, stage: 'shard_dispatch'
+          }).then(function () { return withStageTimeout(actions.generate_course_questions(req, null, {
             [INTERNAL_JOB_GENERATION]: true,
             job_id: job.id,
             job_batch_no: batchNo,
@@ -2149,7 +2165,7 @@ async function runJob(req, job, t0) {
             shard_no: batchNo * 5 + shard,
             defer_insert: true,
             budget_ms: shardBudget
-          }), Math.max(15000, Math.min(100000, shardBudget - 5000)), 'parallel course question shard ' + (shard + 1)).then(async function (value) {
+          }), Math.max(15000, Math.min(100000, shardBudget - 5000)), 'parallel course question shard ' + (shard + 1)); }).then(async function (value) {
             sourceTimes.push(Number(value.source_elapsed_ms) || 0);
             providerTimes.push(Number(value.provider_elapsed_ms) || 0);
             validationTimes.push(Number(value.validation_elapsed_ms) || 0);
