@@ -62,8 +62,9 @@ async function init(){
    const note=node('p','community-reader-application-note','The publisher did not provide complete application steps in the information PRIME CBT could retrieve. Please review the official source for the latest instructions.');
    $('readerBody').insertAdjacentElement('afterend',note);
   }
-  const applyUrl=safeUrl(data.application_url);
-  if(applyUrl){$('readerAction').href=applyUrl;$('readerAction').textContent='Apply Now';$('readerAction').hidden=false;}
+  const applyUrl=safeUrl(data.application_url),viewUrl=safeUrl(data.source_url);
+  const actionUrl=applyUrl||viewUrl;
+  if(actionUrl){$('readerAction').href=actionUrl;$('readerAction').textContent=applyUrl?'Apply for Opportunity':'View';$('readerAction').hidden=false;}
  }
  if(type==='post'){const sourceUrl=safeUrl(data.source_url);if(sourceUrl){const sourceLink=node('a','community-reader-link','View Official Source');sourceLink.href=sourceUrl;sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';$('readerTags').insertAdjacentElement('beforebegin',sourceLink);}}
  if(type==='event'){
