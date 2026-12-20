@@ -5912,7 +5912,17 @@ const actions = {
     const summary = { pending: 0, running: 0, done: 0, failed: 0, cancelled: 0 };
     rows.forEach(function (j) { summary[j.status] = (summary[j.status] || 0) + 1; });
     const indexing = { pending: await safeCount('material_index_jobs', '&status=eq.pending'), running: await safeCount('material_index_jobs', '&status=eq.running'), failed: await safeCount('material_index_jobs', '&status=eq.failed') };
-    const materials = (await sb('/rest/v1/materials?select=id,title,course,category,qgen_status,qgen_count,qgen_error,created_at,file_url,content_fingerprint&order=created_at.desc&limit=50')).data || [];
+    const materials = (await sb('/rest/v1/materials?select=id,title,course,category,qgen_status,qgen_count,qgen_target,qgen_error,created_at,file_url,content_fingerprint&order=created_at.desc&limit=50')).data || [];
+    const material_summary = {
+      total: await safeCount('materials',''),
+      failed: await safeCount('materials','&qgen_status=eq.failed'),
+      active: await safeCount('materials','&qgen_status=in.(pending,processing,running)'),
+      completed: await safeCount('materials','&qgen_status=eq.done'),
+      skipped: await safeCount('materials','&qgen_status=eq.skipped'),
+      failed_indexes: indexing.failed,
+      pending_indexes: indexing.pending,
+      running_indexes: indexing.running
+    };
     const ids = materials.map(function(m){return String(m.id);});
     let topicRows = [], questionRows = [], indexRows = [];
     if (ids.length) {
@@ -5966,7 +5976,7 @@ const actions = {
       delete item.total_ms;
     });
     return {
-      jobs: rows, summary: summary, indexing: indexing, material_progress: material_progress,
+      jobs: rows, summary: summary, indexing: indexing, material_summary: material_summary, material_progress: material_progress,
       batch_metrics: batchMetricRows, shard_metrics: shardMetricRows, provider_summary: provider_summary
     };
   },
