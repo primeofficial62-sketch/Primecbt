@@ -656,7 +656,7 @@ async function geminiCall(model, body, timeoutMs, options) {
       body: JSON.stringify(bd),
       signal: combineAbortSignals(options && options.signal, Math.min(timeoutMs || 25000, Math.max(timeLeft(), 5000)))
     }).catch(function () {
-      return { ok: false, status: 503, json: async function () { return { error: { message: 'The question writer took too long to answer.' } }; }
+      return { ok: false, status: 503, json: async function () { return { error: { message: 'The question writer took too long to answer.' } }; } };
     }), (timeoutMs || 9000) + 1000, 'Gemini HTTP response').then(function (res) {
       if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_http_response', provider: 'gemini', model: model, elapsed_ms: Date.now() - httpStartedAt, http_status: res.status }));
       return res;
@@ -1235,7 +1235,7 @@ async function askGemini(prompt, customBody, options) {
   for (const model of Array.from(new Set(modelCandidates))) {
     if (deadModel[model] && deadModel[model] > Date.now()) continue;
     if (!fastQuestionBatch && timeLeft() < 12000) break;
-    const r = await geminiCall(model, body, fastQuestionBatch ? 9000 : 12000, { fastQuestionBatch: fastQuestionBatch, signal: options && options.signal }), res = r.res, data = r.data;
+    const r = await geminiCall(model, body, fastQuestionBatch ? 9000 : 12000, { fastQuestionBatch: fastQuestionBatch, signal: options && options.signal, diagnosticContext: options && options.diagnosticContext }), res = r.res, data = r.data;
     if (res.ok) {
       const cand = (data.candidates || [])[0];
       if (!cand) {
