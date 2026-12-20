@@ -946,7 +946,7 @@ test('question writer prioritises Gemini and retains the other providers as fall
   assert.match(admin, /if \(fastQuestionBatch\) \{\s*throw new HttpError\(lastStatus \|\| 503, lastMsg \|\| 'Gemini fast question-generation request returned no answer\.'/);
   assert.match(admin, /\[INTERNAL_JOB_GENERATION\]: true/);
   assert.match(admin, /if \(internalJob\) return execute\(\)/);
-  assert.match(admin, /fastQuestionBatch: internalJob/);
+  assert.match(admin, /fastQuestionBatch: true/);
   assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math\.min\(usable\.length, 16\) : Math\.min\(usable\.length, fastQuestionBatch \? 1 : 3\)/);
 });
 
