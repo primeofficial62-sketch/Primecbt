@@ -11,7 +11,7 @@ const copy={
  events:{eyebrow:'CAMPUS ACTIVITIES',title:'Events',description:'Discover upcoming programmes and events.',label:'CAMPUS EVENTS',emptyTitle:'No upcoming events',emptyDescription:'Published campus events will appear here with their dates, venues and registration links.'},
  saved:{eyebrow:'YOUR BOOKMARKS',title:'Saved',description:'Keep useful community information close at hand.',label:'SAVED INFORMATION',emptyTitle:'Nothing saved yet',emptyDescription:'Bookmark a Community post or event and it will be kept here.'}
 };
-let currentTab='all',modalToClose=null,toastTimer=null,refreshing=false,db=null,session=null,posts=[],events=[],channel=null,searchTerm='',mySchoolId=null,savedRows=[],savedKeys=new Set(),networkProfiles=[],networkConnections=[],networkRelatedProfiles=new Map(),networkLoading=false,networkLoaded=false,networkOffset=0,networkTotal=0,networkHasMore=false,networkView='discover',networkQuery='',networkInstitution='',networkDepartment='',networkLevel='',networkSearchTimer=null,notificationChannel=null,notificationPopupTimer=null;
+let currentTab='all',modalToClose=null,toastTimer=null,refreshing=false,db=null,session=null,posts=[],events=[],channel=null,searchTerm='',mySchoolId=null,savedRows=[],savedKeys=new Set(),networkProfiles=[],networkConnections=[],networkRelatedProfiles=new Map(),networkLoading=false,networkLoaded=false,networkOffset=0,networkTotal=0,networkHasMore=false,networkView='discover',networkQuery='',networkInstitution='',networkDepartment='',networkLevel='',networkSearchTimer=null,notificationChannel=null,notificationPopupTimer=null,feedRefreshTimer=null,interactionRefreshTimer=null;
 let communityCategories=[],categoryLabels=new Map(),selectedCategory='',selectedTag='',selectedSort='personalized';
 const FEED_PAGE_SIZE=10,FEED_CACHE_PREFIX='prime-community-feed-v7-phase7-student-experience:';
 const ANNOUNCEMENT_CATEGORIES=['Scholarships & Grants','Grant','Job Vacancies','Tech','Competitions','Events & Programmes','Deals & Bonanzas','Education News'];
@@ -488,12 +488,16 @@ function observePostViews(host){
 }
 async function loadInteractionCounts(){
  const ids=posts.map(p=>p.id);if(!ids.length)return;
- const [likes,comments]=await Promise.all([db.from('connect_campus_post_likes').select('post_id,user_id').in('post_id',ids),db.from('connect_campus_post_comments').select('post_id').in('post_id',ids)]);
+ const [likes,comments,viewResult]=await Promise.all([
+  db.from('connect_campus_post_likes').select('post_id,user_id').in('post_id',ids),
+  db.from('connect_campus_post_comments').select('post_id').in('post_id',ids),
+  db.rpc('get_connect_campus_post_view_counts',{p_post_ids:ids})
+ ]);
  if(likes.error)throw likes.error;if(comments.error)throw comments.error;
  postLikes.clear();postLikeCounts.clear();commentCounts.clear();postViewCounts.clear();
  (likes.data||[]).forEach(x=>{postLikeCounts.set(x.post_id,(postLikeCounts.get(x.post_id)||0)+1);if(x.user_id===session.user.id)postLikes.set(x.post_id,true);});
  (comments.data||[]).forEach(x=>commentCounts.set(x.post_id,(commentCounts.get(x.post_id)||0)+1));
- const viewResult=await db.rpc('get_connect_campus_post_view_counts',{p_post_ids:ids});if(!viewResult.error)(viewResult.data||[]).forEach(x=>postViewCounts.set(x.post_id,Number(x.view_count)||0));
+ if(!viewResult.error)(viewResult.data||[]).forEach(x=>postViewCounts.set(x.post_id,Number(x.view_count)||0));
 }
 async function loadFeed(){
  if(!db||!session)return;
@@ -666,6 +670,8 @@ function bindDialogs(){
   $('communitySearchMore').addEventListener('click',()=>{if(!searchBusy&&searchOffset<searchTotal)runCommunitySearch(false);});
   $('communitySearchClear').addEventListener('click',()=>{$('communitySearchInput').value='';$('communitySearchTag').value='';$('communitySearchCategory').value='';$('communitySearchKind').value='all';$('communitySearchSchool').checked=false;updateSearchControlsForKind();runCommunitySearch(true);});
 }
+function scheduleFeedRefresh(delay=700){clearTimeout(feedRefreshTimer);feedRefreshTimer=window.setTimeout(()=>{if(!document.hidden&&db&&session&&!refreshing)loadFeed().catch(error=>console.warn('[community scheduled feed refresh]',error));},delay);}
+function scheduleInteractionRefresh(delay=500){clearTimeout(interactionRefreshTimer);interactionRefreshTimer=window.setTimeout(()=>{if(!document.hidden&&db&&session)loadInteractionCounts().then(renderFeed).catch(error=>console.warn('[community scheduled interaction refresh]',error));},delay);}
 async function refreshFeed(){if(refreshing)return;refreshing=true;try{await loadFeed();toast('Community feed updated.')}finally{refreshing=false}}
 async function initialiseAuth(){
  if(!window.supabase||typeof window.supabase.createClient!=='function'){toast('Community could not connect. Check your connection and try again.');$('feedLoading').hidden=true;$('feedEmpty').hidden=false;$('emptyTitle').textContent='Community could not connect';$('emptyDescription').textContent='Check your internet connection and reopen Community.';return}
@@ -689,19 +695,19 @@ async function initialiseAuth(){
  if(currentTab==='network')loadNetwork(true).then(renderFeed).catch(e=>{console.warn('[community network initial load]',e);toast('Student Network could not load.');});
  renderFeed();startCommunityNotifications();
  channel=db.channel('prime-community-live-social')
- .on('postgres_changes',{event:'*',schema:'public',table:'connect_campus_posts'},()=>{if(!document.hidden)loadFeed()})
- .on('postgres_changes',{event:'*',schema:'public',table:'connect_campus_events'},()=>{if(!document.hidden)loadFeed()})
+ .on('postgres_changes',{event:'*',schema:'public',table:'connect_campus_posts'},()=>scheduleFeedRefresh())
+ .on('postgres_changes',{event:'*',schema:'public',table:'connect_campus_events'},()=>scheduleFeedRefresh())
  .on('postgres_changes',{event:'*',schema:'public',table:'community_categories'},()=>{if(!document.hidden)loadCommunityCategories().then(()=>renderFeed())})
  .on('postgres_changes',{event:'*',schema:'public',table:'connect_campus_post_comments'},payload=>{const id=payload.new?.post_id||payload.old?.post_id;if(id&&expandedPosts.has(id)){const p=document.querySelector('[data-comments-for="'+id+'"]');if(p&&!p.contains(document.activeElement))loadComments(id,p).catch(console.warn)}})
- .on('postgres_changes',{event:'*',schema:'public',table:'connect_campus_post_likes'},()=>loadInteractionCounts().then(renderFeed))
+ .on('postgres_changes',{event:'*',schema:'public',table:'connect_campus_post_likes'},payload=>{const id=payload.new?.post_id||payload.old?.post_id;if(id&&posts.some(post=>post.id===id))scheduleInteractionRefresh();})
  .on('postgres_changes',{event:'*',schema:'public',table:'connect_campus_post_comment_likes'},payload=>{const cid=payload.new?.comment_id||payload.old?.comment_id;const c=document.querySelector('[data-comment-id="'+cid+'"]');if(c){const post=c.closest('[data-comments-for]');if(post)loadComments(post.dataset.commentsFor,post).catch(console.warn)}})
  .on('postgres_changes',{event:'*',schema:'public',table:'community_saved_items',filter:'user_id=eq.'+session.user.id},()=>loadSavedItems().then(()=>{if(currentTab==='saved')renderFeed();else if(currentTab!=='network')renderFeed();}))
- .on('postgres_changes',{event:'*',schema:'public',table:'community_connections'},()=>{if(currentTab==='network')loadNetwork(true).then(renderFeed).catch(console.warn)})
- .on('postgres_changes',{event:'*',schema:'public',table:'community_student_profiles'},()=>{if(currentTab==='network')loadNetwork(true).then(renderFeed).catch(console.warn)})
+ .on('postgres_changes',{event:'*',schema:'public',table:'community_connections'},payload=>{const row=payload.new&&Object.keys(payload.new).length?payload.new:payload.old;if(currentTab==='network'&&row&&(row.requester_id===session.user.id||row.recipient_id===session.user.id))loadNetwork(true).then(renderFeed).catch(console.warn)})
+ .on('postgres_changes',{event:'*',schema:'public',table:'community_student_profiles',filter:'profile_id=eq.'+session.user.id},()=>{if(currentTab==='network')loadNetwork(true).then(renderFeed).catch(console.warn)})
  .subscribe();
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadFeed()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleFeedRefresh(350)});
  // Reconcile the live feed periodically even if a Realtime event is missed.
- window.setInterval(()=>{if(!document.hidden&&db&&session&&!refreshing)loadFeed().catch(error=>console.warn('[community periodic feed refresh]',error));},5*60*1000);
+ window.setInterval(()=>{if(!document.hidden&&db&&session&&!refreshing)scheduleFeedRefresh(0);},5*60*1000);
 }
 function init(){
  tabs.forEach(tab=>tab.addEventListener('click',()=>setTab(tab.dataset.tab)));
