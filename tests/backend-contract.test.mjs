@@ -1382,13 +1382,13 @@ test('Groq provider fetch receives the parallel-shard cancellation signal', asyn
 test('Groq structured-output schema validation failures retry once in JSON-object mode', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticContext)');
-  const end = admin.indexOf('\\nasync function ', start + 20);
+  const end = admin.indexOf('\nasync function ', start + 20);
   const writer = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(writer, /response\\.status === 400 && requestBody\\.response_format && requestBody\\.response_format\\.type === 'json_schema'/);
-  assert.match(writer, /response_format: \\{ type: 'json_object' \\}/);
+  assert.match(writer, /response\.status === 400 && requestBody\.response_format && requestBody\.response_format\.type === 'json_schema'/);
+  assert.match(writer, /response_format: \{ type: 'json_object' \}/);
   assert.match(writer, /provider_json_mode_fallback/);
-  assert.match(writer, /if \\(unwrapArray\\)/);
+  assert.match(writer, /if \(unwrapArray\)/);
 });
 
 test('provider calls are invoked only after their hard timeout is armed', async () => {
