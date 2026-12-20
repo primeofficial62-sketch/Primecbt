@@ -149,13 +149,14 @@ test("Live challenge delivery never sends correct answers or explanations to stu
   const questionId = "00000000-0000-4000-8000-000000000003";
   const startsAt = new Date(Date.now() - 60_000).toISOString();
   const deadlineAt = new Date(Date.now() + 9 * 60_000).toISOString();
+  let questionReadUrl = "";
   globalThis.fetch = async (input) => {
     const url = String(input);
     if (url.endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: userId, email: "imodumicheal519@gmail.com" }), { status: 200 });
     if (url.includes("/rest/v1/admin_settings?")) return new Response(JSON.stringify([{ value: "test" }]), { status: 200 });
     if (url.includes("/rest/v1/quiz_challenges?")) return new Response(JSON.stringify([{
       id: challengeId, title: "PHY 101 Challenge", course_id: "00000000-0000-4000-8000-000000000004",
-      question_count: 1, duration_minutes: 10, starts_at: startsAt, status: "published", difficulty: "hard"
+      question_count: 1, duration_minutes: 10, starts_at: startsAt, status: "published"
     }]), { status: 200 });
     if (url.includes("/rest/v1/courses?")) return new Response(JSON.stringify([{ id: "00000000-0000-4000-8000-000000000004", title: "General Physics", code: "PHY 101" }]), { status: 200 });
     if (url.includes("/rest/v1/quiz_challenge_participants?") && url.includes("user_id=eq.")) return new Response(JSON.stringify([{
@@ -172,10 +173,10 @@ test("Live challenge delivery never sends correct answers or explanations to stu
       status: "started", started_at: startsAt, deadline_at: deadlineAt,
       question_order: [questionId], option_orders: { [questionId]: [2,0,3,1] }, answers: {}, total_questions: 1
     }]), { status: 200 });
-    if (url.includes("/rest/v1/questions?")) return new Response(JSON.stringify([{
+    if (url.includes("/rest/v1/questions?")) { questionReadUrl = url; return new Response(JSON.stringify([{
       id: questionId, question: "Which quantity is a vector?", options: ["Speed","Mass","Velocity","Time"],
       correct_index: 2, explanation: "Velocity has magnitude and direction.", image_url: null, svg: null
-    }]), { status: 200 });
+    }]), { status: 200 }); }
     throw new Error("Unexpected test request: " + url);
   };
   try {
