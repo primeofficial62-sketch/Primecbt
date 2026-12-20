@@ -171,6 +171,7 @@ const topicParam = (P.get('topic') || '').trim();
 const courseIds = (P.get('courseIds') || '').split(',').map(s => s.trim()).filter(Boolean);
 const idsParam = (P.get('ids') || '').split(',').map(s => s.trim()).filter(Boolean);   // exact question list (topic / weak practice)
 const topicName = (P.get('topicName') || '').trim();
+const topicKey = (P.get('topicKey') || '').trim();
 const kind = P.get('kind') || '';
 let wantCount = Math.max(1, parseInt(P.get('count'), 10) || 10);
 const difficulty = ['easy','medium','hard','mixed'].includes(P.get('difficulty')) ? P.get('difficulty') : 'mixed';
@@ -554,7 +555,7 @@ async function submit(auto) {
   S.submitting = true; S.retry = null; el.dlgOk.disabled = true; el.dlgOk.textContent = 'Submitting…';
   if (auto && !el.dlg.open) { el.dlgBody.textContent = 'Saving your answers…'; el.dlgErr.hidden = true; el.dlg.showModal(); }
   const payload = S.qs.map((q, i) => ({ question_id:q.id, position:i, selected_index:S.answers[q.id] ?? null, flagged:S.flags.has(q.id) }));
-  const { data, error } = await db.rpc('submit_practice_session', { p_course_id:S.course.id, p_mode:mode, p_answers:payload, p_duration_seconds:Math.max(0, Math.round((Date.now() - S.startedAt) / 1000)) });
+  const { data, error } = await db.rpc('submit_practice_session', { p_course_id:S.course.id, p_mode:mode, p_answers:payload, p_duration_seconds:Math.max(0, Math.round((Date.now() - S.startedAt) / 1000)), p_topic_key:topicKey || null, p_topic_name:topicName || null });
   S.submitting = false;
   if (error || !data) {
     console.error('[cbt] submit failed:', error); S.retry = { auto:!!auto };
