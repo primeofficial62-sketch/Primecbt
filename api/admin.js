@@ -642,7 +642,7 @@ async function geminiCall(model, body, timeoutMs, options) {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify(bd),
-      signal: (options && options.signal) || AbortSignal.timeout(Math.min(timeoutMs || 25000, Math.max(timeLeft(), 5000)))
+      signal: combineAbortSignals(options && options.signal, Math.min(timeoutMs || 25000, Math.max(timeLeft(), 5000)))
     }).catch(function () {
       return { ok: false, status: 503, json: async function () { return { error: { message: 'The question writer took too long to answer.' } }; } };
     });
@@ -785,7 +785,7 @@ async function askNvidia(prompt, customBody) {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + candidate.key, 'Content-Type': 'application/json' },
         body: JSON.stringify(requestBody),
-        signal: requestSignal || AbortSignal.timeout(Math.min(20000, Math.max(timeLeft() - 5000, 5000)))
+        signal: combineAbortSignals(requestSignal, Math.min(20000, Math.max(timeLeft() - 5000, 5000)))
       });
       data = await response.json().catch(function () { return {}; });
     } catch (error) { lastError = error && error.message || 'xKiro request timed out.'; continue; }
@@ -1397,6 +1397,18 @@ async function loadMaterialText(mat, fallback) {
   try { return await promise; }
   finally { if (materialTextInFlight.get(key) === entry) materialTextInFlight.delete(key); }
 }
+function combineAbortSignals(primarySignal, timeoutMs) {
+  const timeoutSignal = AbortSignal.timeout(Math.max(1000, Number(timeoutMs) || 15000));
+  if (!primarySignal) return timeoutSignal;
+  if (typeof AbortSignal.any === 'function') return AbortSignal.any([primarySignal, timeoutSignal]);
+  const controller = new AbortController();
+  const abort = function () { try { controller.abort(); } catch (_) { /* already aborted */ } };
+  if (primarySignal.aborted) abort();
+  else primarySignal.addEventListener('abort', abort, { once: true });
+  timeoutSignal.addEventListener('abort', abort, { once: true });
+  return controller.signal;
+}
+
 function withStageTimeout(promise, ms, stage) {
   const timeoutError = function () {
     return new Error('Processing timed out during ' + stage + ' after ' + Math.round(ms / 1000) + ' seconds.');
