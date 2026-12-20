@@ -156,13 +156,13 @@ async function generateFromMaterial(supabase, args) {
     const quote = norm(sourceQuote);
     const valid =
       question.length >= 20 && question.length <= 500 &&
-      !/\\baccording to (the )?(text|document|pdf|passage)\\b|\\bpage \\d+\\b/i.test(question) &&
+      !/\baccording to (the )?(text|document|pdf|passage)\b|\bpage \d+\b/i.test(question) &&
       options.length === 4 && options.every((o) => o.length > 0 && o.length <= 300) &&
       new Set(options.map(norm)).size === 4 &&
       Number.isInteger(q.correct_index) && q.correct_index >= 0 && q.correct_index <= 3 &&
       explanation.length >= 40 && explanation.length <= 1500 &&
       sourceQuote.length >= 20 && sourceQuote.length <= 300 &&
-      !/\\.\\.\\.|…/.test(sourceQuote) &&
+      !/\.\.\.|…/.test(sourceQuote) &&
       quote.length >= 20 && pdfText.indexOf(quote) !== -1;
     if (!valid) { rejected++; continue; }
     const key2 = norm(question);
