@@ -92,7 +92,7 @@ test('student announcement experience provides working inline search, category c
   assert.match(js, /announcementResultCount/);
   assert.match(css, /community-quick-chip\.is-active/);
   assert.match(css, /community-image-placeholder/);
-  assert.match(html, /community\.js\?v=20261221-single-message-card-1/);
+  assert.match(html, /community\.js\?v=20261221-thumbnail-required-2/);
   assert.match(html, /community\.css\?v=20261220-announcement-thumbnail-cta-fix-1/);
   assert.match(reader, /&source=/);
   assert.match(reader, /strict-origin-when-cross-origin/);
