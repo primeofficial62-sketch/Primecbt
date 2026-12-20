@@ -820,7 +820,12 @@ test('Add Material is a simple course-and-PDF flow; PDF processing syncs topics 
   assert.match(adminHtml, /Auto-detect/);
   assert.match(adminHtml, /Past questions/);
   assert.match(adminHtml, /key: 'course_id', type: 'hidden'/);
-  assert.doesNotMatch(adminHtml, /materialTopicText|materialAddTopics/);
+  assert.match(adminHtml, /materialTopicReview/);
+  assert.match(adminHtml, /materialAddTopics/);
+  assert.match(adminHtml, /material-topic-lines/);
+  assert.match(admin, /groups: groups/);
+  assert.match(admin, /scan_material_topics:'materials_add'/);
+  assert.match(admin, /import_scanned_material_topics:'materials_add'/);
   assert.match(adminHtml, /openBulkTopicImporter/);
   assert.match(adminHtml, /Similarity check is temporarily unavailable/);
 });
@@ -845,7 +850,7 @@ test('Bulk Topic Import is a separate tool with optional course selection and PD
   assert.match(adminHtml, /bulkTopicPdf/);
   assert.match(adminHtml, /bulk_topic_preview/);
   assert.match(adminHtml, /bulk_topic_import/);
-  assert.doesNotMatch(adminHtml, /materialTopicText|materialAddTopics/);
+  assert.match(adminHtml, /materialAddTopics/);
   assert.match(admin, /async bulk_topic_preview/);
   assert.match(admin, /codeMatchers/);
   assert.match(admin, /courseKey\(group.code\)/);
