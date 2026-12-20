@@ -957,6 +957,10 @@ test('question writer prioritises Gemini and retains the other providers as fall
   assert.match(admin, /preloaded_practice: sharedPractice/);
   assert.match(admin, /preloaded_course: sharedCourse/);
   assert.match(admin, /preloaded_course_count: sharedCourseCount/);
+  assert.match(admin, /preloaded_topics: sharedTopics/);
+  assert.match(admin, /preloaded_topic_ids: sharedTopicIds/);
+  assert.match(admin, /preloaded_lessons: sharedLessons/);
+  assert.match(admin, /preloaded_topic_source: sharedTopicSource/);
   assert.match(admin, /Number\.isFinite\(Number\(b\.preloaded_course_count\)\)/);
   assert.match(admin, /preloaded_pdf_parts: sharedPdfParts/);
   assert.match(admin, /pdfOffset \+= 4/);
