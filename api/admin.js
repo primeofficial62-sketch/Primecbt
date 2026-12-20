@@ -1637,11 +1637,11 @@ function detectMaterialCategory(mat, documentText) {
   return 'Study Material';
 }
 
-function detectMaterialCourses(documentText, courses, explicitCourse) {
-  const body = ' ' + normText(String(documentText || '').slice(0, 180000)).replace(/\\s+/g, ' ') + ' ';
+function findMaterialCourseMentions(documentText, courses, explicitCourse) {
+  const body = ' ' + normText(String(documentText || '').slice(0, 180000)).replace(/\s+/g, ' ') + ' ';
   const groups = new Map();
   (courses || []).forEach(function(course) {
-    const code = normText(course && course.code || '').replace(/\\s+/g, ' ');
+    const code = normText(course && course.code || '').replace(/\s+/g, ' ');
     if (!code || code.length < 3 || body.indexOf(' ' + code + ' ') < 0) return;
     if (!groups.has(code)) groups.set(code, []);
     groups.get(code).push(course);
@@ -1651,9 +1651,10 @@ function detectMaterialCourses(documentText, courses, explicitCourse) {
     let chosen = null;
     if (explicitCourse && matches.some(function(c){return String(c.id)===String(explicitCourse.id);})) chosen = explicitCourse;
     if (!chosen) {
+      const bodyText = body;
       const titleMatches = matches.filter(function(c) {
-        const title = normText(c.title || '').replace(/\\s+/g, ' ');
-        return title.length > 5 && body.indexOf(' ' + title + ' ') >= 0;
+        const title = normText(c.title || '').replace(/\s+/g, ' ');
+        return title.length > 5 && bodyText.indexOf(' ' + title + ' ') >= 0;
       });
       if (titleMatches.length === 1) chosen = titleMatches[0];
       else if (matches.length === 1) chosen = matches[0];
@@ -1668,85 +1669,185 @@ function detectMaterialCourses(documentText, courses, explicitCourse) {
   return found;
 }
 
+function splitMaterialTextByCourse(documentText, courses) {
+  const source = String(documentText || '');
+  const lines = source.split('\n');
+  const hits = [];
+  let offset = 0;
+  lines.forEach(function(line) {
+    const normalized = normText(line).replace(/\s+/g, ' ').trim();
+    if (normalized && normalized.length <= 220) {
+      const matches = (courses || []).filter(function(course) {
+        const code = normText(course && course.code || '').replace(/\s+/g, ' ');
+        if (!code || code.length < 3) return false;
+        const compactLine = normalized.replace(/\s/g, '');
+        const compactCode = code.replace(/\s/g, '');
+        const prefixes = [
+          code, 'course ' + code, 'course code ' + code, 'code ' + code,
+          'subject ' + code, 'course outline ' + code, 'course outline for ' + code,
+          'course material ' + code, 'course materials ' + code, 'course notes ' + code,
+          'course content ' + code
+        ];
+        return prefixes.some(function(prefix) {
+          return normalized === prefix || normalized.indexOf(prefix + ' ') === 0 ||
+            compactLine === compactCode || compactLine.indexOf(compactCode) === 0;
+        });
+      });
+      if (matches.length === 1) hits.push({course:matches[0],start:offset});
+    }
+    offset += line.length + 1;
+  });
+  if (!hits.length) return [];
+  const grouped = new Map();
+  hits.forEach(function(hit,index) {
+    const end = index + 1 < hits.length ? hits[index + 1].start : source.length;
+    const section = source.slice(hit.start,end).trim();
+    if (!section || section.length < 180) return;
+    const id = String(hit.course.id);
+    if (!grouped.has(id)) grouped.set(id,{course:hit.course,parts:[]});
+    grouped.get(id).parts.push(section);
+  });
+  return Array.from(grouped.values()).map(function(item) {
+    return {course:item.course,text:item.parts.join('\n\n')};
+  });
+}
+
+function detectMaterialCourses(documentText, courses, explicitCourse) {
+  const sections = splitMaterialTextByCourse(documentText, courses);
+  if (sections.length) {
+    const found = sections.map(function(section){return section.course;});
+    if (explicitCourse) {
+      const index = found.findIndex(function(c){return String(c.id)===String(explicitCourse.id);});
+      if (index < 0) found.unshift(explicitCourse);
+      else if (index > 0) found.unshift(found.splice(index,1)[0]);
+    }
+    return found;
+  }
+  return findMaterialCourseMentions(documentText,courses,explicitCourse);
+}
+
+async function cacheMaterialCourseText(mat, text, candidates) {
+  if (!mat || !mat.id || !mat.file_url || !String(text || '').trim()) return;
+  const signature = String(mat.file_hash || mat.file_url || '');
+  const key = String(mat.id) + '|' + signature;
+  const normalizedText = String(text).slice(0, MAX_TEXT);
+  const existing = (await sb('/rest/v1/material_processing_cache?material_id=eq.' + enc(mat.id) + '&select=source_signature,extracted_text,topic_candidates&limit=1')).data || [];
+  const sameText = !!(existing[0] && existing[0].source_signature === signature && existing[0].extracted_text === normalizedText);
+  const body = {
+    material_id:String(mat.id), source_signature:signature, extracted_text:normalizedText,
+    extracted_at:new Date().toISOString(), updated_at:new Date().toISOString()
+  };
+  if (Array.isArray(candidates)) {
+    body.topic_candidates = candidates;
+    body.topics_extracted_at = new Date().toISOString();
+  } else if (!sameText) {
+    body.topic_candidates = null;
+    body.topics_extracted_at = null;
+  }
+  await sb('/rest/v1/material_processing_cache?on_conflict=material_id', {
+    method:'POST', headers:{Prefer:'resolution=merge-duplicates'}, body:body
+  });
+  materialTextCache.set(key,{at:Date.now(),text:normalizedText});
+}
+
 async function processUploadedMaterial(materialId, explicitCourseId, courseShard) {
   try {
     const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=*')).data || [])[0];
     if (!mat || !isPdfUrl(String(mat.file_url || ''))) return;
-    const text = await loadMaterialText(mat);
+    const documentText = await loadMaterialText(mat);
     const courses = (await sb('/rest/v1/courses?select=id,title,code&limit=2000')).data || [];
-    const explicitCourse = explicitCourseId ? courses.find(function (item) { return String(item.id) === String(explicitCourseId); }) : null;
-    const category = detectMaterialCategory(mat, text);
+    const explicitCourse = explicitCourseId ? courses.find(function(item){return String(item.id)===String(explicitCourseId);}) : null;
+    const category = detectMaterialCategory(mat, documentText);
+    let sections = splitMaterialTextByCourse(documentText,courses);
 
-    // Split a multi-course upload into one material record per confidently identified course.
-    // Each shard gets its own source_material_id, so its 100-question target and retry state
-    // remain independent and the existing generator can safely resume it.
-    if (!courseShard) {
-      const detected = detectMaterialCourses(text, courses, explicitCourse);
-      if (detected.length > 1) {
-        const primary = detected[0];
-        for (let i = 1; i < detected.length; i++) {
-          const course = detected[i];
-          const existing = (await sb('/rest/v1/materials?select=id,qgen_status&file_url=eq.' + enc(mat.file_url) + '&course=eq.' + enc(String(course.code || course.title || '')) + '&limit=5')).data || [];
-          if (existing.length) {
-            const shard = existing.find(function(row){return row.qgen_status==='failed';});
-            if (shard) background(processUploadedMaterial(shard.id, course.id, true));
-            continue;
-          }
-          const shardRows = (await sb('/rest/v1/materials', { method:'POST', headers:{Prefer:'return=representation'}, body:{
-            title:String(mat.title || 'Course material') + ' · ' + String(course.code || course.title || ''),
-            course:String(course.code || course.title || ''), category:category, material_type:mat.material_type || 'PDF',
-            file_url:mat.file_url, page_count:mat.page_count || null, size_bytes:mat.size_bytes || null,
-            file_hash:mat.file_hash || null, content_fingerprint:null, source_url:mat.source_url || null,
-            file_type:mat.file_type || 'pdf'
-          }})).data || [];
-          if (shardRows[0] && shardRows[0].id) background(processUploadedMaterial(shardRows[0].id, course.id, true));
+    if (sections.length > 1 && explicitCourse && !sections.some(function(section){return String(section.course.id)===String(explicitCourse.id);})) {
+      await setStatus(materialId,{qgen_status:'failed',qgen_error:'The selected course does not match any course section detected in this multi-course PDF. Clear the course selection or choose a course that appears as a section heading.'});
+      return;
+    }
+    if (sections.length > 1 && explicitCourse) {
+      const selectedIndex = sections.findIndex(function(section){return String(section.course.id)===String(explicitCourse.id);});
+      if (selectedIndex > 0) sections.unshift(sections.splice(selectedIndex,1)[0]);
+    }
+    if (sections.length === 1 && explicitCourse && String(sections[0].course.id)!==String(explicitCourse.id)) {
+      sections = [{course:explicitCourse,text:documentText}];
+    }
+    if (!sections.length) {
+      const mentions = findMaterialCourseMentions(documentText,courses,explicitCourse);
+      if (!explicitCourse && mentions.length > 1) {
+        await setStatus(materialId,{qgen_status:'failed',qgen_error:'Several course codes appear in this PDF, but clear course section headings were not found. Add a separate heading for each course code or select the single intended course.'});
+        return;
+      }
+      const course = explicitCourse || mentions[0] || await inferMaterialCourse(mat,documentText,courses);
+      if (!course) {
+        await setStatus(materialId,{qgen_status:'failed',qgen_error:'The document was saved, but PRIME CBT could not confidently identify its course. Select a course or include the exact course code in the document.'});
+        return;
+      }
+      sections = [{course:course,text:documentText}];
+    }
+
+    const primary = sections[0];
+    const course = primary.course;
+    const courseLabel = String(course.code || course.title || '').trim();
+    const courseText = String(primary.text || documentText);
+    await sb('/rest/v1/materials?id=eq.' + enc(materialId), {method:'PATCH',body:{course:courseLabel,category:category,qgen_status:'pending',qgen_error:null}});
+    mat.course = courseLabel;
+    mat.category = category;
+    await cacheMaterialCourseText(mat,courseText);
+
+    // Persist each detected course section as its own source material. The existing
+    // durable text cache stores that section, so retries and generation never re-read
+    // the whole multi-course PDF or mix another course's topics into this one.
+    if (!courseShard && sections.length > 1) {
+      for (let i=1;i<sections.length;i++) {
+        const section = sections[i], shardCourse = section.course;
+        const shardLabel = String(shardCourse.code || shardCourse.title || '').trim();
+        const existing = (await sb('/rest/v1/materials?select=id,qgen_status&file_url=eq.'+enc(mat.file_url)+'&course=eq.'+enc(shardLabel)+'&limit=10')).data || [];
+        if (existing.length) {
+          const failed = existing.find(function(row){return row.qgen_status==='failed';});
+          if (failed) background(processUploadedMaterial(failed.id,shardCourse.id,true));
+          continue;
         }
-        if (primary) explicitCourseId = primary.id;
+        const rows = (await sb('/rest/v1/materials',{method:'POST',headers:{Prefer:'return=representation'},body:{
+          title:String(mat.title || 'Course material')+' · '+shardLabel,course:shardLabel,category:category,
+          material_type:mat.material_type || 'PDF',file_url:mat.file_url,page_count:mat.page_count || null,
+          size_bytes:mat.size_bytes || null,file_hash:mat.file_hash || null,content_fingerprint:null,
+          source_url:mat.source_url || null,file_type:mat.file_type || 'pdf'
+        }})).data || [];
+        if (rows[0] && rows[0].id) {
+          await cacheMaterialCourseText(rows[0],section.text);
+          background(processUploadedMaterial(rows[0].id,shardCourse.id,true));
+        }
       }
     }
 
-    const course = explicitCourse || (explicitCourseId ? courses.find(function(item){return String(item.id)===String(explicitCourseId);}) : null) || await inferMaterialCourse(mat, text, courses);
-    if (!course) {
-      await setStatus(materialId, { qgen_status: 'failed', qgen_error: 'The document was saved, but PRIME CBT could not confidently identify its course. Select a course or include the exact course code in the document.' });
-      return;
-    }
-
-    const courseLabel = String(course.code || course.title || '').trim();
-    await sb('/rest/v1/materials?id=eq.' + enc(materialId), { method:'PATCH', body:{ course:courseLabel, category:category, qgen_status:'pending', qgen_error:null } });
-    mat.course = courseLabel;
-    mat.category = category;
-
-    // Past-question documents are archived for student access only. Never send them to
-    // topic extraction, question generation, or the question_jobs queue.
+    // Past-question documents are stored under the course's Past Questions section.
+    // They deliberately bypass topic extraction, question generation, and question_jobs.
     if (category === 'Past questions') {
-      await setStatus(materialId, { qgen_status:'skipped', qgen_count:0, qgen_error:null });
-      console.log('Past-question material archived without generation:', {materialId:String(materialId),course:courseLabel});
+      await setStatus(materialId,{qgen_status:'skipped',qgen_count:0,qgen_error:null});
+      console.log('Past-question material archived without generation:',{materialId:String(materialId),course:courseLabel});
       return;
     }
 
-    // Extract topics and publish only genuinely new course syllabus topics.
-    const candidates = await extractMaterialTopicCandidates(text);
-    const linked = (await sb('/rest/v1/material_topics?material_id=eq.' + enc(materialId) + '&select=topic_key&limit=500')).data || [];
-    const linkedKeys = new Set(linked.map(function (row) { return String(row.topic_key || ''); }));
-    const courseKey = courseLabel.toLowerCase().replace(/[^a-z0-9]/g, '');
-    const materialRows = candidates.filter(function (item) { return !linkedKeys.has(item.topic_key); }).map(function (item) {
-      return { material_id:String(materialId), course:courseLabel, course_key:courseKey, topic:item.topic, topic_key:item.topic_key };
+    const candidates = await extractMaterialTopicCandidates(courseText);
+    await cacheMaterialCourseText(mat,courseText,candidates);
+    const linked = (await sb('/rest/v1/material_topics?material_id=eq.'+enc(materialId)+'&select=topic_key&limit=500')).data || [];
+    const linkedKeys = new Set(linked.map(function(row){return String(row.topic_key || '');}));
+    const courseKey = courseLabel.toLowerCase().replace(/[^a-z0-9]/g,'');
+    const materialRows = candidates.filter(function(item){return !linkedKeys.has(item.topic_key);}).map(function(item){
+      return {material_id:String(materialId),course:courseLabel,course_key:courseKey,topic:item.topic,topic_key:item.topic_key};
     });
-    if (materialRows.length) {
-      for (let i = 0; i < materialRows.length; i += 100) await sb('/rest/v1/material_topics', { method:'POST', body:materialRows.slice(i,i+100) });
-    }
+    if(materialRows.length) for(let i=0;i<materialRows.length;i+=100) await sb('/rest/v1/material_topics',{method:'POST',body:materialRows.slice(i,i+100)});
 
-    const existingTopics = (await sb('/rest/v1/course_syllabus_topics?course_id=eq.' + enc(course.id) + '&select=title,sort_order&limit=10000')).data || [];
-    const known = new Set(existingTopics.map(function (row) { return normQ(row.title); }));
-    let order = existingTopics.reduce(function (max,row) { return Math.max(max,Number(row.sort_order)||0); },0)+1;
-    const newTopics = [];
+    const existingTopics=(await sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(course.id)+'&select=title,sort_order&limit=10000')).data || [];
+    const known=new Set(existingTopics.map(function(row){return normQ(row.title);}));
+    let order=existingTopics.reduce(function(max,row){return Math.max(max,Number(row.sort_order)||0);},0)+1;
+    const newTopics=[];
     candidates.forEach(function(item){const key=normQ(item.topic);if(!key||known.has(key))return;known.add(key);newTopics.push({course_id:String(course.id),title:item.topic,description:item.description||'',sort_order:order++,status:'published'});});
     for(let i=0;i<newTopics.length;i+=100) await sb('/rest/v1/course_syllabus_topics',{method:'POST',body:newTopics.slice(i,i+100)});
 
-    // Mirror the same new topics into Content Studio for every mapped department course.
-    const departmentCourses=(await sb('/rest/v1/department_courses?course_id=eq.'+enc(course.id)+'&select=id&limit=1000')).data||[];
+    const departmentCourses=(await sb('/rest/v1/department_courses?course_id=eq.'+enc(course.id)+'&select=id&limit=1000')).data || [];
     for(const dc of departmentCourses){
-      const current=(await sb('/rest/v1/learning_topics?department_course_id=eq.'+enc(dc.id)+'&select=title,sort_order&limit=10000')).data||[];
+      const current=(await sb('/rest/v1/learning_topics?department_course_id=eq.'+enc(dc.id)+'&select=title,sort_order&limit=10000')).data || [];
       const knownLearning=new Set(current.map(function(row){return normQ(row.title);}));
       let learningOrder=current.reduce(function(max,row){return Math.max(max,Number(row.sort_order)||0);},-1)+1;
       const learningRows=[];
@@ -1755,11 +1856,12 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
     }
 
     const already=await safeCount('questions','&source_material_id=eq.'+enc(materialId));
-    const active=(await sb('/rest/v1/question_jobs?select=id&status=in.(pending,running)&job_kind=eq.pdf&material_ids=cs.'+enc(JSON.stringify([String(materialId)])))).data||[];
+    const active=(await sb('/rest/v1/question_jobs?select=id&status=in.(pending,running)&job_kind=eq.pdf&material_ids=cs.'+enc(JSON.stringify([String(materialId)])))).data || [];
     if(already<100&&!active.length){
       const created=(await sb('/rest/v1/question_jobs?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:{
-        course_id:String(course.id),course_title:course.title,target: 100, saved:already,status:'pending',job_kind:'pdf',material_ids:[String(materialId)],total_before:0
-      }})).data||[];
+        course_id:String(course.id),course_title:course.title,target:100,saved:already,status:'pending',
+        job_kind:'pdf',material_ids:[String(materialId)],total_before:0
+      }})).data || [];
       if(!created.length) throw new Error('Topics were saved, but the 100-question job could not be queued.');
     }
     await setStatus(materialId,{qgen_status:already>=100?'done':'pending',qgen_count:already,qgen_error:null});
