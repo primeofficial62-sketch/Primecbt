@@ -174,7 +174,7 @@ const topicName = (P.get('topicName') || '').trim();
 const topicKey = (P.get('topicKey') || '').trim();
 const kind = P.get('kind') || '';
 let wantCount = Math.max(1, parseInt(P.get('count'), 10) || 10);
-const difficulty = ['easy','medium','hard','mixed'].includes(P.get('difficulty')) ? P.get('difficulty') : 'mixed';
+const legacySessionDifficulty = P.get('difficulty') || 'mixed'; // retained only to resume older in-progress tabs
 const mode = P.get('mode') === 'timed' ? 'timed' : 'practice';
 const instant = true; // Show green correct / red incorrect feedback immediately in both Practice and Mock CBT.
 const randomize = P.get('randomize') !== 'false';
@@ -219,7 +219,7 @@ if (!window.supabase) { el.sub.textContent = 'Not connected'; showMessage('Could
 const db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 
 /* ---- resume (per tab) ---- */
-const storeKey = () => `primecbt:session:${S.user.id}:${courseParam || topicParam}:${mode}:${difficulty}:${wantCount}:${randomize}:${idsParam.length}:${idsParam[0] || ''}:${nonce}:${retakeId}`;
+const storeKey = () => `primecbt:session:${S.user.id}:${courseParam || topicParam}:${mode}:${legacySessionDifficulty}:${wantCount}:${randomize}:${idsParam.length}:${idsParam[0] || ''}:${nonce}:${retakeId}`;
 function save() { if (S.done || !S.qs.length) return; try { sessionStorage.setItem(storeKey(), JSON.stringify({ ids:S.qs.map(q => q.id), answers:S.answers, flags:[...S.flags], index:S.index, startedAt:S.startedAt, endAt:S.endAt, attemptId:S.attemptId, qid:S.qid })); } catch (_) {} }
 function loadSaved() { try { const d = JSON.parse(sessionStorage.getItem(storeKey()) || 'null'); if (!d || !Array.isArray(d.ids) || !d.ids.length || Date.now() - (d.startedAt || 0) > CONFIG.resumeWindowMs) return null; return d; } catch (_) { return null; } }
 const clearSaved = () => { try { sessionStorage.removeItem(storeKey()); } catch (_) {} };
@@ -267,7 +267,7 @@ async function fetchQuestions(saved) {
     const restored = items.map(it => ({
       id: it.question_id, question: it.question, options: it.options,
       correct_index: it.correct_index, explanation: it.explanation,
-      difficulty: it.difficulty, image_url: it.image_url, svg: it.svg
+      image_url: it.image_url, svg: it.svg
     })).filter(valid);
     if (restored.length) return restored;
   }
@@ -280,20 +280,22 @@ async function fetchQuestions(saved) {
 
   const cids = courseIds.length ? courseIds : [S.course.id];
   const limit = Math.min(200, wantCount);
-  const callFast = async diff => db.rpc('get_fast_practice_questions', {
-    p_course_ids: cids, p_difficulty: diff, p_limit: limit
+  // The question bank is now one undivided pool. Keep the legacy RPC argument
+  // set to 'mixed' for compatibility with deployed database functions.
+  const callFast = () => db.rpc('get_fast_practice_questions', {
+    p_course_ids: cids, p_difficulty: 'mixed', p_limit: limit
   });
-  const callDirect = async diff => db.rpc('get_practice_questions', {
-    p_ids: null, p_course_ids: cids, p_difficulty: diff, p_limit: limit
+  const callDirect = () => db.rpc('get_practice_questions', {
+    p_ids: null, p_course_ids: cids, p_difficulty: 'mixed', p_limit: limit
   });
 
-  let fastResult = await callFast(difficulty);
+  let fastResult = await callFast();
   let rows = (fastResult.data || []).filter(valid);
   if (fastResult.error) console.warn('[cbt] optimized question lookup failed:', fastResult.error);
 
   // Use the direct secure RPC when the optimized function errors or returns too few rows.
   if (fastResult.error || rows.length < Math.min(wantCount, limit)) {
-    const directResult = await callDirect(difficulty);
+    const directResult = await callDirect();
     if (directResult.error) console.warn('[cbt] direct question lookup failed:', directResult.error);
     else {
       const byId = new Map(rows.map(q => [String(q.id), q]));
@@ -304,17 +306,6 @@ async function fetchQuestions(saved) {
     }
   }
 
-  // A remembered difficulty can be unavailable for a course. Never show an empty
-  // session when the course has valid questions in another difficulty.
-  if (!rows.length && difficulty !== 'mixed') {
-    const mixedFast = await callFast('mixed');
-    rows = (mixedFast.data || []).filter(valid);
-    if (mixedFast.error || !rows.length) {
-      const mixedDirect = await callDirect('mixed');
-      if (mixedDirect.error) throw mixedDirect.error;
-      rows = (mixedDirect.data || []).filter(valid).map(q => ({ ...q, seen_at: null }));
-    }
-  }
   const fresh = rows.filter(r => !r.seen_at);
   const seen = rows.filter(r => !!r.seen_at);
   let picked = (randomize ? shuffle(fresh) : fresh).slice(0, wantCount);
