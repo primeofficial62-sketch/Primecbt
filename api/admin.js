@@ -1411,14 +1411,26 @@ async function loadMaterialText(mat, fallback) {
   finally { if (materialTextInFlight.get(key) === entry) materialTextInFlight.delete(key); }
 }
 function combineAbortSignals(primarySignal, timeoutMs) {
-  const timeoutSignal = AbortSignal.timeout(Math.max(1000, Number(timeoutMs) || 15000));
-  if (!primarySignal) return timeoutSignal;
-  if (typeof AbortSignal.any === 'function') return AbortSignal.any([primarySignal, timeoutSignal]);
+  // Use a Worker-local controller instead of AbortSignal.any(). This keeps the
+  // timeout path explicit and compatible with Cloudflare subrequest cancellation.
   const controller = new AbortController();
-  const abort = function () { try { controller.abort(); } catch (_) { /* already aborted */ } };
-  if (primarySignal.aborted) abort();
-  else primarySignal.addEventListener('abort', abort, { once: true });
-  timeoutSignal.addEventListener('abort', abort, { once: true });
+  const abort = function () {
+    if (!controller.signal.aborted) {
+      try { controller.abort(); } catch (_) { /* already aborted */ }
+    }
+  };
+  let timer = null;
+  if (primarySignal) {
+    if (primarySignal.aborted) abort();
+    else primarySignal.addEventListener('abort', abort, { once: true });
+  }
+  if (!controller.signal.aborted) {
+    timer = setTimeout(abort, Math.max(1000, Number(timeoutMs) || 15000));
+    controller.signal.addEventListener('abort', function () {
+      if (timer) clearTimeout(timer);
+      if (primarySignal) primarySignal.removeEventListener('abort', abort);
+    }, { once: true });
+  }
   return controller.signal;
 }
 
