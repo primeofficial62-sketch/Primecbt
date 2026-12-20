@@ -72,7 +72,7 @@ async function getChallenge(url, key, id, user) {
 
   if (!UUID_RE.test(id)) throw new HttpError(400, "Choose a valid challenge.");
   const rows = await dbRequest(url, key,
-    "/rest/v1/quiz_challenges?select=id,title,course_id,question_count,duration_minutes,starts_at,status,difficulty&id=eq." +
+    "/rest/v1/quiz_challenges?select=id,title,course_id,question_count,duration_minutes,starts_at,status&id=eq." +
     encodeURIComponent(id) + "&limit=1");
   const row = rows?.[0];
   if (!row || !["published", "completed"].includes(row.status)) throw new HttpError(404, "This challenge is no longer available.");
@@ -193,7 +193,7 @@ async function createOrResumeAttempt(url, key, challenge, userId) {
   if (links.length !== Number(challenge.question_count)) throw new HttpError(409, "The official question set is incomplete. Please contact PRIME-CBT support.");
   const ids = links.map((link) => link.question_id);
   const questions = await dbRequest(url, key,
-    "/rest/v1/questions?select=id,options&difficulty=eq.hard&id=in." + inFilter(ids)) || [];
+    "/rest/v1/questions?select=id,options&id=in." + inFilter(ids)) || [];
   const byId = new Map(questions.map((question) => [String(question.id), question]));
   if (ids.some((id) => !byId.has(String(id)))) throw new HttpError(409, "Some challenge questions are unavailable. Please contact PRIME-CBT support.");
   const orderedIds = shuffle(ids);
