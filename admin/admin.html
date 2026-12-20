@@ -880,7 +880,7 @@ async function sendReviewRequest() {
         $('matProgressSummary').textContent=items.length+' recent material(s) · '+(data.summary.running||0)+' question job(s) running · '+((data.indexing&&data.indexing.running)||0)+' index job(s) running · '+((data.indexing&&data.indexing.failed)||0)+' failed indexes awaiting retry';
         host.innerHTML=items.length?items.map(function(m){
           var past=/past questions?/i.test(String(m.category||'')), q=Math.max(Number(m.questions)||0,Number(m.qgen_count)||0), target=past?0:Math.max(1,Number(m.target)||100), pct=past?100:Math.min(100,Math.round(q/target*100));
-          var qSkip=past||m.qgen_status==='skipped', qDone=m.qgen_status==='done'||pct>=100, qFail=m.qgen_status==='failed';
+          var qSkip=past||m.qgen_status==='skipped', qDone=q>=target, qFail=m.qgen_status==='failed'||(m.qgen_status==='done'&&q<target);
           var topicDone=Number(m.topics)>0, topicPct=topicDone||qDone?100:(qFail?0:Math.max(8,pct?35:12));
           var indexDone=m.index_status==='done';
           var indexNote=m.index_status==='failed'?' · Similarity check is temporarily unavailable; retrying in the background.':'';
