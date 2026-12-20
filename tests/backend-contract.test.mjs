@@ -1278,8 +1278,9 @@ test('legacy STA 201 material codes resolve to the canonical FUNAAB STS 201 cour
 });
 
 
-test('Gemini region restrictions bypass model cycling and try the configured Groq fallback immediately', () => {
-  assert.match(admin, /User location is not supported for the API use/);
+test('Gemini region errors try the second bounded fast model before Groq fallback', () => {
+  assert.match(admin, /locationUnsupportedAttempts \+= 1/);
+  assert.match(admin, /fastQuestionBatch && locationUnsupportedAttempts < modelCandidates\.length/);
   assert.match(admin, /fallback_reason: 'gemini_region_restriction'/);
   assert.match(admin, /!groqAttempted && timeLeft\(\) > 8000/);
 });
