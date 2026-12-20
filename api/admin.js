@@ -8,7 +8,7 @@
 //   STORAGE_BUCKET               (optional) Supabase Storage bucket for uploads. Defaults to "materials".
 //   GEMINI_MODEL                 (optional) force one Gemini model first. Otherwise the newest available one is used.
 //   QUESTIONS_PER_PDF            (optional) questions to write for every file. Defaults to 500.
-//   GEN_CONCURRENCY              (optional) parallel question-writing calls. Defaults to 3, bounded for the configured Groq pool.
+//   GEN_CONCURRENCY              (optional) parallel question-writing calls. Defaults to 4, bounded to four concurrent requests.
 //   OCR_CONCURRENCY              (optional) parallel OCR calls for scanned PDFs. Defaults to 3 (use 2 on a free Gemini key).
 //
 // API KEY ROTATION: keys are stored in the Supabase table "api_keys" (add them in Admin > API Keys).
@@ -185,7 +185,7 @@ async function extractText(buf, fileName) {
 
 // Speed + size settings
 const MAX_TEXT = 800000;      // max characters read from one file
-function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '2'), 10) || 2, 1), 2); }
+function generationConcurrency() { return Math.min(Math.max(parseInt(setting('GEN_CONCURRENCY', '4'), 10) || 4, 1), 4); }
 function ocrConcurrency() { return Math.min(Math.max(parseInt(setting('OCR_CONCURRENCY', '3'), 10) || 3, 1), 4); }
 const OCR_PAGES = 6;                     // smaller batches reduce vision payload/token failures
 const OCR_MAX_BYTES = 8 * 1024 * 1024;   // keep inline vision payloads below provider request limits
@@ -1647,13 +1647,16 @@ async function generateForMaterialInner(mat, courseId, opts) {
     function reportProgress() {
       const count = have + stats.saved;
       progressWrite = progressWrite.then(async function () {
-        await setStatus(mat.id, { qgen_status: 'processing', qgen_count: count, qgen_error: null });
+        const updates = [
+          setStatus(mat.id, { qgen_status: 'processing', qgen_count: count, qgen_error: null })
+        ];
         if (opts.jobId) {
-          await sb('/rest/v1/question_jobs?id=eq.' + enc(opts.jobId), {
+          updates.push(sb('/rest/v1/question_jobs?id=eq.' + enc(opts.jobId), {
             method: 'PATCH',
             body: { saved: count, updated_at: new Date().toISOString(), locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString() }
-          });
+          }));
         }
+        await Promise.all(updates);
       }).catch(function (error) {
         console.warn('Question-generation progress update failed:', String(error && error.message || error).slice(0, 180));
       });
