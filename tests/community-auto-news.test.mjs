@@ -422,7 +422,7 @@ test('image metadata parser matches exact attributes and rejects lookalike data 
 
 test('missing announcement image recovery processes a larger bounded batch each collector cycle', async () => {
   const sync = await read('src/handlers/community-news.mjs');
-  assert.match(sync, /const batchSize = 24/);
+  assert.match(sync, /const batchSize = 48/);
   assert.match(sync, /Array\.from\(\{ length: 6 \}/);
 });
 
