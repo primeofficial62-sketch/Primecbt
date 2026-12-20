@@ -404,7 +404,7 @@ test('question scheduler prioritises recent uploads without starving the older b
   assert.match(admin, /created_at=gte\.' \+ enc\(freshSince\) \+ '&order=created_at\.desc/);
   assert.match(admin, /created_at=lt\.' \+ enc\(freshSince\)/);
   assert.match(admin, /order=fails\.asc,created_at\.asc/);
-  assert.match(admin, /const freshFirstLimit = Math\.min\(freshEligible\.length, Math\.ceil\(slots \/ 2\)\)/);
+  assert.match(admin, /const freshFirstLimit = Math\.min\(freshEligible\.length, Math\.floor\(slots \/ 2\)\)/);
   assert.match(admin, /const backlogLimit = Math\.min\(backlogEligibleUnique\.length, slots - freshFirstLimit\)/);
   assert.match(admin, /const extraFreshLimit = Math\.min\(freshEligible\.length - freshFirstLimit, slots - freshFirstLimit - backlogLimit\)/);
   assert.match(admin, /backlogEligibleUnique\.slice\(0, backlogLimit\)/);
