@@ -1008,12 +1008,12 @@ test('Community sync cron skips even minutes reserved for question generation', 
   assert.match(communityCron, /getUTCMinutes\(\) % 2 === 0\) return/);
 });
 
-test('PDF stage timeouts use the Cloudflare scheduler in Cron context', () => {
+test('background stage timeouts use native AbortSignal deadlines', () => {
   const block = admin.match(/function withStageTimeout\([\s\S]*?\n\}/);
   assert.ok(block, 'withStageTimeout helper should exist');
-  assert.match(block[0], /scheduler\.wait\(ms/);
-  assert.match(block[0], /controller\.abort\(\)/);
-  assert.match(block[0], /timer = setTimeout\(function \(\) \{ reject\(timeoutError\(\)\); \}, ms\)/);
+  assert.match(block[0], /AbortSignal\.timeout\(ms\)/);
+  assert.match(block[0], /timeoutSignal\.addEventListener\('abort'/);
+  assert.match(block[0], /Promise\.race\(\[Promise\.resolve\(promise\), timeoutPromise\]\)/);
 });
 
 test('Legacy material downloads have bounded request and body-read timeouts', () => {
