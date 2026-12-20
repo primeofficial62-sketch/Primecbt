@@ -2599,7 +2599,7 @@ async function runJob(req, job, t0) {
                   && String(row.source_signature || '') === String(material.file_hash || material.file_url || '');
               })[0];
               const cachedText = String(cached && cached.extracted_text || '');
-              if (cachedText.replace(/\\s+/g, '').length < 80) continue;
+              if (cachedText.replace(/\s+/g, '').length < 80) continue;
               const part = 'PDF: ' + (material.title || 'Course PDF') + '\\n' + cachedText.slice(0, Math.max(0, 16000 - sharedPdfCharacters));
               sharedPdfParts.push(part);
               sharedPdfCharacters += part.length;
