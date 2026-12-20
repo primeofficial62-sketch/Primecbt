@@ -2075,7 +2075,7 @@ async function openDriveImporter(done) {
       }; return;
     }
     var total = materialReviewState.groups.reduce(function(n,g){return n+(g.topics||[]).length;},0);
-    host.innerHTML = '<div class="row" style="justify-content:space-between;gap:8px"><b>Review extracted topics</b><span class="tag amber">'+total+' topics · '+materialReviewState.groups.length+' course(s)</span></div><p class="row-sub">Edit the topic names below. Remove any line you do not want imported. Click Add Topics before saving the PDF.</p>' +
+    host.innerHTML = '<div class="row" style="justify-content:space-between;gap:8px"><b>Review extracted topics</b><span class="tag amber">'+total+' topics · '+materialReviewState.groups.length+' course(s)</span></div><p class="row-sub">Review the extracted topics. You can save the PDF now; the saved material will continue topic extraction and syncing in the background.</p>' +
       (materialReviewState.unmatched.length ? '<div class="row-sub" style="color:var(--warning);margin:8px 0"><b>Unmatched course headings:</b> '+materialReviewState.unmatched.map(esc).join(', ')+'. These topics were not imported because no matching PRIME CBT course was found.</div>' : '') +
       materialReviewState.groups.map(function(group,index){
         var label=[group.course.code,group.course.title].filter(Boolean).join(' · ');
@@ -2135,16 +2135,16 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         if (isPdf && window.pdfjsLib) { try { await autofillFromPdf(f); } catch (e) {} }
                 setVal('f_file_url', url);
         setVal('f_file_hash', fileHash);
-        if ($('upStatus')) $('upStatus').textContent = 'Uploaded: ' + f.name + '. File link filled in.';
+        // The file is safely in R2 now. Unlock Save immediately; topic preview is optional
+        // and must never hold the upload form open or make saving depend on AI availability.
+        upBusy = false;
+        if ($('upStatus')) $('upStatus').textContent = 'Uploaded: ' + f.name + '. You can save now. Topic extraction is continuing in the background.';
         if (isPdf) {
-          if ($('upStatus')) $('upStatus').textContent = 'PDF uploaded. Preparing editable topic preview…';
-          try { await scanAndRenderMaterialTopics(url, $('f_course') && $('f_course').value, $('f_title') && $('f_title').value); }
-          catch (scanError) {
+          scanAndRenderMaterialTopics(url, $('f_course') && $('f_course').value, $('f_title') && $('f_title').value).catch(function(scanError) {
             var reviewHost=$('materialTopicReview');
-            if(reviewHost) reviewHost.innerHTML='<b>Topic scan failed</b><p class="row-sub">'+esc(scanError.message)+'</p><button type="button" class="btn primary" id="materialRetryScan">Retry topic scan</button>';
+            if(reviewHost) reviewHost.innerHTML='<b>Topic preview unavailable</b><p class="row-sub">'+esc(scanError.message)+'</p><p class="row-sub">Your PDF is uploaded and can still be saved. Automatic topic extraction will continue through the background material processor.</p><button type="button" class="btn primary" id="materialRetryScan">Retry preview</button>';
             if($('materialRetryScan')) $('materialRetryScan').onclick=function(){scanAndRenderMaterialTopics(url,$('f_course')&&$('f_course').value,$('f_title')&&$('f_title').value).catch(function(e){toast(e.message,true);});};
-            toast('PDF uploaded, but topic preview failed: '+scanError.message, true);
-          }
+          });
         }
         toast('File uploaded');
       } catch (e) {
@@ -2273,9 +2273,6 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     $('fSave').onclick = async function () {
       var btn = $('fSave');
       if (upBusy) { toast('Wait for the upload to finish.', true); return; }
-      if (sec.id === 'materials' && !isEdit && materialReviewState && materialReviewState.category !== 'Past questions' && !materialReviewState.added) {
-        toast('Review the extracted topics and click Add Topics before saving this material.', true); return;
-      }
       try {
         var data = collect(formFields);
         if (sec.id === 'materials' && data.course) data.course_id = data.course;
@@ -2298,14 +2295,6 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         // run after the material record is created; none of them should block or request approval.
         btn.disabled = true;
         var saveResult = await api('save', { table: sec.table, id: isEdit ? row.id : undefined, data: data });
-        if (sec.id === 'materials' && !isEdit && saveResult && saveResult.id && materialReviewState && materialReviewState.category !== 'Past questions') {
-          for (var topicGroupIndex = 0; topicGroupIndex < materialReviewState.groups.length; topicGroupIndex++) {
-            var topicGroup = materialReviewState.groups[topicGroupIndex];
-            var topicField = document.querySelector('[data-topic-group="'+topicGroupIndex+'"]');
-            var reviewedTopics = String(topicField && topicField.value || '').split(/\r?\n/).map(function(line){return line.trim();}).filter(Boolean).map(function(title){return {title:title,description:''};});
-            if (reviewedTopics.length) await api('import_scanned_material_topics', { course_id:topicGroup.course.id, material_id:saveResult.id, topics:reviewedTopics }, 120000);
-          }
-        }
         delete lookups[sec.table];
         clearDraft();
         closeSheet(true);
