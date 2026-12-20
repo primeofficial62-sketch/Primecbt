@@ -1076,7 +1076,9 @@ async function askQuestionBankWriter(prompt, customBody, options) {
           // Enforce an independent wall-clock cap even if key lookup, response
           // body parsing, or an upstream subrequest ignores AbortSignal.
           const raw = await withStageTimeout(
-            entry[1](controllers[index].signal),
+            // Defer provider invocation until after the timeout race is armed.
+            // This also bounds synchronous setup before the provider's first await.
+            Promise.resolve().then(function () { return entry[1](controllers[index].signal); }),
             18000,
             'fast provider ' + entry[0]
           );
@@ -1126,7 +1128,11 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     for (const entry of fallbackProviders) {
       const startedAt = Date.now();
       try {
-        const result = await withStageTimeout(entry[1](), entry[2], 'fast provider ' + entry[0]);
+        const result = await withStageTimeout(
+          Promise.resolve().then(function () { return entry[1](); }),
+          entry[2],
+          'fast provider ' + entry[0]
+        );
         const parsed = parseJsonArray(result);
         if (!Array.isArray(parsed) || !parsed.length) throw new Error(entry[0] + ' returned no usable JSON question array.');
         if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
