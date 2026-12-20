@@ -409,6 +409,8 @@ test('question scheduler prioritises recent uploads without starving the older b
   assert.match(admin, /const freshFirstLimit = Math\.min\(freshEligible\.length, slots === 1 \? \(freshTurn \? 1 : 0\) : Math\.floor\(slots \/ 2\)\)/);
   assert.match(admin, /const backlogLimit = Math\.min\(backlogEligibleUnique\.length, slots - freshFirstLimit\)/);
   assert.match(admin, /const extraFreshLimit = Math\.min\(freshEligible\.length - freshFirstLimit, slots - freshFirstLimit - backlogLimit\)/);
+  assert.match(admin, /const jobPriority = function \(a, b\)/);
+  assert.match(admin, /\.sort\(jobPriority\)/);
   assert.match(admin, /backlogEligibleUnique\.slice\(0, backlogLimit\)/);
   assert.ok(admin.includes('if (savedNow <= previousSaved && batchNow <= previousBatch) {'));
   assert.ok(admin.includes('// The bounded three-pass loop is over.'));
