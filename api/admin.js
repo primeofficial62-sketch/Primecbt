@@ -612,9 +612,9 @@ let thinkingOk = true;
 async function geminiCall(model, body, timeoutMs, options) {
   const diagnosticContext = options && options.diagnosticContext;
   const keyLookupStartedAt = Date.now();
-  if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_start', provider: 'gemini' }));
+  if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_start', provider: 'gemini' }));
   const keys = await getKeys(options && options.signal);
-  if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_success', provider: 'gemini', elapsed_ms: Date.now() - keyLookupStartedAt, key_count: keys.length }));
+  if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_success', provider: 'gemini', elapsed_ms: Date.now() - keyLookupStartedAt, key_count: keys.length }));
   if (!keys.length) return { res: { ok: false, status: 401 }, data: { error: { message: 'No API key. Add one in the API Keys section.' } } };
   const now = Date.now();
   const hasInlineData = (body.contents || []).some(function (item) { return (item.parts || []).some(function (part) { return !!(part && part.inlineData); }); });
@@ -647,9 +647,9 @@ async function geminiCall(model, body, timeoutMs, options) {
   const rotated = usable.slice(startAt).concat(usable.slice(0, startAt));
 
   // Every request has a time limit, so one slow answer can never use up the whole 5 minutes.
-  const send = function (bd, key) {
+  const send = async function (bd, key) {
     const httpStartedAt = Date.now();
-    if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_http_start', provider: 'gemini', model: model }));
+    if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_http_start', provider: 'gemini', model: model }));
     return withStageTimeout(fetch('https://generativelanguage.googleapis.com/v1beta/models/' + enc(model) + ':generateContent', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
@@ -658,7 +658,7 @@ async function geminiCall(model, body, timeoutMs, options) {
     }).catch(function () {
       return { ok: false, status: 503, json: async function () { return { error: { message: 'The question writer took too long to answer.' } }; } };
     }), (timeoutMs || 9000) + 1000, 'Gemini HTTP response').then(function (res) {
-      if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_http_response', provider: 'gemini', model: model, elapsed_ms: Date.now() - httpStartedAt, http_status: res.status }));
+      if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_http_response', provider: 'gemini', model: model, elapsed_ms: Date.now() - httpStartedAt, http_status: res.status }));
       return res;
     });
   };
@@ -672,7 +672,7 @@ async function geminiCall(model, body, timeoutMs, options) {
     if (thinkingOk) bd = Object.assign({}, body, { generationConfig: Object.assign({}, body.generationConfig, { thinkingConfig: { thinkingLevel: 'low' } }) });
     let res = await send(bd, k.key);
     let data = await withStageTimeout(res.json().catch(function () { return {}; }), 7000, 'Gemini response body');
-    if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_body_parsed', provider: 'gemini', model: model, http_status: res.status }));
+    if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_body_parsed', provider: 'gemini', model: model, http_status: res.status }));
     if (res.status === 400 && thinkingOk && /thinking/i.test((data.error && data.error.message) || '')) {
       thinkingOk = false;
       res = await send(body, k.key);
@@ -915,13 +915,13 @@ async function askXkiro(prompt, customBody) {
 async function askGroq(prompt, customBody, requestSignal, diagnosticContext) {
   let groqRows = [];
   const keyLookupStartedAt = Date.now();
-  if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_start', provider: 'groq' }));
+  if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_start', provider: 'groq' }));
   try {
     const nowIso = new Date().toISOString();
     groqRows = (await sb('/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until&provider=eq.groq&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt.' + enc(nowIso) + ')&order=priority.asc,last_used.asc.nullsfirst&limit=8', { signal: requestSignal })).data || [];
-    if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_success', provider: 'groq', elapsed_ms: Date.now() - keyLookupStartedAt, key_count: groqRows.length }));
+    if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_success', provider: 'groq', elapsed_ms: Date.now() - keyLookupStartedAt, key_count: groqRows.length }));
   } catch (error) {
-    if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_failed', provider: 'groq', elapsed_ms: Date.now() - keyLookupStartedAt, error: String(error && error.message || error).slice(0, 240) }));
+    if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_failed', provider: 'groq', elapsed_ms: Date.now() - keyLookupStartedAt, error: String(error && error.message || error).slice(0, 240) }));
     console.warn('Groq key pool lookup failed:', error && error.message || String(error));
   }
   const groqCandidates = groqRows.filter(function (item) { return item.key; });
@@ -991,16 +991,16 @@ async function askGroq(prompt, customBody, requestSignal, diagnosticContext) {
   for (const candidate of rotatedGroqCandidates.slice(0, 2)) {
     for (let attempt = 0; attempt < 1; attempt++) {
       const httpStartedAt = Date.now();
-      if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_http_start', provider: 'groq' }));
+      if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_http_start', provider: 'groq' }));
       response = await withStageTimeout(fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + candidate.key, 'Content-Type': 'application/json' },
         body: JSON.stringify(requestBody),
         signal: combineAbortSignals(requestSignal, Math.min(16000, Math.max(timeLeft() - 5000, 5000)))
       }), 17000, 'Groq HTTP response');
-      if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_http_response', provider: 'groq', elapsed_ms: Date.now() - httpStartedAt, http_status: response.status }));
+      if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_http_response', provider: 'groq', elapsed_ms: Date.now() - httpStartedAt, http_status: response.status }));
       data = await withStageTimeout(response.json().catch(function () { return {}; }), 7000, 'Groq response body');
-      if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_body_parsed', provider: 'groq', elapsed_ms: Date.now() - httpStartedAt, http_status: response.status }));
+      if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_body_parsed', provider: 'groq', elapsed_ms: Date.now() - httpStartedAt, http_status: response.status }));
       if (response.ok) { selectedGroqKey = candidate; break; }
       break;
     }
@@ -1976,16 +1976,16 @@ async function insertQuestions(rows) {
 }
 
 function recordQuestionGenerationShardMetric(row) {
-  if (!row || !isId(String(row.job_id || ''))) return;
-  // Diagnostics must never become a dependency of question generation. Persist
-  // them through the Worker's waitUntil context so a slow metrics response cannot
-  // serialize or strand sibling shards.
-  const write = sb('/rest/v1/question_generation_shard_metrics', {
+  if (!row || !isId(String(row.job_id || ''))) return Promise.resolve();
+  // Persist diagnostics in waitUntil, but expose a bounded promise to critical
+  // provider-stage callers so each checkpoint is durable before the next stage.
+  const write = withStageTimeout(sb('/rest/v1/question_generation_shard_metrics', {
     method: 'POST', body: row
-  }).catch(function (error) {
+  }), 2500, 'question shard diagnostic write').catch(function (error) {
     console.warn('Question shard diagnostic write skipped:', String(error && error.message || error).slice(0, 160));
   });
   background(write);
+  return write;
 }
 
 
