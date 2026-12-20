@@ -1524,7 +1524,7 @@ test('provider diagnostics are compacted to stay within Worker subrequest limits
   assert.match(admin, /geminiModels\(\)\.slice\(0, 2\)/);
   assert.match(admin, /let groqRequestQueue = Promise\.resolve\(\)/);
   assert.match(admin, /let groqCooldownUntil = 0/);
-  assert.match(admin, /tokens per minute\|\\\\bTPM\\\\b/i);
+  assert.match(admin, /tokens per minute|\bTPM\b/i);
   assert.match(admin, /for \(const entry of primaryProviders\)/);
   assert.doesNotMatch(admin, /Promise\.any\(attempts\)/);
 });;
