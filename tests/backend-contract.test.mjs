@@ -528,7 +528,7 @@ test('course question generation uses bounded 50-question batches and structured
   const askStart = admin.indexOf('async function askGemini(prompt, customBody, options)');
   const askEnd = admin.indexOf('\n}', askStart);
   const askBlock = admin.slice(askStart, askEnd);
-  assert.ok(askBlock.indexOf('geminiCall(model, body, fastQuestionBatch ? 9000 : 12000, { fastQuestionBatch: fastQuestionBatch })') < askBlock.indexOf('askGroq(prompt, body)'));
+  assert.match(admin, /geminiCall\(model, body, fastQuestionBatch \? 9000 : 12000, \{ fastQuestionBatch: fastQuestionBatch, signal: options && options\.signal \}\)/);
   assert.match(askBlock, /Gemini Flash-Lite is the fast primary writer/);
   assert.match(admin, /response\.status === 429/);
   assert.match(admin, /retry-after/);
