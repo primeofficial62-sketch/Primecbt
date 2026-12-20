@@ -1990,6 +1990,12 @@ async function generateForMaterialInner(mat, courseId, opts) {
   }
 
   const have = await safeCount('questions', '&source_material_id=eq.' + enc(matKey));
+  // Guard legacy or manually queued jobs too: Past Questions are revision papers,
+  // never sources for a newly generated question bank.
+  if (/past questions?|previous questions?|question papers?/.test(normText(mat.category || ''))) {
+    await setStatus(mat.id, { qgen_status: 'skipped', qgen_count: have, qgen_error: null });
+    return { saved: 0, rejected: 0, duplicates: 0, total: have, skipped: true, course_title: course.title };
+  }
   // A single scheduled PDF run writes at most 50 questions, then resumes from the saved count.
   const need = Math.min(target - have, 50);
   if (need <= 0) {
@@ -5428,9 +5434,13 @@ const actions = {
     const materialId = String(b.material_id || '');
     const courseId = String(b.course_id || '');
     if (!isId(materialId) || !isId(courseId)) throw new HttpError(400, 'Choose a course and uploaded PDF.');
-    const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=id,title,course,file_url')).data || [])[0];
+    const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=id,title,course,category,file_url')).data || [])[0];
     const selectedCourse = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code')).data || [])[0];
     if (!mat || !selectedCourse || !isPdfUrl(String(mat.file_url || ''))) throw new HttpError(404, 'Supported material or course not found.');
+    if (/past questions?|previous questions?|question papers?/.test(normText(mat.category || ''))) {
+      await setStatus(materialId,{qgen_status:'skipped',qgen_count:0,qgen_error:null});
+      throw new HttpError(409,'This material is classified as Past Questions. It is saved for revision and cannot be used to generate a new question bank.');
+    }
     // Never trust the course id sent by the admin page on its own. Resolve the
     // material's own course code/title first, then allow an explicit choice only
     // when multiple courses genuinely share that code.
