@@ -2054,7 +2054,7 @@ async function openDriveImporter(done) {
   }
 
   var materialReviewState = null;
-  async async function scanAndRenderMaterialTopics(fileUrl, selectedCourseId, title) {
+  async function scanAndRenderMaterialTopics(fileUrl, selectedCourseId, title) {
     var host = $('materialTopicReview');
     if (!host) {
       var status = $('upStatus');
