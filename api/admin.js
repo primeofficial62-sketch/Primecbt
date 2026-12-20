@@ -642,7 +642,7 @@ async function geminiCall(model, body, timeoutMs, options) {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify(bd),
-      signal: AbortSignal.timeout(Math.min(timeoutMs || 25000, Math.max(timeLeft(), 5000)))
+      signal: (options && options.signal) || AbortSignal.timeout(Math.min(timeoutMs || 25000, Math.max(timeLeft(), 5000)))
     }).catch(function () {
       return { ok: false, status: 503, json: async function () { return { error: { message: 'The question writer took too long to answer.' } }; } };
     });
@@ -785,7 +785,7 @@ async function askNvidia(prompt, customBody) {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + candidate.key, 'Content-Type': 'application/json' },
         body: JSON.stringify(requestBody),
-        signal: AbortSignal.timeout(Math.min(20000, Math.max(timeLeft() - 5000, 5000)))
+        signal: requestSignal || AbortSignal.timeout(Math.min(20000, Math.max(timeLeft() - 5000, 5000)))
       });
       data = await response.json().catch(function () { return {}; });
     } catch (error) { lastError = error && error.message || 'xKiro request timed out.'; continue; }
@@ -896,7 +896,7 @@ async function askXkiro(prompt, customBody) {
 }
 
 
-async function askGroq(prompt, customBody) {
+async function askGroq(prompt, customBody, requestSignal) {
   let groqRows = [];
   try {
     const nowIso = new Date().toISOString();
@@ -1051,53 +1051,86 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     requested: Math.max(0, Number(options.requested) || 0)
   } : null;
   if (fastQuestionBatch) {
-    // A fast shard must remain bounded, but a single Gemini model/key outage must
-    // not discard the whole shard. Try one bounded Gemini key/model attempt, then the
-    // already-configured text providers with strict per-provider deadlines.
-    const fastProviders = [
-      // Groq is first for bounded course shards: it is a text-only path and avoids
-      // stalling the batch on a slow Gemini endpoint. Gemini remains the next fallback.
-      ['groq', function () { return askGroq(prompt, customBody); }, 15000],
-      ['gemini', function () { return askGemini(prompt, customBody, options); }, 10000],
+    // Hedge Groq and Gemini in parallel: one stalled upstream must not hold a
+    // shard while the other provider could already return usable JSON.
+    const primaryProviders = [
+      ['groq', function (signal) { return askGroq(prompt, customBody, signal); }],
+      ['gemini', function (signal) { return askGemini(prompt, customBody, Object.assign({}, options || {}, { fastQuestionBatch: true, signal: signal })); }]
+    ];
+    const controllers = primaryProviders.map(function () { return new AbortController(); });
+    const attempts = primaryProviders.map(function (entry, index) {
+      return (async function () {
+        const startedAt = Date.now();
+        if (diagnosticContext) {
+          await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
+            stage: 'provider_attempt_start', provider: entry[0]
+          }));
+        }
+        try {
+          const raw = await entry[1](controllers[index].signal);
+          const parsed = parseJsonArray(raw);
+          if (!Array.isArray(parsed) || !parsed.length) throw new Error(entry[0] + ' returned no usable JSON question array.');
+          if (diagnosticContext) {
+            await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
+              stage: 'provider_attempt_success', provider: entry[0],
+              elapsed_ms: Date.now() - startedAt, response_chars: String(raw || '').length
+            }));
+          }
+          return { provider: entry[0], raw: raw, index: index };
+        } catch (error) {
+          if (diagnosticContext) {
+            await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
+              stage: 'provider_attempt_failed', provider: entry[0],
+              elapsed_ms: Date.now() - startedAt,
+              error_summary: String(error && error.message || error).slice(0, 300)
+            }));
+          }
+          throw error;
+        }
+      })();
+    });
+    let winner = null;
+    try {
+      winner = await Promise.any(attempts);
+    } catch (error) {
+      failures.push('Groq/Gemini race: ' + String(error && error.message || error).slice(0, 240));
+    } finally {
+      controllers.forEach(function (controller, index) {
+        if (!winner || winner.index !== index) {
+          try { controller.abort(); } catch (_) { /* provider already settled */ }
+        }
+      });
+    }
+    if (winner) {
+      console.info('Question-generation provider benchmark:', { provider: winner.provider, duration_ms: Date.now() - generationStartedAt, status: 'success' });
+      return winner.raw;
+    }
+
+    const fallbackProviders = [
       ['xkiro', function () { return askXkiro(prompt, customBody); }, 15000],
       ['nvidia', function () { return askNvidia(prompt, customBody); }, 15000]
     ];
-    const fastFailures = [];
-    for (const entry of fastProviders) {
+    for (const entry of fallbackProviders) {
       const startedAt = Date.now();
-      if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
-        stage: 'provider_attempt_start', provider: entry[0]
-      }));
       try {
-        const providerTimeout = entry[2]; // The enclosing shard deadline is the hard total budget.
-        const answer = await withStageTimeout(entry[1](), providerTimeout, 'fast question-bank ' + entry[0]);
-        if (typeof answer === 'string' && answer.trim()) {
-          if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
-            stage: 'provider_attempt_success', provider: entry[0],
-            elapsed_ms: Date.now() - startedAt, response_chars: answer.length
-          }));
-          console.info('PRIME CBT fast question-bank provider selected', JSON.stringify({
-            provider: entry[0], elapsed_ms: Date.now() - startedAt, response_chars: answer.length
-          }));
-          return answer;
-        }
-        fastFailures.push(entry[0] + ': no usable response');
+        const result = await withStageTimeout(entry[1](), entry[2], 'fast provider ' + entry[0]);
+        const parsed = parseJsonArray(result);
+        if (!Array.isArray(parsed) || !parsed.length) throw new Error(entry[0] + ' returned no usable JSON question array.');
         if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
-          stage: 'provider_attempt_empty', provider: entry[0], elapsed_ms: Date.now() - startedAt
+          stage: 'provider_attempt_success', provider: entry[0],
+          elapsed_ms: Date.now() - startedAt, response_chars: String(result || '').length
         }));
+        return result;
       } catch (error) {
-        const message = String(error && error.message || error).slice(0, 180);
-        fastFailures.push(entry[0] + ': ' + message);
+        failures.push(entry[0] + ': ' + String(error && error.message || error).slice(0, 220));
         if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
           stage: 'provider_attempt_failed', provider: entry[0],
-          elapsed_ms: Date.now() - startedAt, error: message
+          elapsed_ms: Date.now() - startedAt,
+          error_summary: String(error && error.message || error).slice(0, 300)
         }));
-        console.warn('PRIME CBT fast question-bank provider failed', {
-          provider: entry[0], elapsed_ms: Date.now() - startedAt, error: message
-        });
       }
     }
-    throw new Error('Fast question-generation providers failed. ' + fastFailures.join(' | '));
+    throw new Error('Fast question-generation providers failed. ' + failures.join(' | '));
   }
   for (const entry of providers) {
     const name = entry[0], call = entry[1];
