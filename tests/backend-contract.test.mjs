@@ -338,7 +338,7 @@ test('bulk topic preview parses PDF text into course-code groups', () => {
 test('Add Material extraction is durably queued and can recover stalled R2 uploads', () => {
   assert.match(materialProcessingMigration, /material_id uuid not null unique references public\.materials\(id\)/i);
   assert.match(materialProcessingMigration, /enable row level security/i);
-  assert.match(materialProcessingCourseBindingMigration, /course_id uuid references public\\.courses\\(id\\)/i);
+  assert.ok(materialProcessingCourseBindingMigration.includes('course_id uuid references public.courses(id)'));
   assert.match(admin, /body\.course_id = String\(courseId\)/);
   assert.match(admin, /processUploadedMaterial\(materialId,job\.course_id \|\| null\)/);
   assert.match(admin, /async function enqueueMaterialProcessingJob\(materialId, reset\)/);
