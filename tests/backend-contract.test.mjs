@@ -1111,7 +1111,7 @@ test('course generation bounds supplemental PDF extraction to one parallel wave'
 });
 
 test('Question queue limits concurrent jobs to protect provider rate limits', () => {
-  assert.match(admin, /setting\('QUESTION_JOB_CONCURRENCY', '2'\)/);
+  assert.match(admin, /setting\('QUESTION_JOB_CONCURRENCY', '3'\)/);
   assert.match(admin, /setting\('PDF_JOB_CONCURRENCY', '1'\)/);
   assert.match(admin, /select=id,job_kind&status=eq\.running/);
   assert.match(admin, /const activePdf = busy\.filter/);
