@@ -273,11 +273,15 @@
     async function refresh() {
       if (closed || busy) return;
       try {
-        await api("POST", { action: "heartbeat" });
+        if (room?.state !== "results") await api("POST", { action: "heartbeat" });
         const previousLiveAttempt = room?.state === "live" && room?.attempt?.status === "started";
         const nextRoom = await api("GET");
         serverOffset = Date.parse(nextRoom.server_time) - Date.now();
         room = nextRoom;
+        if (room.state === "results") {
+          clearInterval(refreshTimer);
+          clearInterval(clockTimer);
+        }
         if (previousLiveAttempt && room.state === "live" && room.attempt?.status === "started") {
           const timer = content.querySelector("#pcExamTimer");
           if (timer) timer.textContent = fmt(Date.parse(room.challenge.deadline_at) - nowServer());
@@ -333,6 +337,7 @@
       content.innerHTML = '<div class="pc-challenge-empty">Connecting to the challenge room…</div>';
       await refresh();
       clearInterval(refreshTimer); clearInterval(clockTimer);
+      if (room?.state !== "results") {
       refreshTimer = setInterval(refresh, 8000);
       clockTimer = setInterval(() => {
         if (!room || closed) return;
@@ -355,6 +360,7 @@
           if (remaining <= 0) { clearInterval(clockTimer); refresh(); }
         }
       }, 1000);
+      }
     }
     function close() {
       closed = true; clearInterval(refreshTimer); clearInterval(clockTimer);
