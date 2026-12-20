@@ -1287,6 +1287,16 @@ test('internal course-generation shards enforce their own deadline and emit per-
 });
 
 
+test('fast 50-question batches rotate a second Gemini key and recover partial shard waves in-run', () => {
+  assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math\.min\(usable\.length, 16\) : Math\.min\(usable\.length, fastQuestionBatch \? 2 : 3\)/);
+  assert.match(admin, /let noProgressRetries = 0/);
+  assert.match(admin, /noProgressRetries <= 1 && Date\.now\(\) - t0 < 80000/);
+  assert.match(admin, /retrying a zero-save shard wave immediately/);
+  assert.match(admin, /await sleep\(1200\);\s*continue;/);
+  assert.match(admin, /Keep every valid shard result and immediately start another wave for the/);
+  assert.match(admin, /Do not park a partially completed job until the next cron/);
+});
+
 test('Groq provider fetch receives the parallel-shard cancellation signal', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticContext)');
