@@ -1319,8 +1319,12 @@ test('A real multi-course PDF extracts and splits isolated course sections witho
     y -= 24;
   }
   const parsed = await pdfParse(Buffer.from(await pdf.save()));
-  const normalizer = admin.match(/const normText = function \(s\) \{[^\\n]+\};/)?.[0];
-  const splitter = admin.match(/function splitMaterialTextByCourse\(documentText, courses\) \{[\\s\\S]*?\\n\}/)?.[0];
+  const normalizerStart = admin.indexOf('const normText = function (s) {');
+  const normalizerEnd = admin.indexOf('\n', normalizerStart);
+  const splitterStart = admin.indexOf('function splitMaterialTextByCourse(documentText, courses) {');
+  const splitterEnd = admin.indexOf('\n}\n', splitterStart);
+  const normalizer = admin.slice(normalizerStart, normalizerEnd).trim();
+  const splitter = admin.slice(splitterStart, splitterEnd + 2);
   assert.ok(normalizer && splitter, 'production course splitter and normalizer must be available');
   const split = vm.runInNewContext(normalizer + ';' + splitter + '; splitMaterialTextByCourse');
   const courses = [
