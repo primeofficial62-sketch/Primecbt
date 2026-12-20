@@ -2971,7 +2971,7 @@ async function processJobs(req) {
     // That material still generates multiple batches in parallel via generationConcurrency().
     // Course generation and PDF extraction use different resource profiles. A slow
     // PDF must not consume the only scheduler slot and starve course-generation jobs.
-    const maxParallel = Math.min(3, Math.max(1, parseInt(setting('QUESTION_JOB_CONCURRENCY', '2'), 10) || 2));
+    const maxParallel = Math.min(3, Math.max(1, parseInt(setting('QUESTION_JOB_CONCURRENCY', '3'), 10) || 3));
     const maxPdfParallel = Math.min(1, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '1'), 10) || 1));
     const busy = (await sb('/rest/v1/question_jobs?select=id,job_kind&status=eq.running&locked_until=gt.' + enc(now) + '&limit=' + maxParallel)).data || [];
     const activePdf = busy.filter(function (job) { return job.job_kind === 'pdf'; }).length;
