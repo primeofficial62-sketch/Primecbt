@@ -7,7 +7,7 @@
 //   GEMINI_API_KEY               (optional now) last-resort fallback key. Your main keys live in Admin > API Keys.
 //   STORAGE_BUCKET               (optional) Supabase Storage bucket for uploads. Defaults to "materials".
 //   GEMINI_MODEL                 (optional) force one Gemini model first. Otherwise the newest available one is used.
-//   QUESTIONS_PER_PDF            (optional) questions to write for every file. Defaults to 500.
+//   QUESTIONS_PER_PDF            (optional) questions to write for every file. Defaults to 100.
 //   GEN_CONCURRENCY              (optional) parallel question-writing calls. Defaults to 4, bounded to four concurrent requests.
 //   OCR_CONCURRENCY              (optional) parallel OCR calls for scanned PDFs. Defaults to 3 (use 2 on a free Gemini key).
 //
