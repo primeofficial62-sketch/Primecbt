@@ -936,6 +936,9 @@ export async function runCommunityNewsSync(env) {
     }
   });
   await Promise.all(feedWorkers);
+  // Persist source health before expensive content/image recovery so a slow
+  // publisher or thumbnail backfill cannot make healthy feeds look stalled.
+  await saveSourceHealth(env, health);
   for (const { source, entries } of sourceResults) {
     for (const entry of entries) {
       const published = new Date(entry.publishedAt).getTime();
@@ -963,9 +966,8 @@ export async function runCommunityNewsSync(env) {
   const canonical = [...new Map(unique.map(item => [item.sourceUrl, item])).values()]
     .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt)).slice(0, MAX_TOTAL_ITEMS);
   const saved = canonical.length ? await saveItems(env, canonical) : { inserted: 0, updated: 0, skipped: 0 };
-  const backfilledImages = await backfillMissingAnnouncementImages(env);
   const rejectedSaved = await saveRejectedItems(env, rejected);
-  await saveSourceHealth(env, health);
+  const backfilledImages = await backfillMissingAnnouncementImages(env);
   const pendingSourceProbes = await probePendingSources(env, 3);
   const result = { pendingSourceProbes, sources: activeFeeds.length, dueSources: dueSources.length, queueRemaining: Math.max(0, dueSources.length - activeFeeds.length), maxFeedsPerRun: MAX_FEEDS_PER_RUN, registeredSources: registry.length, collected: canonical.length, rejected: rejectedSaved, withThumbnails: canonical.filter(item => item.imageUrl).length, backfilledImages, ...saved, failedSources: failures.length, failures };
   console.log("[community-news] completed scheduled cycle:", JSON.stringify({ at: new Date().toISOString(), ...result }));
@@ -998,7 +1000,7 @@ async function backfillMissingAnnouncementImages(env) {
     const contentRange = countResponse.headers.get("content-range") || "";
     const total = Number(contentRange.split("/").pop());
     if (!Number.isFinite(total) || total <= 0) return 0;
-    const batchSize = 48;
+    const batchSize = 8;
     const offset = (Math.floor(Date.now() / 60000) * batchSize) % total;
     const fetchPage = async (pageOffset, pageLimit) => {
       if (pageLimit <= 0) return [];
