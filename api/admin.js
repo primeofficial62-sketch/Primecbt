@@ -1649,9 +1649,13 @@ async function inferMaterialCourse(mat, documentText, courses) {
   }
 }
 
+function isPastQuestionCategory(value) {
+  return /past questions?|previous questions?|question papers?/.test(normText(value || ''));
+}
+
 function detectMaterialCategory(mat, documentText) {
   const declared = normText(mat && (mat.category || mat.material_type) || '');
-  if (/past questions?|previous questions?|question papers?/.test(declared)) return 'Past questions';
+  if (isPastQuestionCategory(declared)) return 'Past questions';
   if (/course outlines?|syllabus|course content outline/.test(declared)) return 'Course Outline';
   if (/study material|lecture notes?|study pdf/.test(declared)) return 'Study Material';
   const title = normText(mat && mat.title || '');
@@ -1992,7 +1996,7 @@ async function generateForMaterialInner(mat, courseId, opts) {
   const have = await safeCount('questions', '&source_material_id=eq.' + enc(matKey));
   // Guard legacy or manually queued jobs too: Past Questions are revision papers,
   // never sources for a newly generated question bank.
-  if (/past questions?|previous questions?|question papers?/.test(normText(mat.category || ''))) {
+  if (isPastQuestionCategory(mat.category)) {
     await setStatus(mat.id, { qgen_status: 'skipped', qgen_count: have, qgen_error: null });
     return { saved: 0, rejected: 0, duplicates: 0, total: have, skipped: true, course_title: course.title };
   }
@@ -2463,7 +2467,7 @@ async function runJob(req, job, t0) {
             ? ((await withStageTimeout(sb('/rest/v1/learning_lessons?topic_id=in.(' + sharedTopicIds.map(enc).join(',') + ')&status=eq.published&select=topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000'), 20000, 'shared course lesson lookup')).data || [])
             : [];
           const sharedPdfRows = sharedCourse.code
-            ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(sharedCourse.code).trim()) + '&select=id,title,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url); })
+            ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(sharedCourse.code).trim()) + '&select=id,title,category,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url) && !isPastQuestionCategory(m.category); })
             : [];
           const sharedPdfParts = [];
           let sharedPdfCharacters = 0;
@@ -4902,11 +4906,12 @@ const actions = {
       bankCourseId?sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(bankCourseId)+'&select=id,title,description,sort_order,status&limit=10000'):Promise.resolve({data:[]}),
       sb('/rest/v1/learning_topics?department_course_id=eq.'+enc(departmentCourseId)+'&select=id,title,description,sort_order,status&limit=10000'),
       sb('/rest/v1/material_topics?course_key=eq.'+enc(codeKey)+'&select=topic,topic_key,material_id&limit=10000'),
-      sb('/rest/v1/materials?course=eq.'+enc(courseCode)+'&select=id,title&limit=1000')
+      sb('/rest/v1/materials?course=eq.'+enc(courseCode)+'&select=id,title,category&limit=1000')
     ]);
     const syllabus=syllabusRows.data||[],lessons=lessonRows.data||[];
     const courseWords=normText(departmentCourse.course_title).split(' ').filter(function(w){return w.length>3&&['introductory','introduction','course'].indexOf(w)<0;});
     const eligibleMaterialIds=new Set((courseMaterials.data||[]).filter(function(m){
+      if(isPastQuestionCategory(m.category))return false;
       const title=String(m.title||''),codes=title.match(/[A-Za-z]{2,5}\s*\d{2,4}[A-Za-z]?/g)||[];
       if(codes.length)return codes.some(function(code){return code.toLowerCase().replace(/[^a-z0-9]/g,'')===codeKey;});
       const titleWords=normText(title).split(' ');
