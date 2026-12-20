@@ -2668,7 +2668,7 @@ async function runJob(req, job, t0) {
                 rows.forEach(function (row) {
                   const key = normQ(row && row.question);
                   if (!key || seen[key]) return;
-                  uniqueRows.push(row);
+                  uniqueRows.push(Object.assign({}, row, { generation_job_id: job.id }));
                   uniqueKeys.push(key);
                 });
                 if (!uniqueRows.length) return;
@@ -2677,10 +2677,7 @@ async function runJob(req, job, t0) {
                   job_id: job.id, batch_no: batchNo, shard_no: shard,
                   requested: shardSize, stage: 'insert_start', valid_rows: uniqueRows.length
                 });
-                const jobRows = uniqueRows.map(function (row) {
-                  return Object.assign({}, row, { generation_job_id: job.id });
-                });
-                await withStageTimeout(insertQuestions(jobRows), 15000, 'course question database insert');
+                await withStageTimeout(insertQuestions(uniqueRows), 15000, 'course question database insert');
                 insertElapsedMs += Date.now() - insertStartedAt;
                 uniqueKeys.forEach(function (key) { seen[key] = 1; });
                 shardInserted = uniqueRows.length;
