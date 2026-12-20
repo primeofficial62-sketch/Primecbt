@@ -149,6 +149,7 @@ async function generateFromMaterial(supabase, args) {
   let rejected = 0, duplicates = 0;
 
   for (const q of raw) {
+    const options = Array.isArray(q.options) ? q.options.map((o) => String(o || '').trim()) : [];
     const question = String(q.question || '').trim();
     const explanation = String(q.explanation || '').trim();
     const sourceQuote = String(q.source_quote || '').trim();
