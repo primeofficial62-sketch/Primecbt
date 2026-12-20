@@ -525,7 +525,7 @@ test('PDF question-generation queue creates a per-material 100-question job', as
   assert.match(admin, /const picked = await courseForMaterial\(mat\)/);
   assert.match(admin, /Selected course does not match this material/);
   assert.match(admin, /const materialCourse = await courseForMaterial\(mat\)/);
-  assert.match(admin, /generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target, jobId: job\.id \}\)/);
+  assert.match(admin, /generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target, jobId: job\.id, batchNo: job\.batch_no \}\)/);
 });
 
 test('exhausted-job cleanup is batched and cannot block generation queue selection', async () => {
@@ -934,7 +934,7 @@ test('PDF 100-question jobs continue their second 50-question batch in the same 
   const pdfJob = admin.slice(pdfStart, courseStart);
   assert.ok(runStart >= 0 && pdfStart > runStart && courseStart > pdfStart);
   assert.match(pdfJob, /while \(countNow < job\.target && pdfPass < 2 && Date\.now\(\) - t0 < 100000\)/);
-  assert.match(pdfJob, /await generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target, jobId: job\.id \}\)/);
+  assert.match(pdfJob, /await generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target, jobId: job\.id, batchNo: job\.batch_no \}\)/);
   assert.match(pdfJob, /state\.qgen_status !== 'partial'/);
   assert.match(pdfJob, /batch_no: processed \+ pdfPass/);
   assert.match(pdfJob, /countNow <= beforeCount/);
@@ -1103,7 +1103,7 @@ test('PDF generation persists question counts after each successful batch', asyn
   assert.match(admin, /count: shardSize/);
   assert.match(admin, /Promise\.allSettled\(shardPromises\)/);
   assert.match(admin, /stats\.saved >= need && total < target/);
-  assert.match(admin, /generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target, jobId: job\.id \}\)/);
+  assert.match(admin, /generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target, jobId: job\.id, batchNo: job\.batch_no \}\)/);
 });
 
 test('question writer keeps each Gemini key attempt short enough to rotate the pool', async () => {
