@@ -566,7 +566,6 @@ test('course question generation uses bounded 50-question batches and structured
   const metricsMigration = await readFile(new URL('../supabase/migrations/20261220050000_question_generation_performance_metrics.sql', import.meta.url), 'utf8');
   assert.match(metricsMigration, /create table if not exists public\.question_generation_batch_metrics/i);
   assert.match(metricsMigration, /enable row level security/i);
-  const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(adminHtml, /Generation performance · recent batches/);
   assert.match(adminHtml, /pqMetrics/);
   assert.match(adminHtml, /questions\/min/);
