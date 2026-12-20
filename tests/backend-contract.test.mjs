@@ -1752,7 +1752,7 @@ test('question scheduler self-seeds its singleton lease and bounds stuck generat
   assert.match(admin, /Math\.min\(60000, shardBudget - 5000\)/);
 });
 
-test('PDF question generation requires source-matched topic labels and persists question-topic links', async () => {
+test('PDF question generation preserves source-grounded questions and links exact topic matches when available', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async function generateForMaterialInner');
   const end = admin.indexOf('/* ---------- fix old questions', start);
@@ -1761,7 +1761,9 @@ test('PDF question generation requires source-matched topic labels and persists 
   assert.match(generator, /const topicByName = new Map/);
   assert.match(generator, /topicCoverage\.length \? '- Every question must include a/);
   assert.match(generator, /topicByName\.get\(requestedTopic\)/);
-  assert.match(generator, /topicByName\.size && !topicKey/);
+  assert.match(generator, /topicMatches\.length === 1/);
+  assert.match(generator, /quoteMatches/);
+  assert.doesNotMatch(generator, /topicByName\.size && !topicKey/);
   assert.match(generator, /_topic_key: topicKey/);
   assert.match(generator, /question_topics\?on_conflict=question_id,topic_key/);
   assert.match(admin, /Prefer: 'return=representation'/);
