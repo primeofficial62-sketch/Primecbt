@@ -428,6 +428,20 @@ test('course question-generation jobs resume through the durable worker', async 
   assert.doesNotMatch(queue, /generation is paused/);
 });
 
+test('material indexing permanently fails unrecoverable storage errors instead of starving the retry queue', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const start = admin.indexOf('async function processMaterialIndexJobs()');
+  const end = admin.indexOf('/* ---------- PDF conversion validation ---------- */', start);
+  const block = admin.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(block, /permanentStorageFailure/);
+  assert.match(block, /Could not download the file \\(402\\)/);
+  assert.match(block, /PDF not found in Cloudflare R2/);
+  assert.match(block, /status:permanentStorageFailure\?'failed':'pending'/);
+  assert.match(block, /retry_at:permanentStorageFailure\?null:/);
+  assert.match(block, /locked_until:null/);
+});
+
 test('study tools and PDF explanations do not enforce legacy daily AI caps for Premium users', async () => {
   const study = await readFile(new URL('../src/handlers/study-tools.mjs', import.meta.url), 'utf8');
   const explain = await readFile(new URL('../src/handlers/explain.mjs', import.meta.url), 'utf8');
