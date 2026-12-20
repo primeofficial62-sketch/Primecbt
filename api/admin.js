@@ -1919,7 +1919,7 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
           if (reusable) {
             await cacheMaterialCourseText({id:reusable.id,file_url:mat.file_url,file_hash:mat.file_hash},section.text);
             await sb('/rest/v1/material_index_jobs?on_conflict=material_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{material_id:String(reusable.id)}});
-            if (reusable.qgen_status!=='processing' && reusable.qgen_status!=='done') { await enqueueMaterialProcessingJob(reusable.id,true,shardCourse.id); background(processMaterialUploadJobs(1)); }
+            if (reusable.qgen_status!=='processing' && reusable.qgen_status!=='done') await enqueueMaterialProcessingJob(reusable.id,true,shardCourse.id);
           }
           continue;
         }
@@ -1933,7 +1933,6 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
           await cacheMaterialCourseText(rows[0],section.text);
           await sb('/rest/v1/material_index_jobs?on_conflict=material_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{material_id:String(rows[0].id)}});
           await enqueueMaterialProcessingJob(rows[0].id,false,shardCourse.id);
-          background(processMaterialUploadJobs(1));
         }
       }
     }
@@ -1984,7 +1983,8 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
       if(!created.length) throw new Error('Topics were saved, but the 100-question job could not be queued.');
     }
     await setStatus(materialId,{qgen_status:already>=100?'done':'pending',qgen_count:already,qgen_error:null});
-    if(already<100) background(processJobs({cronOk:true}));
+    // The scheduled Worker owns question generation; do not start a long PDF job
+    // in the short-lived request waitUntil window.
     console.log('Material auto-processing prepared:',{materialId:String(materialId),course:courseLabel,category:category,topicsAdded:newTopics.length,questionsExisting:already});
   } catch(error) {
     console.error('Automatic material processing failed:',error&&error.stack||error);
@@ -4670,7 +4670,6 @@ const actions = {
     if (b.table === 'materials' && !b.id && savedId && isPdfUrl(String(data.file_url || ''))) {
       try {
         await enqueueMaterialProcessingJob(savedId,false,explicitMaterialCourseId);
-        background(processMaterialUploadJobs(1));
       } catch (queueError) {
         console.error('Durable material queue unavailable; using immediate fallback:', queueError && queueError.message || String(queueError));
         background(processUploadedMaterial(savedId, explicitMaterialCourseId));
@@ -5568,9 +5567,7 @@ const actions = {
         if(!activeMaterialIds.has(materialId)&&!activeProcessingIds.has(materialId)){await enqueueMaterialProcessingJob(materialId,true);reprocessed++;}
       } catch(error) { console.warn('Could not restart material '+materialId+':',error&&error.message||error); }
     }
-    background(processMaterialUploadJobs(2));
-    background(processMaterialIndexJobs());
-    background(processJobs({cronOk:true}));
+    // The scheduled Worker consumes these durable queues; this request only requeues work.
     return{indexes_retried:indexesRetried,question_jobs_retried:questionJobsRetried,processing_jobs_retried:processingJobsRetried,materials_reprocessed:reprocessed,questions_already_complete:complete};
   },
 
