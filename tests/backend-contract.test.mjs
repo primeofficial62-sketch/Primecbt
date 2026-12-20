@@ -915,6 +915,10 @@ test('question writer prioritises Gemini and retains the other providers as fall
   assert.ok(writer.indexOf("['gemini', askGemini]") < writer.indexOf("['groq', askGroq]"));
   assert.match(admin, /gemini-3\.1-flash-lite/);
   assert.match(admin, /geminiKeyCursor = \(geminiKeyCursor \+ keyAttemptLimit\) % usable\.length/);
+  assert.match(admin, /const INTERNAL_JOB_GENERATION = Symbol/);
+  assert.match(admin, /\[INTERNAL_JOB_GENERATION\]: true/);
+  assert.match(admin, /if \(internalJob\) return execute\(\)/);
+  assert.match(admin, /fastQuestionBatch: internalJob/);
   assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math\.min\(usable\.length, 16\) : Math\.min\(usable\.length, fastQuestionBatch \? 1 : 3\)/);
 });
 
