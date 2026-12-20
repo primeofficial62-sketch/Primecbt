@@ -542,6 +542,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /await insertQuestions\(candidates\)/);
   assert.match(admin, /const budgetMs = Math\.min\(RUN_BUDGET_MS, Math\.max\(15000, requestedBudget\)\)/);
   assert.match(admin, /const shardBudget = Math\.max\(15000, Math\.min\(110000, 120000 - elapsed\)\)/);
+  assert.match(admin, /const WORKER_LOCK_MS = Math\.max\(60000, RUN_BUDGET_MS \+ 30000\)/);
   assert.match(generator, /provider_elapsed_ms: providerElapsedMs/);
   assert.match(generator, /validation_elapsed_ms: validationElapsedMs/);
   assert.match(admin, /provider_max_ms/);
