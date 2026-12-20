@@ -4878,7 +4878,7 @@ const actions = {
   async job_status(req) {
     await requireAuth(req);
     const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,total_before,saved,batch_no,status,error,job_kind,material_ids,created_at,updated_at,retry_at&order=created_at.desc&limit=300')).data || [];
-    const metricJobIds = rows.map(function (job) { return String(job.id); }).filter(Boolean);
+    const metricJobIds = rows.slice(0, 80).map(function (job) { return String(job.id); }).filter(Boolean);
     const batch_metrics = metricJobIds.length
       ? ((await sb('/rest/v1/question_generation_batch_metrics?select=id,job_id,course_id,course_title,job_kind,batch_no,requested,shard_count,shard_failures,saved,shortfall,source_max_ms,source_avg_ms,provider_max_ms,provider_avg_ms,validation_max_ms,validation_avg_ms,insert_ms,elapsed_ms,error_summary,created_at&job_id=in.(' + metricJobIds.map(enc).join(',') + ')&order=created_at.desc&limit=120')).data || [])
       : [];
