@@ -1402,3 +1402,12 @@ test('Past Questions are blocked from both manual PDF queueing and legacy genera
   assert.match(generator, /Guard legacy or manually queued jobs too/);
   assert.match(generator, /qgen_status: 'skipped'/);
 });
+
+
+test('Past Questions are excluded from shared course generation and Practice topic-source material lists', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  assert.match(admin, /sharedPdfRows = sharedCourse\.code[\s\S]{0,450}select=id,title,category,file_url,material_type[\s\S]{0,300}!isPastQuestionCategory\(m\.category\)/);
+  assert.match(admin, /const pdfRows = preloadedPdfParts[\s\S]{0,400}select=id,title,category,file_url,material_type[\s\S]{0,300}!isPastQuestionCategory\(m\.category\)/);
+  assert.match(admin, /materials\?course=eq\.\+enc\(courseCode\)\+'\&select=id,title,category/);
+  assert.match(admin, /if\(isPastQuestionCategory\(m\.category\)\)return false/);
+});
