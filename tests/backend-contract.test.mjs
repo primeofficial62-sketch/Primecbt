@@ -1057,6 +1057,12 @@ test('question provider attempts have a hard timeout within the job runtime budg
   assert.match(writer, /withStageTimeout\(call\(prompt, customBody\), providerTimeout, 'question-bank ' \+ name\)/);
 });
 
+test('course generation bounds supplemental PDF extraction to one parallel wave', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  assert.match(admin, /\.filter\(function \(m\) \{ return isPdfUrl\(m\.file_url\) && !isPastQuestionCategory\(m\.category\); \}\)\.slice\(0, 4\)/);
+  assert.match(admin, /PDFs are supplemental to the published syllabus and lesson topics/);
+});
+
 test('Question queue limits concurrent jobs to protect provider rate limits', () => {
   assert.match(admin, /Math\.min\(3, Math\.max\(1, parseInt\(setting\('PDF_JOB_CONCURRENCY', '1'\), 10\) \|\| 1\)\)/);
   assert.match(admin, /function generationConcurrency\(\) \{ return Math\.min\(Math\.max\(parseInt\(setting\('GEN_CONCURRENCY', '4'\), 10\) \|\| 4, 1\), 4\); \}/);
