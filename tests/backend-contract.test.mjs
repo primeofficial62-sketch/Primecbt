@@ -553,7 +553,13 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /practiceCourseTopicsInFlight/);
   assert.match(admin, /fastQuestionBatch/);
   assert.match(admin, /withStageTimeout\(actions\.generate_course_questions/);
-  assert.match(admin, /const answer = await askGemini\(prompt, customBody, options\)/);
+  assert.match(admin, /fastProviders = \[/);
+  assert.match(admin, /askGemini\(prompt, customBody, options\)/);
+  assert.match(admin, /askGroq\(prompt, customBody\)/);
+  assert.match(admin, /askXkiro\(prompt, customBody\)/);
+  assert.match(admin, /askNvidia\(prompt, customBody\)/);
+  assert.match(admin, /fastQuestionBatch \? geminiModels\(\)\.slice\(0, 3\)/);
+  assert.match(admin, /course batch performance metric write/);
   assert.match(admin, /await insertQuestions\(uniqueRows\)/);
   assert.match(admin, /inserted_count: shardInserted/);
   assert.match(admin, /Question shard progress checkpoint failed/);
