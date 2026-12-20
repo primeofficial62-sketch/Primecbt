@@ -1113,7 +1113,7 @@ test('Question queue limits concurrent jobs to protect provider rate limits', ()
   assert.match(admin, /function generationConcurrency\(\) \{ return Math\.min\(Math\.max\(parseInt\(setting\('GEN_CONCURRENCY', '4'\), 10\) \|\| 4, 1\), 4\); \}/);
   assert.match(admin, /let groqKeyCursor = 0/);
   assert.match(admin, /const JOB_LOCK_MS = RUN_BUDGET_MS \+ 30000/);
-  assert.match(admin, /const COURSE_JOB_LOCK_MS = Math\.min\(105000, RUN_BUDGET_MS - 30000\)/);
+  assert.match(admin, /const COURSE_JOB_LOCK_MS = RUN_BUDGET_MS \+ 30000/);
   assert.match(admin, /job\.job_kind === 'pdf' \? JOB_LOCK_MS : COURSE_JOB_LOCK_MS/);
   assert.match(admin, /const WORKER_LOCK_MS = 60000/);
   assert.match(admin, /Date\.now\(\) \+ WORKER_LOCK_MS/);
