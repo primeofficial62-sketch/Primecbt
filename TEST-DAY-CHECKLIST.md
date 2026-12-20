@@ -32,7 +32,7 @@ Use this checklist on the live Cloudflare domain after the latest Cloudflare dep
 - [ ] Confirm the admin account can open the dashboard and question bank.
 - [ ] Confirm a course's question count is accurate.
 - [ ] Upload one small, text-based course PDF to a test course.
-- [ ] Generate a small batch (5–10) first; verify source quote against the PDF, all four options, answer key, explanation and difficulty.
+- [ ] Generate a small batch (5–10) first; verify source quote against the PDF, all four options, answer key, explanation, and a balanced mix of understanding, application and analysis.
 - [ ] Confirm duplicate questions are rejected.
 - [ ] Do not bulk-generate or publish a large bank until a subject reviewer approves the sample batch.
 
