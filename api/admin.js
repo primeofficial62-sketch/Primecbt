@@ -4849,13 +4849,19 @@ const actions = {
       explicitCourse = matches[0];
     }
     const category = detectMaterialCategory({ title: String(b.title || ''), material_type: 'PDF' }, text);
-    if (category === 'Past questions') return { category: category, groups: [], topics: [], source_text: '', extracted_characters: text.length, preview: text.slice(0, 1200) };
+    if (category === 'Past questions') return { category: category, groups: [], topics: [], unmatched_course_headings: [], source_text: '', extracted_characters: text.length, preview: text.slice(0, 1200) };
+    const knownCourseCodes = new Set(courses.map(function(course){return String(course.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}).filter(Boolean));
+    const unmatchedCourseHeadings = Array.from(new Set(text.split('\\n').reduce(function(found,line){
+      const matches=String(line).match(/\\b[A-Z]{2,5}\\s?-?\\s?\\d{2,4}[A-Z]?\\b/g)||[];
+      matches.forEach(function(code){if(!knownCourseCodes.has(code.toUpperCase().replace(/[^A-Z0-9]/g,'')))found.push(code.trim());});
+      return found;
+    },[])));
     let sections = splitMaterialTextByCourse(text, courses);
     const selectedCourses = detectMaterialCourses(text, courses, explicitCourse);
     if (explicitCourse && !selectedCourses.some(function(course){return String(course.id)===String(explicitCourse.id);})) selectedCourses.unshift(explicitCourse);
     if (!sections.length && explicitCourse) sections = [{ course: explicitCourse, text: text }];
     if (!sections.length && selectedCourses.length === 1) sections = [{ course: selectedCourses[0], text: text }];
-    if (!sections.length) return { category: category, groups: [], topics: [], source_text: text.slice(0, 100000), extracted_characters: text.length, preview: text.slice(0, 1200), needs_course: true };
+    if (!sections.length) return { category: category, groups: [], topics: [], unmatched_course_headings: unmatchedCourseHeadings, source_text: text.slice(0, 100000), extracted_characters: text.length, preview: text.slice(0, 1200), needs_course: true };
     const groups = [];
     for (const section of sections) {
       const topics = await extractMaterialTopicCandidates(section.text);
@@ -4863,7 +4869,7 @@ const actions = {
     }
     const total = groups.reduce(function(sum, group){return sum + group.topics.length;}, 0);
     if (!total) throw new HttpError(422, 'The PDF was readable, but no reliable academic topics could be identified. Check that it contains course content and try again.');
-    return { category: category, groups: groups, course: groups.length === 1 ? groups[0].course : null, topics: groups.length === 1 ? groups[0].topics : [], source_text: '', extracted_characters: text.length, preview: text.slice(0, 1200) };
+    return { category: category, groups: groups, course: groups.length === 1 ? groups[0].course : null, topics: groups.length === 1 ? groups[0].topics : [], unmatched_course_headings: unmatchedCourseHeadings, source_text: '', extracted_characters: text.length, preview: text.slice(0, 1200) };
   },
 
   // Gives the admin page a one-time link to upload a file straight to Supabase Storage,
