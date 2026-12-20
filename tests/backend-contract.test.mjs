@@ -957,6 +957,9 @@ test('question writer prioritises Gemini and retains the other providers as fall
   assert.match(admin, /preloaded_practice: sharedPractice/);
   assert.match(admin, /preloaded_course: sharedCourse/);
   assert.match(admin, /preloaded_course_count: sharedCourseCount/);
+  assert.match(admin, /preloaded_existing_questions: sharedExistingQuestions/);
+  assert.match(admin, /recordShardStage\('existing_questions_start'\)/);
+  assert.match(admin, /recordShardStage\('existing_questions_success'/);
   assert.match(admin, /preloaded_topics: sharedTopics/);
   assert.match(admin, /preloaded_topic_ids: sharedTopicIds/);
   assert.match(admin, /preloaded_lessons: sharedLessons/);
