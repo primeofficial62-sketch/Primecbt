@@ -2038,6 +2038,7 @@ async function runJob(req, job, t0) {
         // Generate up to 50 questions as five independent 10-question AI calls.
         // Each completed shard is deduplicated and saved immediately so one slow
         // shard cannot hide progress from the other completed shards.
+        const batchStartedAt = Date.now();
         const requested = Math.min(50, job.target - saved);
         const shardCount = Math.ceil(requested / 10);
         const shardSizes = Array.from({ length: shardCount }, function (_, i) {
@@ -2108,18 +2109,28 @@ async function runJob(req, job, t0) {
         batchNo++;
         empty = inserted ? 0 : empty + 1;
         fails = 0;
-        console.info('PRIME CBT parallel course batch', JSON.stringify({
-          job_id: job.id, course_id: job.course_id, requested: requested,
-          shards: shardCount, shard_failures: shardFailures, saved: inserted,
+        const batchMetrics = {
+          job_id: job.id, course_id: job.course_id, course_title: job.course_title || '',
+          job_kind: job.job_kind || 'course', batch_no: batchNo - 1,
+          requested: requested, shard_count: shardCount, shard_failures: shardFailures,
+          saved: inserted, shortfall: Math.max(0, requested - inserted),
           source_max_ms: sourceTimes.length ? Math.max.apply(null, sourceTimes) : null,
           source_avg_ms: sourceTimes.length ? Math.round(sourceTimes.reduce(function (sum, n) { return sum + n; }, 0) / sourceTimes.length) : null,
           provider_max_ms: providerTimes.length ? Math.max.apply(null, providerTimes) : null,
           provider_avg_ms: providerTimes.length ? Math.round(providerTimes.reduce(function (sum, n) { return sum + n; }, 0) / providerTimes.length) : null,
           validation_max_ms: validationTimes.length ? Math.max.apply(null, validationTimes) : null,
           validation_avg_ms: validationTimes.length ? Math.round(validationTimes.reduce(function (sum, n) { return sum + n; }, 0) / validationTimes.length) : null,
-          elapsed_ms: Date.now() - t0, insert_ms: insertElapsedMs,
-          shortfall: Math.max(0, requested - inserted)
-        }));
+          insert_ms: insertElapsedMs, elapsed_ms: Date.now() - batchStartedAt,
+          error_summary: shardErrors.length ? shardErrors.join(' | ').slice(0, 1000) : null
+        };
+        console.info('PRIME CBT parallel course batch', JSON.stringify(Object.assign({
+          job_elapsed_ms: Date.now() - t0
+        }, batchMetrics)));
+        await sb('/rest/v1/question_generation_batch_metrics', {
+          method: 'POST', body: batchMetrics
+        }).catch(function (error) {
+          console.warn('Question generation performance metric write failed:', String(error && error.message || error).slice(0, 180));
+        });
         if (empty >= 4) {
           await release({ status: 'done', saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: 'Could not find more new questions for this course.' });
           return;
@@ -4867,6 +4878,10 @@ const actions = {
   async job_status(req) {
     await requireAuth(req);
     const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,total_before,saved,batch_no,status,error,job_kind,material_ids,created_at,updated_at,retry_at&order=created_at.desc&limit=300')).data || [];
+    const metricJobIds = rows.map(function (job) { return String(job.id); }).filter(Boolean);
+    const batch_metrics = metricJobIds.length
+      ? ((await sb('/rest/v1/question_generation_batch_metrics?select=id,job_id,course_id,course_title,job_kind,batch_no,requested,shard_count,shard_failures,saved,shortfall,source_max_ms,source_avg_ms,provider_max_ms,provider_avg_ms,validation_max_ms,validation_avg_ms,insert_ms,elapsed_ms,error_summary,created_at&job_id=in.(' + metricJobIds.map(enc).join(',') + ')&order=created_at.desc&limit=120')).data || [])
+      : [];
     const summary = { pending: 0, running: 0, done: 0, failed: 0, cancelled: 0 };
     rows.forEach(function (j) { summary[j.status] = (summary[j.status] || 0) + 1; });
     const indexing = { pending: await safeCount('material_index_jobs', '&status=eq.pending'), running: await safeCount('material_index_jobs', '&status=eq.running'), failed: await safeCount('material_index_jobs', '&status=eq.failed') };
@@ -4905,7 +4920,7 @@ const actions = {
         question_job_id:job&&job.id||null
       };
     });
-    return { jobs: rows, summary: summary, indexing: indexing, material_progress: material_progress };
+    return { jobs: rows, summary: summary, indexing: indexing, material_progress: material_progress, batch_metrics: batch_metrics };
   },
 
   // Stops every job that is waiting or running.
