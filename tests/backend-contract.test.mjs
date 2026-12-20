@@ -1261,7 +1261,7 @@ test('internal course-generation shards enforce their own deadline and emit per-
   assert.match(admin, /const shardResults = await runCtx\.run\(\{ deadline: Date\.now\(\) \+ shardBudget, fastQuestionBatch: true \}/);
   assert.match(admin, /fastQuestionBatch \? geminiModels\(\)\.slice\(0, 2\)/);
   assert.match(admin, /\['gemini', function \(signal\)/);
-  assert.match(admin, /\['groq', function \(signal\) \{ return askGroq\(prompt, customBody, signal, diagnosticContext\); \}, 35000\]/);
+  assert.match(admin, /\['groq', function \(signal\) \{ return askGroq\(prompt, customBody, signal, diagnosticContext\); \}, 12000\]/);
   assert.match(admin, /const primaryProviders = \[/);
   assert.match(admin, /for \(const entry of primaryProviders\)/);
   assert.match(admin, /parallel course question shard/);
@@ -1295,9 +1295,9 @@ test('fast 50-question batches rotate a second Gemini key and recover partial sh
   assert.match(admin, /await sleep\(1200\);\s*continue;/);
   assert.match(admin, /Keep every valid shard result and immediately start another wave for the/);
   assert.match(admin, /Do not park a partially completed job until the next cron/);
-  assert.match(admin, /const shardCount = Math\.ceil\(requested \/ 25\)/);
-  assert.match(admin, /return Math\.min\(25, requested - \(i \* 25\)\)/);
-  assert.match(admin, /batch_no: batchNo \* 2 \+ shard/);
+  assert.match(admin, /const shardCount = Math\.ceil\(requested \/ 10\)/);
+  assert.match(admin, /return Math\.min\(10, requested - \(i \* 10\)\)/);
+  assert.match(admin, /batch_no: batchNo \* 5 \+ shard/);
 });
 
 test('late course-generation shards cannot insert after their job leaves running state', () => {
@@ -1324,7 +1324,7 @@ test('provider calls are invoked only after their hard timeout is armed', async 
   assert.ok(start >= 0 && end > start);
   assert.match(writer, /withStageTimeout\(\s*function \(\) \{ return entry\[1\]\(controller\.signal\); \},\s*entry\[2\]/);
   assert.match(writer, /withStageTimeout\(\s*function \(\) \{ return entry\[1\]\(\); \},\s*entry\[2\]/);
-  assert.match(writer, /18000[\s\S]*?35000[\s\S]*?fast provider/);
+  assert.match(writer, /18000[\s\S]*?12000[\s\S]*?fast provider/);
 });
 
 test('provider cancellation reaches Gemini and Groq key-pool lookups', async () => {
