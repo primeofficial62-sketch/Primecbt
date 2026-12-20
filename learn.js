@@ -108,16 +108,17 @@ async function loadCoursePdfMaterials(){
   // storage URLs differed (legacy Supabase URLs, encoded R2 object paths, etc.).
   const r=await db.from('materials')
    .select('id,title,course,category,file_url,topic,created_at')
-   .ilike('course',courseCode)
+   .ilike('course','%'+courseCode.split(/[^A-Za-z0-9]+/).filter(Boolean).join('%')+'%')
    .order('created_at',{ascending:true});
   if(r.error)throw r.error;
   courseMaterials=(r.data||[]).filter(m=>{
    const url=String(m.file_url||'').trim();
-   const path=url.split(/[?#]/,1)[0].toLowerCase();
+   let path=url.split(/[?#]/,1)[0].toLowerCase();
+   try{path=decodeURIComponent(path);}catch(_){}
    return normalizeMaterialCourse(m.course)===courseKey && path.endsWith('.pdf');
   }).sort((a,b)=>{
    const titleA=String(a.title||'').trim(),titleB=String(b.title||'').trim();
-   const markers=/\\b(part|module|unit|chapter|section|volume|vol)\\s*[-.#:]?\\s*(\\d+)\\b/ig;
+   const markers=/\b(part|module|unit|chapter|section|volume|vol)\s*[-.#:]?\s*(\d+)\b/ig;
    const partsA=[...titleA.matchAll(markers)],partsB=[...titleB.matchAll(markers)];
    if(partsA.length&&partsB.length){
     const count=Math.min(partsA.length,partsB.length);
