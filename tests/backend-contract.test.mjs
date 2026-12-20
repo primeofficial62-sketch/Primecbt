@@ -1028,6 +1028,23 @@ test('Groq provider fetch receives the parallel-shard cancellation signal', asyn
   assert.match(writer, /signal: combineAbortSignals\(requestSignal,/);
 });
 
+test('provider cancellation reaches Gemini and Groq key-pool lookups', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  assert.ok(admin.includes('function getKeys(requestSignal)'));
+  assert.ok(admin.includes('await getKeys(options && options.signal)'));
+  const groqStart = admin.indexOf('async function askGroq(prompt, customBody, requestSignal)');
+  const groqEnd = admin.indexOf('\nasync function ', groqStart + 20);
+  const groqWriter = admin.slice(groqStart, groqEnd);
+  assert.ok(groqStart >= 0 && groqEnd > groqStart);
+  assert.ok(groqWriter.includes('{ signal: requestSignal }'));
+  const sbStart = admin.indexOf('async function sb(path, opts)');
+  const sbEnd = admin.indexOf('\nfunction ', sbStart + 20);
+  const sbWriter = admin.slice(sbStart, sbEnd);
+  assert.ok(sbStart >= 0 && sbEnd > sbStart);
+  assert.ok(sbWriter.includes('const requestSignal = opts.signal || null'));
+  assert.ok(sbWriter.includes("requestSignal.addEventListener('abort'"));
+});
+
 test('question provider attempts have a hard timeout within the job runtime budget', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async function askQuestionBankWriter(prompt, customBody, options)');
