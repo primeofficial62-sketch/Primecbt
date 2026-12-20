@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: primecbt-cloudflare-production-v3
+  group: primecbt-cloudflare-production-v4
   cancel-in-progress: true
 
 jobs:
@@ -48,7 +48,22 @@ jobs:
           npm install --global wrangler@4.173.1
           wrangler --version
 
+      - name: Check that this is the latest main commit
+        id: freshness
+        shell: bash
+        run: |
+          set -eu
+          git fetch origin main --depth=1
+          latest_sha="$(git rev-parse FETCH_HEAD)"
+          if [ "$GITHUB_SHA" = "$latest_sha" ]; then
+            echo "is_latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_latest=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping stale deployment commit $GITHUB_SHA; main is $latest_sha."
+          fi
+
       - name: Set Community sync secret before Worker deployment
+        if: steps.freshness.outputs.is_latest == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -67,7 +82,23 @@ jobs:
           printf '%s' "$COMMUNITY_SYNC_SECRET" | wrangler secret put COMMUNITY_SYNC_SECRET --name primecbt
           echo "COMMUNITY_SYNC_SECRET=$COMMUNITY_SYNC_SECRET" >> "$GITHUB_ENV"
 
+      - name: Recheck latest main commit before deployment
+        id: deploy_freshness
+        if: steps.freshness.outputs.is_latest == 'true'
+        shell: bash
+        run: |
+          set -eu
+          git fetch origin main --depth=1
+          latest_sha="$(git rev-parse FETCH_HEAD)"
+          if [ "$GITHUB_SHA" = "$latest_sha" ]; then
+            echo "is_latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_latest=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping deployment because main advanced to $latest_sha."
+          fi
+
       - name: Deploy PRIME-CBT Worker and assets
+        if: steps.freshness.outputs.is_latest == 'true' && steps.deploy_freshness.outputs.is_latest == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
