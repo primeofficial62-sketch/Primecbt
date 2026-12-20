@@ -561,7 +561,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /Promise\.allSettled\(shardPromises\)/);
   assert.match(admin, /candidate_rows/);
   assert.match(admin, /const seen = Object\.create\(null\)/);
-  assert.match(admin, /withStageTimeout\(insertQuestions\(uniqueRows\), 15000, 'course question database insert'\)/);
+  assert.match(admin, /const jobRows = uniqueRows\.map\(function \(row\) \{[\s\S]*generation_job_id: job\.id[\s\S]*insertQuestions\(jobRows\)/);
   assert.match(admin, /course job progress checkpoint/);
   assert.match(admin, /const budgetMs = Math\.min\(RUN_BUDGET_MS, Math\.max\(15000, requestedBudget\)\)/);
   assert.match(admin, /const shardBudget = Math\.max\(15000, Math\.min\(110000, 120000 - elapsed\)\)/);
