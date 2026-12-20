@@ -559,6 +559,17 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /Question shard progress checkpoint failed/);
   assert.match(admin, /validation_max_ms/);
   assert.match(admin, /insert_ms: insertElapsedMs/);
+  assert.match(admin, /question_generation_batch_metrics/);
+  assert.match(admin, /batch_metrics: batch_metrics/);
+  assert.match(admin, /elapsed_ms: Date\.now\(\) - batchStartedAt/);
+  assert.match(admin, /Question generation performance metric write failed/);
+  const metricsMigration = await readFile(new URL('../supabase/migrations/20261220050000_question_generation_performance_metrics.sql', import.meta.url), 'utf8');
+  assert.match(metricsMigration, /create table if not exists public\.question_generation_batch_metrics/i);
+  assert.match(metricsMigration, /enable row level security/i);
+  const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
+  assert.match(adminHtml, /Generation performance · recent batches/);
+  assert.match(adminHtml, /pqMetrics/);
+  assert.match(adminHtml, /questions\/min/);
   assert.match(admin, /All parallel generation shards failed/);
 });
 
