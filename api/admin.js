@@ -2000,15 +2000,77 @@ async function runJob(req, job, t0) {
       const cur = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=status')).data || [])[0];
       if (!cur || cur.status === 'cancelled') return;
       try {
-        const r = await actions.generate_course_questions(req, null, { course_id: job.course_id, count: Math.min(10, job.target - saved), total_target: (Number(job.total_before) || 0) + Number(job.target), topic_ids: Array.isArray(job.topic_ids) ? job.topic_ids : [], batch_no: batchNo, budget_ms: Math.min(150000, 180000 - elapsed) });
-        saved += r.saved; batchNo++; empty = r.saved ? 0 : empty + 1; fails = 0;
-        if (empty >= 4) { await release({ status: 'done', saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: 'Could not find more new questions for this course.' }); return; }
-        await jobPatch(job.id, { saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: null, locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString() });
+        // Generate up to 50 questions as five independent 10-question AI calls.
+        // Each call returns validated candidates only; this worker deduplicates the
+        // combined results and performs one authoritative database insert.
+        const requested = Math.min(50, job.target - saved);
+        const shardCount = Math.ceil(requested / 10);
+        const shardSizes = Array.from({ length: shardCount }, function (_, i) {
+          return Math.min(10, requested - (i * 10));
+        });
+        const shardResults = await Promise.allSettled(shardSizes.map(function (shardSize, shard) {
+          return actions.generate_course_questions(req, null, {
+            course_id: job.course_id,
+            count: shardSize,
+            total_target: (Number(job.total_before) || 0) + Number(job.target),
+            topic_ids: Array.isArray(job.topic_ids) ? job.topic_ids : [],
+            batch_no: batchNo * 5 + shard,
+            shard_no: batchNo * 5 + shard,
+            defer_insert: true,
+            budget_ms: Math.min(150000, 180000 - elapsed)
+          });
+        }));
+        const candidates = [];
+        const seen = Object.create(null);
+        let shardFailures = 0;
+        const shardErrors = [];
+        shardResults.forEach(function (result) {
+          if (result.status !== 'fulfilled') {
+            shardFailures++;
+            shardErrors.push(String(result.reason && result.reason.message || result.reason || 'AI shard failed').slice(0, 180));
+            return;
+          }
+          const rows = Array.isArray(result.value && result.value.candidate_rows) ? result.value.candidate_rows : [];
+          rows.forEach(function (row) {
+            const key = normQ(row && row.question);
+            if (!key || seen[key]) return;
+            seen[key] = 1;
+            candidates.push(row);
+          });
+        });
+        const insertStartedAt = Date.now();
+        if (candidates.length) await insertQuestions(candidates);
+        const inserted = candidates.length;
+        saved += inserted;
+        batchNo++;
+        empty = inserted ? 0 : empty + 1;
+        fails = 0;
+        console.info('PRIME CBT parallel course batch', JSON.stringify({
+          job_id: job.id, course_id: job.course_id, requested: requested,
+          shards: shardCount, shard_failures: shardFailures, saved: inserted,
+          elapsed_ms: Date.now() - t0, insert_ms: Date.now() - insertStartedAt,
+          shortfall: Math.max(0, requested - inserted)
+        }));
+        if (empty >= 4) {
+          await release({ status: 'done', saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: 'Could not find more new questions for this course.' });
+          return;
+        }
+        if (shardFailures && inserted < requested) {
+          await release({
+            status: 'pending', saved: saved, batch_no: batchNo, empty_batches: empty,
+            fails: 0, error: 'Some generation shards failed; saved valid results and will retry the remaining questions.',
+            retry_at: new Date(Date.now() + 15000).toISOString()
+          });
+          return;
+        }
+        await jobPatch(job.id, {
+          saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: null,
+          locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString()
+        });
       } catch (e) {
         const msg = (e && e.message) || 'Question writing failed.';
         if (/Ran out of time/i.test(msg)) { await release({ saved: saved, batch_no: batchNo, empty_batches: empty }); return; }
         fails++;
-        // Transient provider failures remain retryable, but repeated failures are bounded.
         if (fails >= MAX_JOB_FAILURES) {
           await release({status:'failed',error:msg,saved:saved,batch_no:batchNo,empty_batches:empty,fails:fails,retry_at:null});
           return;
@@ -4560,6 +4622,7 @@ const actions = {
       'Each question must have four distinct plausible options and exactly one defensibly correct answer. Avoid "all of the above" and "none of the above". Give one concise, useful explanation sentence (about 12–20 words). Ensure academic accuracy.\n' +
       'Return compact JSON only, with no markdown or commentary. Each item: question, options, correct_index (0–3), explanation, difficulty ("hard" or "medium").\n' +
       (avoid ? 'BATCH-SPECIFIC DUPLICATE EXCLUSIONS — do not repeat or rephrase these questions:\n' + avoid + '\n' : '') +
+      (Number.isInteger(Number(b.shard_no)) ? 'PARALLEL SHARD ' + (Number(b.shard_no) + 1) + ': Produce a distinct set of question angles and examples from sibling shards while still balancing coverage across the complete syllabus. Do not reuse stems or merely change names/numbers.\n' : '') +
       'BATCH REQUEST: Generate exactly ' + want + ' questions now. Apply the exact difficulty counts above.';
     const schema = {
       type: 'ARRAY',
@@ -4611,9 +4674,10 @@ const actions = {
       });
       if (difficulty === 'hard') hardSaved++; else mediumSaved++;
     });
-    if (rows.length) await insertQuestions(rows);
+    if (rows.length && b.defer_insert !== true) await insertQuestions(rows);
     return {
-      saved: rows.length,
+      saved: b.defer_insert === true ? 0 : rows.length,
+      candidate_rows: b.defer_insert === true ? rows : undefined,
       rejected: rejected,
       duplicates: duplicates,
       course_title: course.title,
