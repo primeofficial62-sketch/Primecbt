@@ -752,7 +752,7 @@ function toGroqJsonSchema(schema) {
   return out;
 }
 
-async function askNvidia(prompt, customBody, requestSignal, diagnosticContext) {
+async function askNvidia(prompt, customBody) {
   const nowIso = new Date().toISOString();
   let rows = [];
   try {
@@ -832,7 +832,7 @@ async function askNvidia(prompt, customBody, requestSignal, diagnosticContext) {
   throw new HttpError(503, 'NVIDIA AI request failed: ' + String(lastError).slice(0, 240));
 }
 
-async function askXkiro(prompt, customBody, requestSignal, diagnosticContext) {
+async function askXkiro(prompt, customBody) {
   const nowIso = new Date().toISOString();
   let rows = [];
   try {
@@ -1113,9 +1113,7 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     // token-per-minute limit is organisation-wide, not per API key.
     const primaryProviders = [
       ['gemini', function (signal) { return askGemini(prompt, customBody, Object.assign({}, options || {}, { fastQuestionBatch: true, signal: signal, diagnosticContext: diagnosticContext })); }, 18000],
-      ['groq', function (signal) { return askGroq(prompt, customBody, signal, diagnosticContext); }, 10000],
-      ['xkiro', function (signal) { return askXkiro(prompt, customBody, signal, diagnosticContext); }, 8000],
-      ['nvidia', function (signal) { return askNvidia(prompt, customBody, signal, diagnosticContext); }, 8000]
+      ['groq', function (signal) { return askGroq(prompt, customBody, signal, diagnosticContext); }, 12000]
     ];
     for (const entry of primaryProviders) {
       const controller = new AbortController();
