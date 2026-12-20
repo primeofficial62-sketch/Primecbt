@@ -556,3 +556,41 @@ html body .tab:not([aria-pressed="true"]),html body .btn-retake{
 html body .btn-retake{color:#00E5B0!important;border-color:#00E5B0!important;background:rgba(0,229,176,.10)!important}
 html body .tab[aria-pressed="true"]{background:#00E5B0!important;color:#04121A!important;border-color:#00E5B0!important}
 html body .jump-unanswered{color:#FBBF24!important;border-color:rgba(251,191,36,.4)!important}
+
+
+/* FINAL BUTTON PALETTE: deep navy controls across PRIME CBT; emerald is reserved for accents. */
+html body :where(
+  button,.btn,.button,.btn-primary,.btn-solid,.primary,.primary-btn,.cta,.cta-btn,
+  .submit-btn,.action-btn,[type="button"],[type="submit"],[type="reset"],
+  [role="button"],a.btn,.pn-burger,.desktop-menu-toggle,.menu-toggle,
+  .back-btn,.icon-btn,.sheet-close,.btn-secondary,.btn-outline,.secondary-btn
+){
+  background:#0B1530!important;background-color:#0B1530!important;
+  background-image:none!important;color:#FFFFFF!important;
+  border-color:#20304E!important;box-shadow:none!important;
+}
+html body :where(
+  button:hover,.btn:hover,.button:hover,.btn-primary:hover,.btn-solid:hover,
+  .primary:hover,.primary-btn:hover,.cta:hover,.cta-btn:hover,.submit-btn:hover,
+  .action-btn:hover,[role="button"]:hover,.pn-burger:hover,
+  .desktop-menu-toggle:hover,.menu-toggle:hover,.back-btn:hover,.icon-btn:hover
+){
+  background:#142038!important;background-color:#142038!important;
+  color:#FFFFFF!important;border-color:#405477!important;
+}
+html body :where(button:active,.btn:active,.button:active,[role="button"]:active,
+  .pn-burger:active,.desktop-menu-toggle:active,.menu-toggle:active){
+  background:#142038!important;background-color:#142038!important;
+}
+html body :where(.pn-burger,.desktop-menu-toggle,.menu-toggle,.back-btn,.icon-btn){
+  background:#0B1530!important;background-color:#0B1530!important;
+  color:#FFFFFF!important;border:1px solid #20304E!important;
+}
+html body :where(.pn-burger svg,.desktop-menu-toggle svg,.menu-toggle svg,.back-btn svg,.icon-btn svg){
+  color:#FFFFFF!important;stroke:currentColor!important;
+}
+/* Keep the WhatsApp support control recognisable without restoring green button fills. */
+html body :where(.wa-fab,.wa-btn){background:#0B1530!important;background-color:#0B1530!important;color:#25D366!important;border-color:#20304E!important}
+html body :where(.wa-fab svg,.wa-btn svg,.wa-fab svg path,.wa-btn svg path){color:#25D366!important;fill:#25D366!important;stroke:#25D366!important}
+html body :where(.tab[aria-pressed="true"],.option.selected,.answer.selected,.review-option.is-correct){background:#142038!important;color:#FFFFFF!important;border-color:#00E5B0!important}
+html body :where(.pn-item,.nav-item){background:transparent!important}
