@@ -1638,10 +1638,10 @@ function detectMaterialCategory(mat, documentText) {
 }
 
 function detectMaterialCourses(documentText, courses, explicitCourse) {
-  const body = ' ' + normText(String(documentText || '').slice(0, 180000)) + ' ';
+  const body = ' ' + normText(String(documentText || '').slice(0, 180000)).replace(/\\s+/g, ' ') + ' ';
   const groups = new Map();
   (courses || []).forEach(function(course) {
-    const code = normText(course && course.code || '');
+    const code = normText(course && course.code || '').replace(/\\s+/g, ' ');
     if (!code || code.length < 3 || body.indexOf(' ' + code + ' ') < 0) return;
     if (!groups.has(code)) groups.set(code, []);
     groups.get(code).push(course);
@@ -1652,7 +1652,7 @@ function detectMaterialCourses(documentText, courses, explicitCourse) {
     if (explicitCourse && matches.some(function(c){return String(c.id)===String(explicitCourse.id);})) chosen = explicitCourse;
     if (!chosen) {
       const titleMatches = matches.filter(function(c) {
-        const title = normText(c.title || '');
+        const title = normText(c.title || '').replace(/\\s+/g, ' ');
         return title.length > 5 && body.indexOf(' ' + title + ' ') >= 0;
       });
       if (titleMatches.length === 1) chosen = titleMatches[0];
