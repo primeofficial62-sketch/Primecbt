@@ -69,8 +69,7 @@ async function extractMaterialTopics(url){
 }
 function isPastQuestionMaterial(material){
  const category=String(material?.category||'').toLowerCase().replace(/[-_]+/g,' ');
- const title=String(material?.title||'').toLowerCase().replace(/[-_]+/g,' ');
- return /\\b(past questions?|previous questions?|question papers?)\\b/.test(category+' '+title);
+ return /\b(past questions?|previous questions?|question papers?)\b/.test(category);
 }
 function renderCoursePdfMaterials(){
  const box=$('learnPdfMaterials');if(!box)return;box.replaceChildren();
