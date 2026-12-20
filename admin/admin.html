@@ -2293,7 +2293,15 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         // Save immediately. Similarity indexing, topic extraction and question generation
         // run after the material record is created; none of them should block or request approval.
         btn.disabled = true;
-        await api('save', { table: sec.table, id: isEdit ? row.id : undefined, data: data });
+        var saveResult = await api('save', { table: sec.table, id: isEdit ? row.id : undefined, data: data });
+        if (sec.id === 'materials' && !isEdit && saveResult && saveResult.id && materialReviewState && materialReviewState.category !== 'Past questions') {
+          for (var topicGroupIndex = 0; topicGroupIndex < materialReviewState.groups.length; topicGroupIndex++) {
+            var topicGroup = materialReviewState.groups[topicGroupIndex];
+            var topicField = document.querySelector('[data-topic-group="'+topicGroupIndex+'"]');
+            var reviewedTopics = String(topicField && topicField.value || '').split(/\r?\n/).map(function(line){return line.trim();}).filter(Boolean).map(function(title){return {title:title,description:''};});
+            if (reviewedTopics.length) await api('import_scanned_material_topics', { course_id:topicGroup.course.id, material_id:saveResult.id, topics:reviewedTopics }, 120000);
+          }
+        }
         delete lookups[sec.table];
         clearDraft();
         closeSheet(true);
