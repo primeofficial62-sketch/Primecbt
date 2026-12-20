@@ -2053,6 +2053,54 @@ async function openDriveImporter(done) {
     try{await pull();pqProgressTimer=setInterval(function(){pull().catch(function(){});},3500);}catch(e){$('pqSummary').textContent=e.message;}
   }
 
+  var materialReviewState = null;
+  async function scanAndRenderMaterialTopics(fileUrl, selectedCourseId, title) {
+    var host = $('materialTopicReview');
+    if (!host) {
+      var status = $('upStatus');
+      host = document.createElement('div'); host.id = 'materialTopicReview'; host.className = 'panel'; host.style.marginTop = '12px';
+      if (status && status.parentNode) status.parentNode.insertAdjacentElement('afterend', host); else $('sheetBody').appendChild(host);
+    }
+    host.innerHTML = '<div class="row-sub">Reading the PDF and identifying its course(s) and topics…</div>';
+    var scan = await api('scan_material_topics', { file_url:fileUrl, course_id:selectedCourseId || undefined, title:title || '' }, 180000);
+    materialReviewState = { groups:scan.groups || [], category:scan.category || 'Study Material', added:false, fileUrl:fileUrl };
+    if ($('f_category') && scan.category) $('f_category').value = scan.category;
+    if (scan.category === 'Past questions') {
+      host.innerHTML = '<b>Past-question document detected</b><p class="row-sub">This document will be saved and archived. Topic import and question generation will be skipped.</p>';
+      materialReviewState.added = true; return;
+    }
+    if (scan.needs_course || !materialReviewState.groups.length) {
+      host.innerHTML = '<b>Course not confidently identified</b><p class="row-sub">Choose the correct course above, then scan again. PRIME CBT will not guess an unmatched course.</p><button type="button" class="btn primary" id="materialRescanCourse">Scan selected course</button>';
+      $('materialRescanCourse').onclick = async function() {
+        var id = $('f_course') && $('f_course').value;
+        if (!id) { toast('Select the course first.', true); return; }
+        try { await scanAndRenderMaterialTopics(fileUrl, id, title); }
+        catch (e) { host.innerHTML = '<p class="row-sub">'+esc(e.message)+'</p>'; toast(e.message,true); }
+      }; return;
+    }
+    var total = materialReviewState.groups.reduce(function(n,g){return n+(g.topics||[]).length;},0);
+    host.innerHTML = '<div class="row" style="justify-content:space-between;gap:8px"><b>Review extracted topics</b><span class="tag amber">'+total+' topics · '+materialReviewState.groups.length+' course(s)</span></div><p class="row-sub">Edit the topic names below. Remove any line you do not want imported. Click Add Topics before saving the PDF.</p>' +
+      materialReviewState.groups.map(function(group,index){
+        var label=[group.course.code,group.course.title].filter(Boolean).join(' · ');
+        return '<div class="field" style="margin-top:12px"><label>'+esc(label)+'</label><textarea class="input material-topic-lines" data-topic-group="'+index+'" rows="7">'+(group.topics||[]).map(function(t){return String(t.topic||'').replace(/[\r\n]+/g,' ').trim();}).join('\n')+'</textarea><small>'+(group.topics||[]).length+' extracted topics. One topic per line.</small></div>';
+      }).join('') + '<button type="button" class="btn primary" id="materialAddTopics" style="margin-top:12px">Add Topics</button><div id="materialTopicResult" class="row-sub" style="margin-top:8px"></div>';
+    $('materialAddTopics').onclick = async function(){
+      var btn=$('materialAddTopics'), saved=0, skipped=0; btn.disabled=true;
+      try {
+        for(var i=0;i<materialReviewState.groups.length;i++){
+          var group=materialReviewState.groups[i], field=document.querySelector('[data-topic-group="'+i+'"]');
+          var topics=String(field&&field.value||'').split(/\r?\n/).map(function(line){return line.trim();}).filter(Boolean).map(function(title){return {title:title,description:''};});
+          if(!topics.length) continue;
+          var result=await api('import_scanned_material_topics',{course_id:group.course.id,topics:topics},120000);
+          saved+=Number(result.saved||0); skipped+=Number(result.skipped||0);
+        }
+        materialReviewState.added=true;
+        $('materialTopicResult').textContent='Topics added: '+saved+' · Duplicates skipped: '+skipped+'. You can now save the PDF.';
+        btn.textContent='Topics Added'; toast('Reviewed topics imported successfully');
+      } catch(e) { btn.disabled=false; toast(e.message,true); $('materialTopicResult').textContent='Topic import failed: '+e.message; }
+    };
+  }
+
   function wireUpload() {
     var inp = $('f_upload'); if (!inp) return;
     inp.addEventListener('change', async function () {
@@ -2089,6 +2137,11 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
                 setVal('f_file_url', url);
         setVal('f_file_hash', fileHash);
         if ($('upStatus')) $('upStatus').textContent = 'Uploaded: ' + f.name + '. File link filled in.';
+        if (isPdf) {
+          if ($('upStatus')) $('upStatus').textContent = 'PDF uploaded. Preparing editable topic preview…';
+          try { await scanAndRenderMaterialTopics(url, $('f_course') && $('f_course').value, $('f_title') && $('f_title').value); }
+          catch (scanError) { toast('PDF uploaded, but topic preview failed: '+scanError.message, true); }
+        }
         toast('File uploaded');
       } catch (e) {
         var hintMsg = /unknown action/i.test(e.message) ? ' Your server file api/admin.js has no "upload_url" action yet.' : '';
@@ -2215,6 +2268,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     $('fSave').onclick = async function () {
       var btn = $('fSave');
       if (upBusy) { toast('Wait for the upload to finish.', true); return; }
+      if (sec.id === 'materials' && !isEdit && materialReviewState && materialReviewState.category !== 'Past questions' && !materialReviewState.added) {
+        toast('Review the extracted topics and click Add Topics before saving this material.', true); return;
+      }
       try {
         var data = collect(formFields);
         if (sec.id === 'materials' && data.course) data.course_id = data.course;
