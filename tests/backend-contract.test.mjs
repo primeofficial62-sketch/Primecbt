@@ -1212,6 +1212,8 @@ test('internal course-generation shards enforce their own deadline and emit per-
   assert.match(admin, /parallel course question shard/);
   assert.match(admin, /course batch performance metric write/);
   assert.match(admin, /question_generation_shard_metrics/);
+  assert.match(admin, /function recordQuestionGenerationShardMetric\(row\)/);
+  assert.match(admin, /background\(write\)/);
   assert.match(admin, /recordShardStage\('source_start'\)/);
   assert.match(admin, /recordShardStage\('provider_start'\)/);
   assert.match(admin, /recordShardStage\('provider_success'/);
