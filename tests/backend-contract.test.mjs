@@ -955,6 +955,9 @@ test('question writer prioritises Gemini and retains the other providers as fall
   assert.match(admin, /const shardResults = await runCtx\.run\(\{ deadline: Date\.now\(\) \+ shardBudget, fastQuestionBatch: true \}/);
   assert.match(admin, /getPracticeCourseTopicsUncached\(sharedCourse\)/);
   assert.match(admin, /preloaded_practice: sharedPractice/);
+  assert.match(admin, /preloaded_course: sharedCourse/);
+  assert.match(admin, /preloaded_course_count: sharedCourseCount/);
+  assert.match(admin, /Number\.isFinite\(Number\(b\.preloaded_course_count\)\)/);
   assert.match(admin, /preloaded_pdf_parts: sharedPdfParts/);
   assert.match(admin, /pdfOffset \+= 4/);
   assert.match(admin, /stage: 'batch_prepared'/);
