@@ -2175,6 +2175,7 @@ async function generateForMaterialInner(mat, courseId, opts) {
     // Do not block question generation on document indexing.
 
     const haystack = normText(text);
+    const compactHaystack = normQ(text);
     const existing = {}, stems = [];
     ((await sb('/rest/v1/questions?course_id=eq.' + enc(courseId) + '&select=question&limit=5000')).data || []).forEach(function (q) {
       existing[normQ(q.question)] = 1; stems.push(String(q.question).slice(0, 110));
@@ -2218,8 +2219,14 @@ async function generateForMaterialInner(mat, courseId, opts) {
           typeof it.source_quote === 'string';
         const quote = ok ? normText(it.source_quote) : '';
         const requestedTopic = normQ(it && (it.topic || it.topic_name) || '');
-        const topicKey = requestedTopic ? topicByName.get(requestedTopic) || '' : '';
-        if (!ok || quote.length < 15 || haystack.indexOf(quote) < 0 || (topicByName.size && !topicKey)) { stats.rejected++; return; }   // source quote and topic must match the uploaded material
+        let topicKey = requestedTopic ? topicByName.get(requestedTopic) || '' : '';
+        if (!topicKey && requestedTopic && topicByName.size) {
+          const topicMatches = Array.from(topicByName.entries()).filter(function (entry) { return entry[0].includes(requestedTopic) || requestedTopic.includes(entry[0]); });
+          if (topicMatches.length === 1) topicKey = topicMatches[0][1];
+        }
+        const quoteCompact = ok ? normQ(it.source_quote) : '';
+        const quoteMatches = quote.length >= 15 && (haystack.indexOf(quote) >= 0 || (quoteCompact.length >= 15 && compactHaystack.indexOf(quoteCompact) >= 0));
+        if (!ok || quote.length < 15 || !quoteMatches || (topicByName.size && !topicKey)) { stats.rejected++; return; }   // exact words must remain in the source; punctuation/spacing differences are normalized
         const key = normQ(it.question);
         if (existing[key]) { stats.duplicates++; return; }
         existing[key] = 1;
@@ -2273,7 +2280,7 @@ async function generateForMaterialInner(mat, courseId, opts) {
           const i = next++;
           const requestStartedAt = Date.now();
           try {
-            const raw = await askQuestionBankWriter(buildPrompt(chunks[i], perChunk));
+            const raw = await askQuestionBankWriter(buildPrompt(chunks[i], perChunk), null, opts.jobId ? { fastQuestionBatch:true, job_id:opts.jobId, job_batch_no:Math.max(0,Number(opts.batchNo)||0), requested:perChunk } : null);
             const items = parseJsonArray(raw);
             if (!Array.isArray(items)) {
               throw new Error('AI response was not valid complete JSON; no questions were saved from this batch.');
@@ -2564,7 +2571,7 @@ async function runJob(req, job, t0, runState) {
           const pdfBatchStartedAt = Date.now();
           let pdfBatchError = null;
           try {
-            await generateForMaterial(mat, generationCourse.id, { target: job.target, jobId: job.id });
+            await generateForMaterial(mat, generationCourse.id, { target: job.target, jobId: job.id, batchNo: job.batch_no });
           } catch (generationError) {
             pdfBatchError = generationError;
             throw generationError;
