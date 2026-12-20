@@ -40,7 +40,8 @@ const executionCtx = new AsyncLocalStorage();
 const RUN_BUDGET_MS = 150000;
 // The scheduler lease only needs to outlast one bounded generation pass; per-job leases prevent duplicate claims.
 // runJob yields after 100s; keep the global lease below the 2-minute cron interval so the next tick can resume promptly.
-const WORKER_LOCK_MS = 60000;
+// Expire before the next one-minute cron tick; job-level leases fence active work.
+const WORKER_LOCK_MS = 45000;
 const timeLeft = function () { const c = runCtx.getStore(); return c ? c.deadline - Date.now() : Infinity; };
 const deadModel = {};   // a model that answered "not found" is skipped for 6 hours
 let lastSweep = 0;      // the automatic sweep starts at most once every 2 minutes
