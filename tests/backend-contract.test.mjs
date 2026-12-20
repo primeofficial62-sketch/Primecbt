@@ -42,6 +42,7 @@ const basicExplanationMigration = await readFile(new URL('../supabase/migrations
 const privateAdminControlsMigration = await readFile(new URL('../supabase/migrations/20261216070909_prime_private_admin_control_tables.sql', import.meta.url), 'utf8');
 const studentContentMigration = await readFile(new URL('../supabase/migrations/20261216071308_prime_student_content_readonly.sql', import.meta.url), 'utf8');
 const topicBindingMigration = await readFile(new URL('../supabase/migrations/20261216071342_fix_student_topic_material_binding.sql', import.meta.url), 'utf8');
+const studentTopicKeyMigration = await readFile(new URL('../supabase/migrations/20261220180000_student_topic_question_key_normalization.sql', import.meta.url), 'utf8');
 
 const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
@@ -1729,4 +1730,14 @@ test('PDF question generation requires source-matched topic labels and persists 
   assert.match(generator, /_topic_key: topicKey/);
   assert.match(generator, /question_topics\?on_conflict=question_id,topic_key/);
   assert.match(admin, /Prefer: 'return=representation'/);
+});
+
+
+test('student PDF topic practice normalizes stored hyphenated topic keys across listing and question lookup', () => {
+  assert.match(studentTopicKeyMigration, /regexp_replace\(lower\(mt\.topic_key\), '\[\^a-z0-9\]', '', 'g'\)/);
+  assert.match(studentTopicKeyMigration, /regexp_replace\(lower\(qt\.topic_key\), '\[\^a-z0-9\]', '', 'g'\)/);
+  assert.match(studentTopicKeyMigration, /qt\.material_id::text = mats\.mid/);
+  assert.match(practiceHtml, /get_course_topics/);
+  assert.match(cbtPage, /get_practice_questions/);
+  assert.match(cbtPage, /idsParam\.length/);
 });
