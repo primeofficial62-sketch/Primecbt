@@ -2063,7 +2063,7 @@ async function openDriveImporter(done) {
     }
     host.innerHTML = '<div class="row-sub">Reading the PDF and identifying its course(s) and topics…</div>';
     var scan = await api('scan_material_topics', { file_url:fileUrl, course_id:selectedCourseId || undefined, title:title || '' }, 180000);
-    materialReviewState = { groups:scan.groups || [], category:scan.category || 'Study Material', added:false, fileUrl:fileUrl };
+    materialReviewState = { groups:scan.groups || [], unmatched:scan.unmatched_course_headings || [], category:scan.category || 'Study Material', added:false, fileUrl:fileUrl };
     if ($('f_category') && scan.category) $('f_category').value = scan.category;
     if (scan.category === 'Past questions') {
       host.innerHTML = '<b>Past-question document detected</b><p class="row-sub">This document will be saved and archived. Topic import and question generation will be skipped.</p>';
@@ -2080,6 +2080,7 @@ async function openDriveImporter(done) {
     }
     var total = materialReviewState.groups.reduce(function(n,g){return n+(g.topics||[]).length;},0);
     host.innerHTML = '<div class="row" style="justify-content:space-between;gap:8px"><b>Review extracted topics</b><span class="tag amber">'+total+' topics · '+materialReviewState.groups.length+' course(s)</span></div><p class="row-sub">Edit the topic names below. Remove any line you do not want imported. Click Add Topics before saving the PDF.</p>' +
+      (materialReviewState.unmatched.length ? '<div class="row-sub" style="color:var(--warning);margin:8px 0"><b>Unmatched course headings:</b> '+materialReviewState.unmatched.map(esc).join(', ')+'. These topics were not imported because no matching PRIME CBT course was found.</div>' : '') +
       materialReviewState.groups.map(function(group,index){
         var label=[group.course.code,group.course.title].filter(Boolean).join(' · ');
         return '<div class="field" style="margin-top:12px"><label>'+esc(label)+'</label><textarea class="input material-topic-lines" data-topic-group="'+index+'" rows="7">'+(group.topics||[]).map(function(t){return String(t.topic||'').replace(/[\r\n]+/g,' ').trim();}).join('\n')+'</textarea><small>'+(group.topics||[]).length+' extracted topics. One topic per line.</small></div>';
