@@ -10,7 +10,7 @@ test('scanned PDF OCR uses smaller bounded page batches', () => {
 });
 
 test('Gemini vision requests rotate across a wider key pool', () => {
-  assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math.min\(usable.length, 16\) : Math.min\(usable.length, 3\)/);
+  assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math\.min\(usable\.length, 16\) : Math\.min\(usable\.length, fastQuestionBatch \? 1 : 3\)/);
   assert.match(admin, /for \(const k of rotated\.slice\(0, keyAttemptLimit\)\)/);
   assert.match(admin, /const hasInlineData = \(body\.contents \|\| \[\]\)\.some/);
 });
@@ -31,6 +31,6 @@ test('oversized single scanned pages are reported instead of silently skipped', 
 });
 
 test('Gemini 4 Hydrogen is an OCR-only fallback after the configured Gemini models', () => {
-  assert.match(admin, /const modelCandidates = hasInlineData \? geminiModels\(\)\.concat\(\['gemini-4-hydrogen'\]\) : geminiModels\(\)/);
+  assert.match(admin, /const modelCandidates = hasInlineData \? geminiModels\(\)\.concat\(\['gemini-4-hydrogen'\]\) : \(fastQuestionBatch \? geminiModels\(\)\.slice\(0, 2\) : geminiModels\(\)\)/);
   assert.match(admin, /for \(const model of Array\.from\(new Set\(modelCandidates\)\)\)/);
 });
