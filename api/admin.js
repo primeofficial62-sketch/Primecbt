@@ -4848,7 +4848,8 @@ const actions = {
       if (matches.length > 1) throw new HttpError(409, 'More than one course matches this selection. Select the exact course record and try again.');
       explicitCourse = matches[0];
     }
-    const category = detectMaterialCategory({ title: String(b.title || ''), material_type: 'PDF' }, text);
+    const requestedCategory = String(b.category || '').trim();
+    const category = detectMaterialCategory({ title: String(b.title || ''), category: requestedCategory, material_type: requestedCategory || 'PDF' }, text);
     if (category === 'Past questions') return { category: category, groups: [], topics: [], unmatched_course_headings: [], source_text: '', extracted_characters: text.length, preview: text.slice(0, 1200) };
     const knownCourseCodes = new Set(courses.map(function(course){return String(course.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}).filter(Boolean));
     const unmatchedCourseHeadings = Array.from(new Set(text.split('\n').reduce(function(found,line){
