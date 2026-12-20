@@ -1039,7 +1039,7 @@ async function askQuestionBankWriter(prompt, customBody, options) {
   const fastQuestionBatch = !!(options && options.fastQuestionBatch);
   if (fastQuestionBatch) {
     // A fast shard must remain bounded, but a single Gemini model/key outage must
-    // not discard the whole shard. Try three rotated Gemini models, then the
+    // not discard the whole shard. Try one bounded Gemini key/model attempt, then the
     // already-configured text providers with strict per-provider deadlines.
     const fastProviders = [
       ['gemini', function () { return askGemini(prompt, customBody, options); }, 32000],
