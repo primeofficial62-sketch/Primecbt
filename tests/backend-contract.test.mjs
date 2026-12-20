@@ -448,7 +448,7 @@ test('course question-generation jobs resume through the durable worker', async 
   assert.ok(start >= 0 && end > start);
   assert.ok(block.includes('processJobs('));
   assert.ok(block.indexOf('await processJobs(') < block.indexOf('background(processMaterialIndexJobs())'));
-  assert.match(block, /if \(!result\.skipped\) background\(processMaterialIndexJobs\(\)\)/);
+  assert.match(block, /if \(!result\.skipped && Number\(result\.worked \|\| 0\) === 0 && Number\(result\.queued \|\| 0\) === 0 && Number\(result\.running \|\| 0\) === 0\) background\(processMaterialIndexJobs\(\)\)/);
   assert.ok(!block.includes('actions.cancel_jobs'));
   const queueStart = admin.indexOf('async queue_generation(req, res, b)');
   const queueEnd = admin.indexOf('\n  },', queueStart);
