@@ -38,7 +38,7 @@ const runCtx = new AsyncLocalStorage();
 const executionCtx = new AsyncLocalStorage();
 const RUN_BUDGET_MS = 150000;
 // The scheduler lease only needs to outlast one bounded generation pass; per-job leases prevent duplicate claims.
-const WORKER_LOCK_MS = Math.max(60000, RUN_BUDGET_MS - 40000);
+const WORKER_LOCK_MS = Math.max(60000, RUN_BUDGET_MS + 30000);
 const timeLeft = function () { const c = runCtx.getStore(); return c ? c.deadline - Date.now() : Infinity; };
 const deadModel = {};   // a model that answered "not found" is skipped for 6 hours
 let lastSweep = 0;      // the automatic sweep starts at most once every 2 minutes
