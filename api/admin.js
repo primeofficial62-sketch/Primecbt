@@ -1638,6 +1638,17 @@ async function insertQuestions(rows) {
   }
 }
 
+async function recordQuestionGenerationShardMetric(row) {
+  if (!row || !isId(String(row.job_id || ''))) return;
+  try {
+    await withStageTimeout(sb('/rest/v1/question_generation_shard_metrics', {
+      method: 'POST', body: row
+    }), 4000, 'question shard diagnostic write');
+  } catch (error) {
+    console.warn('Question shard diagnostic write skipped:', String(error && error.message || error).slice(0, 160));
+  }
+}
+
 /* ---------- run locks ---------- */
 // One question-writing run per file at a time. A lock older than RUN_STALE_MS is treated as dead,
 // so a crashed or timed-out run can never leave a file blocked.
@@ -2108,6 +2119,8 @@ async function runJob(req, job, t0) {
         const shardResults = await Promise.allSettled(shardSizes.map(function (shardSize, shard) {
           return withStageTimeout(actions.generate_course_questions(req, null, {
             [INTERNAL_JOB_GENERATION]: true,
+            job_id: job.id,
+            job_batch_no: batchNo,
             course_id: job.course_id,
             count: shardSize,
             total_target: (Number(job.total_before) || 0) + Number(job.target),
@@ -2132,12 +2145,21 @@ async function runJob(req, job, t0) {
               });
               if (!uniqueRows.length) return;
               const insertStartedAt = Date.now();
+              await recordQuestionGenerationShardMetric({
+                job_id: job.id, batch_no: batchNo, shard_no: shard,
+                requested: shardSize, stage: 'insert_start', valid_rows: uniqueRows.length
+              });
               // Bound PostgREST writes as well as AI calls. A stalled insert used
               // to hold the entire worker lease without a metric or recoverable state.
               await withStageTimeout(insertQuestions(uniqueRows), 15000, 'course question database insert');
               insertElapsedMs += Date.now() - insertStartedAt;
               uniqueKeys.forEach(function (key) { seen[key] = 1; });
               shardInserted = uniqueRows.length;
+              await recordQuestionGenerationShardMetric({
+                job_id: job.id, batch_no: batchNo, shard_no: shard,
+                requested: shardSize, stage: 'insert_success', valid_rows: shardInserted,
+                elapsed_ms: Date.now() - insertStartedAt
+              });
               inserted += shardInserted;
               saved += shardInserted;
               await withStageTimeout(jobPatch(job.id, {
@@ -4706,7 +4728,23 @@ const actions = {
   // Writes one small batch from the complete course syllabus. Brief lesson notes do not block generation; the admin UI repeats calls until the selected course total is reached.
   async generate_course_questions(req, res, b) {
     const internalJob = !!(b && b[INTERNAL_JOB_GENERATION] === true);
+    let shardStage = 'starting';
+    const shardStartedAt = Date.now();
+    const recordShardStage = async function (stage, extra) {
+      if (!internalJob) return;
+      const row = Object.assign({
+        job_id: b.job_id,
+        batch_no: Math.max(0, Number(b.job_batch_no) || 0),
+        shard_no: Math.max(0, Number(b.shard_no) || 0),
+        requested: Math.max(0, Number(b.count) || 0),
+        stage: stage,
+        elapsed_ms: Date.now() - shardStartedAt
+      }, extra || {});
+      await recordQuestionGenerationShardMetric(row);
+    };
     const execute = async function () {
+      shardStage = 'source';
+      await recordShardStage('source_start');
       const sourceStartedAt = Date.now();
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
     let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 50);
@@ -4776,6 +4814,8 @@ const actions = {
     ].filter(Boolean).join('\n\n').slice(0, 40000);
 
     const sourceElapsedMs = Date.now() - sourceStartedAt;
+    shardStage = 'provider';
+    await recordShardStage('source_ready', { elapsed_ms: Date.now() - shardStartedAt });
     // The full course count is queried separately above. Keep a recent dedupe window
     // rather than downloading thousands of full question stems on every batch.
     const existingRows = (await sb('/rest/v1/questions?course_id=eq.' + enc(course.id) + '&select=question&order=created_at.desc&limit=1000')).data || [];
@@ -4821,12 +4861,15 @@ const actions = {
     };
     // Use this generator's own compact schema; do not require source_quote from the PDF workflow.
     const providerStartedAt = Date.now();
+    await recordShardStage('provider_start');
     const raw = await askQuestionBankWriter(prompt, {
       systemInstruction: { parts: [{ text: 'You create academically accurate university examination MCQs. Follow the supplied course and complete syllabus scope. Where lesson text is brief, use established subject knowledge that directly fits the listed syllabus. Return only a JSON array matching the requested schema.' }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.25, maxOutputTokens: Math.min(14000, Math.max(2600, want * 260)), responseMimeType: 'application/json', responseSchema: schema }
     }, { fastQuestionBatch: internalJob });
     const providerElapsedMs = Date.now() - providerStartedAt;
+    shardStage = 'validation';
+    await recordShardStage('provider_success', { provider: 'provider-chain', elapsed_ms: providerElapsedMs, response_chars: String(raw || '').length });
     const validationStartedAt = Date.now();
     const items = parseJsonArray(raw) || [];
     let rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0;
@@ -4859,6 +4902,8 @@ const actions = {
       if (difficulty === 'hard') hardSaved++; else mediumSaved++;
     });
     const validationElapsedMs = Date.now() - validationStartedAt;
+    shardStage = 'validated';
+    await recordShardStage('validated', { valid_rows: rows.length, elapsed_ms: validationElapsedMs });
     if (rows.length && b.defer_insert !== true) await insertQuestions(rows);
     return {
       saved: b.defer_insert === true ? 0 : rows.length,
@@ -4885,8 +4930,18 @@ const actions = {
     // Previously this branch bypassed runCtx entirely, so timeLeft() returned Infinity:
     // provider fallbacks and network timeouts could outlive the shard budget and hold
     // the scheduler/job lease without producing a batch checkpoint or metric.
+    const runExecute = async function () {
+      try {
+        const result = await execute();
+        await recordShardStage('candidate_ready', { valid_rows: Number(result && result.candidate_rows && result.candidate_rows.length || result && result.saved || 0) });
+        return result;
+      } catch (error) {
+        await recordShardStage('failed', { provider: shardStage, error: String(error && error.message || error).slice(0, 700) });
+        throw error;
+      }
+    };
     if (internalJob) {
-      return runCtx.run({ deadline: Date.now() + budgetMs, fastQuestionBatch: true }, execute);
+      return runCtx.run({ deadline: Date.now() + budgetMs, fastQuestionBatch: true }, runExecute);
     }
     return runCtx.run({ deadline: Date.now() + budgetMs }, async function () {
       await requireAuth(req);
