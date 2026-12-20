@@ -1299,12 +1299,12 @@ test('Groq provider fetch receives the parallel-shard cancellation signal', asyn
 test('provider calls are invoked only after their hard timeout is armed', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async function askQuestionBankWriter(prompt, customBody, options)');
-  const end = admin.indexOf('\\nasync function askGemini', start);
+  const end = admin.indexOf('\nasync function askGemini', start);
   const writer = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(writer, /Promise\\.resolve\\(\\)\\.then\\(function \\(\\) \\{ return entry\\[1\\]\\(controllers\\[index\\]\\.signal\\); \\}\\)/);
-  assert.match(writer, /Promise\\.resolve\\(\\)\\.then\\(function \\(\\) \\{ return entry\\[1\\]\\(\\); \\}\\)/);
-  assert.match(writer, /withStageTimeout\\([\\s\\S]*?18000[\\s\\S]*?fast provider/);
+  assert.ok(writer.includes('Promise.resolve().then(function () { return entry[1](controllers[index].signal); })'));
+  assert.ok(writer.includes('Promise.resolve().then(function () { return entry[1](); })'));
+  assert.match(writer, /withStageTimeout[\s\S]*?18000[\s\S]*?fast provider/);
 });
 
 test('provider cancellation reaches Gemini and Groq key-pool lookups', async () => {
