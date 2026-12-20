@@ -563,7 +563,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /const primaryProviders = \[/);
   assert.match(admin, /winner = await Promise\.any\(attempts\)/);
   assert.match(admin, /controller\.abort\(\)/);
-  assert.match(admin, /requestSignal \|\| AbortSignal\.timeout/);
+  assert.match(admin, /combineAbortSignals\(requestSignal,/);
   assert.match(admin, /combineAbortSignals\(options && options\.signal,/);
   assert.match(admin, /function combineAbortSignals\(primarySignal, timeoutMs\)/);
   assert.match(admin, /AbortSignal\.any\(\[primarySignal, timeoutSignal\]\)/);
