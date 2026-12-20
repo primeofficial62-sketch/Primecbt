@@ -564,7 +564,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /askNvidia\(prompt, customBody\)/);
   assert.match(admin, /fastQuestionBatch \? geminiModels\(\)\.slice\(0, 3\)/);
   assert.match(admin, /course batch performance metric write/);
-  assert.match(admin, /await insertQuestions\(uniqueRows\)/);
+  assert.match(admin, /withStageTimeout\(insertQuestions\(uniqueRows\), 15000, 'course question database insert'\)/);
   assert.match(admin, /inserted_count: shardInserted/);
   assert.match(admin, /Question shard progress checkpoint failed/);
   assert.match(admin, /validation_max_ms/);
