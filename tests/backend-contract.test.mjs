@@ -335,14 +335,14 @@ test('bulk topic preview parses PDF text into course-code groups', () => {
 
 
 test('Add Material extraction is durably queued and can recover stalled R2 uploads', () => {
-  assert.match(materialProcessingMigration, /material_id uuid not null unique references public\\.materials\\(id\\)/i);
+  assert.match(materialProcessingMigration, /material_id uuid not null unique references public\.materials\(id\)/i);
   assert.match(materialProcessingMigration, /enable row level security/i);
-  assert.match(admin, /async function enqueueMaterialProcessingJob\\(materialId, reset\\)/);
-  assert.match(admin, /async function processMaterialUploadJobs\\(limit\\)/);
-  assert.match(admin, /async function enqueueStalledR2MaterialJobs\\(\\)/);
-  assert.match(admin, /locked_until:new Date\\(Date\\.now\\(\\)\\+180000\\)/);
-  assert.match(admin, /await enqueueStalledR2MaterialJobs\\(\\)/);
-  assert.match(admin, /await processMaterialUploadJobs\\(1\\)/);
+  assert.match(admin, /async function enqueueMaterialProcessingJob\(materialId, reset\)/);
+  assert.match(admin, /async function processMaterialUploadJobs\(limit\)/);
+  assert.match(admin, /async function enqueueStalledR2MaterialJobs\(\)/);
+  assert.match(admin, /locked_until:new Date\(Date\.now\(\)\+180000\)/);
+  assert.match(admin, /await enqueueStalledR2MaterialJobs\(\)/);
+  assert.match(admin, /await processMaterialUploadJobs\(1\)/);
   assert.match(admin, /material_processing_jobs/);
   assert.match(adminHtml, /Upload course PDF/);
   assert.doesNotMatch(adminHtml, /key: 'category', label: 'Document type/);
