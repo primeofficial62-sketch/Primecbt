@@ -2643,7 +2643,12 @@ async function runJob(req, job, t0) {
               let shardInserted = 0;
               const persist = writeQueue.then(async function () {
                 const uniqueRows = [], uniqueKeys = [];
+                // Shards may overgenerate spare candidates, but the durable batch
+                // must never insert more than the remaining target.
+                const remainingSlots = Math.max(0, requested - inserted);
+                if (!remainingSlots) return;
                 rows.forEach(function (row) {
+                  if (uniqueRows.length >= remainingSlots) return;
                   const key = normQ(row && row.question);
                   if (!key || seen[key]) return;
                   uniqueRows.push(Object.assign({}, row, { generation_job_id: job.id }));
