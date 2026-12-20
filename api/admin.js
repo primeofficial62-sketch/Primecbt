@@ -2469,6 +2469,7 @@ async function runJob(req, job, t0) {
         if (ids.length === 1 && String(generationCourse.id) !== String(job.course_id)) {
           await jobPatch(job.id, { course_id: generationCourse.id, course_title: generationCourse.title });
         }
+        // Phase 1 invariant: one PDF job may complete both 50-question waves before yielding.
         let countNow = existing;
         let pdfPass = 0;
         // A PDF target is 100, while each material writer pass is capped at 50.
