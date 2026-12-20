@@ -534,6 +534,12 @@ test('course question generation uses bounded 50-question batches and structured
   const generator = admin.slice(start, end);
   assert.match(generator, /materials\?course=eq\./);
   assert.match(generator, /Uploaded course PDF content:/);
+  assert.match(generator, /PARALLEL SHARD/);
+  assert.match(generator, /b\.defer_insert !== true/);
+  assert.match(admin, /Promise\.allSettled\(shardSizes\.map/);
+  assert.match(admin, /candidate_rows/);
+  assert.match(admin, /const seen = Object\.create\(null\)/);
+  assert.match(admin, /await insertQuestions\(candidates\)/);
 });
 
 
