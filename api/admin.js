@@ -1844,12 +1844,13 @@ async function cacheMaterialCourseText(mat, text, candidates) {
   materialTextCache.set(key,{at:Date.now(),text:normalizedText});
 }
 
-async function enqueueMaterialProcessingJob(materialId, reset) {
+async function enqueueMaterialProcessingJob(materialId, reset, courseId) {
   const id = String(materialId || '');
   if (!isId(id)) throw new Error('A valid material ID is required for background processing.');
   const body = reset
     ? { material_id:id, status:'pending', attempts:0, retry_at:null, locked_until:null, error:null, updated_at:new Date().toISOString() }
     : { material_id:id };
+  if (courseId && isId(String(courseId))) body.course_id = String(courseId);
   await sb('/rest/v1/material_processing_jobs?on_conflict=material_id', {
     method:'POST',
     headers:{ Prefer: reset ? 'resolution=merge-duplicates' : 'resolution=ignore-duplicates' },
@@ -1918,7 +1919,7 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
           if (reusable) {
             await cacheMaterialCourseText({id:reusable.id,file_url:mat.file_url,file_hash:mat.file_hash},section.text);
             await sb('/rest/v1/material_index_jobs?on_conflict=material_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{material_id:String(reusable.id)}});
-            if (reusable.qgen_status!=='processing' && reusable.qgen_status!=='done') { await enqueueMaterialProcessingJob(reusable.id,true); background(processMaterialUploadJobs(1)); }
+            if (reusable.qgen_status!=='processing' && reusable.qgen_status!=='done') { await enqueueMaterialProcessingJob(reusable.id,true,shardCourse.id); background(processMaterialUploadJobs(1)); }
           }
           continue;
         }
@@ -1931,7 +1932,7 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
         if (rows[0] && rows[0].id) {
           await cacheMaterialCourseText(rows[0],section.text);
           await sb('/rest/v1/material_index_jobs?on_conflict=material_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{material_id:String(rows[0].id)}});
-          await enqueueMaterialProcessingJob(rows[0].id,false);
+          await enqueueMaterialProcessingJob(rows[0].id,false,shardCourse.id);
           background(processMaterialUploadJobs(1));
         }
       }
@@ -3198,7 +3199,7 @@ async function processMaterialIndexJobs() {
 async function processMaterialUploadJobs(limit) {
   const now = new Date().toISOString();
   const maxJobs = Math.min(Math.max(parseInt(limit,10) || 1,1),3);
-  const rows = (await sb('/rest/v1/material_processing_jobs?select=id,material_id,attempts&status=in.(pending,running)&or=(retry_at.is.null,retry_at.lt.' + enc(now) + ')&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')&order=created_at.asc&limit=' + maxJobs)).data || [];
+  const rows = (await sb('/rest/v1/material_processing_jobs?select=id,material_id,course_id,attempts&status=in.(pending,running)&or=(retry_at.is.null,retry_at.lt.' + enc(now) + ')&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')&order=created_at.asc&limit=' + maxJobs)).data || [];
   let completed = 0, failed = 0, retried = 0;
   for (const job of rows) {
     const materialId = String(job.material_id || '');
@@ -3221,7 +3222,7 @@ async function processMaterialUploadJobs(limit) {
         console.warn('Could not enqueue material similarity index:', indexError && indexError.message || String(indexError));
       }
       await setStatus(materialId,{qgen_status:'processing',qgen_error:null});
-      await processUploadedMaterial(materialId);
+      await processUploadedMaterial(materialId,job.course_id || null);
       const latest = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=qgen_status,qgen_error,qgen_count')).data || [])[0] || {};
       const questionJobs = (await sb('/rest/v1/question_jobs?select=id,status&job_kind=eq.pdf&material_ids=cs.' + enc(JSON.stringify([materialId])) + '&limit=10')).data || [];
       if (latest.qgen_status === 'failed') throw new Error(String(latest.qgen_error || 'Material extraction failed.'));
@@ -4642,7 +4643,7 @@ const actions = {
     // selection is honoured; otherwise course inference uses the document content.
     if (b.table === 'materials' && !b.id && savedId && isPdfUrl(String(data.file_url || ''))) {
       try {
-        await enqueueMaterialProcessingJob(savedId,false);
+        await enqueueMaterialProcessingJob(savedId,false,explicitMaterialCourseId);
         background(processMaterialUploadJobs(1));
       } catch (queueError) {
         console.error('Durable material queue unavailable; using immediate fallback:', queueError && queueError.message || String(queueError));
