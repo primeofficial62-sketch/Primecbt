@@ -1771,6 +1771,9 @@ test('PDF question generation preserves source-grounded questions and links exac
   assert.match(generator, /topicCoverage\.length \? '- Every question must include a/);
   assert.match(generator, /topicByName\.get\(requestedTopic\)/);
   assert.match(generator, /topicMatches\.length === 1/);
+  assert.match(generator, /lastIndexOf\(heading, quoteAt\)/);
+  assert.match(generator, /const stopWords = new Set/);
+  assert.match(generator, /ranked\[0\]\.score > ranked\[1\]\.score/);
   assert.match(generator, /quoteMatches/);
   assert.doesNotMatch(generator, /topicByName\.size && !topicKey/);
   assert.match(generator, /_topic_key: topicKey/);
