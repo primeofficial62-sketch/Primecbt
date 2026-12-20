@@ -80,24 +80,8 @@ const publishedAt=item.created_at||item.starts_at;
  const read=document.createElement('a');read.className='community-read-more';read.href='community-read.html?type='+encodeURIComponent(item.kind)+'&id='+encodeURIComponent(item.id);read.textContent='Read more';read.rel='noopener noreferrer';
  read.addEventListener('click',()=>{try{sessionStorage.setItem('primeCommunityReturn',JSON.stringify({scrollY:window.scrollY,tab:currentTab}));}catch(e){}});
  card.append(read);
- if(item.job_type||item.employer_name||item.job_location||item.job_state||item.salary_range){
-  const details=document.createElement('div');details.className='community-opportunity-details community-job-details';
-  const fields=[['Employer',item.employer_name],['Location',item.job_location||item.job_state],['Role type',item.job_type],['Work mode',item.job_work_mode],['Industry',item.job_industry],['Experience',item.job_experience],['Salary',item.salary_range],['Qualifications',item.job_qualifications],['Eligibility',item.eligibility_text]];
-  fields.forEach(([label,value])=>{if(!value)return;const line=document.createElement('div');line.className='community-opportunity-detail';line.append(textNode('strong','',label),textNode('span','',value));details.append(line)});
-  card.insertBefore(details,read);
- }
- if(item.grant_provider||item.grant_amount||item.grant_coverage||item.grant_industry||item.event_organiser||item.event_location||item.event_mode||item.competition_prize||item.competition_theme){
-  const details=document.createElement('div');details.className='community-opportunity-details community-structured-details';
-  const fields=[['Funding provider',item.grant_provider],['Funding amount',item.grant_amount],['What it covers',item.grant_coverage],['Focus area',item.grant_industry],['Organiser',item.event_organiser],['Event location',item.event_location],['Event format',item.event_mode],['Prize',item.competition_prize],['Competition theme',item.competition_theme]];
-  fields.forEach(([label,value])=>{if(!value)return;const line=document.createElement('div');line.className='community-opportunity-detail';line.append(textNode('strong','',label),textNode('span','',value));details.append(line)});
-  card.insertBefore(details,read);
- }
- if(item.offer_business_name||item.offer_discount||item.offer_valid_until||item.offer_terms){
-  const details=document.createElement('div');details.className='community-opportunity-details community-offer-details';
-  [['Business',item.offer_business_name],['Offer',item.offer_discount],['Valid until',item.offer_valid_until?dateLabel(item.offer_valid_until,false):''],['Terms',item.offer_terms]].forEach(([label,value])=>{if(!value)return;const line=document.createElement('div');line.className='community-opportunity-detail';line.append(textNode('strong','',label),textNode('span','',value));details.append(line)});
-  card.insertBefore(details,read);
- }
- if(item.opportunity_status||item.application_deadline){const info=document.createElement('div');info.className='community-opportunity-meta';if(item.opportunity_status){const status=textNode('span','community-opportunity-status status-'+String(item.opportunity_status).replace(/[^a-z_]/g,''),({open:'Applications open',upcoming:'Upcoming',expired:'Expired',deadline_unconfirmed:'Deadline unconfirmed'}[item.opportunity_status]||'Opportunity'));info.append(status);}if(item.application_deadline){info.append(textNode('span','community-opportunity-deadline','Deadline: '+dateLabel(item.application_deadline,false)));}card.insertBefore(info,read);}
+ // Keep the feed card focused on one message. Structured opportunity
+ // fields are displayed on the full Read more page only.
  // External application and registration links are intentionally shown only
  // on the full Read more page, never as action buttons on announcement cards.
  const actions=document.createElement('div');actions.className='community-post-actions';
