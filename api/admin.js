@@ -1992,7 +1992,9 @@ function persistQuestionShardMetric(row, options) {
     return null;
   });
   background(write);
-  return write;
+  // Metrics are best-effort telemetry; never let a slow diagnostic write block
+  // the serialized question inserts or the next 50-question wave.
+  return Promise.resolve();
 }
 function recordQuestionGenerationShardMetric(row) {
   if (!row || !isId(String(row.job_id || ''))) return Promise.resolve();
