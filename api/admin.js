@@ -5400,7 +5400,7 @@ const actions = {
     shardStage = 'pdf_list';
     recordShardStage('pdf_list_start');
     const preloadedPdfParts = Array.isArray(b.preloaded_pdf_parts) ? b.preloaded_pdf_parts : null;
-    const pdfRows = preloadedPdfParts ? [] : (course.code ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(course.code).trim()) + '&select=id,title,category,file_url,file_hash,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url) && !isPastQuestionCategory(m.category); }) : []);
+    const pdfRows = preloadedPdfParts ? [] : (course.code ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(course.code).trim()) + '&select=id,title,category,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url) && !isPastQuestionCategory(m.category); }) : []);
     recordShardStage('pdf_list_success', { valid_rows: preloadedPdfParts ? preloadedPdfParts.length : pdfRows.length });
     const pdfParts = preloadedPdfParts ? preloadedPdfParts.slice(0) : [];
     let pdfCharacters = pdfParts.reduce(function (sum, part) { return sum + String(part || '').length; }, 0);
