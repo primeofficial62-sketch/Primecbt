@@ -342,6 +342,10 @@ test('Add Material extraction is durably queued and can recover stalled R2 uploa
   assert.match(admin, /body\.course_id = String\(courseId\)/);
   assert.match(admin, /processUploadedMaterial\(materialId,job\.course_id \|\| null\)/);
   assert.match(admin, /fastQuestionBatch:true, job_id:opts\.jobId/);
+  assert.match(admin, /sourceMatched = parsed\.filter/);
+  assert.match(admin, /requiredMatches = Math\.max\(1,Math\.ceil\(parsed\.length \* 0\.7\)\)/);
+  assert.match(admin, /returned too few source-matched questions/);
+  assert.match(admin, /source_text:text/);
   assert.match(admin, /compactHaystack = normQ\(text\)/);
   assert.match(admin, /topicMatches\.length === 1/);
   assert.match(admin, /if \(!ok \|\| quote\.length < 15 \|\| !quoteMatches\)/);
