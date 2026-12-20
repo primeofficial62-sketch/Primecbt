@@ -957,6 +957,9 @@ test('question writer prioritises Gemini and retains the other providers as fall
   assert.match(admin, /preloaded_practice: sharedPractice/);
   assert.match(admin, /preloaded_pdf_parts: sharedPdfParts/);
   assert.match(admin, /pdfOffset \+= 4/);
+  assert.match(admin, /stage: 'batch_prepared'/);
+  assert.match(admin, /const shardPromises = \[\]/);
+  assert.match(admin, /for \(let shard = 0; shard < shardSizes\.length; shard\+\+\)/);
   assert.match(admin, /return await pending\.promise/);
   assert.match(admin, /fastQuestionBatch: true/);
   assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math\.min\(usable\.length, 16\) : Math\.min\(usable\.length, fastQuestionBatch \? 1 : 3\)/);
