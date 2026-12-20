@@ -1996,7 +1996,11 @@ async function runJob(req, job, t0) {
     }
     while (saved < job.target) {
       const elapsed = Date.now() - t0;
-      if (elapsed > 150000) { await release({ saved: saved, batch_no: batchNo, empty_batches: empty }); return; }
+      if (elapsed >= 100000) {
+        await release({ status: saved < job.target ? 'pending' : 'done', saved: saved, batch_no: batchNo, empty_batches: empty, retry_at: saved < job.target ? new Date(Date.now() + 15000).toISOString() : null });
+        return;
+      }
+      const shardBudget = Math.max(15000, Math.min(110000, 120000 - elapsed));
       const cur = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=status')).data || [])[0];
       if (!cur || cur.status === 'cancelled') return;
       try {
@@ -2017,7 +2021,7 @@ async function runJob(req, job, t0) {
             batch_no: batchNo * 5 + shard,
             shard_no: batchNo * 5 + shard,
             defer_insert: true,
-            budget_ms: Math.min(150000, 180000 - elapsed)
+            budget_ms: shardBudget
           });
         }));
         const candidates = [];
@@ -4563,7 +4567,9 @@ const actions = {
 
   // Writes one small batch from the complete course syllabus. Brief lesson notes do not block generation; the admin UI repeats calls until the selected course total is reached.
   async generate_course_questions(req, res, b) {
-    return runCtx.run({ deadline: Date.now() + RUN_BUDGET_MS }, async function () {
+    const requestedBudget = Number(b && b.budget_ms) || RUN_BUDGET_MS;
+    const budgetMs = Math.min(RUN_BUDGET_MS, Math.max(15000, requestedBudget));
+    return runCtx.run({ deadline: Date.now() + budgetMs }, async function () {
       await requireAuth(req);
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
     let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 50);
