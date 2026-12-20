@@ -1220,7 +1220,7 @@ test('internal course-generation shards enforce their own deadline and emit per-
   assert.match(admin, /Internal question shard is missing its shared generation deadline context/);
   assert.match(admin, /const shardResults = await runCtx\.run\(\{ deadline: Date\.now\(\) \+ shardBudget, fastQuestionBatch: true \}/);
   assert.match(admin, /fastQuestionBatch \? geminiModels\(\)\.slice\(0, 1\)/);
-  assert.match(admin, /\['groq', function \(\) \{ return askGroq\(prompt, customBody\); \}, 22000\]/);
+  assert.match(admin, /\['groq', function \(\) \{ return askGroq\(prompt, customBody\); \}, 15000\]/);
   assert.match(admin, /parallel course question shard/);
   assert.match(admin, /course batch performance metric write/);
   assert.match(admin, /question_generation_shard_metrics/);
