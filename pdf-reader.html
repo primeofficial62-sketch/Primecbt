@@ -1266,9 +1266,10 @@ html body > #explainSheet .ex-all-complete{
     function isPrimeR2MaterialUrl(value) {
       try {
         const url = new URL(String(value || ''), location.origin);
+        const path = decodeURIComponent(url.pathname);
         return url.origin === location.origin &&
-          url.pathname.startsWith('/api/material-pdf/course-materials/') &&
-          /\.pdf$/i.test(decodeURIComponent(url.pathname));
+          path.startsWith('/api/material-pdf/course-materials/') &&
+          /\.pdf$/i.test(path);
       } catch (_) { return false; }
     }
     const COLS = 'id,title,category,course,file_url,file_type,pages,size_bytes';
