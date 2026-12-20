@@ -1513,9 +1513,11 @@ test('provider diagnostics are compacted to stay within Worker subrequest limits
   assert.match(helper, /providerTraceStages/);
   assert.match(helper, /retainedShardMetricStages/);
   assert.match(helper, /stage === 'provider_attempt_start'/);
-  assert.match(helper, /method: 'PATCH'/);
-  assert.match(helper, /provider_trace: terminalRow\.provider_trace/);
+  assert.match(helper, /events: \[providerTraceEvent\(row\)\]/);
+  assert.match(helper, /provider_trace: trace/);
+  assert.match(helper, /return persistQuestionShardMetric\(terminalRow\)/);
   assert.match(helper, /if \(!retainedShardMetricStages\.has\(stage\)\) return Promise\.resolve\(\)/);
+  assert.doesNotMatch(helper, /'shard_dispatch'.*'provider_attempt_start'/s);
   const migration = await readFile(new URL('../supabase/migrations/20261220101000_question_provider_trace_compaction.sql', import.meta.url), 'utf8');
   assert.match(migration, /add column if not exists provider_trace jsonb/i);
 });;
