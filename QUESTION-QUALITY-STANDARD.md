@@ -10,13 +10,17 @@
 - If the PDF does not support a defensible answer, reject the draft rather than guessing.
 - Do not copy long passages from a PDF. Transform the underlying concept into an original assessment item.
 
-## 2. Difficulty blueprint
-For new FUNAAB course practice sets, target:
-- 10% medium: prerequisite concepts and precise understanding.
-- 55% hard: application, multi-step reasoning, interpretation, calculations, and comparison.
-- 35% very hard: synthesis across related topics, unfamiliar but course-grounded scenarios, data interpretation, and multi-stage problems.
+## 2. Cognitive-demand blueprint
+There are no student-facing or generation-facing difficulty categories. Every course uses one unified question pool, with the cognitive demand mixed naturally across each practice set.
 
-Difficulty is about the thinking required, not obscure wording or trick phrasing. Do not make an item difficult by hiding assumptions, using ambiguous language, or relying on material outside the course.
+Across a sufficiently large course bank, target:
+- 10% precise foundational understanding;
+- 25% conceptual interpretation and comparison;
+- 35% application and problem-solving;
+- 20% analysis, data/diagram interpretation, and multi-step reasoning;
+- 10% synthesis and evaluation.
+
+Rigour comes from the thinking required, not obscure wording or trick phrasing. Never make an item artificially challenging by hiding assumptions, using ambiguous language, or relying on material outside the course.
 
 ## 3. Item-writing rules
 Each question must:
@@ -48,7 +52,6 @@ The difficulty blueprint and cognitive mix are separate checks; they should be b
 - Four answer options
 - Correct option index (0-based)
 - Explanation that teaches the reasoning, not merely repeats the answer
-- Difficulty (medium, hard, very hard)
 - Source material ID/title
 - Exact source page(s) and short supporting source excerpt
 - Reviewer and review status
@@ -72,12 +75,11 @@ Reject any item with:
 - A distractor that is obviously absurd or accidentally correct;
 - Content outside the supplied course material;
 - Duplicate or near-duplicate wording;
-- A difficulty label that does not match the reasoning required.
 
-For generated batches, validate answer indices, exactly four options, non-empty explanations, course ownership, source references, duplicates, and topic coverage before insertion. Sample-review every batch and require human academic approval before it is used as a formal mock examination.
+For generated batches, validate answer indices, exactly four options, non-empty explanations, course ownership, source references, duplicates, and topic coverage before insertion. Sample-review every batch and require human academic approval before it is used as a formal mock examination. Never assign or display difficulty labels.
 
 ## 8. Legacy bank policy
 Do not bulk-change existing easy questions to hard. The existing bank contains a large legacy set with mixed difficulty and source coverage. Review and rewrite/retire items individually or in controlled course batches. Preserve history and do not silently alter past student results.
 
 ## 9. Suggested generation instruction
-> Create original, challenging university-level multiple-choice questions for the specified course using only the supplied course PDF(s). Prioritise application, analysis, calculations, interpretation and multi-step reasoning. Target 55% hard and 35% very hard, with 10% medium. Every item must be unambiguous, have exactly four plausible options and one defensible correct answer, and include a step-by-step teaching explanation. Record the source file and exact page(s) for each item. Do not invent facts or use material outside the PDFs. Reject any question whose answer cannot be verified from the source. Return structured records and do not publish them until validation and human review are complete.
+> Create original, rigorous university-level multiple-choice questions for the specified course using only the supplied course PDF(s). Mix precise understanding, conceptual interpretation, application, calculations, data interpretation, multi-step reasoning, and synthesis across related topics. Do not assign difficulty categories. Every item must be unambiguous, have exactly four plausible options and one defensible correct answer, and include a step-by-step teaching explanation. Record the source file and exact page(s) for each item. Do not invent facts or use material outside the PDFs. Reject any question whose answer cannot be verified from the source. Return structured records and do not publish them until validation and academic review are complete.
