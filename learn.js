@@ -96,7 +96,7 @@ function normalizeMaterialCourse(value){return String(value||'').toUpperCase().r
 function isPrimeR2MaterialUrl(value){
  try{
   const url=new URL(String(value||''),location.origin);
-  return url.origin===location.origin && url.pathname.startsWith('/api/material-pdf/course-materials/') && /\\.pdf$/i.test(decodeURIComponent(url.pathname));
+  return url.origin===location.origin && url.pathname.startsWith('/api/material-pdf/course-materials/') && /\.pdf$/i.test(decodeURIComponent(url.pathname));
  }catch(_){return false;}
 }
 async function loadCoursePdfMaterials(){
