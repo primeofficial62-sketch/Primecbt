@@ -523,7 +523,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /askQuestionBankWriter\(prompt, \{/);
   assert.match(admin, /maxOutputTokens: Math\.min\(14000, Math\.max\(2600, want \* 260\)\), responseMimeType: 'application\/json', responseSchema: schema/);
   assert.match(admin, /let want = Math\.min\(Math\.max\(parseInt\(b\.count, 10\) \|\| 10, 1\), 50\)/);
-  assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
+  assert.match(admin, /signal: controller\.signal/);
   assert.match(admin, /rotatedGroqCandidates\.slice\(0, 2\)/);
   const askStart = admin.indexOf('async function askGemini(prompt, customBody, options)');
   const askEnd = admin.indexOf('\n}', askStart);
