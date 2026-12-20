@@ -542,7 +542,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(generator, /pdfCharacters < 16000/);
   assert.match(generator, /PARALLEL SHARD/);
   assert.match(generator, /b\.defer_insert !== true/);
-  assert.match(admin, /Promise\.allSettled\(shardSizes\.map/);
+  assert.match(admin, /Promise\.allSettled\(shardPromises\)/);
   assert.match(admin, /candidate_rows/);
   assert.match(admin, /const seen = Object\.create\(null\)/);
   assert.match(admin, /withStageTimeout\(insertQuestions\(uniqueRows\), 15000, 'course question database insert'\)/);
@@ -983,7 +983,7 @@ test('PDF generation persists question counts after each successful batch', asyn
   assert.match(admin, /await reportProgress\(\)/);
   assert.match(admin, /const need = Math\.min\(target - have, 50\)/);
   assert.match(admin, /count: shardSize/);
-  assert.match(admin, /Promise\.allSettled\(shardSizes\.map/);
+  assert.match(admin, /Promise\.allSettled\(shardPromises\)/);
   assert.match(admin, /stats\.saved >= need && total < target/);
   assert.match(admin, /generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target, jobId: job\.id \}\)/);
 });
