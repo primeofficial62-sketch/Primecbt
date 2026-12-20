@@ -2179,6 +2179,7 @@ async function runJob(req, job, t0) {
           const sharedCourse = ((await sb('/rest/v1/courses?id=eq.' + enc(job.course_id) + '&select=id,title,code,description')).data || [])[0];
           if (!sharedCourse) throw new Error('Course not found while preparing generation source.');
           const sharedCourseCount = await withStageTimeout(count('questions', '&course_id=eq.' + enc(sharedCourse.id)), 20000, 'shared course question count');
+          const sharedExistingQuestions = (await withStageTimeout(sb('/rest/v1/questions?course_id=eq.' + enc(sharedCourse.id) + '&select=question&order=created_at.desc&limit=1000'), 20000, 'shared existing question lookup')).data || [];
           const sharedPractice = await withStageTimeout(getPracticeCourseTopicsUncached(sharedCourse), 20000, 'shared course practice topics');
           const sharedTopicSource = String(sharedPractice.source || '');
           const requestedTopicIds = Array.isArray(job.topic_ids) ? job.topic_ids.map(String).filter(function (x) { return !!x.trim(); }) : [];
@@ -2234,6 +2235,7 @@ async function runJob(req, job, t0) {
                 course_id: job.course_id,
                 preloaded_course: sharedCourse,
                 preloaded_course_count: sharedCourseCount,
+                preloaded_existing_questions: sharedExistingQuestions,
                 preloaded_practice: sharedPractice,
                 preloaded_topics: sharedTopics,
                 preloaded_topic_ids: sharedTopicIds,
@@ -4976,7 +4978,12 @@ const actions = {
     recordShardStage('source_ready', { elapsed_ms: Date.now() - shardStartedAt });
     // The full course count is queried separately above. Keep a recent dedupe window
     // rather than downloading thousands of full question stems on every batch.
-    const existingRows = (await sb('/rest/v1/questions?course_id=eq.' + enc(course.id) + '&select=question&order=created_at.desc&limit=1000')).data || [];
+    shardStage = 'existing_questions';
+    recordShardStage('existing_questions_start');
+    const existingRows = Array.isArray(b.preloaded_existing_questions)
+      ? b.preloaded_existing_questions
+      : ((await sb('/rest/v1/questions?course_id=eq.' + enc(course.id) + '&select=question&order=created_at.desc&limit=1000')).data || []);
+    recordShardStage('existing_questions_success', { valid_rows: existingRows.length });
     const existing = {};
     const stems = [];
     existingRows.forEach(function (q) {
