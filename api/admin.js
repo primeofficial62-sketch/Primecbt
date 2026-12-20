@@ -201,7 +201,7 @@ const TABLES = {
   learning_lessons: { cols: ['topic_id', 'title', 'content', 'summary', 'estimated_minutes', 'sort_order', 'status', 'version', 'published_at'], search: ['title', 'summary'], order: 'sort_order', asc: true, del: true },
   learning_question_drafts: { cols: ['status'], search: ['question'], order: 'created_at', del: false },
   courses: { cols: ['title', 'code', 'description'], search: ['title', 'code'], order: 'title', asc: true, del: true },
-  questions: { cols: ['course_id', 'question', 'options', 'correct_index', 'explanation', 'difficulty', 'image_url', 'svg', 'hint'], search: ['question'], order: 'created_at', del: true },
+  questions: { cols: ['course_id', 'question', 'options', 'correct_index', 'explanation', 'image_url', 'svg', 'hint'], search: ['question'], order: 'created_at', del: true },
   materials: { cols: ['title', 'course', 'category', 'material_type', 'file_url', 'page_count', 'size_bytes', 'file_hash', 'content_fingerprint', 'drive_file_id', 'source_url', 'file_type', 'duplicate_flag', 'duplicate_candidates'], search: ['title', 'course'], order: 'created_at', del: true },
   material_topics: { cols: [], search: ['topic', 'course'], order: 'id', asc: false, del: false },
   achievements: { cols: ['title', 'slug', 'description', 'icon', 'metric', 'threshold', 'sort_order'], search: ['title', 'slug'], order: 'sort_order', asc: true, del: true },
@@ -6982,10 +6982,10 @@ const actions = {
 
     // Strict challenge pool: hard difficulty only, four distinct options, valid answer,
     // explanation and a non-empty source quote. Easy/medium or incomplete bank items never qualify.
-    const bank = (await sb('/rest/v1/questions?select=id,options,correct_index,source_quote,explanation,difficulty&course_id=eq.' + enc(courseId) + '&difficulty=eq.hard&source_quote=not.is.null&explanation=not.is.null&limit=5000')).data || [];
+    const bank = (await sb('/rest/v1/questions?select=id,options,correct_index,source_quote,explanation&course_id=eq.' + enc(courseId) + '&source_quote=not.is.null&explanation=not.is.null&limit=5000')).data || [];
     const eligible = bank.filter(function(q){
       const opts = Array.isArray(q.options) ? q.options.map(function(x){return String(x||'').trim();}) : [];
-      return q.difficulty === 'hard' && String(q.source_quote||'').trim().length >= 12 &&
+      return String(q.source_quote||'').trim().length >= 12 &&
         String(q.explanation||'').trim().length >= 8 && opts.length === 4 &&
         opts.every(Boolean) && new Set(opts).size === 4 &&
         Number.isInteger(Number(q.correct_index)) && Number(q.correct_index) >= 0 && Number(q.correct_index) <= 3;
@@ -6996,7 +6996,7 @@ const actions = {
     }
     const created = (await sb('/rest/v1/quiz_challenges', {
       method:'POST', headers:{Prefer:'return=representation'},
-      body:{title:title,course_id:courseId,question_count:count,duration_minutes:duration,starts_at:startsAt.toISOString(),difficulty:'hard',status:'draft',created_by:'admin'}
+      body:{title:title,course_id:courseId,question_count:count,duration_minutes:duration,starts_at:startsAt.toISOString(),status:'draft',created_by:'admin'}
     })).data || [];
     const challenge = created[0];
     if (!challenge) throw new HttpError(500, 'Challenge could not be created.');
