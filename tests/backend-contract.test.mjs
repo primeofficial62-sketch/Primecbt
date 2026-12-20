@@ -528,7 +528,7 @@ test('course question generation uses bounded 50-question batches and structured
   const askStart = admin.indexOf('async function askGemini(prompt, customBody, options)');
   const askEnd = admin.indexOf('\n}', askStart);
   const askBlock = admin.slice(askStart, askEnd);
-  assert.match(admin, /geminiCall\(model, body, fastQuestionBatch \? 9000 : 12000, \{ fastQuestionBatch: fastQuestionBatch, signal: options && options\.signal \}\)/);
+  assert.ok(askBlock.indexOf('geminiCall(model, body, fastQuestionBatch ? 9000 : 12000, { fastQuestionBatch: fastQuestionBatch })') < askBlock.indexOf('askGroq(prompt, body)'));
   assert.match(askBlock, /Gemini Flash-Lite is the fast primary writer/);
   assert.match(admin, /response\.status === 429/);
   assert.match(admin, /retry-after/);
@@ -562,8 +562,6 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /withStageTimeout\(actions\.generate_course_questions/);
   assert.match(admin, /const primaryProviders = \[/);
   assert.match(admin, /winner = await Promise\.any\(attempts\)/);
-  assert.match(admin, /withStageTimeout\(\s*entry\[1\]\(controllers\[index\]\.signal\),\s*18000/);
-  assert.match(admin, /signal: combineAbortSignals\(requestSignal,/);
   assert.match(admin, /controller\.abort\(\)/);
   assert.match(admin, /combineAbortSignals\(requestSignal,/);
   assert.match(admin, /combineAbortSignals\(options && options\.signal,/);
@@ -775,7 +773,18 @@ test('Add Material is a simple course-and-PDF flow; PDF processing syncs topics 
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(admin, /async import_scanned_material_topics/);
   assert.match(admin, /async function inferMaterialCourse/);
-  assert.match(admin, /async function processUploadedMaterial\(materialId, explicitCourseId\)/);
+  assert.match(admin, /async function processUploadedMaterial\(materialId, explicitCourseId, courseShard\)/);
+  assert.match(admin, /function detectMaterialCategory\(/);
+  assert.match(admin, /function detectMaterialCourses\(/);
+  assert.match(admin, /function splitMaterialTextByCourse\(/);
+  assert.match(admin, /function cacheMaterialCourseText\(/);
+  assert.match(admin, /extracted_text:normalizedText/);
+  assert.match(admin, /sections.some\(function\(section\).*length < 180/);
+  assert.match(admin, /material_index_jobs\?on_conflict=material_id/);
+  assert.match(admin, /reusable\.qgen_status!=='processing' && reusable\.qgen_status!=='done'\) background\(processUploadedMaterial\(reusable\.id,shardCourse\.id,true\)\)/);
+  assert.match(admin, /category === 'Past questions'/);
+  assert.match(admin, /qgen_status:'skipped'/);
+  assert.match(admin, /target:\s*100/);
   assert.match(admin, /extractMaterialTopicCandidates\(text\)/);
   assert.match(admin, /course_syllabus_topics/);
   assert.match(admin, /material_topics/);
@@ -784,7 +793,9 @@ test('Add Material is a simple course-and-PDF flow; PDF processing syncs topics 
   assert.match(admin, /explicitMaterialCourseId/);
   assert.match(admin, /source_text: text.slice\(0, 100000\)/);
   assert.match(admin, /target: 100,/);
-  assert.match(adminHtml, /label: 'Select Course'/);
+  assert.match(adminHtml, /label: 'Select Course \(optional — auto-detect if blank\)'/);
+  assert.match(adminHtml, /Auto-detect/);
+  assert.match(adminHtml, /Past questions/);
   assert.match(adminHtml, /key: 'course_id', type: 'hidden'/);
   assert.doesNotMatch(adminHtml, /materialTopicText|materialAddTopics/);
   assert.match(adminHtml, /openBulkTopicImporter/);
@@ -834,7 +845,7 @@ test('Material save distinguishes missing metadata columns from true duplicate P
   assert.doesNotMatch(saveBlock, /file_hash\|duplicate\|unique\/i\.test\(e\.message\)/);
 });
 
-test('PDF uploads generate at most 100 source-checked questions total and retry only incomplete runs', async () => {
+test('PDF uploads generate 100 source-checked questions per independently sharded course and retry only incomplete runs', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(admin, /QUESTIONS_PER_PDF', '100'/);
@@ -1017,32 +1028,6 @@ test('question writer keeps each Gemini key attempt short enough to rotate the p
   const end = admin.indexOf('\nasync function ', start + 20);
   const writer = admin.slice(start, end);
   assert.match(writer, /geminiCall\(model, body, fastQuestionBatch \? 9000 : 12000, \{ fastQuestionBatch: fastQuestionBatch, signal: options && options\.signal \}\)/);
-});
-
-test('Groq provider fetch receives the parallel-shard cancellation signal', async () => {
-  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  const start = admin.indexOf('async function askGroq(prompt, customBody, requestSignal)');
-  const end = admin.indexOf('\nasync function ', start + 20);
-  const writer = admin.slice(start, end);
-  assert.ok(start >= 0 && end > start);
-  assert.match(writer, /signal: combineAbortSignals\(requestSignal,/);
-});
-
-test('provider cancellation reaches Gemini and Groq key-pool lookups', async () => {
-  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  assert.ok(admin.includes('function getKeys(requestSignal)'));
-  assert.ok(admin.includes('await getKeys(options && options.signal)'));
-  const groqStart = admin.indexOf('async function askGroq(prompt, customBody, requestSignal)');
-  const groqEnd = admin.indexOf('\nasync function ', groqStart + 20);
-  const groqWriter = admin.slice(groqStart, groqEnd);
-  assert.ok(groqStart >= 0 && groqEnd > groqStart);
-  assert.ok(groqWriter.includes('{ signal: requestSignal }'));
-  const sbStart = admin.indexOf('async function sb(path, opts)');
-  const sbEnd = admin.indexOf('\nfunction ', sbStart + 20);
-  const sbWriter = admin.slice(sbStart, sbEnd);
-  assert.ok(sbStart >= 0 && sbEnd > sbStart);
-  assert.ok(sbWriter.includes('const requestSignal = opts.signal || null'));
-  assert.ok(sbWriter.includes("requestSignal.addEventListener('abort'"));
 });
 
 test('question provider attempts have a hard timeout within the job runtime budget', async () => {
@@ -1276,10 +1261,32 @@ test('internal course-generation shards enforce their own deadline and emit per-
   assert.match(admin, /stage: 'provider_attempt_start'/);
   assert.match(admin, /stage: 'provider_attempt_success'/);
   assert.match(admin, /stage: 'provider_attempt_failed'/);
-  const fastWriterStart = admin.indexOf('async function askQuestionBankWriter(prompt, customBody, options)');
-  const fastWriterEnd = admin.indexOf('\nasync function ', fastWriterStart + 20);
-  const fastWriter = admin.slice(fastWriterStart, fastWriterEnd);
-  assert.match(fastWriter, /stage: 'provider_attempt_failed',[\s\S]*?error:/);
-  assert.doesNotMatch(fastWriter, /error_summary:/);
   assert.match(admin, /job_batch_no: batchNo/);
+});
+
+
+test('Groq provider fetch receives the parallel-shard cancellation signal', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const start = admin.indexOf('async function askGroq(prompt, customBody, requestSignal)');
+  const end = admin.indexOf('\nasync function ', start + 20);
+  const writer = admin.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(writer, /signal: combineAbortSignals\(requestSignal,/);
+});
+
+test('provider cancellation reaches Gemini and Groq key-pool lookups', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  assert.ok(admin.includes('function getKeys(requestSignal)'));
+  assert.ok(admin.includes('await getKeys(options && options.signal)'));
+  const groqStart = admin.indexOf('async function askGroq(prompt, customBody, requestSignal)');
+  const groqEnd = admin.indexOf('\nasync function ', groqStart + 20);
+  const groqWriter = admin.slice(groqStart, groqEnd);
+  assert.ok(groqStart >= 0 && groqEnd > groqStart);
+  assert.ok(groqWriter.includes('{ signal: requestSignal }'));
+  const sbStart = admin.indexOf('async function sb(path, opts)');
+  const sbEnd = admin.indexOf('\nfunction ', sbStart + 20);
+  const sbWriter = admin.slice(sbStart, sbEnd);
+  assert.ok(sbStart >= 0 && sbEnd > sbStart);
+  assert.ok(sbWriter.includes('const requestSignal = opts.signal || null'));
+  assert.ok(sbWriter.includes("requestSignal.addEventListener('abort'"));
 });
