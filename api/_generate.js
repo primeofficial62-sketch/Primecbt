@@ -32,7 +32,10 @@ const SYSTEM = [
   '5. Do not repeat a question. Spread the questions across the whole PDF, not only the first pages.',
   '6. The "explanation" must say why the answer is correct, using only the PDF.',
   '7. If the PDF does not contain enough material for the requested number, return fewer questions. Never pad.',
-  '8. Skip tables of contents, references, acknowledgements and blank or unreadable parts.'
+  '8. Skip tables of contents, references, acknowledgements and blank or unreadable parts.',
+  '9. Build a rigorous university-level mix: precise concept checks, interpretation, application, calculations, multi-step reasoning, and synthesis across related sections.',
+  '10. Prefer realistic course-specific scenarios and analytical stems. Do not use trick wording, ambiguous assumptions, or outside-syllabus knowledge.',
+  '11. Vary the cognitive demand naturally across the set. Do not assign, request, or output difficulty categories.'
 ].join('\n');
 
 const RESPONSE_SCHEMA = {
@@ -47,10 +50,9 @@ const RESPONSE_SCHEMA = {
           options: { type: 'ARRAY', items: { type: 'STRING' }, minItems: 4, maxItems: 4 },
           correct_index: { type: 'INTEGER' },
           explanation: { type: 'STRING' },
-          difficulty: { type: 'STRING', enum: ['easy', 'medium', 'hard'] },
           source_quote: { type: 'STRING' }
         },
-        required: ['question', 'options', 'correct_index', 'explanation', 'difficulty', 'source_quote']
+        required: ['question', 'options', 'correct_index', 'explanation', 'source_quote']
       }
     }
   },
@@ -165,7 +167,6 @@ async function generateFromMaterial(supabase, args) {
       options,
       correct_index: q.correct_index,
       explanation: String(q.explanation || '').trim(),
-      difficulty: ['easy', 'medium', 'hard'].includes(q.difficulty) ? q.difficulty : 'medium',
       source_material_id: mat.id,
       source_quote: String(q.source_quote).trim().slice(0, 400),
       ai_generated: true
