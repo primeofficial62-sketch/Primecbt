@@ -2394,14 +2394,25 @@ async function signUpload(path) {
 // saves its progress, and the next minute carries on from there.
 const JOB_LOCK_MS = RUN_BUDGET_MS + 30000;
 const MAX_JOB_FAILURES = 8;
-const jobPatch = function (id, body) {
+const jobPatch = async function (id, body) {
   // Fence every checkpoint/release to a currently running job. A late Worker
   // continuation must never revive a job that an admin has cancelled or that
-  // another scheduler invocation has already transitioned.
-  return sb('/rest/v1/question_jobs?id=eq.' + enc(id) + '&status=eq.running', {
-    method: 'PATCH', headers: { Prefer: 'return=representation' },
-    body: Object.assign({ updated_at: new Date().toISOString() }, body)
-  });
+  // another scheduler invocation has already transitioned. Bound the write and
+  // retry once: a stalled checkpoint must not hold the whole 50-question batch.
+  const path = '/rest/v1/question_jobs?id=eq.' + enc(id) + '&status=eq.running';
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      return await withStageTimeout(sb(path, {
+        method: 'PATCH', headers: { Prefer: 'return=representation' },
+        body: Object.assign({ updated_at: new Date().toISOString() }, body)
+      }), 8000, 'question job state checkpoint');
+    } catch (error) {
+      lastError = error;
+      if (attempt === 0) await sleep(250);
+    }
+  }
+  throw lastError || new Error('Question job state checkpoint failed.');
 };
 
 async function runJob(req, job, t0) {
@@ -2763,6 +2774,8 @@ async function runJob(req, job, t0) {
                 saved: saved, batch_no: batchNo, empty_batches: empty, fails: fails,
                 error: shardErrors.join(' | ') || 'No questions were saved in this parallel wave; retrying immediately.',
                 locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString()
+              }).catch(function (error) {
+                console.warn('Zero-save retry checkpoint delayed:', String(error && error.message || error).slice(0, 180));
               });
               console.warn('PRIME CBT generation retrying a zero-save shard wave immediately', JSON.stringify({
                 job_id: job.id, batch_no: batchNo - 1, shard_failures: shardFailures,
@@ -2794,6 +2807,10 @@ async function runJob(req, job, t0) {
         await jobPatch(job.id, {
           saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: null,
           locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString()
+        }).catch(function (error) {
+          // Per-shard checkpoints already persist inserted rows. A slow batch-level
+          // checkpoint must not prevent the worker from immediately filling a shortfall.
+          console.warn('Question batch checkpoint delayed; continuing with saved shard progress:', String(error && error.message || error).slice(0, 180));
         });
       } catch (e) {
         const msg = (e && e.message) || 'Question writing failed.';
