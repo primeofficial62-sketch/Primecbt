@@ -1553,3 +1553,25 @@ test('question jobs reconcile committed progress after interruption and fence ca
   assert.match(migration, /questions_generation_job_id_idx/);
   assert.match(runJob, /permanentSourceFailure/);
 });
+
+
+test('admin generation queue exposes verified progress, provider summaries, and shard diagnostics', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const page = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
+  const start = admin.indexOf('async job_status(req)');
+  const end = admin.indexOf('async cancel_jobs(req)', start);
+  const status = admin.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(status, /saved_verified/);
+  assert.match(status, /progress_mismatch/);
+  assert.match(status, /legacy_unlinked/);
+  assert.match(status, /question_generation_shard_metrics/);
+  assert.match(status, /provider_summary/);
+  assert.match(status, /provider_attempt_success/);
+  assert.match(status, /provider_attempt_failed/);
+  assert.match(status, /shard_metrics: shardMetricRows/);
+  assert.match(page, /pqProviderSummary/);
+  assert.match(page, /pqShardMetrics/);
+  assert.match(page, /Progress mismatch/);
+  assert.match(page, /saved_verified/);
+});
