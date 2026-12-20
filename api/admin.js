@@ -1660,7 +1660,11 @@ function detectMaterialCourses(documentText, courses, explicitCourse) {
     }
     if (chosen) found.push(chosen);
   });
-  if (explicitCourse && !found.some(function(c){return String(c.id)===String(explicitCourse.id);})) found.unshift(explicitCourse);
+  if (explicitCourse) {
+    const explicitIndex = found.findIndex(function(c){return String(c.id)===String(explicitCourse.id);});
+    if (explicitIndex < 0) found.unshift(explicitCourse);
+    else if (explicitIndex > 0) found.unshift(found.splice(explicitIndex,1)[0]);
+  }
   return found;
 }
 
