@@ -30,8 +30,10 @@
     .pc-room-backdrop.open{display:flex}
     .pc-room-panel{width:min(920px,100%);max-height:94dvh;overflow:auto;background:#080808;border:1px solid rgba(148,163,184,.18);border-radius:22px;color:#F5F5F5;box-shadow:0 25px 90px rgba(0,0,0,.5)}
     .pc-room-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;background:rgba(11,18,34,.96);border-bottom:1px solid rgba(148,163,184,.13);backdrop-filter:blur(12px)}
-    .pc-room-head small{display:block;color:#B84E16;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+    .pc-room-head small{display:block;color:#00E5B0;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
     .pc-room-head strong{display:block;margin-top:4px;font-size:15px}
+    .pc-room-home{display:none;border:1px solid rgba(0,229,176,.35);border-radius:10px;padding:9px 12px;background:rgba(0,229,176,.1);color:#00E5B0;font-size:11px;font-weight:800;white-space:nowrap}
+    body.pc-challenge-open nav.pn-bottom,body.pc-challenge-open .bottom-nav,body.pc-challenge-open .mobile-bottom-nav{display:none!important}
     .pc-room-close{width:36px;height:36px;border:1px solid rgba(255,255,255,.13);border-radius:11px;background:#171717;color:#fff;font-size:20px}
     .pc-room-content{padding:18px}
     .pc-room-hero{padding:20px;border-radius:18px;background:linear-gradient(140deg,rgba(184,78,22,.15),rgba(16,25,45,.8));border:1px solid rgba(184,78,22,.22);text-align:center}
@@ -99,6 +101,10 @@
     @media(prefers-reduced-motion:reduce){.pc-podium-celebration,.pc-podium-person{animation:none}}
     @media(max-width:520px){.pc-room-backdrop{padding:0;align-items:stretch}.pc-room-panel{max-height:100dvh;border-radius:0;border-left:0;border-right:0}.pc-room-content{padding:13px}.pc-room-people{grid-template-columns:repeat(2,minmax(0,1fr))}.pc-room-hero h2{font-size:19px}}
     /* PRIME CBT unified deep-navy and emerald quiz theme */
+    .pc-room-panel,.pc-room-panel *{accent-color:#00E5B0}
+    .pc-challenge-card{border-color:rgba(0,229,176,.22)!important}
+    .pc-room-hero,.pc-host-announcements,.pc-podium-celebration{border-color:rgba(0,229,176,.25)!important}
+    .pc-room-home{display:none}
     .pc-challenge-card{background:linear-gradient(145deg,rgba(0,229,176,.08),#0f172a 68%)!important;border-color:rgba(0,229,176,.22)!important;color:#f1f5f9!important}
     .pc-room-panel{background:#060b1a!important;border-color:#334155!important;color:#f1f5f9!important}
     .pc-room-head{background:rgba(6,11,26,.97)!important;border-color:rgba(148,163,184,.16)!important}
@@ -139,7 +145,7 @@
     modal = document.createElement("div");
     modal.id = "pcChallengeRoom";
     modal.className = "pc-room-backdrop";
-    modal.innerHTML = '<section class="pc-room-panel" role="dialog" aria-modal="true" aria-label="PRIME Quiz Challenge"><header class="pc-room-head"><div><small>PRIME-CBT • LIVE CHALLENGE</small><strong id="pcRoomTitle">Quiz Challenge</strong></div><button class="pc-room-close" type="button" data-room-action="close" aria-label="Close">×</button></header><div class="pc-room-content" id="pcRoomContent"><div class="pc-challenge-empty">Loading challenge room…</div></div></section>';
+    modal.innerHTML = '<section class="pc-room-panel" role="dialog" aria-modal="true" aria-label="PRIME Quiz Challenge"><header class="pc-room-head"><div><small>PRIME-CBT • LIVE CHALLENGE</small><strong id="pcRoomTitle">Quiz Challenge</strong></div><div style="display:flex;align-items:center;gap:8px"><button class="pc-room-home" type="button" data-room-action="home">Back to Home</button><button class="pc-room-close" type="button" data-room-action="close" aria-label="Close">×</button></div></header><div class="pc-room-content" id="pcRoomContent"><div class="pc-challenge-empty">Loading challenge room…</div></div></section>';
     document.body.appendChild(modal);
     return modal;
   }
@@ -154,7 +160,7 @@
     return '<div class="pc-room-person">' + avatar(person) + '<div style="min-width:0"><div class="pc-room-person-name">' + esc(person.name) + '</div><div class="pc-room-person-meta"><i class="pc-room-online ' + (person.online ? '' : 'pc-room-offline') + '"></i>' + (person.online ? 'Online now' : 'Registered') + (meta ? ' · ' + esc(meta) : '') + '</div></div></div>';
   }
   function initRoom(supabase) {
-    const modal = createModal(), content = modal.querySelector("#pcRoomContent"), title = modal.querySelector("#pcRoomTitle");
+    const modal = createModal(), content = modal.querySelector("#pcRoomContent"), title = modal.querySelector("#pcRoomTitle"), homeButton = modal.querySelector(".pc-room-home");
     let challengeId = "", room = null, currentIndex = 0, serverOffset = 0, refreshTimer = null, clockTimer = null, busy = false, closed = true;
     const nowServer = () => Date.now() + serverOffset;
     const fmt = (ms) => {
@@ -166,15 +172,26 @@
       const token = data?.session?.access_token;
       if (!token) throw new Error("Your sign-in session could not be verified. Please sign in again.");
       const url = "/api/challenges" + (challengeId ? "?challenge_id=" + encodeURIComponent(challengeId) : "");
-      const response = await fetch(url, {
-        method,
-        headers: { Authorization: "Bearer " + token, ...(body ? { "Content-Type": "application/json" } : {}) },
-        body: body ? JSON.stringify(body) : undefined,
-        cache: "no-store"
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || "The challenge service is temporarily unavailable.");
-      return payload;
+      let lastError;
+      for (let attempt = 0; attempt < (method === "GET" ? 2 : 1); attempt++) {
+        try {
+          const response = await fetch(url, {
+            method,
+            headers: { Authorization: "Bearer " + token, ...(body ? { "Content-Type": "application/json" } : {}) },
+            body: body ? JSON.stringify(body) : undefined,
+            cache: "no-store",
+            signal: AbortSignal.timeout(18000)
+          });
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(payload.error || "The challenge service is temporarily unavailable.");
+          return payload;
+        } catch (error) {
+          lastError = error;
+          if (method !== "GET" || attempt > 0) break;
+          await new Promise(resolve => setTimeout(resolve, 650));
+        }
+      }
+      throw lastError || new Error("The challenge service is temporarily unavailable.");
     }
     function peopleHtml(people) {
       if (!people.length) return '<div class="pc-challenge-empty">Students who have registered will appear here.</div>';
@@ -261,11 +278,12 @@
         (mine ? '<div class="pc-room-countdown">' + mine.score + '/' + mine.total_questions + '</div><div class="pc-room-sub">Your final score' + (mine.rank ? ' · Rank #' + mine.rank : '') + '</div>' : '<div class="pc-room-countdown">—</div><div class="pc-room-sub">You did not start an attempt.</div>') + '</div>' +
         celebration + '<div class="pc-room-section-title">Official leaderboard</div><div>' + leaderboard + '</div>' +
         (review ? '<div class="pc-room-section-title">Answer review</div>' + review : '') +
-        '<button type="button" class="pc-room-primary" data-room-action="close">Close results</button>';
+        '<button type="button" class="pc-room-primary" data-room-action="home">Back to Home</button>';
     }
     function render() {
       if (!room) return;
       title.textContent = room.challenge.title;
+      homeButton.style.display = room.state === "results" ? "inline-flex" : "none";
       if (room.state === "waiting") renderWaiting();
       else if (room.state === "live") renderLive();
       else renderResults();
@@ -291,7 +309,15 @@
           render();
         }
       } catch (error) {
-        if (!closed) content.innerHTML = '<div class="pc-challenge-empty pc-challenge-error">' + esc(error.message) + '</div><button class="pc-room-primary" data-room-action="refresh">Try again</button>';
+        clearInterval(refreshTimer); clearInterval(clockTimer);
+        if (!closed) {
+          const old = content.querySelector(".pc-room-error");
+          if (old) old.remove();
+          const notice = document.createElement("div");
+          notice.className = "pc-challenge-empty pc-challenge-error pc-room-error";
+          notice.innerHTML = '<div>' + esc(error.message || "Connection interrupted. Your saved answers are safe.") + '</div><button class="pc-room-primary" type="button" data-room-action="refresh">Retry connection</button>';
+          content.prepend(notice);
+        }
       }
     }
     async function start() {
@@ -335,10 +361,11 @@
       challengeId = id; closed = false; room = null; currentIndex = 0; busy = false;
       modal.classList.add("open"); document.body.style.overflow = "hidden";
       content.innerHTML = '<div class="pc-challenge-empty">Connecting to the challenge room…</div>';
+      document.body.classList.add("pc-challenge-open");
       await refresh();
       clearInterval(refreshTimer); clearInterval(clockTimer);
-      if (room?.state !== "results") {
-      refreshTimer = setInterval(refresh, 8000);
+      if (room && room.state !== "results") {
+      refreshTimer = setInterval(refresh, 15000);
       clockTimer = setInterval(() => {
         if (!room || closed) return;
         const node = content.querySelector("#pcRoomCountdown");
@@ -364,7 +391,7 @@
     }
     function close() {
       closed = true; clearInterval(refreshTimer); clearInterval(clockTimer);
-      modal.classList.remove("open"); document.body.style.overflow = "";
+      modal.classList.remove("open"); document.body.classList.remove("pc-challenge-open"); document.body.style.overflow = "";
     }
     modal.addEventListener("click", async (event) => {
       if (event.target === modal) return;
@@ -372,7 +399,8 @@
       if (!button) return;
       const action = button.dataset.roomAction;
       if (action === "close") return close();
-      if (action === "refresh") return refresh();
+      if (action === "home") { close(); window.location.assign("/"); return; }
+      if (action === "refresh") { await refresh(); if (room && room.state !== "results" && !closed) { clearInterval(refreshTimer); clearInterval(clockTimer); refreshTimer=setInterval(refresh,15000); } return; }
       if (action === "start") return start();
       if (action === "prev") { currentIndex = Math.max(0,currentIndex-1); return render(); }
       if (action === "next") { currentIndex = Math.min((room.questions||[]).length-1,currentIndex+1); return render(); }
@@ -467,7 +495,7 @@
       }
     });
     load().catch((error) => { if (!container.querySelector(".pc-challenge-card")) container.innerHTML = '<div class="pc-challenge-empty pc-challenge-error">' + esc(error?.message || "Challenges could not load.") + '</div>'; });
-    const liveRefresh = setInterval(() => { if (document.visibilityState === "visible") load().catch(() => {}); }, 5000);
+    const liveRefresh = setInterval(() => { if (document.visibilityState === "visible" && !document.body.classList.contains("pc-challenge-open")) load().catch(() => {}); }, 30000);
     window.addEventListener("pagehide", () => clearInterval(liveRefresh), { once: true });
   }
   function start() { document.querySelectorAll("[data-prime-challenges]").forEach(mount); }
