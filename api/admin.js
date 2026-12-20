@@ -1989,18 +1989,29 @@ async function insertQuestions(rows) {
   })) {
     throw new HttpError(400, 'Question save blocked: every question needs a valid course link and any supplied source-material link must be valid.');
   }
+  const payloadRows = rows.map(function (row) {
+    const clean = Object.assign({}, row);
+    delete clean._topic_key;
+    return clean;
+  });
   try {
-    await sb('/rest/v1/questions', { method: 'POST', body: rows });
+    const inserted = await sb('/rest/v1/questions', {
+      method: 'POST', headers: { Prefer: 'return=representation' }, body: payloadRows
+    });
+    return inserted.data || [];
   } catch (e) {
     // Only optional presentation/annotation fields may be omitted on older schemas.
     // Never remove source_material_id from PDF question rows during a fallback retry.
     if (/column|schema cache/i.test(e.message)) {
-      const optionalRows = rows.map(function (r) {
+      const optionalRows = payloadRows.map(function (r) {
         const c = Object.assign({}, r);
         delete c.source_quote; delete c.ai_generated; delete c.svg; delete c.image_url;
         return c;
       });
-      await sb('/rest/v1/questions', { method: 'POST', body: optionalRows });
+      const inserted = await sb('/rest/v1/questions', {
+        method: 'POST', headers: { Prefer: 'return=representation' }, body: optionalRows
+      });
+      return inserted.data || [];
     } else throw e;
   }
 }
@@ -2143,6 +2154,7 @@ async function generateForMaterialInner(mat, courseId, opts) {
     const text = await loadMaterialText(mat, opts.text);
     const materialTopics = await extractAndSaveMaterialTopics(mat, course, text);
     const topicCoverage = (materialTopics || []).map(function (item) { return String(item.topic || '').trim(); }).filter(Boolean).slice(0, 60);
+    const topicByName = new Map((materialTopics || []).map(function (item) { return [normQ(item.topic), String(item.topic_key || '')]; }).filter(function (entry) { return entry[0] && entry[1]; }));
     // Similarity fingerprints are calculated by processMaterialIndexJobs in the background.
     // Do not block question generation on document indexing.
 
@@ -2189,7 +2201,9 @@ async function generateForMaterialInner(mat, courseId, opts) {
           typeof it.explanation === 'string' && it.explanation.trim().length >= 40 &&
           typeof it.source_quote === 'string';
         const quote = ok ? normText(it.source_quote) : '';
-        if (!ok || quote.length < 15 || haystack.indexOf(quote) < 0) { stats.rejected++; return; }   // the quoted passage must really exist in the file
+        const requestedTopic = normQ(it && (it.topic || it.topic_name) || '');
+        const topicKey = requestedTopic ? topicByName.get(requestedTopic) || '' : '';
+        if (!ok || quote.length < 15 || haystack.indexOf(quote) < 0 || (topicByName.size && !topicKey)) { stats.rejected++; return; }   // source quote and topic must match the uploaded material
         const key = normQ(it.question);
         if (existing[key]) { stats.duplicates++; return; }
         existing[key] = 1;
@@ -2205,7 +2219,8 @@ async function generateForMaterialInner(mat, courseId, opts) {
           source_material_id: matKey,
           source_quote: it.source_quote.trim().slice(0, 400),
           ai_generated: true,
-          svg: cleanSvg(it.svg)
+          svg: cleanSvg(it.svg),
+          _topic_key: topicKey || null
         });
       });
       return rows;
@@ -2250,7 +2265,16 @@ async function generateForMaterialInner(mat, courseId, opts) {
             const rows = validateAndKeep(items);
             let inserted = 0;
             if (rows.length) {
-              await insertQuestions(rows);
+              const insertedRows = await insertQuestions(rows);
+              const topicLinks = (insertedRows || []).map(function (savedRow, index) {
+                const topicKey = rows[index] && rows[index]._topic_key;
+                return savedRow && savedRow.id && topicKey ? { question_id: savedRow.id, material_id: matKey, topic_key: topicKey } : null;
+              }).filter(Boolean);
+              for (let linkOffset = 0; linkOffset < topicLinks.length; linkOffset += 100) {
+                await sb('/rest/v1/question_topics?on_conflict=question_id,topic_key', {
+                  method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates' }, body: topicLinks.slice(linkOffset, linkOffset + 100)
+                });
+              }
               stats.saved += rows.length;
               inserted = rows.length;
               await reportProgress();
