@@ -2062,6 +2062,7 @@ async function openDriveImporter(done) {
       if (status && status.parentNode) status.parentNode.insertAdjacentElement('afterend', host); else $('sheetBody').appendChild(host);
     }
     host.innerHTML = '<div class="row-sub">Reading the PDF and identifying its course(s) and topics…</div>';
+    materialReviewState = { groups:[], unmatched:[], category:'Study Material', added:false, fileUrl:fileUrl };
     var scan = await api('scan_material_topics', { file_url:fileUrl, course_id:selectedCourseId || undefined, title:title || '' }, 180000);
     materialReviewState = { groups:scan.groups || [], unmatched:scan.unmatched_course_headings || [], category:scan.category || 'Study Material', added:false, fileUrl:fileUrl };
     if ($('f_category') && scan.category) $('f_category').value = scan.category;
@@ -2141,7 +2142,12 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         if (isPdf) {
           if ($('upStatus')) $('upStatus').textContent = 'PDF uploaded. Preparing editable topic preview…';
           try { await scanAndRenderMaterialTopics(url, $('f_course') && $('f_course').value, $('f_title') && $('f_title').value); }
-          catch (scanError) { toast('PDF uploaded, but topic preview failed: '+scanError.message, true); }
+          catch (scanError) {
+            var reviewHost=$('materialTopicReview');
+            if(reviewHost) reviewHost.innerHTML='<b>Topic scan failed</b><p class="row-sub">'+esc(scanError.message)+'</p><button type="button" class="btn primary" id="materialRetryScan">Retry topic scan</button>';
+            if($('materialRetryScan')) $('materialRetryScan').onclick=function(){scanAndRenderMaterialTopics(url,$('f_course')&&$('f_course').value,$('f_title')&&$('f_title').value).catch(function(e){toast(e.message,true);});};
+            toast('PDF uploaded, but topic preview failed: '+scanError.message, true);
+          }
         }
         toast('File uploaded');
       } catch (e) {
