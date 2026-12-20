@@ -1302,7 +1302,7 @@ test('provider calls are invoked only after their hard timeout is armed', async 
   const end = admin.indexOf('\nasync function askGemini', start);
   const writer = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(writer, /withStageTimeout\(\s*function \(\) \{ return entry\[1\]\(controllers\[index\]\.signal\); \},\s*18000/);
+  assert.match(writer, /withStageTimeout\(\s*function \(\) \{ return entry\[1\]\(controller\.signal\); \},\s*entry\[2\]/);
   assert.match(writer, /withStageTimeout\(\s*function \(\) \{ return entry\[1\]\(\); \},\s*entry\[2\]/);
   assert.match(writer, /withStageTimeout[\s\S]*?18000[\s\S]*?fast provider/);
 });
@@ -1520,4 +1520,11 @@ test('provider diagnostics are compacted to stay within Worker subrequest limits
   assert.doesNotMatch(helper, /'shard_dispatch'.*'provider_attempt_start'/s);
   const migration = await readFile(new URL('../supabase/migrations/20261220101000_question_provider_trace_compaction.sql', import.meta.url), 'utf8');
   assert.match(migration, /add column if not exists provider_trace jsonb/i);
+
+  assert.match(admin, /geminiModels\(\)\.slice\(0, 2\)/);
+  assert.match(admin, /let groqRequestQueue = Promise\.resolve\(\)/);
+  assert.match(admin, /let groqCooldownUntil = 0/);
+  assert.match(admin, /tokens per minute\|\\\\bTPM\\\\b/i);
+  assert.match(admin, /for \(const entry of primaryProviders\)/);
+  assert.doesNotMatch(admin, /Promise\.any\(attempts\)/);
 });;
