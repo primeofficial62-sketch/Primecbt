@@ -1440,3 +1440,10 @@ test('material type detection keeps mixed summary-and-past-question packs as Stu
   assert.equal(detectMaterialCategory({category:'Past questions',title:'CHM 104 Notes'}, 'Lecture notes and exercises.'), 'Past questions');
   assert.equal(detectMaterialCategory({category:'PDF',title:'CHM 104 Course Outline'}, 'Topics to be covered.'), 'Course Outline');
 });
+
+
+test('material progress does not display a done status when fewer than 100 questions are linked', async () => {
+  const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
+  assert.match(adminHtml, /qDone=q>=target/);
+  assert.match(adminHtml, /qFail=m\.qgen_status==='failed'\|\|\(m\.qgen_status==='done'&&q<target\)/);
+});
