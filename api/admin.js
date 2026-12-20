@@ -2469,46 +2469,50 @@ async function runJob(req, job, t0) {
         if (ids.length === 1 && String(generationCourse.id) !== String(job.course_id)) {
           await jobPatch(job.id, { course_id: generationCourse.id, course_title: generationCourse.title });
         }
-        const pdfBatchStartedAt = Date.now();
-        let pdfBatchError = null;
-        try {
-          await generateForMaterial(mat, generationCourse.id, { target: job.target, jobId: job.id });
-        } catch (generationError) {
-          pdfBatchError = generationError;
-          throw generationError;
-        } finally {
-          const elapsedMs = Date.now() - pdfBatchStartedAt;
-          const pdfCount = await safeCount('questions', '&source_material_id=eq.' + enc(materialId)).catch(function () { return existing; });
-          const requestedPdf = Math.min(50, Math.max(0, Number(job.target) - existing));
-          const pdfMetrics = {
-            job_id: job.id, course_id: generationCourse.id, course_title: generationCourse.title || '',
-            job_kind: 'pdf', batch_no: processed, requested: requestedPdf,
-            shard_count: 0, shard_failures: pdfBatchError ? 1 : 0,
-            saved: Math.max(0, pdfCount - existing), shortfall: Math.max(0, requestedPdf - Math.max(0, pdfCount - existing)),
-            source_max_ms: null, source_avg_ms: null, provider_max_ms: null, provider_avg_ms: null,
-            validation_max_ms: null, validation_avg_ms: null, insert_ms: 0, elapsed_ms: elapsedMs,
-            error_summary: pdfBatchError ? String(pdfBatchError.message || pdfBatchError).slice(0, 1000) : null
-          };
-          await withStageTimeout(sb('/rest/v1/question_generation_batch_metrics', { method: 'POST', body: pdfMetrics }),
-            8000, 'PDF batch performance metric write').catch(function (metricError) {
-              console.warn('PDF question generation performance metric write failed:', String(metricError && metricError.message || metricError).slice(0, 180));
-            });
-        }
-        const countNow = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
-        totalSaved += countNow; processed++;
-        if (countNow < job.target) {
-          const state = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=qgen_status,qgen_error')).data || [])[0] || {};
-          if (state.qgen_status === 'partial') {
-            await release({ status: 'pending', saved: countNow, error: 'Continuing question generation in the next background run.', retry_at: new Date(Date.now() + 15000).toISOString() });
-            return;
+        let countNow = existing;
+        let pdfPass = 0;
+        // A PDF target is 100, while each material writer pass is capped at 50.
+        // Complete both passes in this scheduler invocation when time remains;
+        // otherwise checkpoint and let the next scheduled run resume safely.
+        while (countNow < job.target && pdfPass < 2 && Date.now() - t0 < 100000) {
+          const beforeCount = countNow;
+          const pdfBatchStartedAt = Date.now();
+          let pdfBatchError = null;
+          try {
+            await generateForMaterial(mat, generationCourse.id, { target: job.target, jobId: job.id });
+          } catch (generationError) {
+            pdfBatchError = generationError;
+            throw generationError;
+          } finally {
+            const elapsedMs = Date.now() - pdfBatchStartedAt;
+            const pdfCount = await safeCount('questions', '&source_material_id=eq.' + enc(materialId)).catch(function () { return beforeCount; });
+            const requestedPdf = Math.min(50, Math.max(0, Number(job.target) - beforeCount));
+            const pdfMetrics = {
+              job_id: job.id, course_id: generationCourse.id, course_title: generationCourse.title || '',
+              job_kind: 'pdf', batch_no: processed + pdfPass, requested: requestedPdf,
+              shard_count: 0, shard_failures: pdfBatchError ? 1 : 0,
+              saved: Math.max(0, pdfCount - beforeCount), shortfall: Math.max(0, requestedPdf - Math.max(0, pdfCount - beforeCount)),
+              source_max_ms: null, source_avg_ms: null, provider_max_ms: null, provider_avg_ms: null,
+              validation_max_ms: null, validation_avg_ms: null, insert_ms: 0, elapsed_ms: elapsedMs,
+              error_summary: pdfBatchError ? String(pdfBatchError.message || pdfBatchError).slice(0, 1000) : null
+            };
+            await withStageTimeout(sb('/rest/v1/question_generation_batch_metrics', { method: 'POST', body: pdfMetrics }),
+              8000, 'PDF batch performance metric write').catch(function (metricError) {
+                console.warn('PDF question generation performance metric write failed:', String(metricError && metricError.message || metricError).slice(0, 180));
+              });
           }
+          countNow = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
+          pdfPass++;
+          if (countNow >= job.target) break;
+
+          const state = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=qgen_status,qgen_error')).data || [])[0] || {};
           if (state.qgen_status === 'failed') {
             const failureMessage = String(state.qgen_error || 'Question generation failed.');
             // A 402 from a legacy Supabase storage URL is not an AI outage and retrying
             // it every few minutes only starves healthy jobs. Keep existing questions and
             // preserve the job/material records, but stop automatic retries until the PDF
             // is re-uploaded or migrated to the current R2 bucket.
-            if (/Could not download the file \(402\)|This item is still in use by other records/i.test(failureMessage)) {
+            if (/Could not download the file \\(402\\)|This item is still in use by other records/i.test(failureMessage)) {
               await release({status:'failed',saved:countNow,error:failureMessage,retry_at:null});
               await setStatus(materialId,{qgen_status:'failed',qgen_count:countNow,qgen_error:failureMessage});
               return;
@@ -2524,7 +2528,15 @@ async function runJob(req, job, t0) {
             await release({status:'pending',saved:countNow,fails:retryFails,error:failureMessage,retry_at:new Date(Date.now()+retryMinutes*60000).toISOString()});
             return;
           }
-          await release({ status: 'done', saved: countNow, error: state.qgen_error || ('The PDF supported ' + countNow + ' valid questions; no more could be generated without weakening quality.') });
+          if (countNow <= beforeCount || state.qgen_status !== 'partial') {
+            await release({ status: 'pending', saved: countNow, batch_no: processed + pdfPass, error: 'Question generation made no further progress; it will resume safely.', retry_at: new Date(Date.now() + 15000).toISOString() });
+            return;
+          }
+        }
+        totalSaved += countNow;
+        processed++;
+        if (countNow < job.target) {
+          await release({ status: 'pending', saved: countNow, batch_no: processed, error: 'Continuing question generation in the next background run.', retry_at: new Date(Date.now() + 15000).toISOString() });
           return;
         }
       }
