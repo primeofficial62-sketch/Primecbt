@@ -1702,7 +1702,7 @@ function splitMaterialTextByCourse(documentText, courses) {
   hits.forEach(function(hit,index) {
     const end = index + 1 < hits.length ? hits[index + 1].start : source.length;
     const section = source.slice(hit.start,end).trim();
-    if (!section || section.length < 180) return;
+    if (!section) return;
     const id = String(hit.course.id);
     if (!grouped.has(id)) grouped.set(id,{course:hit.course,parts:[]});
     grouped.get(id).parts.push(section);
@@ -1760,6 +1760,10 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
     const category = detectMaterialCategory(mat, documentText);
     let sections = splitMaterialTextByCourse(documentText,courses);
 
+    if (sections.length > 1 && sections.some(function(section){return String(section.text || '').length < 180;})) {
+      await setStatus(materialId,{qgen_status:'failed',qgen_error:'PRIME CBT found multiple course headings but could not isolate enough text for every course. Please check that each course section contains its own content before processing.'});
+      return;
+    }
     if (sections.length > 1 && explicitCourse && !sections.some(function(section){return String(section.course.id)===String(explicitCourse.id);})) {
       await setStatus(materialId,{qgen_status:'failed',qgen_error:'The selected course does not match any course section detected in this multi-course PDF. Clear the course selection or choose a course that appears as a section heading.'});
       return;
@@ -1815,6 +1819,7 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
         }})).data || [];
         if (rows[0] && rows[0].id) {
           await cacheMaterialCourseText(rows[0],section.text);
+          await sb('/rest/v1/material_index_jobs?on_conflict=material_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{material_id:String(rows[0].id)}});
           background(processUploadedMaterial(rows[0].id,shardCourse.id,true));
         }
       }
