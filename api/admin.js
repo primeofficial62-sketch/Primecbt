@@ -1271,15 +1271,18 @@ async function ocrPdfWithGemini(buf) {
 // "fallback" is text the admin page already read in the browser; it is used only if the server cannot read the file.
 const materialTextCache = new Map();
 const materialTextInFlight = new Map();
+const MATERIAL_TEXT_INFLIGHT_TTL_MS = 45000;
 async function loadMaterialText(mat, fallback) {
   const key = mat && mat.id && mat.file_url ? String(mat.id) + '|' + String(mat.file_hash || mat.file_url) : '';
   if (!key) return loadMaterialTextUncached(mat, fallback);
   const pending = materialTextInFlight.get(key);
-  if (pending) return pending;
+  if (pending && Date.now() - pending.startedAt < MATERIAL_TEXT_INFLIGHT_TTL_MS) return pending.promise;
+  if (pending) materialTextInFlight.delete(key);
   const promise = loadMaterialTextUncached(mat, fallback);
-  materialTextInFlight.set(key, promise);
+  const entry = { promise: promise, startedAt: Date.now() };
+  materialTextInFlight.set(key, entry);
   try { return await promise; }
-  finally { if (materialTextInFlight.get(key) === promise) materialTextInFlight.delete(key); }
+  finally { if (materialTextInFlight.get(key) === entry) materialTextInFlight.delete(key); }
 }
 function withStageTimeout(promise, ms, stage) {
   let timer = null;
@@ -2025,8 +2028,8 @@ async function runJob(req, job, t0) {
       if (!cur || cur.status === 'cancelled') return;
       try {
         // Generate up to 50 questions as five independent 10-question AI calls.
-        // Each call returns validated candidates only; this worker deduplicates the
-        // combined results and performs one authoritative database insert.
+        // Each completed shard is deduplicated and saved immediately so one slow
+        // shard cannot hide progress from the other completed shards.
         const requested = Math.min(50, job.target - saved);
         const shardCount = Math.ceil(requested / 10);
         const shardSizes = Array.from({ length: shardCount }, function (_, i) {
@@ -2572,14 +2575,17 @@ async function findLearningTopicDuplicateGroups() {
 // Resolve exactly the same topic source as practice.html. Do not merge sources:
  // Practice uses syllabus first, then published native lessons, then legacy question tags.
 const practiceCourseTopicsInFlight = new Map();
+const PRACTICE_TOPICS_INFLIGHT_TTL_MS = 20000;
 async function getPracticeCourseTopics(course) {
   const courseId = String(course.id);
   const pending = practiceCourseTopicsInFlight.get(courseId);
-  if (pending) return pending;
+  if (pending && Date.now() - pending.startedAt < PRACTICE_TOPICS_INFLIGHT_TTL_MS) return pending.promise;
+  if (pending) practiceCourseTopicsInFlight.delete(courseId);
   const promise = getPracticeCourseTopicsUncached(course);
-  practiceCourseTopicsInFlight.set(courseId, promise);
+  const entry = { promise: promise, startedAt: Date.now() };
+  practiceCourseTopicsInFlight.set(courseId, entry);
   try { return await promise; }
-  finally { if (practiceCourseTopicsInFlight.get(courseId) === promise) practiceCourseTopicsInFlight.delete(courseId); }
+  finally { if (practiceCourseTopicsInFlight.get(courseId) === entry) practiceCourseTopicsInFlight.delete(courseId); }
 }
 async function getPracticeCourseTopicsUncached(course) {
   const courseId = String(course.id);
