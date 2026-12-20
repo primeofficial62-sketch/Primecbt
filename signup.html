@@ -407,7 +407,7 @@ body{overflow-x:hidden!important;overflow-y:auto!important}
 .dd{position:relative!important;z-index:2!important}
 .dd.open{z-index:9998!important}
 .dd-list{
- position:fixed!important;z-index:9999!important;max-height:360px;overflow-y:auto!important;
+ position:absolute!important;top:calc(100% + 7px)!important;left:0!important;right:0!important;width:100%!important;z-index:9999!important;max-height:360px;overflow-y:auto!important;
  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
  contain:layout paint!important;
 }
@@ -1757,12 +1757,13 @@ switcher.dataset.mode = mode;
       }
       const anchor = btn.getBoundingClientRect();
       spaceBelow = Math.max(160, window.innerHeight - anchor.bottom - safeBottom);
-      list.style.position = 'fixed';
-      list.style.top = (anchor.bottom + 7) + 'px';
+      // Anchor the popup to the field; ancestors are explicitly overflow-visible.
+      list.style.position = 'absolute';
+      list.style.top = 'calc(100% + 7px)';
       list.style.bottom = 'auto';
-      list.style.left = Math.max(8, anchor.left) + 'px';
-      list.style.right = 'auto';
-      list.style.width = Math.min(anchor.width, window.innerWidth - Math.max(8, anchor.left) - 8) + 'px';
+      list.style.left = '0';
+      list.style.right = '0';
+      list.style.width = '100%';
       list.style.maxHeight = Math.min(360, spaceBelow) + 'px';
       list.style.overflowY = 'auto';
       list.style.zIndex = '9999';
