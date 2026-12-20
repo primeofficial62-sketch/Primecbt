@@ -1281,6 +1281,24 @@ async function askGemini(prompt, customBody, options) {
   // return quickly so other completed shards can be saved; normal interactive
   // generation retains the full provider fallback chain below.
   if (fastQuestionBatch) {
+    // Fast text shards still need a real provider fallback. A Gemini 400 regional
+    // restriction or exhausted/slow Flash-Lite models must not park the whole job;
+    // try the configured Groq pool once within the same shard deadline.
+    if (!hasInlineData && timeLeft() > 8000) {
+      try {
+        const groqAnswer = await askGroq(prompt, body, options && options.signal, options && options.diagnosticContext);
+        if (groqAnswer) {
+          console.info('Question-generation provider benchmark:', {
+            provider: 'groq', fallback_reason: 'gemini_fast_shard_unavailable',
+            duration_ms: Date.now() - generationStartedAt, status: 'success'
+          });
+          return groqAnswer;
+        }
+      } catch (error) {
+        lastStatus = error.status || lastStatus || 502;
+        lastMsg = 'Gemini fast question generation failed. Groq fallback failed: ' + String(error && error.message || error).slice(0, 220);
+      }
+    }
     throw new HttpError(lastStatus || 503, lastMsg || 'Gemini fast question-generation request returned no answer.');
   }
 
