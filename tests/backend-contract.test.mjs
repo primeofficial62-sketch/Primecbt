@@ -1025,7 +1025,7 @@ test('Groq provider fetch receives the parallel-shard cancellation signal', asyn
   const end = admin.indexOf('\\nasync function ', start + 20);
   const writer = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(writer, /signal: combineAbortSignals\\(requestSignal,/);
+  assert.match(writer, /signal: combineAbortSignals\(requestSignal,/);
 });
 
 test('question provider attempts have a hard timeout within the job runtime budget', async () => {
