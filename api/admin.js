@@ -1862,8 +1862,9 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
     // Past-question documents are stored under the course's Past Questions section.
     // They deliberately bypass topic extraction, question generation, and question_jobs.
     if (category === 'Past questions') {
-      await setStatus(materialId,{qgen_status:'skipped',qgen_count:0,qgen_error:null});
-      console.log('Past-question material archived without generation:',{materialId:String(materialId),course:courseLabel});
+      const preservedQuestions = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
+      await setStatus(materialId,{qgen_status:'skipped',qgen_count:preservedQuestions,qgen_error:preservedQuestions?'Generation skipped; existing legacy questions were preserved.':null});
+      console.log('Past-question material archived without generation:',{materialId:String(materialId),course:courseLabel,preservedQuestions:preservedQuestions});
       return;
     }
 
@@ -5443,7 +5444,8 @@ const actions = {
     const selectedCourse = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code')).data || [])[0];
     if (!mat || !selectedCourse || !isPdfUrl(String(mat.file_url || ''))) throw new HttpError(404, 'Supported material or course not found.');
     if (isPastQuestionCategory(mat.category)) {
-      await setStatus(materialId,{qgen_status:'skipped',qgen_count:0,qgen_error:null});
+      const preservedQuestions = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
+      await setStatus(materialId,{qgen_status:'skipped',qgen_count:preservedQuestions,qgen_error:preservedQuestions?'Generation skipped; existing legacy questions were preserved.':null});
       throw new HttpError(409,'This material is classified as Past Questions. It is saved for revision and cannot be used to generate a new question bank.');
     }
     // Never trust the course id sent by the admin page on its own. Resolve the
