@@ -3250,6 +3250,32 @@ async function processMaterialUploadJobs(limit) {
   return {completed:completed,failed:failed,retried:retried};
 }
 
+
+async function enqueueMissingR2MaterialIndexes() {
+  const rows = (await sb('/rest/v1/materials?select=id,file_url,content_fingerprint&file_url=like.*api/material-pdf*&content_fingerprint=is.null&limit=100')).data || [];
+  if (!rows.length) return 0;
+  const jobs = (await sb('/rest/v1/material_index_jobs?select=id,material_id,status&limit=3000')).data || [];
+  const byMaterial = new Map(jobs.map(function(job) { return [String(job.material_id),job]; }));
+  const now = new Date().toISOString();
+  let enqueued = 0;
+  for (const material of rows) {
+    if (!isR2MaterialUrl(material.file_url)) continue;
+    const existing = byMaterial.get(String(material.id));
+    if (existing && existing.status !== 'done') continue;
+    if (existing) {
+      await sb('/rest/v1/material_index_jobs?id=eq.' + enc(existing.id) + '&status=eq.done', {
+        method:'PATCH', body:{status:'pending',attempts:0,retry_at:null,locked_until:null,error:null,updated_at:now}
+      });
+    } else {
+      await sb('/rest/v1/material_index_jobs?on_conflict=material_id', {
+        method:'POST', headers:{Prefer:'resolution=ignore-duplicates'}, body:{material_id:String(material.id)}
+      });
+    }
+    enqueued++;
+  }
+  return enqueued;
+}
+
 async function enqueueStalledR2MaterialJobs() {
   const cutoff = new Date(Date.now() - 5 * 60000).toISOString();
   const materials = (await sb('/rest/v1/materials?select=id,file_url,qgen_status,updated_at&file_url=like.*api/material-pdf*&qgen_status=in.(pending,processing,running)&updated_at=lt.' + enc(cutoff) + '&order=updated_at.asc&limit=100')).data || [];
@@ -6117,13 +6143,17 @@ const actions = {
     if (!req.cronOk) await requireAuth(req);
     let material_processing = { completed:0, failed:0, retried:0 };
     let material_processing_requeued = 0;
+    let material_indexes_enqueued = 0;
     try { material_processing_requeued = await enqueueStalledR2MaterialJobs(); }
     catch (error) { console.warn('Stalled R2 material sweep failed:', error && error.message || String(error)); }
+    try { material_indexes_enqueued = await enqueueMissingR2MaterialIndexes(); }
+    catch (error) { console.warn('Missing R2 material index sweep failed:', error && error.message || String(error)); }
     try { material_processing = await processMaterialUploadJobs(1); }
     catch (error) { console.error('Durable material processing pass failed:', error && error.message || String(error)); }
     const result = await processJobs({ cronOk: true });
-    if (!result.skipped) background(processMaterialIndexJobs());
-    return Object.assign({}, result, { material_processing:material_processing, material_processing_requeued:material_processing_requeued });
+    // Similarity indexing is lower priority: run it when the question queue is idle.
+    if (result.skipped) background(processMaterialIndexJobs());
+    return Object.assign({}, result, { material_processing:material_processing, material_processing_requeued:material_processing_requeued, material_indexes_enqueued:material_indexes_enqueued });
   },
 
   // Legacy question quality review: creates AI-suggested drafts only. Live questions are never changed here.
