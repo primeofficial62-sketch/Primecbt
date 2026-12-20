@@ -5634,10 +5634,11 @@ const actions = {
       const id = String(job.id);
       const verified = linkedQuestionCounts[id] || 0;
       job.saved_reported = Number(job.saved) || 0;
-      job.saved_verified = verified;
-      job.progress_delta = job.saved_reported - verified;
-      job.progress_mismatch = job.saved_reported !== verified;
-      job.progress_verification = 'generation_job_id';
+      const verifiable = verified > 0 || job.saved_reported === 0;
+      job.saved_verified = verifiable ? verified : null;
+      job.progress_delta = verifiable ? job.saved_reported - verified : null;
+      job.progress_mismatch = verifiable && job.saved_reported !== verified;
+      job.progress_verification = verifiable ? 'generation_job_id' : 'legacy_unlinked';
     });
     const summary = { pending: 0, running: 0, done: 0, failed: 0, cancelled: 0 };
     rows.forEach(function (j) { summary[j.status] = (summary[j.status] || 0) + 1; });
