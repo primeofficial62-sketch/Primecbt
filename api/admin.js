@@ -1322,23 +1322,25 @@ async function loadMaterialText(mat, fallback) {
   finally { if (materialTextInFlight.get(key) === entry) materialTextInFlight.delete(key); }
 }
 function withStageTimeout(promise, ms, stage) {
-  let timer = null;
-  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timeoutError = function () {
     return new Error('Material processing timed out during ' + stage + ' after ' + Math.round(ms / 1000) + ' seconds.');
   };
-  // scheduler.wait is the preferred Worker/Cron timer. Keep a setTimeout fallback
-  // as a second independent deadline so a stalled scheduler timer cannot strand a job.
-  const schedulerTimeout = typeof scheduler !== 'undefined' && scheduler && typeof scheduler.wait === 'function'
-    ? scheduler.wait(ms, controller ? { signal: controller.signal } : undefined).then(function () { throw timeoutError(); })
-    : new Promise(function () {});
-  const timerTimeout = new Promise(function (_, reject) {
-    timer = setTimeout(function () { reject(timeoutError()); }, ms);
-  });
-  return Promise.race([Promise.resolve(promise), schedulerTimeout, timerTimeout]).finally(function () {
-    if (controller) controller.abort();
-    if (timer) clearTimeout(timer);
-  });
+  // AbortSignal.timeout uses the Worker's native deadline timer. Keep a plain
+  // timer fallback for runtimes that do not expose it; do not depend on scheduler.wait
+  // because a stalled scheduler timer can leave a Cron invocation holding its lease.
+  let timeoutPromise;
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    const timeoutSignal = AbortSignal.timeout(ms);
+    timeoutPromise = new Promise(function (_, reject) {
+      if (timeoutSignal.aborted) return reject(timeoutError());
+      timeoutSignal.addEventListener('abort', function () { reject(timeoutError()); }, { once: true });
+    });
+  } else {
+    timeoutPromise = new Promise(function (_, reject) {
+      setTimeout(function () { reject(timeoutError()); }, ms);
+    });
+  }
+  return Promise.race([Promise.resolve(promise), timeoutPromise]);
 }
 async function loadMaterialTextUncached(mat, fallback) {
   const cacheKey = mat && mat.id && mat.file_url ? String(mat.id) + '|' + String(mat.file_hash || mat.file_url) : '';
