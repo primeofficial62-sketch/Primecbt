@@ -622,7 +622,8 @@ async function geminiCall(model, body, timeoutMs) {
   // Give concurrent requests disjoint key slices instead of making all of them
   // stampede the same first three keys. Text generation uses three keys per call;
   // vision can rotate through a wider pool.
-  const keyAttemptLimit = hasInlineData ? Math.min(usable.length, 16) : Math.min(usable.length, 3);
+  const fastQuestionBatch = !!(runCtx.getStore() && runCtx.getStore().fastQuestionBatch);
+  const keyAttemptLimit = hasInlineData ? Math.min(usable.length, 16) : Math.min(usable.length, fastQuestionBatch ? 1 : 3);
   const startAt = usable.length ? (geminiKeyCursor % usable.length) : 0;
   if (usable.length) geminiKeyCursor = (geminiKeyCursor + keyAttemptLimit) % usable.length;
   const rotated = usable.slice(startAt).concat(usable.slice(0, startAt));
@@ -1039,7 +1040,8 @@ async function askQuestionBankWriter(prompt, customBody) {
     if (timeLeft() < 9000) break;
     const startedAt = Date.now();
     try {
-      const providerTimeout = Math.max(5000, Math.min(45000, timeLeft() - 5000));
+      const fastQuestionBatch = !!(runCtx.getStore() && runCtx.getStore().fastQuestionBatch);
+      const providerTimeout = Math.max(5000, Math.min(fastQuestionBatch ? 25000 : 45000, timeLeft() - 5000));
       const answer = await withStageTimeout(call(prompt, customBody), providerTimeout, 'question-bank ' + name);
       if (typeof answer === 'string' && answer.trim()) {
         console.info('PRIME CBT question-bank provider selected', JSON.stringify({
@@ -1078,11 +1080,12 @@ async function askGemini(prompt, customBody) {
   const generationStartedAt = Date.now();
   // Keep the newer Gemini 4 vision model as an OCR-only fallback so routine text generation
   // does not silently move to a different pricing/performance tier.
-  const modelCandidates = hasInlineData ? geminiModels().concat(['gemini-4-hydrogen']) : geminiModels();
+  const fastQuestionBatch = !!(runCtx.getStore() && runCtx.getStore().fastQuestionBatch);
+  const modelCandidates = hasInlineData ? geminiModels().concat(['gemini-4-hydrogen']) : (fastQuestionBatch ? geminiModels().slice(0, 2) : geminiModels());
   for (const model of Array.from(new Set(modelCandidates))) {
     if (deadModel[model] && deadModel[model] > Date.now()) continue;
     if (timeLeft() < 12000) break;
-    const r = await geminiCall(model, body, 12000), res = r.res, data = r.data;
+    const r = await geminiCall(model, body, fastQuestionBatch ? 9000 : 12000), res = r.res, data = r.data;
     if (res.ok) {
       const cand = (data.candidates || [])[0];
       if (!cand) {
@@ -1261,6 +1264,17 @@ async function ocrPdfWithGemini(buf) {
 // Downloads the file (PDF, .pptx, .docx or picture) and returns its text. Scans and pictures are read with AI (OCR).
 // "fallback" is text the admin page already read in the browser; it is used only if the server cannot read the file.
 const materialTextCache = new Map();
+const materialTextInFlight = new Map();
+async function loadMaterialTextUncached(mat, fallback) {
+  const key = mat && mat.id && mat.file_url ? String(mat.id) + '|' + String(mat.file_hash || mat.file_url) : '';
+  if (!key) return loadMaterialTextUncached(mat, fallback);
+  const pending = materialTextInFlight.get(key);
+  if (pending) return pending;
+  const promise = loadMaterialTextUncached(mat, fallback);
+  materialTextInFlight.set(key, promise);
+  try { return await promise; }
+  finally { if (materialTextInFlight.get(key) === promise) materialTextInFlight.delete(key); }
+}
 function withStageTimeout(promise, ms, stage) {
   let timer = null;
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -2013,7 +2027,7 @@ async function runJob(req, job, t0) {
           return Math.min(10, requested - (i * 10));
         });
         const shardResults = await Promise.allSettled(shardSizes.map(function (shardSize, shard) {
-          return actions.generate_course_questions(req, null, {
+          return withStageTimeout(actions.generate_course_questions(req, null, {
             course_id: job.course_id,
             count: shardSize,
             total_target: (Number(job.total_before) || 0) + Number(job.target),
@@ -2022,19 +2036,20 @@ async function runJob(req, job, t0) {
             shard_no: batchNo * 5 + shard,
             defer_insert: true,
             budget_ms: shardBudget
-          });
+          }), Math.max(15000, Math.min(100000, shardBudget - 5000)), 'parallel course question shard ' + (shard + 1));
         }));
         const candidates = [];
         const seen = Object.create(null);
         let shardFailures = 0;
         const shardErrors = [];
-        const providerTimes = [], validationTimes = [];
+        const sourceTimes = [], providerTimes = [], validationTimes = [];
         shardResults.forEach(function (result) {
           if (result.status !== 'fulfilled') {
             shardFailures++;
             shardErrors.push(String(result.reason && result.reason.message || result.reason || 'AI shard failed').slice(0, 180));
             return;
           }
+          sourceTimes.push(Number(result.value.source_elapsed_ms) || 0);
           providerTimes.push(Number(result.value.provider_elapsed_ms) || 0);
           validationTimes.push(Number(result.value.validation_elapsed_ms) || 0);
           const rows = Array.isArray(result.value && result.value.candidate_rows) ? result.value.candidate_rows : [];
@@ -2055,6 +2070,8 @@ async function runJob(req, job, t0) {
         console.info('PRIME CBT parallel course batch', JSON.stringify({
           job_id: job.id, course_id: job.course_id, requested: requested,
           shards: shardCount, shard_failures: shardFailures, saved: inserted,
+          source_max_ms: sourceTimes.length ? Math.max.apply(null, sourceTimes) : null,
+          source_avg_ms: sourceTimes.length ? Math.round(sourceTimes.reduce(function (sum, n) { return sum + n; }, 0) / sourceTimes.length) : null,
           provider_max_ms: providerTimes.length ? Math.max.apply(null, providerTimes) : null,
           provider_avg_ms: providerTimes.length ? Math.round(providerTimes.reduce(function (sum, n) { return sum + n; }, 0) / providerTimes.length) : null,
           validation_max_ms: validationTimes.length ? Math.max.apply(null, validationTimes) : null,
@@ -2525,7 +2542,17 @@ async function findLearningTopicDuplicateGroups() {
 
 // Resolve exactly the same topic source as practice.html. Do not merge sources:
  // Practice uses syllabus first, then published native lessons, then legacy question tags.
+const practiceCourseTopicsInFlight = new Map();
 async function getPracticeCourseTopics(course) {
+  const courseId = String(course.id);
+  const pending = practiceCourseTopicsInFlight.get(courseId);
+  if (pending) return pending;
+  const promise = getPracticeCourseTopicsUncached(course);
+  practiceCourseTopicsInFlight.set(courseId, promise);
+  try { return await promise; }
+  finally { if (practiceCourseTopicsInFlight.get(courseId) === promise) practiceCourseTopicsInFlight.delete(courseId); }
+}
+async function getPracticeCourseTopicsUncached(course) {
   const courseId = String(course.id);
   let nativeTopics = [], nativeSource = 'none';
   // Keep topic discovery fast and consistent with the student Practice page.
@@ -4514,6 +4541,7 @@ const actions = {
   // Topic-first question generation. Existing course topics are required; lesson content is optional supporting material.
   async generation_sources(req, res, b) {
     await requireAuth(req);
+    const sourceStartedAt = Date.now();
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
     if (!course) throw new HttpError(404, 'Course not found.');
@@ -4569,7 +4597,7 @@ const actions = {
   async generate_course_questions(req, res, b) {
     const requestedBudget = Number(b && b.budget_ms) || RUN_BUDGET_MS;
     const budgetMs = Math.min(RUN_BUDGET_MS, Math.max(15000, requestedBudget));
-    return runCtx.run({ deadline: Date.now() + budgetMs }, async function () {
+    return runCtx.run({ deadline: Date.now() + budgetMs, fastQuestionBatch: b.defer_insert === true }, async function () {
       await requireAuth(req);
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
     let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 50);
@@ -4619,6 +4647,7 @@ const actions = {
       pdfParts.length ? 'Uploaded course PDF content:\n' + pdfParts.join('\n\n') : ''
     ].filter(Boolean).join('\n\n').slice(0, 40000);
 
+    const sourceElapsedMs = Date.now() - sourceStartedAt;
     // The full course count is queried separately above. Keep a recent dedupe window
     // rather than downloading thousands of full question stems on every batch.
     const existingRows = (await sb('/rest/v1/questions?course_id=eq.' + enc(course.id) + '&select=question&order=created_at.desc&limit=1000')).data || [];
@@ -4706,6 +4735,7 @@ const actions = {
     return {
       saved: b.defer_insert === true ? 0 : rows.length,
       candidate_rows: b.defer_insert === true ? rows : undefined,
+      source_elapsed_ms: sourceElapsedMs,
       provider_elapsed_ms: providerElapsedMs,
       validation_elapsed_ms: validationElapsedMs,
       rejected: rejected,
