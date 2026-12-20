@@ -657,7 +657,7 @@ async function geminiCall(model, body, timeoutMs, options) {
       signal: combineAbortSignals(options && options.signal, Math.min(timeoutMs || 25000, Math.max(timeLeft(), 5000)))
     }).catch(function () {
       return { ok: false, status: 503, json: async function () { return { error: { message: 'The question writer took too long to answer.' } }; } };
-    }), (timeoutMs || 9000) + 1000, 'Gemini HTTP response').then(function (res) {
+    }), (timeoutMs || 9000) + 1000, 'Gemini HTTP response').then(async function (res) {
       if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_http_response', provider: 'gemini', model: model, elapsed_ms: Date.now() - httpStartedAt, http_status: res.status }));
       return res;
     });
