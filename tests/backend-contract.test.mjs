@@ -1346,3 +1346,19 @@ test('A real multi-course PDF extracts and splits isolated course sections witho
   assert.ok(!sections[1].text.includes('DTS 105'));
   assert.ok(sections[0].text.includes('WMA 2010 is a different course code'));
 });
+
+
+test('student course library separates Past Questions and never extracts topics from question papers', async () => {
+  const learn = await readFile(new URL('../learn.js', import.meta.url), 'utf8');
+  assert.match(learn, /select\('id,title,course,category,file_url,topic,created_at'\)/);
+  assert.match(learn, /appendGroup\('Study PDFs',studyMaterials/);
+  assert.match(learn, /appendGroup\('Past Questions',pastQuestions/);
+  assert.match(learn, /const studyMaterials=courseMaterials\.filter\(m=>!isPastQuestionMaterial\(m\)\)/);
+  const loaderStart = learn.indexOf('async function loadCoursePdfMaterials()');
+  const loaderEnd = learn.indexOf('const topicCacheKey', loaderStart);
+  const loader = learn.slice(loaderStart, loaderEnd);
+  assert.ok(loaderStart >= 0 && loaderEnd > loaderStart);
+  assert.match(loader, /const ids=studyMaterials\.map/);
+  assert.match(loader, /for\(const m of studyMaterials\)/);
+  assert.doesNotMatch(loader, /for\(const m of courseMaterials\)/);
+});
