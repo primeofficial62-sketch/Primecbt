@@ -2063,11 +2063,22 @@ async function runJob(req, job, t0) {
           return;
         }
         if (shardFailures && inserted < requested) {
-          await release({
-            status: 'pending', saved: saved, batch_no: batchNo, empty_batches: empty,
-            fails: 0, error: 'Some generation shards failed; saved valid results and will retry the remaining questions.',
-            retry_at: new Date(Date.now() + 15000).toISOString()
-          });
+          if (!inserted) {
+            fails++;
+            const exhausted = fails >= MAX_JOB_FAILURES;
+            const retryMinutes = Math.min(360, Math.max(2, Math.pow(2, Math.min(fails, 8))));
+            await release({
+              status: exhausted ? 'failed' : 'pending', saved: saved, batch_no: batchNo, empty_batches: empty,
+              fails: fails, error: shardErrors.join(' | ') || 'All parallel generation shards failed.',
+              retry_at: exhausted ? null : new Date(Date.now() + retryMinutes * 60000).toISOString()
+            });
+          } else {
+            await release({
+              status: 'pending', saved: saved, batch_no: batchNo, empty_batches: empty,
+              fails: 0, error: 'Some generation shards failed; saved valid results and will retry the remaining questions.',
+              retry_at: new Date(Date.now() + 15000).toISOString()
+            });
+          }
           return;
         }
         await jobPatch(job.id, {
