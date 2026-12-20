@@ -548,6 +548,8 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /provider_max_ms/);
   assert.match(admin, /source_max_ms/);
   assert.match(admin, /materialTextInFlight/);
+  assert.match(admin, /MATERIAL_TEXT_INFLIGHT_TTL_MS = 45000/);
+  assert.match(admin, /PRACTICE_TOPICS_INFLIGHT_TTL_MS = 20000/);
   assert.match(admin, /practiceCourseTopicsInFlight/);
   assert.match(admin, /fastQuestionBatch/);
   assert.match(admin, /withStageTimeout\(actions\.generate_course_questions/);
