@@ -1038,9 +1038,38 @@ async function askQuestionBankWriter(prompt, customBody, options) {
   ];
   const fastQuestionBatch = !!(options && options.fastQuestionBatch);
   if (fastQuestionBatch) {
-    const answer = await askGemini(prompt, customBody, options);
-    if (typeof answer === 'string' && answer.trim()) return answer;
-    throw new Error('Fast Gemini question-generation request returned no usable response.');
+    // A fast shard must remain bounded, but a single Gemini model/key outage must
+    // not discard the whole shard. Try three rotated Gemini models, then the
+    // already-configured text providers with strict per-provider deadlines.
+    const fastProviders = [
+      ['gemini', function () { return askGemini(prompt, customBody, options); }, 32000],
+      ['groq', function () { return askGroq(prompt, customBody), }, 22000],
+      ['xkiro', function () { return askXkiro(prompt, customBody); }, 18000],
+      ['nvidia', function () { return askNvidia(prompt, customBody); }, 18000]
+    ];
+    const fastFailures = [];
+    for (const entry of fastProviders) {
+      if (timeLeft() < 10000) break;
+      const startedAt = Date.now();
+      try {
+        const providerTimeout = Math.max(5000, Math.min(entry[2], timeLeft() - 5000));
+        const answer = await withStageTimeout(entry[1](), providerTimeout, 'fast question-bank ' + entry[0]);
+        if (typeof answer === 'string' && answer.trim()) {
+          console.info('PRIME CBT fast question-bank provider selected', JSON.stringify({
+            provider: entry[0], elapsed_ms: Date.now() - startedAt, response_chars: answer.length
+          }));
+          return answer;
+        }
+        fastFailures.push(entry[0] + ': no usable response');
+      } catch (error) {
+        const message = String(error && error.message || error).slice(0, 180);
+        fastFailures.push(entry[0] + ': ' + message);
+        console.warn('PRIME CBT fast question-bank provider failed', {
+          provider: entry[0], elapsed_ms: Date.now() - startedAt, error: message
+        });
+      }
+    }
+    throw new Error('Fast question-generation providers failed. ' + fastFailures.join(' | '));
   }
   for (const entry of providers) {
     const name = entry[0], call = entry[1];
@@ -1088,7 +1117,7 @@ async function askGemini(prompt, customBody, options) {
   // Keep the newer Gemini 4 vision model as an OCR-only fallback so routine text generation
   // does not silently move to a different pricing/performance tier.
   const fastQuestionBatch = !!(options && options.fastQuestionBatch);
-  const modelCandidates = hasInlineData ? geminiModels().concat(['gemini-4-hydrogen']) : (fastQuestionBatch ? geminiModels().slice(0, 1) : geminiModels());
+  const modelCandidates = hasInlineData ? geminiModels().concat(['gemini-4-hydrogen']) : (fastQuestionBatch ? geminiModels().slice(0, 3) : geminiModels());
   for (const model of Array.from(new Set(modelCandidates))) {
     if (deadModel[model] && deadModel[model] > Date.now()) continue;
     if (timeLeft() < 12000) break;
@@ -2150,9 +2179,9 @@ async function runJob(req, job, t0) {
         console.info('PRIME CBT parallel course batch', JSON.stringify(Object.assign({
           job_elapsed_ms: Date.now() - t0
         }, batchMetrics)));
-        await sb('/rest/v1/question_generation_batch_metrics', {
+        await withStageTimeout(sb('/rest/v1/question_generation_batch_metrics', {
           method: 'POST', body: batchMetrics
-        }).catch(function (error) {
+        }), 8000, 'course batch performance metric write').catch(function (error) {
           console.warn('Question generation performance metric write failed:', String(error && error.message || error).slice(0, 180));
         });
         if (empty >= 4) {
