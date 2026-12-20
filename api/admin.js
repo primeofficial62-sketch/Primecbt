@@ -2444,7 +2444,8 @@ const jobPatch = async function (id, body) {
   throw lastError || new Error('Question job state checkpoint failed.');
 };
 
-async function runJob(req, job, t0) {
+async function runJob(req, job, t0, runState) {
+  runState = runState || {};
   const release = function (extra) { return jobPatch(job.id, Object.assign({ locked_until: null }, extra || {})); };
   try {
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(job.course_id) + '&select=id,title')).data || [])[0];
@@ -2570,7 +2571,7 @@ async function runJob(req, job, t0) {
     // waiting for the next minute cron. Partial waves continue immediately for the remainder.
     let noProgressRetries = 0;
     // Reuse immutable course sources across every batch in this job invocation.
-    let cachedJobSource = null;
+    let cachedJobSource = runState.cachedJobSource || null;
     while (saved < job.target) {
       const elapsed = Date.now() - t0;
       if (elapsed >= 110000) {
@@ -2653,6 +2654,7 @@ async function runJob(req, job, t0) {
               sharedLessons: sharedLessons,
               sharedPdfParts: sharedPdfParts
             };
+            runState.cachedJobSource = cachedJobSource;
           }
           const sharedCourse = cachedJobSource.sharedCourse;
           const sharedCourseCount = cachedJobSource.sharedCourseCount;
@@ -2692,7 +2694,7 @@ async function runJob(req, job, t0) {
                 job_batch_no: batchNo,
                 course_id: job.course_id,
                 preloaded_course: sharedCourse,
-                preloaded_course_count: sharedCourseCount,
+                preloaded_course_count: sharedCourseCount + saved,
                 preloaded_existing_questions: sharedExistingQuestions,
                 preloaded_existing_keys: Object.assign(Object.create(null), sharedExistingKeys),
                 preloaded_existing_stems: sharedExistingStems.slice(0),
@@ -2998,11 +3000,12 @@ async function processJobs(req) {
       let current = job;
       let previousSaved = Number(job.saved) || 0;
       let previousBatch = Number(job.batch_no) || 0;
+      const runState = {};
       // Some Worker executions return after a completed 50-question wave. Resume
       // the same course job immediately while the invocation budget remains instead
       // of waiting for the next two-minute scheduler tick to start its next wave.
       for (let pass = 0; pass < 3 && Date.now() - started < 100000; pass++) {
-        await runJob(req, current, started);
+        await runJob(req, current, started, runState);
         const refreshed = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=*')).data || [])[0];
         if (!refreshed || refreshed.status !== 'running') return;
         const taggedSaved = await count('questions', '&generation_job_id=eq.' + enc(job.id));
