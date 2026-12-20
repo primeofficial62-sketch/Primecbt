@@ -4799,16 +4799,25 @@ const actions = {
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
     let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 50);
     const batchNo = Math.max(parseInt(b.batch_no, 10) || 0, 0);
+    shardStage = 'course_lookup';
+    await recordShardStage('course_lookup_start');
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
+    await recordShardStage('course_lookup_success');
     if (!course) throw new HttpError(404, 'Course not found.');
     const totalTarget = Math.max(0, parseInt(b.total_target, 10) || 0);
+    shardStage = 'course_count';
+    await recordShardStage('course_count_start');
     const currentCourseCount = await count('questions', '&course_id=eq.' + enc(course.id));
+    await recordShardStage('course_count_success');
     if (totalTarget > 0) want = Math.min(want, Math.max(0, totalTarget - currentCourseCount));
     if (want <= 0) return { saved: 0, already_at_target: true, existing_question_count: currentCourseCount, target: totalTarget, course_title: course.title };
 
     // Use the same topic list and source priority displayed by the student Practice page.
+    shardStage = 'topic_lookup';
+    await recordShardStage('topic_lookup_start');
     const practice = await getPracticeCourseTopics(course);
     const allTopics = practice.topics;
+    await recordShardStage('topic_lookup_success', { valid_rows: allTopics.length });
     const topicSource = practice.source;
     if (!allTopics.length) throw new HttpError(409, 'Practice has no topics for this course yet. Check the topics shown on the Practice page.');
 
@@ -4820,9 +4829,12 @@ const actions = {
     // established subject knowledge within the listed course/topic boundaries.
     const topic = topics[0]; // Display label only; every batch uses the complete syllabus below.
     const topicIds = topicSource === 'lessons' ? topics.map(function (t) { return String(t.id); }).filter(isId) : [];
+    shardStage = 'lesson_lookup';
+    await recordShardStage('lesson_lookup_start');
     const lessons = topicIds.length
       ? ((await sb('/rest/v1/learning_lessons?topic_id=in.(' + topicIds.map(enc).join(',') + ')&status=eq.published&select=topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000')).data || [])
       : [];
+    await recordShardStage('lesson_lookup_success', { valid_rows: lessons.length });
     const lessonParts = lessons.map(function (l) {
       const owner = topics.find(function (t) { return String(t.id) === String(l.topic_id); });
       return [(owner ? owner.title + ' — ' : '') + (l.title || 'Lesson'), l.summary, l.content].filter(Boolean).join('\n');
@@ -4830,7 +4842,10 @@ const actions = {
     const syllabus = topics.map(function (t) {
       return '- ' + String(t.title || 'Untitled topic') + (t.description ? ': ' + String(t.description) : '');
     }).join('\n');
+    shardStage = 'pdf_list';
+    await recordShardStage('pdf_list_start');
     const pdfRows = course.code ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(course.code).trim()) + '&select=id,title,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url); }) : [];
+    await recordShardStage('pdf_list_success', { valid_rows: pdfRows.length });
     const pdfParts = [];
     let pdfCharacters = 0;
     // Read course PDFs in small parallel groups. The old serial loop could spend
