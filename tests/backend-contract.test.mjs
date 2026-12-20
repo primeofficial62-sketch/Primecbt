@@ -341,6 +341,10 @@ test('Add Material extraction is durably queued and can recover stalled R2 uploa
   assert.ok(materialProcessingCourseBindingMigration.includes('course_id uuid references public.courses(id)'));
   assert.match(admin, /body\.course_id = String\(courseId\)/);
   assert.match(admin, /processUploadedMaterial\(materialId,job\.course_id \|\| null\)/);
+  assert.match(admin, /fastQuestionBatch:true, job_id:opts\.jobId/);
+  assert.match(admin, /compactHaystack = normQ\(text\)/);
+  assert.match(admin, /topicMatches\.length === 1/);
+  assert.match(admin, /quoteCompact\.length >= 15 && compactHaystack\.indexOf\(quoteCompact\) >= 0/);
   const uploadStart = admin.indexOf('async function processUploadedMaterial(');
   const uploadEnd = admin.indexOf('\nasync function ', uploadStart + 1);
   const uploadBlock = admin.slice(uploadStart, uploadEnd);
