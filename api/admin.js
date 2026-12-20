@@ -1807,8 +1807,12 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
         const shardLabel = String(shardCourse.code || shardCourse.title || '').trim();
         const existing = (await sb('/rest/v1/materials?select=id,qgen_status&file_url=eq.'+enc(mat.file_url)+'&course=eq.'+enc(shardLabel)+'&limit=10')).data || [];
         if (existing.length) {
-          const failed = existing.find(function(row){return row.qgen_status==='failed';});
-          if (failed) background(processUploadedMaterial(failed.id,shardCourse.id,true));
+          const reusable = existing.find(function(row){return row.qgen_status!=='processing' && row.qgen_status!=='done';});
+          if (reusable) {
+            await cacheMaterialCourseText({id:reusable.id,file_url:mat.file_url,file_hash:mat.file_hash},section.text);
+            await sb('/rest/v1/material_index_jobs?on_conflict=material_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{material_id:String(reusable.id)}});
+            if (reusable.qgen_status==='failed') background(processUploadedMaterial(reusable.id,shardCourse.id,true));
+          }
           continue;
         }
         const rows = (await sb('/rest/v1/materials',{method:'POST',headers:{Prefer:'return=representation'},body:{
