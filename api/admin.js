@@ -5445,7 +5445,7 @@ const actions = {
     if (!mat || !selectedCourse || !isPdfUrl(String(mat.file_url || ''))) throw new HttpError(404, 'Supported material or course not found.');
     if (isPastQuestionCategory(mat.category)) {
       const preservedQuestions = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
-      await setStatus(materialId,{qgen_status:'skipped',qgen_count:preservedQuestions,qgen_error:preservedQuestions?'Generation skipped; existing legacy questions were preserved.':null});
+      await setStatus(materialId,{qgen_status:'skipped',qgen_count:preservedQuestions,qgen_target:0,qgen_error:preservedQuestions?'Generation skipped; existing legacy questions were preserved.':null});
       throw new HttpError(409,'This material is classified as Past Questions. It is saved for revision and cannot be used to generate a new question bank.');
     }
     // Never trust the course id sent by the admin page on its own. Resolve the
