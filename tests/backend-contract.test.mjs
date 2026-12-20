@@ -1419,3 +1419,24 @@ test('Material processing persists the 100-question target and zero-question Pas
   assert.match(admin, /qgen_status:'skipped',qgen_count:preservedQuestions,qgen_target:0/);
   assert.match(admin, /target:m\.qgen_target==null\?100:Number\(m\.qgen_target\)/);
 });
+
+
+test('material type detection keeps mixed summary-and-past-question packs as Study Material', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const normalizerStart = admin.indexOf('const normText = function (s) {');
+  const normalizerEnd = admin.indexOf('\n', normalizerStart);
+  const helperStart = admin.indexOf('function isPastQuestionCategory(value) {');
+  const helperEnd = admin.indexOf('\n}', helperStart) + 2;
+  const classifierStart = admin.indexOf('function detectMaterialCategory(mat, documentText) {');
+  const classifierEnd = admin.indexOf('\nfunction findMaterialCourseMentions', classifierStart);
+  const source = [
+    admin.slice(normalizerStart, normalizerEnd),
+    admin.slice(helperStart, helperEnd),
+    admin.slice(classifierStart, classifierEnd)
+  ].join('\n') + '\n({detectMaterialCategory})';
+  const { detectMaterialCategory } = vm.runInNewContext(source);
+  assert.equal(detectMaterialCategory({category:'PDF',title:'AGR 201 Summary & Past Questions'}, 'Course summary and worked examples.'), 'Study Material');
+  assert.equal(detectMaterialCategory({category:'PDF',title:'CHM 104 Past Questions'}, 'Question 1. Select the correct option.'), 'Past questions');
+  assert.equal(detectMaterialCategory({category:'Past questions',title:'CHM 104 Notes'}, 'Lecture notes and exercises.'), 'Past questions');
+  assert.equal(detectMaterialCategory({category:'PDF',title:'CHM 104 Course Outline'}, 'Topics to be covered.'), 'Course Outline');
+});
