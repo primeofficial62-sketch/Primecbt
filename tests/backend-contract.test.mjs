@@ -1052,13 +1052,17 @@ test('Question queue limits concurrent jobs to protect provider rate limits', ()
   assert.doesNotMatch(admin, /setInterval\(/, 'scheduled queue workers must not depend on request-context timers');
 });
 
-test('Community sync cron skips even minutes reserved for question generation', async () => {
+test('Question jobs run on even minutes and Community sync runs on odd minutes from one cron trigger', async () => {
   const worker = await readFile(new URL('../src/index.mjs', import.meta.url), 'utf8');
+  const config = await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
   const start = worker.indexOf('if (controller.cron === "* * * * *")');
-  const end = worker.indexOf('if (controller.cron !== "0 7 * * *")', start);
-  const communityCron = worker.slice(start, end);
+  const end = worker.indexOf('if (controller.cron === "0 7 * * *")', start);
+  const minuteCron = worker.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(communityCron, /getUTCMinutes\(\) % 2 === 0\) return/);
+  assert.match(minuteCron, /getUTCMinutes\(\) % 2 === 0\) \{/);
+  assert.match(minuteCron, /action: "run_jobs"/);
+  assert.match(minuteCron, /runCommunityNewsSync\(env\)/);
+  assert.doesNotMatch(config, /"\*\/2 \* \* \* \*"/, 'the duplicate every-two-minute trigger must be removed');
 });
 
 test('background stage timeouts use an independent timer race and Supabase requests unwind', () => {
