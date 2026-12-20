@@ -5909,8 +5909,12 @@ const actions = {
       job.progress_mismatch = verifiable && job.saved_reported !== verified;
       job.progress_verification = !included ? 'not_checked' : verifiable ? 'generation_job_id' : 'legacy_unlinked';
     });
-    const summary = { pending: 0, running: 0, done: 0, failed: 0, cancelled: 0 };
-    rows.forEach(function (j) { summary[j.status] = (summary[j.status] || 0) + 1; });
+    const summaryStatuses = ['pending','running','done','failed','cancelled'];
+    const summaryCounts = await Promise.all(summaryStatuses.map(function(status){
+      return safeCount('question_jobs','&job_kind=eq.pdf&status=eq.'+status);
+    }));
+    const summary = {};
+    summaryStatuses.forEach(function(status,index){summary[status]=summaryCounts[index]||0;});
     const indexing = { pending: await safeCount('material_index_jobs', '&status=eq.pending'), running: await safeCount('material_index_jobs', '&status=eq.running'), failed: await safeCount('material_index_jobs', '&status=eq.failed') };
     const materials = (await sb('/rest/v1/materials?select=id,title,course,category,qgen_status,qgen_count,qgen_target,qgen_error,created_at,file_url,content_fingerprint&order=created_at.desc&limit=50')).data || [];
     const material_summary = {
