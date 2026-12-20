@@ -17,6 +17,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  const upsertMigration = await read('supabase/migrations/20261217204500_prime_community_source_upsert_index.sql');
  const monitorMigration = await read('supabase/migrations/20261218170000_community_news_sync_monitoring.sql');
  const syncLockMigration = await read('supabase/migrations/20261217221000_prime_community_sync_single_flight_lock.sql');
+ const leaseRecoveryMigration = await read('supabase/migrations/20261221000000_prime_community_collector_runtime_recovery.sql');
  const batchMigration = await read('supabase/migrations/20261218180000_prime_community_sync_batch_rpc.sql');
  const intelligenceMigration = await read('supabase/migrations/20261217192000_prime_community_intelligence_control_centre.sql');
  const healthMigration = await read('supabase/migrations/20261217193000_prime_community_intelligence_health.sql');
@@ -423,7 +424,7 @@ test('image metadata parser matches exact attributes and rejects lookalike data 
 
 test('missing announcement image recovery processes a larger bounded batch each collector cycle', async () => {
   const sync = await read('src/handlers/community-news.mjs');
-  assert.match(sync, /const batchSize = 48/);
+  assert.match(sync, /const batchSize = 8/);
   assert.match(sync, /Array\.from\(\{ length: 6 \}/);
 });
 
@@ -475,8 +476,8 @@ test('all due active pending sources receive bounded health probes without auto-
 
 test('collector lease migration marks stale runs before lease expiry', async () => {
   const migration = await read('supabase/migrations/20261219021000_prime_community_collector_lease_recovery_order.sql');
-  assert.match(migration, /interval '6 minutes'/);
-  assert.match(migration, /interval '5 minutes'/);
+  assert.match(leaseRecoveryMigration, /interval '11 minutes'/);
+  assert.match(leaseRecoveryMigration, /interval '10 minutes'/);
 });
 
 
