@@ -2804,14 +2804,12 @@ async function runJob(req, job, t0) {
         } else {
           noProgressRetries = 0;
         }
-        await jobPatch(job.id, {
+        background(jobPatch(job.id, {
           saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: null,
           locked_until: new Date(Date.now() + COURSE_JOB_LOCK_MS).toISOString()
         }).catch(function (error) {
-          // Per-shard checkpoints already persist inserted rows. A slow batch-level
-          // checkpoint must not prevent the worker from immediately filling a shortfall.
           console.warn('Question batch checkpoint delayed; continuing with saved shard progress:', String(error && error.message || error).slice(0, 180));
-        });
+        }));
         // Return after one course batch. processJobs resumes incomplete course jobs
         // immediately in the same invocation, with a fresh job snapshot and the
         // remaining shared time budget.
@@ -2971,18 +2969,25 @@ async function processJobs(req) {
         await runJob(req, current, started);
         const refreshed = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=*')).data || [])[0];
         if (!refreshed || refreshed.status !== 'running') return;
-        const savedNow = Number(refreshed.saved) || 0;
-        const batchNow = Number(refreshed.batch_no) || 0;
-        if (savedNow >= Number(refreshed.target) || (savedNow <= previousSaved && batchNow <= previousBatch)) return;
+        const taggedSaved = await count('questions', '&generation_job_id=eq.' + enc(job.id));
+        const savedNow = Math.max(Number(refreshed.saved) || 0, Number(taggedSaved) || 0);
+        const batchNow = Math.max(Number(refreshed.batch_no) || 0, savedNow > previousSaved ? previousBatch + 1 : previousBatch);
+        if (savedNow >= Number(refreshed.target)) {
+          background(jobPatch(job.id, {
+            status: 'done', saved: savedNow, batch_no: batchNow, locked_until: null, retry_at: null, error: null
+          }));
+          return;
+        }
+        if (savedNow <= previousSaved && batchNow <= previousBatch) return;
         console.info('Continuing partial course job within the same scheduler invocation', JSON.stringify({
           job_id: job.id, saved: savedNow, target: refreshed.target, batch_no: batchNow, pass: pass + 1
         }));
         previousSaved = savedNow;
         previousBatch = batchNow;
-        current = refreshed;
-        await jobPatch(job.id, {
+        current = Object.assign({}, refreshed, { saved: savedNow, batch_no: batchNow });
+        background(jobPatch(job.id, {
           locked_until: new Date(Date.now() + COURSE_JOB_LOCK_MS).toISOString()
-        });
+        }));
       }
     };
     const results = await Promise.allSettled(claimedJobs.map(runClaimedJob));
