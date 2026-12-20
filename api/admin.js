@@ -2131,16 +2131,18 @@ async function runJob(req, job, t0) {
               });
               if (!uniqueRows.length) return;
               const insertStartedAt = Date.now();
-              await insertQuestions(uniqueRows);
+              // Bound PostgREST writes as well as AI calls. A stalled insert used
+              // to hold the entire worker lease without a metric or recoverable state.
+              await withStageTimeout(insertQuestions(uniqueRows), 15000, 'course question database insert');
               insertElapsedMs += Date.now() - insertStartedAt;
               uniqueKeys.forEach(function (key) { seen[key] = 1; });
               shardInserted = uniqueRows.length;
               inserted += shardInserted;
               saved += shardInserted;
-              await jobPatch(job.id, {
+              await withStageTimeout(jobPatch(job.id, {
                 saved: saved, batch_no: batchNo, fails: 0, error: null,
                 locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString()
-              }).catch(function (error) {
+              }), 8000, 'course job progress checkpoint').catch(function (error) {
                 console.warn('Question shard progress checkpoint failed:', String(error && error.message || error).slice(0, 180));
               });
             });
