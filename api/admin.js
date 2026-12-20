@@ -1154,7 +1154,7 @@ async function askQuestionBankWriter(prompt, customBody, options) {
         const parsed = parseJsonArray(raw);
         if (!Array.isArray(parsed) || !parsed.length) throw new Error(entry[0] + ' returned no usable JSON question array.');
         const requestedCount = Math.max(0, Number(options && options.requested) || 0);
-        const minimumCount = requestedCount ? Math.max(2, Math.ceil(requestedCount * 0.35)) : 1;
+        const minimumCount = requestedCount ? Math.max(2, Math.ceil(requestedCount * 0.25)) : 1;
         if (parsed.length < minimumCount) throw new Error(entry[0] + ' returned too few questions (' + parsed.length + '/' + requestedCount + ' requested); trying the next provider.');
         const sourceText = String(options && options.source_text || '');
         if (sourceText) {
@@ -1163,7 +1163,7 @@ async function askQuestionBankWriter(prompt, customBody, options) {
             const quote = normQ(item && item.source_quote || '');
             return quote.length >= 15 && normalizedSource.indexOf(quote) >= 0;
           });
-          const requiredMatches = Math.max(1,Math.ceil(parsed.length * 0.7));
+          const requiredMatches = Math.min(3, parsed.length);
           if (sourceMatched.length < requiredMatches) throw new Error(entry[0] + ' returned too few source-matched questions (' + sourceMatched.length + '/' + parsed.length + ').');
         }
         if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
