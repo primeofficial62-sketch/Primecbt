@@ -190,6 +190,32 @@ a{color:inherit}
   if (!callback) location.replace('/login.html');
 })();
 </script>
+
+<style id="prime-auth-institution-picker-layout-fix-v2">
+/* Give the registration form natural vertical room; the searchable list floats above the layout. */
+html,body{min-height:100%;height:auto!important}
+body{overflow-x:hidden!important;overflow-y:auto!important}
+.stage{min-height:100svh!important;height:auto!important;overflow:visible!important;padding-bottom:max(34px,env(safe-area-inset-bottom))!important}
+.auth-layout{align-items:flex-start!important;min-height:0!important;height:auto!important;overflow:visible!important}
+.content{align-items:flex-start!important;overflow:visible!important}
+.auth-card{height:auto!important;min-height:max-content!important;max-height:none!important;overflow:visible!important}
+#panel-register,#panel-register .reg-step,#panel-register .form,#panel-register .field,
+#panel-register .dd,#panel-register .dd.open{overflow:visible!important}
+.dd{position:relative!important;z-index:2!important}
+.dd.open{z-index:9998!important}
+.dd-list{
+ position:fixed!important;z-index:9999!important;max-height:360px;overflow-y:auto!important;
+ overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+ contain:layout paint!important;
+}
+.dd-search{position:sticky!important;top:0!important;z-index:3!important}
+@media(max-width:760px){
+ .auth-layout{padding-bottom:34px!important}
+ .content{width:100%!important}
+ .auth-card{width:100%!important}
+ .dd-list{max-height: min(360px, 52vh)!important}
+}
+</style>
 </head>
 <body>
 
@@ -1506,15 +1532,26 @@ switcher.dataset.mode = mode;
       openDropdowns.add(api);
       api.openedAt = Date.now();
 
-      // The list stays anchored directly beneath its own trigger on every screen.
-      // Its max-height and internal scrolling keep long option lists contained.
-      list.style.position = 'absolute';
-      list.style.top = 'calc(100% + 7px)';
+      // Render the options as a viewport-level popup. This prevents the form card,
+      // step panels, and mobile viewport from clipping the searchable institution list.
+      const btnRect = btn.getBoundingClientRect();
+      const safeBottom = 12;
+      let spaceBelow = window.innerHeight - btnRect.bottom - safeBottom;
+      if (spaceBelow < 180) {
+        const scrollBy = 180 - spaceBelow;
+        window.scrollBy({ top: scrollBy, left: 0, behavior: 'auto' });
+      }
+      const anchor = btn.getBoundingClientRect();
+      spaceBelow = Math.max(160, window.innerHeight - anchor.bottom - safeBottom);
+      list.style.position = 'fixed';
+      list.style.top = (anchor.bottom + 7) + 'px';
       list.style.bottom = 'auto';
-      list.style.left = '0';
-      list.style.right = '0';
-      list.style.width = '100%';
-      list.style.maxHeight = 'min(280px, 42vh)';
+      list.style.left = Math.max(8, anchor.left) + 'px';
+      list.style.right = 'auto';
+      list.style.width = Math.min(anchor.width, window.innerWidth - Math.max(8, anchor.left) - 8) + 'px';
+      list.style.maxHeight = Math.min(360, spaceBelow) + 'px';
+      list.style.overflowY = 'auto';
+      list.style.zIndex = '9999';
 
       const els = items();
       const sel = els.findIndex(el => el.getAttribute('aria-selected') === 'true');
