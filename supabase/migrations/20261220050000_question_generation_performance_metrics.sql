@@ -35,4 +35,25 @@ alter table public.question_generation_batch_metrics enable row level security;
 comment on table public.question_generation_batch_metrics is
   'Server-written per-batch generation timings and outcomes for PRIME CBT admin diagnostics.';
 
+-- Per-shard lifecycle diagnostics: identify the exact stage where a queued run stalls.
+create table if not exists public.question_generation_shard_metrics (
+  id uuid primary key default gen_random_uuid(),
+  job_id uuid not null references public.question_jobs(id) on delete cascade,
+  batch_no integer not null default 0,
+  shard_no integer not null default 0,
+  requested integer not null default 0,
+  stage text not null,
+  provider text,
+  elapsed_ms integer,
+  response_chars integer,
+  valid_rows integer,
+  error text,
+  created_at timestamptz not null default now()
+);
+create index if not exists question_generation_shard_metrics_job_created_idx
+  on public.question_generation_shard_metrics(job_id, created_at desc);
+alter table public.question_generation_shard_metrics enable row level security;
+comment on table public.question_generation_shard_metrics is
+  'Server-written per-shard lifecycle diagnostics for PRIME CBT question generation.';
+
 commit;
