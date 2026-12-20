@@ -1773,7 +1773,10 @@ async function generateForMaterialInner(mat, courseId, opts) {
 
     const total = have + stats.saved;
     let status = 'done', note = null;
-    if (stats.saved >= need && total < target) {\n      status = 'partial';\n      note = 'Saved this run’s 50-question batch. The remaining questions will continue in the next background run.';\n    } else if (total < target * 0.9) {
+    if (stats.saved >= need && total < target) {
+      status = 'partial';
+      note = 'Saved this run’s 50-question batch. The remaining questions will continue in the next background run.';
+    } else if (total < target * 0.9) {
       if (stats.apiErrors > 0 || timeLeft() < 20000) {
         status = 'partial';   // will be retried automatically later
         note = timeLeft() < 20000 ? 'Time limit reached. The rest will be written automatically.' : stats.lastError;
