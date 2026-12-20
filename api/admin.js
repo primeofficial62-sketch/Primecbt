@@ -2439,7 +2439,8 @@ async function signUpload(path) {
 const JOB_LOCK_MS = RUN_BUDGET_MS + 30000;
 // The scheduler runs every 120 seconds. Expire course leases before the next tick so it can resume immediately;
 // the global 110-second worker lease still prevents overlap while a bounded run is active.
-const COURSE_JOB_LOCK_MS = Math.min(105000, RUN_BUDGET_MS - 30000);
+// Keep a course lease beyond the full Worker run budget; a slow provider response must not be reclaimed mid-flight.
+const COURSE_JOB_LOCK_MS = RUN_BUDGET_MS + 30000;
 const MAX_JOB_FAILURES = 8;
 const jobPatch = async function (id, body) {
   // Fence every checkpoint/release to a currently running job. A late Worker
