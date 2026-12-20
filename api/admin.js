@@ -1823,7 +1823,7 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
     const course = primary.course;
     const courseLabel = String(course.code || course.title || '').trim();
     const courseText = String(primary.text || documentText);
-    await sb('/rest/v1/materials?id=eq.' + enc(materialId), {method:'PATCH',body:{course:courseLabel,category:category,qgen_status:'pending',qgen_error:null}});
+    await sb('/rest/v1/materials?id=eq.' + enc(materialId), {method:'PATCH',body:{course:courseLabel,category:category,qgen_target:category==='Past questions'?0:100,qgen_status:'pending',qgen_error:null}});
     mat.course = courseLabel;
     mat.category = category;
     await cacheMaterialCourseText(mat,courseText);
@@ -1863,7 +1863,7 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
     // They deliberately bypass topic extraction, question generation, and question_jobs.
     if (category === 'Past questions') {
       const preservedQuestions = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
-      await setStatus(materialId,{qgen_status:'skipped',qgen_count:preservedQuestions,qgen_error:preservedQuestions?'Generation skipped; existing legacy questions were preserved.':null});
+      await setStatus(materialId,{qgen_status:'skipped',qgen_count:preservedQuestions,qgen_target:0,qgen_error:preservedQuestions?'Generation skipped; existing legacy questions were preserved.':null});
       console.log('Past-question material archived without generation:',{materialId:String(materialId),course:courseLabel,preservedQuestions:preservedQuestions});
       return;
     }
@@ -5511,7 +5511,7 @@ const actions = {
       return {
         id:id,title:m.title||'Untitled material',course:m.course||'Course not assigned',category:m.category||'',
         qgen_status:m.qgen_status||'pending',qgen_count:Number(m.qgen_count)||0,qgen_error:m.qgen_error||null,
-        questions:questions,target:100,topics:topics,
+        questions:questions,target:m.qgen_target==null?100:Number(m.qgen_target),topics:topics,
         index_status:index?index.status:(m.content_fingerprint?'done':'pending'),
         index_error:index&&index.error||null,index_attempts:index?Number(index.attempts)||0:0,
         job_status:job?job.status:null,updated_at:job&&job.updated_at||m.created_at||null,
