@@ -566,6 +566,8 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /winner = await Promise\.any\(attempts\)/);
   assert.match(admin, /controller\.abort\(\)/);
   assert.match(admin, /combineAbortSignals\(requestSignal,/);
+  assert.match(admin, /Worker-local controller instead of AbortSignal\.any/);
+  assert.match(admin, /timer = setTimeout\(abort, Math\.max\(1000, Number\(timeoutMs\)/);
   assert.match(admin, /combineAbortSignals\(options && options\.signal,/);
   assert.match(admin, /signal: options && options\.signal/);
   assert.match(admin, /function combineAbortSignals\(primarySignal, timeoutMs\)/);
