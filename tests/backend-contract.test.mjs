@@ -1295,9 +1295,9 @@ test('fast 50-question batches rotate a second Gemini key and recover partial sh
   assert.match(admin, /await sleep\(1200\);\s*continue;/);
   assert.match(admin, /Keep every valid shard result and immediately start another wave for the/);
   assert.match(admin, /Do not park a partially completed job until the next cron/);
-  assert.match(admin, /const shardCount = Math\.ceil\(requested \/ 10\)/);
-  assert.match(admin, /return Math\.min\(10, requested - \(i \* 10\)\)/);
-  assert.match(admin, /batch_no: batchNo \* 5 \+ shard/);
+  assert.match(admin, /const shardCount = Math\.ceil\(requested \/ 17\)/);
+  assert.match(admin, /return Math\.min\(17, requested - \(i \* 17\)\)/);
+  assert.match(admin, /batch_no: batchNo \* 3 \+ shard/);
 });
 
 test('late course-generation shards cannot insert after their job leaves running state', () => {
