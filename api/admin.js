@@ -2804,12 +2804,10 @@ async function runJob(req, job, t0) {
         } else {
           noProgressRetries = 0;
         }
-        background(jobPatch(job.id, {
+        await jobPatch(job.id, {
           saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: null,
           locked_until: new Date(Date.now() + COURSE_JOB_LOCK_MS).toISOString()
-        }).catch(function (error) {
-          console.warn('Question batch checkpoint delayed; continuing with saved shard progress:', String(error && error.message || error).slice(0, 180));
-        }));
+        });
         // Return after one course batch. processJobs resumes incomplete course jobs
         // immediately in the same invocation, with a fresh job snapshot and the
         // remaining shared time budget.
