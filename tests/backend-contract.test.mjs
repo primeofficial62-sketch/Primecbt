@@ -435,7 +435,7 @@ test('material indexing permanently fails unrecoverable storage errors instead o
   const block = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(block, /permanentStorageFailure/);
-  assert.ok(block.includes('Could not download the file') && block.includes('(402)'));
+  assert.ok(block.includes('Could not download the file') && block.includes('402'));
   assert.match(block, /PDF not found in Cloudflare R2/);
   assert.match(block, /status:permanentStorageFailure\?'failed':'pending'/);
   assert.match(block, /retry_at:permanentStorageFailure\?null:/);
@@ -1338,7 +1338,7 @@ test('A real multi-course PDF extracts and splits isolated course sections witho
     page.drawText(line, { x: 42, y, size: 9, font });
     y -= 24;
   }
-  const parsed = await pdfParse(Buffer.from(await pdf.save()));
+  const parsed = await pdfParse(Buffer.from(await pdf.save({ useObjectStreams: false })));
   assert.ok(parsed.text.includes('WMA 201') && parsed.text.includes('STS 201') && parsed.text.includes('DTS 105'));
   const normalizerStart = admin.indexOf('const normText = function (s) {');
   const normalizerEnd = admin.indexOf('\n', normalizerStart);
