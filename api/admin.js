@@ -1206,7 +1206,7 @@ async function askGemini(prompt, customBody, options) {
   const hasInlineData = (body.contents || []).some(function (item) {
     return (item.parts || []).some(function (part) { return !!(part && part.inlineData); });
   });
-  let lastMsg = '', lastStatus = 0, groqAttempted = false;
+  let lastMsg = '', lastStatus = 0, groqAttempted = false, locationUnsupportedAttempts = 0;
   const generationStartedAt = Date.now();
   // Keep the newer Gemini 4 vision model as an OCR-only fallback so routine text generation
   // does not silently move to a different pricing/performance tier.
@@ -1230,8 +1230,10 @@ async function askGemini(prompt, customBody, options) {
     lastStatus = res.status;
     lastMsg = (data && data.error && data.error.message) || 'The question writer is not available.';
     if (/User location is not supported for the API use/i.test(lastMsg)) {
-      // This is an account/API-region restriction, not a model quota. Trying every
-      // Gemini model repeats the same failure and can consume the PDF job budget.
+      // A location error can be model/key-specific in the configured pool. The fast
+      // path is limited to two Gemini models, so try the second before using Groq.
+      locationUnsupportedAttempts += 1;
+      if (fastQuestionBatch && locationUnsupportedAttempts < modelCandidates.length) continue;
       break;
     }
     if (res.status === 404) { deadModel[model] = Date.now() + 6 * 3600000; continue; }
