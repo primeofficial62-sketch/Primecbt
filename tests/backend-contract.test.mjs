@@ -1759,6 +1759,10 @@ test('question scheduler self-seeds its singleton lease and bounds stuck generat
   assert.match(admin, /Math\.min\(60000, shardBudget - 5000\)/);
 });
 
+test('fast Groq fallback caps completion tokens to avoid the 8k TPM request ceiling', () => {
+  assert.match(admin, /max_completion_tokens: Math\.min\(Math\.max\(Number\(generation\.maxOutputTokens\) \|\| 9000, 256\), diagnosticContext \? 6000 : 16000\)/);
+});
+
 test('structured question schema allows extracted material topic labels', () => {
   assert.match(admin, /topic: \{ type: 'STRING' \}/);
 });
