@@ -562,6 +562,8 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /askGroq\(prompt, customBody\)/);
   assert.match(admin, /askXkiro\(prompt, customBody\)/);
   assert.match(admin, /askNvidia\(prompt, customBody\)/);
+  assert.match(admin, /const providerTimeout = entry\[2\]/);
+  assert.match(admin, /if \(!fastQuestionBatch && timeLeft\(\) < 12000\) break/);
   assert.match(admin, /fastQuestionBatch \? geminiModels\(\)\.slice\(0, 3\)/);
   assert.match(admin, /course batch performance metric write/);
   assert.match(admin, /withStageTimeout\(insertQuestions\(uniqueRows\), 15000, 'course question database insert'\)/);
