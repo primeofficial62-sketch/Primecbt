@@ -940,7 +940,7 @@ test('question writer keeps each Gemini key attempt short enough to rotate the p
   const start = admin.indexOf('async function askGemini(prompt, customBody)');
   const end = admin.indexOf('\nasync function ', start + 20);
   const writer = admin.slice(start, end);
-  assert.match(writer, /geminiCall\(model, body, 12000\)/);
+  assert.match(writer, /geminiCall\(model, body, fastQuestionBatch \? 9000 : 12000\)/);
 });
 
 test('question provider attempts have a hard timeout within the job runtime budget', async () => {
@@ -949,7 +949,7 @@ test('question provider attempts have a hard timeout within the job runtime budg
   const end = admin.indexOf('\nasync function askGemini', start);
   const writer = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(writer, /Math\.min\(45000, timeLeft\(\) - 5000\)/);
+  assert.match(writer, /Math\.min\(fastQuestionBatch \? 25000 : 45000, timeLeft\(\) - 5000\)/);
   assert.match(writer, /withStageTimeout\(call\(prompt, customBody\), providerTimeout, 'question-bank ' \+ name\)/);
 });
 
