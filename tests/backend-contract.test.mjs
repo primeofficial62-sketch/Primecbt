@@ -513,13 +513,13 @@ test('PDF uploads and reads use the private Cloudflare R2 binding', async () => 
   assert.match(index, /handleR2Pdf/);
 });
 
-test('course question generation uses bounded 20-question batches and structured output', async () => {
+test('course question generation uses bounded 50-question batches and structured output', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
-  assert.match(adminHtml, /var GQ_BATCH = 20/);
+  assert.match(adminHtml, /var GQ_BATCH = 50/);
   assert.match(admin, /askGemini\(prompt, \{/);
-  assert.match(admin, /maxOutputTokens: Math\.min\(6000, Math\.max\(2600, want \* 260\)\), responseMimeType: 'application\/json', responseSchema: schema/);
-  assert.match(admin, /let want = Math\.min\(Math\.max\(parseInt\(b\.count, 10\) \|\| 10, 1\), 20\)/);
+  assert.match(admin, /maxOutputTokens: Math\.min\(14000, Math\.max\(2600, want \* 260\)\), responseMimeType: 'application\/json', responseSchema: schema/);
+  assert.match(admin, /let want = Math\.min\(Math\.max\(parseInt\(b\.count, 10\) \|\| 10, 1\), 50\)/);
   assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
   assert.match(admin, /rotatedGroqCandidates\.slice\(0, 2\)/);
   const askStart = admin.indexOf('async function askGemini(prompt, customBody)');
