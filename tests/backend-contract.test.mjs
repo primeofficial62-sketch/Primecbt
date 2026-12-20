@@ -1259,5 +1259,10 @@ test('internal course-generation shards enforce their own deadline and emit per-
   assert.match(admin, /stage: 'provider_attempt_start'/);
   assert.match(admin, /stage: 'provider_attempt_success'/);
   assert.match(admin, /stage: 'provider_attempt_failed'/);
+  const fastWriterStart = admin.indexOf('async function askQuestionBankWriter(prompt, customBody, options)');
+  const fastWriterEnd = admin.indexOf('\\nasync function ', fastWriterStart + 20);
+  const fastWriter = admin.slice(fastWriterStart, fastWriterEnd);
+  assert.match(fastWriter, /stage: 'provider_attempt_failed',[\\s\\S]*?error:/);
+  assert.doesNotMatch(fastWriter, /error_summary:/);
   assert.match(admin, /job_batch_no: batchNo/);
 });
