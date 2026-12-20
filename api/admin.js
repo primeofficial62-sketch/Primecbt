@@ -2164,7 +2164,12 @@ async function runJob(req, job, t0) {
         let shardFailures = 0;
         const shardErrors = [];
         const sourceTimes = [], providerTimes = [], validationTimes = [];
-        const shardResults = await Promise.allSettled(shardSizes.map(function (shardSize, shard) {
+        // Run all sibling shards in one AsyncLocalStorage context. The shared
+        // topic/PDF in-flight caches rely on sibling callers inheriting the same
+        // deadline context; opening a separate runCtx.run per shard can strand
+        // waiters on a shared promise in the Worker runtime.
+        const shardResults = await runCtx.run({ deadline: Date.now() + shardBudget, fastQuestionBatch: true }, async function () {
+          return await Promise.allSettled(shardSizes.map(function (shardSize, shard) {
           return recordQuestionGenerationShardMetric({
             job_id: job.id, batch_no: batchNo, shard_no: shard, requested: shardSize, stage: 'shard_dispatch'
           }).then(function () { return withStageTimeout(actions.generate_course_questions(req, null, {
@@ -2226,6 +2231,7 @@ async function runJob(req, job, t0) {
             return Object.assign({}, value, { inserted_count: shardInserted });
           });
         }));
+        });
         shardResults.forEach(function (result) {
           if (result.status !== 'fulfilled') {
             shardFailures++;
@@ -5012,6 +5018,8 @@ const actions = {
       }
     };
     if (internalJob) {
+      const inheritedContext = runCtx.getStore();
+      if (inheritedContext && inheritedContext.fastQuestionBatch) return runExecute();
       return runCtx.run({ deadline: Date.now() + budgetMs, fastQuestionBatch: true }, runExecute);
     }
     return runCtx.run({ deadline: Date.now() + budgetMs }, async function () {
