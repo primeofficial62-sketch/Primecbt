@@ -10,7 +10,7 @@ test('scanned PDF OCR uses smaller bounded page batches', () => {
 });
 
 test('Gemini vision requests rotate across a wider key pool', () => {
-  assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math\.min\(usable\.length, 16\) : Math\.min\(usable\.length, fastQuestionBatch \? 1 : 3\)/);
+  assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math\.min\(usable\.length, 16\) : Math\.min\(usable\.length, fastQuestionBatch \? 2 : 3\)/);
   assert.match(admin, /for \(const k of rotated\.slice\(0, keyAttemptLimit\)\)/);
   assert.match(admin, /const hasInlineData = \(body\.contents \|\| \[\]\)\.some/);
 });
