@@ -1384,7 +1384,8 @@ test('course job continuations reuse prepared sources and advance the preloaded 
   assert.match(admin, /async function runJob\(req, job, t0, runState\)/);
   assert.match(admin, /let cachedJobSource = runState\.cachedJobSource \|\| null/);
   assert.match(admin, /runState\.cachedJobSource = cachedJobSource/);
-  assert.match(admin, /preloaded_course_count: sharedCourseCount \+ saved/);
+  assert.match(admin, /savedAtSourceStart: saved/);
+  assert.match(admin, /preloaded_course_count: sharedCourseCount \+ Math\.max\(0, saved - Number\(cachedJobSource\.savedAtSourceStart \|\| 0\)\)/);
   assert.match(admin, /const runState = \{\};[\s\S]{0,500}await runJob\(req, current, started, runState\)/);
 });
 
