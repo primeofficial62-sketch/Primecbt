@@ -855,6 +855,7 @@ async function sendReviewRequest() {
     $('view').innerHTML='<div class="panel"><h2>Scan Duplicates</h2><p class="muted">Scan PDFs/materials, Past Questions, extracted topics, Practice topics and CBT questions. Read-only: nothing is deleted or merged.</p>'+(cs?'<button class="btn primary" id="dqScan">Scan all content</button>':'<p>Scan permission not assigned.</p>')+'<div id="dqResults" style="margin-top:12px"></div></div><div class="panel" style="margin-top:14px"><h2>Upgrade Questions</h2><p class="muted">Create source-grounded university-level drafts. Originals remain until approval; questions with student answer history are protected.</p>'+(cu?'<button class="btn primary" id="dqQueue">Find questions to upgrade</button> <button class="btn" id="dqProcess">Process next batch</button>':'<p>Upgrade permission not assigned.</p>')+'<div id="dqStatus" class="row-sub" style="margin-top:12px"></div>'+(cr?'<div id="dqDrafts" class="rows" style="margin-top:12px"></div>':'')+'</div>';
     function groups(label,rows){if(!rows||!rows.length)return '<div class="row-sub">No matches found.</div>';return '<div class="panel" style="margin-top:8px"><b>'+esc(label)+'</b><div class="rows">'+rows.slice(0,30).map(function(g){var a=g.items||g.topics||[],n=g.key||(a[0]&&(a[0].title||a[0].topic||a[0].question))||'Possible duplicate';return '<div class="row"><div class="row-main"><div class="row-title">'+esc(n)+'</div><div class="row-sub">'+esc(a.map(function(x){return x.title||x.topic||x.question||x.course||('ID '+x.id);}).join(' · ')||'Flagged candidate')+'</div></div><span class="tag amber">'+Number(g.count||g.duplicate_count||a.length||1)+'</span></div>';}).join('')+'</div></div>';}
     async function refresh(){var s=await api('quality_review_status',{},60000),c=s.counts||{};$('dqStatus').textContent='Pending '+(c.pending||0)+' · Drafts '+(c.draft_ready||0)+' · Approved '+(c.approved||0)+' · Rejected '+(c.rejected||0)+' · Failed '+(c.failed||0);if(cr){var d=await api('quality_review_list',{},60000),r=d.reviews||[];$('dqDrafts').innerHTML=r.length?'<h3>Drafts awaiting review</h3>'+r.map(function(x){var p=x.proposed_question||{},o=x.original_question||{};return '<div class="panel" style="margin:8px 0"><div class="row-sub">Course '+esc(x.course_id||'')+' · '+esc(o.difficulty||'')+' → '+esc(p.difficulty||'')+'</div><b>Original</b><p>'+esc(o.question||'')+'</p><b>Proposed</b><p>'+esc(p.question||'')+'</p><div class="row-sub">'+(p.options||[]).map(function(v,i){return String.fromCharCode(65+i)+'. '+esc(v);}).join(' · ')+'</div><p>'+esc(p.explanation||'')+'</p><button class="btn primary" data-dq="approve" data-id="'+esc(x.id)+'">Approve</button> <button class="btn" data-dq="reject" data-id="'+esc(x.id)+'">Reject</button></div>';}).join(''):'<div class="row-sub">No drafts awaiting review.</div>';}}
+    var importBtn=document.createElement('button');importBtn.className='btn';importBtn.textContent='Import Topics';importBtn.style.marginTop='10px';importBtn.onclick=function(){openBulkTopicImporter(function(){toast('Topic import completed.');});};$('dqResults').parentNode.insertBefore(importBtn,$('dqResults'));
     if(cs)$('dqScan').onclick=async function(){var b=$('dqScan');b.disabled=true;b.textContent='Scanning…';try{var d=await api('content_duplicates_scan',{},180000),t=d.totals||{};$('dqResults').innerHTML='<p class="row-sub">Potential duplicates: '+(t.materials||0)+' materials · '+(t.past_questions||0)+' Past Questions · '+(t.material_topics||0)+' extracted topics · '+(t.learning_topics||0)+' Practice topics · '+(t.questions||0)+' questions.</p>'+groups('Materials',d.materials)+groups('Flagged materials',d.flagged_materials)+groups('Past Questions',d.past_questions)+groups('Extracted topics',d.material_topics)+groups('Practice topics',d.learning_topics)+groups('CBT questions',d.questions);}catch(e){$('dqResults').textContent=e.message;toast(e.message,true);}finally{b.disabled=false;b.textContent='Scan all content';}};
     if(cu)$('dqQueue').onclick=async function(){var b=$('dqQueue');b.disabled=true;try{var r=await api('content_quality_queue',{},180000);toast(r.queued+' questions queued; '+r.without_source+' without sources skipped.');await refresh();}catch(e){toast(e.message,true);}finally{b.disabled=false;}};
     if(cu)$('dqProcess').onclick=async function(){var b=$('dqProcess');b.disabled=true;try{var r=await api('quality_review_process',{limit:3},180000);toast(r.processed+' questions processed.');await refresh();}catch(e){toast(e.message,true);}finally{b.disabled=false;}};
@@ -865,12 +866,9 @@ async function sendReviewRequest() {
     freshView(); $('pageTitle').textContent = 'Materials workspace';
     var items=[];
     if(subadminHas('materials','add')) items.push({key:'add',label:'Add Material',desc:'Upload a PDF to an assigned course.'});
-    if(actorPermissions.indexOf('materials_bulk_import')>=0) items.push({key:'bulk',label:'Bulk Import',desc:'Import topics from course outlines.'});
     if(actorPermissions.indexOf('materials_drive_import')>=0) items.push({key:'drive',label:'Google Drive Import',desc:'Browse and import course PDFs from Drive.'});
-    if(actorPermissions.indexOf('materials_processing_queue')>=0) items.push({key:'queue',label:'Processing Queue',desc:'View document processing jobs.'});
-    if(actorPermissions.indexOf('materials_retry_failed_index')>=0) items.push({key:'retry',label:'Retry Failed Index',desc:'Retry failed material indexing jobs.'});
     $('view').innerHTML='<div class="panel"><h2>Your assigned Materials tools</h2><p class="muted">Only the tools assigned by the main administrator are available here.</p><div class="rows">'+items.map(function(x){return '<div class="row"><div class="row-main"><div class="row-title">'+esc(x.label)+'</div><div class="row-sub">'+esc(x.desc)+'</div></div><button class="btn primary" data-mat-tool="'+x.key+'">Open</button></div>';}).join('')+'</div></div>';
-    $('view').querySelectorAll('[data-mat-tool]').forEach(function(btn){btn.onclick=async function(){var k=btn.getAttribute('data-mat-tool');if(k==='add')await renderAddMaterialOnly();else if(k==='bulk')openBulkTopicImporter(function(){});else if(k==='drive')openDriveImporter(function(){});else if(k==='queue')openProcessingQueue(function(){});else if(k==='retry'){try{var x=await api('retry_material_index_jobs',{},60000);toast((x.indexes_retried||0)+' indexes retried · '+(x.question_jobs_retried||0)+' question jobs restarted · '+(x.materials_reprocessed||0)+' materials reprocessed.');}catch(e){toast(e.message,true);}}};});
+    $('view').querySelectorAll('[data-mat-tool]').forEach(function(btn){btn.onclick=async function(){var k=btn.getAttribute('data-mat-tool');if(k==='add')await renderAddMaterialOnly();else if(k==='drive')openDriveImporter(function(){});};});
   }
   var materialProgressTimer = null;
   async function renderAddMaterialOnly() {
@@ -2807,9 +2805,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       afterEdit: function (oldRow, data) { if (!String(oldRow.course || '').trim() && String(data.course || '').trim() && isPdfMaterial(data)) autoGenerateForUpload(data); },
       hideRows: function (r) { return /supabase\.(co|in)\/storage\//i.test(String(r.file_url || '')); },
       tools: [
-        { label: 'Bulk Import', icon: 'layers', run: function (done) { openBulkTopicImporter(done); } },
         { label: 'Google Drive Import', icon: 'folder', run: function (done) { openDriveImporter(done); } },
-        { label: 'Processing Queue', icon: 'activity', run: function (done) { openProcessingQueue(done); } }
       ],
       fields: [
         { key: 'course', label: 'Select Course (optional — auto-detect if blank)', type: 'select', courseText: true },
@@ -5000,6 +4996,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var groups = [
       { id:'overview', label:'Overview', icon:'home', ids:['dashboard'] },
       { id:'academic', label:'Academic Management', icon:'book', ids:['courses','materials','questions','achievements','levels','schools','colleges','departments','examprep','universities','quizchallenges'] },
+      { id:'quality', label:'Duplicates & Quality', icon:'shield-check', ids:['duplicatesquality'] },
+
       { id:'topics', label:'Topics', icon:'layers', ids:['topics'] },
       { id:'ai', label:'PRIME AI Management', icon:'activity', ids:['primecommand'] },
       { id:'premium', label:'PRIME Premium & Monetization', icon:'star', ids:['pro'] },
@@ -5017,6 +5015,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var groups = [
       { id:'overview', label:'Overview', icon:'home' },
       { id:'academic', label:'Academic Management', icon:'book' },
+      { id:'quality', label:'Duplicates & Quality', icon:'shield-check' },
+
       { id:'topics', label:'Topics', icon:'layers' },
       { id:'ai', label:'PRIME AI Management', icon:'activity' },
       { id:'premium', label:'PRIME Premium & Monetization', icon:'star' },
