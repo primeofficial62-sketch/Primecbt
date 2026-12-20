@@ -2398,8 +2398,9 @@ async function signUpload(path) {
 // "run_jobs" every minute while jobs are waiting. Each run writes questions in parallel batches of up to 100 until its time is used up,
 // saves its progress, and the next minute carries on from there.
 const JOB_LOCK_MS = RUN_BUDGET_MS + 30000;
-// Course shards can run for at most the remaining 120-second batch window; retain a small safety margin without leaving crashed jobs locked for 3 minutes.
-const COURSE_JOB_LOCK_MS = Math.min(120000, RUN_BUDGET_MS - 30000);
+// The scheduler runs every 120 seconds. Expire course leases before the next tick so it can resume immediately;
+// the global 110-second worker lease still prevents overlap while a bounded run is active.
+const COURSE_JOB_LOCK_MS = Math.min(105000, RUN_BUDGET_MS - 30000);
 const MAX_JOB_FAILURES = 8;
 const jobPatch = async function (id, body) {
   // Fence every checkpoint/release to a currently running job. A late Worker
