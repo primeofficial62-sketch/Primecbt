@@ -1753,3 +1753,17 @@ test('student topic practice submissions persist their topic into result review 
   assert.match(cbtPage, /p_topic_key:topicKey \|\| null/);
   assert.match(cbtPage, /p_topic_name:topicName \|\| null/);
 });
+
+
+test('admin processing dashboard reports true material targets and provides working queue filters', () => {
+  assert.match(admin, /qgen_target,qgen_error/);
+  assert.match(admin, /material_summary = \{/);
+  assert.match(admin, /failed_indexes: indexing\.failed/);
+  assert.match(admin, /material_summary: material_summary/);
+  assert.match(adminHtml, /data-pq-filter="active"/);
+  assert.match(adminHtml, /data-pq-filter="failed"/);
+  assert.match(adminHtml, /data-pq-filter="history"/);
+  assert.match(adminHtml, /data-pq-filter="all"/);
+  assert.match(adminHtml, /\$\('sheetBody'\)\.querySelectorAll\('\[data-pq-filter\]'\)/);
+  assert.match(adminHtml, /background:#C65D1E/);
+});
