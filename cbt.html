@@ -241,7 +241,7 @@ async function fetchByIds(ids) {
   const rows = [];
   for (let i = 0; i < ids.length; i += 100) {
     const { data, error } = await db.rpc('get_practice_questions', {
-      p_ids: ids.slice(i, i + 100), p_course_ids: null, p_difficulty: 'mixed', p_limit: 100
+      p_ids: ids.slice(i, i + 100), p_course_ids: null, p_limit: 100
     });
     if (error) throw error;
     rows.push(...(data || []));
@@ -283,10 +283,10 @@ async function fetchQuestions(saved) {
   // The question bank is now one undivided pool. Keep the legacy RPC argument
   // set to 'mixed' for compatibility with deployed database functions.
   const callFast = () => db.rpc('get_fast_practice_questions', {
-    p_course_ids: cids, p_difficulty: 'mixed', p_limit: limit
+    p_course_ids: cids, p_limit: limit
   });
   const callDirect = () => db.rpc('get_practice_questions', {
-    p_ids: null, p_course_ids: cids, p_difficulty: 'mixed', p_limit: limit
+    p_ids: null, p_course_ids: cids, p_limit: limit
   });
 
   let fastResult = await callFast();
