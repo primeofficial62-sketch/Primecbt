@@ -6,7 +6,7 @@
 ## 1. Non-negotiable source rule
 - Use the course's uploaded lecture PDFs, approved course outline, and relevant practical manuals as the primary source.
 - Do not invent facts, equations, definitions, examples, or lecturer expectations that are not supported by the supplied material.
-- Keep a traceable source for every item: material identifier/title and exact PDF page(s). The current questions table stores `source_material_id` and `source_quote`; page-level provenance still needs to be added to the data model before it can be enforced automatically. A legacy difficulty column may remain for backward compatibility, but it is not used for student-facing selection, display, or question-set composition.
+- Keep a traceable source for every item: material identifier/title and exact PDF page(s). The current questions table stores `source_material_id` and `source_quote`; page-level provenance still needs to be added to the data model before it can be enforced automatically. Difficulty categories are not part of the question record or the student-facing experience.
 - If the PDF does not support a defensible answer, reject the draft rather than guessing.
 - Do not copy long passages from a PDF. Transform the underlying concept into an original assessment item.
 
