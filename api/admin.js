@@ -2176,6 +2176,7 @@ async function runJob(req, job, t0) {
           // cross-handler wait entirely and prevents repeated PDF downloads/OCR.
           const sharedCourse = ((await sb('/rest/v1/courses?id=eq.' + enc(job.course_id) + '&select=id,title,code,description')).data || [])[0];
           if (!sharedCourse) throw new Error('Course not found while preparing generation source.');
+          const sharedCourseCount = await withStageTimeout(count('questions', '&course_id=eq.' + enc(sharedCourse.id)), 20000, 'shared course question count');
           const sharedPractice = await withStageTimeout(getPracticeCourseTopicsUncached(sharedCourse), 20000, 'shared course practice topics');
           const sharedPdfRows = sharedCourse.code
             ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(sharedCourse.code).trim()) + '&select=id,title,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url); })
@@ -2218,6 +2219,7 @@ async function runJob(req, job, t0) {
                 job_batch_no: batchNo,
                 course_id: job.course_id,
                 preloaded_course: sharedCourse,
+                preloaded_course_count: sharedCourseCount,
                 preloaded_practice: sharedPractice,
                 preloaded_pdf_parts: sharedPdfParts,
                 count: shardSize,
@@ -4852,13 +4854,17 @@ const actions = {
     const batchNo = Math.max(parseInt(b.batch_no, 10) || 0, 0);
     shardStage = 'course_lookup';
     await recordShardStage('course_lookup_start');
-    const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
+    const course = b.preloaded_course && String(b.preloaded_course.id) === String(b.course_id)
+      ? b.preloaded_course
+      : ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
     await recordShardStage('course_lookup_success');
     if (!course) throw new HttpError(404, 'Course not found.');
     const totalTarget = Math.max(0, parseInt(b.total_target, 10) || 0);
     shardStage = 'course_count';
     await recordShardStage('course_count_start');
-    const currentCourseCount = await count('questions', '&course_id=eq.' + enc(course.id));
+    const currentCourseCount = Number.isFinite(Number(b.preloaded_course_count))
+      ? Number(b.preloaded_course_count)
+      : await count('questions', '&course_id=eq.' + enc(course.id));
     await recordShardStage('course_count_success');
     if (totalTarget > 0) want = Math.min(want, Math.max(0, totalTarget - currentCourseCount));
     if (want <= 0) return { saved: 0, already_at_target: true, existing_question_count: currentCourseCount, target: totalTarget, course_title: course.title };
