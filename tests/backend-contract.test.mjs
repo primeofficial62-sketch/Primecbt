@@ -1492,3 +1492,22 @@ test('material progress does not display a done status when fewer than 100 quest
   assert.match(adminHtml, /qDone=q>=target/);
   assert.match(adminHtml, /qFail=m\.qgen_status==='failed'\|\|\(m\.qgen_status==='done'&&q<target\)/);
 });
+
+
+test('fast question provider attempts record key lookup, HTTP response, body parsing, and terminal outcome', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const start = admin.indexOf('async function askQuestionBankWriter(prompt, customBody, options)');
+  const end = admin.indexOf('async function askGemini', start);
+  const writer = admin.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(writer, /stage: 'provider_attempt_start'/);
+  assert.match(writer, /stage: 'provider_attempt_success'/);
+  assert.match(writer, /stage: 'provider_attempt_failed'/);
+  assert.match(writer, /diagnosticContext: diagnosticContext/);
+  assert.match(admin, /stage: 'provider_key_lookup_start'/);
+  assert.match(admin, /stage: 'provider_key_lookup_success'/);
+  assert.match(admin, /stage: 'provider_http_start'/);
+  assert.match(admin, /stage: 'provider_http_response'/);
+  assert.match(admin, /stage: 'provider_body_parsed'/);
+  assert.match(admin, /withStageTimeout\(res\.json\(\)/);
+});
