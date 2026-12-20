@@ -476,9 +476,9 @@ test('all due active pending sources receive bounded health probes without auto-
 });
 
 test('collector lease migration marks stale runs before lease expiry', async () => {
-  const migration = await read('supabase/migrations/20261219021000_prime_community_collector_lease_recovery_order.sql');
-  assert.match(leaseRecoveryMigration, /interval '11 minutes'/);
-  assert.match(leaseRecoveryMigration, /interval '10 minutes'/);
+  const migration = await read('supabase/migrations/20261220234532_prime_community_collector_runtime_recovery.sql');
+  assert.match(migration, /interval '11 minutes'/);
+  assert.match(migration, /interval '10 minutes'/);
 });
 
 
