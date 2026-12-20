@@ -2539,14 +2539,14 @@ async function runJob(req, job, t0) {
       const cur = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=status')).data || [])[0];
       if (!cur || cur.status !== 'running') return;
       try {
-        // Generate up to 50 questions as two balanced shards. Two concurrent provider calls avoid the stalls seen with three or five siblings; small final tails receive spare candidates.
+        // Generate up to 50 questions as three balanced shards. Keep requests small enough for Gemini's fast response window; each shard gets an independent dedupe snapshot and the insert queue enforces the exact target.
         // Each completed shard is deduplicated and saved immediately so one slow
         // shard cannot hide progress from the other completed shards.
         const batchStartedAt = Date.now();
         const requested = Math.min(50, job.target - saved);
-        const shardCount = Math.ceil(requested / 25);
+        const shardCount = Math.ceil(requested / 17);
         const shardSizes = Array.from({ length: shardCount }, function (_, i) {
-          return Math.min(25, Math.ceil(requested / shardCount) + (requested <= 3 ? 2 : 0));
+          return Math.min(19, Math.ceil(requested / shardCount) + 2);
         });
         const savedAtBatchStart = saved;
         let inserted = 0, insertElapsedMs = 0;
@@ -2654,8 +2654,8 @@ async function runJob(req, job, t0) {
                 preloaded_course: sharedCourse,
                 preloaded_course_count: sharedCourseCount,
                 preloaded_existing_questions: sharedExistingQuestions,
-                preloaded_existing_keys: sharedExistingKeys,
-                preloaded_existing_stems: sharedExistingStems,
+                preloaded_existing_keys: Object.assign(Object.create(null), sharedExistingKeys),
+                preloaded_existing_stems: sharedExistingStems.slice(0),
                 preloaded_practice: sharedPractice,
                 preloaded_topics: sharedTopics,
                 preloaded_topic_ids: sharedTopicIds,
@@ -2665,7 +2665,7 @@ async function runJob(req, job, t0) {
                 count: shardSize,
                 total_target: (Number(job.total_before) || 0) + Number(job.target),
                 topic_ids: Array.isArray(job.topic_ids) ? job.topic_ids : [],
-                batch_no: batchNo * 2 + shard,
+                batch_no: batchNo * 3 + shard,
                 shard_no: shard,
                 defer_insert: true,
                 budget_ms: shardBudget
