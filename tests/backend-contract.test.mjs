@@ -1385,3 +1385,20 @@ test('Past Questions classification in the student library is driven by the save
   assert.match(classifier, /material\?\.category/);
   assert.doesNotMatch(classifier, /material\?\.title/);
 });
+
+
+test('Past Questions are blocked from both manual PDF queueing and legacy generation jobs', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const queueStart = admin.indexOf('async queue_pdf_generation');
+  const queueEnd = admin.indexOf('async job_status', queueStart);
+  const queue = admin.slice(queueStart, queueEnd);
+  const generatorStart = admin.indexOf('async function generateForMaterialInner');
+  const generatorEnd = admin.indexOf('/* ---------- fix old questions', generatorStart);
+  const generator = admin.slice(generatorStart, generatorEnd);
+  assert.ok(queueStart >= 0 && queueEnd > queueStart);
+  assert.ok(generatorStart >= 0 && generatorEnd > generatorStart);
+  assert.match(queue, /select=id,title,course,category,file_url/);
+  assert.match(queue, /classified as Past Questions/);
+  assert.match(generator, /Guard legacy or manually queued jobs too/);
+  assert.match(generator, /qgen_status: 'skipped'/);
+});
