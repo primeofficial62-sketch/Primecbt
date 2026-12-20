@@ -2180,6 +2180,18 @@ async function runJob(req, job, t0) {
           if (!sharedCourse) throw new Error('Course not found while preparing generation source.');
           const sharedCourseCount = await withStageTimeout(count('questions', '&course_id=eq.' + enc(sharedCourse.id)), 20000, 'shared course question count');
           const sharedPractice = await withStageTimeout(getPracticeCourseTopicsUncached(sharedCourse), 20000, 'shared course practice topics');
+          const sharedTopicSource = String(sharedPractice.source || '');
+          const requestedTopicIds = Array.isArray(job.topic_ids) ? job.topic_ids.map(String).filter(function (x) { return !!x.trim(); }) : [];
+          const sharedTopics = requestedTopicIds.length
+            ? sharedPractice.topics.filter(function (topic) { return requestedTopicIds.indexOf(String(topic.id)) >= 0; })
+            : sharedPractice.topics;
+          if (!sharedTopics.length) throw new Error('No selected course topics were available for generation.');
+          const sharedTopicIds = sharedTopicSource.split('+').indexOf('lessons') >= 0
+            ? sharedTopics.map(function (topic) { return String(topic.id); }).filter(isId)
+            : [];
+          const sharedLessons = sharedTopicIds.length
+            ? ((await withStageTimeout(sb('/rest/v1/learning_lessons?topic_id=in.(' + sharedTopicIds.map(enc).join(',') + ')&status=eq.published&select=topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000'), 20000, 'shared course lesson lookup')).data || [])
+            : [];
           const sharedPdfRows = sharedCourse.code
             ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(sharedCourse.code).trim()) + '&select=id,title,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url); })
             : [];
@@ -2223,6 +2235,10 @@ async function runJob(req, job, t0) {
                 preloaded_course: sharedCourse,
                 preloaded_course_count: sharedCourseCount,
                 preloaded_practice: sharedPractice,
+                preloaded_topics: sharedTopics,
+                preloaded_topic_ids: sharedTopicIds,
+                preloaded_topic_source: sharedTopicSource,
+                preloaded_lessons: sharedLessons,
                 preloaded_pdf_parts: sharedPdfParts,
                 count: shardSize,
                 total_target: (Number(job.total_before) || 0) + Number(job.target),
@@ -4878,27 +4894,33 @@ const actions = {
       ? b.preloaded_practice
       : await withStageTimeout(getPracticeCourseTopics(course), 20000, 'course practice topic lookup');
     const allTopics = practice.topics;
-    const topicSource = String(practice.source || '');
+    const topicSource = String(b.preloaded_topic_source || practice.source || '');
     await recordShardStage('topic_lookup_success', { valid_rows: allTopics.length, provider: topicSource || 'none' });
     if (!allTopics.length) throw new HttpError(409, 'Practice has no topics for this course yet. Check the topics shown on the Practice page.');
 
     shardStage = 'topic_filter';
     await recordShardStage('topic_filter_start', { provider: 'requested_ids=' + (Array.isArray(b.topic_ids) ? b.topic_ids.length : 0) });
     const requestedIds = Array.isArray(b.topic_ids) ? b.topic_ids.map(String).filter(function (x) { return !!x.trim(); }) : [];
-    const topics = requestedIds.length ? allTopics.filter(function (t) { return requestedIds.indexOf(String(t.id)) >= 0; }) : allTopics;
+    const topics = Array.isArray(b.preloaded_topics)
+      ? b.preloaded_topics
+      : (requestedIds.length ? allTopics.filter(function (t) { return requestedIds.indexOf(String(t.id)) >= 0; }) : allTopics);
     await recordShardStage('topic_filter_success', { valid_rows: topics.length });
     if (!topics.length) throw new HttpError(400, 'Select at least one existing course topic.');
     // Use every selected topic and all published lesson content as the course-wide syllabus.
     // A short topic description is not a reason to stop generation: the model may use
     // established subject knowledge within the listed course/topic boundaries.
     const topic = topics[0]; // Display label only; every batch uses the complete syllabus below.
-    const topicIds = topicSource.split('+').indexOf('lessons') >= 0 ? topics.map(function (t) { return String(t.id); }).filter(isId) : [];
+    const topicIds = Array.isArray(b.preloaded_topic_ids)
+      ? b.preloaded_topic_ids
+      : (topicSource.split('+').indexOf('lessons') >= 0 ? topics.map(function (t) { return String(t.id); }).filter(isId) : []);
     await recordShardStage('lesson_ids_resolved', { valid_rows: topicIds.length, provider: topicSource || 'none' });
     shardStage = 'lesson_lookup';
     await recordShardStage('lesson_lookup_start');
-    const lessons = topicIds.length
-      ? ((await sb('/rest/v1/learning_lessons?topic_id=in.(' + topicIds.map(enc).join(',') + ')&status=eq.published&select=topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000')).data || [])
-      : [];
+    const lessons = Array.isArray(b.preloaded_lessons)
+      ? b.preloaded_lessons
+      : (topicIds.length
+        ? ((await sb('/rest/v1/learning_lessons?topic_id=in.(' + topicIds.map(enc).join(',') + ')&status=eq.published&select=topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000')).data || [])
+        : []);
     await recordShardStage('lesson_lookup_success', { valid_rows: lessons.length });
     const lessonParts = lessons.map(function (l) {
       const owner = topics.find(function (t) { return String(t.id) === String(l.topic_id); });
