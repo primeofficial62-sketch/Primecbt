@@ -4541,7 +4541,6 @@ const actions = {
   // Topic-first question generation. Existing course topics are required; lesson content is optional supporting material.
   async generation_sources(req, res, b) {
     await requireAuth(req);
-    const sourceStartedAt = Date.now();
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
     if (!course) throw new HttpError(404, 'Course not found.');
@@ -4599,6 +4598,7 @@ const actions = {
     const budgetMs = Math.min(RUN_BUDGET_MS, Math.max(15000, requestedBudget));
     return runCtx.run({ deadline: Date.now() + budgetMs, fastQuestionBatch: b.defer_insert === true }, async function () {
       await requireAuth(req);
+      const sourceStartedAt = Date.now();
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
     let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 50);
     const batchNo = Math.max(parseInt(b.batch_no, 10) || 0, 0);
