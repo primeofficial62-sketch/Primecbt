@@ -1760,6 +1760,7 @@ test('admin processing dashboard reports true material targets and provides work
   assert.match(admin, /material_summary = \{/);
   assert.match(admin, /failed_indexes: indexing\.failed/);
   assert.match(admin, /material_summary: material_summary/);
+  assert.match(admin, /safeCount\('question_jobs','&job_kind=eq\.pdf&status=eq\.'/);
   assert.match(adminHtml, /data-pq-filter="active"/);
   assert.match(adminHtml, /data-pq-filter="failed"/);
   assert.match(adminHtml, /data-pq-filter="history"/);
