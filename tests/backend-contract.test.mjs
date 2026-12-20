@@ -409,8 +409,8 @@ test('question scheduler prioritises recent uploads without starving the older b
   assert.match(admin, /const backlogLimit = Math\.min\(backlogEligibleUnique\.length, slots - freshFirstLimit\)/);
   assert.match(admin, /const extraFreshLimit = Math\.min\(freshEligible\.length - freshFirstLimit, slots - freshFirstLimit - backlogLimit\)/);
   assert.match(admin, /backlogEligibleUnique\.slice\(0, backlogLimit\)/);
-  assert.match(admin, /savedNow <= previousSaved && batchNow <= previousBatch[\\s\\S]*status: 'pending', locked_until: null/);
-  assert.match(admin, /The bounded three-pass loop is over[\\s\\S]*unfinished\.status === 'running'[\\s\\S]*status: 'pending', locked_until: null/);
+  assert.match(admin, /savedNow <= previousSaved && batchNow <= previousBatch[\s\S]*status: 'pending', locked_until: null/);
+  assert.match(admin, /The bounded three-pass loop is over[\s\S]*unfinished\.status === 'running'[\s\S]*status: 'pending', locked_until: null/);
 });
 
 test('course question-generation jobs resume through the durable worker', async () => {
