@@ -33,7 +33,7 @@ const crypto = require('crypto');
 const { AsyncLocalStorage } = require('async_hooks');
 
 // Time budget for one question-writing run. The Worker execution budget is bounded, so a run stops starting
-// new work after 4 minutes, saves what it has, and the next run writes only what is still missing.
+// new work after 150 seconds, saves what it has, and the next run writes only what is still missing.
 const runCtx = new AsyncLocalStorage();
 const INTERNAL_JOB_GENERATION = Symbol('prime-cbt-internal-job-generation');
 const executionCtx = new AsyncLocalStorage();
@@ -2498,7 +2498,7 @@ async function signUpload(path) {
 // "queue_generation" saves one job per course in the table question_jobs. A Supabase schedule (pg_cron) calls
 // "run_jobs" every minute while jobs are waiting. Each run writes questions in parallel batches of up to 100 until its time is used up,
 // saves its progress, and the next minute carries on from there.
-const JOB_LOCK_MS = RUN_BUDGET_MS + 30000;
+const JOB_LOCK_MS = RUN_BUDGET_MS + 10000;
 // The scheduler runs every 120 seconds. Expire course leases before the next tick so it can resume immediately;
 // the global 110-second worker lease still prevents overlap while a bounded run is active.
 // Keep a course lease beyond the full Worker run budget; a slow provider response must not be reclaimed mid-flight.
