@@ -402,7 +402,7 @@ function renderFeed(){
  const tools=$('announcementTools');if(tools)tools.hidden=currentTab==='network';
  if(currentTab==='network'){renderNetwork(host);return;}
  const rows=currentTab==='saved'?savedRows:[...posts.map(p=>({...p,kind:'post'})),...events.map(e=>({...e,kind:'event',body:e.description,category:e.event_type}))],q=searchTerm.trim().toLowerCase();
- const filtered=rows.filter(item=>currentTab==='saved'?savedKeys.has(item.kind+':'+item.id):matchesTab(item,currentTab))
+ const filtered=rows.filter(item=>validFeedThumbnail(item.image_url)&&(currentTab==='saved'?savedKeys.has(item.kind+':'+item.id):matchesTab(item,currentTab)))
   .filter(item=>item.kind!=='post'||ANNOUNCEMENT_CATEGORIES.includes(String(item.category||'')))
   .filter(item=>!selectedCategory||String(item.category||item.event_type||'')===selectedCategory)
   .filter(item=>!(item.source_url&&item.opportunity_status==='expired'))
