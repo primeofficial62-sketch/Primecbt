@@ -1529,3 +1529,27 @@ test('provider diagnostics are compacted to stay within Worker subrequest limits
   assert.match(admin, /for \(const entry of primaryProviders\)/);
   assert.doesNotMatch(admin, /Promise\.any\(attempts\)/);
 });;
+
+
+test('question jobs reconcile committed progress after interruption and fence cancelled jobs', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const migration = await readFile(new URL('../supabase/migrations/20261220103000_question_job_progress_recovery.sql', import.meta.url), 'utf8');
+  const runStart = admin.indexOf('async function runJob(req, job, t0)');
+  const runEnd = admin.indexOf('async function cleanupExhaustedQuestionJobs', runStart);
+  const runJob = admin.slice(runStart, runEnd);
+  const schedulerStart = admin.indexOf('async function processJobs(req)');
+  const schedulerEnd = admin.indexOf('async function processMaterialIndexJobs', schedulerStart);
+  const scheduler = admin.slice(schedulerStart, schedulerEnd);
+
+  assert.ok(runStart >= 0 && runEnd > runStart);
+  assert.match(admin, /status=eq\.running/);
+  assert.match(runJob, /generation_job_id=eq\.' \+ enc\(job\.id\)/);
+  assert.match(runJob, /const taggedSaved = await safeCount\('questions', '&generation_job_id=eq\.'/);
+  assert.match(runJob, /const reconciledSaved = Math\.min\(Number\(job\.target\)/);
+  assert.match(runJob, /Object\.assign\(\{\}, row, \{ generation_job_id: job\.id \}\)/);
+  assert.match(runJob, /jobExistingQuestions/);
+  assert.match(scheduler, /order=updated_at\.asc&limit=100/);
+  assert.match(migration, /add column if not exists generation_job_id uuid/i);
+  assert.match(migration, /questions_generation_job_id_idx/);
+  assert.match(runJob, /permanentSourceFailure/);
+});
