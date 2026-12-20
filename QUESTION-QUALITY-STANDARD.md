@@ -56,7 +56,7 @@ The cognitive mix is a bank-wide target, not a rigid quota for every small topic
 - Exact source page(s) and short supporting source excerpt
 - Reviewer and review status
 
-The current application/database question record already supports course, question, options, answer, explanation, difficulty, AI-generated flag, source quote, source material ID, image URL and SVG. Page-level provenance, topic-level tagging and reviewer approval are identified as schema/application enhancements, not assumed to exist yet.
+The current application/database question record supports course, question, options, answer, explanation, AI-generated flag, source quote, source material ID, image URL, SVG and active/retired status. Page-level provenance, consistent topic-level tagging and reviewer approval remain schema/application enhancements.
 
 ## 6. Explanation standard
 A good explanation should:
