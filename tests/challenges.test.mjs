@@ -149,7 +149,7 @@ test("Live challenge delivery never sends correct answers or explanations to stu
   const questionId = "00000000-0000-4000-8000-000000000003";
   const startsAt = new Date(Date.now() - 60_000).toISOString();
   const deadlineAt = new Date(Date.now() + 9 * 60_000).toISOString();
-  let questionReadUrl = "";
+  const questionReadUrls = [];
   globalThis.fetch = async (input) => {
     const url = String(input);
     if (url.endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: userId, email: "imodumicheal519@gmail.com" }), { status: 200 });
@@ -173,7 +173,7 @@ test("Live challenge delivery never sends correct answers or explanations to stu
       status: "started", started_at: startsAt, deadline_at: deadlineAt,
       question_order: [questionId], option_orders: { [questionId]: [2,0,3,1] }, answers: {}, total_questions: 1
     }]), { status: 200 });
-    if (url.includes("/rest/v1/questions?")) { questionReadUrl = url; return new Response(JSON.stringify([{
+    if (url.includes("/rest/v1/questions?")) { questionReadUrls.push(url); return new Response(JSON.stringify([{
       id: questionId, question: "Which quantity is a vector?", options: ["Speed","Mass","Velocity","Time"],
       correct_index: 2, explanation: "Velocity has magnitude and direction.", image_url: null, svg: null
     }]), { status: 200 }); }
@@ -191,8 +191,8 @@ test("Live challenge delivery never sends correct answers or explanations to stu
       }
     );
     assert.equal(response.status, 200);
-    assert.equal(questionReadUrl.includes("difficulty=eq.hard"), false);
-    assert.ok(questionReadUrl.includes("is_active"), "Question read URL: " + questionReadUrl);
+    assert.equal(questionReadUrls.some((url) => url.includes("difficulty=eq.hard")), false);
+    assert.equal(questionReadUrls.some((url) => url.includes("is_active")), true);
     const payload = await response.json();
     assert.equal(payload.state, "live");
     assert.equal(payload.announcements.length, 1);
