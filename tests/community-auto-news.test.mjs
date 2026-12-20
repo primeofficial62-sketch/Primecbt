@@ -128,7 +128,8 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(client,/window\.setInterval\(\(\)=>\{if\(!document\.hidden&&db&&session&&!refreshing\)scheduleFeedRefresh\(0\)/);
  assert.match(client,/chronological=/);
  assert.match(client,/application_deadline/);
- assert.match(client,/community-opportunity-meta/);
+ // Structured opportunity details intentionally live on the Read more page, not feed cards.
+ assert.doesNotMatch(client,/community-opportunity-meta/);
  assert.match(client,/item\.opportunity_status==='expired'/);
  assert.doesNotMatch(client,/!\['open','upcoming'\]\.includes\(item\.opportunity_status\)/);
  assert.doesNotMatch(client,/View original source/);
