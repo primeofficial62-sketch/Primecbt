@@ -1152,6 +1152,16 @@ async function askQuestionBankWriter(prompt, customBody, options) {
         );
         const parsed = parseJsonArray(raw);
         if (!Array.isArray(parsed) || !parsed.length) throw new Error(entry[0] + ' returned no usable JSON question array.');
+        const sourceText = String(options && options.source_text || '');
+        if (sourceText) {
+          const normalizedSource = normQ(sourceText);
+          const sourceMatched = parsed.filter(function (item) {
+            const quote = normQ(item && item.source_quote || '');
+            return quote.length >= 15 && normalizedSource.indexOf(quote) >= 0;
+          });
+          const requiredMatches = Math.max(1,Math.ceil(parsed.length * 0.7));
+          if (sourceMatched.length < requiredMatches) throw new Error(entry[0] + ' returned too few source-matched questions (' + sourceMatched.length + '/' + parsed.length + ').');
+        }
         if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
           stage: 'provider_attempt_success', provider: entry[0],
           elapsed_ms: Date.now() - startedAt, response_chars: String(raw || '').length
@@ -2283,7 +2293,7 @@ async function generateForMaterialInner(mat, courseId, opts) {
           const i = next++;
           const requestStartedAt = Date.now();
           try {
-            const raw = await askQuestionBankWriter(buildPrompt(chunks[i], perChunk), null, opts.jobId ? { fastQuestionBatch:true, job_id:opts.jobId, job_batch_no:Math.max(0,Number(opts.batchNo)||0), requested:perChunk } : null);
+            const raw = await askQuestionBankWriter(buildPrompt(chunks[i], perChunk), null, opts.jobId ? { fastQuestionBatch:true, job_id:opts.jobId, job_batch_no:Math.max(0,Number(opts.batchNo)||0), requested:perChunk, source_text:text } : null);
             const items = parseJsonArray(raw);
             if (!Array.isArray(items)) {
               throw new Error('AI response was not valid complete JSON; no questions were saved from this batch.');
