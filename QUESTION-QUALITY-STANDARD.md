@@ -6,7 +6,7 @@
 ## 1. Non-negotiable source rule
 - Use the course's uploaded lecture PDFs, approved course outline, and relevant practical manuals as the primary source.
 - Do not invent facts, equations, definitions, examples, or lecturer expectations that are not supported by the supplied material.
-- Keep a traceable source for every item: material identifier/title and exact PDF page(s). The current questions table stores `source_material_id` and `source_quote`; page-level provenance still needs to be added to the data model before it can be enforced automatically.
+- Keep a traceable source for every item: material identifier/title and exact PDF page(s). The current questions table stores `source_material_id` and `source_quote`; page-level provenance still needs to be added to the data model before it can be enforced automatically. A legacy difficulty column may remain for backward compatibility, but it is not used for student-facing selection, display, or question-set composition.
 - If the PDF does not support a defensible answer, reject the draft rather than guessing.
 - Do not copy long passages from a PDF. Transform the underlying concept into an original assessment item.
 
@@ -43,7 +43,7 @@ Across a sufficiently large course bank, aim for:
 - 20% analysis, data/diagram interpretation, and multi-step reasoning;
 - 10% synthesis and evaluation.
 
-The difficulty blueprint and cognitive mix are separate checks; they should be balanced together rather than mechanically forcing every topic into the same pattern.
+The cognitive mix is a bank-wide target, not a rigid quota for every small topic set.
 
 ## 5. Required item record
 - Course code and exact course title
@@ -79,7 +79,7 @@ Reject any item with:
 For generated batches, validate answer indices, exactly four options, non-empty explanations, course ownership, source references, duplicates, and topic coverage before insertion. Sample-review every batch and require human academic approval before it is used as a formal mock examination. Never assign or display difficulty labels.
 
 ## 8. Legacy bank policy
-Do not bulk-change existing easy questions to hard. The existing bank contains a large legacy set with mixed difficulty and source coverage. Review and rewrite/retire items individually or in controlled course batches. Preserve history and do not silently alter past student results.
+Do not bulk-rewrite existing questions automatically. Review the legacy bank by course and topic, retain sound items, rewrite weak or shallow items, correct answer keys, and retire duplicates or unsupported items. Preserve history and never silently alter past student results.
 
 ## 9. Suggested generation instruction
 > Create original, rigorous university-level multiple-choice questions for the specified course using only the supplied course PDF(s). Mix precise understanding, conceptual interpretation, application, calculations, data interpretation, multi-step reasoning, and synthesis across related topics. Do not assign difficulty categories. Every item must be unambiguous, have exactly four plausible options and one defensible correct answer, and include a step-by-step teaching explanation. Record the source file and exact page(s) for each item. Do not invent facts or use material outside the PDFs. Reject any question whose answer cannot be verified from the source. Return structured records and do not publish them until validation and academic review are complete.
