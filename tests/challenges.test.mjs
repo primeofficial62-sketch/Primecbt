@@ -191,6 +191,8 @@ test("Live challenge delivery never sends correct answers or explanations to stu
       }
     );
     assert.equal(response.status, 200);
+    assert.equal(questionReadUrl.includes("difficulty=eq.hard"), false);
+    assert.equal(questionReadUrl.includes("is_active=eq.true"), true);
     const payload = await response.json();
     assert.equal(payload.state, "live");
     assert.equal(payload.announcements.length, 1);
