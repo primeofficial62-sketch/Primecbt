@@ -6152,7 +6152,7 @@ const actions = {
     catch (error) { console.error('Durable material processing pass failed:', error && error.message || String(error)); }
     const result = await processJobs({ cronOk: true });
     // Similarity indexing is lower priority: run it when the question queue is idle.
-    if (result.skipped) background(processMaterialIndexJobs());
+    if (!result.skipped && Number(result.worked || 0) === 0 && Number(result.queued || 0) === 0 && Number(result.running || 0) === 0) background(processMaterialIndexJobs());
     return Object.assign({}, result, { material_processing:material_processing, material_processing_requeued:material_processing_requeued, material_indexes_enqueued:material_indexes_enqueued });
   },
 
