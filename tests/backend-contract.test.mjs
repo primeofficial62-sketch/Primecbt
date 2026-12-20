@@ -1011,12 +1011,14 @@ test('Community sync cron skips even minutes reserved for question generation', 
   assert.match(communityCron, /getUTCMinutes\(\) % 2 === 0\) return/);
 });
 
-test('background stage timeouts use native AbortSignal deadlines', () => {
+test('background stage timeouts use an independent timer race and Supabase requests unwind', () => {
   const block = admin.match(/function withStageTimeout\([\s\S]*?\n\}/);
   assert.ok(block, 'withStageTimeout helper should exist');
-  assert.match(block[0], /AbortSignal\.timeout\(ms\)/);
-  assert.match(block[0], /timeoutSignal\.addEventListener\('abort'/);
-  assert.match(block[0], /Promise\.race\(\[Promise\.resolve\(promise\), timeoutPromise\]\)/);
+  assert.match(block[0], /setTimeout\(function \(\)/);
+  assert.match(block[0], /clearTimeout\(timer\)/);
+  assert.match(block[0], /Promise\.resolve\(promise\)\.then/);
+  assert.match(admin, /withStageTimeout\(fetch\(supabaseUrl\(\) \+ path/);
+  assert.match(admin, /controller\.abort\(\)/);
 });
 
 test('Legacy material downloads have bounded request and body-read timeouts', () => {
