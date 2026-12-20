@@ -1812,7 +1812,7 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
           if (reusable) {
             await cacheMaterialCourseText({id:reusable.id,file_url:mat.file_url,file_hash:mat.file_hash},section.text);
             await sb('/rest/v1/material_index_jobs?on_conflict=material_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{material_id:String(reusable.id)}});
-            if (reusable.qgen_status==='failed') background(processUploadedMaterial(reusable.id,shardCourse.id,true));
+            if (reusable.qgen_status!=='processing' && reusable.qgen_status!=='done') background(processUploadedMaterial(reusable.id,shardCourse.id,true));
           }
           continue;
         }
