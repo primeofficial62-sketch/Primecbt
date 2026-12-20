@@ -5210,7 +5210,7 @@ const actions = {
     shardStage = 'pdf_list';
     recordShardStage('pdf_list_start');
     const preloadedPdfParts = Array.isArray(b.preloaded_pdf_parts) ? b.preloaded_pdf_parts : null;
-    const pdfRows = preloadedPdfParts ? [] : (course.code ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(course.code).trim()) + '&select=id,title,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url); }) : []);
+    const pdfRows = preloadedPdfParts ? [] : (course.code ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(course.code).trim()) + '&select=id,title,category,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url) && !isPastQuestionCategory(m.category); }) : []);
     recordShardStage('pdf_list_success', { valid_rows: preloadedPdfParts ? preloadedPdfParts.length : pdfRows.length });
     const pdfParts = preloadedPdfParts ? preloadedPdfParts.slice(0) : [];
     let pdfCharacters = pdfParts.reduce(function (sum, part) { return sum + String(part || '').length; }, 0);
@@ -5442,7 +5442,7 @@ const actions = {
     const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=id,title,course,category,file_url')).data || [])[0];
     const selectedCourse = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code')).data || [])[0];
     if (!mat || !selectedCourse || !isPdfUrl(String(mat.file_url || ''))) throw new HttpError(404, 'Supported material or course not found.');
-    if (/past questions?|previous questions?|question papers?/.test(normText(mat.category || ''))) {
+    if (isPastQuestionCategory(mat.category)) {
       await setStatus(materialId,{qgen_status:'skipped',qgen_count:0,qgen_error:null});
       throw new HttpError(409,'This material is classified as Past Questions. It is saved for revision and cannot be used to generate a new question bank.');
     }
