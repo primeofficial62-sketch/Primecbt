@@ -3008,6 +3008,15 @@ async function processJobs(req) {
 
 
 async function processMaterialIndexJobs() {
+  // PRIME CBT now uses its current Supabase project and Cloudflare R2 for material files.
+  // Purge stale indexing jobs that still point at the retired Supabase storage host so
+  // legacy records can never be retried or starve current-project uploads.
+  const legacyMaterials = (await sb('/rest/v1/materials?select=id&file_url=ilike.*xuofkjjhupgmrphzgyun.supabase.co*&limit=5000')).data || [];
+  const legacyMaterialIds = legacyMaterials.map(function (row) { return String(row.id || '').trim(); }).filter(Boolean);
+  for (let i = 0; i < legacyMaterialIds.length; i += 100) {
+    const batch = legacyMaterialIds.slice(i, i + 100);
+    if (batch.length) await sb('/rest/v1/material_index_jobs?material_id=in.(' + batch.map(enc).join(',') + ')', { method:'DELETE' });
+  }
   const now = new Date().toISOString();
   const rows = (await sb('/rest/v1/material_index_jobs?select=id,material_id,attempts&status=in.(pending,running)&or=(retry_at.is.null,retry_at.lt.' + enc(now) + ')&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')&order=created_at.asc&limit=2')).data || [];
   let completed = 0, failed = 0;
