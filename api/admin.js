@@ -1981,17 +1981,107 @@ async function insertQuestions(rows) {
   }
 }
 
-function recordQuestionGenerationShardMetric(row) {
-  if (!row || !isId(String(row.job_id || ''))) return Promise.resolve();
-  // Persist diagnostics in waitUntil, but expose a bounded promise to critical
-  // provider-stage callers so each checkpoint is durable before the next stage.
+const providerTraceStates = new Map();
+const providerTraceStages = new Set([
+  'provider_key_lookup_start', 'provider_key_lookup_success', 'provider_key_lookup_failed',
+  'provider_http_start', 'provider_http_response', 'provider_body_parsed'
+]);
+const retainedShardMetricStages = new Set([
+  'batch_prepared', 'shard_dispatch', 'provider_start', 'provider_attempt_start',
+  'provider_attempt_success', 'provider_attempt_failed', 'provider_attempt_empty',
+  'insert_start', 'insert_success'
+]);
+function providerTraceKey(row) {
+  return [row.job_id, Number(row.batch_no) || 0, Number(row.shard_no) || 0, String(row.provider || '')].join('|');
+}
+function providerTraceEvent(row) {
+  const event = { stage: String(row.stage || ''), at: new Date().toISOString() };
+  ['elapsed_ms', 'key_count', 'http_status', 'model', 'error'].forEach(function (field) {
+    if (row[field] != null) event[field] = field === 'error' ? String(row[field]).slice(0, 240) : row[field];
+  });
+  return event;
+}
+function persistQuestionShardMetric(row, options) {
   const write = withStageTimeout(sb('/rest/v1/question_generation_shard_metrics', {
-    method: 'POST', body: row
+    method: options && options.method || 'POST',
+    headers: options && options.headers || {},
+    body: options && options.body || row
   }), 2500, 'question shard diagnostic write').catch(function (error) {
     console.warn('Question shard diagnostic write skipped:', String(error && error.message || error).slice(0, 160));
+    return null;
   });
   background(write);
   return write;
+}
+function recordQuestionGenerationShardMetric(row) {
+  if (!row || !isId(String(row.job_id || ''))) return Promise.resolve();
+  const stage = String(row.stage || '');
+  const key = providerTraceKey(row);
+
+  // Provider internals are accumulated in memory, then persisted with the terminal
+  // attempt row. This keeps a four-shard batch below the Workers subrequest ceiling.
+  if (providerTraceStages.has(stage)) {
+    const state = providerTraceStates.get(key) || { events: [], key_count: null, http_status: null, model: null };
+    state.events.push(providerTraceEvent(row));
+    if (row.key_count != null) state.key_count = row.key_count;
+    if (row.http_status != null) state.http_status = row.http_status;
+    if (row.model) state.model = row.model;
+    providerTraceStates.set(key, state);
+    return Promise.resolve();
+  }
+
+  if (stage === 'provider_attempt_start') {
+    providerTraceStates.set(key, { events: [], key_count: null, http_status: null, model: null, id: null });
+    const write = persistQuestionShardMetric(row, {
+      headers: { Prefer: 'return=representation' }
+    }).then(function (result) {
+      const state = providerTraceStates.get(key);
+      const saved = result && result.data;
+      const record = Array.isArray(saved) ? saved[0] : saved;
+      if (state && record && record.id) state.id = record.id;
+      return result;
+    });
+    return write;
+  }
+
+  if (stage === 'provider_attempt_success' || stage === 'provider_attempt_failed' || stage === 'provider_attempt_empty') {
+    const state = providerTraceStates.get(key);
+    const trace = state ? state.events.concat([providerTraceEvent(row)]) : [providerTraceEvent(row)];
+    const terminalRow = Object.assign({}, row, {
+      provider_trace: trace,
+      key_count: row.key_count != null ? row.key_count : state && state.key_count,
+      http_status: row.http_status != null ? row.http_status : state && state.http_status,
+      model: row.model || state && state.model || null
+    });
+    delete terminalRow.error_summary;
+    if (state && state.id) {
+      providerTraceStates.delete(key);
+      return persistQuestionShardMetric(row, {
+        method: 'PATCH',
+        body: {
+          stage: terminalRow.stage,
+          elapsed_ms: terminalRow.elapsed_ms,
+          response_chars: terminalRow.response_chars,
+          valid_rows: terminalRow.valid_rows,
+          error: terminalRow.error || null,
+          key_count: terminalRow.key_count,
+          http_status: terminalRow.http_status,
+          model: terminalRow.model,
+          provider_trace: terminalRow.provider_trace
+        },
+        headers: {}
+      }).then(function (result) {
+        return result;
+      });
+    }
+    providerTraceStates.delete(key);
+    return persistQuestionShardMetric(terminalRow);
+  }
+
+  // Keep only high-value batch and database-write milestones. The many per-shard
+  // source/course/topic lookups were consuming dozens of Worker subrequests.
+  if (!retainedShardMetricStages.has(stage)) return Promise.resolve();
+  return persistQuestionShardMetric(row);
 }
 
 
