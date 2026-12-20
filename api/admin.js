@@ -5642,13 +5642,14 @@ const actions = {
     // explicit mismatch so the admin UI never has to treat an unverified counter as fact.
     rows.forEach(function (job) {
       const id = String(job.id);
+      const included = metricJobIds.indexOf(id) >= 0;
       const verified = linkedQuestionCounts[id] || 0;
       job.saved_reported = Number(job.saved) || 0;
-      const verifiable = verified > 0 || job.saved_reported === 0;
+      const verifiable = included && (verified > 0 || job.saved_reported === 0);
       job.saved_verified = verifiable ? verified : null;
       job.progress_delta = verifiable ? job.saved_reported - verified : null;
       job.progress_mismatch = verifiable && job.saved_reported !== verified;
-      job.progress_verification = verifiable ? 'generation_job_id' : 'legacy_unlinked';
+      job.progress_verification = !included ? 'not_checked' : verifiable ? 'generation_job_id' : 'legacy_unlinked';
     });
     const summary = { pending: 0, running: 0, done: 0, failed: 0, cancelled: 0 };
     rows.forEach(function (j) { summary[j.status] = (summary[j.status] || 0) + 1; });
