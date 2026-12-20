@@ -2007,7 +2007,7 @@ async function openDriveImporter(done) {
       border-color: #2A568A !important;
     }
 
-  </style><div id="pqSummary" class="row-sub">Loading processing jobs…</div><h3 style="margin:14px 0 6px">Material progress</h3><div id="pqMaterials" class="rows"></div><h3 style="margin:14px 0 6px">Question jobs</h3><div id="pqRows" class="rows"></div>`,
+  </style><div id="pqSummary" class="row-sub">Loading processing jobs…</div><h3 style="margin:14px 0 6px">Material progress</h3><div id="pqMaterials" class="rows"></div><h3 style="margin:14px 0 6px">Question jobs</h3><div id="pqRows" class="rows"></div><h3 style="margin:16px 0 6px">Generation performance · recent batches</h3><div id="pqMetrics" class="rows"></div>`,
       '<button class="btn" id="pqClose">Close</button><button class="btn" id="pqRetryIndex">Retry all failed work</button><button class="btn primary" id="pqRefresh">Refresh</button>');
     if(actorRole==='subadmin'&&actorPermissions.indexOf('materials_retry_failed_index')<0) $('pqRetryIndex').hidden=true;
     $('pqClose').onclick=function(){if(pqProgressTimer)clearInterval(pqProgressTimer);pqProgressTimer=null;closeSheet();};
@@ -2024,6 +2024,12 @@ async function openDriveImporter(done) {
         var ids=Array.isArray(j.material_ids)?j.material_ids.length:0;
         return '<div class="row has-acts"><div class="row-main"><div class="row-title">'+esc(j.course_title||'Course material')+' <span class="tag '+(j.status==='done'?'green':j.status==='failed'?'red':'amber')+'">'+esc(j.status)+'</span></div><div class="row-sub">'+Number(j.saved||0)+' / '+Number(j.target||100)+' questions · '+ids+' document(s) · '+pct+'%</div><div style="height:6px;background:rgba(127,127,127,.2);border-radius:6px;margin-top:7px"><div style="height:100%;width:'+pct+'%;background:var(--emerald,#00E5B0);border-radius:6px"></div></div>'+(j.error?'<div class="row-sub">'+esc(j.error)+'</div>':'')+'</div>'+(j.status==='failed'?'<button class="btn small" data-pq-retry="'+esc(j.id)+'">Retry</button>':'')+'</div>';
       }).join(''):'<div class="row-sub">No question jobs found yet.</div>';
+      var metrics=data.batch_metrics||[];
+      $('pqMetrics').innerHTML=metrics.length?metrics.slice(0,30).map(function(m){
+        function sec(v){return v==null?'—':(Number(v)/1000).toFixed(1)+'s';}
+        var total=Number(m.elapsed_ms)||0, saved=Number(m.saved)||0, rate=total>0?(saved*60000/total):0;
+        return '<div class="row" style="display:block;padding:10px;border:1px solid var(--border);border-radius:10px;margin:7px 0"><div class="row" style="justify-content:space-between;gap:8px"><div class="row-main"><div class="row-title">'+esc(m.course_title||'Course generation')+' · batch '+(Number(m.batch_no)+1)+'</div><div class="row-sub">'+esc(new Date(m.created_at).toLocaleString())+' · '+saved+'/'+Number(m.requested||0)+' saved · '+sec(total)+' total · '+rate.toFixed(1)+' questions/min</div></div><span class="tag '+(Number(m.shard_failures)>0?'amber':'green')+'">'+Number(m.shard_failures||0)+' shard failures</span></div><div class="row-sub" style="margin-top:6px">Source '+sec(m.source_max_ms)+' · AI '+sec(m.provider_max_ms)+' · Validation '+sec(m.validation_max_ms)+' · Database '+sec(m.insert_ms)+' · '+Number(m.shard_count||0)+' parallel shards'+(Number(m.shortfall)>0?' · '+Number(m.shortfall)+' short':'')+'</div>'+(m.error_summary?'<div class="row-sub" style="margin-top:5px;color:var(--danger,#C65D1E)">'+esc(m.error_summary)+'</div>':'')+'</div>';
+      }).join(''):'<div class="row-sub">No performance batches recorded yet. New background batches will appear here automatically.</div>';
     }
     $('pqRefresh').onclick=function(){pull().catch(function(e){toast(e.message,true);});};
     $('pqRetryIndex').onclick=async function(){var btn=$('pqRetryIndex');btn.disabled=true;try{var r=await api('retry_material_index_jobs',{},60000);toast((r.indexes_retried||0)+' indexes · '+(r.question_jobs_retried||0)+' question jobs retried · '+(r.materials_reprocessed||0)+' materials reprocessed · '+(r.questions_already_complete||0)+' already complete.');await pull();}catch(e){toast(e.message,true);}finally{btn.disabled=false;}};
