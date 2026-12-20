@@ -341,7 +341,7 @@ test('Add Material extraction is durably queued and can recover stalled R2 uploa
   assert.ok(materialProcessingCourseBindingMigration.includes('course_id uuid references public.courses(id)'));
   assert.match(admin, /body\.course_id = String\(courseId\)/);
   assert.match(admin, /processUploadedMaterial\(materialId,job\.course_id \|\| null\)/);
-  assert.match(admin, /async function enqueueMaterialProcessingJob\(materialId, reset\)/);
+  assert.match(admin, /async function enqueueMaterialProcessingJob\(materialId, reset, courseId\)/);
   assert.match(admin, /async function processMaterialUploadJobs\(limit\)/);
   assert.match(admin, /async function enqueueStalledR2MaterialJobs\(\)/);
   assert.match(admin, /async function enqueueMissingR2MaterialIndexes\(\)/);
