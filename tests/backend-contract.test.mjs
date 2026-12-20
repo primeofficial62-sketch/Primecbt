@@ -1013,7 +1013,7 @@ test('question writer prioritises Gemini and retains the other providers as fall
   assert.match(admin, /for \(let shard = 0; shard < shardSizes\.length; shard\+\+\)/);
   assert.match(admin, /return await pending\.promise/);
   assert.match(admin, /fastQuestionBatch: true/);
-  assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math\.min\(usable\.length, 16\) : Math\.min\(usable\.length, fastQuestionBatch \? 1 : 3\)/);
+  assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math\.min\(usable\.length, 16\) : Math\.min\(usable\.length, fastQuestionBatch \? 2 : 3\)/);
 });
 
 test('Gemini quota and temporary model failures advance to the next configured model', async () => {
