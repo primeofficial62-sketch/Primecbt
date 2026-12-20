@@ -1263,6 +1263,14 @@ html body > #explainSheet .ex-all-complete{
     }
 
     /* ================= Material lookup (cached for instant opens) ================= */
+    function isPrimeR2MaterialUrl(value) {
+      try {
+        const url = new URL(String(value || ''), location.origin);
+        return url.origin === location.origin &&
+          url.pathname.startsWith('/api/material-pdf/course-materials/') &&
+          /\.pdf$/i.test(decodeURIComponent(url.pathname));
+      } catch (_) { return false; }
+    }
     const COLS = 'id,title,category,course,file_url,file_type,pages,size_bytes';
     const COLS_SAFE = 'id,title,category,file_url,file_type,pages,size_bytes';   // used if the "course" column is missing
 
@@ -1277,6 +1285,9 @@ html body > #explainSheet .ex-all-complete{
       let res = await queryMaterial(sb, COLS);
       if (res.error) res = await queryMaterial(sb, COLS_SAFE);
       if (res.error) throw res.error;
+      if (res.data && !isPrimeR2MaterialUrl(res.data.file_url)) {
+        throw new Error('This document is not linked to PRIME CBT Cloudflare R2. It cannot be opened from a legacy storage URL.');
+      }
       return res.data;
     }
 
@@ -1319,6 +1330,10 @@ html body > #explainSheet .ex-all-complete{
         let row = null, fromCache = false, needsDetails = false;
 
         if (fileParam && /^https?:\/\//i.test(fileParam)) {
+          if (!isPrimeR2MaterialUrl(fileParam)) {
+            showState('This document is linked to legacy storage, not Cloudflare R2. Please reopen it from the Materials page after its R2 link is corrected.', { back: true });
+            return;
+          }
           // The Materials page passes both the id and the file link.
           // Keep the id so Download works, and fill in the real title/course in the background.
           row = (matId && !forceFresh && readCached()) || null;
