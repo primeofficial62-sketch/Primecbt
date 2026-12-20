@@ -949,8 +949,9 @@ test('question writer prioritises Gemini and retains the other providers as fall
   assert.match(admin, /const INTERNAL_JOB_GENERATION = Symbol/);
   assert.match(admin, /if \(fastQuestionBatch\) \{\s*throw new HttpError\(lastStatus \|\| 503, lastMsg \|\| 'Gemini fast question-generation request returned no answer\.'/);
   assert.match(admin, /\[INTERNAL_JOB_GENERATION\]: true/);
-  assert.match(admin, /if \(inheritedContext && inheritedContext\.fastQuestionBatch\) return runExecute\(\)/);
-  assert.match(admin, /return runCtx\.run\(\{ deadline: Date\.now\(\) \+ budgetMs, fastQuestionBatch: true \}, runExecute\)/);
+  assert.match(admin, /if \(!inheritedContext \|\| !inheritedContext\.fastQuestionBatch\)/);
+  assert.match(admin, /recordShardStage\('context_missing'/);
+  assert.match(admin, /Internal question shard is missing its shared generation deadline context/);
   assert.match(admin, /const shardResults = await runCtx\.run\(\{ deadline: Date\.now\(\) \+ shardBudget, fastQuestionBatch: true \}/);
   assert.match(admin, /fastQuestionBatch: true/);
   assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math\.min\(usable\.length, 16\) : Math\.min\(usable\.length, fastQuestionBatch \? 1 : 3\)/);
