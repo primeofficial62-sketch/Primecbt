@@ -2007,24 +2007,37 @@ async function openDriveImporter(done) {
       border-color: #2A568A !important;
     }
 
-  </style><div id="pqSummary" class="row-sub">Loading processing jobs…</div><h3 style="margin:14px 0 6px">Material progress</h3><div id="pqMaterials" class="rows"></div><h3 style="margin:14px 0 6px">Question jobs</h3><div id="pqRows" class="rows"></div><h3 style="margin:16px 0 6px">Generation performance · recent batches</h3><div id="pqProviderSummary" class="rows"></div><div id="pqMetrics" class="rows"></div><h3 style="margin:16px 0 6px">Provider and shard diagnostics</h3><div id="pqShardMetrics" class="rows"></div>`,
+  </style><div id="pqSummary" class="row-sub">Loading processing jobs…</div><div id="pqMaterialSummary" class="rows"></div><h3 style="margin:14px 0 6px">Material progress · latest 50</h3><div id="pqMaterials" class="rows"></div><h3 style="margin:14px 0 6px">Question jobs</h3><div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn small primary" data-pq-filter="active">Active</button><button class="btn small" data-pq-filter="failed">Failed</button><button class="btn small" data-pq-filter="history">History</button><button class="btn small" data-pq-filter="all">All</button></div><input id="pqSearch" class="input" type="search" placeholder="Search course or job error…" style="width:100%;margin:6px 0 10px"><div id="pqRows" class="rows"></div><h3 style="margin:16px 0 6px">Generation performance · recent batches</h3><div id="pqProviderSummary" class="rows"></div><div id="pqMetrics" class="rows"></div><h3 style="margin:16px 0 6px">Provider and shard diagnostics</h3><div id="pqShardMetrics" class="rows"></div>`,
       '<button class="btn" id="pqClose">Close</button><button class="btn" id="pqRetryIndex">Retry all failed work</button><button class="btn primary" id="pqRefresh">Refresh</button>');
     if(actorRole==='subadmin'&&actorPermissions.indexOf('materials_retry_failed_index')<0) $('pqRetryIndex').hidden=true;
     $('pqClose').onclick=function(){if(pqProgressTimer)clearInterval(pqProgressTimer);pqProgressTimer=null;closeSheet();};
-    async function pull(){
-      var data=await api('job_status',{},30000), jobs=(data.jobs||[]).filter(function(j){return j.job_kind==='pdf';}), materials=data.material_progress||[];
-      $('pqSummary').textContent=(data.summary.pending||0)+' pending · '+(data.summary.running||0)+' running · '+(data.summary.done||0)+' completed · '+(data.summary.failed||0)+' failed · '+((data.indexing&&data.indexing.pending)||0)+' indexes pending · '+((data.indexing&&data.indexing.failed)||0)+' failed indexes';
-      $('pqMaterials').innerHTML=materials.length?materials.map(function(m){
-        var q=Math.max(Number(m.questions)||0,Number(m.qgen_count)||0), target=Math.max(1,Number(m.target)||100), pct=Math.min(100,Math.round(q/target*100));
-        var done=m.qgen_status==='done'||pct>=100, failed=m.qgen_status==='failed';
-        return '<div class="row" style="display:block;padding:11px;border:1px solid var(--border);border-radius:11px;margin:8px 0"><div class="row" style="justify-content:space-between;gap:8px"><div class="row-main"><div class="row-title">'+esc(m.title)+'</div><div class="row-sub">'+esc(m.course)+' · '+Number(m.topics||0)+' topics extracted/synced</div></div><span class="tag '+(done?'green':failed?'red':'amber')+'">'+(done?'Complete':failed?'Retry needed':'Processing')+'</span></div><div class="row-sub" style="margin-top:7px">'+q+' / '+target+' questions · '+pct+'% · Index '+esc(m.index_status)+'</div><div style="height:7px;background:rgba(127,127,127,.2);border-radius:99px;overflow:hidden;margin-top:6px"><div style="height:100%;width:'+pct+'%;background:var(--emerald,#00E5B0);border-radius:99px;transition:width .5s ease;'+(!done&&!failed?'animation:primeProgressPulse 1.4s ease-in-out infinite;':'')+'"></div></div>'+(m.qgen_error?'<div class="row-sub" style="margin-top:6px">'+esc(m.qgen_error)+'</div>':'')+'</div>';
-      }).join(''):'<div class="row-sub">No materials have been uploaded yet.</div>';
+    var pqFilter='active', pqLastJobs=[];
+    function renderPqJobs(){
+      var term=String($('pqSearch')&&$('pqSearch').value||'').trim().toLowerCase();
+      var jobs=pqLastJobs.filter(function(j){
+        var status=String(j.status||'');
+        var bucket=pqFilter==='active'?['pending','running'].indexOf(status)>=0:pqFilter==='failed'?status==='failed':pqFilter==='history'?['done','cancelled'].indexOf(status)>=0:true;
+        return bucket&&(!term||(String(j.course_title||'')+' '+String(j.error||'')).toLowerCase().indexOf(term)>=0);
+      });
       $('pqRows').innerHTML=jobs.length?jobs.map(function(j){
         var progressSaved=j.saved_verified==null?(Number(j.saved)||0):(Number(j.saved_verified)||0);
         var pct=Math.min(100,Math.round(progressSaved/Math.max(1,Number(j.target)||100)*100));
         var ids=Array.isArray(j.material_ids)?j.material_ids.length:0;
         return '<div class="row has-acts"><div class="row-main"><div class="row-title">'+esc(j.course_title||'Course material')+' <span class="tag '+(j.status==='done'?'green':j.status==='failed'?'red':'amber')+'">'+esc(j.status)+'</span></div><div class="row-sub">'+Number(j.saved_verified==null?j.saved:j.saved_verified)+' / '+Number(j.target||100)+' verified questions · '+ids+' document(s) · '+pct+'%</div>'+(j.progress_mismatch?'<div class="row-sub" style="color:var(--danger,#C65D1E)">Progress mismatch: job reports '+Number(j.saved_reported||0)+', but '+Number(j.saved_verified||0)+' linked questions are verified.</div>':'')+(j.progress_verification==='legacy_unlinked'?'<div class="row-sub">Legacy job: saved questions are not individually linked, so the historical count cannot be reconciled.</div>':j.progress_verification==='not_checked'?'<div class="row-sub">Detailed count verification is available for the 80 most recent jobs.</div>':'')+'<div style="height:6px;background:rgba(127,127,127,.2);border-radius:6px;margin-top:7px"><div style="height:100%;width:'+pct+'%;background:var(--emerald,#00E5B0);border-radius:6px"></div></div>'+(j.error?'<div class="row-sub">'+esc(j.error)+'</div>':'')+'</div>'+(j.status==='failed'?'<button class="btn small" data-pq-retry="'+esc(j.id)+'">Retry</button>':'')+'</div>';
-      }).join(''):'<div class="row-sub">No question jobs found yet.</div>';
+      }).join(''):'<div class="row-sub">'+(pqFilter==='active'?'No active question jobs.':pqFilter==='failed'?'No failed question jobs.':pqFilter==='history'?'No completed or cancelled jobs.':'No question jobs found.')+'</div>';
+    }
+    async function pull(){
+      var data=await api('job_status',{},30000), jobs=(data.jobs||[]).filter(function(j){return j.job_kind==='pdf';}), materials=data.material_progress||[], ms=data.material_summary||{};
+      pqLastJobs=jobs;
+      $('pqSummary').textContent=(data.summary.pending||0)+' pending · '+(data.summary.running||0)+' running · '+(data.summary.done||0)+' completed · '+(data.summary.failed||0)+' failed · '+(data.summary.cancelled||0)+' cancelled · '+((data.indexing&&data.indexing.pending)||0)+' indexes pending · '+((data.indexing&&data.indexing.failed)||0)+' failed indexes';
+      $('pqMaterialSummary').innerHTML='<div class="row" style="gap:8px;flex-wrap:wrap">'+[['Total materials',ms.total],['Generation failed',ms.failed],['Generation active',ms.active],['Completed',ms.completed],['Past questions skipped',ms.skipped],['Failed indexes',ms.failed_indexes]].map(function(x){return '<div class="panel" style="flex:1;min-width:115px;padding:10px"><div class="row-sub">'+esc(x[0])+'</div><div class="row-title" style="font-size:20px">'+Number(x[1]||0)+'</div></div>';}).join('')+'</div>';
+      $('pqMaterials').innerHTML=materials.length?materials.map(function(m){
+        var q=Math.max(Number(m.questions)||0,Number(m.qgen_count)||0), target=Math.max(1,Number(m.target)||100), pct=Math.min(100,Math.round(q/target*100));
+        var done=m.qgen_status==='done'||pct>=100, failed=m.qgen_status==='failed';
+        var state=done?'Complete':failed?'Failed':m.qgen_status==='skipped'?'Skipped':String(m.qgen_status||'Pending');
+        return '<div class="row" style="display:block;padding:11px;border:1px solid var(--border);border-radius:11px;margin:8px 0"><div class="row" style="justify-content:space-between;gap:8px"><div class="row-main"><div class="row-title">'+esc(m.title)+'</div><div class="row-sub">'+esc(m.course)+' · '+esc(m.category||'Unclassified')+' · '+Number(m.topics||0)+' topics</div></div><span class="tag '+(done?'green':failed?'red':'amber')+'">'+esc(state)+'</span></div><div class="row-sub" style="margin-top:7px">'+q+' / '+target+' questions · '+pct+'% · Index '+esc(m.index_status)+'</div><div style="height:7px;background:rgba(127,127,127,.2);border-radius:99px;overflow:hidden;margin-top:6px"><div style="height:100%;width:'+pct+'%;background:#C65D1E;border-radius:99px;transition:width .5s ease"></div></div>'+(m.index_error?'<div class="row-sub" style="margin-top:6px">Index: '+esc(m.index_error)+'</div>':'')+(m.qgen_error?'<div class="row-sub" style="margin-top:6px">Generation: '+esc(m.qgen_error)+'</div>':'')+'</div>';
+      }).join(''):'<div class="row-sub">No materials have been uploaded yet.</div>';
+      renderPqJobs();
       function sec(v){return v==null?'—':(Number(v)/1000).toFixed(1)+'s';}
       var metrics=data.batch_metrics||[];
       $('pqMetrics').innerHTML=metrics.length?metrics.slice(0,30).map(function(m){
@@ -2044,6 +2057,8 @@ async function openDriveImporter(done) {
       }).join(''):'<div class="row-sub">No shard diagnostics recorded yet.</div>';
     }
     $('pqRefresh').onclick=function(){pull().catch(function(e){toast(e.message,true);});};
+    $('pqSearch').oninput=renderPqJobs;
+    $('view').querySelectorAll('[data-pq-filter]').forEach(function(btn){btn.onclick=function(){pqFilter=btn.getAttribute('data-pq-filter');$('view').querySelectorAll('[data-pq-filter]').forEach(function(b){b.classList.toggle('primary',b===btn);});renderPqJobs();};});
     $('pqRetryIndex').onclick=async function(){var btn=$('pqRetryIndex');btn.disabled=true;try{var r=await api('retry_material_index_jobs',{},60000);toast((r.indexes_retried||0)+' indexes · '+(r.question_jobs_retried||0)+' question jobs retried · '+(r.materials_reprocessed||0)+' materials reprocessed · '+(r.questions_already_complete||0)+' already complete.');await pull();}catch(e){toast(e.message,true);}finally{btn.disabled=false;}};
     $('pqRows').addEventListener('click',async function(e){
       var btn=e.target.closest('[data-pq-retry]');if(!btn)return;btn.disabled=true;
