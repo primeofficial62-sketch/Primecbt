@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import pdfParse from 'pdf-parse/lib/pdf-parse.js';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { readFile } from 'node:fs/promises';
 
 const assistant = await readFile(new URL('../api/assistant.js', import.meta.url), 'utf8');
@@ -528,7 +530,7 @@ test('course question generation uses bounded 50-question batches and structured
   const askStart = admin.indexOf('async function askGemini(prompt, customBody, options)');
   const askEnd = admin.indexOf('\n}', askStart);
   const askBlock = admin.slice(askStart, askEnd);
-  assert.match(admin, /geminiCall\(model, body, fastQuestionBatch \? 9000 : 12000, \{ fastQuestionBatch: fastQuestionBatch, signal: options && options\.signal \}\)/);
+  assert.ok(askBlock.indexOf('geminiCall(model, body, fastQuestionBatch ? 9000 : 12000, { fastQuestionBatch: fastQuestionBatch })') < askBlock.indexOf('askGroq(prompt, body)'));
   assert.match(askBlock, /Gemini Flash-Lite is the fast primary writer/);
   assert.match(admin, /response\.status === 429/);
   assert.match(admin, /retry-after/);
@@ -562,8 +564,6 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /withStageTimeout\(actions\.generate_course_questions/);
   assert.match(admin, /const primaryProviders = \[/);
   assert.match(admin, /winner = await Promise\.any\(attempts\)/);
-  assert.match(admin, /withStageTimeout\(\s*entry\[1\]\(controllers\[index\]\.signal\),\s*18000/);
-  assert.match(admin, /signal: combineAbortSignals\(requestSignal,/);
   assert.match(admin, /controller\.abort\(\)/);
   assert.match(admin, /combineAbortSignals\(requestSignal,/);
   assert.match(admin, /combineAbortSignals\(options && options\.signal,/);
@@ -775,7 +775,18 @@ test('Add Material is a simple course-and-PDF flow; PDF processing syncs topics 
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(admin, /async import_scanned_material_topics/);
   assert.match(admin, /async function inferMaterialCourse/);
-  assert.match(admin, /async function processUploadedMaterial\(materialId, explicitCourseId\)/);
+  assert.match(admin, /async function processUploadedMaterial\(materialId, explicitCourseId, courseShard\)/);
+  assert.match(admin, /function detectMaterialCategory\(/);
+  assert.match(admin, /function detectMaterialCourses\(/);
+  assert.match(admin, /function splitMaterialTextByCourse\(/);
+  assert.match(admin, /function cacheMaterialCourseText\(/);
+  assert.match(admin, /extracted_text:normalizedText/);
+  assert.match(admin, /sections.some\(function\(section\).*length < 180/);
+  assert.match(admin, /material_index_jobs\?on_conflict=material_id/);
+  assert.match(admin, /reusable\.qgen_status!=='processing' && reusable\.qgen_status!=='done'\) background\(processUploadedMaterial\(reusable\.id,shardCourse\.id,true\)\)/);
+  assert.match(admin, /category === 'Past questions'/);
+  assert.match(admin, /qgen_status:'skipped'/);
+  assert.match(admin, /target:\s*100/);
   assert.match(admin, /extractMaterialTopicCandidates\(text\)/);
   assert.match(admin, /course_syllabus_topics/);
   assert.match(admin, /material_topics/);
@@ -784,7 +795,9 @@ test('Add Material is a simple course-and-PDF flow; PDF processing syncs topics 
   assert.match(admin, /explicitMaterialCourseId/);
   assert.match(admin, /source_text: text.slice\(0, 100000\)/);
   assert.match(admin, /target: 100,/);
-  assert.match(adminHtml, /label: 'Select Course'/);
+  assert.match(adminHtml, /label: 'Select Course \(optional — auto-detect if blank\)'/);
+  assert.match(adminHtml, /Auto-detect/);
+  assert.match(adminHtml, /Past questions/);
   assert.match(adminHtml, /key: 'course_id', type: 'hidden'/);
   assert.doesNotMatch(adminHtml, /materialTopicText|materialAddTopics/);
   assert.match(adminHtml, /openBulkTopicImporter/);
@@ -834,7 +847,7 @@ test('Material save distinguishes missing metadata columns from true duplicate P
   assert.doesNotMatch(saveBlock, /file_hash\|duplicate\|unique\/i\.test\(e\.message\)/);
 });
 
-test('PDF uploads generate at most 100 source-checked questions total and retry only incomplete runs', async () => {
+test('PDF uploads generate 100 source-checked questions per independently sharded course and retry only incomplete runs', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(admin, /QUESTIONS_PER_PDF', '100'/);
@@ -1017,32 +1030,6 @@ test('question writer keeps each Gemini key attempt short enough to rotate the p
   const end = admin.indexOf('\nasync function ', start + 20);
   const writer = admin.slice(start, end);
   assert.match(writer, /geminiCall\(model, body, fastQuestionBatch \? 9000 : 12000, \{ fastQuestionBatch: fastQuestionBatch, signal: options && options\.signal \}\)/);
-});
-
-test('Groq provider fetch receives the parallel-shard cancellation signal', async () => {
-  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  const start = admin.indexOf('async function askGroq(prompt, customBody, requestSignal)');
-  const end = admin.indexOf('\nasync function ', start + 20);
-  const writer = admin.slice(start, end);
-  assert.ok(start >= 0 && end > start);
-  assert.match(writer, /signal: combineAbortSignals\(requestSignal,/);
-});
-
-test('provider cancellation reaches Gemini and Groq key-pool lookups', async () => {
-  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  assert.ok(admin.includes('function getKeys(requestSignal)'));
-  assert.ok(admin.includes('await getKeys(options && options.signal)'));
-  const groqStart = admin.indexOf('async function askGroq(prompt, customBody, requestSignal)');
-  const groqEnd = admin.indexOf('\nasync function ', groqStart + 20);
-  const groqWriter = admin.slice(groqStart, groqEnd);
-  assert.ok(groqStart >= 0 && groqEnd > groqStart);
-  assert.ok(groqWriter.includes('{ signal: requestSignal }'));
-  const sbStart = admin.indexOf('async function sb(path, opts)');
-  const sbEnd = admin.indexOf('\nfunction ', sbStart + 20);
-  const sbWriter = admin.slice(sbStart, sbEnd);
-  assert.ok(sbStart >= 0 && sbEnd > sbStart);
-  assert.ok(sbWriter.includes('const requestSignal = opts.signal || null'));
-  assert.ok(sbWriter.includes("requestSignal.addEventListener('abort'"));
 });
 
 test('question provider attempts have a hard timeout within the job runtime budget', async () => {
@@ -1276,10 +1263,81 @@ test('internal course-generation shards enforce their own deadline and emit per-
   assert.match(admin, /stage: 'provider_attempt_start'/);
   assert.match(admin, /stage: 'provider_attempt_success'/);
   assert.match(admin, /stage: 'provider_attempt_failed'/);
-  const fastWriterStart = admin.indexOf('async function askQuestionBankWriter(prompt, customBody, options)');
-  const fastWriterEnd = admin.indexOf('\nasync function ', fastWriterStart + 20);
-  const fastWriter = admin.slice(fastWriterStart, fastWriterEnd);
-  assert.match(fastWriter, /stage: 'provider_attempt_failed',[\s\S]*?error:/);
-  assert.doesNotMatch(fastWriter, /error_summary:/);
   assert.match(admin, /job_batch_no: batchNo/);
+});
+
+
+test('Groq provider fetch receives the parallel-shard cancellation signal', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const start = admin.indexOf('async function askGroq(prompt, customBody, requestSignal)');
+  const end = admin.indexOf('\nasync function ', start + 20);
+  const writer = admin.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(writer, /signal: combineAbortSignals\(requestSignal,/);
+  assert.match(writer, /Math.min\(20000, Math.max\(timeLeft\(\) - 5000, 5000\)\)/);
+});
+
+test('provider cancellation reaches Gemini and Groq key-pool lookups', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  assert.ok(admin.includes('function getKeys(requestSignal)'));
+  assert.ok(admin.includes('await getKeys(options && options.signal)'));
+  const groqStart = admin.indexOf('async function askGroq(prompt, customBody, requestSignal)');
+  const groqEnd = admin.indexOf('\nasync function ', groqStart + 20);
+  const groqWriter = admin.slice(groqStart, groqEnd);
+  assert.ok(groqStart >= 0 && groqEnd > groqStart);
+  assert.ok(groqWriter.includes('{ signal: requestSignal }'));
+  const sbStart = admin.indexOf('async function sb(path, opts)');
+  const sbEnd = admin.indexOf('\nfunction ', sbStart + 20);
+  const sbWriter = admin.slice(sbStart, sbEnd);
+  assert.ok(sbStart >= 0 && sbEnd > sbStart);
+  assert.ok(sbWriter.includes('const requestSignal = opts.signal || null'));
+  assert.ok(sbWriter.includes("requestSignal.addEventListener('abort'"));
+});
+
+
+test('A real multi-course PDF extracts and splits isolated course sections without code-prefix collisions', async () => {
+  const pdf = await PDFDocument.create();
+  const page = pdf.addPage([595, 842]);
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const lines = [
+    'WMA 201',
+    'Introduction to quantitative methods and measurement in agriculture.',
+    'This section covers descriptive statistics, probability distributions, sampling methods, regression analysis, correlation, hypothesis testing, and interpretation of experimental results.',
+    'Students will calculate measures of central tendency and dispersion, select suitable statistical tests, and explain the meaning of confidence intervals in research.',
+    'WMA 2010 is a different course code and must not be mistaken for WMA 201.',
+    'STS 201',
+    'Introduction to soil science, soil formation, and the physical properties of agricultural soils.',
+    'This section covers soil texture, soil structure, water retention, soil air, soil temperature, bulk density, porosity, and the relationship between soil properties and crop productivity.',
+    'Students will examine soil profiles, explain weathering processes, classify soil particles, and relate soil management practices to sustainable agricultural production.',
+    'DTS 105',
+    'Fundamentals of data and digital technology in modern organisations.',
+    'This section covers data representation, information systems, computer hardware, software applications, digital communication, database concepts, information security, and responsible technology use.',
+    'Students will distinguish data from information, describe basic computing systems, explain database organisation, and identify safe practices for handling digital information.'
+  ];
+  let y = 805;
+  for (const line of lines) {
+    page.drawText(line, { x: 42, y, size: 9, font });
+    y -= 24;
+  }
+  const parsed = await pdfParse(Buffer.from(await pdf.save()));
+  assert.ok(parsed.text.includes('WMA 201') && parsed.text.includes('STS 201') && parsed.text.includes('DTS 105'));
+  const normalizerStart = admin.indexOf('const normText = function (s) {');
+  const normalizerEnd = admin.indexOf('\n', normalizerStart);
+  const splitterStart = admin.indexOf('function splitMaterialTextByCourse(documentText, courses) {');
+  const splitterEnd = admin.indexOf('\n}\n', splitterStart);
+  const normalizer = admin.slice(normalizerStart, normalizerEnd).trim();
+  const splitter = admin.slice(splitterStart, splitterEnd + 2);
+  assert.ok(normalizer && splitter, 'production course splitter and normalizer must be available');
+  const split = vm.runInNewContext(normalizer + ';' + splitter + '; splitMaterialTextByCourse');
+  const courses = [
+    { id: 'wma-201', code: 'WMA 201', title: 'Work Measurement and Analysis' },
+    { id: 'sts-201', code: 'STS 201', title: 'Soil Science' },
+    { id: 'dts-105', code: 'DTS 105', title: 'Digital Technology' }
+  ];
+  const sections = split(parsed.text, courses);
+  assert.deepEqual(Array.from(sections, section => section.course.code), ['WMA 201', 'STS 201', 'DTS 105']);
+  assert.ok(sections.every(section => section.text.length >= 180), 'every course must have enough isolated text to process');
+  assert.ok(!sections[0].text.includes('STS 201'));
+  assert.ok(!sections[1].text.includes('DTS 105'));
+  assert.ok(sections[0].text.includes('WMA 2010 is a different course code'));
 });

@@ -422,7 +422,7 @@ button.nav-item{background:none;border:none;font-family:inherit}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* Desktop */
-@media (min-width:1024px){#topAvatar{display:none!important}}
+@media (min-width:1024px){#topAvatar{display:flex!important}}
 @media (min-width: 1024px){
   .app{max-width:none;flex-direction:row;border-inline:0}
 .topbar{padding-inline:max(32px,calc((100% - 1200px)/2))}
@@ -573,15 +573,16 @@ html, body { width: 100%; min-height: 100%; margin: 0; }
 
 
 /* Minimal profile control: avatar + attached plan badge; the avatar itself opens the existing menu. */
-.profile-menu-wrap{width:42px;height:42px;flex:0 0 42px}
-.profile-trigger{position:relative;width:42px;height:42px;min-width:42px;padding:0;border:0;border-radius:50%;background:transparent!important;box-shadow:none!important;overflow:visible;display:flex;align-items:center;justify-content:center;gap:0}
+.profile-menu-wrap{width:auto;height:42px;flex:0 1 auto}
+.profile-trigger{position:relative;width:auto;height:42px;min-width:42px;padding:0 10px 0 0;border:1px solid var(--bd);border-radius:999px;background:transparent!important;box-shadow:none!important;overflow:visible;display:flex;align-items:center;justify-content:center;gap:9px}
 .profile-trigger:active,.profile-trigger[aria-expanded="true"]{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
-.profile-trigger-avatar{position:absolute;left:1px;top:1px;width:40px;height:40px;flex:0 0 40px;overflow:hidden;border:1px solid var(--bd);border-radius:50%;background:var(--surf) center/cover no-repeat;color:var(--em)}
-.profile-trigger-plan{position:absolute;left:21px;bottom:-2px;z-index:3;transform:translateX(-50%);display:inline-flex;align-items:center;justify-content:center;min-width:0;padding:2px 5px;border:1px solid rgba(0,229,176,.65);border-radius:999px;background:#17100C;color:#00E5B0;font:800 8px/1.15 'Inter',system-ui,sans-serif;letter-spacing:.035em;white-space:nowrap;box-shadow:0 1px 4px rgba(5,11,26,.35)}
+.profile-trigger-avatar{position:relative;left:auto;top:auto;width:40px;height:40px;flex:0 0 40px;overflow:hidden;border:1px solid var(--bd);border-radius:50%;background:var(--surf) center/cover no-repeat;color:var(--em)}
+.profile-trigger-name{display:block;max-width:clamp(72px,13vw,160px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx);font-size:.82rem;font-weight:700;line-height:1.1}
+.profile-trigger-name{font-size:.8rem}
 .profile-trigger-plan.is-premium{background:#21140D;border-color:rgba(0,229,176,.7);color:#00E5B0}
 .profile-trigger-plan.is-pro{background:#2A1A0D;border-color:rgba(0,229,176,.65);color:#F5C47A}
 .profile-trigger:focus-visible{outline:2px solid var(--em);outline-offset:3px}
-@media(max-width:360px){.profile-menu-wrap,.profile-trigger{width:40px;height:40px;min-width:40px}.profile-trigger-avatar{width:38px;height:38px;flex-basis:38px}.profile-trigger-plan{left:20px}}
+@media(max-width:420px){.profile-menu-wrap{width:auto;height:40px;flex:0 1 auto}.profile-trigger{width:auto;height:40px;min-width:40px;padding-right:7px;gap:6px}.profile-trigger-avatar{width:36px;height:36px;flex-basis:36px}.profile-trigger-name{max-width:88px;font-size:.72rem}}
 
 </style>
 
@@ -831,7 +832,7 @@ html body .app nav.bottom-nav .nav-item span{font-size:.70rem!important;line-hei
         <div class="profile-menu-wrap">
           <button type="button" class="profile-trigger" id="topAvatar" aria-label="Open profile menu" aria-haspopup="true" aria-expanded="false">
             <span class="profile-trigger-avatar" id="topAvatarPhoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
-            <span class="profile-trigger-plan" id="topPlanTag">BASIC</span>
+            <span class="profile-trigger-name" id="topProfileName">Student</span>
             </button>
           <div class="profile-dropdown" id="profileDropdown" hidden>
             <div class="profile-dropdown-head">
@@ -1785,6 +1786,8 @@ document.addEventListener('DOMContentLoaded', () => {
     $('menuUsername').textContent = fullName || 'Student';
     $('menuUsersub').textContent = user.email || '';
     $('dropdownName').textContent = fullName || 'Student';
+    const topProfileName = $('topProfileName');
+    if (topProfileName) topProfileName.textContent = fullName || 'Student';
     $('dropdownEmail').textContent = user.email || '';
     const studentId = String((user.app_metadata && user.app_metadata.student_id) || p.student_id || '').trim();
     const studentIdNode = $('dropdownStudentId');
@@ -2096,21 +2099,12 @@ document.addEventListener('DOMContentLoaded', function () {
   function show() { PrimePro.mount(el); }
   function syncDropdownPlan(statusOverride) {
     var badge = document.getElementById('dropdownPlanTag');
-    var triggerBadge = document.getElementById('topPlanTag');
     var status = statusOverride || (window.PrimePro && PrimePro.status ? PrimePro.status() : null);
     var active = !!(status && status.is_pro);
     var planName = String(status && status.plan_name || '').toLowerCase();
     var tier = !active ? 'basic' : (planName.indexOf('premium') !== -1 ? 'premium' : 'pro');
-    var shortLabel = tier === 'basic' ? 'BASIC' : tier.toUpperCase();
     var dropdownLabel = tier === 'basic' ? 'Basic plan' : (tier === 'premium' ? 'Premium plan' : 'Pro plan');
 
-    if (triggerBadge) {
-      triggerBadge.textContent = shortLabel;
-      triggerBadge.classList.toggle('is-premium', tier === 'premium');
-      triggerBadge.classList.toggle('is-pro', tier === 'pro');
-      triggerBadge.setAttribute('aria-label', 'Current plan: ' + dropdownLabel);
-      triggerBadge.hidden = false;
-    }
     if (badge) {
       badge.textContent = dropdownLabel;
       badge.classList.toggle('is-pro', tier === 'pro');
