@@ -996,8 +996,8 @@ test('question writer prioritises Gemini and retains the other providers as fall
   assert.match(admin, /preloaded_course: sharedCourse/);
   assert.match(admin, /preloaded_course_count: sharedCourseCount/);
   assert.match(admin, /preloaded_existing_questions: sharedExistingQuestions/);
-  assert.match(admin, /preloaded_existing_keys: sharedExistingKeys/);
-  assert.match(admin, /preloaded_existing_stems: sharedExistingStems/);
+  assert.match(admin, /preloaded_existing_keys: Object\.assign\(Object\.create\(null\), sharedExistingKeys\)/);
+  assert.match(admin, /preloaded_existing_stems: sharedExistingStems\.slice\(0\)/);
   assert.match(admin, /const sharedExistingKeys = Object\.create\(null\)/);
   assert.match(admin, /recordShardStage\('existing_questions_start'\)/);
   assert.match(admin, /recordShardStage\('existing_questions_success'/);
