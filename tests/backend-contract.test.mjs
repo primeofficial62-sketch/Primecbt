@@ -562,7 +562,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /candidate_rows/);
   assert.match(admin, /const seen = Object\.create\(null\)/);
   assert.match(admin, /uniqueRows\.push\(Object\.assign\(\{\}, row, \{ generation_job_id: job\.id \}\)\)/);
-  assert.match(admin, /Question batch checkpoint delayed; continuing with saved shard progress/);
+  assert.match(admin, /await jobPatch\(job\.id, \{\s*saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: null,/);
   assert.match(admin, /const budgetMs = Math\.min\(RUN_BUDGET_MS, Math\.max\(15000, requestedBudget\)\)/);
   assert.match(admin, /const shardBudget = Math\.max\(15000, Math\.min\(110000, 120000 - elapsed\)\)/);
   assert.match(admin, /const WORKER_LOCK_MS = Math\.max\(60000, Math\.min\(110000, RUN_BUDGET_MS - 40000\)\)/);
