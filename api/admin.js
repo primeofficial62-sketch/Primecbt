@@ -2945,7 +2945,10 @@ async function processJobs(req) {
     const backlogEligibleUnique = backlogEligible.filter(function (j) { return !freshIds.has(String(j.id)); });
     // Allocate all available slots. Reserve up to half for fresh uploads, but never
     // leave capacity idle when the fresh lane has fewer jobs (or none).
-    const freshFirstLimit = Math.min(freshEligible.length, Math.floor(slots / 2));
+    // With one worker slot, floor(1 / 2) reserved zero slots for fresh uploads forever.
+    // Alternate the single slot between fresh and backlog lanes on successive two-minute ticks.
+    const freshTurn = new Date(now).getUTCMinutes() % 4 === 0;
+    const freshFirstLimit = Math.min(freshEligible.length, slots === 1 ? (freshTurn ? 1 : 0) : Math.floor(slots / 2));
     const backlogLimit = Math.min(backlogEligibleUnique.length, slots - freshFirstLimit);
     const extraFreshLimit = Math.min(freshEligible.length - freshFirstLimit, slots - freshFirstLimit - backlogLimit);
     const eligible = freshEligible.slice(0, freshFirstLimit)
