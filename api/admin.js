@@ -2180,6 +2180,13 @@ async function runJob(req, job, t0) {
           if (!sharedCourse) throw new Error('Course not found while preparing generation source.');
           const sharedCourseCount = await withStageTimeout(count('questions', '&course_id=eq.' + enc(sharedCourse.id)), 20000, 'shared course question count');
           const sharedExistingQuestions = (await withStageTimeout(sb('/rest/v1/questions?course_id=eq.' + enc(sharedCourse.id) + '&select=question&order=created_at.desc&limit=1000'), 20000, 'shared existing question lookup')).data || [];
+          const sharedExistingKeys = Object.create(null);
+          const sharedExistingStems = [];
+          sharedExistingQuestions.forEach(function (questionRow) {
+            const key = normQ(questionRow.question);
+            if (key) sharedExistingKeys[key] = 1;
+            if (sharedExistingStems.length < 18) sharedExistingStems.push(String(questionRow.question || '').slice(0, 100));
+          });
           const sharedPractice = await withStageTimeout(getPracticeCourseTopicsUncached(sharedCourse), 20000, 'shared course practice topics');
           const sharedTopicSource = String(sharedPractice.source || '');
           const requestedTopicIds = Array.isArray(job.topic_ids) ? job.topic_ids.map(String).filter(function (x) { return !!x.trim(); }) : [];
@@ -2236,6 +2243,8 @@ async function runJob(req, job, t0) {
                 preloaded_course: sharedCourse,
                 preloaded_course_count: sharedCourseCount,
                 preloaded_existing_questions: sharedExistingQuestions,
+                preloaded_existing_keys: sharedExistingKeys,
+                preloaded_existing_stems: sharedExistingStems,
                 preloaded_practice: sharedPractice,
                 preloaded_topics: sharedTopics,
                 preloaded_topic_ids: sharedTopicIds,
@@ -4983,14 +4992,18 @@ const actions = {
     const existingRows = Array.isArray(b.preloaded_existing_questions)
       ? b.preloaded_existing_questions
       : ((await sb('/rest/v1/questions?course_id=eq.' + enc(course.id) + '&select=question&order=created_at.desc&limit=1000')).data || []);
+    const existing = b.preloaded_existing_keys && typeof b.preloaded_existing_keys === 'object'
+      ? b.preloaded_existing_keys
+      : {};
+    const stems = Array.isArray(b.preloaded_existing_stems) ? b.preloaded_existing_stems.slice(0, 18) : [];
+    if (!b.preloaded_existing_keys) {
+      existingRows.forEach(function (q) {
+        const key = normQ(q.question);
+        if (key) existing[key] = 1;
+        if (stems.length < 18) stems.push(String(q.question || '').slice(0, 100));
+      });
+    }
     recordShardStage('existing_questions_success', { valid_rows: existingRows.length });
-    const existing = {};
-    const stems = [];
-    existingRows.forEach(function (q) {
-      const key = normQ(q.question);
-      if (key) existing[key] = 1;
-      if (stems.length < 18) stems.push(String(q.question || '').slice(0, 100));
-    });
     const avoid = stems.map(function (s) { return '- ' + s; }).join('\n');
     const suppliedHard = Number.isInteger(Number(b.hard_count)) ? Number(b.hard_count) : null;
     const suppliedMedium = Number.isInteger(Number(b.medium_count)) ? Number(b.medium_count) : null;
