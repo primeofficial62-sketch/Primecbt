@@ -2200,71 +2200,79 @@ async function runJob(req, job, t0) {
               sharedPdfCharacters += part.length;
             }
           }
-          return await Promise.allSettled(shardSizes.map(function (shardSize, shard) {
-          return recordQuestionGenerationShardMetric({
-            job_id: job.id, batch_no: batchNo, shard_no: shard, requested: shardSize, stage: 'shard_dispatch'
-          }).then(function () { return withStageTimeout(actions.generate_course_questions(req, null, {
-            [INTERNAL_JOB_GENERATION]: true,
-            job_id: job.id,
-            job_batch_no: batchNo,
-            course_id: job.course_id,
-            preloaded_course: sharedCourse,
-            preloaded_practice: sharedPractice,
-            preloaded_pdf_parts: sharedPdfParts,
-            count: shardSize,
-            total_target: (Number(job.total_before) || 0) + Number(job.target),
-            topic_ids: Array.isArray(job.topic_ids) ? job.topic_ids : [],
-            batch_no: batchNo * 5 + shard,
-            shard_no: shard,
-            defer_insert: true,
-            budget_ms: shardBudget
-          }), Math.max(15000, Math.min(100000, shardBudget - 5000)), 'parallel course question shard ' + (shard + 1)); }).then(async function (value) {
-            sourceTimes.push(Number(value.source_elapsed_ms) || 0);
-            providerTimes.push(Number(value.provider_elapsed_ms) || 0);
-            validationTimes.push(Number(value.validation_elapsed_ms) || 0);
-            const rows = Array.isArray(value.candidate_rows) ? value.candidate_rows : [];
-            let shardInserted = 0;
-            const persist = writeQueue.then(async function () {
-              const uniqueRows = [], uniqueKeys = [];
-              rows.forEach(function (row) {
-                const key = normQ(row && row.question);
-                if (!key || seen[key]) return;
-                uniqueRows.push(row);
-                uniqueKeys.push(key);
-              });
-              if (!uniqueRows.length) return;
-              const insertStartedAt = Date.now();
-              await recordQuestionGenerationShardMetric({
-                job_id: job.id, batch_no: batchNo, shard_no: shard,
-                requested: shardSize, stage: 'insert_start', valid_rows: uniqueRows.length
-              });
-              // Bound PostgREST writes as well as AI calls. A stalled insert used
-              // to hold the entire worker lease without a metric or recoverable state.
-              await withStageTimeout(insertQuestions(uniqueRows), 15000, 'course question database insert');
-              insertElapsedMs += Date.now() - insertStartedAt;
-              uniqueKeys.forEach(function (key) { seen[key] = 1; });
-              shardInserted = uniqueRows.length;
-              await recordQuestionGenerationShardMetric({
-                job_id: job.id, batch_no: batchNo, shard_no: shard,
-                requested: shardSize, stage: 'insert_success', valid_rows: shardInserted,
-                elapsed_ms: Date.now() - insertStartedAt
-              });
-              inserted += shardInserted;
-              saved += shardInserted;
-              await withStageTimeout(jobPatch(job.id, {
-                saved: saved, batch_no: batchNo, fails: 0, error: null,
-                locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString()
-              }), 8000, 'course job progress checkpoint').catch(function (error) {
-                console.warn('Question shard progress checkpoint failed:', String(error && error.message || error).slice(0, 180));
-              });
-            });
-            writeQueue = persist.catch(function (error) {
-              shardErrors.push(String(error && error.message || error || 'Question shard insert failed').slice(0, 180));
-            });
-            await persist;
-            return Object.assign({}, value, { inserted_count: shardInserted });
+          await recordQuestionGenerationShardMetric({
+            job_id: job.id, batch_no: batchNo, shard_no: 0,
+            requested: requested, stage: 'batch_prepared', valid_rows: shardSizes.length
           });
-        }));
+          const shardPromises = [];
+          for (let shard = 0; shard < shardSizes.length; shard++) {
+            const shardSize = shardSizes[shard];
+            shardPromises.push((async function () {
+              await recordQuestionGenerationShardMetric({
+                job_id: job.id, batch_no: batchNo, shard_no: shard,
+                requested: shardSize, stage: 'shard_dispatch'
+              });
+              const value = await withStageTimeout(actions.generate_course_questions(req, null, {
+                [INTERNAL_JOB_GENERATION]: true,
+                job_id: job.id,
+                job_batch_no: batchNo,
+                course_id: job.course_id,
+                preloaded_course: sharedCourse,
+                preloaded_practice: sharedPractice,
+                preloaded_pdf_parts: sharedPdfParts,
+                count: shardSize,
+                total_target: (Number(job.total_before) || 0) + Number(job.target),
+                topic_ids: Array.isArray(job.topic_ids) ? job.topic_ids : [],
+                batch_no: batchNo * 5 + shard,
+                shard_no: shard,
+                defer_insert: true,
+                budget_ms: shardBudget
+              }), Math.max(15000, Math.min(100000, shardBudget - 5000)), 'parallel course question shard ' + (shard + 1));
+              sourceTimes.push(Number(value.source_elapsed_ms) || 0);
+              providerTimes.push(Number(value.provider_elapsed_ms) || 0);
+              validationTimes.push(Number(value.validation_elapsed_ms) || 0);
+              const rows = Array.isArray(value.candidate_rows) ? value.candidate_rows : [];
+              let shardInserted = 0;
+              const persist = writeQueue.then(async function () {
+                const uniqueRows = [], uniqueKeys = [];
+                rows.forEach(function (row) {
+                  const key = normQ(row && row.question);
+                  if (!key || seen[key]) return;
+                  uniqueRows.push(row);
+                  uniqueKeys.push(key);
+                });
+                if (!uniqueRows.length) return;
+                const insertStartedAt = Date.now();
+                await recordQuestionGenerationShardMetric({
+                  job_id: job.id, batch_no: batchNo, shard_no: shard,
+                  requested: shardSize, stage: 'insert_start', valid_rows: uniqueRows.length
+                });
+                await withStageTimeout(insertQuestions(uniqueRows), 15000, 'course question database insert');
+                insertElapsedMs += Date.now() - insertStartedAt;
+                uniqueKeys.forEach(function (key) { seen[key] = 1; });
+                shardInserted = uniqueRows.length;
+                await recordQuestionGenerationShardMetric({
+                  job_id: job.id, batch_no: batchNo, shard_no: shard,
+                  requested: shardSize, stage: 'insert_success', valid_rows: shardInserted,
+                  elapsed_ms: Date.now() - insertStartedAt
+                });
+                inserted += shardInserted;
+                saved += shardInserted;
+                await withStageTimeout(jobPatch(job.id, {
+                  saved: saved, batch_no: batchNo, fails: 0, error: null,
+                  locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString()
+                }), 8000, 'course job progress checkpoint').catch(function (error) {
+                  console.warn('Question shard progress checkpoint failed:', String(error && error.message || error).slice(0, 180));
+                });
+              });
+              writeQueue = persist.catch(function (error) {
+                shardErrors.push(String(error && error.message || error || 'Question shard insert failed').slice(0, 180));
+              });
+              await persist;
+              return Object.assign({}, value, { inserted_count: shardInserted });
+            })());
+          }
+          return await Promise.allSettled(shardPromises);
         });
         shardResults.forEach(function (result) {
           if (result.status !== 'fulfilled') {
