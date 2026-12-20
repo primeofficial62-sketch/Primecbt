@@ -268,7 +268,9 @@ async function getRoom(url, key, challenge, userId) {
   ]);
   const startMs = Date.parse(challenge.starts_at), deadlineMs = challengeDeadline(challenge);
   let state = Date.now() < startMs ? "waiting" : Date.now() < deadlineMs ? "live" : "results";
-  if (state === "results") {
+  // The scheduled finalizer handles completed challenges. Avoid repeatedly
+  // invoking the scoring RPC every time a student refreshes the results screen.
+  if (state === "results" && challenge.status === "published") {
     await dbRequest(url, key, "/rest/v1/rpc/finalize_quiz_challenge_attempts", {
       method: "POST", body: { p_challenge_id: challenge.id }
     });
