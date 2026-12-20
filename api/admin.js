@@ -1687,15 +1687,17 @@ async function insertQuestions(rows) {
   }
 }
 
-async function recordQuestionGenerationShardMetric(row) {
+function recordQuestionGenerationShardMetric(row) {
   if (!row || !isId(String(row.job_id || ''))) return;
-  try {
-    await withStageTimeout(sb('/rest/v1/question_generation_shard_metrics', {
-      method: 'POST', body: row
-    }), 4000, 'question shard diagnostic write');
-  } catch (error) {
+  // Diagnostics must never become a dependency of question generation. Persist
+  // them through the Worker's waitUntil context so a slow metrics response cannot
+  // serialize or strand sibling shards.
+  const write = sb('/rest/v1/question_generation_shard_metrics', {
+    method: 'POST', body: row
+  }).catch(function (error) {
     console.warn('Question shard diagnostic write skipped:', String(error && error.message || error).slice(0, 160));
-  }
+  });
+  background(write);
 }
 
 /* ---------- run locks ---------- */
