@@ -2950,9 +2950,34 @@ async function processJobs(req) {
     }
     if (!claimedJobs.length) return { worked: 0, queued: eligible.length, running: busy.length };
 
-    const results = await Promise.allSettled(claimedJobs.map(function (job) {
-      return runJob(req, job, Date.now());
-    }));
+    const runClaimedJob = async function (job) {
+      const started = Date.now();
+      if (job.job_kind === 'pdf') return runJob(req, job, started);
+      let current = job;
+      let previousSaved = Number(job.saved) || 0;
+      let previousBatch = Number(job.batch_no) || 0;
+      // Some Worker executions return after a completed 50-question wave. Resume
+      // the same course job immediately while the invocation budget remains instead
+      // of waiting for the next two-minute scheduler tick to start its next wave.
+      for (let pass = 0; pass < 3 && Date.now() - started < 100000; pass++) {
+        await runJob(req, current, started);
+        const refreshed = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=*')).data || [])[0];
+        if (!refreshed || refreshed.status !== 'running') return;
+        const savedNow = Number(refreshed.saved) || 0;
+        const batchNow = Number(refreshed.batch_no) || 0;
+        if (savedNow >= Number(refreshed.target) || (savedNow <= previousSaved && batchNow <= previousBatch)) return;
+        console.info('Continuing partial course job within the same scheduler invocation', JSON.stringify({
+          job_id: job.id, saved: savedNow, target: refreshed.target, batch_no: batchNow, pass: pass + 1
+        }));
+        previousSaved = savedNow;
+        previousBatch = batchNow;
+        current = refreshed;
+        await jobPatch(job.id, {
+          locked_until: new Date(Date.now() + COURSE_JOB_LOCK_MS).toISOString()
+        });
+      }
+    };
+    const results = await Promise.allSettled(claimedJobs.map(runClaimedJob));
     return {
       worked: results.filter(function (r) { return r.status === 'fulfilled'; }).length,
       failed_invocations: results.filter(function (r) { return r.status === 'rejected'; }).length,
