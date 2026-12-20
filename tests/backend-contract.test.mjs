@@ -606,7 +606,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /PDF question generation performance metric write failed/);
   assert.match(admin, /This item is still in use by other records/);
   assert.match(admin, /PDF batch performance metric write/);
-  assert.match(admin, /job_kind: 'pdf', batch_no: processed/);
+  assert.match(admin, /job_kind: 'pdf', batch_no: processed \+ pdfPass/);
   assert.match(admin, /const requestedPdf = Math.min\(50, Math.max\(0, Number\(job.target\) - existing\)\)/);
   const metricsMigration = await readFile(new URL('../supabase/migrations/20261220050000_question_generation_performance_metrics.sql', import.meta.url), 'utf8');
   assert.match(metricsMigration, /create table if not exists public\.question_generation_batch_metrics/i);
@@ -869,7 +869,7 @@ test('PDF uploads generate 100 source-checked questions per independently sharde
   assert.match(admin, /const target = 100;/);
   assert.match(admin, /target: 100,/);
   assert.match(admin, /target: requested/);
-  assert.match(admin, /state\.qgen_status === 'partial'/);
+  assert.match(admin, /state\.qgen_status !== 'partial'/);
   assert.match(admin, /Extracted topic coverage:/);
   assert.match(adminHtml, /var QUESTIONS_PER_PDF = 100/);
   assert.doesNotMatch(admin, /target: 500/);
@@ -885,7 +885,7 @@ test('PDF 100-question jobs continue their second 50-question batch in the same 
   assert.ok(runStart >= 0 && pdfStart > runStart && courseStart > pdfStart);
   assert.match(pdfJob, /while \(countNow < job\.target && pdfPass < 2 && Date\.now\(\) - t0 < 100000\)/);
   assert.match(pdfJob, /await generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target, jobId: job\.id \}\)/);
-  assert.match(pdfJob, /state\.qgen_status === 'partial'/);
+  assert.match(pdfJob, /state\.qgen_status !== 'partial'/);
   assert.match(pdfJob, /batch_no: processed \+ pdfPass/);
   assert.match(pdfJob, /countNow <= beforeCount/);
   assert.match(pdfJob, /Question generation made no further progress/);
