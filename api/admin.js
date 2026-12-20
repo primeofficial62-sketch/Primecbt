@@ -2968,8 +2968,12 @@ async function processJobs(req) {
     // stampeding the configured provider keys and triggering avoidable 429 cooldowns.
     // One PDF job per Cron invocation protects the Free Worker 50-subrequest budget.
     // That material still generates multiple batches in parallel via generationConcurrency().
-    const maxParallel = Math.min(3, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '1'), 10) || 1));
-    const busy = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&locked_until=gt.' + enc(now) + '&limit=' + maxParallel)).data || [];
+    // Course generation and PDF extraction use different resource profiles. A slow
+    // PDF must not consume the only scheduler slot and starve course-generation jobs.
+    const maxParallel = Math.min(3, Math.max(1, parseInt(setting('QUESTION_JOB_CONCURRENCY', '2'), 10) || 2));
+    const maxPdfParallel = Math.min(1, Math.max(1, parseInt(setting('PDF_JOB_CONCURRENCY', '1'), 10) || 1));
+    const busy = (await sb('/rest/v1/question_jobs?select=id,job_kind&status=eq.running&locked_until=gt.' + enc(now) + '&limit=' + maxParallel)).data || [];
+    const activePdf = busy.filter(function (job) { return job.job_kind === 'pdf'; }).length;
     const slots = Math.max(0, maxParallel - busy.length);
     if (!slots) return { skipped: 'busy', running: busy.length, max_parallel: maxParallel, stale_recovered: staleRecovered };
 
@@ -3001,8 +3005,10 @@ async function processJobs(req) {
       if (count) console.info('Question scheduler archived exhausted jobs:', count);
     }));
     const claimedJobs = [];
+    let claimedPdf = activePdf;
     for (const job of eligible) {
       if (claimedJobs.length >= slots) break;
+      if (job.job_kind === 'pdf' && claimedPdf >= maxPdfParallel) continue;
       // Re-check status, retry time, and lease atomically at claim time.
       const claimNow = new Date().toISOString();
       const claimed = (await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&status=in.(pending,running)&and=(or(locked_until.is.null,locked_until.lt.' + enc(claimNow) + '),or(retry_at.is.null,retry_at.lte.' + enc(claimNow) + '))', {
@@ -3010,7 +3016,10 @@ async function processJobs(req) {
         headers: { Prefer: 'return=representation' },
         body: { status: 'running', locked_until: new Date(Date.now() + (job.job_kind === 'pdf' ? JOB_LOCK_MS : COURSE_JOB_LOCK_MS)).toISOString(), updated_at: claimNow }
       })).data || [];
-      if (claimed.length) claimedJobs.push(claimed[0]);
+      if (claimed.length) {
+        claimedJobs.push(claimed[0]);
+        if (job.job_kind === 'pdf') claimedPdf++;
+      }
     }
     if (!claimedJobs.length) return { worked: 0, queued: eligible.length, running: busy.length };
 
