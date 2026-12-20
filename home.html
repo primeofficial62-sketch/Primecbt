@@ -1350,8 +1350,13 @@ document.addEventListener('DOMContentLoaded', () => {
     seen.add(n.id); popupQueue.push(n); showNextPopup();
   }
   async function refreshUnread(uid) {
-    const { count } = await supabaseClient.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', uid).eq('is_read', false);
-    notifDot.hidden = !count;
+    try {
+      const { count, error } = await supabaseClient.from('notifications')
+        .select('id', { count: 'exact', head: true }).eq('user_id', uid).eq('is_read', false);
+      if (!error) notifDot.hidden = !(count > 0);
+    } catch (error) {
+      console.warn('[home] unread notification count unavailable:', error);
+    }
   }
   function renderUpdates() {
     const latest = notifs.slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 3);
@@ -1369,33 +1374,71 @@ document.addEventListener('DOMContentLoaded', () => {
       b.append(t, s); row.append(b); list.appendChild(row);
     });
   }
+  const notificationCacheKey = (uid) => 'pcbt_home_notifications_v1_' + String(uid || '');
+  function cacheNotifications(uid) {
+    try { localStorage.setItem(notificationCacheKey(uid), JSON.stringify(notifs.slice(0, 20))); } catch (e) {}
+  }
   async function startNotifications(user) {
+    const uid = user.id;
+    // Show the last successful notification snapshot immediately. Fresh server data
+    // replaces it in the background, so a slow network never delays Home updates.
     try {
-      refreshUnread(user.id);
-      const { data } = await supabaseClient.from('notifications')
-        .select('id, user_id, type, title, body, is_read, popup_shown, created_at')
-        .eq('user_id', user.id).order('created_at', { ascending: false }).limit(20);
-      notifs = data || [];
-      dismissedAnnouncementIds.clear();
-      loadLocalAnnouncementDismissals(user.id);
-      const { data: dismissedRows, error: dismissalsError } = await supabaseClient.from('notification_dismissals')
-        .select('notification_id').eq('user_id', user.id);
-      if (!dismissalsError) (dismissedRows || []).forEach((row) => {
+      const cached = JSON.parse(localStorage.getItem(notificationCacheKey(uid)) || '[]');
+      if (Array.isArray(cached)) notifs = cached.slice(0, 20);
+    } catch (e) {}
+    dismissedAnnouncementIds.clear();
+    loadLocalAnnouncementDismissals(uid);
+    announcementDismissalsReady = true;
+    renderUpdates();
+
+    // These independent reads used to run sequentially. Fetch them together.
+    const unreadTask = refreshUnread(uid);
+    const notificationsTask = supabaseClient.from('notifications')
+      .select('id, user_id, type, title, body, is_read, popup_shown, created_at')
+      .eq('user_id', uid).order('created_at', { ascending: false }).limit(20);
+    const dismissalsTask = supabaseClient.from('notification_dismissals')
+      .select('notification_id').eq('user_id', uid);
+    const [notificationsResult, dismissalsResult] = await Promise.allSettled([
+      notificationsTask, dismissalsTask
+    ]);
+
+    if (notificationsResult.status === 'fulfilled' && !notificationsResult.value.error) {
+      notifs = notificationsResult.value.data || [];
+      cacheNotifications(uid);
+      notifs.filter((n) => !n.popup_shown)
+        .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+        .slice(0, 5).forEach(queuePopup);
+    } else {
+      console.warn('[home] Notifications refresh unavailable:', notificationsResult.reason || notificationsResult.value?.error);
+    }
+    if (dismissalsResult.status === 'fulfilled' && !dismissalsResult.value.error) {
+      (dismissalsResult.value.data || []).forEach((row) => {
         dismissedAnnouncementIds.add(String(row.notification_id));
-        saveLocalAnnouncementDismissal(user.id, row.notification_id);
+        saveLocalAnnouncementDismissal(uid, row.notification_id);
       });
-      announcementDismissalsReady = true;
-      notifs.filter((n) => !n.popup_shown).sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).slice(0, 5).forEach(queuePopup);
-      renderUpdates();
-      supabaseClient.channel('notifications-' + user.id)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + user.id }, (p) => {
-          if (p.eventType === 'INSERT') { if (!notifs.some((n) => n.id === p.new.id)) notifs.unshift(p.new); queuePopup(p.new); }
-          else if (p.eventType === 'UPDATE') { const i = notifs.findIndex((n) => n.id === p.new.id); if (i > -1) notifs[i] = p.new; else notifs.unshift(p.new); }
-          else if (p.eventType === 'DELETE') notifs = notifs.filter((n) => n.id !== p.old.id);
-          renderUpdates(); refreshUnread(user.id);
-        }).subscribe();
-      setInterval(renderUpdates, 60000);
-    } catch (e) { /* notifications table not available */ }
+    }
+    renderUpdates();
+    await unreadTask;
+
+    // Keep the existing live updates behaviour; cache each change for fast next launch.
+    supabaseClient.channel('notifications-' + uid)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + uid }, (p) => {
+        if (p.eventType === 'INSERT') {
+          if (!notifs.some((n) => n.id === p.new.id)) notifs.unshift(p.new);
+          queuePopup(p.new);
+        } else if (p.eventType === 'UPDATE') {
+          const i = notifs.findIndex((n) => n.id === p.new.id);
+          if (i > -1) notifs[i] = p.new; else notifs.unshift(p.new);
+        } else if (p.eventType === 'DELETE') {
+          notifs = notifs.filter((n) => n.id !== p.old.id);
+        }
+        notifs = notifs.slice(0, 20);
+        cacheNotifications(uid);
+        renderUpdates();
+        refreshUnread(uid);
+      }).subscribe();
+    // Update relative timestamps only while the Home page is visible.
+    setInterval(() => { if (!document.hidden) renderUpdates(); }, 60000);
   }
   $('notifPopupClose').addEventListener('click', (e) => { e.stopPropagation(); closePopup(); });
   popup.addEventListener('click', () => { window.location.href = 'notification.html'; });
@@ -1403,6 +1446,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // ----- Students online (desktop only) -----
   function initPresence(user) {
     try {
+      // Presence is only shown on wider layouts; avoid opening a realtime channel
+      // on phones where the online-students indicator is not displayed.
+      if (!window.matchMedia('(min-width: 768px)').matches) return;
       const ch = supabaseClient.channel('online-students', { config: { presence: { key: user.id } } });
       ch.on('presence', { event: 'sync' }, () => {
         const n = Object.keys(ch.presenceState()).length;
