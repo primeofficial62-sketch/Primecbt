@@ -98,3 +98,15 @@ test('student announcement experience provides working inline search, category c
   assert.match(reader, /strict-origin-when-cross-origin/);
   assert.match(readerHtml, /community-read\.js\?v=20261220-announcement-thumbnail-cta-fix-1/);
 });
+
+
+test('Community feed never renders announcements or events without valid thumbnails', async () => {
+  const js = await read('community.js');
+  const html = await read('community.html');
+  assert.match(js, /function validFeedThumbnail\(value\)/);
+  assert.match(js, /if\(!validFeedThumbnail\(item\.image_url\)\)return null/);
+  assert.match(js, /\.not\('image_url','is',null\)\.neq\('image_url',''\)/);
+  assert.match(js, /prime-community-feed-v9-thumbnail-required:/);
+  assert.match(html, /community\.js\?v=20261221-thumbnail-required-2/);
+  assert.doesNotMatch(js, /community-primary-link/);
+});
