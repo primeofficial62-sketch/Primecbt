@@ -2170,6 +2170,33 @@ async function runJob(req, job, t0) {
         // deadline context; opening a separate runCtx.run per shard can strand
         // waiters on a shared promise in the Worker runtime.
         const shardResults = await runCtx.run({ deadline: Date.now() + shardBudget, fastQuestionBatch: true }, async function () {
+          // Resolve shared course sources once before fan-out. In-flight Promise
+          // de-duplication across concurrent shard handlers has stalled sibling
+          // continuations in Workers; passing immutable source results avoids that
+          // cross-handler wait entirely and prevents repeated PDF downloads/OCR.
+          const sharedCourse = ((await sb('/rest/v1/courses?id=eq.' + enc(job.course_id) + '&select=id,title,code,description')).data || [])[0];
+          if (!sharedCourse) throw new Error('Course not found while preparing generation source.');
+          const sharedPractice = await withStageTimeout(getPracticeCourseTopicsUncached(sharedCourse), 20000, 'shared course practice topics');
+          const sharedPdfRows = sharedCourse.code
+            ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(sharedCourse.code).trim()) + '&select=id,title,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url); })
+            : [];
+          const sharedPdfResults = await Promise.all(sharedPdfRows.map(async function (material) {
+            try {
+              const pdfText = await withStageTimeout(loadMaterialTextUncached(material), 45000, 'shared course PDF extraction');
+              return pdfText ? { title: material.title || 'Course PDF', text: String(pdfText) } : null;
+            } catch (error) {
+              console.warn('Shared course PDF source skipped:', material.id, String(error && error.message || error).slice(0, 160));
+              return null;
+            }
+          }));
+          const sharedPdfParts = [];
+          let sharedPdfCharacters = 0;
+          for (const result of sharedPdfResults) {
+            if (!result || sharedPdfCharacters >= 16000) continue;
+            const part = 'PDF: ' + result.title + '\n' + result.text.slice(0, Math.max(0, 16000 - sharedPdfCharacters));
+            sharedPdfParts.push(part);
+            sharedPdfCharacters += part.length;
+          }
           return await Promise.allSettled(shardSizes.map(function (shardSize, shard) {
           return recordQuestionGenerationShardMetric({
             job_id: job.id, batch_no: batchNo, shard_no: shard, requested: shardSize, stage: 'shard_dispatch'
@@ -2178,6 +2205,9 @@ async function runJob(req, job, t0) {
             job_id: job.id,
             job_batch_no: batchNo,
             course_id: job.course_id,
+            preloaded_course: sharedCourse,
+            preloaded_practice: sharedPractice,
+            preloaded_pdf_parts: sharedPdfParts,
             count: shardSize,
             total_target: (Number(job.total_before) || 0) + Number(job.target),
             topic_ids: Array.isArray(job.topic_ids) ? job.topic_ids : [],
@@ -4733,7 +4763,9 @@ const actions = {
   async generation_sources(req, res, b) {
     await requireAuth(req);
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
-    const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
+    const course = b.preloaded_course && String(b.preloaded_course.id) === String(b.course_id)
+      ? b.preloaded_course
+      : ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
     if (!course) throw new HttpError(404, 'Course not found.');
     // Match Practice's exact topic-source priority: global syllabus, published
     // department lesson topics, then legacy question-bank topic tags.
@@ -4823,7 +4855,9 @@ const actions = {
     // Use the same topic list and source priority displayed by the student Practice page.
     shardStage = 'topic_lookup';
     await recordShardStage('topic_lookup_start');
-    const practice = await withStageTimeout(getPracticeCourseTopics(course), 20000, 'course practice topic lookup');
+    const practice = b.preloaded_practice && Array.isArray(b.preloaded_practice.topics)
+      ? b.preloaded_practice
+      : await withStageTimeout(getPracticeCourseTopics(course), 20000, 'course practice topic lookup');
     const allTopics = practice.topics;
     await recordShardStage('topic_lookup_success', { valid_rows: allTopics.length });
     const topicSource = practice.source;
@@ -4852,32 +4886,35 @@ const actions = {
     }).join('\n');
     shardStage = 'pdf_list';
     await recordShardStage('pdf_list_start');
-    const pdfRows = course.code ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(course.code).trim()) + '&select=id,title,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url); }) : [];
-    await recordShardStage('pdf_list_success', { valid_rows: pdfRows.length });
-    const pdfParts = [];
-    let pdfCharacters = 0;
+    const preloadedPdfParts = Array.isArray(b.preloaded_pdf_parts) ? b.preloaded_pdf_parts : null;
+    const pdfRows = preloadedPdfParts ? [] : (course.code ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(course.code).trim()) + '&select=id,title,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url); }) : []);
+    await recordShardStage('pdf_list_success', { valid_rows: preloadedPdfParts ? preloadedPdfParts.length : pdfRows.length });
+    const pdfParts = preloadedPdfParts ? preloadedPdfParts.slice(0) : [];
+    let pdfCharacters = pdfParts.reduce(function (sum, part) { return sum + String(part || '').length; }, 0);
     shardStage = 'pdf_text';
     await recordShardStage('pdf_text_start', { valid_rows: pdfRows.length });
     // Read course PDFs in small parallel groups. The old serial loop could spend
     // one full download timeout per file before a shard even reached the AI provider.
     // materialTextInFlight deduplicates the same source across sibling shards.
     const pdfGroupSize = Math.max(1, Math.min(4, generationConcurrency()));
-    for (let pdfOffset = 0; pdfOffset < pdfRows.length && pdfCharacters < 16000; pdfOffset += pdfGroupSize) {
-      const pdfGroup = pdfRows.slice(pdfOffset, pdfOffset + pdfGroupSize);
-      const pdfResults = await Promise.all(pdfGroup.map(async function (material) {
-        try {
-          const pdfText = await loadMaterialText(material);
-          return pdfText ? { material: material, text: String(pdfText) } : null;
-        } catch (e) {
-          console.error('Could not read course PDF for topic generation:', material.id, e.message);
-          return null;
+    if (!preloadedPdfParts) {
+      for (let pdfOffset = 0; pdfOffset < pdfRows.length && pdfCharacters < 16000; pdfOffset += pdfGroupSize) {
+        const pdfGroup = pdfRows.slice(pdfOffset, pdfOffset + pdfGroupSize);
+        const pdfResults = await Promise.all(pdfGroup.map(async function (material) {
+          try {
+            const pdfText = await loadMaterialText(material);
+            return pdfText ? { material: material, text: String(pdfText) } : null;
+          } catch (e) {
+            console.error('Could not read course PDF for topic generation:', material.id, e.message);
+            return null;
+          }
+        }));
+        for (const result of pdfResults) {
+          if (!result || pdfCharacters >= 16000) continue;
+          const part = 'PDF: ' + (result.material.title || 'Course PDF') + '\n' + result.text.slice(0, Math.max(0, 16000 - pdfCharacters));
+          pdfParts.push(part);
+          pdfCharacters += part.length;
         }
-      }));
-      for (const result of pdfResults) {
-        if (!result || pdfCharacters >= 16000) continue;
-        const part = 'PDF: ' + (result.material.title || 'Course PDF') + '\n' + result.text.slice(0, Math.max(0, 16000 - pdfCharacters));
-        pdfParts.push(part);
-        pdfCharacters += part.length;
       }
     }
     await recordShardStage('pdf_text_success', { valid_rows: pdfParts.length });
