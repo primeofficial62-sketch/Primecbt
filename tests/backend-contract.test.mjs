@@ -876,6 +876,21 @@ test('PDF uploads generate 100 source-checked questions per independently sharde
   assert.doesNotMatch(adminHtml, /QUESTIONS_PER_PDF = 500/);
 });
 
+test('PDF 100-question jobs continue their second 50-question batch in the same worker run', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const runStart = admin.indexOf('async function runJob(req, job, t0)');
+  const pdfStart = admin.indexOf("if (job.job_kind === 'pdf')", runStart);
+  const courseStart = admin.indexOf('// Recover a completely failed parallel wave', pdfStart);
+  const pdfJob = admin.slice(pdfStart, courseStart);
+  assert.ok(runStart >= 0 && pdfStart > runStart && courseStart > pdfStart);
+  assert.match(pdfJob, /while \(countNow < job\.target && pdfPass < 2 && Date\.now\(\) - t0 < 100000\)/);
+  assert.match(pdfJob, /await generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target, jobId: job\.id \}\)/);
+  assert.match(pdfJob, /state\.qgen_status === 'partial'/);
+  assert.match(pdfJob, /batch_no: processed \+ pdfPass/);
+  assert.match(pdfJob, /countNow <= beforeCount/);
+  assert.match(pdfJob, /Question generation made no further progress/);
+});
+
 test('Material similarity checks use normalized fingerprints and a durable background index queue', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const migration = await readFile(new URL('../supabase/migrations/20261212233000_material_similarity_and_drive_import.sql', import.meta.url), 'utf8');
