@@ -564,6 +564,7 @@ const QUESTIONS_SCHEMA = {
       explanation: { type: 'STRING' },
       difficulty: { type: 'STRING', enum: ['easy', 'medium', 'hard'] },
       source_quote: { type: 'STRING' },
+      topic: { type: 'STRING' },
       svg: { type: 'STRING' }
     },
     required: ['question', 'options', 'correct_index', 'explanation', 'difficulty', 'source_quote']
