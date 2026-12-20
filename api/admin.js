@@ -1096,9 +1096,7 @@ async function askQuestionBankWriter(prompt, customBody, options) {
           // Enforce an independent wall-clock cap even if key lookup, response
           // body parsing, or an upstream subrequest ignores AbortSignal.
           const raw = await withStageTimeout(
-            // Defer provider invocation until after the timeout race is armed.
-            // This also bounds synchronous setup before the provider's first await.
-            Promise.resolve().then(function () { return entry[1](controllers[index].signal); }),
+            function () { return entry[1](controllers[index].signal); },
             18000,
             'fast provider ' + entry[0]
           );
@@ -1149,7 +1147,7 @@ async function askQuestionBankWriter(prompt, customBody, options) {
       const startedAt = Date.now();
       try {
         const result = await withStageTimeout(
-          Promise.resolve().then(function () { return entry[1](); }),
+          function () { return entry[1](); },
           entry[2],
           'fast provider ' + entry[0]
         );
@@ -1460,14 +1458,13 @@ function combineAbortSignals(primarySignal, timeoutMs) {
   return controller.signal;
 }
 
-function withStageTimeout(promise, ms, stage) {
+function withStageTimeout(promiseOrFactory, ms, stage) {
   const timeoutError = function () {
     return new Error('Processing timed out during ' + stage + ' after ' + Math.round(ms / 1000) + ' seconds.');
   };
-  // Always use an independent timer race. AbortSignal.timeout alone proved
-  // insufficient for a few stalled Worker subrequests: the Cron invocation kept
-  // its lease even after the nominal fetch timeout. Callers should also abort the
-  // underlying request where possible; this timer guarantees the stage can unwind.
+  // Arm the timer before invoking a provider factory. Calling the factory in this
+  // same execution context preserves Worker async-local request context while
+  // still bounding synchronous setup and the returned asynchronous operation.
   return new Promise(function (resolve, reject) {
     let settled = false;
     const timer = setTimeout(function () {
@@ -1475,6 +1472,15 @@ function withStageTimeout(promise, ms, stage) {
       settled = true;
       reject(timeoutError());
     }, ms);
+    let promise;
+    try {
+      promise = typeof promiseOrFactory === 'function' ? promiseOrFactory() : promiseOrFactory;
+    } catch (error) {
+      settled = true;
+      clearTimeout(timer);
+      reject(error);
+      return;
+    }
     Promise.resolve(promise).then(function (value) {
       if (settled) return;
       settled = true;
