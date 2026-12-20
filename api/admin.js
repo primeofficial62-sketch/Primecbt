@@ -1680,8 +1680,9 @@ function splitMaterialTextByCourse(documentText, courses) {
       const matches = (courses || []).filter(function(course) {
         const code = normText(course && course.code || '').replace(/\s+/g, ' ');
         if (!code || code.length < 3) return false;
-        const compactLine = normalized.replace(/\s/g, '');
+        const compactLine = String(line).toLowerCase().replace(/\s/g, '');
         const compactCode = code.replace(/\s/g, '');
+        const compactPrefix = compactLine.indexOf(compactCode) === 0 && (compactLine.length === compactCode.length || !/[a-z0-9]/.test(compactLine.charAt(compactCode.length)));
         const prefixes = [
           code, 'course ' + code, 'course code ' + code, 'code ' + code,
           'subject ' + code, 'course outline ' + code, 'course outline for ' + code,
@@ -1690,7 +1691,7 @@ function splitMaterialTextByCourse(documentText, courses) {
         ];
         return prefixes.some(function(prefix) {
           return normalized === prefix || normalized.indexOf(prefix + ' ') === 0 ||
-            compactLine === compactCode || compactLine.indexOf(compactCode) === 0;
+            compactPrefix;
         });
       });
       if (matches.length === 1) hits.push({course:matches[0],start:offset});
