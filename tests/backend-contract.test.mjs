@@ -1001,7 +1001,8 @@ test('question writer prioritises Gemini and retains the other providers as fall
   assert.match(admin, /gemini-3\.1-flash-lite/);
   assert.match(admin, /geminiKeyCursor = \(geminiKeyCursor \+ keyAttemptLimit\) % usable\.length/);
   assert.match(admin, /const INTERNAL_JOB_GENERATION = Symbol/);
-  assert.match(admin, /if \(fastQuestionBatch\) \{\s*throw new HttpError\(lastStatus \|\| 503, lastMsg \|\| 'Gemini fast question-generation request returned no answer\.'/);
+  assert.match(admin, /if \(fastQuestionBatch\) \{[\s\S]{0,1000}askGroq\(prompt, body, options && options\.signal, options && options\.diagnosticContext\)/);
+  assert.match(admin, /throw new HttpError\(lastStatus \|\| 503, lastMsg \|\| 'Gemini fast question-generation request returned no answer\.'/);
   assert.match(admin, /\[INTERNAL_JOB_GENERATION\]: true/);
   assert.match(admin, /if \(!inheritedContext \|\| !inheritedContext\.fastQuestionBatch\)/);
   assert.match(admin, /recordShardStage\('context_missing'/);
