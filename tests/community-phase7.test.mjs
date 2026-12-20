@@ -38,6 +38,26 @@ test('image proxy accepts publisher-owned image subdomains and follows approved 
   }
 });
 
+
+test('community image proxy accepts the publisher host after validating its source context', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('publisher-image', {
+    status: 200,
+    headers: { 'content-type': 'image/jpeg', 'content-length': '15' }
+  });
+  try {
+    const request = new Request('https://prime-cbt.name.ng/api/community-image?url=' +
+      encodeURIComponent('https://publisher.example.org/images/job.jpg') + '&source=' +
+      encodeURIComponent('https://publisher.example.org/jobs/role'));
+    const response = await handleCommunityImage(request);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-type'), 'image/jpeg');
+    assert.equal(await response.text(), 'publisher-image');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('image enrichment is bounded, skips entries with feed images and backfills older published posts', async () => {
   const sync = await read('src/handlers/community-news.mjs');
   assert.match(sync, /MAX_ARTICLE_IMAGE_LOOKUPS = 8/);
