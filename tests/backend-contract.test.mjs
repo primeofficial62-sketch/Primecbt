@@ -1379,6 +1379,15 @@ test('Groq provider fetch receives the parallel-shard cancellation signal', asyn
   assert.match(writer, /Math.min\(16000, Math.max\(timeLeft\(\) - 5000, 5000\)\)/);
 });
 
+test('course job continuations reuse prepared sources and advance the preloaded course count', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  assert.match(admin, /async function runJob\(req, job, t0, runState\)/);
+  assert.match(admin, /let cachedJobSource = runState\.cachedJobSource \|\| null/);
+  assert.match(admin, /runState\.cachedJobSource = cachedJobSource/);
+  assert.match(admin, /preloaded_course_count: sharedCourseCount \+ saved/);
+  assert.match(admin, /const runState = \{\};[\s\S]{0,500}await runJob\(req, current, started, runState\)/);
+});
+
 test('Groq structured-output schema validation failures retry once in JSON-object mode', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticContext)');
