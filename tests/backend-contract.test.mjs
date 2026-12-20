@@ -1182,18 +1182,18 @@ test('Gemini region restrictions bypass model cycling and try the configured Gro
 });
 
 
-test('internal course-generation shards enforce their own deadline and reach fallback providers quickly', () => {
-  assert.match(admin, /if \(internalJob\) \{\s*return runCtx\.run\(\{ deadline: Date\.now\(\) \+ budgetMs, fastQuestionBatch: true \}, execute\);\s*\}/);
+test('internal course-generation shards enforce their own deadline and emit per-shard stage diagnostics', () => {
+  assert.match(admin, /if \(internalJob\) \{\s*return runCtx\.run\(\{ deadline: Date\.now\(\) \+ budgetMs, fastQuestionBatch: true \}, runExecute\);\s*\}/);
   assert.match(admin, /fastQuestionBatch \? geminiModels\(\)\.slice\(0, 1\)/);
   assert.match(admin, /\['groq', function \(\) \{ return askGroq\(prompt, customBody\); \}, 22000\]/);
   assert.match(admin, /parallel course question shard/);
   assert.match(admin, /course batch performance metric write/);
   assert.match(admin, /question_generation_shard_metrics/);
-  assert.match(admin, /recordShardStage\\('source_start'\\)/);
-  assert.match(admin, /recordShardStage\\('provider_start'\\)/);
-  assert.match(admin, /recordShardStage\\('provider_success'/);
-  assert.match(admin, /recordShardStage\\('validated'/);
-  assert.match(admin, /recordShardStage\\('failed'/);
+  assert.match(admin, /recordShardStage\('source_start'\)/);
+  assert.match(admin, /recordShardStage\('provider_start'\)/);
+  assert.match(admin, /recordShardStage\('provider_success'/);
+  assert.match(admin, /recordShardStage\('validated'/);
+  assert.match(admin, /recordShardStage\('failed'/);
   assert.match(admin, /stage: 'insert_success'/);
   assert.match(admin, /job_batch_no: batchNo/);
 });
