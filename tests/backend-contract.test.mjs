@@ -1757,6 +1757,10 @@ test('question scheduler self-seeds its singleton lease and bounds stuck generat
   assert.match(admin, /Math\.min\(60000, shardBudget - 5000\)/);
 });
 
+test('structured question schema allows extracted material topic labels', () => {
+  assert.match(admin, /topic: \{ type: 'STRING' \}/);
+});
+
 test('PDF question generation preserves source-grounded questions and links exact topic matches when available', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async function generateForMaterialInner');
