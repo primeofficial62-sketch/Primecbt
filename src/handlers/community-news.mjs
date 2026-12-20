@@ -760,7 +760,12 @@ async function saveItems(env, items) {
   const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) throw new Error("SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured.");
-  if (!items.length) return { inserted: 0, updated: 0, skipped: 0 };
+  const receivedCount = items.length;
+  // Do not send incomplete items to the publishing RPC: only entries with a
+  // validated publisher thumbnail may enter the public Community feed.
+  items = items.filter(item => validHttpsImage(item.imageUrl, item.sourceUrl));
+  const missingThumbnailCount = receivedCount - items.length;
+  if (!items.length) return { inserted: 0, updated: 0, skipped: missingThumbnailCount };
   // One database round-trip handles source deduplication, enrichment and inserts.
   const response = await fetch(base + "/rest/v1/rpc/prime_community_sync_upsert", {
     method: "POST",
