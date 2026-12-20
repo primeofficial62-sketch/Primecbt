@@ -2394,6 +2394,8 @@ async function signUpload(path) {
 // "run_jobs" every minute while jobs are waiting. Each run writes questions in parallel batches of up to 100 until its time is used up,
 // saves its progress, and the next minute carries on from there.
 const JOB_LOCK_MS = RUN_BUDGET_MS + 30000;
+// Course jobs deliberately yield after 100 seconds; their lease must expire before the next 2-minute queue tick.
+const COURSE_JOB_LOCK_MS = WORKER_LOCK_MS;
 const MAX_JOB_FAILURES = 8;
 const jobPatch = async function (id, body) {
   // Fence every checkpoint/release to a currently running job. A late Worker
@@ -2434,7 +2436,7 @@ async function runJob(req, job, t0) {
       const reconciledSaved = Math.min(Number(job.target) || 0, Math.max(saved, taggedSaved + legacySaved));
       if (reconciledSaved !== saved) {
         saved = reconciledSaved;
-        await jobPatch(job.id, { saved: saved, batch_no: batchNo, locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString() });
+        await jobPatch(job.id, { saved: saved, batch_no: batchNo, locked_until: new Date(Date.now() + COURSE_JOB_LOCK_MS).toISOString() });
         console.info('Reconciled interrupted question job progress', JSON.stringify({ job_id: job.id, saved: saved, target: job.target, tagged_saved: taggedSaved, legacy_saved: legacySaved }));
       }
     }
@@ -2715,7 +2717,7 @@ async function runJob(req, job, t0) {
                 saved += shardInserted;
                 await withStageTimeout(jobPatch(job.id, {
                   saved: saved, batch_no: batchNo, fails: 0, error: null,
-                  locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString()
+                  locked_until: new Date(Date.now() + COURSE_JOB_LOCK_MS).toISOString()
                 }), 8000, 'course job progress checkpoint').catch(function (error) {
                   console.warn('Question shard progress checkpoint failed:', String(error && error.message || error).slice(0, 180));
                 });
@@ -2774,7 +2776,7 @@ async function runJob(req, job, t0) {
               await jobPatch(job.id, {
                 saved: saved, batch_no: batchNo, empty_batches: empty, fails: fails,
                 error: shardErrors.join(' | ') || 'No questions were saved in this parallel wave; retrying immediately.',
-                locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString()
+                locked_until: new Date(Date.now() + COURSE_JOB_LOCK_MS).toISOString()
               }).catch(function (error) {
                 console.warn('Zero-save retry checkpoint delayed:', String(error && error.message || error).slice(0, 180));
               });
@@ -2807,7 +2809,7 @@ async function runJob(req, job, t0) {
         }
         await jobPatch(job.id, {
           saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: null,
-          locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString()
+          locked_until: new Date(Date.now() + COURSE_JOB_LOCK_MS).toISOString()
         }).catch(function (error) {
           // Per-shard checkpoints already persist inserted rows. A slow batch-level
           // checkpoint must not prevent the worker from immediately filling a shortfall.
@@ -2949,7 +2951,7 @@ async function processJobs(req) {
       const claimed = (await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&status=in.(pending,running)&and=(or(locked_until.is.null,locked_until.lt.' + enc(claimNow) + '),or(retry_at.is.null,retry_at.lte.' + enc(claimNow) + '))', {
         method: 'PATCH',
         headers: { Prefer: 'return=representation' },
-        body: { status: 'running', locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString(), updated_at: claimNow }
+        body: { status: 'running', locked_until: new Date(Date.now() + (job.job_kind === 'pdf' ? JOB_LOCK_MS : COURSE_JOB_LOCK_MS)).toISOString(), updated_at: claimNow }
       })).data || [];
       if (claimed.length) claimedJobs.push(claimed[0]);
     }
