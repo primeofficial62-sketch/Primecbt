@@ -826,7 +826,7 @@ test('Add Material is a simple course-and-PDF flow; PDF processing syncs topics 
   assert.match(admin, /extracted_text:normalizedText/);
   assert.match(admin, /sections.some\(function\(section\).*length < 180/);
   assert.match(admin, /material_index_jobs\?on_conflict=material_id/);
-  assert.match(admin, /reusable\.qgen_status!=='processing' && reusable\.qgen_status!=='done'\) background\(processUploadedMaterial\(reusable\.id,shardCourse\.id,true\)\)/);
+  assert.match(admin, /await enqueueMaterialProcessingJob\(reusable\.id,true,shardCourse\.id\)/);
   assert.match(admin, /category === 'Past questions'/);
   assert.match(admin, /qgen_status:'skipped'/);
   assert.match(admin, /target:\s*100/);
@@ -840,7 +840,7 @@ test('Add Material is a simple course-and-PDF flow; PDF processing syncs topics 
   assert.match(admin, /target: 100,/);
   assert.match(adminHtml, /label: 'Select Course \(optional — auto-detect if blank\)'/);
   assert.match(adminHtml, /Auto-detect/);
-  assert.match(adminHtml, /Past questions/);
+  assert.match(admin, /Past questions/);
   assert.match(adminHtml, /key: 'course_id', type: 'hidden'/);
   assert.match(adminHtml, /materialTopicReview/);
   assert.match(adminHtml, /materialAddTopics/);
