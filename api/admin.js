@@ -1131,6 +1131,13 @@ async function askGemini(prompt, customBody, options) {
     break;
   }
 
+  // A parallel question shard gets one bounded Gemini attempt only. It must
+  // return quickly so other completed shards can be saved; normal interactive
+  // generation retains the full provider fallback chain below.
+  if (fastQuestionBatch) {
+    throw new HttpError(lastStatus || 503, lastMsg || 'Gemini fast question-generation request returned no answer.');
+  }
+
   // Regional fallback is deliberately independent of the Gemini model list.
 // When Gemini explicitly rejects the caller's region, use the already-configured
   // Groq text endpoint immediately instead of cycling through other Gemini models.
