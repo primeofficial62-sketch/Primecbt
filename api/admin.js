@@ -2647,6 +2647,7 @@ async function runJob(req, job, t0, runState) {
             cachedJobSource = {
               sharedCourse: sharedCourse,
               sharedCourseCount: sharedCourseCount,
+              savedAtSourceStart: saved,
               sharedPractice: sharedPractice,
               sharedTopicSource: sharedTopicSource,
               sharedTopics: sharedTopics,
@@ -2694,7 +2695,7 @@ async function runJob(req, job, t0, runState) {
                 job_batch_no: batchNo,
                 course_id: job.course_id,
                 preloaded_course: sharedCourse,
-                preloaded_course_count: sharedCourseCount + saved,
+                preloaded_course_count: sharedCourseCount + Math.max(0, saved - Number(cachedJobSource.savedAtSourceStart || 0)),
                 preloaded_existing_questions: sharedExistingQuestions,
                 preloaded_existing_keys: Object.assign(Object.create(null), sharedExistingKeys),
                 preloaded_existing_stems: sharedExistingStems.slice(0),
