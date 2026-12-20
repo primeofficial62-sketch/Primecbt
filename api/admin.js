@@ -1043,7 +1043,7 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     // already-configured text providers with strict per-provider deadlines.
     const fastProviders = [
       ['gemini', function () { return askGemini(prompt, customBody, options); }, 32000],
-      ['groq', function () { return askGroq(prompt, customBody), }, 22000],
+      ['groq', function () { return askGroq(prompt, customBody); }, 22000],
       ['xkiro', function () { return askXkiro(prompt, customBody); }, 18000],
       ['nvidia', function () { return askNvidia(prompt, customBody); }, 18000]
     ];
