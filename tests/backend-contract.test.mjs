@@ -344,6 +344,8 @@ test('Add Material extraction is durably queued and can recover stalled R2 uploa
   assert.match(admin, /async function enqueueMaterialProcessingJob\(materialId, reset\)/);
   assert.match(admin, /async function processMaterialUploadJobs\(limit\)/);
   assert.match(admin, /async function enqueueStalledR2MaterialJobs\(\)/);
+  assert.match(admin, /async function enqueueMissingR2MaterialIndexes\(\)/);
+  assert.match(admin, /if \(result\.skipped\) background\(processMaterialIndexJobs\(\)\)/);
   assert.match(admin, /locked_until:new Date\(Date\.now\(\)\+180000\)/);
   assert.match(admin, /await enqueueStalledR2MaterialJobs\(\)/);
   assert.match(admin, /await processMaterialUploadJobs\(1\)/);
