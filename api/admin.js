@@ -2162,7 +2162,7 @@ async function runJob(req, job, t0) {
             total_target: (Number(job.total_before) || 0) + Number(job.target),
             topic_ids: Array.isArray(job.topic_ids) ? job.topic_ids : [],
             batch_no: batchNo * 5 + shard,
-            shard_no: batchNo * 5 + shard,
+            shard_no: shard,
             defer_insert: true,
             budget_ms: shardBudget
           }), Math.max(15000, Math.min(100000, shardBudget - 5000)), 'parallel course question shard ' + (shard + 1)); }).then(async function (value) {
