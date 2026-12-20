@@ -1319,6 +1319,7 @@ test('A real multi-course PDF extracts and splits isolated course sections witho
     y -= 24;
   }
   const parsed = await pdfParse(Buffer.from(await pdf.save()));
+  assert.ok(parsed.text.includes('WMA 201') && parsed.text.includes('STS 201') && parsed.text.includes('DTS 105'));
   const normalizerStart = admin.indexOf('const normText = function (s) {');
   const normalizerEnd = admin.indexOf('\n', normalizerStart);
   const splitterStart = admin.indexOf('function splitMaterialTextByCourse(documentText, courses) {');
