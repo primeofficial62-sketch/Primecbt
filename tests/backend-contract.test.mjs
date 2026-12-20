@@ -577,7 +577,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /fastQuestionBatch/);
   assert.match(admin, /withStageTimeout\(actions\.generate_course_questions/);
   assert.match(admin, /const primaryProviders = \[/);
-  assert.match(admin, /winner = await Promise\.any\(attempts\)/);
+  assert.match(admin, /for \(const entry of primaryProviders\)/);
   assert.match(admin, /controller\.abort\(\)/);
   assert.match(admin, /combineAbortSignals\(requestSignal,/);
   assert.match(admin, /Worker-local controller instead of AbortSignal\.any/);
@@ -592,7 +592,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /askXkiro\(prompt, customBody\)/);
   assert.match(admin, /askNvidia\(prompt, customBody\)/);
   assert.match(admin, /if \(!fastQuestionBatch && timeLeft\(\) < 12000\) break/);
-  assert.match(admin, /fastQuestionBatch \? geminiModels\(\)\.slice\(0, 1\)/);
+  assert.match(admin, /fastQuestionBatch \? geminiModels\(\)\.slice\(0, 2\)/);
   assert.match(admin, /course batch performance metric write/);
   assert.match(admin, /withStageTimeout\(insertQuestions\(uniqueRows\), 15000, 'course question database insert'\)/);
   assert.match(admin, /inserted_count: shardInserted/);
@@ -1259,10 +1259,10 @@ test('internal course-generation shards enforce their own deadline and emit per-
   assert.match(admin, /recordShardStage\('context_missing'/);
   assert.match(admin, /Internal question shard is missing its shared generation deadline context/);
   assert.match(admin, /const shardResults = await runCtx\.run\(\{ deadline: Date\.now\(\) \+ shardBudget, fastQuestionBatch: true \}/);
-  assert.match(admin, /fastQuestionBatch \? geminiModels\(\)\.slice\(0, 1\)/);
-  assert.match(admin, /\['groq', function \(signal\) \{ return askGroq\(prompt, customBody, signal, diagnosticContext\); \}\]/);
+  assert.match(admin, /fastQuestionBatch \? geminiModels\(\)\.slice\(0, 2\)/);
+  assert.match(admin, /\['gemini', function \(signal\)/);\n  assert.match(admin, /\['groq', function \(signal\) \{ return askGroq\(prompt, customBody, signal, diagnosticContext\); \}, 35000\]/);
   assert.match(admin, /const primaryProviders = \[/);
-  assert.match(admin, /Promise\.any\(attempts\)/);
+  assert.match(admin, /for \(const entry of primaryProviders\)/);
   assert.match(admin, /parallel course question shard/);
   assert.match(admin, /course batch performance metric write/);
   assert.match(admin, /question_generation_shard_metrics/);
@@ -1288,7 +1288,7 @@ test('internal course-generation shards enforce their own deadline and emit per-
 
 test('Groq provider fetch receives the parallel-shard cancellation signal', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  const start = admin.indexOf('async function askGroq(prompt, customBody, requestSignal, diagnosticContext)');
+  const start = admin.indexOf('async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticContext)');
   const end = admin.indexOf('\nasync function ', start + 20);
   const writer = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
@@ -1304,14 +1304,14 @@ test('provider calls are invoked only after their hard timeout is armed', async 
   assert.ok(start >= 0 && end > start);
   assert.match(writer, /withStageTimeout\(\s*function \(\) \{ return entry\[1\]\(controller\.signal\); \},\s*entry\[2\]/);
   assert.match(writer, /withStageTimeout\(\s*function \(\) \{ return entry\[1\]\(\); \},\s*entry\[2\]/);
-  assert.match(writer, /withStageTimeout[\s\S]*?18000[\s\S]*?fast provider/);
+  assert.match(writer, /18000[\s\S]*?35000[\s\S]*?fast provider/);
 });
 
 test('provider cancellation reaches Gemini and Groq key-pool lookups', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   assert.ok(admin.includes('function getKeys(requestSignal)'));
   assert.ok(admin.includes('await getKeys(options && options.signal)'));
-  const groqStart = admin.indexOf('async function askGroq(prompt, customBody, requestSignal, diagnosticContext)');
+  const groqStart = admin.indexOf('async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticContext)');
   const groqEnd = admin.indexOf('\nasync function ', groqStart + 20);
   const groqWriter = admin.slice(groqStart, groqEnd);
   assert.ok(groqStart >= 0 && groqEnd > groqStart);
