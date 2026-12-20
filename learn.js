@@ -93,6 +93,12 @@ function renderCoursePdfMaterials(){
  appendGroup('Past Questions',pastQuestions,'past-question PDF');
 }
 function normalizeMaterialCourse(value){return String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+function isPrimeR2MaterialUrl(value){
+ try{
+  const url=new URL(String(value||''),location.origin);
+  return url.origin===location.origin && url.pathname.startsWith('/api/material-pdf/course-materials/') && /\\.pdf$/i.test(decodeURIComponent(url.pathname));
+ }catch(_){return false;}
+}
 async function loadCoursePdfMaterials(){
  courseMaterials=[];materialTopics=new Map();const box=$('learnPdfMaterials');if(box)box.replaceChildren();
  if(!selectedCourse)return;
@@ -115,7 +121,7 @@ async function loadCoursePdfMaterials(){
    const url=String(m.file_url||'').trim();
    let path=url.split(/[?#]/,1)[0].toLowerCase();
    try{path=decodeURIComponent(path);}catch(_){}
-   return normalizeMaterialCourse(m.course)===courseKey && path.endsWith('.pdf');
+   return normalizeMaterialCourse(m.course)===courseKey && path.endsWith('.pdf') && isPrimeR2MaterialUrl(url);
   }).sort((a,b)=>{
    const titleA=String(a.title||'').trim(),titleB=String(b.title||'').trim();
    const markers=/\b(part|module|unit|chapter|section|volume|vol)\s*[-.#:]?\s*(\d+)\b/ig;
