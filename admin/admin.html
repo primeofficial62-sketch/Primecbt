@@ -5477,7 +5477,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
           ? '<button class="btn small primary" data-qc-publish="' + esc(c.id) + '">Publish</button>'
           : '');
         return '<div class="row"><div class="row-main"><div class="row-title">' + esc(c.title) + ' <span class="tag ' + statusClass + '">' + esc(c.status) + '</span></div>' +
-          '<div class="row-sub">' + esc((c.course_code ? c.course_code + ' · ' : '') + c.course_title) + ' · ' + Number(c.assigned_questions||0) + '/' + Number(c.question_count) + ' hard questions</div>' +
+          '<div class="row-sub">' + esc((c.course_code ? c.course_code + ' · ' : '') + c.course_title) + ' · ' + Number(c.assigned_questions||0) + '/' + Number(c.question_count) + ' questions</div>' +
           '<div class="row-sub">' + Number(c.duration_minutes) + ' minutes · Starts ' + esc(new Date(c.starts_at).toLocaleString()) + '</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">' + actions + '</div></div>';
       }).join('') : '<div class="empty">No official challenges yet. Create your first challenge above.</div>';
       var testAccountRows = testEmails.length ? testEmails.map(function(email){
@@ -5491,14 +5491,14 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         '<div class="fld"><label for="qcTestEmail">Student email address</label><input id="qcTestEmail" type="email" autocomplete="email" maxlength="254" placeholder="student@example.com"></div>' +
         '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="qcTestAdd">Add test account</button><span class="hint" id="qcTestFeedback"></span></div>' +
         '<div class="h3">Authorized testers (' + testEmails.length + ')</div><div class="stack" id="qcTestAccountList">' + testAccountRows + '</div></div>' +
-        '<div class="card stack"><div class="h3">Create official challenge</div><p class="hint">Only questions already in the PRIME-CBT Question Bank are used. The challenge builder accepts hard questions only and checks that every item has four distinct options, a valid answer, an explanation and source evidence.</p>' +
+        '<div class="card stack"><div class="h3">Create official challenge</div><p class="hint">Only questions already in the PRIME-CBT Question Bank are used. The challenge builder checks that every item has four distinct options, a valid answer, an explanation and source evidence.</p>' +
         '<div class="fld"><label for="qcTitle">Challenge title</label><input id="qcTitle" maxlength="120" placeholder="e.g. PHY 101 — Official Challenge 01"></div>' +
         '<div class="fld"><label for="qcCourse">Course</label><select id="qcCourse">' + courseOptions + '</select></div>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">' +
         '<div class="fld"><label for="qcCount">Questions</label><input id="qcCount" type="number" min="5" max="100" value="30"></div>' +
         '<div class="fld"><label for="qcDuration">Duration (minutes)</label><input id="qcDuration" type="number" min="1" max="180" value="20"></div>' +
         '<div class="fld"><label for="qcStart">Start date & time</label><input id="qcStart" type="datetime-local"></div></div>' +
-        '<div class="count">Difficulty: <strong>Hard only</strong> · Question source: <strong>Existing Question Bank only</strong></div>' +
+        '<div class="count">Question source: <strong>Existing Question Bank only</strong></div>' +
         '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="qcCreate">Create & publish</button><span class="hint" id="qcFeedback" role="status"></span></div></div>' +
         '<div id="qcControlRoom"></div><div class="card stack"><div class="h3">Challenge management</div><div class="count">' + challenges.length + ' official challenge(s)</div>' + rows + '</div></div>';
       $('qcTestAdd').onclick = async function(){
@@ -5535,7 +5535,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
           var start = $('qcStart').value;
           if (!start) throw new Error('Choose the challenge start date and time.');
           var out=await api('quiz_challenge_create',{title:$('qcTitle').value,course_id:$('qcCourse').value,question_count:Number($('qcCount').value),duration_minutes:Number($('qcDuration').value),starts_at:new Date(start).toISOString()});
-          feedback.textContent='Published successfully with ' + out.challenge.question_count + ' verified hard questions. It is now available to students.';
+          feedback.textContent='Published successfully with ' + out.challenge.question_count + ' verified questions. It is now available to students.';
           await renderQuizChallenges();
         } catch(e) { feedback.textContent=e.message||'Could not create challenge.'; }
         finally { btn.disabled=false; btn.textContent='Create & publish'; }
