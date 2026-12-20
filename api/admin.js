@@ -912,7 +912,27 @@ async function askXkiro(prompt, customBody) {
 }
 
 
+let groqRequestQueue = Promise.resolve();
+let groqCooldownUntil = 0;
 async function askGroq(prompt, customBody, requestSignal, diagnosticContext) {
+  const previous = groqRequestQueue;
+  let release;
+  groqRequestQueue = new Promise(function (resolve) { release = resolve; });
+  await previous.catch(function () {});
+  try {
+    if (requestSignal && requestSignal.aborted) throw new Error('Groq request cancelled before execution.');
+    const waitMs = Math.max(0, groqCooldownUntil - Date.now());
+    if (waitMs > 0) {
+      await withStageTimeout(new Promise(function (resolve) { setTimeout(resolve, waitMs); }), waitMs + 1000, 'Groq organisation rate-limit cooldown');
+    }
+    if (requestSignal && requestSignal.aborted) throw new Error('Groq request cancelled before execution.');
+    return await askGroqUnqueued(prompt, customBody, requestSignal, diagnosticContext);
+  } finally {
+    release();
+  }
+}
+
+async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticContext) {
   let groqRows = [];
   const keyLookupStartedAt = Date.now();
   if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_start', provider: 'groq' }));
@@ -1001,6 +1021,16 @@ async function askGroq(prompt, customBody, requestSignal, diagnosticContext) {
       if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_http_response', provider: 'groq', elapsed_ms: Date.now() - httpStartedAt, http_status: response.status }));
       data = await withStageTimeout(response.json().catch(function () { return {}; }), 7000, 'Groq response body');
       if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_body_parsed', provider: 'groq', elapsed_ms: Date.now() - httpStartedAt, http_status: response.status }));
+      const groqErrorMessage = String(data && data.error && data.error.message || '');
+      if (response.status === 429 && /tokens per minute|\\bTPM\\b/i.test(groqErrorMessage)) {
+        const retryHeader = Number(response.headers.get('retry-after') || 0);
+        const retryText = groqErrorMessage.match(/try again in\\s+(\\d+(?:\\.\\d+)?)\\s*s/i);
+        const resetText = String(response.headers.get('x-ratelimit-reset-tokens') || '').match(/([\\d.]+)s?/i);
+        const retrySeconds = Math.max(1, retryHeader, retryText ? Number(retryText[1]) : 0, resetText ? Number(resetText[1]) : 0);
+        groqCooldownUntil = Math.max(groqCooldownUntil, Date.now() + Math.min(30, retrySeconds) * 1000);
+        console.warn('Groq organisation TPM limit reached; key rotation skipped.', { retry_seconds: Math.min(30, retrySeconds) });
+        break;
+      }
       if (response.ok) { selectedGroqKey = candidate; break; }
       break;
     }
@@ -1077,66 +1107,42 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     requested: Math.max(0, Number(options.requested) || 0)
   } : null;
   if (fastQuestionBatch) {
-    // Hedge Groq and Gemini in parallel: one stalled upstream must not hold a
-    // shard while the other provider could already return usable JSON.
+    // Prefer Gemini and try a second configured model on transient 429/503 errors.
+    // Groq is the bounded fallback and is serialized across shards because its
+    // token-per-minute limit is organisation-wide, not per API key.
     const primaryProviders = [
-      ['groq', function (signal) { return askGroq(prompt, customBody, signal, diagnosticContext); }],
-      ['gemini', function (signal) { return askGemini(prompt, customBody, Object.assign({}, options || {}, { fastQuestionBatch: true, signal: signal, diagnosticContext: diagnosticContext })); }]
+      ['gemini', function (signal) { return askGemini(prompt, customBody, Object.assign({}, options || {}, { fastQuestionBatch: true, signal: signal, diagnosticContext: diagnosticContext })); }, 18000],
+      ['groq', function (signal) { return askGroq(prompt, customBody, signal, diagnosticContext); }, 35000]
     ];
-    const controllers = primaryProviders.map(function () { return new AbortController(); });
-    const attempts = primaryProviders.map(function (entry, index) {
-      return (async function () {
-        const startedAt = Date.now();
-        if (diagnosticContext) {
-          await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
-            stage: 'provider_attempt_start', provider: entry[0]
-          }));
-        }
-        try {
-          // Enforce an independent wall-clock cap even if key lookup, response
-          // body parsing, or an upstream subrequest ignores AbortSignal.
-          const raw = await withStageTimeout(
-            function () { return entry[1](controllers[index].signal); },
-            18000,
-            'fast provider ' + entry[0]
-          );
-          const parsed = parseJsonArray(raw);
-          if (!Array.isArray(parsed) || !parsed.length) throw new Error(entry[0] + ' returned no usable JSON question array.');
-          if (diagnosticContext) {
-            await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
-              stage: 'provider_attempt_success', provider: entry[0],
-              elapsed_ms: Date.now() - startedAt, response_chars: String(raw || '').length
-            }));
-          }
-          return { provider: entry[0], raw: raw, index: index };
-        } catch (error) {
-          try { controllers[index].abort(); } catch (_) { /* already aborted */ }
-          if (diagnosticContext) {
-            await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
-              stage: 'provider_attempt_failed', provider: entry[0],
-              elapsed_ms: Date.now() - startedAt,
-              error: String(error && error.message || error).slice(0, 300)
-            }));
-          }
-          throw error;
-        }
-      })();
-    });
-    let winner = null;
-    try {
-      winner = await Promise.any(attempts);
-    } catch (error) {
-      failures.push('Groq/Gemini race: ' + String(error && error.message || error).slice(0, 240));
-    } finally {
-      controllers.forEach(function (controller, index) {
-        if (!winner || winner.index !== index) {
-          try { controller.abort(); } catch (_) { /* provider already settled */ }
-        }
-      });
-    }
-    if (winner) {
-      console.info('Question-generation provider benchmark:', { provider: winner.provider, duration_ms: Date.now() - generationStartedAt, status: 'success' });
-      return winner.raw;
+    for (const entry of primaryProviders) {
+      const controller = new AbortController();
+      const startedAt = Date.now();
+      if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
+        stage: 'provider_attempt_start', provider: entry[0]
+      }));
+      try {
+        const raw = await withStageTimeout(
+          function () { return entry[1](controller.signal); },
+          entry[2],
+          'fast provider ' + entry[0]
+        );
+        const parsed = parseJsonArray(raw);
+        if (!Array.isArray(parsed) || !parsed.length) throw new Error(entry[0] + ' returned no usable JSON question array.');
+        if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
+          stage: 'provider_attempt_success', provider: entry[0],
+          elapsed_ms: Date.now() - startedAt, response_chars: String(raw || '').length
+        }));
+        console.info('Question-generation provider selected:', { provider: entry[0], duration_ms: Date.now() - startedAt });
+        return raw;
+      } catch (error) {
+        try { controller.abort(); } catch (_) { /* already aborted */ }
+        failures.push(entry[0] + ': ' + String(error && error.message || error).slice(0, 220));
+        if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
+          stage: 'provider_attempt_failed', provider: entry[0],
+          elapsed_ms: Date.now() - startedAt,
+          error: String(error && error.message || error).slice(0, 300)
+        }));
+      }
     }
 
     const fallbackProviders = [
@@ -1229,7 +1235,7 @@ async function askGemini(prompt, customBody, options) {
   // Keep the newer Gemini 4 vision model as an OCR-only fallback so routine text generation
   // does not silently move to a different pricing/performance tier.
   const fastQuestionBatch = !!(options && options.fastQuestionBatch);
-  const modelCandidates = hasInlineData ? geminiModels().concat(['gemini-4-hydrogen']) : (fastQuestionBatch ? geminiModels().slice(0, 1) : geminiModels());
+  const modelCandidates = hasInlineData ? geminiModels().concat(['gemini-4-hydrogen']) : (fastQuestionBatch ? geminiModels().slice(0, 2) : geminiModels());
   for (const model of Array.from(new Set(modelCandidates))) {
     if (deadModel[model] && deadModel[model] > Date.now()) continue;
     if (!fastQuestionBatch && timeLeft() < 12000) break;
