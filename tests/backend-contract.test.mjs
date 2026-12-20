@@ -45,6 +45,7 @@ const topicBindingMigration = await readFile(new URL('../supabase/migrations/202
 const studentTopicKeyMigration = await readFile(new URL('../supabase/migrations/20261220180000_student_topic_question_key_normalization.sql', import.meta.url), 'utf8');
 const studentPracticeTopicMigration = await readFile(new URL('../supabase/migrations/20261220190000_persist_student_practice_topic_results.sql', import.meta.url), 'utf8');
 const materialProcessingMigration = await readFile(new URL('../supabase/migrations/20261220200000_durable_material_processing_jobs.sql', import.meta.url), 'utf8');
+const materialProcessingCourseBindingMigration = await readFile(new URL('../supabase/migrations/20261220200500_material_processing_course_binding.sql', import.meta.url), 'utf8');
 
 const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
@@ -337,6 +338,9 @@ test('bulk topic preview parses PDF text into course-code groups', () => {
 test('Add Material extraction is durably queued and can recover stalled R2 uploads', () => {
   assert.match(materialProcessingMigration, /material_id uuid not null unique references public\.materials\(id\)/i);
   assert.match(materialProcessingMigration, /enable row level security/i);
+  assert.match(materialProcessingCourseBindingMigration, /course_id uuid references public\\.courses\\(id\\)/i);
+  assert.match(admin, /body\.course_id = String\(courseId\)/);
+  assert.match(admin, /processUploadedMaterial\(materialId,job\.course_id \|\| null\)/);
   assert.match(admin, /async function enqueueMaterialProcessingJob\(materialId, reset\)/);
   assert.match(admin, /async function processMaterialUploadJobs\(limit\)/);
   assert.match(admin, /async function enqueueStalledR2MaterialJobs\(\)/);
