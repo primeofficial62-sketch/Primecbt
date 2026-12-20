@@ -5019,8 +5019,11 @@ const actions = {
     };
     if (internalJob) {
       const inheritedContext = runCtx.getStore();
-      if (inheritedContext && inheritedContext.fastQuestionBatch) return runExecute();
-      return runCtx.run({ deadline: Date.now() + budgetMs, fastQuestionBatch: true }, runExecute);
+      if (!inheritedContext || !inheritedContext.fastQuestionBatch) {
+        await recordShardStage('context_missing', { error: 'Internal shard did not inherit the shared batch deadline context.' });
+        throw new Error('Internal question shard is missing its shared generation deadline context.');
+      }
+      return runExecute();
     }
     return runCtx.run({ deadline: Date.now() + budgetMs }, async function () {
       await requireAuth(req);
