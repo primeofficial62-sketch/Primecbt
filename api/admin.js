@@ -2000,7 +2000,7 @@ async function runJob(req, job, t0) {
       const cur = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=status')).data || [])[0];
       if (!cur || cur.status === 'cancelled') return;
       try {
-        const r = await actions.generate_course_questions(req, null, { course_id: job.course_id, count: Math.min(50, job.target - saved), total_target: (Number(job.total_before) || 0) + Number(job.target), topic_ids: Array.isArray(job.topic_ids) ? job.topic_ids : [], batch_no: batchNo, budget_ms: Math.min(150000, 180000 - elapsed) });
+        const r = await actions.generate_course_questions(req, null, { course_id: job.course_id, count: Math.min(10, job.target - saved), total_target: (Number(job.total_before) || 0) + Number(job.target), topic_ids: Array.isArray(job.topic_ids) ? job.topic_ids : [], batch_no: batchNo, budget_ms: Math.min(150000, 180000 - elapsed) });
         saved += r.saved; batchNo++; empty = r.saved ? 0 : empty + 1; fails = 0;
         if (empty >= 4) { await release({ status: 'done', saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: 'Could not find more new questions for this course.' }); return; }
         await jobPatch(job.id, { saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: null, locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString() });
