@@ -17,7 +17,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  const upsertMigration = await read('supabase/migrations/20261217204500_prime_community_source_upsert_index.sql');
  const monitorMigration = await read('supabase/migrations/20261218170000_community_news_sync_monitoring.sql');
  const syncLockMigration = await read('supabase/migrations/20261217221000_prime_community_sync_single_flight_lock.sql');
- const leaseRecoveryMigration = await read('supabase/migrations/20261221000000_prime_community_collector_runtime_recovery.sql');
+ const leaseRecoveryMigration = await read('supabase/migrations/20261220234532_prime_community_collector_runtime_recovery.sql');
  const batchMigration = await read('supabase/migrations/20261218180000_prime_community_sync_batch_rpc.sql');
  const intelligenceMigration = await read('supabase/migrations/20261217192000_prime_community_intelligence_control_centre.sql');
  const healthMigration = await read('supabase/migrations/20261217193000_prime_community_intelligence_health.sql');
@@ -65,6 +65,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/setTimeout\(resolve, 1200\)/);
  assert.doesNotMatch(sync,/Math\.floor\(now \/ 60000\) % batchCount/);
  assert.match(sync,/maxFeedsPerRun: MAX_FEEDS_PER_RUN/);
+ assert.ok(sync.indexOf('await saveSourceHealth(env, health)') < sync.indexOf('const backfilledImages = await backfillMissingAnnouncementImages(env)'));
 
 
 
