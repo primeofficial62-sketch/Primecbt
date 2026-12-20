@@ -1362,3 +1362,26 @@ test('student course library separates Past Questions and never extracts topics 
   assert.match(loader, /for\(const m of studyMaterials\)/);
   assert.doesNotMatch(loader, /for\(const m of courseMaterials\)/);
 });
+
+
+test('PDF question generation never marks a material complete below its configured target', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const start = admin.indexOf('async function generateForMaterialInner');
+  const end = admin.indexOf('/* ---------- fix old questions', start);
+  const writer = admin.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(writer, /} else if \(total < target\)/);
+  assert.match(writer, /status = 'failed';/);
+  assert.match(writer, /Only ' \+ total \+ ' source-supported questions have been saved out of ' \+ target/);
+  assert.doesNotMatch(writer, /This file only supports about .*good questions/);
+});
+
+test('Past Questions classification in the student library is driven by the saved category, not a mixed study-material title', async () => {
+  const learn = await readFile(new URL('../learn.js', import.meta.url), 'utf8');
+  const start = learn.indexOf('function isPastQuestionMaterial(material)');
+  const end = learn.indexOf('\nfunction renderCoursePdfMaterials', start);
+  const classifier = learn.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(classifier, /material\?\.category/);
+  assert.doesNotMatch(classifier, /material\?\.title/);
+});
