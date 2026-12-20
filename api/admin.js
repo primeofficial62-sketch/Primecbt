@@ -4851,8 +4851,8 @@ const actions = {
     const category = detectMaterialCategory({ title: String(b.title || ''), material_type: 'PDF' }, text);
     if (category === 'Past questions') return { category: category, groups: [], topics: [], unmatched_course_headings: [], source_text: '', extracted_characters: text.length, preview: text.slice(0, 1200) };
     const knownCourseCodes = new Set(courses.map(function(course){return String(course.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}).filter(Boolean));
-    const unmatchedCourseHeadings = Array.from(new Set(text.split('\\n').reduce(function(found,line){
-      const matches=String(line).match(/\\b[A-Z]{2,5}\\s?-?\\s?\\d{2,4}[A-Z]?\\b/g)||[];
+    const unmatchedCourseHeadings = Array.from(new Set(text.split('\n').reduce(function(found,line){
+      const matches=String(line).match(/\b[A-Z]{2,5}\s?-?\s?\d{2,4}[A-Z]?\b/g)||[];
       matches.forEach(function(code){if(!knownCourseCodes.has(code.toUpperCase().replace(/[^A-Z0-9]/g,'')))found.push(code.trim());});
       return found;
     },[])));
