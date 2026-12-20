@@ -108,7 +108,7 @@ async function loadCoursePdfMaterials(){
   // storage URLs differed (legacy Supabase URLs, encoded R2 object paths, etc.).
   const r=await db.from('materials')
    .select('id,title,course,category,file_url,topic,created_at')
-   .ilike('course','%'+courseCode.split(/[^A-Za-z0-9]+/).filter(Boolean).join('%')+'%')
+   .ilike('course','%'+courseKey.split('').join('%')+'%')
    .order('created_at',{ascending:true});
   if(r.error)throw r.error;
   courseMaterials=(r.data||[]).filter(m=>{
