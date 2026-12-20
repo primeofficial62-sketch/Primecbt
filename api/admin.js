@@ -1089,7 +1089,7 @@ async function askQuestionBankWriter(prompt, customBody, options) {
             await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
               stage: 'provider_attempt_failed', provider: entry[0],
               elapsed_ms: Date.now() - startedAt,
-              error_summary: String(error && error.message || error).slice(0, 300)
+              error: String(error && error.message || error).slice(0, 300)
             }));
           }
           throw error;
@@ -1133,7 +1133,7 @@ async function askQuestionBankWriter(prompt, customBody, options) {
         if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
           stage: 'provider_attempt_failed', provider: entry[0],
           elapsed_ms: Date.now() - startedAt,
-          error_summary: String(error && error.message || error).slice(0, 300)
+          error: String(error && error.message || error).slice(0, 300)
         }));
       }
     }
