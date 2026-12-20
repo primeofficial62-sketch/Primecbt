@@ -977,7 +977,7 @@ async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticCont
   const requestBody = {
     model: model,
     messages: messages,
-    max_completion_tokens: Math.min(Math.max(Number(generation.maxOutputTokens) || 9000, 256), 16000)
+    max_completion_tokens: Math.min(Math.max(Number(generation.maxOutputTokens) || 9000, 256), diagnosticContext ? 6000 : 16000)
   };
   if (Number(generation.temperature) > 0) requestBody.temperature = Math.min(Number(generation.temperature), 2);
 
