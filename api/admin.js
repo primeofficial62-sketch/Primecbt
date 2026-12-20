@@ -5073,8 +5073,26 @@ const actions = {
       const result=await sb('/rest/v1/course_syllabus_topics',{method:'POST',headers:{Prefer:'return=representation'},body:rows.slice(i,i+100)});
       savedRows=savedRows.concat(result.data||[]);
     }
+    let materialTopicsAdded=0;
+    const materialId=String(b.material_id||'');
+    if(materialId){
+      if(!isId(materialId))throw new HttpError(400,'The saved material reference is invalid.');
+      const material=((await sb('/rest/v1/materials?id=eq.'+enc(materialId)+'&select=id,course&limit=1')).data||[])[0];
+      if(!material)throw new HttpError(404,'Save the PDF before linking its reviewed topics to the material.');
+      const materialCourse=normQ(material.course||'');
+      if(materialCourse && materialCourse!==normQ(course.code||course.title||''))throw new HttpError(409,'The selected topic course does not match the saved material.');
+      const linked=(await sb('/rest/v1/material_topics?material_id=eq.'+enc(materialId)+'&select=topic_key&limit=1000')).data||[];
+      const linkedKeys=new Set(linked.map(function(row){return String(row.topic_key||'');}));
+      const materialRows=input.filter(function(item){return !linkedKeys.has(item.key);}).map(function(item){
+        return {material_id:materialId,course:String(course.code||course.title),course_key:String(course.code||course.title).toLowerCase().replace(/[^a-z0-9]/g,''),topic:item.title,topic_key:item.key};
+      });
+      for(let i=0;i<materialRows.length;i+=100){
+        const result=await sb('/rest/v1/material_topics',{method:'POST',headers:{Prefer:'return=representation'},body:materialRows.slice(i,i+100)});
+        materialTopicsAdded+=(result.data||[]).length;
+      }
+    }
     const topics=(await sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(courseId)+'&select=id,title,description,sort_order,status&order=sort_order.asc&limit=5000')).data||[];
-    return {course:course,saved:savedRows.length,skipped:skipped,skippedTitles:skippedTitles,added:savedRows.map(function(row){return row.title;}),topics:topics};
+    return {course:course,saved:savedRows.length,skipped:skipped,skippedTitles:skippedTitles,added:savedRows.map(function(row){return row.title;}),material_topics_added:materialTopicsAdded,topics:topics};
   },
 
   async bulk_topic_course_topics(req,res,b){
