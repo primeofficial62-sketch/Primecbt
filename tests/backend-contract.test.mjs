@@ -879,7 +879,7 @@ test('PDF uploads generate 100 source-checked questions per independently sharde
 
 test('PDF 100-question jobs continue their second 50-question batch in the same worker run', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  const runStart = admin.indexOf('async function runJob(req, job, t0)');
+  const runStart = admin.indexOf('async function runJob(req, job, t0, runState)');
   const pdfStart = admin.indexOf("if (job.job_kind === 'pdf')", runStart);
   const courseStart = admin.indexOf('// Recover a completely failed parallel wave', pdfStart);
   const pdfJob = admin.slice(pdfStart, courseStart);
@@ -1087,7 +1087,7 @@ test('course jobs resume partial 50-question batches within the same scheduler i
   assert.match(admin, /const runClaimedJob = async function \(job\)/);
   assert.match(admin, /if \(job\.job_kind === 'pdf'\) return runJob\(req, job, started\)/);
   assert.match(admin, /for \(let pass = 0; pass < 3 && Date\.now\(\) - started < 100000; pass\+\+\)/);
-  assert.match(admin, /await runJob\(req, current, started\)/);
+  assert.match(admin, /await runJob\(req, current, started, runState\)/);
   assert.match(admin, /if \(saved < Number\(job\.target\)\) return/);
   assert.match(admin, /const taggedSaved = await count\('questions'/);
   assert.match(admin, /background\(jobPatch\(job\.id, \{/);
@@ -1099,7 +1099,7 @@ test('course generation bounds supplemental PDF extraction to one parallel wave'
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   assert.match(admin, /material_processing_cache\?material_id=in\.\(/);
   assert.match(admin, /source_signature/);
-  assert.doesNotMatch(admin.slice(admin.indexOf('async function runJob(req, job, t0)'), admin.indexOf('async function cleanupExhaustedQuestionJobs')), /loadMaterialTextUncached\(material\)/);
+  assert.doesNotMatch(admin.slice(admin.indexOf('async function runJob(req, job, t0, runState)'), admin.indexOf('async function cleanupExhaustedQuestionJobs')), /loadMaterialTextUncached\(material\)/);
   assert.match(admin, /Course topics and published lessons are the primary sources/);
   assert.match(admin, /never download or parse course PDFs inside a time-critical generation job/);
 });
@@ -1351,7 +1351,7 @@ test('fast 50-question batches rotate a second Gemini key and recover partial sh
   assert.match(admin, /if \(uniqueRows\.length >= remainingSlots\) return/);
   assert.match(admin, /preloaded_existing_keys: Object\.assign\(Object\.create\(null\), sharedExistingKeys\)/);
   assert.match(admin, /preloaded_existing_stems: sharedExistingStems\.slice\(0\)/);
-  assert.match(admin, /let cachedJobSource = null/);
+  assert.match(admin, /let cachedJobSource = runState\.cachedJobSource \|\| null/);
   assert.match(admin, /if \(!cachedJobSource\) \{/);
   assert.match(admin, /reuse them when a partial batch needs/);
   assert.match(admin, /Refresh deduplication data for every batch/);
@@ -1645,7 +1645,7 @@ test('provider diagnostics are compacted to stay within Worker subrequest limits
 test('question jobs reconcile committed progress after interruption and fence cancelled jobs', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const migration = await readFile(new URL('../supabase/migrations/20261220103000_question_job_progress_recovery.sql', import.meta.url), 'utf8');
-  const runStart = admin.indexOf('async function runJob(req, job, t0)');
+  const runStart = admin.indexOf('async function runJob(req, job, t0, runState)');
   const runEnd = admin.indexOf('async function cleanupExhaustedQuestionJobs', runStart);
   const runJob = admin.slice(runStart, runEnd);
   const schedulerStart = admin.indexOf('async function processJobs(req)');
