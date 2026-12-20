@@ -1195,5 +1195,9 @@ test('internal course-generation shards enforce their own deadline and emit per-
   assert.match(admin, /recordShardStage\('validated'/);
   assert.match(admin, /recordShardStage\('failed'/);
   assert.match(admin, /stage: 'insert_success'/);
+  assert.match(admin, /stage: 'provider_attempt_start'/);
+  assert.match(admin, /stage: 'provider_attempt_success'/);
+  assert.match(admin, /stage: 'provider_attempt_failed'/);
   assert.match(admin, /job_batch_no: batchNo/);
+  assert.match(metricsMigration, /create table if not exists public\\.question_generation_shard_metrics/i);
 });
