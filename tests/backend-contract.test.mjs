@@ -596,7 +596,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /course batch performance metric write/);
   assert.match(admin, /withStageTimeout\(insertQuestions\(uniqueRows\), 15000, 'course question database insert'\)/);
   assert.match(admin, /inserted_count: shardInserted/);
-  assert.match(admin, /Question shard progress checkpoint failed/);
+  assert.match(admin, /The inserted rows carry generation_job_id/);
   assert.match(admin, /validation_max_ms/);
   assert.match(admin, /insert_ms: insertElapsedMs/);
   assert.match(admin, /question_generation_batch_metrics/);
@@ -1059,7 +1059,9 @@ test('question provider attempts have a hard timeout within the job runtime budg
 
 test('course generation bounds supplemental PDF extraction to one parallel wave', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  assert.match(admin, /\.filter\(function \(m\) \{ return isPdfUrl\(m\.file_url\) && !isPastQuestionCategory\(m\.category\); \}\)\.slice\(0, 4\)/);
+  assert.match(admin, /material_processing_cache\?material_id=in\.\(/);
+  assert.match(admin, /source_signature/);
+  assert.doesNotMatch(admin.slice(admin.indexOf('async function runJob(req, job, t0)'), admin.indexOf('async function cleanupExhaustedQuestionJobs')), /loadMaterialTextUncached\(material\)/);
   assert.match(admin, /PDFs are supplemental to the published syllabus and lesson topics/);
 });
 
