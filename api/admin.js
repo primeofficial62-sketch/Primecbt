@@ -2180,22 +2180,25 @@ async function runJob(req, job, t0) {
           const sharedPdfRows = sharedCourse.code
             ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(sharedCourse.code).trim()) + '&select=id,title,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url); })
             : [];
-          const sharedPdfResults = await Promise.all(sharedPdfRows.map(async function (material) {
-            try {
-              const pdfText = await withStageTimeout(loadMaterialTextUncached(material), 45000, 'shared course PDF extraction');
-              return pdfText ? { title: material.title || 'Course PDF', text: String(pdfText) } : null;
-            } catch (error) {
-              console.warn('Shared course PDF source skipped:', material.id, String(error && error.message || error).slice(0, 160));
-              return null;
-            }
-          }));
           const sharedPdfParts = [];
           let sharedPdfCharacters = 0;
-          for (const result of sharedPdfResults) {
-            if (!result || sharedPdfCharacters >= 16000) continue;
-            const part = 'PDF: ' + result.title + '\n' + result.text.slice(0, Math.max(0, 16000 - sharedPdfCharacters));
-            sharedPdfParts.push(part);
-            sharedPdfCharacters += part.length;
+          for (let pdfOffset = 0; pdfOffset < sharedPdfRows.length && sharedPdfCharacters < 16000; pdfOffset += 4) {
+            const pdfGroup = sharedPdfRows.slice(pdfOffset, pdfOffset + 4);
+            const sharedPdfResults = await Promise.all(pdfGroup.map(async function (material) {
+              try {
+                const pdfText = await withStageTimeout(loadMaterialTextUncached(material), 45000, 'shared course PDF extraction');
+                return pdfText ? { title: material.title || 'Course PDF', text: String(pdfText) } : null;
+              } catch (error) {
+                console.warn('Shared course PDF source skipped:', material.id, String(error && error.message || error).slice(0, 160));
+                return null;
+              }
+            }));
+            for (const result of sharedPdfResults) {
+              if (!result || sharedPdfCharacters >= 16000) continue;
+              const part = 'PDF: ' + result.title + '\n' + result.text.slice(0, Math.max(0, 16000 - sharedPdfCharacters));
+              sharedPdfParts.push(part);
+              sharedPdfCharacters += part.length;
+            }
           }
           return await Promise.allSettled(shardSizes.map(function (shardSize, shard) {
           return recordQuestionGenerationShardMetric({
