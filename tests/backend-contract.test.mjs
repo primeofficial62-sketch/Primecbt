@@ -569,7 +569,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /await jobPatch\(job\.id, \{\s*saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: null,/);
   assert.match(admin, /const budgetMs = Math\.min\(RUN_BUDGET_MS, Math\.max\(15000, requestedBudget\)\)/);
   assert.match(admin, /const shardBudget = Math\.max\(15000, Math\.min\(110000, 120000 - elapsed\)\)/);
-  assert.match(admin, /const WORKER_LOCK_MS = Math\.max\(60000, Math\.min\(110000, RUN_BUDGET_MS - 40000\)\)/);
+  assert.match(admin, /const WORKER_LOCK_MS = 60000/);
   assert.match(generator, /provider_elapsed_ms: providerElapsedMs/);
   assert.match(generator, /validation_elapsed_ms: validationElapsedMs/);
   assert.match(admin, /provider_max_ms/);
@@ -1115,7 +1115,7 @@ test('Question queue limits concurrent jobs to protect provider rate limits', ()
   assert.match(admin, /const JOB_LOCK_MS = RUN_BUDGET_MS \+ 30000/);
   assert.match(admin, /const COURSE_JOB_LOCK_MS = Math\.min\(105000, RUN_BUDGET_MS - 30000\)/);
   assert.match(admin, /job\.job_kind === 'pdf' \? JOB_LOCK_MS : COURSE_JOB_LOCK_MS/);
-  assert.match(admin, /const WORKER_LOCK_MS = Math\.max\(60000, Math\.min\(110000, RUN_BUDGET_MS - 40000\)\)/);
+  assert.match(admin, /const WORKER_LOCK_MS = 60000/);
   assert.match(admin, /Date\.now\(\) \+ WORKER_LOCK_MS/);
   assert.doesNotMatch(admin, /setInterval\(/, 'scheduled queue workers must not depend on request-context timers');
 });
