@@ -155,14 +155,14 @@ async function openDM(p){
  const allowed=await db.rpc('connect_can_message_user',{p_target_id:id});
  if(allowed.error||allowed.data!==true){toast('Private messaging is not available for this student.');return}
  clearTimeout(typingTimer);if(active)setTypingPresence(false).catch(()=>{});history.pushState({primeConnectChat:true,kind:'dm',id},'',location.pathname+'?tab=connect&chat='+encodeURIComponent(id));active={kind:'dm',id,person:p};if(!dmContacts.some(x=>x.profile_id===id))dmContacts.push(p);setChatHeader(p.full_name||'PRIME CBT Student',[p.department,p.institution].filter(Boolean).join(' · ')||'Private conversation',p.avatar_url,'');
- await loadMessages();subscribeChat();loadTyping().catch(()=>{});
+ loadMessages().catch(error=>console.warn('[Connect DM open]',error));subscribeChat();loadTyping().catch(()=>{});
 }
 async function openGroup(g){
  const {data:member,error:meErr}=await db.from('connect_group_members').select('group_id').eq('group_id',g.id).eq('user_id',me.id).maybeSingle();
  if(meErr)throw meErr;
  if(!member){const joined=await db.from('connect_group_members').insert({group_id:g.id,user_id:me.id});if(joined.error&&joined.error.code!=='23505')throw joined.error}
  clearTimeout(typingTimer);if(active)setTypingPresence(false).catch(()=>{});history.pushState({primeConnectChat:true,kind:'group',id:g.id},'',location.pathname+'?tab=connect&chat='+encodeURIComponent(g.id));active={kind:'group',id:g.id,group:g};const role=await db.rpc('connect_is_group_admin',{p_group_id:g.id});canManageActiveGroup=isSuperAdmin||role.data===true;setChatHeader(g.name,'Tap here for group information',g.cover_image_url,g.description);
- await loadMessages();subscribeChat();loadTyping().catch(()=>{});
+ loadMessages().catch(error=>console.warn('[Connect group open]',error));subscribeChat();loadTyping().catch(()=>{});
 }
 async function signedAttachment(path){
  if(!path)return null;const {data,error}=await db.storage.from('connect-attachments').createSignedUrl(path,3600);
@@ -327,7 +327,10 @@ async function sendMessage(e){
   if(active.kind==='group')result=await db.from('connect_group_messages').insert({group_id:active.id,author_id:me.id,body:body||'[Attachment]',...payload});
   else result=await db.from('messages').insert({sender_id:me.id,receiver_id:active.id,content:body||'[Attachment]',...payload});
   if(result.error)throw result.error;
-  field.value='';field.style.height='auto';pendingFile=null;syncComposerMode();replyTarget=null;pendingMentions=[];pendingMentionLabels={};$('connectMentionSuggestions').hidden=true;if(voicePreviewUrl){URL.revokeObjectURL(voicePreviewUrl);voicePreviewUrl=null}$('connectVoicePreview').hidden=true;$('connectVoicePreviewAudio').removeAttribute('src');$('connectVoiceDuration').textContent='0:00';updateComposerPreviews();syncComposerMode();await loadMessages();
+  field.value='';field.style.height='auto';pendingFile=null;syncComposerMode();replyTarget=null;pendingMentions=[];pendingMentionLabels={};$('connectMentionSuggestions').hidden=true;if(voicePreviewUrl){URL.revokeObjectURL(voicePreviewUrl);voicePreviewUrl=null}$('connectVoicePreview').hidden=true;$('connectVoicePreviewAudio').removeAttribute('src');$('connectVoiceDuration').textContent='0:00';updateComposerPreviews();syncComposerMode();
+  // Message persistence has succeeded. Hydrate reactions, reads and profiles
+  // in the background instead of blocking the sender after the insert.
+  loadMessages().catch(error=>console.warn('[Connect post-send refresh]',error));
  }catch(error){toast(error.message||'Message could not be sent.')}
  finally{loading=false;$('connectSendButton').disabled=false}
 }
@@ -513,7 +516,7 @@ async function acceptConnectInvite(){const token=new URLSearchParams(location.se
 async function ensureConnectData(){
  if(!db)throw new Error('The secure connection library is unavailable. Please reload Community.');
  if(!me){const {data,error}=await db.auth.getSession();if(error)throw error;if(!data?.session){location.replace('auth.html?mode=login&next='+encodeURIComponent('community.html'+location.search));return false}me=data.session.user;}
- if(!connectAccessChecked){const {data,error}=await db.rpc('connect_access_status');if(error)throw error;connectAccessChecked=true;connectAccessAllowed=data?.can_access===true;const owner=await db.rpc('connect_is_super_admin');isSuperAdmin=owner.data===true;}
+ if(!connectAccessChecked){const [access,owner]=await Promise.all([db.rpc('connect_access_status'),db.rpc('connect_is_super_admin')]);if(access.error)throw access.error;connectAccessChecked=true;connectAccessAllowed=access.data?.can_access===true;isSuperAdmin=owner.data===true;}
  if(!connectAccessAllowed)return false;
  if(!connectDataLoaded){
   if(!connectDataPromise)connectDataPromise=Promise.allSettled([loadGroups(),loadDMs()]).then(results=>{const failures=results.filter(x=>x.status==='rejected');if(failures.length)throw failures[0].reason;connectDataLoaded=true;}).finally(()=>{connectDataPromise=null;});
@@ -551,6 +554,6 @@ function init(){if(connectInitStarted)return;connectInitStarted=true;const ann=$
  bindVoiceRecording();$('connectVoiceDiscard').addEventListener('click',discardVoicePreview);
  $('connectEmojiButton').addEventListener('click',()=>{$('connectComposerEmojiPicker').hidden=!$('connectComposerEmojiPicker').hidden});
  $('connectComposerEmojiPicker').addEventListener('click',e=>{const choice=e.target.closest('[data-emoji]');if(!choice)return;const field=$('connectMessageInput'),emoji=choice.dataset.emoji,start=field.selectionStart,end=field.selectionEnd;field.value=field.value.slice(0,start)+emoji+field.value.slice(end);field.focus();field.setSelectionRange(start+emoji.length,start+emoji.length);field.dispatchEvent(new Event('input',{bubbles:true}));$('connectComposerEmojiPicker').hidden=true});
- document.addEventListener('click',e=>{if(!e.target.closest('#connectEmojiButton')&&!e.target.closest('#connectComposerEmojiPicker'))$('connectComposerEmojiPicker').hidden=true});$('connectVoicePreviewSpeed').addEventListener('click',()=>{previewSpeedIndex=(previewSpeedIndex+1)%3;$('connectVoicePreviewAudio').playbackRate=[1,1.5,2][previewSpeedIndex];$('connectVoicePreviewSpeed').textContent=['1×','1.5×','2×'][previewSpeedIndex]});$('connectMessageInput').addEventListener('input',e=>{syncComposerMode();e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,112)+'px';mentionCandidates();if(active){setTypingPresence(true).catch(()=>{});loadTyping().catch(()=>{});clearTimeout(typingTimer);typingTimer=setTimeout(()=>setTypingPresence(false).catch(()=>{}),2400)}});$('connectMessageInput').addEventListener('blur',()=>{clearTimeout(typingTimer);if(active)setTypingPresence(false).catch(()=>{})});document.querySelectorAll('[data-shared-kind]').forEach(btn=>btn.addEventListener('click',()=>loadSharedItems(btn.dataset.sharedKind).catch(console.warn)));warmConnectData();if(new URLSearchParams(location.search).get('tab')==='connect')switchSpace('connect');}
+ document.addEventListener('click',e=>{if(!e.target.closest('#connectEmojiButton')&&!e.target.closest('#connectComposerEmojiPicker'))$('connectComposerEmojiPicker').hidden=true});$('connectVoicePreviewSpeed').addEventListener('click',()=>{previewSpeedIndex=(previewSpeedIndex+1)%3;$('connectVoicePreviewAudio').playbackRate=[1,1.5,2][previewSpeedIndex];$('connectVoicePreviewSpeed').textContent=['1×','1.5×','2×'][previewSpeedIndex]});$('connectMessageInput').addEventListener('input',e=>{syncComposerMode();e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,112)+'px';mentionCandidates();if(active){setTypingPresence(true).catch(()=>{});loadTyping().catch(()=>{});clearTimeout(typingTimer);typingTimer=setTimeout(()=>setTypingPresence(false).catch(()=>{}),2400)}});$('connectMessageInput').addEventListener('blur',()=>{clearTimeout(typingTimer);if(active)setTypingPresence(false).catch(()=>{})});document.querySelectorAll('[data-shared-kind]').forEach(btn=>btn.addEventListener('click',()=>loadSharedItems(btn.dataset.sharedKind).catch(console.warn)));if(new URLSearchParams(location.search).get('tab')==='connect')switchSpace('connect');}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
