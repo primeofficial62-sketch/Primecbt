@@ -1987,9 +1987,8 @@ const providerTraceStages = new Set([
   'provider_http_start', 'provider_http_response', 'provider_body_parsed'
 ]);
 const retainedShardMetricStages = new Set([
-  'batch_prepared', 'shard_dispatch', 'provider_start', 'provider_attempt_start',
-  'provider_attempt_success', 'provider_attempt_failed', 'provider_attempt_empty',
-  'insert_start', 'insert_success'
+  'batch_prepared', 'provider_start', 'provider_attempt_success',
+  'provider_attempt_failed', 'provider_attempt_empty', 'insert_success'
 ]);
 function providerTraceKey(row) {
   return [row.job_id, Number(row.batch_no) || 0, Number(row.shard_no) || 0, String(row.provider || '')].join('|');
@@ -2031,17 +2030,10 @@ function recordQuestionGenerationShardMetric(row) {
   }
 
   if (stage === 'provider_attempt_start') {
-    providerTraceStates.set(key, { events: [], key_count: null, http_status: null, model: null, id: null });
-    const write = persistQuestionShardMetric(row, {
-      headers: { Prefer: 'return=representation' }
-    }).then(function (result) {
-      const state = providerTraceStates.get(key);
-      const saved = result && result.data;
-      const record = Array.isArray(saved) ? saved[0] : saved;
-      if (state && record && record.id) state.id = record.id;
-      return result;
+    providerTraceStates.set(key, {
+      events: [providerTraceEvent(row)], key_count: null, http_status: null, model: null
     });
-    return write;
+    return Promise.resolve();
   }
 
   if (stage === 'provider_attempt_success' || stage === 'provider_attempt_failed' || stage === 'provider_attempt_empty') {
@@ -2054,27 +2046,8 @@ function recordQuestionGenerationShardMetric(row) {
       model: row.model || state && state.model || null
     });
     delete terminalRow.error_summary;
-    if (state && state.id) {
-      providerTraceStates.delete(key);
-      return persistQuestionShardMetric(row, {
-        method: 'PATCH',
-        body: {
-          stage: terminalRow.stage,
-          elapsed_ms: terminalRow.elapsed_ms,
-          response_chars: terminalRow.response_chars,
-          valid_rows: terminalRow.valid_rows,
-          error: terminalRow.error || null,
-          key_count: terminalRow.key_count,
-          http_status: terminalRow.http_status,
-          model: terminalRow.model,
-          provider_trace: terminalRow.provider_trace
-        },
-        headers: {}
-      }).then(function (result) {
-        return result;
-      });
-    }
     providerTraceStates.delete(key);
+    // One terminal row per provider attempt carries its complete lifecycle trace.
     return persistQuestionShardMetric(terminalRow);
   }
 
