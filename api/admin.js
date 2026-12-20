@@ -2526,14 +2526,14 @@ async function runJob(req, job, t0) {
       const cur = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=status')).data || [])[0];
       if (!cur || cur.status !== 'running') return;
       try {
-        // Generate up to 50 questions as three independent ~17-question AI calls. This caps provider fan-out while keeping each response below the long-output timeout seen with 25-question shards.
+        // Generate up to 50 questions as three balanced shards, with two spare candidates per shard. The insert queue caps saves at the target, while the spare candidates avoid slow follow-up calls for rejected rows.
         // Each completed shard is deduplicated and saved immediately so one slow
         // shard cannot hide progress from the other completed shards.
         const batchStartedAt = Date.now();
         const requested = Math.min(50, job.target - saved);
         const shardCount = Math.ceil(requested / 17);
         const shardSizes = Array.from({ length: shardCount }, function (_, i) {
-          return Math.min(17, requested - (i * 17));
+          return Math.min(19, Math.ceil(requested / shardCount) + 2);
         });
         const savedAtBatchStart = saved;
         let inserted = 0, insertElapsedMs = 0;
