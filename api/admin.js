@@ -2784,7 +2784,7 @@ async function runJob(req, job, t0) {
   } catch (e) {
     const msg=(e&&e.message)||'Background job failed.';
     const fails=(Number(job.fails)||0)+1;
-    const permanentSourceFailure = job.job_kind === 'pdf' && /Could not download the file \\(402\\)|This item is still in use by other records|PDF not found in Cloudflare R2|The Cloudflare PDF link is invalid or expired|The Cloudflare material path is invalid/i.test(msg);
+    const permanentSourceFailure = job.job_kind === 'pdf' && /Could not download the file \(402\)|This item is still in use by other records|PDF not found in Cloudflare R2|The Cloudflare PDF link is invalid or expired|The Cloudflare material path is invalid/i.test(msg);
     const exhausted = permanentSourceFailure || fails >= MAX_JOB_FAILURES;
     const retryMinutes=Math.min(360,Math.max(2,Math.pow(2,Math.min(fails,8))));
     try {
