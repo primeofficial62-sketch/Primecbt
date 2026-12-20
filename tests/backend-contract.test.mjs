@@ -773,7 +773,12 @@ test('Add Material is a simple course-and-PDF flow; PDF processing syncs topics 
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(admin, /async import_scanned_material_topics/);
   assert.match(admin, /async function inferMaterialCourse/);
-  assert.match(admin, /async function processUploadedMaterial\(materialId, explicitCourseId\)/);
+  assert.match(admin, /async function processUploadedMaterial\(materialId, explicitCourseId, courseShard\)/);
+  assert.match(admin, /function detectMaterialCategory\(/);
+  assert.match(admin, /function detectMaterialCourses\(/);
+  assert.match(admin, /category === 'Past questions'/);
+  assert.match(admin, /qgen_status:'skipped'/);
+  assert.match(admin, /target:100/);
   assert.match(admin, /extractMaterialTopicCandidates\(text\)/);
   assert.match(admin, /course_syllabus_topics/);
   assert.match(admin, /material_topics/);
@@ -782,7 +787,9 @@ test('Add Material is a simple course-and-PDF flow; PDF processing syncs topics 
   assert.match(admin, /explicitMaterialCourseId/);
   assert.match(admin, /source_text: text.slice\(0, 100000\)/);
   assert.match(admin, /target: 100,/);
-  assert.match(adminHtml, /label: 'Select Course'/);
+  assert.match(adminHtml, /label: 'Select Course \(optional — auto-detect if blank\)'/);
+  assert.match(adminHtml, /Auto-detect/);
+  assert.match(adminHtml, /Past questions/);
   assert.match(adminHtml, /key: 'course_id', type: 'hidden'/);
   assert.doesNotMatch(adminHtml, /materialTopicText|materialAddTopics/);
   assert.match(adminHtml, /openBulkTopicImporter/);
@@ -832,7 +839,7 @@ test('Material save distinguishes missing metadata columns from true duplicate P
   assert.doesNotMatch(saveBlock, /file_hash\|duplicate\|unique\/i\.test\(e\.message\)/);
 });
 
-test('PDF uploads generate at most 100 source-checked questions total and retry only incomplete runs', async () => {
+test('PDF uploads generate 100 source-checked questions per independently sharded course and retry only incomplete runs', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(admin, /QUESTIONS_PER_PDF', '100'/);
