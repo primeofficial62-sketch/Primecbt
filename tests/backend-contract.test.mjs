@@ -1007,7 +1007,8 @@ test('question writer prioritises Gemini and retains the other providers as fall
   assert.match(admin, /preloaded_topic_source: sharedTopicSource/);
   assert.match(admin, /Number\.isFinite\(Number\(b\.preloaded_course_count\)\)/);
   assert.match(admin, /preloaded_pdf_parts: sharedPdfParts/);
-  assert.match(admin, /pdfOffset \+= 4/);
+  assert.match(admin, /material_processing_cache\?material_id=in\.\(/);
+  assert.match(admin, /source_signature/);
   assert.match(admin, /stage: 'batch_prepared'/);
   assert.match(admin, /const shardPromises = \[\]/);
   assert.match(admin, /for \(let shard = 0; shard < shardSizes\.length; shard\+\+\)/);
