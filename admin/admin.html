@@ -2202,6 +2202,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   
   async function openForm(sec, row, after, draft) {
     var isEdit = !!row, optsMap = {};
+    if (sec.id === 'materials' && !isEdit) materialReviewState = null;
     // New materials require a course; edits retain their saved course field.
     var formFields = sec.id === 'materials' && !isEdit
       ? sec.fields.slice()
