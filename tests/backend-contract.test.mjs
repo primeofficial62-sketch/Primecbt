@@ -525,6 +525,7 @@ test('PDF question-generation queue creates a per-material 100-question job', as
   assert.match(admin, /const picked = await courseForMaterial\(mat\)/);
   assert.match(admin, /Selected course does not match this material/);
   assert.match(admin, /const materialCourse = await courseForMaterial\(mat\)/);
+  assert.match(admin, /materialCourse\.ambiguous\.some\(function \(candidate\) \{ return String\(candidate\.id\) === String\(courseId\); \}\)/);
   assert.match(admin, /generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target, jobId: job\.id, batchNo: job\.batch_no \}\)/);
 });
 
