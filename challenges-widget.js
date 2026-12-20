@@ -122,6 +122,12 @@
     .pc-review-correct{color:#00E5B0!important}.pc-review-wrong{color:#ff9c9c!important}
     .pc-podium-celebration{background:linear-gradient(135deg,rgba(0,229,176,.12),rgba(15,23,42,.9))!important;border-color:rgba(0,229,176,.3)!important}
     .pc-podium-title{color:#00E5B0!important}
+    .pc-room-countdown,.pc-exam-timer{color:#00E5B0!important}
+    .pc-exam-timer{background:rgba(0,229,176,.10)!important}
+    .pc-host-announcements{background:rgba(0,229,176,.07)!important;border-color:rgba(0,229,176,.25)!important}
+    .pc-host-announcements h4{color:#00E5B0!important}
+    .pc-host-announcement+.pc-host-announcement{border-color:rgba(0,229,176,.16)!important}
+    .pc-exam-nav button.answered{color:#00E5B0!important}
   `;
   if (!document.getElementById("pcChallengeStyles")) {
     const node = document.createElement("style"); node.id = "pcChallengeStyles"; node.textContent = style; document.head.appendChild(node);
