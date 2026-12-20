@@ -1616,7 +1616,7 @@ async function generateForMaterialInner(mat, courseId, opts) {
   }
 
   const have = await safeCount('questions', '&source_material_id=eq.' + enc(matKey));
-  const need = target - have;
+  // A single scheduled PDF run writes at most 50 questions, then resumes from the saved count.\n  const need = Math.min(target - have, 50);
   if (need <= 0) {
     await setStatus(mat.id, { qgen_status: 'done', qgen_count: have, qgen_error: null });
     return { saved: 0, rejected: 0, duplicates: 0, total: have, already: true, course_title: course.title };
@@ -1772,7 +1772,7 @@ async function generateForMaterialInner(mat, courseId, opts) {
 
     const total = have + stats.saved;
     let status = 'done', note = null;
-    if (total < target * 0.9) {
+    if (stats.saved >= need && total < target) {\n      status = 'partial';\n      note = 'Saved this run’s 50-question batch. The remaining questions will continue in the next background run.';\n    } else if (total < target * 0.9) {
       if (stats.apiErrors > 0 || timeLeft() < 20000) {
         status = 'partial';   // will be retried automatically later
         note = timeLeft() < 20000 ? 'Time limit reached. The rest will be written automatically.' : stats.lastError;
@@ -1993,7 +1993,7 @@ async function runJob(req, job, t0) {
       const cur = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=status')).data || [])[0];
       if (!cur || cur.status === 'cancelled') return;
       try {
-        const r = await actions.generate_course_questions(req, null, { course_id: job.course_id, count: Math.min(20, job.target - saved), total_target: (Number(job.total_before) || 0) + Number(job.target), topic_ids: Array.isArray(job.topic_ids) ? job.topic_ids : [], batch_no: batchNo, budget_ms: Math.min(150000, 180000 - elapsed) });
+        const r = await actions.generate_course_questions(req, null, { course_id: job.course_id, count: Math.min(50, job.target - saved), total_target: (Number(job.total_before) || 0) + Number(job.target), topic_ids: Array.isArray(job.topic_ids) ? job.topic_ids : [], batch_no: batchNo, budget_ms: Math.min(150000, 180000 - elapsed) });
         saved += r.saved; batchNo++; empty = r.saved ? 0 : empty + 1; fails = 0;
         if (empty >= 4) { await release({ status: 'done', saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: 'Could not find more new questions for this course.' }); return; }
         await jobPatch(job.id, { saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: null, locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString() });
@@ -4479,7 +4479,7 @@ const actions = {
     return runCtx.run({ deadline: Date.now() + RUN_BUDGET_MS }, async function () {
       await requireAuth(req);
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
-    let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 20);
+    let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 50);
     const batchNo = Math.max(parseInt(b.batch_no, 10) || 0, 0);
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(b.course_id) + '&select=id,title,code,description')).data || [])[0];
     if (!course) throw new HttpError(404, 'Course not found.');
@@ -4572,7 +4572,7 @@ const actions = {
     const raw = await askQuestionBankWriter(prompt, {
       systemInstruction: { parts: [{ text: 'You create academically accurate university examination MCQs. Follow the supplied course and complete syllabus scope. Where lesson text is brief, use established subject knowledge that directly fits the listed syllabus. Return only a JSON array matching the requested schema.' }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.25, maxOutputTokens: Math.min(6000, Math.max(2600, want * 260)), responseMimeType: 'application/json', responseSchema: schema }
+      generationConfig: { temperature: 0.25, maxOutputTokens: Math.min(14000, Math.max(2600, want * 260)), responseMimeType: 'application/json', responseSchema: schema }
     });
     const items = parseJsonArray(raw) || [];
     let rejected = 0, duplicates = 0, hardSaved = 0, mediumSaved = 0;
