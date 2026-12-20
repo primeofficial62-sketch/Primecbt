@@ -540,6 +540,12 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /candidate_rows/);
   assert.match(admin, /const seen = Object\.create\(null\)/);
   assert.match(admin, /await insertQuestions\(candidates\)/);
+  assert.match(generator, /provider_elapsed_ms: providerElapsedMs/);
+  assert.match(generator, /validation_elapsed_ms: validationElapsedMs/);
+  assert.match(admin, /provider_max_ms/);
+  assert.match(admin, /validation_max_ms/);
+  assert.match(admin, /insert_ms: Date\.now\(\) - insertStartedAt/);
+  assert.match(admin, /All parallel generation shards failed/);
 });
 
 
