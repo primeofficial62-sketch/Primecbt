@@ -344,6 +344,8 @@ test('Add Material extraction is durably queued and can recover stalled R2 uploa
   assert.match(admin, /fastQuestionBatch:true, job_id:opts\.jobId/);
   assert.match(admin, /compactHaystack = normQ\(text\)/);
   assert.match(admin, /topicMatches\.length === 1/);
+  assert.match(admin, /if \(!ok \|\| quote\.length < 15 \|\| !quoteMatches\)/);
+  assert.doesNotMatch(admin, /topicByName\.size && !topicKey/);
   assert.match(admin, /quoteCompact\.length >= 15 && compactHaystack\.indexOf\(quoteCompact\) >= 0/);
   const uploadStart = admin.indexOf('async function processUploadedMaterial(');
   const uploadEnd = admin.indexOf('\nasync function ', uploadStart + 1);
