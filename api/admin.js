@@ -233,8 +233,13 @@ class HttpError extends Error { constructor(status, msg) { super(msg); this.stat
 /* ---------- Supabase REST (server-side, service key) ---------- */
 async function sb(path, opts) {
   opts = opts || {};
+  const requestSignal = opts.signal || null;
   const controller = new AbortController();
   const abortTimer = setTimeout(function () { controller.abort(); }, 19000);
+  if (requestSignal) {
+    if (requestSignal.aborted) controller.abort();
+    else requestSignal.addEventListener('abort', function () { try { controller.abort(); } catch (_) {} }, { once: true });
+  }
   let res;
   try {
     res = await withStageTimeout(fetch(supabaseUrl() + path, {
@@ -589,10 +594,10 @@ let keyCache = { at: 0, list: null };
 // Spread concurrent generation calls across the Gemini key pool instead of making every
 // worker grab the same first three keys during a burst.
 let geminiKeyCursor = 0;
-async function getKeys() {
+async function getKeys(requestSignal) {
   if (keyCache.list && Date.now() - keyCache.at < 20000) return keyCache.list;
   let rows = [];
-  try { rows = (await sb('/rest/v1/api_keys?select=id,key,uses,exhausted_until,last_error&enabled=eq.true&provider=eq.gemini&order=priority.asc,uses.asc,created_at.asc')).data || []; }
+  try { rows = (await sb('/rest/v1/api_keys?select=id,key,uses,exhausted_until,last_error&enabled=eq.true&provider=eq.gemini&order=priority.asc,uses.asc,created_at.asc', { signal: requestSignal })).data || []; }
   catch (e) { rows = []; }   // table not created yet: fall back to the Worker key
   const list = rows.map(function (r) { return { id: String(r.id), key: r.key, uses: r.uses || 0, exhausted_until: r.exhausted_until || null, last_error: r.last_error || '', db: true }; });
   if (geminiKey() && !list.some(function (k) { return k.key === geminiKey(); })) list.push({ id: 'env', key: geminiKey(), uses: 0, db: false });
@@ -604,7 +609,7 @@ async function hasKeys() { return (await getKeys()).length > 0; }
 // One Gemini request. Asks for low "thinking" (much faster); if a model rejects that setting, it is switched off for good.
 let thinkingOk = true;
 async function geminiCall(model, body, timeoutMs, options) {
-  const keys = await getKeys();
+  const keys = await getKeys(options && options.signal);
   if (!keys.length) return { res: { ok: false, status: 401 }, data: { error: { message: 'No API key. Add one in the API Keys section.' } } };
   const now = Date.now();
   const hasInlineData = (body.contents || []).some(function (item) { return (item.parts || []).some(function (part) { return !!(part && part.inlineData); }); });
@@ -900,7 +905,7 @@ async function askGroq(prompt, customBody, requestSignal) {
   let groqRows = [];
   try {
     const nowIso = new Date().toISOString();
-    groqRows = (await sb('/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until&provider=eq.groq&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt.' + enc(nowIso) + ')&order=priority.asc,last_used.asc.nullsfirst&limit=8')).data || [];
+    groqRows = (await sb('/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until&provider=eq.groq&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt.' + enc(nowIso) + ')&order=priority.asc,last_used.asc.nullsfirst&limit=8', { signal: requestSignal })).data || [];
   } catch (error) { console.warn('Groq key pool lookup failed:', error && error.message || String(error)); }
   const groqCandidates = groqRows.filter(function (item) { return item.key; });
   const envGroq = String(setting('GROQ_API_KEY', ''));
