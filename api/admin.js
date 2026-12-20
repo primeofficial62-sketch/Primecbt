@@ -1055,10 +1055,12 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     // not discard the whole shard. Try one bounded Gemini key/model attempt, then the
     // already-configured text providers with strict per-provider deadlines.
     const fastProviders = [
-      ['gemini', function () { return askGemini(prompt, customBody, options); }, 32000],
-      ['groq', function () { return askGroq(prompt, customBody); }, 22000],
-      ['xkiro', function () { return askXkiro(prompt, customBody); }, 18000],
-      ['nvidia', function () { return askNvidia(prompt, customBody); }, 18000]
+      // Groq is first for bounded course shards: it is a text-only path and avoids
+      // stalling the batch on a slow Gemini endpoint. Gemini remains the next fallback.
+      ['groq', function () { return askGroq(prompt, customBody); }, 15000],
+      ['gemini', function () { return askGemini(prompt, customBody, options); }, 10000],
+      ['xkiro', function () { return askXkiro(prompt, customBody); }, 15000],
+      ['nvidia', function () { return askNvidia(prompt, customBody); }, 15000]
     ];
     const fastFailures = [];
     for (const entry of fastProviders) {
@@ -5039,13 +5041,13 @@ const actions = {
     };
     // Use this generator's own compact schema; do not require source_quote from the PDF workflow.
     const providerStartedAt = Date.now();
-    recordShardStage('provider_start');
+    recordShardStage('provider_start', { provider: internalJob ? 'fast-batch' : 'interactive' });
     const raw = await askQuestionBankWriter(prompt, {
       systemInstruction: { parts: [{ text: 'You create academically accurate university examination MCQs. Follow the supplied course and complete syllabus scope. Where lesson text is brief, use established subject knowledge that directly fits the listed syllabus. Return only a JSON array matching the requested schema.' }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.25, maxOutputTokens: Math.min(14000, Math.max(2600, want * 260)), responseMimeType: 'application/json', responseSchema: schema }
     }, {
-      fastQuestionBatch: internalJob,
+      fastQuestionBatch: internalJob || !!b.job_id,
       job_id: b.job_id,
       job_batch_no: b.job_batch_no,
       shard_no: b.shard_no,
