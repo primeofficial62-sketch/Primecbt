@@ -3036,7 +3036,16 @@ async function processJobs(req) {
           }));
           return;
         }
-        if (savedNow <= previousSaved && batchNow <= previousBatch) return;
+        if (savedNow <= previousSaved && batchNow <= previousBatch) {
+          // This invocation has finished and made no durable progress. Do not leave
+          // a dead job marked running for the full per-job lease; release it so the
+          // next scheduler tick can retry promptly.
+          await jobPatch(job.id, {
+            status: 'pending', locked_until: null,
+            retry_at: new Date(Date.now() + 15000).toISOString()
+          });
+          return;
+        }
         console.info('Continuing partial course job within the same scheduler invocation', JSON.stringify({
           job_id: job.id, saved: savedNow, target: refreshed.target, batch_no: batchNow, pass: pass + 1
         }));
@@ -3046,6 +3055,16 @@ async function processJobs(req) {
         background(jobPatch(job.id, {
           locked_until: new Date(Date.now() + COURSE_JOB_LOCK_MS).toISOString()
         }));
+      }
+      // The bounded three-pass loop is over. If the job is still running, the
+      // Worker has no more work in this invocation: checkpoint it for the next
+      // scheduler tick instead of retaining a stale running lease.
+      const unfinished = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=status')).data || [])[0];
+      if (unfinished && unfinished.status === 'running') {
+        await jobPatch(job.id, {
+          status: 'pending', locked_until: null,
+          retry_at: new Date(Date.now() + 15000).toISOString()
+        });
       }
     };
     const results = await Promise.allSettled(claimedJobs.map(runClaimedJob));
