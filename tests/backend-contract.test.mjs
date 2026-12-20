@@ -1021,7 +1021,7 @@ test('question writer keeps each Gemini key attempt short enough to rotate the p
   const start = admin.indexOf('async function askGemini(prompt, customBody, options)');
   const end = admin.indexOf('\nasync function ', start + 20);
   const writer = admin.slice(start, end);
-  assert.match(writer, /geminiCall\(model, body, fastQuestionBatch \? 9000 : 12000, \{ fastQuestionBatch: fastQuestionBatch \}\)/);
+  assert.match(writer, /geminiCall\(model, body, fastQuestionBatch \? 9000 : 12000, \{ fastQuestionBatch: fastQuestionBatch, signal: options && options\.signal \}\)/);
 });
 
 test('question provider attempts have a hard timeout within the job runtime budget', async () => {
