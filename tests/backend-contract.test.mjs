@@ -1295,6 +1295,9 @@ test('fast 50-question batches rotate a second Gemini key and recover partial sh
   assert.match(admin, /await sleep\(1200\);\s*continue;/);
   assert.match(admin, /Keep every valid shard result and immediately start another wave for the/);
   assert.match(admin, /Do not park a partially completed job until the next cron/);
+  assert.match(admin, /const shardCount = Math\.ceil\(requested \/ 25\)/);
+  assert.match(admin, /return Math\.min\(25, requested - \(i \* 25\)\)/);
+  assert.match(admin, /batch_no: batchNo \* 2 \+ shard/);
 });
 
 test('Groq provider fetch receives the parallel-shard cancellation signal', async () => {
