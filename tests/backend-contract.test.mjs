@@ -546,6 +546,11 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(generator, /provider_elapsed_ms: providerElapsedMs/);
   assert.match(generator, /validation_elapsed_ms: validationElapsedMs/);
   assert.match(admin, /provider_max_ms/);
+  assert.match(admin, /source_max_ms/);
+  assert.match(admin, /materialTextInFlight/);
+  assert.match(admin, /practiceCourseTopicsInFlight/);
+  assert.match(admin, /fastQuestionBatch/);
+  assert.match(admin, /withStageTimeout\(actions\.generate_course_questions/);
   assert.match(admin, /validation_max_ms/);
   assert.match(admin, /insert_ms: Date\.now\(\) - insertStartedAt/);
   assert.match(admin, /All parallel generation shards failed/);
