@@ -454,6 +454,7 @@ const clean = function (s) { return String(s == null ? '' : s).replace(/[,()*%\\
 const isId = function (s) { return typeof s === 'string' && /^[0-9a-zA-Z_-]{1,64}$/.test(s); };
 // A file the question writer can read: PDF, PowerPoint (.pptx), Word (.docx) or a picture (PNG, JPG, WEBP, GIF).
 const isPdfUrl = function (u) { return /\.(pdf|pptx?|docx?|txt|png|jpe?g|webp|gif)(\?|#|$)/i.test(String(u || '')); };
+const isR2MaterialUrl = function (u) { try { return new URL(String(u || '')).pathname.startsWith('/api/material-pdf/'); } catch (e) { return false; } };
 const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 function tableOf(name) {
   if (!Object.prototype.hasOwnProperty.call(TABLES, name)) throw new HttpError(400, 'Unknown section.');
@@ -1843,6 +1844,19 @@ async function cacheMaterialCourseText(mat, text, candidates) {
   materialTextCache.set(key,{at:Date.now(),text:normalizedText});
 }
 
+async function enqueueMaterialProcessingJob(materialId, reset) {
+  const id = String(materialId || '');
+  if (!isId(id)) throw new Error('A valid material ID is required for background processing.');
+  const body = reset
+    ? { material_id:id, status:'pending', attempts:0, retry_at:null, locked_until:null, error:null, updated_at:new Date().toISOString() }
+    : { material_id:id };
+  await sb('/rest/v1/material_processing_jobs?on_conflict=material_id', {
+    method:'POST',
+    headers:{ Prefer: reset ? 'resolution=merge-duplicates' : 'resolution=ignore-duplicates' },
+    body:body
+  });
+}
+
 async function processUploadedMaterial(materialId, explicitCourseId, courseShard) {
   try {
     const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=*')).data || [])[0];
@@ -1904,7 +1918,7 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
           if (reusable) {
             await cacheMaterialCourseText({id:reusable.id,file_url:mat.file_url,file_hash:mat.file_hash},section.text);
             await sb('/rest/v1/material_index_jobs?on_conflict=material_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{material_id:String(reusable.id)}});
-            if (reusable.qgen_status!=='processing' && reusable.qgen_status!=='done') background(processUploadedMaterial(reusable.id,shardCourse.id,true));
+            if (reusable.qgen_status!=='processing' && reusable.qgen_status!=='done') { await enqueueMaterialProcessingJob(reusable.id,true); background(processMaterialUploadJobs(1)); }
           }
           continue;
         }
@@ -1917,7 +1931,8 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
         if (rows[0] && rows[0].id) {
           await cacheMaterialCourseText(rows[0],section.text);
           await sb('/rest/v1/material_index_jobs?on_conflict=material_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{material_id:String(rows[0].id)}});
-          background(processUploadedMaterial(rows[0].id,shardCourse.id,true));
+          await enqueueMaterialProcessingJob(rows[0].id,false);
+          background(processMaterialUploadJobs(1));
         }
       }
     }
@@ -3177,6 +3192,90 @@ async function processMaterialIndexJobs() {
     }
   }
   return {completed:completed,failed:failed};
+}
+
+
+async function processMaterialUploadJobs(limit) {
+  const now = new Date().toISOString();
+  const maxJobs = Math.min(Math.max(parseInt(limit,10) || 1,1),3);
+  const rows = (await sb('/rest/v1/material_processing_jobs?select=id,material_id,attempts&status=in.(pending,running)&or=(retry_at.is.null,retry_at.lt.' + enc(now) + ')&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')&order=created_at.asc&limit=' + maxJobs)).data || [];
+  let completed = 0, failed = 0, retried = 0;
+  for (const job of rows) {
+    const materialId = String(job.material_id || '');
+    const attempt = (Number(job.attempts) || 0) + 1;
+    const claimed = (await sb('/rest/v1/material_processing_jobs?id=eq.' + enc(job.id) + '&status=in.(pending,running)&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')', {
+      method:'PATCH', headers:{Prefer:'return=representation'},
+      body:{status:'running',attempts:attempt,locked_until:new Date(Date.now()+180000).toISOString(),retry_at:null,error:null,updated_at:now}
+    })).data || [];
+    if (!claimed.length) continue;
+    try {
+      const material = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=id,file_url,qgen_status,qgen_count,qgen_target,title,course,category')).data || [])[0];
+      if (!material) throw new Error('Material no longer exists.');
+      if (!isPdfUrl(material.file_url)) throw new Error('Unsupported material file. Upload a supported PDF or document again.');
+      // Similarity indexing is independent from topic extraction and question writing.
+      try {
+        await sb('/rest/v1/material_index_jobs?on_conflict=material_id', {
+          method:'POST', headers:{Prefer:'resolution=ignore-duplicates'}, body:{material_id:materialId}
+        });
+      } catch (indexError) {
+        console.warn('Could not enqueue material similarity index:', indexError && indexError.message || String(indexError));
+      }
+      await setStatus(materialId,{qgen_status:'processing',qgen_error:null});
+      await processUploadedMaterial(materialId);
+      const latest = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=qgen_status,qgen_error,qgen_count')).data || [])[0] || {};
+      const questionJobs = (await sb('/rest/v1/question_jobs?select=id,status&job_kind=eq.pdf&material_ids=cs.' + enc(JSON.stringify([materialId])) + '&limit=10')).data || [];
+      if (latest.qgen_status === 'failed') throw new Error(String(latest.qgen_error || 'Material extraction failed.'));
+      if (latest.qgen_status === 'done' || latest.qgen_status === 'skipped' || questionJobs.length) {
+        await sb('/rest/v1/material_processing_jobs?id=eq.' + enc(job.id), {
+          method:'PATCH', body:{status:'done',locked_until:null,retry_at:null,error:null,updated_at:new Date().toISOString()}
+        });
+        completed++;
+        continue;
+      }
+      throw new Error('Material processing stopped before topics and a question-generation job were saved.');
+    } catch (error) {
+      const message = String(error && error.message || error).slice(0,300);
+      const permanent = /course not confidently identified|several course codes|selected course does not match|multiple course headings|no course matches|unsupported material file|material no longer exists|PDF not found in Cloudflare R2|Cloudflare material path is invalid|Cloudflare PDF link is invalid/i.test(message);
+      const terminal = permanent || attempt >= 8;
+      const retryAt = terminal ? null : new Date(Date.now() + Math.min(60,Math.pow(2,Math.min(attempt,6))) * 60000).toISOString();
+      await setStatus(materialId,{qgen_status:terminal?'failed':'pending',qgen_error:message});
+      await sb('/rest/v1/material_processing_jobs?id=eq.' + enc(job.id), {
+        method:'PATCH',
+        body:{status:terminal?'failed':'pending',attempts:attempt,retry_at:retryAt,locked_until:null,error:message,updated_at:new Date().toISOString()}
+      });
+      if (terminal) failed++; else retried++;
+    }
+  }
+  return {completed:completed,failed:failed,retried:retried};
+}
+
+async function enqueueStalledR2MaterialJobs() {
+  const cutoff = new Date(Date.now() - 5 * 60000).toISOString();
+  const materials = (await sb('/rest/v1/materials?select=id,file_url,qgen_status,updated_at&file_url=like.*api/material-pdf*&qgen_status=in.(pending,processing,running)&updated_at=lt.' + enc(cutoff) + '&order=updated_at.asc&limit=100')).data || [];
+  if (!materials.length) return 0;
+  const [questionRows, processingRows] = await Promise.all([
+    sb('/rest/v1/question_jobs?select=material_ids&job_kind=eq.pdf&status=in.(pending,running)&limit=3000'),
+    sb('/rest/v1/material_processing_jobs?select=material_id,status&limit=3000')
+  ]);
+  const activeQuestionMaterials = new Set();
+  (questionRows.data || []).forEach(function(job) {
+    (Array.isArray(job.material_ids) ? job.material_ids : []).forEach(function(id) { activeQuestionMaterials.add(String(id)); });
+  });
+  const processingByMaterial = new Map((processingRows.data || []).map(function(job) { return [String(job.material_id),job]; }));
+  let queued = 0;
+  for (const material of materials) {
+    const id = String(material.id);
+    if (!isR2MaterialUrl(material.file_url) || activeQuestionMaterials.has(id)) continue;
+    const existing = processingByMaterial.get(id);
+    if (existing && existing.status !== 'done') continue;
+    try {
+      await enqueueMaterialProcessingJob(id,!!existing);
+      queued++;
+    } catch (error) {
+      console.warn('Could not recover stalled R2 material ' + id + ':', error && error.message || String(error));
+    }
+  }
+  return queued;
 }
 
 /* ---------- PDF conversion validation ---------- */
@@ -4542,7 +4641,13 @@ const actions = {
     // Every new uploaded material is processed in the background. An explicit course
     // selection is honoured; otherwise course inference uses the document content.
     if (b.table === 'materials' && !b.id && savedId && isPdfUrl(String(data.file_url || ''))) {
-      background(processUploadedMaterial(savedId, explicitMaterialCourseId));
+      try {
+        await enqueueMaterialProcessingJob(savedId,false);
+        background(processMaterialUploadJobs(1));
+      } catch (queueError) {
+        console.error('Durable material queue unavailable; using immediate fallback:', queueError && queueError.message || String(queueError));
+        background(processUploadedMaterial(savedId, explicitMaterialCourseId));
+      }
     }
     return { ok: true, id: savedId };
   },
@@ -5400,6 +5505,16 @@ const actions = {
         questionJobsRetried++;
       } catch(error) { console.warn('Could not reset PDF question job '+job.id+':',error&&error.message||error); }
     }
+    let failedProcessingJobs=[];
+    try { failedProcessingJobs=(await sb('/rest/v1/material_processing_jobs?select=id,material_id&status=eq.failed&order=created_at.asc&limit=2000')).data||[]; }
+    catch(error) { console.warn('Could not list failed material processing jobs:',error&&error.message||String(error)); }
+    let processingJobsRetried=0;
+    for(const job of failedProcessingJobs){
+      try {
+        await sb('/rest/v1/material_processing_jobs?id=eq.'+enc(job.id)+'&status=eq.failed',{method:'PATCH',headers:{Prefer:'return=minimal'},body:{status:'pending',attempts:0,retry_at:null,locked_until:null,error:null,updated_at:now}});
+        processingJobsRetried++;
+      } catch(error) { console.warn('Could not reset material processing job '+job.id+':',error&&error.message||String(error)); }
+    }
     const materialIds=new Set();
     failedRows.forEach(function(row){if(row.material_id)materialIds.add(String(row.material_id));});
     failedQuestionJobs.forEach(function(job){(Array.isArray(job.material_ids)?job.material_ids:[]).forEach(function(id){materialIds.add(String(id));});});
@@ -5414,20 +5529,22 @@ const actions = {
     } catch(error) { console.warn('Could not check active PDF jobs during retry:',error&&error.message||error); }
     const activeMaterialIds=new Set();
     activeJobs.forEach(function(job){(Array.isArray(job.material_ids)?job.material_ids:[]).forEach(function(id){activeMaterialIds.add(String(id));});});
+    const activeProcessingRows=(await sb('/rest/v1/material_processing_jobs?select=material_id&status=in.(pending,running)&limit=3000')).data||[];
+    const activeProcessingIds=new Set(activeProcessingRows.map(function(row){return String(row.material_id);}));
     let reprocessed=0,complete=0;
     for(const materialId of materialIds){
       try {
         const material=((await sb('/rest/v1/materials?id=eq.'+enc(materialId)+'&select=*')).data||[])[0];
-        if(!material||!isPdfUrl(material.file_url))continue;
+        if(!material||!isPdfUrl(material.file_url)||!isR2MaterialUrl(material.file_url))continue;
         const existingCount=await safeCount('questions','&source_material_id=eq.'+enc(materialId));
         if(existingCount>=100){complete++;await setStatus(materialId,{qgen_status:'done',qgen_count:existingCount,qgen_error:null});continue;}
-        await setStatus(materialId,{qgen_status:'pending',qgen_count:existingCount,qgen_error:null});
-        if(!activeMaterialIds.has(materialId)){background(processUploadedMaterial(materialId));reprocessed++;}
+        if(!activeMaterialIds.has(materialId)&&!activeProcessingIds.has(materialId)){await enqueueMaterialProcessingJob(materialId,true);reprocessed++;}
       } catch(error) { console.warn('Could not restart material '+materialId+':',error&&error.message||error); }
     }
+    background(processMaterialUploadJobs(2));
     background(processMaterialIndexJobs());
     background(processJobs({cronOk:true}));
-    return{indexes_retried:indexesRetried,question_jobs_retried:questionJobsRetried,materials_reprocessed:reprocessed,questions_already_complete:complete};
+    return{indexes_retried:indexesRetried,question_jobs_retried:questionJobsRetried,processing_jobs_retried:processingJobsRetried,materials_reprocessed:reprocessed,questions_already_complete:complete};
   },
 
   async retry_material_job(req,res,b){
@@ -5916,6 +6033,7 @@ const actions = {
     const summary = {};
     summaryStatuses.forEach(function(status,index){summary[status]=summaryCounts[index]||0;});
     const indexing = { pending: await safeCount('material_index_jobs', '&status=eq.pending'), running: await safeCount('material_index_jobs', '&status=eq.running'), failed: await safeCount('material_index_jobs', '&status=eq.failed') };
+    const material_processing = { pending: await safeCount('material_processing_jobs', '&status=eq.pending'), running: await safeCount('material_processing_jobs', '&status=eq.running'), failed: await safeCount('material_processing_jobs', '&status=eq.failed') };
     const materials = (await sb('/rest/v1/materials?select=id,title,course,category,qgen_status,qgen_count,qgen_target,qgen_error,created_at,file_url,content_fingerprint&order=created_at.desc&limit=50')).data || [];
     const material_summary = {
       total: await safeCount('materials',''),
@@ -5980,7 +6098,7 @@ const actions = {
       delete item.total_ms;
     });
     return {
-      jobs: rows, summary: summary, indexing: indexing, material_summary: material_summary, material_progress: material_progress,
+      jobs: rows, summary: summary, indexing: indexing, material_processing: material_processing, material_summary: material_summary, material_progress: material_progress,
       batch_metrics: batchMetricRows, shard_metrics: shardMetricRows, provider_summary: provider_summary
     };
   },
@@ -5992,15 +6110,19 @@ const actions = {
     return { ok: true };
   },
 
-  // Scheduled durable question worker. A job saves its progress and releases its lease
-  // before the next scheduled invocation, so long course targets continue safely.
+  // Scheduled durable material + question workers. Upload extraction is resumed from
+  // its own queue if the original admin request/background task is interrupted.
   async run_jobs(req) {
     if (!req.cronOk) await requireAuth(req);
-    // Give question generation first use of the Worker. Similarity indexing is
-    // optional background work and must not compete with active question batches.
+    let material_processing = { completed:0, failed:0, retried:0 };
+    let material_processing_requeued = 0;
+    try { material_processing_requeued = await enqueueStalledR2MaterialJobs(); }
+    catch (error) { console.warn('Stalled R2 material sweep failed:', error && error.message || String(error)); }
+    try { material_processing = await processMaterialUploadJobs(1); }
+    catch (error) { console.error('Durable material processing pass failed:', error && error.message || String(error)); }
     const result = await processJobs({ cronOk: true });
     if (!result.skipped) background(processMaterialIndexJobs());
-    return result;
+    return Object.assign({}, result, { material_processing:material_processing, material_processing_requeued:material_processing_requeued });
   },
 
   // Legacy question quality review: creates AI-suggested drafts only. Live questions are never changed here.
