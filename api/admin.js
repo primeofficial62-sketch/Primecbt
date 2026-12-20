@@ -1353,7 +1353,8 @@ async function loadMaterialText(mat, fallback) {
   const key = mat && mat.id && mat.file_url ? String(mat.id) + '|' + String(mat.file_hash || mat.file_url) : '';
   if (!key) return loadMaterialTextUncached(mat, fallback);
   const pending = materialTextInFlight.get(key);
-  if (pending && Date.now() - pending.startedAt < MATERIAL_TEXT_INFLIGHT_TTL_MS) return pending.promise;
+  // Await the shared extraction explicitly to preserve sibling shard contexts.
+  if (pending && Date.now() - pending.startedAt < MATERIAL_TEXT_INFLIGHT_TTL_MS) return await pending.promise;
   if (pending) materialTextInFlight.delete(key);
   const promise = loadMaterialTextUncached(mat, fallback);
   const entry = { promise: promise, startedAt: Date.now() };
@@ -2733,7 +2734,8 @@ const PRACTICE_TOPICS_INFLIGHT_TTL_MS = 20000;
 async function getPracticeCourseTopics(course) {
   const courseId = String(course.id);
   const pending = practiceCourseTopicsInFlight.get(courseId);
-  if (pending && Date.now() - pending.startedAt < PRACTICE_TOPICS_INFLIGHT_TTL_MS) return pending.promise;
+  // Await the shared promise explicitly so each sibling resumes in its inherited context.
+  if (pending && Date.now() - pending.startedAt < PRACTICE_TOPICS_INFLIGHT_TTL_MS) return await pending.promise;
   if (pending) practiceCourseTopicsInFlight.delete(courseId);
   const promise = getPracticeCourseTopicsUncached(course);
   const entry = { promise: promise, startedAt: Date.now() };
@@ -4821,7 +4823,7 @@ const actions = {
     // Use the same topic list and source priority displayed by the student Practice page.
     shardStage = 'topic_lookup';
     await recordShardStage('topic_lookup_start');
-    const practice = await getPracticeCourseTopics(course);
+    const practice = await withStageTimeout(getPracticeCourseTopics(course), 20000, 'course practice topic lookup');
     const allTopics = practice.topics;
     await recordShardStage('topic_lookup_success', { valid_rows: allTopics.length });
     const topicSource = practice.source;
@@ -4854,6 +4856,8 @@ const actions = {
     await recordShardStage('pdf_list_success', { valid_rows: pdfRows.length });
     const pdfParts = [];
     let pdfCharacters = 0;
+    shardStage = 'pdf_text';
+    await recordShardStage('pdf_text_start', { valid_rows: pdfRows.length });
     // Read course PDFs in small parallel groups. The old serial loop could spend
     // one full download timeout per file before a shard even reached the AI provider.
     // materialTextInFlight deduplicates the same source across sibling shards.
@@ -4876,6 +4880,7 @@ const actions = {
         pdfCharacters += part.length;
       }
     }
+    await recordShardStage('pdf_text_success', { valid_rows: pdfParts.length });
     const source = [
       'Course: ' + (course.code ? course.code + ' — ' : '') + course.title,
       course.description ? 'Course description: ' + course.description : '',
