@@ -1058,6 +1058,14 @@ test('question provider attempts have a hard timeout within the job runtime budg
   assert.match(writer, /withStageTimeout\(call\(prompt, customBody\), providerTimeout, 'question-bank ' \+ name\)/);
 });
 
+test('question shard telemetry cannot block the serialized insert queue', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const metricWriter = admin.slice(admin.indexOf('function persistQuestionShardMetric'), admin.indexOf('function recordQuestionGenerationShardMetric'));
+  assert.match(metricWriter, /background\(write\)/);
+  assert.match(metricWriter, /return Promise\.resolve\(\)/);
+  assert.doesNotMatch(metricWriter, /return write/);
+});
+
 test('course jobs resume partial 50-question batches within the same scheduler invocation', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   assert.match(admin, /const runClaimedJob = async function \(job\)/);
