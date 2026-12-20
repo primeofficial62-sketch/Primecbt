@@ -52,9 +52,39 @@ export default {
     const secret = env.CRON_SECRET || "";
 
     if (controller.cron === "* * * * *") {
-      // The question-generation cron runs on even UTC minutes. Run Community
-      // collection on odd minutes so its network workload does not overlap it.
-      if (new Date(controller.scheduledTime).getUTCMinutes() % 2 === 0) return;
+      // Use this single every-minute trigger for both workloads: question jobs on
+      // even UTC minutes, Community collection on odd minutes. Do not depend on a
+      // second overlapping */2 trigger to resume the durable question queue.
+      if (new Date(controller.scheduledTime).getUTCMinutes() % 2 === 0) {
+        const response = await handleAdmin(new Request("https://internal/api/admin", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "run_jobs" })
+        }), env, ctx);
+        if (!response.ok) {
+          console.error("Question-job processing failed:", response.status, (await response.text()).slice(0, 300));
+        }
+        try {
+          const result = await processEndedChallenges(env);
+          if (result.completed || result.notifications) console.log("Quiz challenge expiry sweep:", result);
+        } catch (error) {
+          console.error("Quiz challenge expiry sweep failed:", error?.message || String(error));
+        }
+        if (secret) {
+          try {
+            const retryResponse = await handleEmail(new Request("https://internal/api/email?action=staff-application-retry", {
+              method: "POST",
+              headers: { authorization: "Bearer " + secret }
+            }), env);
+            if (!retryResponse.ok) {
+              console.error("Staff application email retry failed:", retryResponse.status, (await retryResponse.text()).slice(0, 300));
+            }
+          } catch (error) {
+            console.error("Staff application email retry failed:", error?.message || String(error));
+          }
+        }
+        return;
+      }
       const startedAt = new Date().toISOString();
       const runId = await startCommunityNewsSyncRun(env, startedAt);
       if (!runId) {
@@ -74,38 +104,6 @@ export default {
         if (lifecycle.expiredJobs || lifecycle.expiredOffers || lifecycle.remindersSent) console.log("PRIME Community opportunity lifecycle:", lifecycle);
       } catch (error) {
         console.error("PRIME Community opportunity lifecycle failed:", error?.message || String(error));
-      }
-      return;
-    }
-
-    // This private Worker call processes queued PDF/course question jobs and saves progress between runs.
-    if (controller.cron !== "0 7 * * *") {
-      const response = await handleAdmin(new Request("https://internal/api/admin", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "run_jobs" })
-      }), env, ctx);
-      if (!response.ok) {
-        console.error("Question-job cancellation failed:", response.status, (await response.text()).slice(0, 300));
-      }
-      try {
-        const result = await processEndedChallenges(env);
-        if (result.completed || result.notifications) console.log("Quiz challenge expiry sweep:", result);
-      } catch (error) {
-        console.error("Quiz challenge expiry sweep failed:", error?.message || String(error));
-      }
-      if (secret) {
-        try {
-          const retryResponse = await handleEmail(new Request("https://internal/api/email?action=staff-application-retry", {
-            method: "POST",
-            headers: { authorization: "Bearer " + secret }
-          }), env);
-          if (!retryResponse.ok) {
-            console.error("Staff application email retry failed:", retryResponse.status, (await retryResponse.text()).slice(0, 300));
-          }
-        } catch (error) {
-          console.error("Staff application email retry failed:", error?.message || String(error));
-        }
       }
       return;
     }
