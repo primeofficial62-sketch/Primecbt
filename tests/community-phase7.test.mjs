@@ -88,7 +88,7 @@ test('student announcement experience provides working inline search, category c
   assert.match(js, /selectedCategory=value/);
   assert.match(js, /grant_provider,grant_amount,grant_coverage,grant_industry/);
   assert.match(js, /event_organiser,event_location,event_mode,competition_prize,competition_theme/);
-  assert.match(js, /community-primary-link/);
+  assert.doesNotMatch(js, /community-primary-link|community-opportunity-meta/);
   assert.match(js, /announcementResultCount/);
   assert.match(css, /community-quick-chip\.is-active/);
   assert.match(css, /community-image-placeholder/);
