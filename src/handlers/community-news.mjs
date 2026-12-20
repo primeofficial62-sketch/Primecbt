@@ -1173,7 +1173,7 @@ export async function handleCommunityImage(request) {
     }
     const type = (upstream.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
     const size = Number(upstream.headers.get("content-length") || 0);
-    if (!upstream.ok || !isAllowedImageHost(target.hostname) || !type.startsWith("image/") || size > 8 * 1024 * 1024) return new Response("Image unavailable", { status: 502 });
+    if (!upstream.ok || !isAllowedImageHost(target.hostname, sourceHost) || !type.startsWith("image/") || size > 8 * 1024 * 1024) return new Response("Image unavailable", { status: 502 });
     const body = await upstream.arrayBuffer();
     if (!body.byteLength || body.byteLength > 8 * 1024 * 1024) return new Response("Image unavailable", { status: 502 });
     return new Response(body, { status: 200, headers: {
