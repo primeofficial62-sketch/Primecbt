@@ -2980,7 +2980,7 @@ async function processJobs(req) {
     // uploads starving older jobs. Retry/lease eligibility is applied in both lanes.
     const freshSince = new Date(Date.now() - 24 * 60 * 60000).toISOString();
     const eligibility = '&status=in.(pending,running)&fails=lt.' + MAX_JOB_FAILURES + '&and=(or(locked_until.is.null,locked_until.lt.' + enc(now) + '),or(retry_at.is.null,retry_at.lte.' + enc(now) + '))';
-    const freshRows = (await sb('/rest/v1/question_jobs?select=*' + eligibility + '&created_at=gte.' + enc(freshSince) + '&order=created_at.desc&limit=40')).data || [];
+    const freshRows = (await sb('/rest/v1/question_jobs?select=*' + eligibility + '&created_at=gte.' + enc(freshSince) + '&order=created_at.asc&limit=40')).data || [];
     const backlogRows = (await sb('/rest/v1/question_jobs?select=*' + eligibility + '&created_at=lt.' + enc(freshSince) + '&order=fails.asc,saved.desc,created_at.asc&limit=80')).data || [];
     const freshEligible = freshRows.filter(function (j) { return !j.retry_at || new Date(j.retry_at) <= new Date(); });
     const backlogEligible = backlogRows.filter(function (j) { return !j.retry_at || new Date(j.retry_at) <= new Date(); });
@@ -2989,8 +2989,8 @@ async function processJobs(req) {
     // Allocate all available slots. Reserve up to half for fresh uploads, but never
     // leave capacity idle when the fresh lane has fewer jobs (or none).
     // With one worker slot, floor(1 / 2) reserved zero slots for fresh uploads forever.
-    // Alternate the single slot between fresh and backlog lanes on successive two-minute ticks.
-    const freshTurn = new Date(now).getUTCMinutes() % 4 === 0;
+    // Alternate the single slot evenly between fresh and backlog lanes on successive minute ticks.
+    const freshTurn = new Date(now).getUTCMinutes() % 2 === 0;
     const freshFirstLimit = Math.min(freshEligible.length, slots === 1 ? (freshTurn ? 1 : 0) : Math.floor(slots / 2));
     const backlogLimit = Math.min(backlogEligibleUnique.length, slots - freshFirstLimit);
     const extraFreshLimit = Math.min(freshEligible.length - freshFirstLimit, slots - freshFirstLimit - backlogLimit);
