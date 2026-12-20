@@ -435,7 +435,7 @@ test('material indexing permanently fails unrecoverable storage errors instead o
   const block = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(block, /permanentStorageFailure/);
-  assert.match(block, /Could not download the file \\(402\\)/);
+  assert.match(block, /Could not download the file \(402\)/);
   assert.match(block, /PDF not found in Cloudflare R2/);
   assert.match(block, /status:permanentStorageFailure\?'failed':'pending'/);
   assert.match(block, /retry_at:permanentStorageFailure\?null:/);
