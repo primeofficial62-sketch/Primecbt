@@ -193,7 +193,7 @@ async function createOrResumeAttempt(url, key, challenge, userId) {
   if (links.length !== Number(challenge.question_count)) throw new HttpError(409, "The official question set is incomplete. Please contact PRIME-CBT support.");
   const ids = links.map((link) => link.question_id);
   const questions = await dbRequest(url, key,
-    "/rest/v1/questions?select=id,options&id=in." + inFilter(ids)) || [];
+    "/rest/v1/questions?select=id,options&is_active=eq.true&id=in." + inFilter(ids)) || [];
   const byId = new Map(questions.map((question) => [String(question.id), question]));
   if (ids.some((id) => !byId.has(String(id)))) throw new HttpError(409, "Some challenge questions are unavailable. Please contact PRIME-CBT support.");
   const orderedIds = shuffle(ids);
