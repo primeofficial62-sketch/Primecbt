@@ -743,7 +743,7 @@ async function enrichThumbnails(items) {
   const remainder = missing.filter(item => !priority.includes(item));
   const targets = [...priority.slice(0, MAX_ARTICLE_IMAGE_LOOKUPS), ...remainder.slice(0, Math.max(0, MAX_ARTICLE_IMAGE_LOOKUPS - Math.min(priority.length, MAX_ARTICLE_IMAGE_LOOKUPS)))];
   let cursor = 0;
-  const workers = Array.from({ length: 4 }, async () => {
+  const workers = Array.from({ length: 6 }, async () => {
     while (cursor < targets.length) {
       const item = targets[cursor++];
       const details = await articleDetails(item);
@@ -993,7 +993,7 @@ async function backfillMissingAnnouncementImages(env) {
     const contentRange = countResponse.headers.get("content-range") || "";
     const total = Number(contentRange.split("/").pop());
     if (!Number.isFinite(total) || total <= 0) return 0;
-    const batchSize = 8;
+    const batchSize = 24;
     const offset = (Math.floor(Date.now() / 60000) * batchSize) % total;
     const fetchPage = async (pageOffset, pageLimit) => {
       if (pageLimit <= 0) return [];
