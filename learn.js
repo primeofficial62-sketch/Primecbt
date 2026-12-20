@@ -99,45 +99,80 @@ async function loadCoursePdfMaterials(){
  const courseCode=String(selectedCourse.code||selectedCourse.title||'').trim();
  const courseKey=normalizeMaterialCourse(courseCode);
  if(!courseKey)return;
- // Student-visible PDFs come only from the current private PRIME-CBT Worker/R2 route.
- // Keep the material category so Past Questions can be shown separately and never
- // enter study-topic extraction or Practice topic synchronization.
- const r=await db.from('materials').select('id,title,course,category,file_url,topic,created_at')
-  .like('file_url','%/api/material-pdf/%').order('created_at',{ascending:true});
- if(r.error){console.warn('Course PDFs:',r.error.message);return;}
- courseMaterials=(r.data||[]).filter(m=>
-  normalizeMaterialCourse(m.course)===courseKey &&
-  m.file_url && /\.pdf(\?|#|$)/i.test(m.file_url)
- ).sort((a,b)=>{
-  const titleA=String(a.title||'').trim(),titleB=String(b.title||'').trim();
-  const markers=/\\b(part|module|unit|chapter|section|volume|vol)\\s*[-.#:]?\\s*(\\d+)\\b/ig;
-  const partsA=[...titleA.matchAll(markers)],partsB=[...titleB.matchAll(markers)];
-  if(partsA.length&&partsB.length){
-   const count=Math.min(partsA.length,partsB.length);
-   for(let i=0;i<count;i++){
-    const typeA=partsA[i][1].toLowerCase(),typeB=partsB[i][1].toLowerCase();
-    const rank={module:0,part:1,unit:2,chapter:3,section:4,volume:5,vol:5};
-    const typeDiff=(rank[typeA]??9)-(rank[typeB]??9);
-    if(typeDiff)return typeDiff;
-    const numberDiff=Number(partsA[i][2])-Number(partsB[i][2]);
-    if(numberDiff)return numberDiff;
+ const status=document.createElement('div');
+ status.className='learn-status';
+ status.textContent='Loading course PDFs…';
+ if(box)box.append(status);
+ try{
+  // Query by course first. Filtering by the URL route here hid valid PDFs when
+  // storage URLs differed (legacy Supabase URLs, encoded R2 object paths, etc.).
+  const r=await db.from('materials')
+   .select('id,title,course,category,file_url,topic,created_at')
+   .ilike('course',courseCode)
+   .order('created_at',{ascending:true});
+  if(r.error)throw r.error;
+  courseMaterials=(r.data||[]).filter(m=>{
+   const url=String(m.file_url||'').trim();
+   const path=url.split(/[?#]/,1)[0].toLowerCase();
+   return normalizeMaterialCourse(m.course)===courseKey && path.endsWith('.pdf');
+  }).sort((a,b)=>{
+   const titleA=String(a.title||'').trim(),titleB=String(b.title||'').trim();
+   const markers=/\\b(part|module|unit|chapter|section|volume|vol)\\s*[-.#:]?\\s*(\\d+)\\b/ig;
+   const partsA=[...titleA.matchAll(markers)],partsB=[...titleB.matchAll(markers)];
+   if(partsA.length&&partsB.length){
+    const count=Math.min(partsA.length,partsB.length);
+    for(let i=0;i<count;i++){
+     const typeA=partsA[i][1].toLowerCase(),typeB=partsB[i][1].toLowerCase();
+     const rank={module:0,part:1,unit:2,chapter:3,section:4,volume:5,vol:5};
+     const typeDiff=(rank[typeA]??9)-(rank[typeB]??9);
+     if(typeDiff)return typeDiff;
+     const numberDiff=Number(partsA[i][2])-Number(partsB[i][2]);
+     if(numberDiff)return numberDiff;
+    }
+    if(partsA.length!==partsB.length)return partsA.length-partsB.length;
    }
-   if(partsA.length!==partsB.length)return partsA.length-partsB.length;
+   const byTitle=titleA.localeCompare(titleB,undefined,{numeric:true,sensitivity:'base'});
+   if(byTitle)return byTitle;
+   return String(a.created_at||'').localeCompare(String(b.created_at||''));
+  });
+  if(!courseMaterials.length){
+   if(box){status.textContent='No PDF materials have been added for '+courseCode+' yet.';}
+   return;
   }
-  const byTitle=titleA.localeCompare(titleB,undefined,{numeric:true,sensitivity:'base'});
-  if(byTitle)return byTitle;
-  return String(a.created_at||'').localeCompare(String(b.created_at||''));
- });
- if(!courseMaterials.length)return;
- const studyMaterials=courseMaterials.filter(m=>!isPastQuestionMaterial(m));
- const ids=studyMaterials.map(m=>String(m.id));
- if(ids.length){
-  try{const t=await db.from('material_topics').select('material_id,topic').in('material_id',ids);if(!t.error)(t.data||[]).forEach(row=>{const id=String(row.material_id);if(!materialTopics.has(id))materialTopics.set(id,[]);if(row.topic&&!materialTopics.get(id).includes(row.topic))materialTopics.get(id).push(row.topic);});}catch(e){console.warn('PDF topic lookup:',e.message);}
+  const studyMaterials=courseMaterials.filter(m=>!isPastQuestionMaterial(m));
+  const ids=studyMaterials.map(m=>String(m.id));
+  if(ids.length){
+   try{
+    const t=await db.from('material_topics').select('material_id,topic').in('material_id',ids);
+    if(!t.error)(t.data||[]).forEach(row=>{
+     const id=String(row.material_id);
+     if(!materialTopics.has(id))materialTopics.set(id,[]);
+     if(row.topic&&!materialTopics.get(id).includes(row.topic))materialTopics.get(id).push(row.topic);
+    });
+   }catch(e){console.warn('PDF topic lookup:',e.message);}
+  }
+  renderCoursePdfMaterials();
+  // Only study PDFs can contribute Practice topics; past-question papers stay separate.
+  for(const m of studyMaterials){
+   if((materialTopics.get(String(m.id))||[]).length)continue;
+   m._extracting=true;renderCoursePdfMaterials();
+   try{
+    const found=await extractMaterialTopics(m.file_url);
+    if(found.length){
+     const rows=found.map(topic=>({material_id:String(m.id),course:courseCode,course_key:courseKey,topic,topic_key:topicKey(topic)}));
+     const saved=await db.from('material_topics').upsert(rows,{onConflict:'material_id,topic_key',ignoreDuplicates:true});
+     if(saved.error)throw saved.error;
+     materialTopics.set(String(m.id),found);
+     await refreshMergedCourseTopics(found);
+    }
+    m._extracting=false;
+   }catch(e){m._extracting=false;console.warn('PDF topic extraction:',m.title,e.message);}
+   renderCoursePdfMaterials();
+  }
+ }catch(e){
+  console.error('Course PDF loading failed:',e);
+  if(box){status.textContent='Could not load PDFs for '+courseCode+'. Please try again. '+(e.message||'');}
  }
- renderCoursePdfMaterials();
- // Only course outlines and study PDFs can contribute Practice topics.
- // Past-question papers remain a read-only revision resource.
- for(const m of studyMaterials){if((materialTopics.get(String(m.id))||[]).length)continue;m._extracting=true;renderCoursePdfMaterials();try{const found=await extractMaterialTopics(m.file_url);if(found.length){const rows=found.map(topic=>({material_id:String(m.id),course:courseCode,course_key:courseKey,topic,topic_key:topicKey(topic)}));const saved=await db.from('material_topics').upsert(rows,{onConflict:'material_id,topic_key',ignoreDuplicates:true});if(saved.error)throw saved.error;materialTopics.set(String(m.id),found);await refreshMergedCourseTopics(found);}m._extracting=false;}catch(e){m._extracting=false;console.warn('PDF topic extraction:',m.title,e.message);}renderCoursePdfMaterials();}
 }
 const topicCacheKey=c=>'primecbt_learn_topics_v2:'+String(c.id);
 function isReadableLearnTopic(value){const s=String(value||'').trim();if(s.length<4)return false;if(/^(in|of|and|or|the|to|with|from|for|by|as|at|on|is|are|was|were|into|between|because|which|that|but|it|they|he|she)\b/i.test(s))return false;if(/\b(of|and|or|the|for|to|with|between|by|from|into|during|if|because|which|that|but|as|on|in|at|must|known|making|people|italicized|be)$/i.test(s))return false;if(/^(godspeed|poseidon|presido|midzzy|study tip|likely examination areas|learning objectives?|course contents?|chapter (one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+)|module|section|ikenweiwe bolatito|nafisat)$/i.test(s))return false;if(/^[a-z]/.test(s))return false;return true;}
