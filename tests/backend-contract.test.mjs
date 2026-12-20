@@ -582,6 +582,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /const requestedPdf = Math.min\(50, Math.max\(0, Number\(job.target\) - existing\)\)/);
   const metricsMigration = await readFile(new URL('../supabase/migrations/20261220050000_question_generation_performance_metrics.sql', import.meta.url), 'utf8');
   assert.match(metricsMigration, /create table if not exists public\.question_generation_batch_metrics/i);
+  assert.match(metricsMigration, /create table if not exists public\.question_generation_shard_metrics/i);
   assert.match(metricsMigration, /enable row level security/i);
   assert.match(adminHtml, /Generation performance · recent batches/);
   assert.match(adminHtml, /pqMetrics/);
