@@ -909,7 +909,7 @@ test('PDF generation persists question counts after each successful batch', asyn
   assert.match(admin, /locked_until: new Date\(Date\.now\(\) \+ JOB_LOCK_MS\)/);
   assert.match(admin, /await reportProgress\(\)/);
   assert.match(admin, /const need = Math\.min\(target - have, 50\)/);
-  assert.match(admin, /count: Math\.min\(50, job\.target - saved\)/);
+  assert.match(admin, /count: Math\.min\(10, job\.target - saved\)/);
   assert.match(admin, /stats\.saved >= need && total < target/);
   assert.match(admin, /generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target, jobId: job\.id \}\)/);
 });
