@@ -233,13 +233,20 @@ class HttpError extends Error { constructor(status, msg) { super(msg); this.stat
 /* ---------- Supabase REST (server-side, service key) ---------- */
 async function sb(path, opts) {
   opts = opts || {};
-  const res = await fetch(supabaseUrl() + path, {
-    method: opts.method || 'GET',
-    headers: Object.assign({ apikey: serviceKey(), 'Content-Type': 'application/json' }, serviceKey() && serviceKey().startsWith('eyJ') ? { Authorization: 'Bearer ' + serviceKey() } : {}, opts.headers || {}),
-    body: opts.body == null ? undefined : JSON.stringify(opts.body),
-    signal: AbortSignal.timeout(20000)
-  });
-  const text = await res.text();
+  const controller = new AbortController();
+  const abortTimer = setTimeout(function () { controller.abort(); }, 19000);
+  let res;
+  try {
+    res = await withStageTimeout(fetch(supabaseUrl() + path, {
+      method: opts.method || 'GET',
+      headers: Object.assign({ apikey: serviceKey(), 'Content-Type': 'application/json' }, serviceKey() && serviceKey().startsWith('eyJ') ? { Authorization: 'Bearer ' + serviceKey() } : {}, opts.headers || {}),
+      body: opts.body == null ? undefined : JSON.stringify(opts.body),
+      signal: controller.signal
+    }), 20000, 'Supabase request ' + String(path).slice(0, 100));
+  } finally {
+    clearTimeout(abortTimer);
+  }
+  const text = await withStageTimeout(res.text(), 10000, 'Supabase response body');
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
   if (!res.ok) {
@@ -1356,24 +1363,31 @@ async function loadMaterialText(mat, fallback) {
 }
 function withStageTimeout(promise, ms, stage) {
   const timeoutError = function () {
-    return new Error('Material processing timed out during ' + stage + ' after ' + Math.round(ms / 1000) + ' seconds.');
+    return new Error('Processing timed out during ' + stage + ' after ' + Math.round(ms / 1000) + ' seconds.');
   };
-  // AbortSignal.timeout uses the Worker's native deadline timer. Keep a plain
-  // timer fallback for runtimes that do not expose it; do not depend on scheduler.wait
-  // because a stalled scheduler timer can leave a Cron invocation holding its lease.
-  let timeoutPromise;
-  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-    const timeoutSignal = AbortSignal.timeout(ms);
-    timeoutPromise = new Promise(function (_, reject) {
-      if (timeoutSignal.aborted) return reject(timeoutError());
-      timeoutSignal.addEventListener('abort', function () { reject(timeoutError()); }, { once: true });
+  // Always use an independent timer race. AbortSignal.timeout alone proved
+  // insufficient for a few stalled Worker subrequests: the Cron invocation kept
+  // its lease even after the nominal fetch timeout. Callers should also abort the
+  // underlying request where possible; this timer guarantees the stage can unwind.
+  return new Promise(function (resolve, reject) {
+    let settled = false;
+    const timer = setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      reject(timeoutError());
+    }, ms);
+    Promise.resolve(promise).then(function (value) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    }, function (error) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(error);
     });
-  } else {
-    timeoutPromise = new Promise(function (_, reject) {
-      setTimeout(function () { reject(timeoutError()); }, ms);
-    });
-  }
-  return Promise.race([Promise.resolve(promise), timeoutPromise]);
+  });
 }
 async function loadMaterialTextUncached(mat, fallback) {
   const cacheKey = mat && mat.id && mat.file_url ? String(mat.id) + '|' + String(mat.file_hash || mat.file_url) : '';
