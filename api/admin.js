@@ -865,7 +865,7 @@ async function askXkiro(prompt, customBody) {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + candidate.key, 'Content-Type': 'application/json' },
         body: JSON.stringify(requestBody),
-        signal: AbortSignal.timeout(Math.min(20000, Math.max(timeLeft() - 5000, 5000)))
+        signal: combineAbortSignals(requestSignal, Math.min(20000, Math.max(timeLeft() - 5000, 5000)))
       });
       data = await response.json().catch(function () { return {}; });
     } catch (error) { lastError = error && error.message || 'NVIDIA request timed out.'; continue; }
@@ -1067,7 +1067,13 @@ async function askQuestionBankWriter(prompt, customBody, options) {
           }));
         }
         try {
-          const raw = await entry[1](controllers[index].signal);
+          // Enforce an independent wall-clock cap even if key lookup, response
+          // body parsing, or an upstream subrequest ignores AbortSignal.
+          const raw = await withStageTimeout(
+            entry[1](controllers[index].signal),
+            18000,
+            'fast provider ' + entry[0]
+          );
           const parsed = parseJsonArray(raw);
           if (!Array.isArray(parsed) || !parsed.length) throw new Error(entry[0] + ' returned no usable JSON question array.');
           if (diagnosticContext) {
@@ -1078,6 +1084,7 @@ async function askQuestionBankWriter(prompt, customBody, options) {
           }
           return { provider: entry[0], raw: raw, index: index };
         } catch (error) {
+          try { controllers[index].abort(); } catch (_) { /* already aborted */ }
           if (diagnosticContext) {
             await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
               stage: 'provider_attempt_failed', provider: entry[0],
