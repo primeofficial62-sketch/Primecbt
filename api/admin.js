@@ -2526,14 +2526,14 @@ async function runJob(req, job, t0) {
       const cur = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=status')).data || [])[0];
       if (!cur || cur.status !== 'running') return;
       try {
-        // Generate up to 50 questions as three balanced shards, with two spare candidates per shard. The insert queue caps saves at the target, while the spare candidates avoid slow follow-up calls for rejected rows.
+        // Generate up to 50 questions as two balanced shards. Two concurrent provider calls avoid the stalls seen with three or five siblings; small final tails receive spare candidates.
         // Each completed shard is deduplicated and saved immediately so one slow
         // shard cannot hide progress from the other completed shards.
         const batchStartedAt = Date.now();
         const requested = Math.min(50, job.target - saved);
-        const shardCount = Math.ceil(requested / 17);
+        const shardCount = Math.ceil(requested / 25);
         const shardSizes = Array.from({ length: shardCount }, function (_, i) {
-          return Math.min(19, Math.ceil(requested / shardCount) + 2);
+          return Math.min(25, Math.ceil(requested / shardCount) + (requested <= 3 ? 2 : 0));
         });
         const savedAtBatchStart = saved;
         let inserted = 0, insertElapsedMs = 0;
@@ -2631,7 +2631,7 @@ async function runJob(req, job, t0) {
                 count: shardSize,
                 total_target: (Number(job.total_before) || 0) + Number(job.target),
                 topic_ids: Array.isArray(job.topic_ids) ? job.topic_ids : [],
-                batch_no: batchNo * 3 + shard,
+                batch_no: batchNo * 2 + shard,
                 shard_no: shard,
                 defer_insert: true,
                 budget_ms: shardBudget
