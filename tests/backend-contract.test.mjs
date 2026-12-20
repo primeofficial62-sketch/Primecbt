@@ -1502,4 +1502,20 @@ test('fast question provider attempts record key lookup, HTTP response, body par
   assert.match(admin, /stage: 'provider_http_response'/);
   assert.match(admin, /stage: 'provider_body_parsed'/);
   assert.match(admin, /withStageTimeout\(res\.json\(\)/);
-});
+})
+
+test('provider diagnostics are compacted to stay within Worker subrequest limits', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const helperStart = admin.indexOf('const providerTraceStates = new Map()');
+  const helperEnd = admin.indexOf('/* ---------- run locks ---------- */', helperStart);
+  const helper = admin.slice(helperStart, helperEnd);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  assert.match(helper, /providerTraceStages/);
+  assert.match(helper, /retainedShardMetricStages/);
+  assert.match(helper, /stage === 'provider_attempt_start'/);
+  assert.match(helper, /method: 'PATCH'/);
+  assert.match(helper, /provider_trace: terminalRow\\.provider_trace/);
+  assert.match(helper, /if \\(!retainedShardMetricStages\\.has\\(stage\\)\\) return Promise\\.resolve\\(\\)/);
+  const migration = await readFile(new URL('../supabase/migrations/20261220101000_question_provider_trace_compaction.sql', import.meta.url), 'utf8');
+  assert.match(migration, /add column if not exists provider_trace jsonb/i);
+});;
