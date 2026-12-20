@@ -470,18 +470,6 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
           <input id="practiceQuestionCount" type="number" inputmode="numeric" min="1" max="500" value="10" aria-label="Number of practice questions" style="width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 16px var(--font-body)">
         </section>
 
-        <section class="setup-section" id="difficultySection">
-          <div class="section-head">
-            <div class="section-label" id="dLabel">Difficulty</div>
-          </div>
-          <div class="options-row" id="difficulty" role="radiogroup" aria-labelledby="dLabel">
-            <button type="button" class="option-chip" data-value="easy"   role="radio">Easy<span class="chip-n"></span></button>
-            <button type="button" class="option-chip" data-value="medium" role="radio">Medium<span class="chip-n"></span></button>
-            <button type="button" class="option-chip" data-value="hard"   role="radio">Hard<span class="chip-n"></span></button>
-            <button type="button" class="option-chip" data-value="mixed"  role="radio">Mixed<span class="chip-n"></span></button>
-          </div>
-        </section>
-
         <section class="setup-section" id="timeSection" hidden>
           <div class="section-head">
             <div class="section-label" id="tLabel">Time limit (minutes)</div>
@@ -530,7 +518,6 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
           <div class="session-preview-head"><strong>Your session</strong><span>Updates as you make changes</span></div>
           <div class="session-preview-grid">
             <div class="preview-item"><span>Question set</span><b id="previewCount">—</b></div>
-            <div class="preview-item"><span>Difficulty</span><b id="previewDifficulty">—</b></div>
             <div class="preview-item"><span>Answer feedback</span><b id="previewFeedback">—</b></div>
             <div class="preview-item"><span>Question order</span><b id="previewOrder">—</b></div>
             <div class="preview-item" id="previewDurationWrap"><span>Estimated duration</span><b id="previewDuration">—</b></div>
@@ -591,8 +578,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
         courseId: 'id',
         courseTitle: 'title',
         courseCode: 'code',
-        questionCourse: 'course_id',
-        questionDifficulty: 'difficulty'
+        questionCourse: 'course_id'
       },
       countSteps: [10, 20, 30, 50, 100], // selectable sizes; only sizes the course can fill are shown
       nextPage: 'cbt.html',
@@ -601,7 +587,6 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       pollMs: 20000                      // refresh interval used only when realtime isn't connected
     };
 
-    const DIFFICULTIES = ['easy', 'medium', 'hard'];
     const PREF_KEY = 'primecbt:practice-setup';
     const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -613,7 +598,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       msgTitle: $('msgTitle'), msgBody: $('msgBody'), msgBtn: $('msgBtn'),
       form: $('setupForm'),
       past: $('pastPanel'), pastList: $('pastList'), pastCount: $('pastCount'),
-      qRow: $('questionCount'), dRow: $('difficulty'), dSection: $('difficultySection'),
+      qRow: $('questionCount'),
       modeGrid: $('modeSelect'), toggle: $('randomizeToggle'),
       avail: $('availableText'),
       cta: $('bottomCta'),
@@ -624,11 +609,9 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       course: null,
       group: null,              // every course that shares this course's code
       qCourseCol: null,
-      qDiffCol: null,
-      counts: { easy: 0, medium: 0, hard: 0, total: 0 },
+      counts: { total: 0 },
       count: 10,
       practiceMinutes: 10,
-      difficulty: 'medium',
       mode: 'practice',
       randomize: true,
       wantMax: false,
@@ -644,7 +627,6 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
     /* ---------- Saved choices (the user's own selections) ---------- */
     try {
       const saved = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
-      if (['easy', 'medium', 'hard', 'mixed'].includes(saved.difficulty)) state.difficulty = saved.difficulty;
       if (['practice', 'timed'].includes(saved.mode)) state.mode = saved.mode;
       state.mode = 'timed'; // Practice Questions use the student's chosen time limit.
       if (typeof saved.randomize === 'boolean') state.randomize = saved.randomize;
@@ -656,7 +638,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       if (state.kind !== 'generic' && state.kind !== 'timed') return;   // other modes have fixed settings
       try {
         localStorage.setItem(PREF_KEY, JSON.stringify({
-          difficulty: state.difficulty, mode: state.mode,
+          mode: state.mode,
           randomize: state.randomize, count: state.count, pace: state.pace, practiceMinutes: state.practiceMinutes
         }));
       } catch (_) {}
@@ -682,7 +664,6 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       else if (m.includes('topic') && topicKeyParam) state.kind = 'topic';
       if (state.kind === 'generic') return;
       state.mode = (state.kind === 'timed' || state.kind === 'mock') ? 'timed' : 'practice';
-      if (state.kind !== 'timed') state.difficulty = 'mixed';
       if (state.kind === 'quick') { state.count = 10; state.randomize = true; }
       if (state.kind === 'mock') state.randomize = true;
       if (state.kind === 'weak') state.randomize = true;
@@ -803,16 +784,12 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       // mistake transient WebView/network failures for a missing database column.
       state.qCourseCol = await detectColumn(T.questions, [C.questionCourse, 'course_id', 'courseId', 'course']);
       if (!state.qCourseCol) throw new Error('Could not verify the questions.course_id column. Check the database connection and API response, then retry.');
-      state.qDiffCol = await detectColumn(T.questions, [C.questionDifficulty, 'difficulty', 'level']);
-      el.dSection.hidden = !state.qDiffCol;
-      if (!state.qDiffCol) state.difficulty = 'mixed';
     }
 
-    async function countQuestions(difficulty) {
-      let q = db.from(T.questions)
+    async function countQuestions() {
+      const q = db.from(T.questions)
         .select('id', { count: 'exact', head: true })
         .in(state.qCourseCol, courseIdsParam.length ? courseIdsParam : [state.course[C.courseId]]);
-      if (difficulty && state.qDiffCol) q = q.ilike(state.qDiffCol, difficulty);
       const { count, error } = await q;
       if (error) throw error;
       return count || 0;
@@ -826,16 +803,12 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
         if (error) throw error;
         if (token !== loadToken) return false;
         state.topicRows = data || [];
-        const n = (d) => state.topicRows.filter((r) => String(r.difficulty).toLowerCase() === d).length;
-        state.counts = { total: state.topicRows.length, easy: n('easy'), medium: n('medium'), hard: n('hard') };
+        state.counts = { total: state.topicRows.length };
         return true;
       }
-      const [total, ...byDiff] = await Promise.all([
-        countQuestions(null),
-        ...(state.qDiffCol ? DIFFICULTIES.map(countQuestions) : [0, 0, 0])
-      ]);
+      const total = await countQuestions();
       if (token !== loadToken) return false;
-      state.counts = { total, easy: byDiff[0] || 0, medium: byDiff[1] || 0, hard: byDiff[2] || 0 };
+      state.counts = { total };
       if (state.kind === 'weak') await loadWeak();
       return token === loadToken;
     }
@@ -993,8 +966,6 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       show('past');
     }
 
-    const availableFor = (diff) => diff === 'mixed' ? state.counts.total : state.counts[diff] || 0;
-
     /* ---------- Per-mode behaviour ---------- */
     const KIND_INFO = {
       quick: ['Quick Practice', 'A short random set with answers shown instantly. No timer, no pressure. Good for a fast warm-up.'],
@@ -1008,13 +979,12 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
     const STEPS = { quick: [5, 10, 15, 20], weak: [10, 20, 30, 50] };
     const stepsFor = () => STEPS[state.kind] || CONFIG.countSteps;
     const isTimed = () => state.kind === 'mock' || state.kind === 'generic';
-    const usesDifficulty = () => !!state.qDiffCol && (state.kind === 'timed' || state.kind === 'generic');
     const secsPerQ = () => state.kind === 'mock' ? MOCK_SECS : state.pace;
     const totalMinutes = () => state.kind === 'mock' ? 10 : Math.max(1, Math.min(300, Number(state.practiceMinutes) || 10));
     function poolSize() {
       if (state.kind === 'weak') return state.weakIds.length;
       if (state.kind === 'quick' || state.kind === 'mock') return state.counts.total;
-      return availableFor(state.difficulty);
+      return state.counts.total;
     }
 
     /* ---------- Render ---------- */
@@ -1031,10 +1001,6 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
     }
 
     function reconcile() {
-      if (usesDifficulty() && availableFor(state.difficulty) === 0) {
-        const next = ['medium', 'easy', 'hard'].find((d) => availableFor(d) > 0);
-        state.difficulty = next || 'mixed';
-      }
       if (state.kind === 'mock') { state.count = 30; return; }
       if (state.kind === 'generic') {
         const available = Math.max(0, Math.min(poolSize(), capQ()));
@@ -1063,7 +1029,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       if (state.kind === 'mock') {
         const ul = document.createElement('ul');
         [
-          (state.count || 0) + ' questions, all difficulties, shuffled',
+          (state.count || 0) + ' questions selected at random from the course bank',
           totalMinutes() + ' minutes (' + MOCK_SECS + ' seconds per question)',
           'The timer cannot be paused',
           'No answers shown until you submit',
@@ -1079,12 +1045,8 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       const n = Number(state.count) || 0;
       const isMock = state.kind === 'mock';
       const timed = isTimed();
-      const difficulty = (state.kind === 'quick' || state.kind === 'weak' || state.kind === 'mock' || state.kind === 'topic')
-        ? 'Mixed'
-        : (state.difficulty || 'mixed').replace(/^./, (c) => c.toUpperCase());
       const modeLabel = state.kind === 'mock' ? 'Mock Exam' : 'Practice Questions';
       text('previewCount', isMock ? '30 questions · fixed mock exam' : (n ? n + ' questions' : 'Choose a question count'));
-      text('previewDifficulty', difficulty);
       text('previewFeedback', 'At the end');
       text('previewOrder', (state.kind === 'quick' || isMock || state.kind === 'weak' || state.kind === 'topic' || state.randomize) ? 'Shuffled' : 'Course order');
       text('previewDuration', timed ? (totalMinutes() + ' minutes') : 'No timer');
@@ -1100,20 +1062,9 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
 
       $('modeSection').hidden = true; // Practice Questions is untimed; Mock Exam is the only timed option.
       $('countSection').hidden = state.kind === 'mock';
-      el.dSection.hidden = !usesDifficulty();
       $('timeSection').hidden = state.kind === 'mock';
       $('randSection').hidden = state.kind === 'quick' || state.kind === 'mock';
       $('qLabel').textContent = state.kind === 'weak' ? 'How many weak questions' : 'Number of Questions';
-
-      el.dRow.querySelectorAll('.option-chip').forEach((chip) => {
-        const d = chip.dataset.value;
-        const n = availableFor(d);
-        chip.querySelector('.chip-n').textContent = n.toLocaleString() + (n === 1 ? ' question' : ' questions');
-        chip.disabled = n === 0;
-        const on = d === state.difficulty;
-        chip.classList.toggle('active', on);
-        chip.setAttribute('aria-checked', String(on));
-      });
 
       const avail = poolSize();
       const countInput = $('practiceQuestionCount');
@@ -1249,14 +1200,6 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       if (total) total.textContent = 'Time limit: ' + state.practiceMinutes + ' minutes';
     });
 
-    el.dRow.addEventListener('click', (e) => {
-      const chip = e.target.closest('.option-chip');
-      if (!chip || chip.disabled) return;
-      state.difficulty = chip.dataset.value;
-      savePrefs(); render();
-    });
-
-
 
     const pickMode = (card) => { state.kind = card.dataset.value === 'mock' ? 'mock' : 'generic'; state.mode = 'timed'; if (state.kind === 'mock') state.randomize = true; savePrefs(); render(); };
     el.modeGrid.addEventListener('click', (e) => {
@@ -1342,7 +1285,6 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
         courseIds: (courseIdsParam.length ? courseIdsParam : [id]).join(','),
         topic: String(courseTitleOf(state.course) || topicParam),
         count: String(state.count),
-        difficulty: usesDifficulty() ? state.difficulty : 'mixed',
         mode: timed ? 'timed' : 'practice',
         kind: state.kind,
         randomize: String(state.kind === 'quick' || state.kind === 'mock' ? true : state.randomize),
