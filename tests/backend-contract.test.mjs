@@ -1360,7 +1360,7 @@ test('fast 50-question batches rotate a second Gemini key and recover partial sh
   assert.match(admin, /for \(let attempt = 0; attempt < 2; attempt\+\+\)/);
   assert.match(admin, /background\(jobPatch\(job\.id, \{/);
   assert.match(admin, /Return after one course batch/);
-  assert.match(admin, /batch_no: batchNo \* 3 \+ shard/);
+  assert.match(admin, /batch_no: batchNo \* 3 \+ shard/);  assert.match(admin, /if \(fastQuestionBatch\)[\s\S]{0,900}askGroq\(prompt, body, options && options\.signal, options && options\.diagnosticContext\)/);
 });
 
 test('late course-generation shards cannot insert after their job leaves running state', () => {
