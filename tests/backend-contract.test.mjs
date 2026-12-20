@@ -953,6 +953,11 @@ test('question writer prioritises Gemini and retains the other providers as fall
   assert.match(admin, /recordShardStage\('context_missing'/);
   assert.match(admin, /Internal question shard is missing its shared generation deadline context/);
   assert.match(admin, /const shardResults = await runCtx\.run\(\{ deadline: Date\.now\(\) \+ shardBudget, fastQuestionBatch: true \}/);
+  assert.match(admin, /getPracticeCourseTopicsUncached\(sharedCourse\)/);
+  assert.match(admin, /preloaded_practice: sharedPractice/);
+  assert.match(admin, /preloaded_pdf_parts: sharedPdfParts/);
+  assert.match(admin, /pdfOffset \+= 4/);
+  assert.match(admin, /return await pending\.promise/);
   assert.match(admin, /fastQuestionBatch: true/);
   assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math\.min\(usable\.length, 16\) : Math\.min\(usable\.length, fastQuestionBatch \? 1 : 3\)/);
 });
