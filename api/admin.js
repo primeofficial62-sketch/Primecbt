@@ -1035,6 +1035,12 @@ async function askQuestionBankWriter(prompt, customBody) {
     ['xkiro', askXkiro],
     ['nvidia', askNvidia]
   ];
+  const fastQuestionBatch = !!(runCtx.getStore() && runCtx.getStore().fastQuestionBatch);
+  if (fastQuestionBatch) {
+    const answer = await askGemini(prompt, customBody);
+    if (typeof answer === 'string' && answer.trim()) return answer;
+    throw new Error('Fast Gemini question-generation request returned no usable response.');
+  }
   for (const entry of providers) {
     const name = entry[0], call = entry[1];
     if (timeLeft() < 9000) break;
@@ -2026,6 +2032,13 @@ async function runJob(req, job, t0) {
         const shardSizes = Array.from({ length: shardCount }, function (_, i) {
           return Math.min(10, requested - (i * 10));
         });
+        const savedAtBatchStart = saved;
+        let inserted = 0, insertElapsedMs = 0;
+        const seen = Object.create(null);
+        let writeQueue = Promise.resolve();
+        let shardFailures = 0;
+        const shardErrors = [];
+        const sourceTimes = [], providerTimes = [], validationTimes = [];
         const shardResults = await Promise.allSettled(shardSizes.map(function (shardSize, shard) {
           return withStageTimeout(actions.generate_course_questions(req, null, {
             course_id: job.course_id,
@@ -2036,34 +2049,50 @@ async function runJob(req, job, t0) {
             shard_no: batchNo * 5 + shard,
             defer_insert: true,
             budget_ms: shardBudget
-          }), Math.max(15000, Math.min(100000, shardBudget - 5000)), 'parallel course question shard ' + (shard + 1));
+          }), Math.max(15000, Math.min(100000, shardBudget - 5000)), 'parallel course question shard ' + (shard + 1)).then(async function (value) {
+            sourceTimes.push(Number(value.source_elapsed_ms) || 0);
+            providerTimes.push(Number(value.provider_elapsed_ms) || 0);
+            validationTimes.push(Number(value.validation_elapsed_ms) || 0);
+            const rows = Array.isArray(value.candidate_rows) ? value.candidate_rows : [];
+            let shardInserted = 0;
+            const persist = writeQueue.then(async function () {
+              const uniqueRows = [], uniqueKeys = [];
+              rows.forEach(function (row) {
+                const key = normQ(row && row.question);
+                if (!key || seen[key]) return;
+                uniqueRows.push(row);
+                uniqueKeys.push(key);
+              });
+              if (!uniqueRows.length) return;
+              const insertStartedAt = Date.now();
+              await insertQuestions(uniqueRows);
+              insertElapsedMs += Date.now() - insertStartedAt;
+              uniqueKeys.forEach(function (key) { seen[key] = 1; });
+              shardInserted = uniqueRows.length;
+              inserted += shardInserted;
+              saved += shardInserted;
+              await jobPatch(job.id, {
+                saved: saved, batch_no: batchNo, fails: 0, error: null,
+                locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString()
+              }).catch(function (error) {
+                console.warn('Question shard progress checkpoint failed:', String(error && error.message || error).slice(0, 180));
+              });
+            });
+            writeQueue = persist.catch(function (error) {
+              shardErrors.push(String(error && error.message || error || 'Question shard insert failed').slice(0, 180));
+            });
+            await persist;
+            return Object.assign({}, value, { inserted_count: shardInserted });
+          });
         }));
-        const candidates = [];
-        const seen = Object.create(null);
-        let shardFailures = 0;
-        const shardErrors = [];
-        const sourceTimes = [], providerTimes = [], validationTimes = [];
         shardResults.forEach(function (result) {
           if (result.status !== 'fulfilled') {
             shardFailures++;
             shardErrors.push(String(result.reason && result.reason.message || result.reason || 'AI shard failed').slice(0, 180));
-            return;
           }
-          sourceTimes.push(Number(result.value.source_elapsed_ms) || 0);
-          providerTimes.push(Number(result.value.provider_elapsed_ms) || 0);
-          validationTimes.push(Number(result.value.validation_elapsed_ms) || 0);
-          const rows = Array.isArray(result.value && result.value.candidate_rows) ? result.value.candidate_rows : [];
-          rows.forEach(function (row) {
-            const key = normQ(row && row.question);
-            if (!key || seen[key]) return;
-            seen[key] = 1;
-            candidates.push(row);
-          });
         });
-        const insertStartedAt = Date.now();
-        if (candidates.length) await insertQuestions(candidates);
-        const inserted = candidates.length;
-        saved += inserted;
+        await writeQueue;
+        inserted = saved - savedAtBatchStart;
         batchNo++;
         empty = inserted ? 0 : empty + 1;
         fails = 0;
@@ -2076,7 +2105,7 @@ async function runJob(req, job, t0) {
           provider_avg_ms: providerTimes.length ? Math.round(providerTimes.reduce(function (sum, n) { return sum + n; }, 0) / providerTimes.length) : null,
           validation_max_ms: validationTimes.length ? Math.max.apply(null, validationTimes) : null,
           validation_avg_ms: validationTimes.length ? Math.round(validationTimes.reduce(function (sum, n) { return sum + n; }, 0) / validationTimes.length) : null,
-          elapsed_ms: Date.now() - t0, insert_ms: Date.now() - insertStartedAt,
+          elapsed_ms: Date.now() - t0, insert_ms: insertElapsedMs,
           shortfall: Math.max(0, requested - inserted)
         }));
         if (empty >= 4) {
