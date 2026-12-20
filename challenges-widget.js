@@ -293,11 +293,15 @@
     async function refresh() {
       if (closed || busy) return;
       try {
-        if (room?.state !== "results") await api("POST", { action: "heartbeat" });
         const previousLiveAttempt = room?.state === "live" && room?.attempt?.status === "started";
+        // Load the room first. Presence updates are secondary and must never
+        // prevent a student from opening or recovering their challenge.
         const nextRoom = await api("GET");
         serverOffset = Date.parse(nextRoom.server_time) - Date.now();
         room = nextRoom;
+        if (room.state !== "results") {
+          api("POST", { action: "heartbeat" }).catch(error => console.warn("Challenge presence update failed:", error));
+        }
         content.querySelector(".pc-room-error")?.remove();
         if (room.state === "results") {
           clearInterval(refreshTimer);
@@ -498,8 +502,21 @@
       }
     });
     load().catch((error) => { if (!container.querySelector(".pc-challenge-card")) container.innerHTML = '<div class="pc-challenge-empty pc-challenge-error">' + esc(error?.message || "Challenges could not load.") + '</div>'; });
-    const liveRefresh = setInterval(() => { if (document.visibilityState === "visible" && !document.body.classList.contains("pc-challenge-open")) load().catch(() => {}); }, 30000);
-    window.addEventListener("pagehide", () => clearInterval(liveRefresh), { once: true });
+    // Keep the Home challenge list fresh so newly published challenges
+    // appear promptly, including short scheduled challenges.
+    const refreshHomeChallenges = () => {
+      if (document.visibilityState === "visible" && !document.body.classList.contains("pc-challenge-open")) {
+        load().catch(error => console.warn("Challenge list refresh failed:", error));
+      }
+    };
+    const liveRefresh = setInterval(refreshHomeChallenges, 5000);
+    window.addEventListener("focus", refreshHomeChallenges);
+    document.addEventListener("visibilitychange", refreshHomeChallenges);
+    window.addEventListener("pagehide", () => {
+      clearInterval(liveRefresh);
+      window.removeEventListener("focus", refreshHomeChallenges);
+      document.removeEventListener("visibilitychange", refreshHomeChallenges);
+    }, { once: true });
   }
   function start() { document.querySelectorAll("[data-prime-challenges]").forEach(mount); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
