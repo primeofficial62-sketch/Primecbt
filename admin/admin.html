@@ -2070,7 +2070,7 @@ async function openDriveImporter(done) {
       materialReviewState.added = true; return;
     }
     if (scan.needs_course || !materialReviewState.groups.length) {
-      host.innerHTML = '<b>Course not confidently identified</b><p class="row-sub">Choose the correct course above, then scan again. PRIME CBT will not guess an unmatched course.</p><button type="button" class="btn primary" id="materialRescanCourse">Scan selected course</button>';
+      host.innerHTML = '<b>Course not confidently identified</b><p class="row-sub">Choose the correct course above, then scan again. PRIME CBT will not guess an unmatched course.'+(materialReviewState.unmatched.length?' Unmatched heading(s): '+materialReviewState.unmatched.map(esc).join(', ')+'.':'')+'</p><button type="button" class="btn primary" id="materialRescanCourse">Scan selected course</button>';
       $('materialRescanCourse').onclick = async function() {
         var id = $('f_course') && $('f_course').value;
         if (!id) { toast('Select the course first.', true); return; }
