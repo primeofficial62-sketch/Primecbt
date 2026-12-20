@@ -2584,8 +2584,9 @@ async function runJob(req, job, t0) {
               ? ((await withStageTimeout(sb('/rest/v1/learning_lessons?topic_id=in.(' + sharedTopicIds.map(enc).join(',') + ')&status=eq.published&select=topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000'), 20000, 'shared course lesson lookup')).data || [])
               : [];
             const sharedPdfRows = sharedCourse.code
-              ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(sharedCourse.code).trim()) + '&select=id,title,category,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url) && !isPastQuestionCategory(m.category); })
+              ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(sharedCourse.code).trim()) + '&select=id,title,category,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url) && !isPastQuestionCategory(m.category); }).slice(0, 4)
               : [];
+            // PDFs are supplemental to the published syllabus and lesson topics. Read at most one four-file wave so a large course library cannot stall a 100-question job.
             const sharedPdfParts = [];
             let sharedPdfCharacters = 0;
             for (let pdfOffset = 0; pdfOffset < sharedPdfRows.length && sharedPdfCharacters < 16000; pdfOffset += 4) {
