@@ -595,7 +595,7 @@ async function hasKeys() { return (await getKeys()).length > 0; }
 
 // One Gemini request. Asks for low "thinking" (much faster); if a model rejects that setting, it is switched off for good.
 let thinkingOk = true;
-async function geminiCall(model, body, timeoutMs) {
+async function geminiCall(model, body, timeoutMs, options) {
   const keys = await getKeys();
   if (!keys.length) return { res: { ok: false, status: 401 }, data: { error: { message: 'No API key. Add one in the API Keys section.' } } };
   const now = Date.now();
@@ -622,7 +622,7 @@ async function geminiCall(model, body, timeoutMs) {
   // Give concurrent requests disjoint key slices instead of making all of them
   // stampede the same first three keys. Text generation uses three keys per call;
   // vision can rotate through a wider pool.
-  const fastQuestionBatch = !!(runCtx.getStore() && runCtx.getStore().fastQuestionBatch);
+  const fastQuestionBatch = !!(options && options.fastQuestionBatch);
   const keyAttemptLimit = hasInlineData ? Math.min(usable.length, 16) : Math.min(usable.length, fastQuestionBatch ? 1 : 3);
   const startAt = usable.length ? (geminiKeyCursor % usable.length) : 0;
   if (usable.length) geminiKeyCursor = (geminiKeyCursor + keyAttemptLimit) % usable.length;
@@ -1027,7 +1027,7 @@ async function askGroq(prompt, customBody) {
 
 // Gemini is the primary question writer because the configured Gemini pool is larger.
 // Groq remains a fallback, but its shared organisation token limit must not block every batch.
-async function askQuestionBankWriter(prompt, customBody) {
+async function askQuestionBankWriter(prompt, customBody, options) {
   const failures = [];
   const providers = [
     ['gemini', askGemini],
@@ -1035,9 +1035,9 @@ async function askQuestionBankWriter(prompt, customBody) {
     ['xkiro', askXkiro],
     ['nvidia', askNvidia]
   ];
-  const fastQuestionBatch = !!(runCtx.getStore() && runCtx.getStore().fastQuestionBatch);
+  const fastQuestionBatch = !!(options && options.fastQuestionBatch);
   if (fastQuestionBatch) {
-    const answer = await askGemini(prompt, customBody);
+    const answer = await askGemini(prompt, customBody, options);
     if (typeof answer === 'string' && answer.trim()) return answer;
     throw new Error('Fast Gemini question-generation request returned no usable response.');
   }
@@ -1070,7 +1070,7 @@ async function askQuestionBankWriter(prompt, customBody) {
   throw new Error('All question-generation providers failed. ' + failures.join(' | '));
 }
 
-async function askGemini(prompt, customBody) {
+async function askGemini(prompt, customBody, options) {
   const body = customBody || {
     systemInstruction: { parts: [{ text: 'You write multiple-choice exam questions for university students strictly from the course material you are given. Never use outside knowledge. Write all mathematics, formulas and chemical equations in LaTeX. Reply with a JSON array only, no other text.' }] },
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -1086,12 +1086,12 @@ async function askGemini(prompt, customBody) {
   const generationStartedAt = Date.now();
   // Keep the newer Gemini 4 vision model as an OCR-only fallback so routine text generation
   // does not silently move to a different pricing/performance tier.
-  const fastQuestionBatch = !!(runCtx.getStore() && runCtx.getStore().fastQuestionBatch);
-  const modelCandidates = hasInlineData ? geminiModels().concat(['gemini-4-hydrogen']) : (fastQuestionBatch ? geminiModels().slice(0, 2) : geminiModels());
+  const fastQuestionBatch = !!(options && options.fastQuestionBatch);
+  const modelCandidates = hasInlineData ? geminiModels().concat(['gemini-4-hydrogen']) : (fastQuestionBatch ? geminiModels().slice(0, 1) : geminiModels());
   for (const model of Array.from(new Set(modelCandidates))) {
     if (deadModel[model] && deadModel[model] > Date.now()) continue;
     if (timeLeft() < 12000) break;
-    const r = await geminiCall(model, body, fastQuestionBatch ? 9000 : 12000), res = r.res, data = r.data;
+    const r = await geminiCall(model, body, fastQuestionBatch ? 9000 : 12000, { fastQuestionBatch: fastQuestionBatch }), res = r.res, data = r.data;
     if (res.ok) {
       const cand = (data.candidates || [])[0];
       if (!cand) {
@@ -4732,7 +4732,7 @@ const actions = {
       systemInstruction: { parts: [{ text: 'You create academically accurate university examination MCQs. Follow the supplied course and complete syllabus scope. Where lesson text is brief, use established subject knowledge that directly fits the listed syllabus. Return only a JSON array matching the requested schema.' }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.25, maxOutputTokens: Math.min(14000, Math.max(2600, want * 260)), responseMimeType: 'application/json', responseSchema: schema }
-    });
+    }, { fastQuestionBatch: b.defer_insert === true });
     const providerElapsedMs = Date.now() - providerStartedAt;
     const validationStartedAt = Date.now();
     const items = parseJsonArray(raw) || [];
