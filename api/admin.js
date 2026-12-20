@@ -2145,8 +2145,11 @@ async function generateForMaterialInner(mat, courseId, opts) {
   // Enforce the material-to-course relationship at the final write boundary too.
   // This protects direct/manual generation paths as well as queued PDF jobs.
   const materialCourse = await courseForMaterial(mat);
-  if (!materialCourse.course || String(materialCourse.course.id) !== String(courseId)) {
-    throw new HttpError(409, 'Question generation stopped: the selected course does not uniquely match this material. No questions were saved.');
+  const selectedCourseMatches = materialCourse.course
+    ? String(materialCourse.course.id) === String(courseId)
+    : Array.isArray(materialCourse.ambiguous) && materialCourse.ambiguous.some(function (candidate) { return String(candidate.id) === String(courseId); });
+  if (!selectedCourseMatches) {
+    throw new HttpError(409, 'Question generation stopped: the selected course does not match this material. No questions were saved.');
   }
 
   const have = await safeCount('questions', '&source_material_id=eq.' + enc(matKey));
