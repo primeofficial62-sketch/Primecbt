@@ -2818,11 +2818,16 @@ async function processMaterialIndexJobs() {
       await sb('/rest/v1/material_index_jobs?id=eq.' + enc(job.id), { method:'PATCH', body:{status:'done',error:null,locked_until:null,updated_at:new Date().toISOString()} });
       completed++;
     } catch (error) {
+      const message = String(error && error.message || error);
+      const permanentStorageFailure = /Could not download the file \(402\)|PDF not found in Cloudflare R2|The Cloudflare PDF link is invalid or expired|The Cloudflare material path is invalid/i.test(message);
       const attempts = (Number(job.attempts)||0)+1;
-      // Retry transient indexing failures indefinitely with a capped backoff instead of abandoning them.
+      // Legacy Supabase Storage 402 responses and invalid/missing R2 objects cannot
+      // recover by retrying. Fail these terminally so they cannot monopolize the
+      // small indexing queue and starve healthy uploads. Admins can re-upload the
+      // source to create a fresh, valid material record.
       await sb('/rest/v1/material_index_jobs?id=eq.' + enc(job.id), { method:'PATCH', body:{
-        status:'pending',attempts:attempts,error:String(error&&error.message||error).slice(0,300),
-        retry_at:new Date(Date.now()+Math.min(360,Math.max(2,Math.pow(2,Math.min(attempts,8))))*60000).toISOString(),
+        status:permanentStorageFailure?'failed':'pending',attempts:attempts,error:message.slice(0,300),
+        retry_at:permanentStorageFailure?null:new Date(Date.now()+Math.min(360,Math.max(2,Math.pow(2,Math.min(attempts,8))))*60000).toISOString(),
         locked_until:null,updated_at:new Date().toISOString()
       }});
       failed++;

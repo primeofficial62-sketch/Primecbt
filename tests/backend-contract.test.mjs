@@ -428,6 +428,20 @@ test('course question-generation jobs resume through the durable worker', async 
   assert.doesNotMatch(queue, /generation is paused/);
 });
 
+test('material indexing permanently fails unrecoverable storage errors instead of starving the retry queue', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const start = admin.indexOf('async function processMaterialIndexJobs()');
+  const end = admin.indexOf('/* ---------- PDF conversion validation ---------- */', start);
+  const block = admin.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(block, /permanentStorageFailure/);
+  assert.ok(block.includes('Could not download the file') && block.includes('402'));
+  assert.match(block, /PDF not found in Cloudflare R2/);
+  assert.match(block, /status:permanentStorageFailure\?'failed':'pending'/);
+  assert.match(block, /retry_at:permanentStorageFailure\?null:/);
+  assert.match(block, /locked_until:null/);
+});
+
 test('study tools and PDF explanations do not enforce legacy daily AI caps for Premium users', async () => {
   const study = await readFile(new URL('../src/handlers/study-tools.mjs', import.meta.url), 'utf8');
   const explain = await readFile(new URL('../src/handlers/explain.mjs', import.meta.url), 'utf8');
@@ -1324,7 +1338,7 @@ test('A real multi-course PDF extracts and splits isolated course sections witho
     page.drawText(line, { x: 42, y, size: 9, font });
     y -= 24;
   }
-  const parsed = await pdfParse(Buffer.from(await pdf.save()));
+  const parsed = await pdfParse(Buffer.from(await pdf.save({ useObjectStreams: false })));
   assert.ok(parsed.text.includes('WMA 201') && parsed.text.includes('STS 201') && parsed.text.includes('DTS 105'));
   const normalizerStart = admin.indexOf('const normText = function (s) {');
   const normalizerEnd = admin.indexOf('\n', normalizerStart);
