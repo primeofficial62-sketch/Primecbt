@@ -98,25 +98,30 @@
     @media(max-width:420px){.pc-podium-grid{gap:5px}.pc-podium-person{padding:10px 4px}.pc-podium-name{font-size:11px}}
     @media(prefers-reduced-motion:reduce){.pc-podium-celebration,.pc-podium-person{animation:none}}
     @media(max-width:520px){.pc-room-backdrop{padding:0;align-items:stretch}.pc-room-panel{max-height:100dvh;border-radius:0;border-left:0;border-right:0}.pc-room-content{padding:13px}.pc-room-people{grid-template-columns:repeat(2,minmax(0,1fr))}.pc-room-hero h2{font-size:19px}}
-    /* PRIME CBT black and burnt-orange theme */
-    .pc-challenge-card,.pc-room-panel,.pc-room-head,.pc-room-hero,.pc-room-stat,.pc-room-person,.pc-exam-question,.pc-exam-option,.pc-exam-nav button,.pc-exam-controls button,.pc-review-item,.pc-podium-person{background:#151515!important;background-image:none!important;border-color:#353535!important;color:#F5F5F5!important;box-shadow:none!important}
-    .pc-challenge-empty{background:#0A0A0A!important;border-color:#383838!important;color:#A3A3A3!important}
-    .pc-challenge-heading h3,.pc-challenge-card h4,.pc-room-hero h2,.pc-exam-question h3,.pc-room-person-name,.pc-review-item h4{color:#F5F5F5!important}
-    .pc-challenge-heading p,.pc-challenge-course,.pc-challenge-count,.pc-room-sub,.pc-room-stat span,.pc-room-person-meta,.pc-review-answer,.pc-podium-congrats{color:#A3A3A3!important}
-    .pc-challenge-kicker,.pc-room-head small,.pc-room-eyebrow,.pc-exam-question-label,.pc-room-rank,.pc-podium-place{color:#CC632A!important}
-    .pc-challenge-status{background:rgba(184,78,22,.14)!important;color:#CC632A!important}
-    .pc-challenge-meta span{background:#0A0A0A!important;border-color:#353535!important;color:#D4D4D4!important}
-    .pc-challenge-join,.pc-room-primary,.pc-exam-controls .submit{background:#B84E16!important;background-image:none!important;border-color:#B84E16!important;color:#FFFFFF!important}
-    .pc-room-close{background:#0A0A0A!important;border-color:#353535!important;color:#F5F5F5!important}
-    .pc-exam-progress{background:#292929!important}.pc-exam-progress span{background:#B84E16!important}
-    .pc-exam-option.selected,.pc-exam-nav button.answered{background:rgba(184,78,22,.16)!important;border-color:#B84E16!important;color:#F5F5F5!important}
-    .pc-exam-nav button.current{outline-color:#B84E16!important}
-    .pc-exam-option-key{background:#292929!important;color:#F5F5F5!important}
-    .pc-room-online{background:#B84E16!important}
-    .pc-room-offline{background:#707070!important}
-    .pc-review-correct{color:#CC632A!important}.pc-review-wrong{color:#FF8A80!important}
-    .pc-podium-celebration{background:#151515!important;border-color:#B84E16!important}
-    .pc-podium-title{color:#CC632A!important}
+    /* PRIME CBT unified deep-navy and emerald quiz theme */
+    .pc-challenge-card{background:linear-gradient(145deg,rgba(0,229,176,.08),#0f172a 68%)!important;border-color:rgba(0,229,176,.22)!important;color:#f1f5f9!important}
+    .pc-room-panel{background:#060b1a!important;border-color:#334155!important;color:#f1f5f9!important}
+    .pc-room-head{background:rgba(6,11,26,.97)!important;border-color:rgba(148,163,184,.16)!important}
+    .pc-room-hero{background:linear-gradient(140deg,rgba(0,229,176,.14),#0f172a 78%)!important;border-color:rgba(0,229,176,.24)!important}
+    .pc-room-stat,.pc-room-person,.pc-exam-question,.pc-review-item,.pc-podium-person{background:#0f172a!important;border-color:rgba(148,163,184,.18)!important;color:#f1f5f9!important}
+    .pc-exam-option,.pc-exam-nav button,.pc-exam-controls button{background:#142139!important;border-color:rgba(148,163,184,.2)!important;color:#e8eefb!important}
+    .pc-challenge-empty{background:rgba(15,23,42,.72)!important;border-color:rgba(148,163,184,.24)!important;color:#94a3b8!important}
+    .pc-challenge-heading h3,.pc-challenge-card h4,.pc-room-hero h2,.pc-exam-question h3,.pc-room-person-name,.pc-review-item h4{color:#f1f5f9!important}
+    .pc-challenge-heading p,.pc-challenge-course,.pc-challenge-count,.pc-room-sub,.pc-room-stat span,.pc-room-person-meta,.pc-review-answer,.pc-podium-congrats{color:#94a3b8!important}
+    .pc-challenge-kicker,.pc-room-head small,.pc-room-eyebrow,.pc-exam-question-label,.pc-room-rank,.pc-podium-place{color:#00E5B0!important}
+    .pc-challenge-status{background:rgba(0,229,176,.12)!important;color:#00E5B0!important}
+    .pc-challenge-meta span{background:rgba(255,255,255,.045)!important;border-color:rgba(148,163,184,.16)!important;color:#cbd5e1!important}
+    .pc-challenge-join,.pc-room-primary,.pc-exam-controls .submit{background:linear-gradient(135deg,#00E5B0,#00B98F)!important;border-color:#00E5B0!important;color:#04130d!important}
+    .pc-room-close{background:#162238!important;border-color:rgba(148,163,184,.2)!important;color:#f1f5f9!important}
+    .pc-exam-progress{background:#263650!important}.pc-exam-progress span{background:#00E5B0!important}
+    .pc-exam-option.selected,.pc-exam-nav button.answered{background:rgba(0,229,176,.13)!important;border-color:#00E5B0!important;color:#f1f5f9!important}
+    .pc-exam-nav button.current{outline-color:#00E5B0!important}
+    .pc-exam-option-key{background:#263650!important;color:#f1f5f9!important}
+    .pc-room-online{background:#00E5B0!important}
+    .pc-room-offline{background:#64748b!important}
+    .pc-review-correct{color:#00E5B0!important}.pc-review-wrong{color:#ff9c9c!important}
+    .pc-podium-celebration{background:linear-gradient(135deg,rgba(0,229,176,.12),rgba(15,23,42,.9))!important;border-color:rgba(0,229,176,.3)!important}
+    .pc-podium-title{color:#00E5B0!important}
   `;
   if (!document.getElementById("pcChallengeStyles")) {
     const node = document.createElement("style"); node.id = "pcChallengeStyles"; node.textContent = style; document.head.appendChild(node);
