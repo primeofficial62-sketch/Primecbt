@@ -2420,7 +2420,13 @@ async function signUpload(path) {
 const JOB_LOCK_MS = RUN_BUDGET_MS + 30000;
 const MAX_JOB_FAILURES = 8;
 const jobPatch = function (id, body) {
-  return sb('/rest/v1/question_jobs?id=eq.' + enc(id), { method: 'PATCH', body: Object.assign({ updated_at: new Date().toISOString() }, body) });
+  // Fence every checkpoint/release to a currently running job. A late Worker
+  // continuation must never revive a job that an admin has cancelled or that
+  // another scheduler invocation has already transitioned.
+  return sb('/rest/v1/question_jobs?id=eq.' + enc(id) + '&status=eq.running', {
+    method: 'PATCH', headers: { Prefer: 'return=representation' },
+    body: Object.assign({ updated_at: new Date().toISOString() }, body)
+  });
 };
 
 async function runJob(req, job, t0) {
@@ -2429,6 +2435,22 @@ async function runJob(req, job, t0) {
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(job.course_id) + '&select=id,title')).data || [])[0];
     if (!course) { await release({ status: 'failed', error: 'Course no longer exists.' }); return; }
     let saved = Number(job.saved) || 0, batchNo = Number(job.batch_no) || 0, empty = Number(job.empty_batches) || 0, fails = Number(job.fails) || 0;
+    if (job.job_kind !== 'pdf') {
+      // Reconcile the durable counter against rows actually committed for this job.
+      // This closes the crash window between a successful question INSERT and the
+      // following progress PATCH. Legacy untagged rows are covered by total_before
+      // when that baseline was recorded; future rows carry generation_job_id.
+      const taggedSaved = await safeCount('questions', '&generation_job_id=eq.' + enc(job.id));
+      const courseTotal = await safeCount('questions', '&course_id=eq.' + enc(job.course_id));
+      const legacySaved = Number(job.total_before) > 0
+        ? Math.max(0, courseTotal - Number(job.total_before) - taggedSaved) : 0;
+      const reconciledSaved = Math.min(Number(job.target) || 0, Math.max(saved, taggedSaved + legacySaved));
+      if (reconciledSaved !== saved) {
+        saved = reconciledSaved;
+        await jobPatch(job.id, { saved: saved, batch_no: batchNo, locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString() });
+        console.info('Reconciled interrupted question job progress', JSON.stringify({ job_id: job.id, saved: saved, target: job.target, tagged_saved: taggedSaved, legacy_saved: legacySaved }));
+      }
+    }
     if (job.job_kind === 'pdf') {
       const ids = Array.isArray(job.material_ids) ? job.material_ids.map(String) : [];
       if (!ids.length) { await release({ status: 'failed', error: 'No PDF materials were attached to this job.' }); return; }
@@ -2554,7 +2576,9 @@ async function runJob(req, job, t0) {
           const sharedCourse = ((await sb('/rest/v1/courses?id=eq.' + enc(job.course_id) + '&select=id,title,code,description')).data || [])[0];
           if (!sharedCourse) throw new Error('Course not found while preparing generation source.');
           const sharedCourseCount = await withStageTimeout(count('questions', '&course_id=eq.' + enc(sharedCourse.id)), 20000, 'shared course question count');
-          const sharedExistingQuestions = (await withStageTimeout(sb('/rest/v1/questions?course_id=eq.' + enc(sharedCourse.id) + '&select=question&order=created_at.desc&limit=1000'), 20000, 'shared existing question lookup')).data || [];
+          const recentExistingQuestions = (await withStageTimeout(sb('/rest/v1/questions?course_id=eq.' + enc(sharedCourse.id) + '&select=question&order=created_at.desc&limit=1000'), 20000, 'shared existing question lookup')).data || [];
+          const jobExistingQuestions = (await withStageTimeout(sb('/rest/v1/questions?generation_job_id=eq.' + enc(job.id) + '&select=question&limit=500'), 12000, 'job-saved question lookup')).data || [];
+          const sharedExistingQuestions = recentExistingQuestions.concat(jobExistingQuestions);
           const sharedExistingKeys = Object.create(null);
           const sharedExistingStems = [];
           sharedExistingQuestions.forEach(function (questionRow) {
@@ -2653,7 +2677,10 @@ async function runJob(req, job, t0) {
                   job_id: job.id, batch_no: batchNo, shard_no: shard,
                   requested: shardSize, stage: 'insert_start', valid_rows: uniqueRows.length
                 });
-                await withStageTimeout(insertQuestions(uniqueRows), 15000, 'course question database insert');
+                const jobRows = uniqueRows.map(function (row) {
+                  return Object.assign({}, row, { generation_job_id: job.id });
+                });
+                await withStageTimeout(insertQuestions(jobRows), 15000, 'course question database insert');
                 insertElapsedMs += Date.now() - insertStartedAt;
                 uniqueKeys.forEach(function (key) { seen[key] = 1; });
                 shardInserted = uniqueRows.length;
@@ -2757,7 +2784,8 @@ async function runJob(req, job, t0) {
   } catch (e) {
     const msg=(e&&e.message)||'Background job failed.';
     const fails=(Number(job.fails)||0)+1;
-    const exhausted = fails >= MAX_JOB_FAILURES;
+    const permanentSourceFailure = job.job_kind === 'pdf' && /Could not download the file \\(402\\)|This item is still in use by other records|PDF not found in Cloudflare R2|The Cloudflare PDF link is invalid or expired|The Cloudflare material path is invalid/i.test(msg);
+    const exhausted = permanentSourceFailure || fails >= MAX_JOB_FAILURES;
     const retryMinutes=Math.min(360,Math.max(2,Math.pow(2,Math.min(fails,8))));
     try {
       await release({status:exhausted?'failed':'pending',error:msg,fails:fails,retry_at:exhausted?null:new Date(Date.now()+retryMinutes*60000).toISOString()});
@@ -2808,7 +2836,7 @@ async function processJobs(req) {
     // guarantees the previous scheduler invocation is no longer active; an expired
     // per-job lease therefore means the job can safely return to the pending queue.
     // Progress (saved questions, batch number and retry time) is deliberately preserved.
-    const staleJobs = (await sb('/rest/v1/question_jobs?select=id&status=eq.running&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')&limit=100')).data || [];
+    const staleJobs = (await sb('/rest/v1/question_jobs?select=id,saved,batch_no,updated_at&status=eq.running&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')&order=updated_at.asc&limit=100')).data || [];
     let staleRecovered = 0;
     if (staleJobs.length) {
       const staleIds = staleJobs.map(function (j) { return j.id; });
