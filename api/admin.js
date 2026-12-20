@@ -2986,8 +2986,14 @@ async function processJobs(req) {
     const eligibility = '&status=in.(pending,running)&fails=lt.' + MAX_JOB_FAILURES + '&and=(or(locked_until.is.null,locked_until.lt.' + enc(now) + '),or(retry_at.is.null,retry_at.lte.' + enc(now) + '))';
     const freshRows = (await sb('/rest/v1/question_jobs?select=*' + eligibility + '&created_at=gte.' + enc(freshSince) + '&order=created_at.asc&limit=40')).data || [];
     const backlogRows = (await sb('/rest/v1/question_jobs?select=*' + eligibility + '&created_at=lt.' + enc(freshSince) + '&order=fails.asc,saved.desc,created_at.asc&limit=80')).data || [];
-    const freshEligible = freshRows.filter(function (j) { return !j.retry_at || new Date(j.retry_at) <= new Date(); });
-    const backlogEligible = backlogRows.filter(function (j) { return !j.retry_at || new Date(j.retry_at) <= new Date(); });
+    const jobPriority = function (a, b) {
+      // Course jobs are the user-visible priority; a slow PDF must not repeatedly
+      // take the only free slot ahead of a course job in the same queue lane.
+      const kindPriority = (a.job_kind === 'pdf' ? 1 : 0) - (b.job_kind === 'pdf' ? 1 : 0);
+      return kindPriority || String(a.created_at || '').localeCompare(String(b.created_at || ''));
+    };
+    const freshEligible = freshRows.filter(function (j) { return !j.retry_at || new Date(j.retry_at) <= new Date(); }).sort(jobPriority);
+    const backlogEligible = backlogRows.filter(function (j) { return !j.retry_at || new Date(j.retry_at) <= new Date(); }).sort(jobPriority);
     const freshIds = new Set(freshEligible.map(function (j) { return String(j.id); }));
     const backlogEligibleUnique = backlogEligible.filter(function (j) { return !freshIds.has(String(j.id)); });
     // Allocate all available slots. Reserve up to half for fresh uploads, but never
