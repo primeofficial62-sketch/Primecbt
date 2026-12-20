@@ -2584,28 +2584,25 @@ async function runJob(req, job, t0) {
               ? ((await withStageTimeout(sb('/rest/v1/learning_lessons?topic_id=in.(' + sharedTopicIds.map(enc).join(',') + ')&status=eq.published&select=topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000'), 20000, 'shared course lesson lookup')).data || [])
               : [];
             const sharedPdfRows = sharedCourse.code
-              ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(sharedCourse.code).trim()) + '&select=id,title,category,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url) && !isPastQuestionCategory(m.category); }).slice(0, 4)
+              ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(sharedCourse.code).trim()) + '&select=id,title,category,file_url,file_hash,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url) && !isPastQuestionCategory(m.category); })
               : [];
-            // PDFs are supplemental to the published syllabus and lesson topics. Read at most one four-file wave so a large course library cannot stall a 100-question job.
+            // Course topics and published lessons are the primary sources. Reuse only already-extracted PDF text; never download or parse course PDFs inside a time-critical generation job.
+            const sharedPdfCacheRows = sharedPdfRows.length
+              ? ((await sb('/rest/v1/material_processing_cache?material_id=in.(' + sharedPdfRows.map(function (m) { return enc(m.id); }).join(',') + ')&select=material_id,source_signature,extracted_text&limit=100')).data || [])
+              : [];
             const sharedPdfParts = [];
             let sharedPdfCharacters = 0;
-            for (let pdfOffset = 0; pdfOffset < sharedPdfRows.length && sharedPdfCharacters < 16000; pdfOffset += 4) {
-              const pdfGroup = sharedPdfRows.slice(pdfOffset, pdfOffset + 4);
-              const sharedPdfResults = await Promise.all(pdfGroup.map(async function (material) {
-                try {
-                  const pdfText = await withStageTimeout(loadMaterialTextUncached(material), 45000, 'shared course PDF extraction');
-                  return pdfText ? { title: material.title || 'Course PDF', text: String(pdfText) } : null;
-                } catch (error) {
-                  console.warn('Shared course PDF source skipped:', material.id, String(error && error.message || error).slice(0, 160));
-                  return null;
-                }
-              }));
-              for (const result of sharedPdfResults) {
-                if (!result || sharedPdfCharacters >= 16000) continue;
-                const part = 'PDF: ' + result.title + '\n' + result.text.slice(0, Math.max(0, 16000 - sharedPdfCharacters));
-                sharedPdfParts.push(part);
-                sharedPdfCharacters += part.length;
-              }
+            for (const material of sharedPdfRows) {
+              if (sharedPdfCharacters >= 16000 || sharedPdfParts.length >= 4) break;
+              const cached = sharedPdfCacheRows.filter(function (row) {
+                return String(row.material_id) === String(material.id)
+                  && String(row.source_signature || '') === String(material.file_hash || material.file_url || '');
+              })[0];
+              const cachedText = String(cached && cached.extracted_text || '');
+              if (cachedText.replace(/\\s+/g, '').length < 80) continue;
+              const part = 'PDF: ' + (material.title || 'Course PDF') + '\\n' + cachedText.slice(0, Math.max(0, 16000 - sharedPdfCharacters));
+              sharedPdfParts.push(part);
+              sharedPdfCharacters += part.length;
             }
             cachedJobSource = {
               sharedCourse: sharedCourse,
@@ -2716,12 +2713,7 @@ async function runJob(req, job, t0) {
                 });
                 inserted += shardInserted;
                 saved += shardInserted;
-                await withStageTimeout(jobPatch(job.id, {
-                  saved: saved, batch_no: batchNo, fails: 0, error: null,
-                  locked_until: new Date(Date.now() + COURSE_JOB_LOCK_MS).toISOString()
-                }), 8000, 'course job progress checkpoint').catch(function (error) {
-                  console.warn('Question shard progress checkpoint failed:', String(error && error.message || error).slice(0, 180));
-                });
+                // The inserted rows carry generation_job_id. The batch checkpoint below persists the count, and the next invocation reconciles tagged rows if this Worker stops mid-batch.
               });
               writeQueue = persist.catch(function (error) {
                 shardErrors.push(String(error && error.message || error || 'Question shard insert failed').slice(0, 180));
