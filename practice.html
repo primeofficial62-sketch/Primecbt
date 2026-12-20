@@ -355,6 +355,7 @@ async function loadStudentCourseScope() {
   const { data: authData, error: authError } = await sb.auth.getSession();
   currentUser = authData && authData.session && authData.session.user;
   if (authError || !currentUser) throw new Error('Please sign in again to load your practice courses.');
+  setupPracticeRealtime();
   // Premium flags are independent of course discovery; never block the course list on them.
   sb.rpc('premium_access_status').then(({ data: premium, error }) => {
     premiumFeatureFlags = !error && premium && premium.can_view_premium === true ? (premium.feature_flags || {}) : {};
@@ -413,9 +414,30 @@ async function loadStudentCourseScope() {
     departmentLookupFailed: !!(departmentCourseIds.length && !departmentRows.length && courseScopeError)
   };
 }
+const PRACTICE_CATALOGUE_CACHE_KEY = 'prime_practice_catalogue_v1';
+const PRACTICE_CATALOGUE_CACHE_TTL = 24 * 60 * 60 * 1000;
+function readPracticeCatalogueCache() {
+  try {
+    const cached = JSON.parse(localStorage.getItem(PRACTICE_CATALOGUE_CACHE_KEY) || 'null');
+    if (!cached || !Array.isArray(cached.rows) || !cached.savedAt) return null;
+    if (Date.now() - Number(cached.savedAt) > PRACTICE_CATALOGUE_CACHE_TTL) return null;
+    return cached.rows;
+  } catch (_) { return null; }
+}
+function writePracticeCatalogueCache(rows) {
+  try { localStorage.setItem(PRACTICE_CATALOGUE_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), rows })); } catch (_) {}
+}
+
 async function loadCourses() {
   courseScopeError = false;
   const activeLevelAtStart = selectedLevel();
+  // Paint a recent catalogue immediately on repeat visits while refreshing it.
+  const cachedCatalogue = !loaded ? readPracticeCatalogueCache() : null;
+  if (cachedCatalogue && cachedCatalogue.length) {
+    catalogueCourses = cachedCatalogue;
+    loaded = true;
+    applyLevelCourses(activeLevelAtStart);
+  }
 
   // Paint the level/course catalogue as soon as the primary catalogue arrives.
   // Student saved-course lookups and question totals are secondary requests and
@@ -448,11 +470,19 @@ async function loadCourses() {
       .select('id,title,code,description')
       .order('code', { ascending: true });
   } catch (error) {
+    if (loaded && catalogueCourses.length) {
+      console.warn('[practice] Catalogue refresh failed; keeping cached courses.', error);
+      return;
+    }
     loaded = true; courses = []; render();
     showHomeError(error && error.message ? error.message : 'Could not load the course catalogue.');
     return;
   }
   if (catalogueResult.error) {
+    if (loaded && catalogueCourses.length) {
+      console.warn('[practice] Catalogue refresh failed; keeping cached courses.', catalogueResult.error);
+      return;
+    }
     loaded = true; courses = []; render();
     showHomeError(catalogueResult.error.message || 'Could not load the course catalogue.');
     return;
@@ -467,6 +497,7 @@ async function loadCourses() {
     count: 0
   }));
   loaded = true;
+  writePracticeCatalogueCache(catalogueCourses);
   applyLevelCourses(activeLevelAtStart);
 
   // Hydrate question totals without delaying navigation or the course list.
@@ -729,11 +760,16 @@ window.addEventListener('hashchange', () => {
 });
 window.addEventListener('popstate', render);
 
-let rt; const refetch = () => { clearTimeout(rt); rt = setTimeout(loadCourses, 1500); };
-sb.channel('practice-live')
-  .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, refetch)
-  .on('postgres_changes', { event: '*', schema: 'public', table: 'student_department_courses', filter: currentUser ? 'user_id=eq.' + currentUser.id : undefined }, refetch)
-  .subscribe(s => $('dot').classList.toggle('on', s === 'SUBSCRIBED'));
+let rt, practiceChannel = null;
+const refetch = () => { clearTimeout(rt); rt = setTimeout(loadCourses, 1500); };
+function setupPracticeRealtime() {
+  if (practiceChannel || !currentUser) return;
+  // Attach private selection updates only after the signed-in user is known.
+  practiceChannel = sb.channel('practice-live-' + currentUser.id)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, refetch)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'student_department_courses', filter: 'user_id=eq.' + currentUser.id }, refetch)
+    .subscribe(s => $('dot').classList.toggle('on', s === 'SUBSCRIBED'));
+}
 loadCourses();
 </script>
 
