@@ -2551,14 +2551,14 @@ async function runJob(req, job, t0) {
       const cur = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=status')).data || [])[0];
       if (!cur || cur.status === 'cancelled') return;
       try {
-        // Generate up to 50 questions as five independent 10-question AI calls.
+        // Generate up to 50 questions as two independent 25-question AI calls. This keeps provider fan-out low while preserving parallelism.
         // Each completed shard is deduplicated and saved immediately so one slow
         // shard cannot hide progress from the other completed shards.
         const batchStartedAt = Date.now();
         const requested = Math.min(50, job.target - saved);
-        const shardCount = Math.ceil(requested / 10);
+        const shardCount = Math.ceil(requested / 25);
         const shardSizes = Array.from({ length: shardCount }, function (_, i) {
-          return Math.min(10, requested - (i * 10));
+          return Math.min(25, requested - (i * 25));
         });
         const savedAtBatchStart = saved;
         let inserted = 0, insertElapsedMs = 0;
@@ -2656,7 +2656,7 @@ async function runJob(req, job, t0) {
                 count: shardSize,
                 total_target: (Number(job.total_before) || 0) + Number(job.target),
                 topic_ids: Array.isArray(job.topic_ids) ? job.topic_ids : [],
-                batch_no: batchNo * 5 + shard,
+                batch_no: batchNo * 2 + shard,
                 shard_no: shard,
                 defer_insert: true,
                 budget_ms: shardBudget
