@@ -1265,7 +1265,7 @@ async function ocrPdfWithGemini(buf) {
 // "fallback" is text the admin page already read in the browser; it is used only if the server cannot read the file.
 const materialTextCache = new Map();
 const materialTextInFlight = new Map();
-async function loadMaterialTextUncached(mat, fallback) {
+async function loadMaterialText(mat, fallback) {
   const key = mat && mat.id && mat.file_url ? String(mat.id) + '|' + String(mat.file_hash || mat.file_url) : '';
   if (!key) return loadMaterialTextUncached(mat, fallback);
   const pending = materialTextInFlight.get(key);
@@ -1294,7 +1294,7 @@ function withStageTimeout(promise, ms, stage) {
     if (timer) clearTimeout(timer);
   });
 }
-async function loadMaterialText(mat, fallback) {
+async function loadMaterialTextUncached(mat, fallback) {
   const cacheKey = mat && mat.id && mat.file_url ? String(mat.id) + '|' + String(mat.file_hash || mat.file_url) : '';
   const sourceSignature = String(mat && (mat.file_hash || mat.file_url) || '');
   const cached = cacheKey ? materialTextCache.get(cacheKey) : null;
