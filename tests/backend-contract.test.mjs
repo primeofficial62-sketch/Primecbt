@@ -525,7 +525,7 @@ test('course question generation uses bounded 50-question batches and structured
   const askStart = admin.indexOf('async function askGemini(prompt, customBody)');
   const askEnd = admin.indexOf('\n}', askStart);
   const askBlock = admin.slice(askStart, askEnd);
-  assert.ok(askBlock.indexOf('geminiCall(model, body, 18000)') < askBlock.indexOf('askGroq(prompt, body)'));
+  assert.ok(askBlock.indexOf('geminiCall(model, body, fastQuestionBatch ? 9000 : 12000)') < askBlock.indexOf('askGroq(prompt, body)'));
   assert.match(askBlock, /Gemini Flash-Lite is the fast primary writer/);
   assert.match(admin, /response\.status === 429/);
   assert.match(admin, /retry-after/);
@@ -539,7 +539,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /Promise\.allSettled\(shardSizes\.map/);
   assert.match(admin, /candidate_rows/);
   assert.match(admin, /const seen = Object\.create\(null\)/);
-  assert.match(admin, /await insertQuestions\(candidates\)/);
+  assert.match(admin, /await insertQuestions\(uniqueRows\)/);
   assert.match(admin, /const budgetMs = Math\.min\(RUN_BUDGET_MS, Math\.max\(15000, requestedBudget\)\)/);
   assert.match(admin, /const shardBudget = Math\.max\(15000, Math\.min\(110000, 120000 - elapsed\)\)/);
   assert.match(admin, /const WORKER_LOCK_MS = Math\.max\(60000, RUN_BUDGET_MS \+ 30000\)/);
@@ -556,7 +556,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /inserted_count: shardInserted/);
   assert.match(admin, /Question shard progress checkpoint failed/);
   assert.match(admin, /validation_max_ms/);
-  assert.match(admin, /insert_ms: Date\.now\(\) - insertStartedAt/);
+  assert.match(admin, /insert_ms: insertElapsedMs/);
   assert.match(admin, /All parallel generation shards failed/);
 });
 
