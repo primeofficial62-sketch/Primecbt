@@ -1432,7 +1432,7 @@ async function sendReviewRequest() {
       var curHtml = cur
         ? '<div class="curfile" id="curFile"><span class="ic">' + icon('file') + '</span><span class="nm" id="curFileName">' + esc(fileNameFromUrl(cur)) + '</span><a href="' + esc(cur) + '" target="_blank" rel="noopener" id="curFileLink">Open</a></div>'
         : '';
-      var upHint = cur ? 'This file is already attached. Choose a new file only if you want to replace it.' : 'PDF, PPT, PPTX, DOC, DOCX or TXT · Private Cloudflare R2 upload · Max 95 MB.';
+      var upHint = cur ? 'This file is already attached. Choose a new file only if you want to replace it.' : 'PDF only · Private Cloudflare R2 upload · Max 95 MB.';
       return '<div class="fld pdf-upload-field"><label for="f_upload">' + esc(cur ? 'Attached file' : f.label) + '</label>' + curHtml +
         '<input type="file" id="f_upload" name="course_pdf" accept=".pdf,application/pdf" aria-describedby="upStatus">' +
         '<div class="hint" id="upStatus">' + esc(upHint) + '</div></div>';
@@ -2107,8 +2107,8 @@ async function openDriveImporter(done) {
       var f = inp.files && inp.files[0]; if (!f) return;
       var st = $('upStatus');
       var ext = (f.name.split('.').pop() || '').toLowerCase();
-var supported = ['pdf','ppt','pptx','doc','docx','txt'];
-if (supported.indexOf(ext) < 0) { st.textContent = 'Supported formats: PDF, PPT, PPTX, DOC, DOCX and TXT.'; inp.value = ''; return; }
+var supported = ['pdf'];
+if (supported.indexOf(ext) < 0) { st.textContent = 'This Add Material flow accepts PDF files only. Use Bulk Import for course-outline imports.'; inp.value = ''; return; }
 var isPdf = ext === 'pdf' || f.type === 'application/pdf';
 if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. Split it into smaller files and retry.'; inp.value = ''; return; }
             var fileHash = '';
