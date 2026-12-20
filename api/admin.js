@@ -1446,7 +1446,7 @@ async function loadMaterialTextUncached(mat, fallback) {
   if (mat && mat.id && sourceSignature) {
     try {
       const rows = (await sb('/rest/v1/material_processing_cache?material_id=eq.' + enc(mat.id) + '&select=source_signature,extracted_text&limit=1')).data || [];
-      if (rows[0] && rows[0].source_signature === sourceSignature && String(rows[0].extracted_text || '').replace(/\\s+/g, '').length >= 200) {
+      if (rows[0] && rows[0].source_signature === sourceSignature && String(rows[0].extracted_text || '').replace(/\\s+/g, '').length >= 80) {
         const durableText = String(rows[0].extracted_text).slice(0, MAX_TEXT);
         materialTextCache.set(cacheKey, { at: Date.now(), text: durableText });
         return durableText;
