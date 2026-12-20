@@ -2549,7 +2549,7 @@ async function runJob(req, job, t0) {
       }
       const shardBudget = Math.max(15000, Math.min(110000, 120000 - elapsed));
       const cur = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=status')).data || [])[0];
-      if (!cur || cur.status === 'cancelled') return;
+      if (!cur || cur.status !== 'running') return;
       try {
         // Generate up to 50 questions as two independent 25-question AI calls. This keeps provider fan-out low while preserving parallelism.
         // Each completed shard is deduplicated and saved immediately so one slow
@@ -2680,6 +2680,13 @@ async function runJob(req, job, t0) {
                   job_id: job.id, batch_no: batchNo, shard_no: shard,
                   requested: shardSize, stage: 'insert_start', valid_rows: uniqueRows.length
                 });
+                // A late provider response from a timed-out or superseded worker must never
+                // insert after this job has been cancelled, completed, or returned to pending.
+                const activeJob = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&status=eq.running&select=id')).data || [])[0];
+                if (!activeJob) {
+                  console.warn('Skipped late question shard insert because its job is no longer running:', job.id);
+                  return;
+                }
                 await withStageTimeout(insertQuestions(uniqueRows), 15000, 'course question database insert');
                 insertElapsedMs += Date.now() - insertStartedAt;
                 uniqueKeys.forEach(function (key) { seen[key] = 1; });
