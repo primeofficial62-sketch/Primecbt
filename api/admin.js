@@ -2516,6 +2516,8 @@ async function runJob(req, job, t0) {
     // Recover a completely failed parallel wave once inside this invocation instead of
     // waiting for the next minute cron. Partial waves continue immediately for the remainder.
     let noProgressRetries = 0;
+    // Reuse immutable course sources across every batch in this job invocation.
+    let cachedJobSource = null;
     while (saved < job.target) {
       const elapsed = Date.now() - t0;
       if (elapsed >= 100000) {
@@ -2547,13 +2549,70 @@ async function runJob(req, job, t0) {
         // deadline context; opening a separate runCtx.run per shard can strand
         // waiters on a shared promise in the Worker runtime.
         const shardResults = await runCtx.run({ deadline: Date.now() + shardBudget, fastQuestionBatch: true }, async function () {
-          // Resolve shared course sources once before fan-out. In-flight Promise
-          // de-duplication across concurrent shard handlers has stalled sibling
-          // continuations in Workers; passing immutable source results avoids that
-          // cross-handler wait entirely and prevents repeated PDF downloads/OCR.
-          const sharedCourse = ((await sb('/rest/v1/courses?id=eq.' + enc(job.course_id) + '&select=id,title,code,description')).data || [])[0];
-          if (!sharedCourse) throw new Error('Course not found while preparing generation source.');
-          const sharedCourseCount = await withStageTimeout(count('questions', '&course_id=eq.' + enc(sharedCourse.id)), 20000, 'shared course question count');
+          // Course, syllabus, lessons and PDF text are immutable for the duration of
+          // this job. Prepare them once, then reuse them when a partial batch needs
+          // another pass; this avoids re-downloading/re-extracting PDFs on every wave.
+          if (!cachedJobSource) {
+            const sharedCourse = ((await sb('/rest/v1/courses?id=eq.' + enc(job.course_id) + '&select=id,title,code,description')).data || [])[0];
+            if (!sharedCourse) throw new Error('Course not found while preparing generation source.');
+            const sharedCourseCount = await withStageTimeout(count('questions', '&course_id=eq.' + enc(sharedCourse.id)), 20000, 'shared course question count');
+            const sharedPractice = await withStageTimeout(getPracticeCourseTopicsUncached(sharedCourse), 20000, 'shared course practice topics');
+            const sharedTopicSource = String(sharedPractice.source || '');
+            const requestedTopicIds = Array.isArray(job.topic_ids) ? job.topic_ids.map(String).filter(function (x) { return !!x.trim(); }) : [];
+            const sharedTopics = requestedTopicIds.length
+              ? sharedPractice.topics.filter(function (topic) { return requestedTopicIds.indexOf(String(topic.id)) >= 0; })
+              : sharedPractice.topics;
+            if (!sharedTopics.length) throw new Error('No selected course topics were available for generation.');
+            const sharedTopicIds = sharedTopicSource.split('+').indexOf('lessons') >= 0
+              ? sharedTopics.map(function (topic) { return String(topic.id); }).filter(isId)
+              : [];
+            const sharedLessons = sharedTopicIds.length
+              ? ((await withStageTimeout(sb('/rest/v1/learning_lessons?topic_id=in.(' + sharedTopicIds.map(enc).join(',') + ')&status=eq.published&select=topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000'), 20000, 'shared course lesson lookup')).data || [])
+              : [];
+            const sharedPdfRows = sharedCourse.code
+              ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(sharedCourse.code).trim()) + '&select=id,title,category,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url) && !isPastQuestionCategory(m.category); })
+              : [];
+            const sharedPdfParts = [];
+            let sharedPdfCharacters = 0;
+            for (let pdfOffset = 0; pdfOffset < sharedPdfRows.length && sharedPdfCharacters < 16000; pdfOffset += 4) {
+              const pdfGroup = sharedPdfRows.slice(pdfOffset, pdfOffset + 4);
+              const sharedPdfResults = await Promise.all(pdfGroup.map(async function (material) {
+                try {
+                  const pdfText = await withStageTimeout(loadMaterialTextUncached(material), 45000, 'shared course PDF extraction');
+                  return pdfText ? { title: material.title || 'Course PDF', text: String(pdfText) } : null;
+                } catch (error) {
+                  console.warn('Shared course PDF source skipped:', material.id, String(error && error.message || error).slice(0, 160));
+                  return null;
+                }
+              }));
+              for (const result of sharedPdfResults) {
+                if (!result || sharedPdfCharacters >= 16000) continue;
+                const part = 'PDF: ' + result.title + '\n' + result.text.slice(0, Math.max(0, 16000 - sharedPdfCharacters));
+                sharedPdfParts.push(part);
+                sharedPdfCharacters += part.length;
+              }
+            }
+            cachedJobSource = {
+              sharedCourse: sharedCourse,
+              sharedCourseCount: sharedCourseCount,
+              sharedPractice: sharedPractice,
+              sharedTopicSource: sharedTopicSource,
+              sharedTopics: sharedTopics,
+              sharedTopicIds: sharedTopicIds,
+              sharedLessons: sharedLessons,
+              sharedPdfParts: sharedPdfParts
+            };
+          }
+          const sharedCourse = cachedJobSource.sharedCourse;
+          const sharedCourseCount = cachedJobSource.sharedCourseCount;
+          const sharedPractice = cachedJobSource.sharedPractice;
+          const sharedTopicSource = cachedJobSource.sharedTopicSource;
+          const sharedTopics = cachedJobSource.sharedTopics;
+          const sharedTopicIds = cachedJobSource.sharedTopicIds;
+          const sharedLessons = cachedJobSource.sharedLessons;
+          const sharedPdfParts = cachedJobSource.sharedPdfParts;
+          // Refresh deduplication data for every batch so questions saved by an earlier
+          // wave in this job are excluded from the next wave.
           const recentExistingQuestions = (await withStageTimeout(sb('/rest/v1/questions?course_id=eq.' + enc(sharedCourse.id) + '&select=question&order=created_at.desc&limit=1000'), 20000, 'shared existing question lookup')).data || [];
           const jobExistingQuestions = (await withStageTimeout(sb('/rest/v1/questions?generation_job_id=eq.' + enc(job.id) + '&select=question&limit=500'), 12000, 'job-saved question lookup')).data || [];
           const sharedExistingQuestions = recentExistingQuestions.concat(jobExistingQuestions);
@@ -2564,42 +2623,6 @@ async function runJob(req, job, t0) {
             if (key) sharedExistingKeys[key] = 1;
             if (sharedExistingStems.length < 18) sharedExistingStems.push(String(questionRow.question || '').slice(0, 100));
           });
-          const sharedPractice = await withStageTimeout(getPracticeCourseTopicsUncached(sharedCourse), 20000, 'shared course practice topics');
-          const sharedTopicSource = String(sharedPractice.source || '');
-          const requestedTopicIds = Array.isArray(job.topic_ids) ? job.topic_ids.map(String).filter(function (x) { return !!x.trim(); }) : [];
-          const sharedTopics = requestedTopicIds.length
-            ? sharedPractice.topics.filter(function (topic) { return requestedTopicIds.indexOf(String(topic.id)) >= 0; })
-            : sharedPractice.topics;
-          if (!sharedTopics.length) throw new Error('No selected course topics were available for generation.');
-          const sharedTopicIds = sharedTopicSource.split('+').indexOf('lessons') >= 0
-            ? sharedTopics.map(function (topic) { return String(topic.id); }).filter(isId)
-            : [];
-          const sharedLessons = sharedTopicIds.length
-            ? ((await withStageTimeout(sb('/rest/v1/learning_lessons?topic_id=in.(' + sharedTopicIds.map(enc).join(',') + ')&status=eq.published&select=topic_id,title,summary,content,status,sort_order&order=sort_order.asc&limit=2000'), 20000, 'shared course lesson lookup')).data || [])
-            : [];
-          const sharedPdfRows = sharedCourse.code
-            ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(sharedCourse.code).trim()) + '&select=id,title,category,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url) && !isPastQuestionCategory(m.category); })
-            : [];
-          const sharedPdfParts = [];
-          let sharedPdfCharacters = 0;
-          for (let pdfOffset = 0; pdfOffset < sharedPdfRows.length && sharedPdfCharacters < 16000; pdfOffset += 4) {
-            const pdfGroup = sharedPdfRows.slice(pdfOffset, pdfOffset + 4);
-            const sharedPdfResults = await Promise.all(pdfGroup.map(async function (material) {
-              try {
-                const pdfText = await withStageTimeout(loadMaterialTextUncached(material), 45000, 'shared course PDF extraction');
-                return pdfText ? { title: material.title || 'Course PDF', text: String(pdfText) } : null;
-              } catch (error) {
-                console.warn('Shared course PDF source skipped:', material.id, String(error && error.message || error).slice(0, 160));
-                return null;
-              }
-            }));
-            for (const result of sharedPdfResults) {
-              if (!result || sharedPdfCharacters >= 16000) continue;
-              const part = 'PDF: ' + result.title + '\n' + result.text.slice(0, Math.max(0, 16000 - sharedPdfCharacters));
-              sharedPdfParts.push(part);
-              sharedPdfCharacters += part.length;
-            }
-          }
           await recordQuestionGenerationShardMetric({
             job_id: job.id, batch_no: batchNo, shard_no: 0,
             requested: requested, stage: 'batch_prepared', valid_rows: shardSizes.length
