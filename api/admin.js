@@ -2534,7 +2534,7 @@ async function runJob(req, job, t0) {
     let cachedJobSource = null;
     while (saved < job.target) {
       const elapsed = Date.now() - t0;
-      if (elapsed >= 100000) {
+      if (elapsed >= 110000) {
         await release({ status: saved < job.target ? 'pending' : 'done', saved: saved, batch_no: batchNo, empty_batches: empty, retry_at: saved < job.target ? new Date(Date.now() + 15000).toISOString() : null });
         return;
       }
