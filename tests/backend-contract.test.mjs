@@ -1300,6 +1300,12 @@ test('fast 50-question batches rotate a second Gemini key and recover partial sh
   assert.match(admin, /batch_no: batchNo \* 2 \+ shard/);
 });
 
+test('late course-generation shards cannot insert after their job leaves running state', () => {
+  assert.match(admin, /if \(!cur \|\| cur\.status !== 'running'\) return/);
+  assert.match(admin, /question_jobs\?id=eq\.' \+ enc\(job\.id\) \+ '&status=eq\.running&select=id/);
+  assert.match(admin, /Skipped late question shard insert because its job is no longer running/);
+});
+
 test('Groq provider fetch receives the parallel-shard cancellation signal', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticContext)');
