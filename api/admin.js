@@ -2240,6 +2240,33 @@ async function generateForMaterialInner(mat, courseId, opts) {
         }
         const quoteCompact = ok ? normQ(it.source_quote) : '';
         const quoteMatches = quote.length >= 15 && (haystack.indexOf(quote) >= 0 || (quoteCompact.length >= 15 && compactHaystack.indexOf(quoteCompact) >= 0));
+        // If the model omits or varies its topic label, recover the closest extracted
+        // heading immediately before the verbatim source quote. This keeps questions
+        // attached to the correct material topic without weakening source validation.
+        if (!topicKey && topicByName.size && quoteCompact.length >= 15) {
+          const quoteAt = compactHaystack.indexOf(quoteCompact);
+          if (quoteAt >= 0) {
+            let nearest = null;
+            for (const entry of topicByName.entries()) {
+              const heading = normQ(entry[0]);
+              const headingAt = compactHaystack.lastIndexOf(heading, quoteAt);
+              if (headingAt >= 0 && quoteAt - headingAt <= 4500 && (!nearest || headingAt > nearest.position)) {
+                nearest = { key: entry[1], position: headingAt };
+              }
+            }
+            if (nearest) topicKey = nearest.key;
+          }
+        }
+        if (!topicKey && topicByName.size) {
+          const hint = normText(String(it.question || '') + ' ' + String(it.source_quote || ''));
+          const stopWords = new Set(['the','and','of','in','for','to','with','a','an','is','are','was','were','what','which','when','why','how','this','that','from','according']);
+          const ranked = Array.from(topicByName.entries()).map(function (entry) {
+            const words = normText(entry[0]).split(' ').filter(function (word) { return word.length >= 4 && !stopWords.has(word); });
+            const matched = words.filter(function (word) { return hint.includes(word) || (word.endsWith('s') && hint.includes(word.slice(0,-1))); }).length;
+            return { key: entry[1], score: matched };
+          }).filter(function (item) { return item.score > 0; }).sort(function (a,b) { return b.score-a.score; });
+          if (ranked.length && (ranked.length === 1 || ranked[0].score > ranked[1].score)) topicKey = ranked[0].key;
+        }
         if (!ok || quote.length < 15 || !quoteMatches) { stats.rejected++; return; }   // exact source words remain mandatory; topic linkage is best-effort when the model uses a variant label
         const key = normQ(it.question);
         if (existing[key]) { stats.duplicates++; return; }
