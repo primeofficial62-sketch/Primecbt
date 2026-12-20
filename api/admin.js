@@ -2657,7 +2657,7 @@ async function runJob(req, job, t0) {
                 shard_no: shard,
                 defer_insert: true,
                 budget_ms: shardBudget
-              }), Math.max(15000, Math.min(100000, shardBudget - 5000)), 'parallel course question shard ' + (shard + 1));
+              }), Math.max(15000, Math.min(60000, shardBudget - 5000)), 'parallel course question shard ' + (shard + 1));
               sourceTimes.push(Number(value.source_elapsed_ms) || 0);
               providerTimes.push(Number(value.provider_elapsed_ms) || 0);
               validationTimes.push(Number(value.validation_elapsed_ms) || 0);
@@ -2819,6 +2819,13 @@ async function processJobs(req) {
   // Serialize scheduler invocations. Without this global lease, two minute-cron
   // invocations can both read the same busy count and exceed the configured pool.
   const workerToken = crypto.randomUUID();
+  // Self-heal the singleton scheduler lock row before attempting the atomic lease.
+  // A missing row would otherwise make every scheduled generation run silently skip.
+  await sb('/rest/v1/question_job_worker_lock?on_conflict=id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+    body: { id: 1, owner_token: null, locked_until: null, updated_at: now }
+  });
   const workerLease = (await sb('/rest/v1/question_job_worker_lock?id=eq.1&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')', {
     method: 'PATCH',
     headers: { Prefer: 'return=representation' },
