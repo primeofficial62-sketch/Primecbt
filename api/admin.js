@@ -2808,6 +2808,10 @@ async function runJob(req, job, t0) {
           // checkpoint must not prevent the worker from immediately filling a shortfall.
           console.warn('Question batch checkpoint delayed; continuing with saved shard progress:', String(error && error.message || error).slice(0, 180));
         });
+        // Return after one course batch. processJobs resumes incomplete course jobs
+        // immediately in the same invocation, with a fresh job snapshot and the
+        // remaining shared time budget.
+        if (saved < Number(job.target)) return;
       } catch (e) {
         const msg = (e && e.message) || 'Question writing failed.';
         if (/Ran out of time/i.test(msg)) { await release({ saved: saved, batch_no: batchNo, empty_batches: empty }); return; }
