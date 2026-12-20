@@ -1869,7 +1869,7 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
     const active=(await sb('/rest/v1/question_jobs?select=id&status=in.(pending,running)&job_kind=eq.pdf&material_ids=cs.'+enc(JSON.stringify([String(materialId)])))).data || [];
     if(already<100&&!active.length){
       const created=(await sb('/rest/v1/question_jobs?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:{
-        course_id:String(course.id),course_title:course.title,target:100,saved:already,status:'pending',
+        course_id:String(course.id),course_title:course.title,target: 100, saved:already,status:'pending',
         job_kind:'pdf',material_ids:[String(materialId)],total_before:0
       }})).data || [];
       if(!created.length) throw new Error('Topics were saved, but the 100-question job could not be queued.');
