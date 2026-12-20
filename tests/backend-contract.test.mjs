@@ -43,6 +43,7 @@ const privateAdminControlsMigration = await readFile(new URL('../supabase/migrat
 const studentContentMigration = await readFile(new URL('../supabase/migrations/20261216071308_prime_student_content_readonly.sql', import.meta.url), 'utf8');
 const topicBindingMigration = await readFile(new URL('../supabase/migrations/20261216071342_fix_student_topic_material_binding.sql', import.meta.url), 'utf8');
 const studentTopicKeyMigration = await readFile(new URL('../supabase/migrations/20261220180000_student_topic_question_key_normalization.sql', import.meta.url), 'utf8');
+const studentPracticeTopicMigration = await readFile(new URL('../supabase/migrations/20261220190000_persist_student_practice_topic_results.sql', import.meta.url), 'utf8');
 
 const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
@@ -1740,4 +1741,15 @@ test('student PDF topic practice normalizes stored hyphenated topic keys across 
   assert.match(practiceHtml, /get_course_topics/);
   assert.match(cbtPage, /get_practice_questions/);
   assert.match(cbtPage, /idsParam\.length/);
+});
+
+
+test('student topic practice submissions persist their topic into result review and progress', () => {
+  assert.match(studentPracticeTopicMigration, /ADD COLUMN IF NOT EXISTS topic text/);
+  assert.match(studentPracticeTopicMigration, /p_topic_key text/);
+  assert.match(studentPracticeTopicMigration, /p_topic_name text/);
+  assert.match(studentPracticeTopicMigration, /nullif\(trim\(p_topic_name\), ''\)/);
+  assert.match(studentPracticeTopicMigration, /'topic', a\.topic/);
+  assert.match(cbtPage, /p_topic_key:topicKey \|\| null/);
+  assert.match(cbtPage, /p_topic_name:topicName \|\| null/);
 });
