@@ -1019,6 +1019,15 @@ test('question writer keeps each Gemini key attempt short enough to rotate the p
   assert.match(writer, /geminiCall\(model, body, fastQuestionBatch \? 9000 : 12000, \{ fastQuestionBatch: fastQuestionBatch, signal: options && options\.signal \}\)/);
 });
 
+test('Groq provider fetch receives the parallel-shard cancellation signal', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const start = admin.indexOf('async function askGroq(prompt, customBody, requestSignal)');
+  const end = admin.indexOf('\\nasync function ', start + 20);
+  const writer = admin.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(writer, /signal: combineAbortSignals\\(requestSignal,/);
+});
+
 test('question provider attempts have a hard timeout within the job runtime budget', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async function askQuestionBankWriter(prompt, customBody, options)');
