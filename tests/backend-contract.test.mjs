@@ -600,7 +600,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /validation_max_ms/);
   assert.match(admin, /insert_ms: insertElapsedMs/);
   assert.match(admin, /question_generation_batch_metrics/);
-  assert.match(admin, /batch_metrics: batch_metrics/);
+  assert.match(admin, /batch_metrics: batchMetricRows/);
   assert.match(admin, /elapsed_ms: Date\.now\(\) - batchStartedAt/);
   assert.match(admin, /Question generation performance metric write failed/);
   assert.match(admin, /PDF question generation performance metric write failed/);
