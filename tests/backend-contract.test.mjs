@@ -1303,6 +1303,10 @@ test('fast 50-question batches rotate a second Gemini key and recover partial sh
   assert.match(admin, /if \(!cachedJobSource\) \{/);
   assert.match(admin, /reuse them when a partial batch needs/);
   assert.match(admin, /Refresh deduplication data for every batch/);
+  assert.match(admin, /const jobPatch = async function \(id, body\)/);
+  assert.match(admin, /question job state checkpoint/);
+  assert.match(admin, /for \(let attempt = 0; attempt < 2; attempt\+\+\)/);
+  assert.match(admin, /A slow batch-level checkpoint must not prevent the worker/);
   assert.match(admin, /batch_no: batchNo \* 2 \+ shard/);
 });
 
