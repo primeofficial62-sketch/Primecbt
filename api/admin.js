@@ -5616,18 +5616,27 @@ const actions = {
     const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,total_before,saved,batch_no,status,error,job_kind,material_ids,created_at,updated_at,retry_at&order=created_at.desc&limit=300')).data || [];
     const metricJobIds = rows.slice(0, 80).map(function (job) { return String(job.id); }).filter(Boolean);
     const metricFilter = metricJobIds.length ? '&job_id=in.(' + metricJobIds.map(enc).join(',') + ')' : '';
-    const [batch_metrics, shard_metrics, linkedQuestionRows] = metricJobIds.length ? await Promise.all([
+    const [batch_metrics, shard_metrics] = metricJobIds.length ? await Promise.all([
       sb('/rest/v1/question_generation_batch_metrics?select=id,job_id,course_id,course_title,job_kind,batch_no,requested,shard_count,shard_failures,saved,shortfall,source_max_ms,source_avg_ms,provider_max_ms,provider_avg_ms,validation_max_ms,validation_avg_ms,insert_ms,elapsed_ms,error_summary,created_at' + metricFilter + '&order=created_at.desc&limit=240'),
-      sb('/rest/v1/question_generation_shard_metrics?select=id,job_id,batch_no,shard_no,requested,stage,provider,elapsed_ms,response_chars,valid_rows,error,key_count,http_status,model,provider_trace,created_at' + metricFilter + '&order=created_at.desc&limit=800'),
-      sb('/rest/v1/questions?select=generation_job_id&generation_job_id=in.(' + metricJobIds.map(enc).join(',') + ')&limit=10000')
-    ]) : [{ data: [] }, { data: [] }, { data: [] }];
+      sb('/rest/v1/question_generation_shard_metrics?select=id,job_id,batch_no,shard_no,requested,stage,provider,elapsed_ms,response_chars,valid_rows,error,key_count,http_status,model,provider_trace,created_at' + metricFilter + '&order=created_at.desc&limit=800')
+    ]) : [{ data: [] }, { data: [] }];
     const batchMetricRows = batch_metrics.data || [];
     const shardMetricRows = shard_metrics.data || [];
+    // Page through the linked question IDs because PostgREST may cap a single
+    // response below 10,000 rows. An incomplete count must never be shown as verified.
     const linkedQuestionCounts = {};
-    (linkedQuestionRows.data || []).forEach(function (question) {
-      const id = String(question.generation_job_id || '');
-      if (id) linkedQuestionCounts[id] = (linkedQuestionCounts[id] || 0) + 1;
-    });
+    let questionOffset = 0;
+    if (metricJobIds.length) {
+      while (questionOffset < 10000) {
+        const linkedPage = (await sb('/rest/v1/questions?select=generation_job_id&generation_job_id=in.(' + metricJobIds.map(enc).join(',') + ')&order=generation_job_id.asc&limit=1000&offset=' + questionOffset)).data || [];
+        linkedPage.forEach(function (question) {
+          const id = String(question.generation_job_id || '');
+          if (id) linkedQuestionCounts[id] = (linkedQuestionCounts[id] || 0) + 1;
+        });
+        questionOffset += linkedPage.length;
+        if (linkedPage.length < 1000) break;
+      }
+    }
     // Monitoring payload: reconcile committed questions, preserve legacy uncertainty, and expose provider/shard telemetry.
     // Keep the persisted counter intact for audit, but expose a verified count and
     // explicit mismatch so the admin UI never has to treat an unverified counter as fact.
