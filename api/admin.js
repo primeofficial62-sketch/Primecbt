@@ -1112,7 +1112,7 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     // token-per-minute limit is organisation-wide, not per API key.
     const primaryProviders = [
       ['gemini', function (signal) { return askGemini(prompt, customBody, Object.assign({}, options || {}, { fastQuestionBatch: true, signal: signal, diagnosticContext: diagnosticContext })); }, 18000],
-      ['groq', function (signal) { return askGroq(prompt, customBody, signal, diagnosticContext); }, 35000]
+      ['groq', function (signal) { return askGroq(prompt, customBody, signal, diagnosticContext); }, 12000]
     ];
     for (const entry of primaryProviders) {
       const controller = new AbortController();
@@ -1145,34 +1145,9 @@ async function askQuestionBankWriter(prompt, customBody, options) {
       }
     }
 
-    const fallbackProviders = [
-      ['xkiro', function () { return askXkiro(prompt, customBody); }, 15000],
-      ['nvidia', function () { return askNvidia(prompt, customBody); }, 15000]
-    ];
-    for (const entry of fallbackProviders) {
-      const startedAt = Date.now();
-      try {
-        const result = await withStageTimeout(
-          function () { return entry[1](); },
-          entry[2],
-          'fast provider ' + entry[0]
-        );
-        const parsed = parseJsonArray(result);
-        if (!Array.isArray(parsed) || !parsed.length) throw new Error(entry[0] + ' returned no usable JSON question array.');
-        if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
-          stage: 'provider_attempt_success', provider: entry[0],
-          elapsed_ms: Date.now() - startedAt, response_chars: String(result || '').length
-        }));
-        return result;
-      } catch (error) {
-        failures.push(entry[0] + ': ' + String(error && error.message || error).slice(0, 220));
-        if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
-          stage: 'provider_attempt_failed', provider: entry[0],
-          elapsed_ms: Date.now() - startedAt,
-          error_summary: String(error && error.message || error).slice(0, 300)
-        }));
-      }
-    }
+    // Keep the fast background path bounded to the providers currently configured
+    // for this installation. Xkiro/NVIDIA remain available to the standard path,
+    // but probing unconfigured providers adds delay to every failed fast shard.
     throw new Error('Fast question-generation providers failed. ' + failures.join(' | '));
   }
   for (const entry of providers) {
@@ -2551,14 +2526,14 @@ async function runJob(req, job, t0) {
       const cur = ((await sb('/rest/v1/question_jobs?id=eq.' + enc(job.id) + '&select=status')).data || [])[0];
       if (!cur || cur.status !== 'running') return;
       try {
-        // Generate up to 50 questions as two independent 25-question AI calls. This keeps provider fan-out low while preserving parallelism.
+        // Generate up to 50 questions as five independent 10-question AI calls. Small shards keep Gemini responses fast and reduce provider timeout risk.
         // Each completed shard is deduplicated and saved immediately so one slow
         // shard cannot hide progress from the other completed shards.
         const batchStartedAt = Date.now();
         const requested = Math.min(50, job.target - saved);
-        const shardCount = Math.ceil(requested / 25);
+        const shardCount = Math.ceil(requested / 10);
         const shardSizes = Array.from({ length: shardCount }, function (_, i) {
-          return Math.min(25, requested - (i * 25));
+          return Math.min(10, requested - (i * 10));
         });
         const savedAtBatchStart = saved;
         let inserted = 0, insertElapsedMs = 0;
@@ -2656,7 +2631,7 @@ async function runJob(req, job, t0) {
                 count: shardSize,
                 total_target: (Number(job.total_before) || 0) + Number(job.target),
                 topic_ids: Array.isArray(job.topic_ids) ? job.topic_ids : [],
-                batch_no: batchNo * 2 + shard,
+                batch_no: batchNo * 5 + shard,
                 shard_no: shard,
                 defer_insert: true,
                 budget_ms: shardBudget
