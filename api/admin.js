@@ -5615,9 +5615,30 @@ const actions = {
     await requireAuth(req);
     const rows = (await sb('/rest/v1/question_jobs?select=id,course_id,course_title,target,total_before,saved,batch_no,status,error,job_kind,material_ids,created_at,updated_at,retry_at&order=created_at.desc&limit=300')).data || [];
     const metricJobIds = rows.slice(0, 80).map(function (job) { return String(job.id); }).filter(Boolean);
-    const batch_metrics = metricJobIds.length
-      ? ((await sb('/rest/v1/question_generation_batch_metrics?select=id,job_id,course_id,course_title,job_kind,batch_no,requested,shard_count,shard_failures,saved,shortfall,source_max_ms,source_avg_ms,provider_max_ms,provider_avg_ms,validation_max_ms,validation_avg_ms,insert_ms,elapsed_ms,error_summary,created_at&job_id=in.(' + metricJobIds.map(enc).join(',') + ')&order=created_at.desc&limit=120')).data || [])
-      : [];
+    const metricFilter = metricJobIds.length ? '&job_id=in.(' + metricJobIds.map(enc).join(',') + ')' : '';
+    const [batch_metrics, shard_metrics, linkedQuestionRows] = metricJobIds.length ? await Promise.all([
+      sb('/rest/v1/question_generation_batch_metrics?select=id,job_id,course_id,course_title,job_kind,batch_no,requested,shard_count,shard_failures,saved,shortfall,source_max_ms,source_avg_ms,provider_max_ms,provider_avg_ms,validation_max_ms,validation_avg_ms,insert_ms,elapsed_ms,error_summary,created_at' + metricFilter + '&order=created_at.desc&limit=240'),
+      sb('/rest/v1/question_generation_shard_metrics?select=id,job_id,batch_no,shard_no,requested,stage,provider,elapsed_ms,response_chars,valid_rows,error,key_count,http_status,model,provider_trace,created_at' + metricFilter + '&order=created_at.desc&limit=800'),
+      sb('/rest/v1/questions?select=generation_job_id&generation_job_id=in.(' + metricJobIds.map(enc).join(',') + ')&limit=10000')
+    ]) : [{ data: [] }, { data: [] }, { data: [] }];
+    const batchMetricRows = batch_metrics.data || [];
+    const shardMetricRows = shard_metrics.data || [];
+    const linkedQuestionCounts = {};
+    (linkedQuestionRows.data || []).forEach(function (question) {
+      const id = String(question.generation_job_id || '');
+      if (id) linkedQuestionCounts[id] = (linkedQuestionCounts[id] || 0) + 1;
+    });
+    // Keep the persisted counter intact for audit, but expose a verified count and
+    // explicit mismatch so the admin UI never has to treat an unverified counter as fact.
+    rows.forEach(function (job) {
+      const id = String(job.id);
+      const verified = linkedQuestionCounts[id] || 0;
+      job.saved_reported = Number(job.saved) || 0;
+      job.saved_verified = verified;
+      job.progress_delta = job.saved_reported - verified;
+      job.progress_mismatch = job.saved_reported !== verified;
+      job.progress_verification = 'generation_job_id';
+    });
     const summary = { pending: 0, running: 0, done: 0, failed: 0, cancelled: 0 };
     rows.forEach(function (j) { summary[j.status] = (summary[j.status] || 0) + 1; });
     const indexing = { pending: await safeCount('material_index_jobs', '&status=eq.pending'), running: await safeCount('material_index_jobs', '&status=eq.running'), failed: await safeCount('material_index_jobs', '&status=eq.failed') };
@@ -5656,7 +5677,28 @@ const actions = {
         question_job_id:job&&job.id||null
       };
     });
-    return { jobs: rows, summary: summary, indexing: indexing, material_progress: material_progress, batch_metrics: batch_metrics };
+    const provider_summary = {};
+    shardMetricRows.forEach(function (metric) {
+      if (!/^provider_attempt_(success|failed|empty)$/.test(String(metric.stage || ''))) return;
+      const provider = String(metric.provider || 'unknown');
+      const item = provider_summary[provider] || (provider_summary[provider] = { attempts: 0, successes: 0, failures: 0, empty: 0, total_ms: 0, max_ms: 0 });
+      item.attempts++;
+      if (metric.stage === 'provider_attempt_success') item.successes++;
+      else if (metric.stage === 'provider_attempt_failed') item.failures++;
+      else item.empty++;
+      const elapsed = Math.max(0, Number(metric.elapsed_ms) || 0);
+      item.total_ms += elapsed;
+      item.max_ms = Math.max(item.max_ms, elapsed);
+    });
+    Object.keys(provider_summary).forEach(function (provider) {
+      const item = provider_summary[provider];
+      item.avg_ms = item.attempts ? Math.round(item.total_ms / item.attempts) : 0;
+      delete item.total_ms;
+    });
+    return {
+      jobs: rows, summary: summary, indexing: indexing, material_progress: material_progress,
+      batch_metrics: batchMetricRows, shard_metrics: shardMetricRows, provider_summary: provider_summary
+    };
   },
 
   // Stops every job that is waiting or running.
