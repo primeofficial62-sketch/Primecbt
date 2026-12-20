@@ -1022,7 +1022,28 @@ async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticCont
       if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_http_response', provider: 'groq', elapsed_ms: Date.now() - httpStartedAt, http_status: response.status }));
       data = await withStageTimeout(response.json().catch(function () { return {}; }), 7000, 'Groq response body');
       if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_body_parsed', provider: 'groq', elapsed_ms: Date.now() - httpStartedAt, http_status: response.status }));
-      const groqErrorMessage = String(data && data.error && data.error.message || '');
+      let groqErrorMessage = String(data && data.error && data.error.message || '');
+      // Some Groq models reject the converted strict JSON Schema even though they
+      // support JSON-object output. Retry that specific validation failure once in
+      // JSON mode; the normal question parser still validates every returned field.
+      if (response.status === 400 && requestBody.response_format && requestBody.response_format.type === 'json_schema'
+          && /failed to validate json|json_schema|response_format|schema/i.test(groqErrorMessage)) {
+        console.warn('Groq rejected the structured schema; retrying once in JSON-object mode.');
+        const fallbackBody = Object.assign({}, requestBody, { response_format: { type: 'json_object' } });
+        const fallbackStartedAt = Date.now();
+        response = await withStageTimeout(fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + candidate.key, 'Content-Type': 'application/json' },
+          body: JSON.stringify(fallbackBody),
+          signal: combineAbortSignals(requestSignal, Math.min(16000, Math.max(timeLeft() - 5000, 5000)))
+        }), 17000, 'Groq JSON-object fallback response');
+        data = await withStageTimeout(response.json().catch(function () { return {}; }), 7000, 'Groq fallback response body');
+        if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, {
+          stage: 'provider_json_mode_fallback', provider: 'groq', elapsed_ms: Date.now() - fallbackStartedAt,
+          http_status: response.status
+        }));
+        groqErrorMessage = String(data && data.error && data.error.message || '');
+      }
       if (response.status === 429 && /tokens per minute|\\bTPM\\b/i.test(groqErrorMessage)) {
         const retryHeader = Number(response.headers.get('retry-after') || 0);
         const retryText = groqErrorMessage.match(/try again in\\s+(\\d+(?:\\.\\d+)?)\\s*s/i);
