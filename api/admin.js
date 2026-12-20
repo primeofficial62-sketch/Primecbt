@@ -1987,7 +1987,31 @@ async function runJob(req, job, t0) {
         if (ids.length === 1 && String(generationCourse.id) !== String(job.course_id)) {
           await jobPatch(job.id, { course_id: generationCourse.id, course_title: generationCourse.title });
         }
-        await generateForMaterial(mat, generationCourse.id, { target: job.target, jobId: job.id });
+        const pdfBatchStartedAt = Date.now();
+        let pdfBatchError = null;
+        try {
+          await generateForMaterial(mat, generationCourse.id, { target: job.target, jobId: job.id });
+        } catch (generationError) {
+          pdfBatchError = generationError;
+          throw generationError;
+        } finally {
+          const elapsedMs = Date.now() - pdfBatchStartedAt;
+          const pdfCount = await safeCount('questions', '&source_material_id=eq.' + enc(materialId)).catch(function () { return existing; });
+          const requestedPdf = Math.min(50, Math.max(0, Number(job.target) - existing));
+          const pdfMetrics = {
+            job_id: job.id, course_id: generationCourse.id, course_title: generationCourse.title || '',
+            job_kind: 'pdf', batch_no: processed, requested: requestedPdf,
+            shard_count: 0, shard_failures: pdfBatchError ? 1 : 0,
+            saved: Math.max(0, pdfCount - existing), shortfall: Math.max(0, requestedPdf - Math.max(0, pdfCount - existing)),
+            source_max_ms: null, source_avg_ms: null, provider_max_ms: null, provider_avg_ms: null,
+            validation_max_ms: null, validation_avg_ms: null, insert_ms: 0, elapsed_ms: elapsedMs,
+            error_summary: pdfBatchError ? String(pdfBatchError.message || pdfBatchError).slice(0, 1000) : null
+          };
+          await sb('/rest/v1/question_generation_batch_metrics', { method: 'POST', body: pdfMetrics })
+            .catch(function (metricError) {
+              console.warn('PDF question generation performance metric write failed:', String(metricError && metricError.message || metricError).slice(0, 180));
+            });
+        }
         const countNow = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
         totalSaved += countNow; processed++;
         if (countNow < job.target) {
