@@ -259,7 +259,7 @@ export default {
             // Community keeps its established deep-navy and emerald palette; all other routes keep the unified app theme.
             const themeStyles = isCommunityPage
               ? '<link rel="stylesheet" href="/nav.css?v=20261217-community-navy-emerald-2">'
-              : '<link rel="stylesheet" href="/prime-unified-theme.css?v=9"><link rel="stylesheet" href="/nav.css?v=20261215-unified-nav-v1">';
+              : '<link rel="stylesheet" href="/prime-unified-theme.css?v=10"><link rel="stylesheet" href="/nav.css?v=20261215-unified-nav-v1">';
             const themeScripts = (isDedicatedAuthPage || isCommunityPage) ? "" : '<script src="/prime-theme.js?v=7" defer></script>';
             const aiGateScript = '<script src="/prime-ai-access.js?v=20261216-lock" defer></script>';
             element.append('<script>(function(){document.documentElement.setAttribute("data-prime-theme","dark");try{localStorage.setItem("prime-cbt-theme","dark");}catch(e){}})();</script>' + themeStyles + themeScripts + aiGateScript, { html: true });
