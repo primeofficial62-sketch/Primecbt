@@ -345,8 +345,8 @@ test('Add Material extraction is durably queued and can recover stalled R2 uploa
   const uploadEnd = admin.indexOf('\nasync function ', uploadStart + 1);
   const uploadBlock = admin.slice(uploadStart, uploadEnd);
   assert.ok(uploadStart >= 0 && uploadEnd > uploadStart);
-  assert.doesNotMatch(uploadBlock, /background\\(processJobs/);
-  assert.doesNotMatch(admin, /background\\(processMaterialUploadJobs/);
+  assert.doesNotMatch(uploadBlock, /background\(processJobs/);
+  assert.doesNotMatch(admin, /background\(processMaterialUploadJobs/);
   assert.match(admin, /async function enqueueMaterialProcessingJob\(materialId, reset, courseId\)/);
   assert.match(admin, /async function processMaterialUploadJobs\(limit\)/);
   assert.match(admin, /async function enqueueStalledR2MaterialJobs\(\)/);
