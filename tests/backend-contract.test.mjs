@@ -1180,3 +1180,12 @@ test('Gemini region restrictions bypass model cycling and try the configured Gro
   assert.match(admin, /fallback_reason: 'gemini_region_restriction'/);
   assert.match(admin, /!groqAttempted && timeLeft\(\) > 8000/);
 });
+
+
+test('internal course-generation shards enforce their own deadline and reach fallback providers quickly', () => {
+  assert.match(admin, /if \(internalJob\) \{\s*return runCtx\.run\(\{ deadline: Date\.now\(\) \+ budgetMs, fastQuestionBatch: true \}, execute\);\s*\}/);
+  assert.match(admin, /fastQuestionBatch \? geminiModels\(\)\.slice\(0, 1\)/);
+  assert.match(admin, /\['groq', function \(\) \{ return askGroq\(prompt, customBody\); \}, 22000\]/);
+  assert.match(admin, /parallel course question shard/);
+  assert.match(admin, /course batch performance metric write/);
+});
