@@ -564,7 +564,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /askNvidia\(prompt, customBody\)/);
   assert.match(admin, /const providerTimeout = entry\[2\]/);
   assert.match(admin, /if \(!fastQuestionBatch && timeLeft\(\) < 12000\) break/);
-  assert.match(admin, /fastQuestionBatch \? geminiModels\(\)\.slice\(0, 3\)/);
+  assert.match(admin, /fastQuestionBatch \? geminiModels\(\)\.slice\(0, 1\)/);
   assert.match(admin, /course batch performance metric write/);
   assert.match(admin, /withStageTimeout\(insertQuestions\(uniqueRows\), 15000, 'course question database insert'\)/);
   assert.match(admin, /inserted_count: shardInserted/);
@@ -945,7 +945,7 @@ test('question writer prioritises Gemini and retains the other providers as fall
   assert.match(admin, /const INTERNAL_JOB_GENERATION = Symbol/);
   assert.match(admin, /if \(fastQuestionBatch\) \{\s*throw new HttpError\(lastStatus \|\| 503, lastMsg \|\| 'Gemini fast question-generation request returned no answer\.'/);
   assert.match(admin, /\[INTERNAL_JOB_GENERATION\]: true/);
-  assert.match(admin, /if \(internalJob\) return execute\(\)/);
+  assert.match(admin, /if \(internalJob\) \{\s*return runCtx\.run\(\{ deadline: Date\.now\(\) \+ budgetMs, fastQuestionBatch: true \}, execute\);\s*\}/);
   assert.match(admin, /fastQuestionBatch: true/);
   assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math\.min\(usable\.length, 16\) : Math\.min\(usable\.length, fastQuestionBatch \? 1 : 3\)/);
 });
