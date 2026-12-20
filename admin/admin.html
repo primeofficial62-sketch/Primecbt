@@ -2833,9 +2833,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         { key: 'options', type: 'mcq' },
         { key: 'explanation', label: 'Explanation (shown after answering)', type: 'textarea' },
         { key: 'hint', label: 'Hint (clue only; never reveal the answer)', type: 'textarea' },
-        { key: 'difficulty', label: 'Difficulty', type: 'text', suggest: DIFFS }
       ],
-      row: function (r) { return { title: clipMath(r.question, 140), tag: r.ai_generated ? 'AI-generated' : (r.difficulty || ''), tagClass: r.ai_generated ? 'green' : '', sub: courseName(r.course_id), sub2: r.source_quote ? 'Source: ' + clipMath(r.source_quote, 120) : '' }; },
+      row: function (r) { return { title: clipMath(r.question, 140), tag: r.ai_generated ? 'AI-generated' : '', tagClass: r.ai_generated ? 'green' : '', sub: courseName(r.course_id), sub2: r.source_quote ? 'Source: ' + clipMath(r.source_quote, 120) : '' }; },
       tools: [
         { label: 'Generate questions', icon: 'refresh', run: function (done) { openGenerateQuestions(done); } }
       ]
@@ -5475,8 +5474,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       var rows = challenges.length ? challenges.map(function(c){
         var statusClass = c.status === 'published' ? 'green' : c.status === 'cancelled' ? 'red' : 'amber';
         var actions = '<button class="btn small" data-qc-monitor="' + esc(c.id) + '">Monitor</button> ' + (c.status === 'draft' || c.status === 'scheduled'
-          ? '<button class="btn small primary" data-qc-publish="' + esc(c.id) + '">Publish</button> <button class="btn small danger" data-qc-cancel="' + esc(c.id) + '">Cancel</button>'
-          : c.status === 'published' ? '<button class="btn small danger" data-qc-cancel="' + esc(c.id) + '">Cancel</button>' : '');
+          ? '<button class="btn small primary" data-qc-publish="' + esc(c.id) + '">Publish</button>'
+          : '');
         return '<div class="row"><div class="row-main"><div class="row-title">' + esc(c.title) + ' <span class="tag ' + statusClass + '">' + esc(c.status) + '</span></div>' +
           '<div class="row-sub">' + esc((c.course_code ? c.course_code + ' · ' : '') + c.course_title) + ' · ' + Number(c.assigned_questions||0) + '/' + Number(c.question_count) + ' hard questions</div>' +
           '<div class="row-sub">' + Number(c.duration_minutes) + ' minutes · Starts ' + esc(new Date(c.starts_at).toLocaleString()) + '</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">' + actions + '</div></div>';
@@ -5542,7 +5541,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         finally { btn.disabled=false; btn.textContent='Create & publish'; }
       };
       view.onclick = async function(e){
-        var monitor=e.target.closest('[data-qc-monitor]'), sendAnnouncement=e.target.closest('[data-qc-send-announcement]'), publish=e.target.closest('[data-qc-publish]'), cancel=e.target.closest('[data-qc-cancel]');
+        var monitor=e.target.closest('[data-qc-monitor]'), sendAnnouncement=e.target.closest('[data-qc-send-announcement]'), publish=e.target.closest('[data-qc-publish]');
         if(sendAnnouncement){
           var challengeId=sendAnnouncement.getAttribute('data-qc-send-announcement');
           var message=$('qcAnnouncementMessage') ? $('qcAnnouncementMessage').value.trim() : '';
@@ -5570,11 +5569,6 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
           publish.disabled=true;
           try { await api('quiz_challenge_publish',{id:publish.getAttribute('data-qc-publish')}); await renderQuizChallenges(); }
           catch(err){ alert(err.message||'Could not publish challenge.'); publish.disabled=false; }
-        } else if(cancel){
-          if(!confirm('Cancel this challenge?')) return;
-          cancel.disabled=true;
-          try { await api('quiz_challenge_cancel',{id:cancel.getAttribute('data-qc-cancel')}); await renderQuizChallenges(); }
-          catch(err){ alert(err.message||'Could not cancel challenge.'); cancel.disabled=false; }
         }
       };
     } catch(e) {
