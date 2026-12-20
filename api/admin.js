@@ -610,7 +610,11 @@ async function hasKeys() { return (await getKeys()).length > 0; }
 // One Gemini request. Asks for low "thinking" (much faster); if a model rejects that setting, it is switched off for good.
 let thinkingOk = true;
 async function geminiCall(model, body, timeoutMs, options) {
+  const diagnosticContext = options && options.diagnosticContext;
+  const keyLookupStartedAt = Date.now();
+  if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_start', provider: 'gemini' }));
   const keys = await getKeys(options && options.signal);
+  if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_success', provider: 'gemini', elapsed_ms: Date.now() - keyLookupStartedAt, key_count: keys.length }));
   if (!keys.length) return { res: { ok: false, status: 401 }, data: { error: { message: 'No API key. Add one in the API Keys section.' } } };
   const now = Date.now();
   const hasInlineData = (body.contents || []).some(function (item) { return (item.parts || []).some(function (part) { return !!(part && part.inlineData); }); });
@@ -644,13 +648,18 @@ async function geminiCall(model, body, timeoutMs, options) {
 
   // Every request has a time limit, so one slow answer can never use up the whole 5 minutes.
   const send = function (bd, key) {
-    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + enc(model) + ':generateContent', {
+    const httpStartedAt = Date.now();
+    if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_http_start', provider: 'gemini', model: model }));
+    return withStageTimeout(fetch('https://generativelanguage.googleapis.com/v1beta/models/' + enc(model) + ':generateContent', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify(bd),
       signal: combineAbortSignals(options && options.signal, Math.min(timeoutMs || 25000, Math.max(timeLeft(), 5000)))
     }).catch(function () {
-      return { ok: false, status: 503, json: async function () { return { error: { message: 'The question writer took too long to answer.' } }; } };
+      return { ok: false, status: 503, json: async function () { return { error: { message: 'The question writer took too long to answer.' } }; }
+    }), (timeoutMs || 9000) + 1000, 'Gemini HTTP response').then(function (res) {
+      if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_http_response', provider: 'gemini', model: model, elapsed_ms: Date.now() - httpStartedAt, http_status: res.status }));
+      return res;
     });
   };
   let last = null;
@@ -662,7 +671,8 @@ async function geminiCall(model, body, timeoutMs, options) {
     let bd = body;
     if (thinkingOk) bd = Object.assign({}, body, { generationConfig: Object.assign({}, body.generationConfig, { thinkingConfig: { thinkingLevel: 'low' } }) });
     let res = await send(bd, k.key);
-    let data = await res.json().catch(function () { return {}; });
+    let data = await withStageTimeout(res.json().catch(function () { return {}; }), 7000, 'Gemini response body');
+    if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_body_parsed', provider: 'gemini', model: model, http_status: res.status }));
     if (res.status === 400 && thinkingOk && /thinking/i.test((data.error && data.error.message) || '')) {
       thinkingOk = false;
       res = await send(body, k.key);
@@ -902,12 +912,18 @@ async function askXkiro(prompt, customBody) {
 }
 
 
-async function askGroq(prompt, customBody, requestSignal) {
+async function askGroq(prompt, customBody, requestSignal, diagnosticContext) {
   let groqRows = [];
+  const keyLookupStartedAt = Date.now();
+  if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_start', provider: 'groq' }));
   try {
     const nowIso = new Date().toISOString();
     groqRows = (await sb('/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until&provider=eq.groq&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt.' + enc(nowIso) + ')&order=priority.asc,last_used.asc.nullsfirst&limit=8', { signal: requestSignal })).data || [];
-  } catch (error) { console.warn('Groq key pool lookup failed:', error && error.message || String(error)); }
+    if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_success', provider: 'groq', elapsed_ms: Date.now() - keyLookupStartedAt, key_count: groqRows.length }));
+  } catch (error) {
+    if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_failed', provider: 'groq', elapsed_ms: Date.now() - keyLookupStartedAt, error: String(error && error.message || error).slice(0, 240) }));
+    console.warn('Groq key pool lookup failed:', error && error.message || String(error));
+  }
   const groqCandidates = groqRows.filter(function (item) { return item.key; });
   const envGroq = String(setting('GROQ_API_KEY', ''));
   if (envGroq && !groqCandidates.some(function (item) { return item.key === envGroq; })) groqCandidates.push({ id: null, label: 'Worker secret fallback', key: envGroq, uses: 0 });
@@ -974,13 +990,17 @@ async function askGroq(prompt, customBody, requestSignal) {
   let response = null, data = {}, selectedGroqKey = null;
   for (const candidate of rotatedGroqCandidates.slice(0, 2)) {
     for (let attempt = 0; attempt < 1; attempt++) {
-      response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      const httpStartedAt = Date.now();
+      if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_http_start', provider: 'groq' }));
+      response = await withStageTimeout(fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + candidate.key, 'Content-Type': 'application/json' },
         body: JSON.stringify(requestBody),
-        signal: combineAbortSignals(requestSignal, Math.min(20000, Math.max(timeLeft() - 5000, 5000)))
-      });
-      data = await response.json().catch(function () { return {}; });
+        signal: combineAbortSignals(requestSignal, Math.min(16000, Math.max(timeLeft() - 5000, 5000)))
+      }), 17000, 'Groq HTTP response');
+      if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_http_response', provider: 'groq', elapsed_ms: Date.now() - httpStartedAt, http_status: response.status }));
+      data = await withStageTimeout(response.json().catch(function () { return {}; }), 7000, 'Groq response body');
+      if (diagnosticContext) recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_body_parsed', provider: 'groq', elapsed_ms: Date.now() - httpStartedAt, http_status: response.status }));
       if (response.ok) { selectedGroqKey = candidate; break; }
       break;
     }
@@ -1060,8 +1080,8 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     // Hedge Groq and Gemini in parallel: one stalled upstream must not hold a
     // shard while the other provider could already return usable JSON.
     const primaryProviders = [
-      ['groq', function (signal) { return askGroq(prompt, customBody, signal); }],
-      ['gemini', function (signal) { return askGemini(prompt, customBody, Object.assign({}, options || {}, { fastQuestionBatch: true, signal: signal })); }]
+      ['groq', function (signal) { return askGroq(prompt, customBody, signal, diagnosticContext); }],
+      ['gemini', function (signal) { return askGemini(prompt, customBody, Object.assign({}, options || {}, { fastQuestionBatch: true, signal: signal, diagnosticContext: diagnosticContext })); }]
     ];
     const controllers = primaryProviders.map(function () { return new AbortController(); });
     const attempts = primaryProviders.map(function (entry, index) {
