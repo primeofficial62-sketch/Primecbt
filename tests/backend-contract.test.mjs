@@ -778,7 +778,7 @@ test('Add Material is a simple course-and-PDF flow; PDF processing syncs topics 
   assert.match(admin, /function detectMaterialCourses\(/);
   assert.match(admin, /category === 'Past questions'/);
   assert.match(admin, /qgen_status:'skipped'/);
-  assert.match(admin, /target:100/);
+  assert.match(admin, /target:\s*100/);
   assert.match(admin, /extractMaterialTopicCandidates\(text\)/);
   assert.match(admin, /course_syllabus_topics/);
   assert.match(admin, /material_topics/);
