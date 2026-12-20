@@ -66,7 +66,7 @@ test('image enrichment is bounded, skips entries with feed images and backfills 
   assert.match(sync, /Prefer: "count=exact"/);
   assert.match(sync, /method: "HEAD"/);
   assert.ok(sync.includes('order: "created_at.asc"'));
-  assert.match(sync, /const batchSize = 24/);
+  assert.match(sync, /const batchSize = 48/);
   assert.match(sync, /pageParams\.set\("offset"/);
   assert.match(sync, /pageParams\.set\("limit"/);
   assert.match(sync, /Math\.floor\(Date\.now\(\) \/ 60000\) \* batchSize/);
@@ -92,7 +92,7 @@ test('student announcement experience provides working inline search, category c
   assert.match(js, /announcementResultCount/);
   assert.match(css, /community-quick-chip\.is-active/);
   assert.match(css, /community-image-placeholder/);
-  assert.match(html, /community\.js\?v=20261220-announcement-thumbnail-cta-fix-1/);
+  assert.match(html, /community\.js\?v=20261221-single-message-card-1/);
   assert.match(html, /community\.css\?v=20261220-announcement-thumbnail-cta-fix-1/);
   assert.match(reader, /&source=/);
   assert.match(reader, /strict-origin-when-cross-origin/);
