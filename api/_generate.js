@@ -149,28 +149,51 @@ async function generateFromMaterial(supabase, args) {
   let rejected = 0, duplicates = 0;
 
   for (const q of raw) {
-    const options = Array.isArray(q.options) ? q.options.map((o) => String(o || '').trim()) : [];
-    const quote = norm(q.source_quote);
+    const question = String(q.question || '').trim();
+    const explanation = String(q.explanation || '').trim();
+    const sourceQuote = String(q.source_quote || '').trim();
+    const quote = norm(sourceQuote);
     const valid =
-      q.question && String(q.question).trim().length > 10 &&
-      options.length === 4 && options.every(Boolean) &&
+      question.length >= 20 && question.length <= 500 &&
+      !/\\baccording to (the )?(text|document|pdf|passage)\\b|\\bpage \\d+\\b/i.test(question) &&
+      options.length === 4 && options.every((o) => o.length > 0 && o.length <= 300) &&
       new Set(options.map(norm)).size === 4 &&
       Number.isInteger(q.correct_index) && q.correct_index >= 0 && q.correct_index <= 3 &&
-      quote.length >= 20 && pdfText.indexOf(quote) !== -1;       // the supporting passage must really exist in the PDF
+      explanation.length >= 40 && explanation.length <= 1500 &&
+      sourceQuote.length >= 20 && sourceQuote.length <= 300 &&
+      !/\\.\\.\\.|…/.test(sourceQuote) &&
+      quote.length >= 20 && pdfText.indexOf(quote) !== -1;
     if (!valid) { rejected++; continue; }
-    const key2 = norm(q.question);
+    const key2 = norm(question);
     if (seen.has(key2)) { duplicates++; continue; }
     seen.add(key2);
     keep.push({
       course_id: course.id,
-      question: String(q.question).trim(),
+      question,
       options,
       correct_index: q.correct_index,
-      explanation: String(q.explanation || '').trim(),
+      explanation,
       source_material_id: mat.id,
-      source_quote: String(q.source_quote).trim().slice(0, 400),
+      source_quote: sourceQuote,
       ai_generated: true
     });
+  }
+
+  // Balance answer positions across the saved batch so one option letter is not predictably correct.
+  const answerPositionCounts = [0, 0, 0, 0];
+  for (const item of keep) {
+    const leastUsed = Math.min(...answerPositionCounts);
+    const candidates = answerPositionCounts
+      .map((count, index) => ({ count, index }))
+      .filter((entry) => entry.count === leastUsed)
+      .map((entry) => entry.index);
+    const targetIndex = candidates[Math.floor(Math.random() * candidates.length)];
+    if (item.correct_index !== targetIndex) {
+      const [correctOption] = item.options.splice(item.correct_index, 1);
+      item.options.splice(targetIndex, 0, correctOption);
+      item.correct_index = targetIndex;
+    }
+    answerPositionCounts[targetIndex]++;
   }
 
   if (keep.length) {
