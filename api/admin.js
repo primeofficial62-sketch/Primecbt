@@ -2153,12 +2153,17 @@ async function generateForMaterialInner(mat, courseId, opts) {
     if (stats.saved >= need && total < target) {
       status = 'partial';
       note = 'Saved this run’s 50-question batch. The remaining questions will continue in the next background run.';
-    } else if (total < target * 0.9) {
+    } else if (total < target) {
       if (stats.apiErrors > 0 || timeLeft() < 20000) {
-        status = 'partial';   // will be retried automatically later
-        note = timeLeft() < 20000 ? 'Time limit reached. The rest will be written automatically.' : stats.lastError;
+        status = 'partial';   // retry automatically without losing saved questions
+        note = timeLeft() < 20000 ? 'Time limit reached. The remaining questions will continue automatically.' : stats.lastError;
+      } else {
+        // Never report a sub-target PDF as completed. A source-limited result
+        // remains visibly incomplete and the queue will make bounded retries;
+        // it is only marked failed after the configured retry ceiling.
+        status = 'failed';
+        note = 'Only ' + total + ' source-supported questions have been saved out of ' + target + '. PRIME CBT will retry before marking this material incomplete.';
       }
-      else { note = 'This file only supports about ' + total + ' good questions.'; }      // nothing more to get from it
     }
     await setStatus(mat.id, { qgen_status: status, qgen_count: total, qgen_error: note });
     finished = true;
