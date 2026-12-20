@@ -1610,30 +1610,60 @@ async function loadMaterialTextUncached(mat, fallback) {
   return result;
 }
 
+function fallbackMaterialTopicCandidates(text) {
+  const source = String(text || '').slice(0, 120000);
+  const lines = source.split(/\r?\n/);
+  const seen = new Set(), result = [];
+  const ignored = /^(?:contents?|table of contents|references?|bibliography|appendix|acknowledg?ments?|introduction|conclusion|objectives?|learning outcomes?|course outline|course description|general information|page \d+(?: of \d+)?|chapter|unit|module|section|lecture|week)\s*[:.\-\d]*$/i;
+  for (const raw of lines) {
+    let line = String(raw || '').replace(/^\s*(?:[-*•▪]|\d+(?:\.\d+)*[.)]?)[\s:.-]*/, '').replace(/\s+/g, ' ').trim();
+    line = line.replace(/^[:\-–—\s]+|[:\-–—\s]+$/g, '').trim();
+    if (line.length < 5 || line.length > 150 || ignored.test(line)) continue;
+    if (/^(?:https?:\/\/|www\.)/i.test(line) || /@/.test(line) || /^\d+(?:\.\d+)?$/.test(line)) continue;
+    if (line.split(/\s+/).length > 16 || /[.!?]$/.test(line)) continue;
+    const explicit = /^(?:chapter|unit|module|topic|lecture|week|section|part)\s*(?:\d+(?:\.\d+)*)?\s*[:.\-–—]?\s*\S/i.test(line);
+    const headingLike = line === line.toUpperCase() && /[A-Z]/.test(line) && line.split(/\s+/).length >= 2;
+    const numbered = /^\d+(?:\.\d+)*\s+\S/.test(String(raw || '').trim());
+    if (!explicit && !headingLike && !numbered) continue;
+    const title = line.replace(/^(?:chapter|unit|module|topic|lecture|week|section|part)\s*(?:\d+(?:\.\d+)*)?\s*[:.\-–—]?\s*/i, '').trim();
+    if (title.length < 5) continue;
+    const key = title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 150);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    result.push({ topic: title.charAt(0).toUpperCase() + title.slice(1), description: '', topic_key: key });
+    if (result.length >= 60) break;
+  }
+  return result;
+}
+
 async function extractMaterialTopicCandidates(text) {
   if (!String(text || '').trim()) return [];
   const prompt = 'Extract the actual academic topics and subtopics covered in this course PDF. Return a concise ordered syllabus, not page headings, examples, names, learning outcomes, or generic phrases. Merge repeated/overlapping headings. Preserve meaningful technical terminology. Return 5 to 60 topics when supported by the source; do not invent topics. Source text:\n' + String(text).slice(0, 26000);
   const schema = { type: 'ARRAY', items: { type: 'OBJECT', properties: { topic: { type: 'STRING' }, description: { type: 'STRING' } }, required: ['topic','description'] } };
   const topicBody = { systemInstruction: { parts: [{ text: 'You are a careful academic syllabus extractor. Use only the supplied PDF text. Return valid JSON matching the schema.' }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 5000, responseMimeType: 'application/json', responseSchema: schema } };
-  let raw;
+  let raw = null;
   try {
-    // Use the same fast, independently rotated provider path as question writing.
-    // Gemini remains a fallback for installations where the text-provider pool is unavailable.
+    // Use the fast provider pool first; Gemini is an independent fallback.
     raw = await askQuestionBankWriter(prompt, topicBody);
   } catch (providerError) {
-    console.warn('Fast topic extraction providers unavailable; falling back to Gemini:', String(providerError && providerError.message || providerError).slice(0, 180));
-    raw = await askGemini(prompt, topicBody);
+    console.warn('Fast topic extraction failed; trying Gemini:', String(providerError && providerError.message || providerError).slice(0, 180));
+    try { raw = await askGemini(prompt, topicBody); }
+    catch (geminiError) {
+      console.warn('Gemini topic extraction failed; using source-heading fallback:', String(geminiError && geminiError.message || geminiError).slice(0, 180));
+    }
   }
   const items = parseJsonArray(raw) || [], clean = [], seen = {};
   items.forEach(function (item) {
-    const rawTitle = String(item && item.topic || '').replace(/\\s+/g, ' ').trim().slice(0, 180);
+    const rawTitle = String(item && item.topic || '').replace(/\s+/g, ' ').trim().slice(0, 180);
     const title = rawTitle ? rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1) : '';
     const key = title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 150);
     if (title.length < 4 || !key || seen[key]) return;
     seen[key] = 1;
-    clean.push({ topic: title, description: String(item && item.description || '').replace(/\\s+/g, ' ').trim().slice(0, 500), topic_key: key });
+    clean.push({ topic: title, description: String(item && item.description || '').replace(/\s+/g, ' ').trim().slice(0, 500), topic_key: key });
   });
-  return clean;
+  // AI responses can be empty or malformed even when the PDF is readable.
+  // Recover real headings from the extracted source instead of failing the material job.
+  return clean.length ? clean : fallbackMaterialTopicCandidates(text);
 }
 
 async function extractAndSaveMaterialTopics(mat, course, text) {
