@@ -1049,10 +1049,9 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     ];
     const fastFailures = [];
     for (const entry of fastProviders) {
-      if (timeLeft() < 10000) break;
       const startedAt = Date.now();
       try {
-        const providerTimeout = Math.max(5000, Math.min(entry[2], timeLeft() - 5000));
+        const providerTimeout = entry[2]; // The enclosing shard deadline is the hard total budget.
         const answer = await withStageTimeout(entry[1](), providerTimeout, 'fast question-bank ' + entry[0]);
         if (typeof answer === 'string' && answer.trim()) {
           console.info('PRIME CBT fast question-bank provider selected', JSON.stringify({
@@ -1120,7 +1119,7 @@ async function askGemini(prompt, customBody, options) {
   const modelCandidates = hasInlineData ? geminiModels().concat(['gemini-4-hydrogen']) : (fastQuestionBatch ? geminiModels().slice(0, 3) : geminiModels());
   for (const model of Array.from(new Set(modelCandidates))) {
     if (deadModel[model] && deadModel[model] > Date.now()) continue;
-    if (timeLeft() < 12000) break;
+    if (!fastQuestionBatch && timeLeft() < 12000) break;
     const r = await geminiCall(model, body, fastQuestionBatch ? 9000 : 12000, { fastQuestionBatch: fastQuestionBatch }), res = r.res, data = r.data;
     if (res.ok) {
       const cand = (data.candidates || [])[0];
