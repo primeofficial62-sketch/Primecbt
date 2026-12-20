@@ -706,7 +706,7 @@ $('courseScopeTabs').addEventListener('click', event => {
 $('searchBtn').onclick = () => { const w = $('searchWrap'); w.classList.toggle('open'); if (w.classList.contains('open')) $('q').focus(); else resetSearch(); };
 function resetSearch() { query = ''; $('q').value = ''; }
 $('q').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); render(); });
-$('backBtn').addEventListener('click', e => { if (selectedId()) { e.preventDefault(); resetSearch(); history.pushState(null, '', location.pathname + location.search); render(); } });
+$('backBtn').addEventListener('click', e => { const courseId=selectedId(),level=selectedLevel();if(courseId||level){e.preventDefault();resetSearch();const target=location.pathname+location.search+(courseId&&level?'#level='+level:'');history.replaceState(null,'',target);render();window.scrollTo(0,0);} });
 window.addEventListener('hashchange', () => {
   resetSearch();
   // Changing levels must reload the level-scoped course list from Supabase.
