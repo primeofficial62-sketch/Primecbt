@@ -2063,7 +2063,7 @@ async function openDriveImporter(done) {
     }
     host.innerHTML = '<div class="row-sub">Reading the PDF and identifying its course(s) and topics…</div>';
     materialReviewState = { groups:[], unmatched:[], category:'Study Material', added:false, fileUrl:fileUrl };
-    var scan = await api('scan_material_topics', { file_url:fileUrl, course_id:selectedCourseId || undefined, title:title || '' }, 180000);
+    var scan = await api('scan_material_topics', { file_url:fileUrl, course_id:selectedCourseId || undefined, title:title || '', category:$('f_category') && $('f_category').value || '' }, 180000);
     materialReviewState = { groups:scan.groups || [], unmatched:scan.unmatched_course_headings || [], category:scan.category || 'Study Material', added:false, fileUrl:fileUrl };
     if ($('f_category') && scan.category) $('f_category').value = scan.category;
     if (scan.category === 'Past questions') {
@@ -2093,8 +2093,10 @@ async function openDriveImporter(done) {
           var group=materialReviewState.groups[i], field=document.querySelector('[data-topic-group="'+i+'"]');
           var topics=String(field&&field.value||'').split(/\r?\n/).map(function(line){return line.trim();}).filter(Boolean).map(function(title){return {title:title,description:''};});
           if(!topics.length) continue;
-          var result=await api('import_scanned_material_topics',{course_id:group.course.id,topics:topics},120000);
-          saved+=Number(result.saved||0); skipped+=Number(result.skipped||0);
+          for(var topicOffset=0;topicOffset<topics.length;topicOffset+=100){
+            var result=await api('import_scanned_material_topics',{course_id:group.course.id,topics:topics.slice(topicOffset,topicOffset+100)},120000);
+            saved+=Number(result.saved||0); skipped+=Number(result.skipped||0);
+          }
         }
         materialReviewState.added=true;
         $('materialTopicResult').textContent='Topics added: '+saved+' · Duplicates skipped: '+skipped+'. You can now save the PDF.';
