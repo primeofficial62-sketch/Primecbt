@@ -934,7 +934,7 @@ test('question provider attempts have a hard timeout within the job runtime budg
 
 test('Question queue limits concurrent jobs to protect provider rate limits', () => {
   assert.match(admin, /Math\.min\(3, Math\.max\(1, parseInt\(setting\('PDF_JOB_CONCURRENCY', '1'\), 10\) \|\| 1\)\)/);
-  assert.match(admin, /function generationConcurrency\(\) \{ return Math\.min\(Math\.max\(parseInt\(setting\('GEN_CONCURRENCY', '2'\), 10\) \|\| 2, 1\), 2\); \}/);
+  assert.match(admin, /function generationConcurrency\(\) \{ return Math\.min\(Math\.max\(parseInt\(setting\('GEN_CONCURRENCY', '4'\), 10\) \|\| 4, 1\), 4\); \}/);
   assert.match(admin, /let groqKeyCursor = 0/);
   assert.match(admin, /const JOB_LOCK_MS = RUN_BUDGET_MS \+ 30000/);
   assert.match(admin, /const WORKER_LOCK_MS = Math\.max\(60000, RUN_BUDGET_MS - 40000\)/);
