@@ -71,7 +71,7 @@ const publishedAt=item.created_at||item.starts_at;
  const image=thumbnailUrl(item.image_url,item.source_url);
  if(image){
   const img=document.createElement('img');img.className='community-post-image';img.src=image;img.alt=item.title||'Community update';img.loading='lazy';img.decoding='async';img.fetchPriority='low';img.referrerPolicy='strict-origin-when-cross-origin';
-  img.addEventListener('error',()=>{if(!img.dataset.directFallback){img.dataset.directFallback='1';img.src=safeUrl(item.image_url);return;}img.replaceWith(imagePlaceholder(item));});
+  img.addEventListener('error',()=>{if(!img.dataset.directFallback){img.dataset.directFallback='1';img.src=safeUrl(item.image_url);return;}card.remove();});
   card.append(img);img.addEventListener('click',()=>{const now=Date.now();if(img._lastTap&&now-img._lastTap<330){togglePostLike(item.id,card);img._lastTap=0}else img._lastTap=now;});
  }else card.append(imagePlaceholder(item));
  if(item.attachment_url){const link=document.createElement('a');link.className='community-document-attachment';link.href=safeUrl(item.attachment_url);link.target='_blank';link.rel='noopener noreferrer';const icon=textNode('span','community-document-icon','FILE');const copy=textNode('span','community-document-copy',item.attachment_name||'Open attached document');const size=item.attachment_size? (item.attachment_size<1048576?(item.attachment_size/1024).toFixed(1)+' KB':(item.attachment_size/1048576).toFixed(1)+' MB'):'';copy.append(textNode('small','community-document-meta',(item.attachment_type||'Document').replace('application/','').toUpperCase()+(size?' · '+size:'')));link.append(icon,copy);card.append(link)}
