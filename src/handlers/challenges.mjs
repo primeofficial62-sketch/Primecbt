@@ -12,25 +12,40 @@ const nowIso = () => new Date().toISOString();
 const cutoff = (seconds) => new Date(Date.now() - seconds * 1000).toISOString();
 
 async function dbRequest(url, serviceKey, path, init = {}) {
-  const response = await fetch(url + path, {
-    method: init.method || "GET",
-    headers: {
-      apikey: serviceKey,
-      Authorization: "Bearer " + serviceKey,
-      "Content-Type": "application/json",
-      ...(init.headers || {})
-    },
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    signal: AbortSignal.timeout(12000)
-  });
-  const raw = await response.text();
-  let data = null;
-  try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
-  if (!response.ok) {
-    console.error("Quiz challenge database request failed:", response.status, String(raw).slice(0, 300));
-    throw new HttpError(response.status === 404 ? 404 : 502, "Quiz Challenges are temporarily unavailable. Please try again.");
+  const method = init.method || "GET";
+  let lastError;
+  for (let attempt = 0; attempt < (method === "GET" ? 2 : 1); attempt++) {
+    try {
+      const response = await fetch(url + path, {
+        method,
+        headers: {
+          apikey: serviceKey,
+          Authorization: "Bearer " + serviceKey,
+          "Content-Type": "application/json",
+          ...(init.headers || {})
+        },
+        body: init.body === undefined ? undefined : JSON.stringify(init.body),
+        signal: AbortSignal.timeout(16000)
+      });
+      const raw = await response.text();
+      let data = null;
+      try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+      if (!response.ok) {
+        console.error("Quiz challenge database request failed:", response.status, String(raw).slice(0, 300));
+        if (method === "GET" && attempt === 0 && (response.status === 429 || response.status >= 500)) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+          continue;
+        }
+        throw new HttpError(response.status === 404 ? 404 : 502, "Quiz Challenges are temporarily unavailable. Your saved answers are safe. Please retry.");
+      }
+      return data;
+    } catch (error) {
+      lastError = error;
+      if (method !== "GET" || attempt > 0 || error instanceof HttpError) throw error;
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
   }
-  return data;
+  throw lastError || new HttpError(502, "Quiz Challenges are temporarily unavailable. Your saved answers are safe. Please retry.");
 }
 async function authenticate(request, url, publicKey) {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
@@ -261,13 +276,15 @@ async function scoreAttempt(url, key, challenge, attempt, status = "submitted") 
 async function getRoom(url, key, challenge, userId) {
   const participant = await getParticipant(url, key, challenge.id, userId);
   if (!participant || participant.status !== "registered") throw new HttpError(403, "Join this challenge before entering its waiting room.");
+  const startMs = Date.parse(challenge.starts_at), deadlineMs = challengeDeadline(challenge);
+  const state = Date.now() < startMs ? "waiting" : Date.now() < deadlineMs ? "live" : "results";
   const [room, announcements] = await Promise.all([
-    getParticipants(url, key, challenge.id),
+    state === "results"
+      ? Promise.resolve({ count: 0, active_count: 0, participants: [] })
+      : getParticipants(url, key, challenge.id),
     dbRequest(url, key, "/rest/v1/quiz_challenge_announcements?select=id,message,created_at&challenge_id=eq." +
       encodeURIComponent(challenge.id) + "&order=created_at.desc&limit=20")
   ]);
-  const startMs = Date.parse(challenge.starts_at), deadlineMs = challengeDeadline(challenge);
-  let state = Date.now() < startMs ? "waiting" : Date.now() < deadlineMs ? "live" : "results";
   // The scheduled finalizer handles completed challenges. Avoid repeatedly
   // invoking the scoring RPC every time a student refreshes the results screen.
   if (state === "results" && challenge.status === "published") {
