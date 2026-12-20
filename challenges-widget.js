@@ -296,6 +296,7 @@
         const nextRoom = await api("GET");
         serverOffset = Date.parse(nextRoom.server_time) - Date.now();
         room = nextRoom;
+        content.querySelector(".pc-room-error")?.remove();
         if (room.state === "results") {
           clearInterval(refreshTimer);
           clearInterval(clockTimer);
