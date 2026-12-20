@@ -1153,6 +1153,9 @@ async function askQuestionBankWriter(prompt, customBody, options) {
         );
         const parsed = parseJsonArray(raw);
         if (!Array.isArray(parsed) || !parsed.length) throw new Error(entry[0] + ' returned no usable JSON question array.');
+        const requestedCount = Math.max(0, Number(options && options.requested) || 0);
+        const minimumCount = requestedCount ? Math.max(2, Math.ceil(requestedCount * 0.35)) : 1;
+        if (parsed.length < minimumCount) throw new Error(entry[0] + ' returned too few questions (' + parsed.length + '/' + requestedCount + ' requested); trying the next provider.');
         const sourceText = String(options && options.source_text || '');
         if (sourceText) {
           const normalizedSource = normQ(sourceText);
