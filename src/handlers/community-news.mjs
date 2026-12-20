@@ -993,7 +993,7 @@ async function backfillMissingAnnouncementImages(env) {
     const contentRange = countResponse.headers.get("content-range") || "";
     const total = Number(contentRange.split("/").pop());
     if (!Number.isFinite(total) || total <= 0) return 0;
-    const batchSize = 24;
+    const batchSize = 48;
     const offset = (Math.floor(Date.now() / 60000) * batchSize) % total;
     const fetchPage = async (pageOffset, pageLimit) => {
       if (pageLimit <= 0) return [];
@@ -1013,7 +1013,7 @@ async function backfillMissingAnnouncementImages(env) {
       batch.push(...await fetchPage(0, batchSize - batch.length));
     }
     let cursor = 0, updated = 0;
-    const workers = Array.from({ length: 4 }, async () => {
+    const workers = Array.from({ length: 6 }, async () => {
       while (cursor < batch.length) {
         const row = batch[cursor++];
         const sourceUrl = validHttpsImage(row.source_url);
