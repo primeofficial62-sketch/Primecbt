@@ -114,7 +114,7 @@ export async function handleLearningIntelligence(request, env) {
         estimated_score:calibratedEstimate, lower_bound:Math.max(0,Math.round(calibratedEstimate-(margin*100)-calibrationRmse)), upper_bound:Math.min(100,Math.round(calibratedEstimate+(margin*100)+calibrationRmse)),
         attempts, questions, correct, reliability, calibration,
         label:estimate>=80?"Strong current practice performance":estimate>=60?"Developing practice performance":"More revision recommended",
-        caveat:calibration.status==="personalised_empirical"?"Adjusted using "+calibration.outcomes+" actual exam outcomes you recorded. This is personal historical calibration, not a guarantee; different exams and difficulty levels can still change results.":"This is a provisional practice-based estimate, not yet personally calibrated. Record at least five actual exam outcomes to let PRIME learn how your practice scores relate to your real results."
+        caveat:calibration.status==="personalised_empirical"?"Adjusted using "+calibration.outcomes+" actual exam outcomes you recorded. This is personal historical calibration, not a guarantee; exam conditions, syllabus coverage and question styles can still change results.":"This is a provisional practice-based estimate, not yet personally calibrated. Record at least five actual exam outcomes to let PRIME learn how your practice scores relate to your real results."
       } : null;
       return json({ profile: profile.data?.[0]?.profile || {}, recent_events: events.data || [], due_cards: cards.data || [], plans: plans.data || [], readiness });
     }
