@@ -1116,7 +1116,7 @@ async function askGemini(prompt, customBody, options) {
   // Keep the newer Gemini 4 vision model as an OCR-only fallback so routine text generation
   // does not silently move to a different pricing/performance tier.
   const fastQuestionBatch = !!(options && options.fastQuestionBatch);
-  const modelCandidates = hasInlineData ? geminiModels().concat(['gemini-4-hydrogen']) : (fastQuestionBatch ? geminiModels().slice(0, 3) : geminiModels());
+  const modelCandidates = hasInlineData ? geminiModels().concat(['gemini-4-hydrogen']) : (fastQuestionBatch ? geminiModels().slice(0, 1) : geminiModels());
   for (const model of Array.from(new Set(modelCandidates))) {
     if (deadModel[model] && deadModel[model] > Date.now()) continue;
     if (!fastQuestionBatch && timeLeft() < 12000) break;
@@ -4879,9 +4879,15 @@ const actions = {
       shortfall: Math.max(0, want - rows.length)
     };
     };
-    if (internalJob) return execute();
     const requestedBudget = Number(b && b.budget_ms) || RUN_BUDGET_MS;
     const budgetMs = Math.min(RUN_BUDGET_MS, Math.max(15000, requestedBudget));
+    // Internal course shards must receive the same real deadline as interactive runs.
+    // Previously this branch bypassed runCtx entirely, so timeLeft() returned Infinity:
+    // provider fallbacks and network timeouts could outlive the shard budget and hold
+    // the scheduler/job lease without producing a batch checkpoint or metric.
+    if (internalJob) {
+      return runCtx.run({ deadline: Date.now() + budgetMs, fastQuestionBatch: true }, execute);
+    }
     return runCtx.run({ deadline: Date.now() + budgetMs }, async function () {
       await requireAuth(req);
       return execute();
