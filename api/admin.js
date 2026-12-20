@@ -1616,7 +1616,8 @@ async function generateForMaterialInner(mat, courseId, opts) {
   }
 
   const have = await safeCount('questions', '&source_material_id=eq.' + enc(matKey));
-  // A single scheduled PDF run writes at most 50 questions, then resumes from the saved count.\n  const need = Math.min(target - have, 50);
+  // A single scheduled PDF run writes at most 50 questions, then resumes from the saved count.
+  const need = Math.min(target - have, 50);
   if (need <= 0) {
     await setStatus(mat.id, { qgen_status: 'done', qgen_count: have, qgen_error: null });
     return { saved: 0, rejected: 0, duplicates: 0, total: have, already: true, course_title: course.title };
