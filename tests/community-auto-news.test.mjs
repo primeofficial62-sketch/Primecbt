@@ -33,7 +33,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(worker,/runCommunityNewsSync/);
  assert.match(worker,/controller\.cron === "\* \* \* \* \*"/);
  assert.doesNotMatch(config,/"\*\/2 \* \* \* \*"/);
- assert.match(worker,/getUTCMinutes\(\) % 2 === 0/);
+ assert.match(worker,/getUTCMinutes\(\) % 2 === 1/);
  assert.match(worker,/action: "run_jobs"/);
  assert.match(sync,/myschool\.ng/);
  assert.match(sync,/campusportalng\.com/);
