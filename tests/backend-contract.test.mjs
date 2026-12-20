@@ -544,7 +544,7 @@ test('course question generation uses bounded 50-question batches and structured
   const askStart = admin.indexOf('async function askGemini(prompt, customBody, options)');
   const askEnd = admin.indexOf('\n}', askStart);
   const askBlock = admin.slice(askStart, askEnd);
-  assert.ok(askBlock.indexOf('geminiCall(model, body, fastQuestionBatch ? 9000 : 12000, { fastQuestionBatch: fastQuestionBatch })') < askBlock.indexOf('askGroq(prompt, body)'));
+  assert.ok(askBlock.indexOf('geminiCall(model, body, fastQuestionBatch ? 9000 : 12000, { fastQuestionBatch: fastQuestionBatch, signal: options && options.signal, diagnosticContext: options && options.diagnosticContext })') < askBlock.indexOf('askGroq(prompt, body)'));
   assert.match(askBlock, /Gemini Flash-Lite is the fast primary writer/);
   assert.match(admin, /response\.status === 429/);
   assert.match(admin, /retry-after/);
@@ -588,7 +588,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /combineAbortSignals\(requestSignal,/);
   assert.match(admin, /fastQuestionBatch: internalJob \|\| !!b\.job_id/);
   assert.match(admin, /askGemini\(prompt, customBody, options\)/);
-  assert.match(admin, /askGroq\(prompt, customBody, signal\)/);
+  assert.match(admin, /askGroq\(prompt, customBody, signal, diagnosticContext\)/);
   assert.match(admin, /askXkiro\(prompt, customBody\)/);
   assert.match(admin, /askNvidia\(prompt, customBody\)/);
   assert.match(admin, /if \(!fastQuestionBatch && timeLeft\(\) < 12000\) break/);
@@ -1044,7 +1044,7 @@ test('question writer keeps each Gemini key attempt short enough to rotate the p
   const start = admin.indexOf('async function askGemini(prompt, customBody, options)');
   const end = admin.indexOf('\nasync function ', start + 20);
   const writer = admin.slice(start, end);
-  assert.match(writer, /geminiCall\(model, body, fastQuestionBatch \? 9000 : 12000, \{ fastQuestionBatch: fastQuestionBatch, signal: options && options\.signal \}\)/);
+  assert.match(writer, /geminiCall\(model, body, fastQuestionBatch \? 9000 : 12000, \{ fastQuestionBatch: fastQuestionBatch, signal: options && options\.signal, diagnosticContext: options && options\.diagnosticContext \}\)/);
 });
 
 test('question provider attempts have a hard timeout within the job runtime budget', async () => {
@@ -1260,7 +1260,7 @@ test('internal course-generation shards enforce their own deadline and emit per-
   assert.match(admin, /Internal question shard is missing its shared generation deadline context/);
   assert.match(admin, /const shardResults = await runCtx\.run\(\{ deadline: Date\.now\(\) \+ shardBudget, fastQuestionBatch: true \}/);
   assert.match(admin, /fastQuestionBatch \? geminiModels\(\)\.slice\(0, 1\)/);
-  assert.match(admin, /\['groq', function \(signal\) \{ return askGroq\(prompt, customBody, signal\); \}\]/);
+  assert.match(admin, /\['groq', function \(signal\) \{ return askGroq\(prompt, customBody, signal, diagnosticContext\); \}\]/);
   assert.match(admin, /const primaryProviders = \[/);
   assert.match(admin, /Promise\.any\(attempts\)/);
   assert.match(admin, /parallel course question shard/);
@@ -1288,7 +1288,7 @@ test('internal course-generation shards enforce their own deadline and emit per-
 
 test('Groq provider fetch receives the parallel-shard cancellation signal', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  const start = admin.indexOf('async function askGroq(prompt, customBody, requestSignal)');
+  const start = admin.indexOf('async function askGroq(prompt, customBody, requestSignal, diagnosticContext)');
   const end = admin.indexOf('\nasync function ', start + 20);
   const writer = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
@@ -1311,7 +1311,7 @@ test('provider cancellation reaches Gemini and Groq key-pool lookups', async () 
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   assert.ok(admin.includes('function getKeys(requestSignal)'));
   assert.ok(admin.includes('await getKeys(options && options.signal)'));
-  const groqStart = admin.indexOf('async function askGroq(prompt, customBody, requestSignal)');
+  const groqStart = admin.indexOf('async function askGroq(prompt, customBody, requestSignal, diagnosticContext)');
   const groqEnd = admin.indexOf('\nasync function ', groqStart + 20);
   const groqWriter = admin.slice(groqStart, groqEnd);
   assert.ok(groqStart >= 0 && groqEnd > groqStart);
