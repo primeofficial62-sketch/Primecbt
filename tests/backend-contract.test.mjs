@@ -1164,11 +1164,11 @@ test('Legacy material downloads have bounded request and body-read timeouts', ()
   assert.match(admin, /withStageTimeout\(dl\.arrayBuffer\(\), 45000, 'material file download'\)/);
 });
 
-test('Admin section action buttons use deep navy and mint text', () => {
-  assert.match(adminHtml, /\.content \.subadmin-nav-card/);
-  assert.match(adminHtml, /\.content \.pc-send/);
-  assert.match(adminHtml, /background: #06142E !important/);
-  assert.match(adminHtml, /color: #62F5D0 !important/);
+test('Admin processing queue keeps its controls aligned with the black and burnt-orange theme', () => {
+  assert.match(adminHtml, /data-pq-filter="active"/);
+  assert.match(adminHtml, /background:#C65D1E/);
+  assert.doesNotMatch(adminHtml, /background: #06142E !important/);
+  assert.doesNotMatch(adminHtml, /color: #62F5D0 !important/);
 });
 
 test('Question generation rotates Gemini keys across concurrent batches', () => {
