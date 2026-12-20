@@ -1348,6 +1348,26 @@ test('A real multi-course PDF extracts and splits isolated course sections witho
 });
 
 
+test('material auto-classification correctly separates course outlines, past papers, and study PDFs', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const normalizerStart = admin.indexOf('const normText = function (s) {');
+  const normalizerEnd = admin.indexOf('\n', normalizerStart);
+  const pastStart = admin.indexOf('function isPastQuestionCategory(value) {');
+  const pastEnd = admin.indexOf('\n}', pastStart) + 2;
+  const detectStart = admin.indexOf('function detectMaterialCategory(mat, documentText) {');
+  const detectEnd = admin.indexOf('\n}', detectStart) + 2;
+  assert.ok(normalizerStart >= 0 && normalizerEnd > normalizerStart && pastEnd > pastStart && detectEnd > detectStart);
+  const normalizer = admin.slice(normalizerStart, normalizerEnd);
+  const past = admin.slice(pastStart, pastEnd);
+  const detect = admin.slice(detectStart, detectEnd);
+  const classify = vm.runInNewContext(normalizer + ';' + past + ';' + detect + '; detectMaterialCategory');
+  assert.equal(classify({title:'WMA 201 Course Outline',material_type:'PDF'}, 'WMA 201 Course Outline\nTopics to be covered'), 'Course Outline');
+  assert.equal(classify({title:'STS 201 Past Questions',material_type:'PDF'}, 'STS 201\nPast examination questions and answers'), 'Past questions');
+  assert.equal(classify({title:'AGR 201 Summary and Past Questions',material_type:'PDF'}, 'AGR 201 lecture summary and revision notes'), 'Study Material');
+  assert.equal(classify({title:'CHM 102',category:'Past questions',material_type:'PDF'}, 'CHM 102 examination paper'), 'Past questions');
+  assert.equal(classify({title:'DTS 105 Lecture Notes',material_type:'PDF'}, 'DTS 105 digital systems and data processing'), 'Study Material');
+});
+
 test('student course library separates Past Questions and never extracts topics from question papers', async () => {
   const learn = await readFile(new URL('../learn.js', import.meta.url), 'utf8');
   assert.match(learn, /select\('id,title,course,category,file_url,topic,created_at'\)/);
