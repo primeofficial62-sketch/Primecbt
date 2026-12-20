@@ -52,58 +52,58 @@ export default {
     const secret = env.CRON_SECRET || "";
 
     if (controller.cron === "* * * * *") {
-      // Use this single every-minute trigger for both workloads: question jobs on
-      // even UTC minutes, Community collection on odd minutes. Do not depend on a
-      // second overlapping */2 trigger to resume the durable question queue.
-      if (new Date(controller.scheduledTime).getUTCMinutes() % 2 === 0) {
-        const response = await handleAdmin(new Request("https://internal/api/admin", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action: "run_jobs" })
-        }), env, ctx);
-        if (!response.ok) {
-          console.error("Question-job processing failed:", response.status, (await response.text()).slice(0, 300));
-        }
-        try {
-          const result = await processEndedChallenges(env);
-          if (result.completed || result.notifications) console.log("Quiz challenge expiry sweep:", result);
-        } catch (error) {
-          console.error("Quiz challenge expiry sweep failed:", error?.message || String(error));
-        }
-        if (secret) {
-          try {
-            const retryResponse = await handleEmail(new Request("https://internal/api/email?action=staff-application-retry", {
-              method: "POST",
-              headers: { authorization: "Bearer " + secret }
-            }), env);
-            if (!retryResponse.ok) {
-              console.error("Staff application email retry failed:", retryResponse.status, (await retryResponse.text()).slice(0, 300));
-            }
-          } catch (error) {
-            console.error("Staff application email retry failed:", error?.message || String(error));
-          }
-        }
-        return;
-      }
-      const startedAt = new Date().toISOString();
-      const runId = await startCommunityNewsSyncRun(env, startedAt);
-      if (!runId) {
-        console.log("PRIME Community automatic news sync skipped: another collection is already running or the database lock is unavailable.");
-      } else {
-        try {
-          const result = await runCommunityNewsSync(env);
-          await finishCommunityNewsSyncRun(env, runId, result, null);
-          console.log("PRIME Community automatic news sync:", { runId, startedAt, ...result });
-        } catch (error) {
-          await finishCommunityNewsSyncRun(env, runId, null, error);
-          console.error("PRIME Community automatic news sync failed:", error?.message || String(error));
-        }
+      // Run the durable question queue on every minute. Previously it ran only
+      // on even minutes, leaving fresh and resumed jobs idle for up to 120s.
+      const response = await handleAdmin(new Request("https://internal/api/admin", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "run_jobs" })
+      }), env, ctx);
+      if (!response.ok) {
+        console.error("Question-job processing failed:", response.status, (await response.text()).slice(0, 300));
       }
       try {
-        const lifecycle = await processCommunityOpportunityLifecycle(env);
-        if (lifecycle.expiredJobs || lifecycle.expiredOffers || lifecycle.remindersSent) console.log("PRIME Community opportunity lifecycle:", lifecycle);
+        const result = await processEndedChallenges(env);
+        if (result.completed || result.notifications) console.log("Quiz challenge expiry sweep:", result);
       } catch (error) {
-        console.error("PRIME Community opportunity lifecycle failed:", error?.message || String(error));
+        console.error("Quiz challenge expiry sweep failed:", error?.message || String(error));
+      }
+      if (secret) {
+        try {
+          const retryResponse = await handleEmail(new Request("https://internal/api/email?action=staff-application-retry", {
+            method: "POST",
+            headers: { authorization: "Bearer " + secret }
+          }), env);
+          if (!retryResponse.ok) {
+            console.error("Staff application email retry failed:", retryResponse.status, (await retryResponse.text()).slice(0, 300));
+          }
+        } catch (error) {
+          console.error("Staff application email retry failed:", error?.message || String(error));
+        }
+      }
+      // Community collection stays on odd UTC minutes so it cannot compete
+      // with the question-generation worker on the same invocation.
+      if (new Date(controller.scheduledTime).getUTCMinutes() % 2 === 1) {
+        const startedAt = new Date().toISOString();
+        const runId = await startCommunityNewsSyncRun(env, startedAt);
+        if (!runId) {
+          console.log("PRIME Community automatic news sync skipped: another collection is already running or the database lock is unavailable.");
+        } else {
+          try {
+            const result = await runCommunityNewsSync(env);
+            await finishCommunityNewsSyncRun(env, runId, result, null);
+            console.log("PRIME Community automatic news sync:", { runId, startedAt, ...result });
+          } catch (error) {
+            await finishCommunityNewsSyncRun(env, runId, null, error);
+            console.error("PRIME Community automatic news sync failed:", error?.message || String(error));
+          }
+        }
+        try {
+          const lifecycle = await processCommunityOpportunityLifecycle(env);
+          if (lifecycle.expiredJobs || lifecycle.expiredOffers || lifecycle.remindersSent) console.log("PRIME Community opportunity lifecycle:", lifecycle);
+        } catch (error) {
+          console.error("PRIME Community opportunity lifecycle failed:", error?.message || String(error));
+        }
       }
       return;
     }
