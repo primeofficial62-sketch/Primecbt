@@ -1073,6 +1073,8 @@ test('course jobs resume partial 50-question batches within the same scheduler i
   assert.match(admin, /for \(let pass = 0; pass < 3 && Date\.now\(\) - started < 100000; pass\+\+\)/);
   assert.match(admin, /await runJob\(req, current, started\)/);
   assert.match(admin, /if \(saved < Number\(job\.target\)\) return/);
+  assert.match(admin, /const taggedSaved = await count\('questions'/);
+  assert.match(admin, /background\(jobPatch\(job\.id, \{/);
   assert.match(admin, /savedNow >= Number\(refreshed\.target\)/);
   assert.match(admin, /Continuing partial course job within the same scheduler invocation/);
 });
