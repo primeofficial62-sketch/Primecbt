@@ -2226,7 +2226,7 @@ async function generateForMaterialInner(mat, courseId, opts) {
         }
         const quoteCompact = ok ? normQ(it.source_quote) : '';
         const quoteMatches = quote.length >= 15 && (haystack.indexOf(quote) >= 0 || (quoteCompact.length >= 15 && compactHaystack.indexOf(quoteCompact) >= 0));
-        if (!ok || quote.length < 15 || !quoteMatches || (topicByName.size && !topicKey)) { stats.rejected++; return; }   // exact words must remain in the source; punctuation/spacing differences are normalized
+        if (!ok || quote.length < 15 || !quoteMatches) { stats.rejected++; return; }   // exact source words remain mandatory; topic linkage is best-effort when the model uses a variant label
         const key = normQ(it.question);
         if (existing[key]) { stats.duplicates++; return; }
         existing[key] = 1;
