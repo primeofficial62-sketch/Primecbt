@@ -849,6 +849,18 @@ async function sendReviewRequest() {
     $('view').innerHTML='<div class="panel"><h2>Generate Questions</h2><p class="muted">Your access allows question generation only. Existing question banks and question lists are not available.</p><button class="btn primary" id="restrictedGenerateQuestions">Open question generator</button></div>';
     $('restrictedGenerateQuestions').onclick=function(){openGenerateQuestions(function(){});};
   }
+
+  async function renderDuplicatesQuality() {
+    freshView();$('pageTitle').textContent='Duplicates & Quality';var cs=actorRole!=='subadmin'||actorPermissions.indexOf('duplicatesquality_scan')>=0,cu=actorRole!=='subadmin'||actorPermissions.indexOf('duplicatesquality_upgrade')>=0,cr=actorRole!=='subadmin'||actorPermissions.indexOf('duplicatesquality_review')>=0;
+    $('view').innerHTML='<div class="panel"><h2>Scan Duplicates</h2><p class="muted">Scan PDFs/materials, Past Questions, extracted topics, Practice topics and CBT questions. Read-only: nothing is deleted or merged.</p>'+(cs?'<button class="btn primary" id="dqScan">Scan all content</button>':'<p>Scan permission not assigned.</p>')+'<div id="dqResults" style="margin-top:12px"></div></div><div class="panel" style="margin-top:14px"><h2>Upgrade Questions</h2><p class="muted">Create source-grounded university-level drafts. Originals remain until approval; questions with student answer history are protected.</p>'+(cu?'<button class="btn primary" id="dqQueue">Find questions to upgrade</button> <button class="btn" id="dqProcess">Process next batch</button>':'<p>Upgrade permission not assigned.</p>')+'<div id="dqStatus" class="row-sub" style="margin-top:12px"></div>'+(cr?'<div id="dqDrafts" class="rows" style="margin-top:12px"></div>':'')+'</div>';
+    function groups(label,rows){if(!rows||!rows.length)return '<div class="row-sub">No matches found.</div>';return '<div class="panel" style="margin-top:8px"><b>'+esc(label)+'</b><div class="rows">'+rows.slice(0,30).map(function(g){var a=g.items||g.topics||[],n=g.key||(a[0]&&(a[0].title||a[0].topic||a[0].question))||'Possible duplicate';return '<div class="row"><div class="row-main"><div class="row-title">'+esc(n)+'</div><div class="row-sub">'+esc(a.map(function(x){return x.title||x.topic||x.question||x.course||('ID '+x.id);}).join(' · ')||'Flagged candidate')+'</div></div><span class="tag amber">'+Number(g.count||g.duplicate_count||a.length||1)+'</span></div>';}).join('')+'</div></div>';}
+    async function refresh(){var s=await api('quality_review_status',{},60000),c=s.counts||{};$('dqStatus').textContent='Pending '+(c.pending||0)+' · Drafts '+(c.draft_ready||0)+' · Approved '+(c.approved||0)+' · Rejected '+(c.rejected||0)+' · Failed '+(c.failed||0);if(cr){var d=await api('quality_review_list',{},60000),r=d.reviews||[];$('dqDrafts').innerHTML=r.length?'<h3>Drafts awaiting review</h3>'+r.map(function(x){var p=x.proposed_question||{},o=x.original_question||{};return '<div class="panel" style="margin:8px 0"><div class="row-sub">Course '+esc(x.course_id||'')+' · '+esc(o.difficulty||'')+' → '+esc(p.difficulty||'')+'</div><b>Original</b><p>'+esc(o.question||'')+'</p><b>Proposed</b><p>'+esc(p.question||'')+'</p><div class="row-sub">'+(p.options||[]).map(function(v,i){return String.fromCharCode(65+i)+'. '+esc(v);}).join(' · ')+'</div><p>'+esc(p.explanation||'')+'</p><button class="btn primary" data-dq="approve" data-id="'+esc(x.id)+'">Approve</button> <button class="btn" data-dq="reject" data-id="'+esc(x.id)+'">Reject</button></div>';}).join(''):'<div class="row-sub">No drafts awaiting review.</div>';}}
+    if(cs)$('dqScan').onclick=async function(){var b=$('dqScan');b.disabled=true;b.textContent='Scanning…';try{var d=await api('content_duplicates_scan',{},180000),t=d.totals||{};$('dqResults').innerHTML='<p class="row-sub">Potential duplicates: '+(t.materials||0)+' materials · '+(t.past_questions||0)+' Past Questions · '+(t.material_topics||0)+' extracted topics · '+(t.learning_topics||0)+' Practice topics · '+(t.questions||0)+' questions.</p>'+groups('Materials',d.materials)+groups('Flagged materials',d.flagged_materials)+groups('Past Questions',d.past_questions)+groups('Extracted topics',d.material_topics)+groups('Practice topics',d.learning_topics)+groups('CBT questions',d.questions);}catch(e){$('dqResults').textContent=e.message;toast(e.message,true);}finally{b.disabled=false;b.textContent='Scan all content';}};
+    if(cu)$('dqQueue').onclick=async function(){var b=$('dqQueue');b.disabled=true;try{var r=await api('content_quality_queue',{},180000);toast(r.queued+' questions queued; '+r.without_source+' without sources skipped.');await refresh();}catch(e){toast(e.message,true);}finally{b.disabled=false;}};
+    if(cu)$('dqProcess').onclick=async function(){var b=$('dqProcess');b.disabled=true;try{var r=await api('quality_review_process',{limit:3},180000);toast(r.processed+' questions processed.');await refresh();}catch(e){toast(e.message,true);}finally{b.disabled=false;}};
+    if(cr)$('dqDrafts').addEventListener('click',async function(e){var b=e.target.closest('[data-dq]');if(!b)return;b.disabled=true;try{var r=await api('quality_review_decide',{review_id:b.getAttribute('data-id'),decision:b.getAttribute('data-dq')},60000);toast(r.status==='approved'?'Upgrade approved.':'Draft rejected.');await refresh();}catch(err){toast(err.message,true);b.disabled=false;}});
+    try{await refresh();}catch(e){$('dqStatus').textContent=e.message;}
+  }
   async function renderMaterialsRestricted() {
     freshView(); $('pageTitle').textContent = 'Materials workspace';
     var items=[];
@@ -967,8 +979,10 @@ async function sendReviewRequest() {
     ["primecommand_manage","Run PRIME COMMAND actions"],
     ["security_view","View Settings"],
     ["security_manage","Change Settings"],
-    ["learningstudio_view","View Learning Studio"],
-    ["learningstudio_manage","Manage Learning Studio Content"],
+    ["duplicatesquality_view","Open Duplicates & Quality"],
+    ["duplicatesquality_scan","Scan duplicates"],
+    ["duplicatesquality_upgrade","Queue question upgrades"],
+    ["duplicatesquality_review","Review question upgrades"],
     ["supabaseusage_view","View Supabase Usage"],
     ["supabaseusage_manage","Manage Supabase Usage"],
     ["maintenance_view","View Maintenance Settings"],
@@ -1017,7 +1031,7 @@ async function sendReviewRequest() {
 
   function subadminPermissionGroup(key) {
     var p=String(key||'').split('_')[0];
-    var names={dashboard:'Overview',students:'Students',support:'Support',courses:'Courses',materials:'Materials',questions:'Question Bank',results:'Results',notifications:'Notifications',staffroles:'Staff Roles',themerollout:'Theme Rollout',universities:'Universities',primecommand:'PRIME COMMAND',learningstudio:'Learning Studio',pro:'PRIME Premium',premium:'PRIME Premium',security:'Security',maintenance:'Maintenance',apikeys:'API Keys',supabaseusage:'Platform Usage',studentlessons:'Student Lessons',quiz:'Quiz Challenges',buildrollout:'Build Rollout'};
+    var names={dashboard:'Overview',students:'Students',support:'Support',courses:'Courses',materials:'Materials',questions:'Question Bank',results:'Results',notifications:'Notifications',staffroles:'Staff Roles',themerollout:'Theme Rollout',universities:'Universities',primecommand:'PRIME COMMAND',duplicatesquality:'Duplicates & Quality',learningstudio:'Learning Studio',pro:'PRIME Premium',premium:'PRIME Premium',security:'Security',maintenance:'Maintenance',apikeys:'API Keys',supabaseusage:'Platform Usage',studentlessons:'Student Lessons',quiz:'Quiz Challenges',buildrollout:'Build Rollout'};
     return names[p]||p.replace(/-/g,' ').replace(/\b\w/g,function(x){return x.toUpperCase();});
   }
   function subadminPermissionPicker(selected, attr) {
@@ -5082,8 +5096,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       else if (sec.kind === 'announcementintelligence') await renderAnnouncementIntelligence();
       else if (sec.id === 'materials' && actorRole === 'subadmin' && !subadminHas('materials','view')) await renderMaterialsRestricted();
       else if (sec.id === 'questions' && actorRole === 'subadmin' && actorPermissions.indexOf('questions_generate')>=0 && !subadminHas('questions','view')) await renderQuestionsRestricted();
+      else if (sec.kind === 'duplicatesquality') await renderDuplicatesQuality();
       else if (sec.kind === 'primecommand') renderPrimeCommand();
-      else if (sec.kind === 'learningstudio') await renderLearningStudio();
       else if (sec.kind === 'studentlessons') await renderStudentLessons();
       else if (sec.kind === 'dashboard') await renderDashboard();
       else if (sec.kind === 'students') await renderStudents();
@@ -5183,10 +5197,6 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     setTimeout(function () { try { $('pinIn').focus(); } catch (e) {} }, 60);
   }
 
-  // Course Topics: restore the existing native lesson workspace in the admin navigation.
-  // It writes to learning_topics, the same published-topic source read by student Practice.
-  SECTIONS.splice(SECTIONS.map(function (s) { return s.id; }).indexOf('levels') + 1, 0,
-    { id: 'learningstudio', label: 'Course Topics', group: 'Academic tools', kind: 'learningstudio', icon: 'book-open' });
 
   // Connect groups are managed centrally; students can only join and chat.
   SECTIONS.splice(SECTIONS.length - 1, 0, {
@@ -5214,6 +5224,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     row:function(r){var preview=String(r.reported_content||'').replace(/\s+/g,' ').trim();return {title:(r.reason||'Student report').slice(0,90),tag:r.status||'open',tagClass:r.status==='resolved'?'green':r.status==='dismissed'?'muted':'amber',sub:'Reported user: '+r.reported_user_id+' · Reporter: '+r.reporter_id+' · '+(r.conversation_kind||'conversation')+(r.message_id?' · Message '+r.message_id:'')+' · '+new Date(r.created_at).toLocaleString()+(preview?' · Reported content: '+preview.slice(0,180):'')+(r.resolution_note?' · Moderator note: '+r.resolution_note:'')};}
   });
 
+  // Consolidated workspace replaces standalone Topics and Course Topics screens.
+  SECTIONS=SECTIONS.filter(function(s){return s.id!=='topics'&&s.id!=='learningstudio';});
+  SECTIONS.splice(SECTIONS.map(function(s){return s.id;}).indexOf('materials')+1,0,{id:'duplicatesquality',label:'Duplicates & Quality',group:'Content',kind:'duplicatesquality',icon:'shield-check'});
   // Keep the storage monitor near the top of the admin menu so it is easy to find.
   SECTIONS.splice(1, 0, { id: 'supabaseusage', label: 'Supabase Usage', group: 'System', icon: 'activity', kind: 'storageusage' });
   SECTIONS.splice(SECTIONS.length - 1, 0, { id: 'maintenance', label: 'Maintenance', group: 'Security', kind: 'maintenance', icon: 'shield' });
