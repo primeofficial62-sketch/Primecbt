@@ -2099,21 +2099,12 @@ document.addEventListener('DOMContentLoaded', function () {
   function show() { PrimePro.mount(el); }
   function syncDropdownPlan(statusOverride) {
     var badge = document.getElementById('dropdownPlanTag');
-    var triggerBadge = document.getElementById('topPlanTag');
     var status = statusOverride || (window.PrimePro && PrimePro.status ? PrimePro.status() : null);
     var active = !!(status && status.is_pro);
     var planName = String(status && status.plan_name || '').toLowerCase();
     var tier = !active ? 'basic' : (planName.indexOf('premium') !== -1 ? 'premium' : 'pro');
-    var shortLabel = tier === 'basic' ? 'BASIC' : tier.toUpperCase();
     var dropdownLabel = tier === 'basic' ? 'Basic plan' : (tier === 'premium' ? 'Premium plan' : 'Pro plan');
 
-    if (triggerBadge) {
-      triggerBadge.textContent = shortLabel;
-      triggerBadge.classList.toggle('is-premium', tier === 'premium');
-      triggerBadge.classList.toggle('is-pro', tier === 'pro');
-      triggerBadge.setAttribute('aria-label', 'Current plan: ' + dropdownLabel);
-      triggerBadge.hidden = false;
-    }
     if (badge) {
       badge.textContent = dropdownLabel;
       badge.classList.toggle('is-pro', tier === 'pro');
