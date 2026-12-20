@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import pdfParse from 'pdf-parse';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { readFile } from 'node:fs/promises';
 
 const assistant = await readFile(new URL('../api/assistant.js', import.meta.url), 'utf8');
@@ -1289,4 +1291,47 @@ test('provider cancellation reaches Gemini and Groq key-pool lookups', async () 
   assert.ok(sbStart >= 0 && sbEnd > sbStart);
   assert.ok(sbWriter.includes('const requestSignal = opts.signal || null'));
   assert.ok(sbWriter.includes("requestSignal.addEventListener('abort'"));
+});
+
+
+test('A real multi-course PDF extracts and splits isolated course sections without code-prefix collisions', async () => {
+  const pdf = await PDFDocument.create();
+  const page = pdf.addPage([595, 842]);
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const lines = [
+    'WMA 201',
+    'Introduction to quantitative methods and measurement in agriculture.',
+    'This section covers descriptive statistics, probability distributions, sampling methods, regression analysis, correlation, hypothesis testing, and interpretation of experimental results.',
+    'Students will calculate measures of central tendency and dispersion, select suitable statistical tests, and explain the meaning of confidence intervals in research.',
+    'WMA 2010 is a different course code and must not be mistaken for WMA 201.',
+    'STS 201',
+    'Introduction to soil science, soil formation, and the physical properties of agricultural soils.',
+    'This section covers soil texture, soil structure, water retention, soil air, soil temperature, bulk density, porosity, and the relationship between soil properties and crop productivity.',
+    'Students will examine soil profiles, explain weathering processes, classify soil particles, and relate soil management practices to sustainable agricultural production.',
+    'DTS 105',
+    'Fundamentals of data and digital technology in modern organisations.',
+    'This section covers data representation, information systems, computer hardware, software applications, digital communication, database concepts, information security, and responsible technology use.',
+    'Students will distinguish data from information, describe basic computing systems, explain database organisation, and identify safe practices for handling digital information.'
+  ];
+  let y = 805;
+  for (const line of lines) {
+    page.drawText(line, { x: 42, y, size: 9, font });
+    y -= 24;
+  }
+  const parsed = await pdfParse(Buffer.from(await pdf.save()));
+  const normalizer = admin.match(/const normText = function \(s\) \{[^\\n]+\};/)?.[0];
+  const splitter = admin.match(/function splitMaterialTextByCourse\(documentText, courses\) \{[\\s\\S]*?\\n\}/)?.[0];
+  assert.ok(normalizer && splitter, 'production course splitter and normalizer must be available');
+  const split = vm.runInNewContext(normalizer + ';' + splitter + '; splitMaterialTextByCourse');
+  const courses = [
+    { id: 'wma-201', code: 'WMA 201', title: 'Work Measurement and Analysis' },
+    { id: 'sts-201', code: 'STS 201', title: 'Soil Science' },
+    { id: 'dts-105', code: 'DTS 105', title: 'Digital Technology' }
+  ];
+  const sections = split(parsed.text, courses);
+  assert.deepEqual(Array.from(sections, section => section.course.code), ['WMA 201', 'STS 201', 'DTS 105']);
+  assert.ok(sections.every(section => section.text.length >= 180), 'every course must have enough isolated text to process');
+  assert.ok(!sections[0].text.includes('STS 201'));
+  assert.ok(!sections[1].text.includes('DTS 105'));
+  assert.ok(sections[0].text.includes('WMA 2010 is a different course code'));
 });
