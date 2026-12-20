@@ -1974,6 +1974,10 @@ document.addEventListener('DOMContentLoaded', () => {
       sessionRecoveryOverlay = null;
     }
     const user = session.user;
+    // Share the already-restored account identity with optional home widgets.
+    // This avoids making separate getSession() network/auth calls for the plan badge and support sheet.
+    window.__primeHomeUser = user;
+    window.dispatchEvent(new CustomEvent('prime:home-user-ready', { detail: { user } }));
     // Start the staff-access check in parallel. It must not block the student
     // dashboard's first paint: the access result is used to redirect staff users
     // as soon as it arrives, while students see the complete page immediately.
@@ -2110,16 +2114,22 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   // Paint the default immediately; upgrade the label only after the server confirms Pro status.
   syncDropdownPlan(null);
-  supabaseClient.auth.getSession().then(function (r) {
-    if (!r || !r.data || !r.data.session || !window.PrimePro) return;
-    return PrimePro.init(supabaseClient, { intro: false }).then(function (status) {
+  var proInitStarted = false;
+  function initProForUser(user) {
+    if (proInitStarted || !user || !window.PrimePro) return;
+    proInitStarted = true;
+    PrimePro.init(supabaseClient, { intro: false }).then(function (status) {
       show();
       syncDropdownPlan(status);
+    }).catch(function (error) {
+      console.warn('[home] subscription badge status unavailable:', error);
+      syncDropdownPlan(null);
     });
-  }).catch(function (error) {
-    console.warn('[home] subscription badge status unavailable:', error);
-    syncDropdownPlan(null);
-  });
+  }
+  if (window.__primeHomeUser) initProForUser(window.__primeHomeUser);
+  else document.addEventListener('prime:home-user-ready', function (event) {
+    initProForUser(event && event.detail && event.detail.user);
+  }, { once: true });
   document.addEventListener('prime:pro-changed', function (event) {
     show();
     syncDropdownPlan(event && event.detail);
@@ -2153,12 +2163,16 @@ document.addEventListener('DOMContentLoaded', function () {
 (function () {
   var NUM = '2349059538257', name = '', studentId = '';
   var $ = function (id) { return document.getElementById(id); };
-  supabaseClient.auth.getSession().then(function (r) {
-    var s = r.data && r.data.session; if (!s) return;
-    var m = s.user.user_metadata || {};
+  function applySupportIdentity(user) {
+    if (!user) return;
+    var m = user.user_metadata || {};
     name = m.full_name || m.name || 'PRIME CBT user';
     studentId = ($('dropdownStudentId') && $('dropdownStudentId').textContent || '').trim();
-  });
+  }
+  if (window.__primeHomeUser) applySupportIdentity(window.__primeHomeUser);
+  else document.addEventListener('prime:home-user-ready', function (event) {
+    applySupportIdentity(event && event.detail && event.detail.user);
+  }, { once: true });
   function openWa() {
     $('waErr').hidden = true;
     $('supportSheet').classList.remove('open');
