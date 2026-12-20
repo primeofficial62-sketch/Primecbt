@@ -295,7 +295,7 @@ test('question generator topic loading survives optional lesson and count failur
   assert.match(block, /split\('\+'\)\.indexOf\('lessons'\)/);
   assert.match(block, /catch \(lessonError\)/);
   assert.match(block, /safeCount\('questions'/);
-  const topicHelper = admin.match(/async function getPracticeCourseTopics\(course\) \{[\s\S]*?\n\}/);
+  const topicHelper = admin.match(/async function getPracticeCourseTopicsUncached\(course\) \{[\s\S]*?\n\}/);
   assert.ok(topicHelper, 'Practice topic helper should exist');
   assert.doesNotMatch(topicHelper[0], /loadMaterialText|extractAndSaveMaterialTopics/, 'PDF extraction must not block topic-list requests');
   assert.match(topicHelper[0], /\/rest\/v1\/rpc\/get_course_topics/, 'Already-indexed PDF topics should remain available');
@@ -909,7 +909,7 @@ test('question writer prioritises Gemini and retains the other providers as fall
   assert.ok(writer.indexOf("['gemini', askGemini]") < writer.indexOf("['groq', askGroq]"));
   assert.match(admin, /gemini-3\.1-flash-lite/);
   assert.match(admin, /geminiKeyCursor = \(geminiKeyCursor \+ keyAttemptLimit\) % usable\.length/);
-  assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math\.min\(usable\.length, 16\) : Math\.min\(usable\.length, 3\)/);
+  assert.match(admin, /const keyAttemptLimit = hasInlineData \? Math\.min\(usable\.length, 16\) : Math\.min\(usable\.length, fastQuestionBatch \? 1 : 3\)/);
 });
 
 test('Gemini quota and temporary model failures advance to the next configured model', async () => {
