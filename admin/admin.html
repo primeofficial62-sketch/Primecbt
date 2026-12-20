@@ -1971,42 +1971,9 @@ async function openDriveImporter(done) {
     if(pqProgressTimer) clearInterval(pqProgressTimer);
     openSheet('Document Processing Queue',
       `<style>@keyframes primeProgressPulse{0%,100%{opacity:.55}50%{opacity:1}}
-    /* Consistent action styling inside every admin content section. */
-    .content .btn,
-    .content .subadmin-nav-card,
-    .content .pc-send,
-    .content .pc-suggest,
-    .content .pc-item-actions button,
-    .content .pc-subhead button,
-    .content .approve,
-    .content .reject,
-    .content .mcq-del,
-    .content .mcq-add {
-      background: #06142E !important;
-      color: #62F5D0 !important;
-      border-color: #17365F !important;
-    }
-    .content .btn:hover,
-    .content .subadmin-nav-card:hover,
-    .content .pc-send:hover,
-    .content .pc-suggest:hover,
-    .content .pc-item-actions button:hover,
-    .content .pc-subhead button:hover,
-    .content .approve:hover,
-    .content .reject:hover,
-    .content .mcq-del:hover,
-    .content .mcq-add:hover {
-      background: #0B2145 !important;
-      color: #62F5D0 !important;
-      border-color: #2A568A !important;
-    }
-    .content .subadmin-nav-card.active,
-    .content .seg button[aria-pressed="true"] {
-      background: #06142E !important;
-      color: #62F5D0 !important;
-      border-color: #2A568A !important;
-    }
-
+    #sheetBody [data-pq-filter]{border-color:var(--border);background:var(--panel);color:var(--text)}
+    #sheetBody [data-pq-filter].primary{background:#C65D1E;color:#fff;border-color:#C65D1E}
+    #sheetBody .input:focus{border-color:#C65D1E;outline-color:#C65D1E}
   </style><div id="pqSummary" class="row-sub">Loading processing jobs…</div><div id="pqMaterialSummary" class="rows"></div><h3 style="margin:14px 0 6px">Material progress · latest 50</h3><div id="pqMaterials" class="rows"></div><h3 style="margin:14px 0 6px">Question jobs</h3><div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn small primary" data-pq-filter="active">Active</button><button class="btn small" data-pq-filter="failed">Failed</button><button class="btn small" data-pq-filter="history">History</button><button class="btn small" data-pq-filter="all">All</button></div><input id="pqSearch" class="input" type="search" placeholder="Search course or job error…" style="width:100%;margin:6px 0 10px"><div id="pqRows" class="rows"></div><h3 style="margin:16px 0 6px">Generation performance · recent batches</h3><div id="pqProviderSummary" class="rows"></div><div id="pqMetrics" class="rows"></div><h3 style="margin:16px 0 6px">Provider and shard diagnostics</h3><div id="pqShardMetrics" class="rows"></div>`,
       '<button class="btn" id="pqClose">Close</button><button class="btn" id="pqRetryIndex">Retry all failed work</button><button class="btn primary" id="pqRefresh">Refresh</button>');
     if(actorRole==='subadmin'&&actorPermissions.indexOf('materials_retry_failed_index')<0) $('pqRetryIndex').hidden=true;
@@ -2058,7 +2025,7 @@ async function openDriveImporter(done) {
     }
     $('pqRefresh').onclick=function(){pull().catch(function(e){toast(e.message,true);});};
     $('pqSearch').oninput=renderPqJobs;
-    $('view').querySelectorAll('[data-pq-filter]').forEach(function(btn){btn.onclick=function(){pqFilter=btn.getAttribute('data-pq-filter');$('view').querySelectorAll('[data-pq-filter]').forEach(function(b){b.classList.toggle('primary',b===btn);});renderPqJobs();};});
+    $('sheetBody').querySelectorAll('[data-pq-filter]').forEach(function(btn){btn.onclick=function(){pqFilter=btn.getAttribute('data-pq-filter');$('sheetBody').querySelectorAll('[data-pq-filter]').forEach(function(b){b.classList.toggle('primary',b===btn);});renderPqJobs();};});
     $('pqRetryIndex').onclick=async function(){var btn=$('pqRetryIndex');btn.disabled=true;try{var r=await api('retry_material_index_jobs',{},60000);toast((r.indexes_retried||0)+' indexes · '+(r.question_jobs_retried||0)+' question jobs retried · '+(r.materials_reprocessed||0)+' materials reprocessed · '+(r.questions_already_complete||0)+' already complete.');await pull();}catch(e){toast(e.message,true);}finally{btn.disabled=false;}};
     $('pqRows').addEventListener('click',async function(e){
       var btn=e.target.closest('[data-pq-retry]');if(!btn)return;btn.disabled=true;
