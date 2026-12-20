@@ -1660,14 +1660,14 @@ function detectMaterialCategory(mat, documentText) {
   if (/study material|lecture notes?|study pdf/.test(declared)) return 'Study Material';
   const title = normText(mat && mat.title || '');
   const opening = normText(String(documentText || '').slice(0, 12000));
-  const courseOutlineSignal = /\\b(course outline|course syllabus|course content outline|topics to be covered|course structure)\\b/;
+  const courseOutlineSignal = /\b(course outline|course syllabus|course content outline|topics to be covered|course structure)\b/;
   if (courseOutlineSignal.test(title) || courseOutlineSignal.test(opening.slice(0, 5000))) return 'Course Outline';
   // Mixed revision packs often contain the words "Summary" and "Past Questions"
   // in the same title. Do not classify those as question-only papers: they remain
   // study material unless the admin explicitly selects Past Questions.
-  const studyContext = /\\b(summary|lecture notes?|study material|study pdf|revision pack|revision notes?|course notes?|study guide)\\b/;
+  const studyContext = /\b(summary|lecture notes?|study material|study pdf|revision pack|revision notes?|course notes?|study guide)\b/;
   const hasStudyContext = studyContext.test(title);
-  const pastSignal = /\\b(past examination questions?|past questions?|previous examination questions?|question paper|exam paper|supplementary examination)\\b/;
+  const pastSignal = /\b(past examination questions?|past questions?|previous examination questions?|question paper|exam paper|supplementary examination)\b/;
   if (!hasStudyContext && pastSignal.test(title)) return 'Past questions';
   if (!hasStudyContext && pastSignal.test(opening.slice(0, 3500)) && !studyContext.test(opening.slice(0, 3500))) return 'Past questions';
   return 'Study Material';
