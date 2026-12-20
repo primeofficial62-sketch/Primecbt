@@ -107,7 +107,7 @@ async function loadCoursePdfMaterials(){
  if(r.error){console.warn('Course PDFs:',r.error.message);return;}
  courseMaterials=(r.data||[]).filter(m=>
   normalizeMaterialCourse(m.course)===courseKey &&
-  m.file_url && /\\.pdf(\\?|#|$)/i.test(m.file_url)
+  m.file_url && /\.pdf(\?|#|$)/i.test(m.file_url)
  ).sort((a,b)=>{
   const titleA=String(a.title||'').trim(),titleB=String(b.title||'').trim();
   const markers=/\\b(part|module|unit|chapter|section|volume|vol)\\s*[-.#:]?\\s*(\\d+)\\b/ig;
