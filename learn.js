@@ -324,8 +324,25 @@ async function init(){restoringLearnRoute=true;if(!window.supabase?.createClient
 const courseCacheKey='prime_material_course_catalog_v2';
 let hasCourseCache=false;
 try{const cached=JSON.parse(localStorage.getItem(courseCacheKey)||'null');if(Array.isArray(cached)&&cached.length){courses=cached;hasCourseCache=true;renderLevels();}}catch(_){}
-const r=await db.from('courses').select('id,title,code,description').order('code',{ascending:true});
-if(r.error){if(!hasCourseCache)throw r.error;console.warn('[materials] using cached course catalogue:',r.error.message);}
-else{courses=r.data||[];try{localStorage.setItem(courseCacheKey,JSON.stringify(courses));}catch(_){}renderLevels();}const params=new URLSearchParams(location.search);const requestedLevel=Number(params.get('level'));if([100,200,300,400,500,600].includes(requestedLevel))currentLevel=requestedLevel;const courseId=params.get('courseId'),topicId=params.get('topicId'),requestedPage=params.get('learnPage');if(courseId){const c=courses.find(v=>String(v.id)===String(courseId));if(c){openLevel(levelOf(c)||currentLevel);await openCourse(c.id);if(topicId)await openTopic(topicId);else if(requestedPage==='courses'){show('learnCourses',false);renderCourses();}else if(requestedPage==='topics'){show('learnTopics',false);renderTopics();}restoringLearnRoute=false;persistLearnRoute(requestedPage==='courses'?'learnCourses':requestedPage==='topics'?'learnTopics':topicId?'learnReaderSection':'learnTopics',false);return;}}if(requestedPage==='levels'||!requestedPage){show('learnLevels',false);restoringLearnRoute=false;persistLearnRoute('learnLevels',false);return;}openLevel(currentLevel);if(requestedPage==='levels'){show('learnLevels',false);restoringLearnRoute=false;persistLearnRoute('learnLevels',false);return;}show('learnCourses',false);restoringLearnRoute=false;persistLearnRoute('learnCourses',false);}
+const refreshCourses=()=>db.from('courses').select('id,title,code,description').order('code',{ascending:true});
+let catalogResult;
+if(hasCourseCache){
+  // A warm catalogue should be enough to enter Materials immediately.
+  // Refresh it in the background instead of holding the first screen open.
+  catalogResult=refreshCourses();
+  catalogResult.then(({data,error})=>{
+    if(error){console.warn('[materials] background course refresh:',error.message);return;}
+    courses=data||[];
+    try{localStorage.setItem(courseCacheKey,JSON.stringify(courses));}catch(_){}
+    if($('learnLevels')&&!$('learnLevels').hidden)renderLevels();
+  }).catch(error=>console.warn('[materials] background course refresh:',error.message));
+}else{
+  const result=await refreshCourses();
+  if(result.error)throw result.error;
+  courses=result.data||[];
+  try{localStorage.setItem(courseCacheKey,JSON.stringify(courses));}catch(_){}
+  renderLevels();
+}
+const params=new URLSearchParams(location.search);const requestedLevel=Number(params.get('level'));if([100,200,300,400,500,600].includes(requestedLevel))currentLevel=requestedLevel;const courseId=params.get('courseId'),topicId=params.get('topicId'),requestedPage=params.get('learnPage');if(courseId){const c=courses.find(v=>String(v.id)===String(courseId));if(c){openLevel(levelOf(c)||currentLevel);await openCourse(c.id);if(topicId)await openTopic(topicId);else if(requestedPage==='courses'){show('learnCourses',false);renderCourses();}else if(requestedPage==='topics'){show('learnTopics',false);renderTopics();}restoringLearnRoute=false;persistLearnRoute(requestedPage==='courses'?'learnCourses':requestedPage==='topics'?'learnTopics':topicId?'learnReaderSection':'learnTopics',false);return;}}if(requestedPage==='levels'||!requestedPage){show('learnLevels',false);restoringLearnRoute=false;persistLearnRoute('learnLevels',false);return;}openLevel(currentLevel);if(requestedPage==='levels'){show('learnLevels',false);restoringLearnRoute=false;persistLearnRoute('learnLevels',false);return;}show('learnCourses',false);restoringLearnRoute=false;persistLearnRoute('learnCourses',false);}
 try{await init();}catch(e){console.error('PRIME Materials failed to initialise:',e);['learnCourses','learnTopics','learnReaderSection'].forEach(id=>$(id).hidden=true);$('learnLevels').hidden=false;$('learnLevelGrid').innerHTML='<div class="learn-load-error"><span class="learn-load-error-icon" aria-hidden="true">!</span><strong>Materials could not load</strong><p>'+esc(e.message||'Please check your connection and try again.')+'</p><button type="button" id="learnRetryLoad">Try again</button></div>';$('learnRetryLoad').onclick=()=>location.reload();}
 })();
