@@ -1323,7 +1323,14 @@ test('provider calls are invoked only after their hard timeout is armed', async 
   const writer = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(writer, /withStageTimeout\(\s*function \(\) \{ return entry\[1\]\(controller\.signal\); \},\s*entry\[2\]/);
-  assert.match(writer, /withStageTimeout\(\s*function \(\) \{ return entry\[1\]\(\); \},\s*entry\[2\]/);
+  const fastStart = writer.indexOf('if (fastQuestionBatch) {');
+  const standardStart = writer.indexOf('for (const entry of providers)', fastStart);
+  const fastWriter = writer.slice(fastStart, standardStart);
+  assert.ok(fastStart >= 0 && standardStart > fastStart);
+  assert.match(fastWriter, /const primaryProviders = \[/);
+  assert.match(fastWriter, /18000[\s\S]*?12000[\s\S]*?fast provider/);
+  assert.doesNotMatch(fastWriter, /askXkiro|askNvidia/);
+  assert.match(fastWriter, /Fast question-generation providers failed/);
   assert.match(writer, /18000[\s\S]*?12000[\s\S]*?fast provider/);
 });
 
