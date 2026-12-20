@@ -517,15 +517,15 @@ test('course question generation uses bounded 50-question batches and structured
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(adminHtml, /var GQ_BATCH = 50/);
-  assert.match(admin, /askGemini\(prompt, \{/);
+  assert.match(admin, /askQuestionBankWriter\(prompt, \{/);
   assert.match(admin, /maxOutputTokens: Math\.min\(14000, Math\.max\(2600, want \* 260\)\), responseMimeType: 'application\/json', responseSchema: schema/);
   assert.match(admin, /let want = Math\.min\(Math\.max\(parseInt\(b\.count, 10\) \|\| 10, 1\), 50\)/);
   assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
   assert.match(admin, /rotatedGroqCandidates\.slice\(0, 2\)/);
-  const askStart = admin.indexOf('async function askGemini(prompt, customBody)');
+  const askStart = admin.indexOf('async function askGemini(prompt, customBody, options)');
   const askEnd = admin.indexOf('\n}', askStart);
   const askBlock = admin.slice(askStart, askEnd);
-  assert.ok(askBlock.indexOf('geminiCall(model, body, fastQuestionBatch ? 9000 : 12000)') < askBlock.indexOf('askGroq(prompt, body)'));
+  assert.ok(askBlock.indexOf('geminiCall(model, body, fastQuestionBatch ? 9000 : 12000, { fastQuestionBatch: fastQuestionBatch })') < askBlock.indexOf('askGroq(prompt, body)'));
   assert.match(askBlock, /Gemini Flash-Lite is the fast primary writer/);
   assert.match(admin, /response\.status === 429/);
   assert.match(admin, /retry-after/);
@@ -905,7 +905,7 @@ test('Course PDF reading never silently truncates long or image-only PDF pages',
 
 test('question writer prioritises Gemini and retains the other providers as fallbacks', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  const start = admin.indexOf('async function askQuestionBankWriter(prompt, customBody)');
+  const start = admin.indexOf('async function askQuestionBankWriter(prompt, customBody, options)');
   const end = admin.indexOf('\nasync function askGemini', start);
   const writer = admin.slice(start, end);
   assert.match(writer, /\['groq', askGroq\]/);
@@ -920,7 +920,7 @@ test('question writer prioritises Gemini and retains the other providers as fall
 
 test('Gemini quota and temporary model failures advance to the next configured model', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  const start = admin.indexOf('async function askGemini(prompt, customBody)');
+  const start = admin.indexOf('async function askGemini(prompt, customBody, options)');
   const end = admin.indexOf('\nasync function ', start + 20);
   const gemini = admin.slice(start, end);
   assert.match(gemini, /if \(res\.status === 429\) \{[\s\S]*?continue;/);
@@ -943,7 +943,7 @@ test('PDF generation persists question counts after each successful batch', asyn
 
 test('question writer keeps each Gemini key attempt short enough to rotate the pool', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  const start = admin.indexOf('async function askGemini(prompt, customBody)');
+  const start = admin.indexOf('async function askGemini(prompt, customBody, options)');
   const end = admin.indexOf('\nasync function ', start + 20);
   const writer = admin.slice(start, end);
   assert.match(writer, /geminiCall\(model, body, fastQuestionBatch \? 9000 : 12000\)/);
@@ -951,7 +951,7 @@ test('question writer keeps each Gemini key attempt short enough to rotate the p
 
 test('question provider attempts have a hard timeout within the job runtime budget', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  const start = admin.indexOf('async function askQuestionBankWriter(prompt, customBody)');
+  const start = admin.indexOf('async function askQuestionBankWriter(prompt, customBody, options)');
   const end = admin.indexOf('\nasync function askGemini', start);
   const writer = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
