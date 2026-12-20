@@ -35,6 +35,7 @@ const { AsyncLocalStorage } = require('async_hooks');
 // Time budget for one question-writing run. The Worker execution budget is bounded, so a run stops starting
 // new work after 4 minutes, saves what it has, and the next run writes only what is still missing.
 const runCtx = new AsyncLocalStorage();
+const INTERNAL_JOB_GENERATION = Symbol('prime-cbt-internal-job-generation');
 const executionCtx = new AsyncLocalStorage();
 const RUN_BUDGET_MS = 150000;
 // The scheduler lease only needs to outlast one bounded generation pass; per-job leases prevent duplicate claims.
@@ -2044,6 +2045,7 @@ async function runJob(req, job, t0) {
         const sourceTimes = [], providerTimes = [], validationTimes = [];
         const shardResults = await Promise.allSettled(shardSizes.map(function (shardSize, shard) {
           return withStageTimeout(actions.generate_course_questions(req, null, {
+            [INTERNAL_JOB_GENERATION]: true,
             course_id: job.course_id,
             count: shardSize,
             total_target: (Number(job.total_before) || 0) + Number(job.target),
@@ -4629,10 +4631,8 @@ const actions = {
 
   // Writes one small batch from the complete course syllabus. Brief lesson notes do not block generation; the admin UI repeats calls until the selected course total is reached.
   async generate_course_questions(req, res, b) {
-    const requestedBudget = Number(b && b.budget_ms) || RUN_BUDGET_MS;
-    const budgetMs = Math.min(RUN_BUDGET_MS, Math.max(15000, requestedBudget));
-    return runCtx.run({ deadline: Date.now() + budgetMs, fastQuestionBatch: b.defer_insert === true }, async function () {
-      await requireAuth(req);
+    const internalJob = !!(b && b[INTERNAL_JOB_GENERATION] === true);
+    const execute = async function () {
       const sourceStartedAt = Date.now();
     if (!isId(String(b.course_id))) throw new HttpError(400, 'Choose a course.');
     let want = Math.min(Math.max(parseInt(b.count, 10) || 10, 1), 50);
@@ -4732,7 +4732,7 @@ const actions = {
       systemInstruction: { parts: [{ text: 'You create academically accurate university examination MCQs. Follow the supplied course and complete syllabus scope. Where lesson text is brief, use established subject knowledge that directly fits the listed syllabus. Return only a JSON array matching the requested schema.' }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.25, maxOutputTokens: Math.min(14000, Math.max(2600, want * 260)), responseMimeType: 'application/json', responseSchema: schema }
-    }, { fastQuestionBatch: b.defer_insert === true });
+    }, { fastQuestionBatch: internalJob });
     const providerElapsedMs = Date.now() - providerStartedAt;
     const validationStartedAt = Date.now();
     const items = parseJsonArray(raw) || [];
@@ -4785,6 +4785,13 @@ const actions = {
       medium_saved: mediumSaved,
       shortfall: Math.max(0, want - rows.length)
     };
+    };
+    if (internalJob) return execute();
+    const requestedBudget = Number(b && b.budget_ms) || RUN_BUDGET_MS;
+    const budgetMs = Math.min(RUN_BUDGET_MS, Math.max(15000, requestedBudget));
+    return runCtx.run({ deadline: Date.now() + budgetMs }, async function () {
+      await requireAuth(req);
+      return execute();
     });
   },
 
