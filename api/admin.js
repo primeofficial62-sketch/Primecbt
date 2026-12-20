@@ -5628,6 +5628,7 @@ const actions = {
       const id = String(question.generation_job_id || '');
       if (id) linkedQuestionCounts[id] = (linkedQuestionCounts[id] || 0) + 1;
     });
+    // Monitoring payload: reconcile committed questions, preserve legacy uncertainty, and expose provider/shard telemetry.
     // Keep the persisted counter intact for audit, but expose a verified count and
     // explicit mismatch so the admin UI never has to treat an unverified counter as fact.
     rows.forEach(function (job) {
