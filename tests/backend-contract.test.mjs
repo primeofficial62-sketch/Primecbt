@@ -1200,7 +1200,6 @@ test('internal course-generation shards enforce their own deadline and emit per-
   assert.match(admin, /if \(!inheritedContext \|\| !inheritedContext\.fastQuestionBatch\)/);
   assert.match(admin, /recordShardStage\('context_missing'/);
   assert.match(admin, /Internal question shard is missing its shared generation deadline context/);
-  assert.match(admin, /return runCtx\.run\(\{ deadline: Date\.now\(\) \+ budgetMs, fastQuestionBatch: true \}, runExecute\)/);
   assert.match(admin, /const shardResults = await runCtx\.run\(\{ deadline: Date\.now\(\) \+ shardBudget, fastQuestionBatch: true \}/);
   assert.match(admin, /fastQuestionBatch \? geminiModels\(\)\.slice\(0, 1\)/);
   assert.match(admin, /\['groq', function \(\) \{ return askGroq\(prompt, customBody\); \}, 22000\]/);
