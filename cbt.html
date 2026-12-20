@@ -130,7 +130,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
 <body class="pn-has-bottom pn-shared-nav-ready" data-nav="bottom-only" data-nav-parent="practice.html">
 <div class="app">
   <header class="topbar">
-    <a href="practice-setup.html" class="back-btn" id="backLink" aria-label="Leave session"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <a href="practice-setup.html" class="back-btn" id="backLink" aria-label="Exit test and return to courses"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></a>
     <div class="tt"><h1 id="cbtTitle">PRIME-CBT</h1><p id="cbtSub">Loading…</p></div>
     <span class="timer" id="timer" hidden role="timer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span id="timerText">0:00</span></span>
   </header>
@@ -183,14 +183,17 @@ const retakeId = (P.get('retake') || '').trim();   // id of the finished session
 const minutesParam = parseInt(P.get('minutes'), 10) || 0;
 const secsPerQ = parseInt(P.get('secsPerQ'), 10) || CONFIG.defaultSecsPerQ;
 
-// Back goes to the setup page of the SAME course / topic (not a blank setup page)
-(() => {
-  const b = new URLSearchParams();
-  ['courseId','courseIds','course','topicKey','topicName'].forEach(k => { if (P.get(k)) b.set(k, P.get(k)); });
-  if (!b.has('course') && courseParam) b.set('course', courseParam);
-  b.set('mode', P.get('source') || (kind === 'topic' ? 'Topic Practice' : 'Practice'));
-  el.back.href = CONFIG.setupPage + '?' + b.toString();
-})();
+// Leaving an active session returns to course selection, never to results.
+// Answers remain in this tab's resumable draft; only an explicit Submit (or timer expiry)
+// can complete the session and create a results record.
+el.back.href = CONFIG.fallbackPage;
+el.back.addEventListener('click', (event) => {
+  event.preventDefault();
+  if (S.submitting || S.done) return;
+  if (S.qs.length) save();
+  clearInterval(tick);
+  location.assign(CONFIG.fallbackPage);
+});
 
 // Free Plan: which daily allowance this session counts against (null = not limited, e.g. retakes)
 const qMode = (window.PrimeQuota && !retakeId) ? PrimeQuota.modeFor(kind) : null;
