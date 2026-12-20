@@ -4741,9 +4741,28 @@ const actions = {
     }).join('\n');
     const pdfRows = course.code ? ((await sb('/rest/v1/materials?course=eq.' + enc(String(course.code).trim()) + '&select=id,title,file_url,material_type&limit=100')).data || []).filter(function (m) { return isPdfUrl(m.file_url); }) : [];
     const pdfParts = [];
-    for (const material of pdfRows) {
-      try { const pdfText = await loadMaterialText(material); if (pdfText) pdfParts.push('PDF: ' + (material.title || 'Course PDF') + '\n' + String(pdfText).slice(0, Math.max(0, 16000 - pdfParts.join('\n').length))); } catch (e) { console.error('Could not read course PDF for topic generation:', material.id, e.message); }
-      if (pdfParts.join('\n').length >= 16000) break;
+    let pdfCharacters = 0;
+    // Read course PDFs in small parallel groups. The old serial loop could spend
+    // one full download timeout per file before a shard even reached the AI provider.
+    // materialTextInFlight deduplicates the same source across sibling shards.
+    const pdfGroupSize = Math.max(1, Math.min(4, generationConcurrency()));
+    for (let pdfOffset = 0; pdfOffset < pdfRows.length && pdfCharacters < 16000; pdfOffset += pdfGroupSize) {
+      const pdfGroup = pdfRows.slice(pdfOffset, pdfOffset + pdfGroupSize);
+      const pdfResults = await Promise.all(pdfGroup.map(async function (material) {
+        try {
+          const pdfText = await loadMaterialText(material);
+          return pdfText ? { material: material, text: String(pdfText) } : null;
+        } catch (e) {
+          console.error('Could not read course PDF for topic generation:', material.id, e.message);
+          return null;
+        }
+      }));
+      for (const result of pdfResults) {
+        if (!result || pdfCharacters >= 16000) continue;
+        const part = 'PDF: ' + (result.material.title || 'Course PDF') + '\n' + result.text.slice(0, Math.max(0, 16000 - pdfCharacters));
+        pdfParts.push(part);
+        pdfCharacters += part.length;
+      }
     }
     const source = [
       'Course: ' + (course.code ? course.code + ' — ' : '') + course.title,
