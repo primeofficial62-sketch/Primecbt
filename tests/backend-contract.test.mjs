@@ -564,7 +564,10 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /winner = await Promise\.any\(attempts\)/);
   assert.match(admin, /controller\.abort\(\)/);
   assert.match(admin, /requestSignal \|\| AbortSignal\.timeout/);
-  assert.match(admin, /options && options\.signal/);
+  assert.match(admin, /combineAbortSignals\(options && options\.signal,/);
+  assert.match(admin, /function combineAbortSignals\(primarySignal, timeoutMs\)/);
+  assert.match(admin, /AbortSignal\.any\(\[primarySignal, timeoutSignal\]\)/);
+  assert.match(admin, /combineAbortSignals\(requestSignal,/);
   assert.match(admin, /fastQuestionBatch: internalJob \|\| !!b\.job_id/);
   assert.match(admin, /askGemini\(prompt, customBody, options\)/);
   assert.match(admin, /askGroq\(prompt, customBody, signal\)/);
