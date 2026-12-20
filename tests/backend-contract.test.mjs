@@ -1411,3 +1411,11 @@ test('Past Questions are excluded from shared course generation and Practice top
   assert.match(admin, /materials\?course=eq\.\+enc\(courseCode\)\+'\&select=id,title,category/);
   assert.match(admin, /if\(isPastQuestionCategory\(m\.category\)\)return false/);
 });
+
+
+test('Material processing persists the 100-question target and zero-question Past Questions target', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  assert.match(admin, /qgen_target:category==='Past questions'\?0:100/);
+  assert.match(admin, /qgen_status:'skipped',qgen_count:preservedQuestions,qgen_target:0/);
+  assert.match(admin, /target:m\.qgen_target==null\?100:Number\(m\.qgen_target\)/);
+});
