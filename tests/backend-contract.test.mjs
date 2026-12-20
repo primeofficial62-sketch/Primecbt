@@ -776,6 +776,11 @@ test('Add Material is a simple course-and-PDF flow; PDF processing syncs topics 
   assert.match(admin, /async function processUploadedMaterial\(materialId, explicitCourseId, courseShard\)/);
   assert.match(admin, /function detectMaterialCategory\(/);
   assert.match(admin, /function detectMaterialCourses\(/);
+  assert.match(admin, /function splitMaterialTextByCourse\(/);
+  assert.match(admin, /function cacheMaterialCourseText\(/);
+  assert.match(admin, /extracted_text:normalizedText/);
+  assert.match(admin, /sections.some\(function\(section\).*length < 180/);
+  assert.match(admin, /material_index_jobs\?on_conflict=material_id/);
   assert.match(admin, /category === 'Past questions'/);
   assert.match(admin, /qgen_status:'skipped'/);
   assert.match(admin, /target:\s*100/);
