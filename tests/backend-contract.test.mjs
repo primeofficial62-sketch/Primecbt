@@ -1302,8 +1302,8 @@ test('provider calls are invoked only after their hard timeout is armed', async 
   const end = admin.indexOf('\nasync function askGemini', start);
   const writer = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.ok(writer.includes('Promise.resolve().then(function () { return entry[1](controllers[index].signal); })'));
-  assert.ok(writer.includes('Promise.resolve().then(function () { return entry[1](); })'));
+  assert.match(writer, /withStageTimeout\(\s*function \(\) \{ return entry\[1\]\(controllers\[index\]\.signal\); \},\s*18000/);
+  assert.match(writer, /withStageTimeout\(\s*function \(\) \{ return entry\[1\]\(\); \},\s*entry\[2\]/);
   assert.match(writer, /withStageTimeout[\s\S]*?18000[\s\S]*?fast provider/);
 });
 
