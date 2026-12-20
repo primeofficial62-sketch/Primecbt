@@ -560,8 +560,11 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /practiceCourseTopicsInFlight/);
   assert.match(admin, /fastQuestionBatch/);
   assert.match(admin, /withStageTimeout\(actions\.generate_course_questions/);
-  assert.match(admin, /fastProviders = \[/);
-  assert.ok(admin.indexOf("['groq', function () { return askGroq(prompt, customBody); }, 15000]") < admin.indexOf("['gemini', function () { return askGemini(prompt, customBody, options); }, 10000]"));
+  assert.match(admin, /const primaryProviders = \[/);
+  assert.match(admin, /winner = await Promise\.any\(attempts\)/);
+  assert.match(admin, /controller\.abort\(\)/);
+  assert.match(admin, /requestSignal \|\| AbortSignal\.timeout/);
+  assert.match(admin, /options && options\.signal/);
   assert.match(admin, /fastQuestionBatch: internalJob \|\| !!b\.job_id/);
   assert.match(admin, /askGemini\(prompt, customBody, options\)/);
   assert.match(admin, /askGroq\(prompt, customBody\)/);
