@@ -641,7 +641,7 @@ async function geminiCall(model, body, timeoutMs, options) {
   // stampede the same first three keys. Text generation uses three keys per call;
   // vision can rotate through a wider pool.
   const fastQuestionBatch = !!(options && options.fastQuestionBatch);
-  const keyAttemptLimit = hasInlineData ? Math.min(usable.length, 16) : Math.min(usable.length, fastQuestionBatch ? 1 : 3);
+  const keyAttemptLimit = hasInlineData ? Math.min(usable.length, 16) : Math.min(usable.length, fastQuestionBatch ? 2 : 3);
   const startAt = usable.length ? (geminiKeyCursor % usable.length) : 0;
   if (usable.length) geminiKeyCursor = (geminiKeyCursor + keyAttemptLimit) % usable.length;
   const rotated = usable.slice(startAt).concat(usable.slice(0, startAt));
@@ -2538,6 +2538,9 @@ async function runJob(req, job, t0) {
       await release({ status: 'done', saved: totalSaved, batch_no: processed, error: null });
       return;
     }
+    // Recover a completely failed parallel wave once inside this invocation instead of
+    // waiting for the next minute cron. Partial waves continue immediately for the remainder.
+    let noProgressRetries = 0;
     while (saved < job.target) {
       const elapsed = Date.now() - t0;
       if (elapsed >= 100000) {
@@ -2743,6 +2746,21 @@ async function runJob(req, job, t0) {
         }
         if (shardFailures && inserted < requested) {
           if (!inserted) {
+            noProgressRetries++;
+            if (noProgressRetries <= 1 && Date.now() - t0 < 80000) {
+              // Persist the attempt number and keep the lease alive while retrying once now.
+              await jobPatch(job.id, {
+                saved: saved, batch_no: batchNo, empty_batches: empty, fails: fails,
+                error: shardErrors.join(' | ') || 'No questions were saved in this parallel wave; retrying immediately.',
+                locked_until: new Date(Date.now() + JOB_LOCK_MS).toISOString()
+              });
+              console.warn('PRIME CBT generation retrying a zero-save shard wave immediately', JSON.stringify({
+                job_id: job.id, batch_no: batchNo - 1, shard_failures: shardFailures,
+                elapsed_ms: Date.now() - t0
+              }));
+              await sleep(1200);
+              continue;
+            }
             fails++;
             const exhausted = fails >= MAX_JOB_FAILURES;
             const retryMinutes = Math.min(360, Math.max(2, Math.pow(2, Math.min(fails, 8))));
@@ -2751,14 +2769,17 @@ async function runJob(req, job, t0) {
               fails: fails, error: shardErrors.join(' | ') || 'All parallel generation shards failed.',
               retry_at: exhausted ? null : new Date(Date.now() + retryMinutes * 60000).toISOString()
             });
-          } else {
-            await release({
-              status: 'pending', saved: saved, batch_no: batchNo, empty_batches: empty,
-              fails: 0, error: 'Some generation shards failed; saved valid results and will retry the remaining questions.',
-              retry_at: new Date(Date.now() + 15000).toISOString()
-            });
+            return;
           }
-          return;
+          // Keep every valid shard result and immediately start another wave for the
+          // missing questions. Do not park a partially completed job until the next cron.
+          noProgressRetries = 0;
+          console.warn('PRIME CBT generation continuing after partial shard success', JSON.stringify({
+            job_id: job.id, batch_no: batchNo - 1, inserted: inserted, requested: requested,
+            shard_failures: shardFailures, remaining: Math.max(0, job.target - saved)
+          }));
+        } else {
+          noProgressRetries = 0;
         }
         await jobPatch(job.id, {
           saved: saved, batch_no: batchNo, empty_batches: empty, fails: 0, error: null,
