@@ -563,6 +563,9 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /batch_metrics: batch_metrics/);
   assert.match(admin, /elapsed_ms: Date\.now\(\) - batchStartedAt/);
   assert.match(admin, /Question generation performance metric write failed/);
+  assert.match(admin, /PDF question generation performance metric write failed/);
+  assert.match(admin, /job_kind: 'pdf', batch_no: processed/);
+  assert.match(admin, /const requestedPdf = Math.min\(50, Math.max\(0, Number\(job.target\) - existing\)\)/);
   const metricsMigration = await readFile(new URL('../supabase/migrations/20261220050000_question_generation_performance_metrics.sql', import.meta.url), 'utf8');
   assert.match(metricsMigration, /create table if not exists public\.question_generation_batch_metrics/i);
   assert.match(metricsMigration, /enable row level security/i);
