@@ -1754,7 +1754,7 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
     const active=(await sb('/rest/v1/question_jobs?select=id&status=in.(pending,running)&job_kind=eq.pdf&material_ids=cs.'+enc(JSON.stringify([String(materialId)])))).data||[];
     if(already<100&&!active.length){
       const created=(await sb('/rest/v1/question_jobs?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:{
-        course_id:String(course.id),course_title:course.title,target:100,saved:already,status:'pending',job_kind:'pdf',material_ids:[String(materialId)],total_before:0
+        course_id:String(course.id),course_title:course.title,target: 100, saved:already,status:'pending',job_kind:'pdf',material_ids:[String(materialId)],total_before:0
       }})).data||[];
       if(!created.length) throw new Error('Topics were saved, but the 100-question job could not be queued.');
     }
@@ -1766,6 +1766,49 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
     await setStatus(materialId,{qgen_status:'failed',qgen_error:String(error&&error.message||'Automatic material processing failed.').slice(0,300)});
   }
 }
+
+async function setStatus(matId, patch) {
+  try { await sb('/rest/v1/materials?id=eq.' + enc(matId), { method: 'PATCH', body: patch }); } catch (e) { /* columns not added yet: ignore */ }
+}
+
+async function insertQuestions(rows) {
+  // Every question must belong to a real course. PDF questions must also retain
+  // their source-material link; course-syllabus questions legitimately have no PDF.
+  if (!Array.isArray(rows) || !rows.length || rows.some(function (r) {
+    return !r || !isId(String(r.course_id || '')) ||
+      (r.source_material_id != null && !isId(String(r.source_material_id || '')));
+  })) {
+    throw new HttpError(400, 'Question save blocked: every question needs a valid course link and any supplied source-material link must be valid.');
+  }
+  try {
+    await sb('/rest/v1/questions', { method: 'POST', body: rows });
+  } catch (e) {
+    // Only optional presentation/annotation fields may be omitted on older schemas.
+    // Never remove source_material_id from PDF question rows during a fallback retry.
+    if (/column|schema cache/i.test(e.message)) {
+      const optionalRows = rows.map(function (r) {
+        const c = Object.assign({}, r);
+        delete c.source_quote; delete c.ai_generated; delete c.svg; delete c.image_url;
+        return c;
+      });
+      await sb('/rest/v1/questions', { method: 'POST', body: optionalRows });
+    } else throw e;
+  }
+}
+
+function recordQuestionGenerationShardMetric(row) {
+  if (!row || !isId(String(row.job_id || ''))) return;
+  // Diagnostics must never become a dependency of question generation. Persist
+  // them through the Worker's waitUntil context so a slow metrics response cannot
+  // serialize or strand sibling shards.
+  const write = sb('/rest/v1/question_generation_shard_metrics', {
+    method: 'POST', body: row
+  }).catch(function (error) {
+    console.warn('Question shard diagnostic write skipped:', String(error && error.message || error).slice(0, 160));
+  });
+  background(write);
+}
+
 
 /* ---------- run locks ---------- */
 // One question-writing run per file at a time. A lock older than RUN_STALE_MS is treated as dead,
