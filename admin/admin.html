@@ -3978,7 +3978,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     list.sort(function (a, b) { return String(a.code || a.title).localeCompare(String(b.code || b.title)); });
     if (!list.length) { toast('Add a course first.', true); return; }
     openSheet('AI question generation',
-      '<div class="fld"><label for="gqMode">Generation type</label><select id="gqMode"><option value="general">General Questions</option><option value="pdf">PDF Questions</option></select><div class="hint">PDF Questions creates a separate bank of exactly 100 questions for every PDF attached to the selected course.</div></div>' +
+      '<div class="fld"><label for="gqMode">Generation type</label><select id="gqMode"><option value="general">General Questions</option><option value="pdf">PDF Questions · Automatic</option></select><div class="hint">PDF question banks are created automatically when course PDFs are uploaded. This view only shows their status; no manual generation is required.</div></div>' +
       '<div class="fld"><label for="gqCourse">Course *</label><select id="gqCourse"><option value="">Choose a course…</option><option value="__all__">All courses — bring each course up to target</option>' +
         list.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc((c.code ? c.code + ' — ' : '') + c.title) + '</option>'; }).join('') +
       '</select></div>' +
@@ -3996,7 +3996,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       $('gqGeneralControls').style.display = pdfMode ? 'none' : 'block';
       $('gqPdfControls').style.display = pdfMode ? 'block' : 'none';
       $('gqBenchmark').style.display = pdfMode ? 'none' : '';
-      $('gqStart').textContent = pdfMode ? 'Generate PDF question banks' : 'Generate questions';
+      $('gqStart').textContent = 'Generate questions'; $('gqStart').style.display = pdfMode ? 'none' : '';
       $('gqStart').disabled = true; pdfPreview = null;
       if (pdfMode && $('gqCourse').value && $('gqCourse').value !== '__all__') loadPdfPreview($('gqCourse').value);
     };
@@ -4010,7 +4010,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         box.innerHTML = '<div class="row-sub">' + rows.length + ' PDF(s) found · ' + rows.length + ' separate banks · ' + (rows.length * 100).toLocaleString() + ' total questions</div>' + rows.map(function (p) {
           return '<div class="row"><div class="row-main"><div class="row-title">' + esc(p.title || 'Untitled PDF') + '</div><div class="row-sub">' + (p.ready ? '100 questions already saved' : 'Will generate 100 questions from this PDF only') + '</div></div><span class="tag ' + (p.ready ? 'green' : 'blue') + '">' + (p.ready ? 'Ready' : '100 questions') + '</span></div>';
         }).join('');
-        $('gqStart').disabled = false;
+        $('gqStart').disabled = true;
       } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message || 'Could not check this course PDFs.') + '</div>'; }
     }
     $('gqBenchmark').onclick = async function () {
@@ -4076,17 +4076,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     };
     $('gqStart').onclick = async function () {
       var courseId = $('gqCourse').value;
-      if ($('gqMode').value === 'pdf') {
-        if (!courseId || courseId === '__all__' || !pdfPreview || !(pdfPreview.pdfs || []).length) { toast('Choose a course that has at least one PDF.', true); return; }
-        var pdfBtn = this; pdfBtn.disabled = true; pdfBtn.textContent = 'Adding PDFs to the generation queue…';
-        try {
-          var queued = await api('pdf_question_bank_start_course', { course_id: courseId }, 60000);
-          closeSheet(true);
-          toast((queued.queued || 0) + ' PDF(s) queued for 100 questions each. ' + (queued.ready || 0) + ' bank(s) were already complete.', false, 9000);
-          if (done) done();
-        } catch (e) { pdfBtn.disabled = false; pdfBtn.textContent = 'Generate PDF question banks'; toast(e.message || 'Could not queue PDF question banks.', true, 9000); }
-        return;
-      }
+      if ($('gqMode').value === 'pdf') { toast('PDF question generation is automatic after upload. No action is needed here.', false, 7000); return; }
       var quantity = Number($('gqQuantity').value);
       if (courseId === '__all__') {
         closeSheet(true);
