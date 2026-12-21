@@ -1468,11 +1468,15 @@ switcher.dataset.mode = mode;
     searchLi.setAttribute('role', 'presentation');
     const search = document.createElement('input');
     search.type = 'text';
+    search.inputMode = 'search';
+    search.enterKeyHint = 'search';
     search.placeholder = 'Search…';
     search.autocomplete = 'off';
     search.spellcheck = false;
     search.setAttribute('autocapitalize', 'off');
+    search.setAttribute('autocorrect', 'off');
     search.setAttribute('aria-label', 'Search');
+    search.tabIndex = 0;
     searchLi.appendChild(search);
 
     function filter(q) {
@@ -1571,7 +1575,9 @@ switcher.dataset.mode = mode;
       const els = items();
       const sel = els.findIndex(el => el.getAttribute('aria-selected') === 'true');
       setActive(sel >= 0 ? sel : 0);
-      if (searchable && window.matchMedia('(pointer: fine)').matches) search.focus({ preventScroll: true });
+      // Focus the search field on touch and desktop. On mobile this must
+      // happen directly in the user's tap handler so the on-screen keyboard opens.
+      if (searchable) search.focus({ preventScroll: true });
     }
 
     function close() {
