@@ -37,6 +37,7 @@ test('dashboard inline JavaScript parses without syntax errors', async () => {
   const openTags = [...home.matchAll(/<script\b[^>]*>/gi)];
   assert.ok(openTags.length >= 10, 'expected the dashboard inline scripts to be present');
   openTags.forEach((match, index) => {
+    if (/\bsrc=/i.test(match[0])) return;
     const start = match.index + match[0].length;
     const end = home.indexOf('</script>', start);
     if (end < 0) return;
