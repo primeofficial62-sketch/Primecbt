@@ -75,6 +75,24 @@ test('dashboard logout is local, single-shot, and protected from stale-session a
   assert.match(auth, /if \(explicitLogoutPending\)[\s\S]*?signOut\(\{ scope: 'local' \}\)[\s\S]*?authStorage\.removeItem\('sb-ibuqvaqlkpcqqreybiec-auth-token'\)[\s\S]*?showPage\(\)/);
 });
 
+test('pending staff status never revokes an authenticated user session', () => {
+  const authPages = ['home.html', 'auth.html', 'login.html', 'signup.html'].map(
+    (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8')
+  );
+  for (const page of authPages) {
+    const pendingBranches = [...page.matchAll(/(?:application_status|application\.data\?\.status) === 'pending'[\s\S]{0,450}/g)];
+    assert.ok(pendingBranches.length > 0, 'expected pending application handling');
+    for (const branch of pendingBranches) {
+      assert.match(branch[0], /staff-pending\.html/);
+      assert.doesNotMatch(branch[0], /signOut\s*\(/, 'pending status must not sign the user out');
+    }
+  }
+  const home = authPages[0];
+  const auth = authPages[1];
+  assert.equal([...home.matchAll(/\.auth\.signOut\s*\(/g)].length, 1, 'Home may sign out only on explicit user logout');
+  assert.equal([...auth.matchAll(/\.auth\.signOut\s*\(/g)].length, 1, 'Auth may sign out only on explicit logout landing');
+});
+
 test('signed-out dashboard does not treat an old cached greeting as an active session', () => {
   const missingSessionBranch = home.slice(home.indexOf('if (!session) {'), home.indexOf('const user = session.user'));
   assert.match(missingSessionBranch, /if \(hasStoredSession \|\| lastSessionError\)/);
