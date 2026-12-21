@@ -1015,8 +1015,51 @@ window.PRIME_INSTITUTIONS = { data: {"university":[["Abdulkadir Kure University,
   // ========== SUPABASE CLIENT ==========
   const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
 const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  // Keep sessions in this browser tab unless the user explicitly selects Remember me.
+  const REMEMBER_PREF_KEY = 'prime_auth_remember_v1';
+  let rememberAuthSession = true;
+  try {
+    const savedPreference = localStorage.getItem(REMEMBER_PREF_KEY);
+    if (savedPreference === 'true' || savedPreference === 'false') {
+      rememberAuthSession = savedPreference === 'true';
+    }
+  } catch (_) {}
+
+  const authStorage = {
+    getItem(key) {
+      try {
+        return rememberAuthSession
+          ? (localStorage.getItem(key) || sessionStorage.getItem(key))
+          : sessionStorage.getItem(key);
+      } catch (_) { return null; }
+    },
+    setItem(key, value) {
+      try {
+        if (rememberAuthSession) {
+          localStorage.setItem(key, value);
+          sessionStorage.removeItem(key);
+        } else {
+          sessionStorage.setItem(key, value);
+          localStorage.removeItem(key);
+        }
+      } catch (_) {}
+    },
+    removeItem(key) {
+      try { localStorage.removeItem(key); } catch (_) {}
+      try { sessionStorage.removeItem(key); } catch (_) {}
+    }
+  };
+
+  function setAuthPersistenceFromForm() {
+    const loginPanel = document.getElementById('panel-login');
+    const loginIsActive = !!(loginPanel && loginPanel.classList.contains('active'));
+    const rememberControl = document.querySelector('#loginForm [name="remember"]');
+    rememberAuthSession = loginIsActive && rememberControl ? rememberControl.checked : true;
+    try { localStorage.setItem(REMEMBER_PREF_KEY, String(rememberAuthSession)); } catch (_) {}
+  }
+
   const supabaseClient = (window.supabase && window.supabase.createClient)
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storage: authStorage } })
     : (function () {
         const fail = () => Promise.resolve({ data: null, error: { message: 'Failed to fetch' } });
         const q = { select: () => q, eq: () => q, then: (ok) => fail().then(ok) };
@@ -1926,7 +1969,7 @@ const meta = {
       if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
         clearProgress();
         setLoading(stepNext, true);
-        const { error: rErr } = await supabaseClient.auth.resetPasswordForEmail(email);
+        const { error: rErr } = await authRequest(() => supabaseClient.auth.resetPasswordForEmail(email));
         setLoading(stepNext, false);
 
         if (rErr) {
@@ -2019,6 +2062,7 @@ const meta = {
     e.preventDefault();
     const btn = document.getElementById('loginBtn');
     const form = e.target;
+    setAuthPersistenceFromForm();
     const email = form.email.value.trim();
     const password = form.password.value;
 
@@ -2238,7 +2282,7 @@ document.getElementById('forgotForm').addEventListener('submit', async (e) => {
   if (!valid) { forgotEmailInput.focus(); return; }
 
   setLoading(btn, true);
-  const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
+  const { error } = await authRequest(() => supabaseClient.auth.resetPasswordForEmail(email));
   setLoading(btn, false);
   if (error) { showToast(friendlyError(error.message), 'error'); return; }
 
@@ -2272,9 +2316,9 @@ document.getElementById('resetForm').addEventListener('submit', async (e) => {
 
   setLoading(btn, true);
   if (!resetVerified) {
-    const { error: otpErr } = await supabaseClient.auth.verifyOtp({
+    const { error: otpErr } = await authRequest(() => supabaseClient.auth.verifyOtp({
       email: resetEmail, token: code, type: 'recovery'
-    });
+    }));
     if (otpErr) {
       setLoading(btn, false);
       resetOtpRow.classList.add('error');
@@ -2287,7 +2331,7 @@ document.getElementById('resetForm').addEventListener('submit', async (e) => {
     resetVerified = true;
   }
 
-  const { error: updErr } = await supabaseClient.auth.updateUser({ password });
+  const { error: updErr } = await authRequest(() => supabaseClient.auth.updateUser({ password }));
   setLoading(btn, false);
   if (updErr) { showToast(friendlyError(updErr.message), 'error'); return; }
 
@@ -2302,7 +2346,7 @@ resendResetLink.addEventListener('click', async (e) => {
   e.preventDefault();
   if (!resetEmail || isCooling(resendResetLink)) return;
   runCooldown(resendResetLink, 60, 'Resend code');
-  const { error } = await supabaseClient.auth.resetPasswordForEmail(resetEmail);
+  const { error } = await authRequest(() => supabaseClient.auth.resetPasswordForEmail(resetEmail));
   if (error) { stopCooldown(resendResetLink, 'Resend code'); showToast(friendlyError(error.message), 'error'); }
   else { resetVerified = false; showToast('New code sent! Check spam too.', 'success'); buildResetOtp(); }
 });
@@ -2481,11 +2525,12 @@ resendResetLink.addEventListener('click', async (e) => {
   // (Authentication → Providers → Google) before this will work.
   document.querySelectorAll('.btn-oauth').forEach(btn => {
     btn.addEventListener('click', async () => {
+      setAuthPersistenceFromForm();
       if (window.PrimeAnalytics) PrimeAnalytics.track('cta_clicked', { cta_id: 'google_auth', cta_location: '/auth.html' });
-      const { error } = await supabaseClient.auth.signInWithOAuth({
+      const { error } = await authRequest(() => supabaseClient.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: 'https://prime-cbt.name.ng/auth.html' }
-      });
+      }));
       if (error) {
         showToast(friendlyError(error.message), 'error');
       }
