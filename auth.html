@@ -637,7 +637,7 @@ body{overflow-x:hidden!important;overflow-y:auto!important}
   </footer>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>\n<script src="/prime-auth.js?v=20261221-shared-auth"></script>
 <script src="analytics.js" defer></script>
 <script src="profile-gate.js"></script>
 <script src="academics.js?v=4"></script>
@@ -1021,61 +1021,15 @@ window.PRIME_INSTITUTIONS = { data: {"university":[["Abdulkadir Kure University,
 ["Zamfara State College of Education, Maru","S","Zamfara"]],"other":[]} };
 </script>
 <script>
-  // ========== SUPABASE CLIENT ==========
+  // ========== SHARED SUPABASE CLIENT ==========
   const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
-const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-  // Keep sessions in this browser tab unless the user explicitly selects Remember me.
+  const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
   const REMEMBER_PREF_KEY = 'prime_auth_remember_v1';
-  let rememberAuthSession = true;
-  try {
-    const savedPreference = localStorage.getItem(REMEMBER_PREF_KEY);
-    if (savedPreference === 'true' || savedPreference === 'false') {
-      rememberAuthSession = savedPreference === 'true';
-    }
-  } catch (_) {}
-
-  const authStorage = {
-    getItem(key) {
-      // Read either store so a preference change never makes a valid session
-      // invisible during a page transition. Writes still use the chosen store.
-      try {
-        const preferred = rememberAuthSession ? localStorage : sessionStorage;
-        const fallback = rememberAuthSession ? sessionStorage : localStorage;
-        return preferred.getItem(key) || fallback.getItem(key);
-      } catch (_) { return null; }
-    },
-    setItem(key, value) {
-      try {
-        if (rememberAuthSession) {
-          localStorage.setItem(key, value);
-          sessionStorage.removeItem(key);
-        } else {
-          sessionStorage.setItem(key, value);
-          localStorage.removeItem(key);
-        }
-      } catch (_) {}
-    },
-    removeItem(key) {
-      try { localStorage.removeItem(key); } catch (_) {}
-      try { sessionStorage.removeItem(key); } catch (_) {}
-    }
-  };
-
+  // PRIME CBT sessions now use the same persistent store on every entry point.
   function setAuthPersistenceFromForm() {
-    const loginPanel = document.getElementById('panel-login');
-    const loginIsActive = !!(loginPanel && loginPanel.classList.contains('active'));
-    const rememberControl = document.querySelector('#loginForm [name="remember"]');
-    rememberAuthSession = loginIsActive && rememberControl ? rememberControl.checked : true;
-    try { localStorage.setItem(REMEMBER_PREF_KEY, String(rememberAuthSession)); } catch (_) {}
+    try { localStorage.setItem(REMEMBER_PREF_KEY, 'true'); } catch (_) {}
   }
-
-  const supabaseClient = (window.supabase && window.supabase.createClient)
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storage: authStorage } })
-    : (function () {
-        const fail = () => Promise.resolve({ data: null, error: { message: 'Failed to fetch' } });
-        const q = { select: () => q, eq: () => q, then: (ok) => fail().then(ok) };
-        return { from: () => q, auth: new Proxy({ onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), getSession: () => Promise.resolve({ data: { session: null } }) }, { get: (t, k) => k in t ? t[k] : fail }) };
-      })();
+  const supabaseClient = window.PrimeAuth.client;
 
   async function authRequest(run) {
     try {
@@ -2540,7 +2494,7 @@ resendResetLink.addEventListener('click', async (e) => {
       // Do not route on any session observed during this logout landing.
       // Clear both stores after asking Supabase to end the local session.
       try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
-      try { authStorage.removeItem('sb-ibuqvaqlkpcqqreybiec-auth-token'); } catch (_) {}
+      window.PrimeAuth.clearLegacySession();
       try { localStorage.removeItem('pcbt_snap'); } catch (_) {}
       showPage();
       return;
