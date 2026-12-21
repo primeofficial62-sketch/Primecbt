@@ -43,7 +43,7 @@ test('dashboard inline JavaScript parses without syntax errors', async () => {
 });
 
 test('dashboard document has no duplicate element IDs', () => {
-  const ids = [...home.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]);
+  const ids = [...home.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
   const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
   assert.deepEqual([...new Set(duplicates)], []);
 });
