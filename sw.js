@@ -172,7 +172,7 @@ self.addEventListener('fetch', (e) => {
   // Authentication and the signed-in dashboard must always be network-fresh.
   // A cached auth/home shell can replay stale session-routing code after logout.
   if (url.origin === self.location.origin &&
-      ['/login.html', '/login.html', '/home.html', '/prime-auth.js'].includes(url.pathname)) return;
+      ['/auth.html', '/login.html', '/signup.html', '/home.html', '/prime-auth.js'].includes(url.pathname)) return;
 
   // Admin pages are authenticated workspaces. Keep them network-only: never
   // cache the admin shell or its assets in the shared student PWA cache.
