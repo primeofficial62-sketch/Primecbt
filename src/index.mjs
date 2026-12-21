@@ -4,7 +4,7 @@ import { handleDailyNudge } from "./handlers/daily-nudge.mjs";
 import { handleEmail } from "./handlers/email.mjs";
 import { handleExplain } from "./handlers/explain.mjs";
 import { handleStudyTools } from "./handlers/study-tools.mjs";
-import { processPdfQuestionBankJobs, handlePdfQuestionBank } from "./handlers/pdf-question-banks.mjs";
+import { handlePdfQuestionBank } from "./handlers/pdf-question-banks.mjs";
 import { handleLearningIntelligence } from "./handlers/learning-intelligence.mjs";
 import { handleAIIntelligence } from "./handlers/ai-intelligence.mjs";
 import { handleAIAttachments } from "./handlers/ai-attachments.mjs";
@@ -53,14 +53,6 @@ export default {
     const secret = env.CRON_SECRET || "";
 
     if (controller.cron === "* * * * *") {
-      // Prepare permanent 100-question PDF banks before other scheduled tasks.
-      // Two bounded batches per tick accelerate preparation without starving course questions.
-      try {
-        const pdfBanks = await processPdfQuestionBankJobs(env, 2);
-        if (pdfBanks.completed || pdfBanks.retried || pdfBanks.failed) console.log("PDF question-bank processing:", pdfBanks);
-      } catch (error) {
-        console.error("PDF question-bank processing failed:", error?.message || String(error));
-      }
       // Run the durable question queue on every minute. Previously it ran only
       // on even minutes, leaving fresh and resumed jobs idle for up to 120s.
       const response = await handleAdmin(new Request("https://internal/api/admin", {
@@ -202,20 +194,7 @@ export default {
     if (incomingUrl.pathname === "/api/email") return handleEmail(request, env);
     if (incomingUrl.pathname === "/api/explain") return handleExplain(request, env);
     if (incomingUrl.pathname === "/api/study-tools") return handleStudyTools(request, env);
-    if (incomingUrl.pathname === "/api/internal/pdf-question-bank/process") {
-      if (request.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed." }), { status: 405, headers: { "content-type": "application/json" } });
-      const expected = String(env.CRON_SECRET || env.COMMUNITY_SYNC_SECRET || "");
-      const supplied = (request.headers.get("x-pdf-bank-secret") || request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-      if (!expected || supplied !== expected) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: { "content-type": "application/json", "cache-control": "no-store" } });
-      try {
-        const result = await processPdfQuestionBankJobs(env, 2);
-        return new Response(JSON.stringify({ ok: true, ...result }), { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } });
-      } catch (error) {
-        console.error("Manual PDF question-bank processing failed:", error?.message || String(error));
-        return new Response(JSON.stringify({ ok: false, error: String(error?.message || error).slice(0, 300) }), { status: 500, headers: { "content-type": "application/json", "cache-control": "no-store" } });
-      }
-    }
-    // Saved PDF practice is a student learning endpoint, not an on-demand AI tool.
+    if (incomingUrl.pathname === "/api/internal/pdf-question-bank/process") {\n      return new Response(JSON.stringify({ error: "PDF question-bank generation is paused." }), { status: 410, headers: { "content-type": "application/json", "cache-control": "no-store" } });\n    }\n    // Saved PDF practice is a student learning endpoint, not an on-demand AI tool.
     if (incomingUrl.pathname === "/api/pdf-question-bank") return handlePdfQuestionBank(request, env);
     if (incomingUrl.pathname === "/api/learning-intelligence") return handleLearningIntelligence(request, env);
     if (incomingUrl.pathname === "/api/ai-intelligence") return handleAIIntelligence(request, env);
