@@ -124,7 +124,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
 .tracker-legend .lg-a{background:#00E5B0!important}.bar{background:#0B1530!important;border-top:1px solid #20304E!important;backdrop-filter:blur(18px)!important}dialog::backdrop{background:rgba(0,0,0,.7)!important}.spin{border-top-color:#00E5B0!important}:focus-visible{outline-color:#00E5B0!important}
 @media(hover:hover){.opt:hover:not(:disabled):not(.right):not(.wrong){border-color:#00E5B0!important;background:rgba(0,229,176,.08)!important}.btn.primary:hover:not(:disabled),.submit-top:hover:not(:disabled),#dlgOk:hover:not(:disabled){filter:brightness(1.08)}}
 
-/* Universal CBT exam frame — visible on phones and desktops, not desktop-only. */
+/* Exam frame: desktop keeps its contained card; phones use the entire dynamic viewport. */
 body{align-items:center;padding-block:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom));}
 .app{
   width:min(100%,760px);
@@ -137,18 +137,42 @@ body{align-items:center;padding-block:max(8px,env(safe-area-inset-top)) max(8px,
   background:linear-gradient(160deg,rgba(0,229,176,.035),transparent 34%),#050B1A;
   box-shadow:0 18px 55px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.035);
 }
-.topbar{padding-inline:clamp(12px,3.5vw,22px)}
-.content{padding-inline:clamp(12px,3.5vw,22px)}
-.bar{padding-inline:clamp(12px,3.5vw,22px)}
+.topbar{padding-inline:clamp(12px,3.5vw,22px);flex-shrink:0}
+.content{padding-inline:clamp(12px,3.5vw,22px);flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.bar{padding-inline:clamp(12px,3.5vw,22px);flex-shrink:0}
 .card{
   background:linear-gradient(155deg,rgba(0,229,176,.055),#0B1530 38%);
   border:1px solid #263957;
   border-radius:18px;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 10px 26px rgba(0,0,0,.2);
 }
-@media(max-width:420px){
-  .app{width:calc(100% - 12px);height:calc(var(--app-h,100dvh) - 16px);border-radius:18px}
-  .content{padding-top:12px;padding-bottom:12px}
+@media(max-width:779px){
+  body{
+    height:100dvh;
+    min-height:100dvh;
+    align-items:stretch;
+    padding-block:0;
+  }
+  .app{
+    width:100%;
+    height:100dvh;
+    min-height:100dvh;
+    max-height:none;
+    margin:0;
+    border:0;
+    border-radius:0;
+    box-shadow:none;
+  }
+  .topbar{flex-shrink:0}
+  .content{
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    padding-top:12px;
+    padding-bottom:calc(28px + env(safe-area-inset-bottom));
+    scroll-padding-bottom:calc(28px + env(safe-area-inset-bottom));
+  }
+  .bar{flex-shrink:0}
   .card{border-radius:15px;padding:14px}
 }
 @media(min-width:780px) and (min-height:640px){
@@ -366,10 +390,14 @@ function buildFigure(q) {
 
 /* ---- render ---- */
 function renderHeader() {
-  el.title.textContent = topicName || [S.course.code, S.course.title].filter(Boolean).join(' • ') || 'Practice session';
+  const code = String(S.course.code || '').trim();
+  const title = String(S.course.title || '').trim();
+  const hasDistinctTitle = title && title.toLocaleLowerCase() !== code.toLocaleLowerCase();
+  const courseHeading = [code, hasDistinctTitle ? title : ''].filter(Boolean).join(' • ') || title || 'Practice session';
+  el.title.textContent = topicName || courseHeading;
   const n = S.qs.length, label = kind === 'retake' ? 'RETAKE' : kind === 'mock' ? 'MOCK EXAM' : kind === 'topic' ? 'TOPIC' : mode === 'timed' ? 'TIMED' : 'PRACTICE';
-  el.sub.textContent = [topicName ? S.course.title : '', `${n} ${n === 1 ? 'Question' : 'Questions'}`, label].filter(Boolean).join(' • ');
-  document.title = `${topicName || S.course.title || 'Session'} — PRIME-CBT`;
+  el.sub.textContent = [topicName ? (hasDistinctTitle ? title : code) : '', `${n} ${n === 1 ? 'Question' : 'Questions'}`, label].filter(Boolean).join(' • ');
+  document.title = `${topicName || title || code || 'Session'} — PRIME-CBT`;
 }
 function render(animate = true) {
   const q = S.qs[S.index], locked = instant && answered(q) && Number.isInteger(q.correct_index), chosen = S.answers[q.id];
@@ -423,7 +451,12 @@ function render(animate = true) {
   const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'tracker-toggle';
   toggle.setAttribute('aria-expanded', String(paletteOpen));
   toggle.textContent = paletteOpen ? 'Hide question list' : 'View question list';
-  toggle.addEventListener('click', () => { paletteOpen = !paletteOpen; render(false); });
+  toggle.addEventListener('click', () => {
+    const scrollTop = el.content.scrollTop;
+    paletteOpen = !paletteOpen;
+    render(false);
+    el.content.scrollTop = scrollTop;
+  });
   actions.append(nextUnanswered, toggle); trackerHead.append(trackerTitle, actions); trackerWrap.append(trackerHead);
   const legend = document.createElement('div'); legend.className = 'tracker-legend';
   legend.style.marginBottom = '10px';
