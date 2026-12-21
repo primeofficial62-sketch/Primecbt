@@ -2518,7 +2518,7 @@ resendResetLink.addEventListener('click', async (e) => {
     if (e.target.checked) document.getElementById('termsError').style.display = 'none';
   });
 
-  // Preserve the explicit-logout landing behavior previously owned by auth.html.
+  // Preserve the explicit-logout landing behavior previously owned by the retired combined auth page.
   // This prevents a stale INITIAL_SESSION event from routing back into the dashboard.
   const explicitLogoutPending = (() => {
     const fromUrl = urlParams.get('logged_out') === '1';
