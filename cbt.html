@@ -205,7 +205,7 @@ body{align-items:center;padding-block:max(8px,env(safe-area-inset-top)) max(8px,
   <header class="topbar">
     <a href="practice-setup.html" class="back-btn" id="backLink" aria-label="Exit test and return to courses"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></a>
     <div class="tt"><h1 id="cbtTitle">PRIME-CBT</h1><p id="cbtSub">Loading…</p></div>
-    <button class="calc-open" id="calcOpen" type="button" aria-label="Open scientific calculator" title="Scientific calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M8 6h8v4H8zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg></button>
+    <button class="calc-open" id="calcOpen" type="button" hidden aria-label="Open scientific calculator" title="Scientific calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M8 6h8v4H8zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg></button>
      <span class="timer" id="timer" hidden role="timer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span id="timerText">0:00</span></span>
   </header>
   <div class="prog" id="progWrap" hidden><i id="progBar"></i></div>
@@ -287,11 +287,10 @@ function calcEvaluate(source) {
     throw new Error('Invalid expression');
   }
   function power() { let v = primary(); if (peek() === '^') { take(); v = Math.pow(v, unary()); } return v; }
-  function unary() { return power(); }
+  function unary() { let v = power(); while (peek() === '%') { take(); v /= 100; } return v; }
   function term() {
     let v = unary();
-    while (['*','/','%'].includes(peek())) { const op=take(), r=unary(); v=op==='*'?v*r:op==='/'?v/r:v%r; }
-    while (peek() === '%') { take(); v /= 100; }
+    while (peek() === '*' || peek() === '/') { const op=take(), r=unary(); v=op==='*'?v*r:v/r; }
     return v;
   }
   function expression() {
@@ -374,7 +373,7 @@ function showMessage(title, body, btnText, action, href) {
   const h = document.createElement('h2'); h.textContent = title;
   const p = document.createElement('p'); p.textContent = body; w.append(h, p);
   if (btnText) { const b = document.createElement(href ? 'a' : 'button'); b.className = 'sbtn'; b.textContent = btnText; if (href) b.href = href; else { b.type = 'button'; b.addEventListener('click', action); } w.append(b); }
-  el.content.replaceChildren(w); el.bar.hidden = el.submitTop.hidden = el.timer.hidden = el.progWrap.hidden = true;
+  el.content.replaceChildren(w); el.bar.hidden = el.submitTop.hidden = el.timer.hidden = el.progWrap.hidden = true; el.calcOpen.hidden = true; el.calcPanel.hidden = true;
 }
 const redirectToLogin = () => location.replace(`${CONFIG.loginPage}?next=${encodeURIComponent(location.pathname.split('/').pop() + location.search)}`);
 const shuffle = (a) => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
@@ -745,7 +744,7 @@ async function init() {
       toast('Resumed your session');
     }
     // Restored answers remain selections only; no correctness data is requested before submission.
-    renderHeader(); startTimer(); render(false); save();
+    renderHeader(); el.calcOpen.hidden = false; startTimer(); render(false); save();
   } catch (err) {
     console.error('[cbt] init failed:', err); el.sub.textContent = 'Connection problem';
     showMessage('Couldn’t load your questions', 'Check your connection and try again.', 'Retry', () => location.reload());
