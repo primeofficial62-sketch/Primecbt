@@ -89,8 +89,8 @@ test('successful email login always completes post-auth navigation', () => {
 
 test('manual login waits for auth boot and stale logout cleanup before requesting credentials', () => {
   const login = read('login.html');
-  assert.match(login, /let authBootReady = Promise\\.resolve\\(\\);/);
-  assert.match(login, /await authBootReady;[\\s\\S]{0,180}signInWithPassword/);
-  assert.match(login, /authBootReady = window\\.PrimeAuth\\.waitForInitialSession\\(\\)\\.then/);
+  assert.match(login, /let authBootReady = Promise\.resolve\(\);/);
+  assert.match(login, /await authBootReady;[\s\S]{0,180}signInWithPassword/);
+  assert.match(login, /authBootReady = window\.PrimeAuth\.waitForInitialSession\(\)\.then/);
   assert.match(login, /explicitLogoutPending = false;/);
 });
