@@ -47,8 +47,8 @@ test('all Auth entry points use the same persistent Supabase client', () => {
 test('Auth recovery and Google sign-in restore UI after network failures', () => {
   for (const page of authPages) {
     const html = fs.readFileSync(path.join(root, page), 'utf8');
-    assert.match(html, /authRequest\(\(\) => supabaseClient\.auth\.resetPasswordForEmail\(email\)\)/, page);
-    assert.match(html, /authRequest\(\(\) => supabaseClient\.auth\.resetPasswordForEmail\(resetEmail\)\)/, page);
+    assert.match(html, /authRequest\(\(\) => supabaseClient\.auth\.resetPasswordForEmail\(email, \{ redirectTo:/, page);
+    assert.match(html, /authRequest\(\(\) => supabaseClient\.auth\.resetPasswordForEmail\(resetEmail, \{ redirectTo:/, page);
     assert.match(html, /authRequest\(\(\) => supabaseClient\.auth\.verifyOtp\(\{\s*email: resetEmail, token: code, type: 'recovery'/, page);
     assert.match(html, /authRequest\(\(\) => supabaseClient\.auth\.updateUser\(\{ password \}\)\)/, page);
     assert.match(html, /authRequest\(\(\) => supabaseClient\.auth\.signInWithOAuth\(/, page);
