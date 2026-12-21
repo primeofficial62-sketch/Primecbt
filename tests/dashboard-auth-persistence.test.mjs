@@ -76,13 +76,13 @@ test('dashboard logout is local, single-shot, and protected from stale-session a
   assert.match(home, /signOut\(\{ scope: 'local' \}\)/);
   assert.match(home, /logoutButton\.dataset\.loggingOut === '1'/);
   assert.match(home, /sessionStorage\.setItem\(EXPLICIT_LOGOUT_KEY, '1'\)/);
-  const auth = readFileSync(new URL('../auth.html', import.meta.url), 'utf8');
-  assert.match(auth, /explicitLogoutPending/);
-  assert.match(auth, /if \(explicitLogoutPending\)[\s\S]*?signOut\(\{ scope: 'local' \}\)[\s\S]*?window\.PrimeAuth\.clearLegacySession\(\)[\s\S]*?showPage\(\)/);
+  const login = readFileSync(new URL('../login.html', import.meta.url), 'utf8');
+  assert.match(login, /explicitLogoutPending/);
+  assert.match(login, /if \(explicitLogoutPending\)[\s\S]*?signOut\(\{ scope: 'local' \}\)[\s\S]*?window\.PrimeAuth\.clearLegacySession\(\)[\s\S]*?showPage\(\)/);
 });
 
 test('pending staff status never revokes an authenticated user session', () => {
-  const authPages = ['home.html', 'auth.html', 'login.html', 'signup.html'].map(
+  const authPages = ['home.html', 'login.html', 'signup.html'].map(
     (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8')
   );
   for (const page of authPages) {
@@ -94,9 +94,9 @@ test('pending staff status never revokes an authenticated user session', () => {
     }
   }
   const home = authPages[0];
-  const auth = authPages[1];
+  const login = authPages[1];
   assert.equal([...home.matchAll(/\.auth\.signOut\s*\(/g)].length, 1, 'Home may sign out only on explicit user logout');
-  assert.equal([...auth.matchAll(/\.auth\.signOut\s*\(/g)].length, 1, 'Auth may sign out only on explicit logout landing');
+  assert.equal([...login.matchAll(/\.auth\.signOut\s*\(/g)].length, 1, 'Login may sign out only on explicit logout landing');
 });
 
 test('dashboard redirects only after a confirmed empty initial session', () => {
@@ -145,18 +145,19 @@ test('sign-in and sign-up stay on separate branded pages with no visible mode sw
   assert.match(signup, /<div class="panel active" id="panel-register">/);
 });
 
-test('Auth landing preserves separate sign-in and sign-up pages while handling logout and OAuth callbacks', () => {
+test('legacy auth URL redirects to the single branded login page and preserves OAuth/recovery state', () => {
   const auth = readFileSync(new URL('../auth.html', import.meta.url), 'utf8');
   const login = readFileSync(new URL('../login.html', import.meta.url), 'utf8');
   const signup = readFileSync(new URL('../signup.html', import.meta.url), 'utf8');
-  assert.match(auth, /var explicitLogout = params\.get\('logged_out'\) === '1'/);
-  assert.match(auth, /if \(!callback && !explicitLogout\)[\s\S]*?window\.location\.replace\('\/login\.html' \+ window\.location\.search \+ hash\)/);
+  assert.match(auth, /window\.location\.replace\(destination\)/);
+  assert.match(auth, /window\.location\.search \+ window\.location\.hash/);
+  assert.doesNotMatch(auth, /class="switcher"|id="panel-login"|id="panel-register"/);
   assert.match(login, /<title>PRIME CBT — Sign In<\/title>/);
-  assert.doesNotMatch(login.slice(0, 1200), /location\.replace\('\/auth\.html'/);
   assert.match(login, /id="panel-login"/);
+  assert.match(login, /Continue with Google/);
+  assert.match(login, /forgotForm/);
   assert.match(signup, /<title>PRIME CBT — Create Account<\/title>/);
   assert.match(signup, /<body data-auth-mode="register">/);
-  assert.match(auth, /if \(explicitLogoutPending\)[\s\S]*?signOut\(\{ scope: 'local' \}\)[\s\S]*?window\.PrimeAuth\.clearLegacySession\(\)[\s\S]*?showPage\(\)/);
 });
 
 // Auth routing regression coverage protects the original separate sign-in and sign-up entry points.
