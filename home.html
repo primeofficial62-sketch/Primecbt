@@ -1103,6 +1103,43 @@ if (!window.supabase || typeof window.supabase.createClient !== 'function') {
 if (location.search.indexOf('payment_ref=') > -1) location.replace('home.html' + location.search);
 const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
 const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+// Keep the dashboard on the same session store selected on the Auth pages.
+// Without this adapter, "Remember me" unchecked sessions in sessionStorage
+// are invisible here because Supabase defaults to localStorage.
+const REMEMBER_PREF_KEY = 'prime_auth_remember_v1';
+let rememberAuthSession = true;
+try {
+  const savedPreference = localStorage.getItem(REMEMBER_PREF_KEY);
+  if (savedPreference === 'true' || savedPreference === 'false') {
+    rememberAuthSession = savedPreference === 'true';
+  }
+} catch (_) {}
+const authStorage = {
+  getItem(key) {
+    try {
+      return rememberAuthSession
+        ? (localStorage.getItem(key) || sessionStorage.getItem(key))
+        : (sessionStorage.getItem(key) || localStorage.getItem(key));
+    } catch (_) { return null; }
+  },
+  setItem(key, value) {
+    try {
+      if (rememberAuthSession) {
+        localStorage.setItem(key, value);
+        sessionStorage.removeItem(key);
+      } else {
+        sessionStorage.setItem(key, value);
+        localStorage.removeItem(key);
+      }
+    } catch (_) {
+      try { (rememberAuthSession ? sessionStorage : localStorage).setItem(key, value); } catch (__) {}
+    }
+  },
+  removeItem(key) {
+    try { localStorage.removeItem(key); } catch (_) {}
+    try { sessionStorage.removeItem(key); } catch (_) {}
+  }
+};
 if (!window.supabase || typeof window.supabase.createClient !== 'function') {
   console.error('[home] Supabase client failed to load from all configured CDNs.');
   document.addEventListener('DOMContentLoaded', function () {
@@ -1113,7 +1150,7 @@ if (!window.supabase || typeof window.supabase.createClient !== 'function') {
     document.documentElement.classList.remove('session-checking');
   }, { once: true });
 } else {
-  window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storage: authStorage } });
 }
 const supabaseClient = window.supabaseClient || null;
 const setAppH = () => document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px');
@@ -1982,7 +2019,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // and background data requests remain independently protected.
     let hasStoredSession = false;
     try {
-      const raw = localStorage.getItem('sb-ibuqvaqlkpcqqreybiec-auth-token');
+      const authTokenKey = 'sb-ibuqvaqlkpcqqreybiec-auth-token';
+      const raw = rememberAuthSession
+        ? (localStorage.getItem(authTokenKey) || sessionStorage.getItem(authTokenKey))
+        : (sessionStorage.getItem(authTokenKey) || localStorage.getItem(authTokenKey));
       const saved = raw ? JSON.parse(raw) : null;
       const candidate = saved && (saved.currentSession || saved);
       hasStoredSession = !!(candidate && candidate.access_token && candidate.user);
