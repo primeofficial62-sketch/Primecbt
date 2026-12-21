@@ -1623,7 +1623,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (aiCard) aiCard.href = 'ai-assistant.html?q=' + encodeURIComponent('Explain this topic simply');
 
     // Prefer the student's most recently opened learning resource.
-    // materials.html saves this account-scoped record before navigating to the reader.
+    // pdf-reader.html updates this account-scoped pointer after opening a material.
     try {
       const savedMaterial = readJSON('primecbt_last_material_' + user.id, null);
       if (savedMaterial && savedMaterial.id && savedMaterial.title) {
