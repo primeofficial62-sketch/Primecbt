@@ -116,9 +116,9 @@ test('sign-in and sign-up stay on separate branded pages with no visible mode sw
     assert.doesNotMatch(page, /class="switcher"[^>]*role="tablist"/);
     assert.doesNotMatch(page, />Sign Up<\/button>[\s\S]*?>Sign In<\/button>/);
   }
-  assert.match(login, /id="panel-login" class="panel active"/);
+  assert.match(login, /<div class="panel active" id="panel-login">/);
   assert.match(signup, /<body data-auth-mode="register">/);
-  assert.match(signup, /id="panel-register" class="panel active"/);
+  assert.match(signup, /<div class="panel active" id="panel-register">/);
 });
 
 test('Auth landing preserves separate sign-in and sign-up pages while handling logout and OAuth callbacks', () => {
