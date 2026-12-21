@@ -496,7 +496,7 @@ test('study tools and PDF explanations do not enforce legacy daily AI caps for P
   assert.ok(!study.includes('ai_use_quota'));
   assert.doesNotMatch(study, /AI_DAILY_LIMIT/);
   assert.doesNotMatch(explain, /reserve_ai_explanation/);
-  assert.match(study, /maxOutputTokens: 3000/);
+  assert.match(study, /maxOutputTokens: 7000/);
   assert.match(explain, /const MAX_ATTEMPTS = 2/);
 });
 
