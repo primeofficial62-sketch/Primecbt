@@ -175,6 +175,7 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const material_key = String(body.material_key || "").slice(0, 300);
+    const explanation_cache_key = material_key + "|teach-v2";
     const page = Number(body.page) || 1;
     const text = String(body.text || "").slice(0, 14000);
     const image = typeof body.image === "string" ? body.image.replace(/^data:image\/\w+;base64,/, "") : "";
@@ -188,7 +189,7 @@ Deno.serve(async (req) => {
     const [userRes, cachedRes, keysRes] = await Promise.all([
       admin.auth.getUser(token),
       material_key && !regenerate
-        ? admin.from("page_details").select("content").eq("material_key", material_key).eq("page", page).maybeSingle()
+        ? admin.from("page_details").select("content").eq("material_key", explanation_cache_key).eq("page", page).maybeSingle()
         : Promise.resolve({ data: null }),
       admin.from("api_keys").select("id,label,key,provider,exhausted_until,uses,last_used").eq("enabled", true),
     ]);
@@ -333,7 +334,7 @@ ${text.trim() ? `PAGE ${page} TEXT:\n"""\n${text}\n"""` : "The page text could n
         try {
           if (answer.trim()) {
             await settle(true);   // delivered: confirm the charge
-            if (material_key && finish === "STOP") await admin.from("page_details").upsert({ material_key, page, content: answer });
+            if (material_key && finish === "STOP") await admin.from("page_details").upsert({ material_key: explanation_cache_key, page, content: answer });
             await admin.from("explain_usage").insert({ user_id: user.id });
             if (up!.key?.id) await admin.from("api_keys").update({ last_used: new Date().toISOString(), uses: (up!.key.uses || 0) + 1, last_error: null }).eq("id", up!.key.id);
           } else {
