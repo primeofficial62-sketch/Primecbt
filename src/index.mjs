@@ -200,7 +200,10 @@ export default {
     if (incomingUrl.pathname === "/api/email") return handleEmail(request, env);
     if (incomingUrl.pathname === "/api/explain") return handleExplain(request, env);
     if (incomingUrl.pathname === "/api/study-tools") return handleStudyTools(request, env);
-    if (incomingUrl.pathname === "/api/internal/pdf-question-bank/process") {\n      return new Response(JSON.stringify({ error: "PDF question-bank generation is paused." }), { status: 410, headers: { "content-type": "application/json", "cache-control": "no-store" } });\n    }\n    // Saved PDF practice is a student learning endpoint, not an on-demand AI tool.
+    if (incomingUrl.pathname === "/api/internal/pdf-question-bank/process") {
+      return new Response(JSON.stringify({ error: "PDF question-bank generation is paused." }), { status: 410, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+    }
+    // Saved PDF practice is a student learning endpoint, not an on-demand AI tool.
     if (incomingUrl.pathname === "/api/pdf-question-bank") return handlePdfQuestionBank(request, env);
     if (incomingUrl.pathname === "/api/learning-intelligence") return handleLearningIntelligence(request, env);
     if (incomingUrl.pathname === "/api/ai-intelligence") return handleAIIntelligence(request, env);
