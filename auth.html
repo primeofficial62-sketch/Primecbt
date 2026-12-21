@@ -1407,11 +1407,17 @@ switcher.dataset.mode = mode;
   });
     let lastW = window.innerWidth;
   window.addEventListener('resize', () => {
-    // the phone keyboard only changes the height, so ignore that
-    if (window.innerWidth === lastW) return;
-    lastW = window.innerWidth;
-    openDropdowns.forEach(d => d.close());
+    if (window.innerWidth !== lastW) {
+      lastW = window.innerWidth;
+      openDropdowns.forEach(d => d.close());
+      return;
+    }
+    openDropdowns.forEach(d => d.reposition());
   });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => openDropdowns.forEach(d => d.reposition()));
+    window.visualViewport.addEventListener('scroll', () => openDropdowns.forEach(d => d.reposition()));
+  }
   document.addEventListener('scroll', (e) => {
     openDropdowns.forEach(d => {
       // don't close while the user is typing in this dropdown's search box
@@ -1523,27 +1529,21 @@ switcher.dataset.mode = mode;
       else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
     }
 
-    function open() {
-      if (btn.disabled) return;
-      openDropdowns.forEach(d => { if (d !== api) d.close(); });
-      list.hidden = false;
-      wrap.classList.add('open');
-      btn.setAttribute('aria-expanded', 'true');
-      openDropdowns.add(api);
-      api.openedAt = Date.now();
-
-      // Render the options as a viewport-level popup. This prevents the form card,
-      // step panels, and mobile viewport from clipping the searchable institution list.
-      const btnRect = btn.getBoundingClientRect();
+    function repositionPopup() {
       const safeBottom = 12;
-      let spaceBelow = window.innerHeight - btnRect.bottom - safeBottom;
+      const viewport = window.visualViewport;
+      let anchor = btn.getBoundingClientRect();
+      let visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      let spaceBelow = visibleBottom - anchor.bottom - safeBottom;
+
       if (spaceBelow < 180) {
-        const scrollBy = 180 - spaceBelow;
-        window.scrollBy({ top: scrollBy, left: 0, behavior: 'auto' });
+        const scrollBy = Math.min(180 - spaceBelow, Math.max(0, anchor.top - safeBottom));
+        if (scrollBy > 0) window.scrollBy({ top: scrollBy, left: 0, behavior: 'auto' });
       }
-      const anchor = btn.getBoundingClientRect();
-      spaceBelow = Math.max(160, window.innerHeight - anchor.bottom - safeBottom);
-      // Anchor the popup to the field; ancestors are explicitly overflow-visible.
+
+      anchor = btn.getBoundingClientRect();
+      visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      spaceBelow = Math.max(96, visibleBottom - anchor.bottom - safeBottom);
       list.style.position = 'absolute';
       list.style.top = 'calc(100% + 7px)';
       list.style.bottom = 'auto';
@@ -1553,6 +1553,20 @@ switcher.dataset.mode = mode;
       list.style.maxHeight = Math.min(360, spaceBelow) + 'px';
       list.style.overflowY = 'auto';
       list.style.zIndex = '9999';
+    }
+
+    function open() {
+      if (btn.disabled) return;
+      openDropdowns.forEach(d => { if (d !== api) d.close(); });
+      list.hidden = false;
+      wrap.classList.add('open');
+      btn.setAttribute('aria-expanded', 'true');
+      openDropdowns.add(api);
+      api.openedAt = Date.now();
+
+      // Keep the list within the visible viewport, including when the mobile
+      // keyboard changes the visual viewport after the search field is focused.
+      repositionPopup();
 
       const els = items();
       const sel = els.findIndex(el => el.getAttribute('aria-selected') === 'true');
@@ -1614,7 +1628,7 @@ switcher.dataset.mode = mode;
       });
     }
 
-    const api = { wrap, close, openedAt: 0 };
+    const api = { wrap, close, reposition: repositionPopup, openedAt: 0 };
     select._ddRender = render;
     new MutationObserver(render).observe(select, { childList: true, attributes: true, attributeFilter: ['disabled'] });
     render();
