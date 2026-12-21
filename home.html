@@ -840,7 +840,7 @@ html body .app nav.bottom-nav .nav-item span{font-size:.70rem!important;line-hei
                   <b class="student-id-value" id="dropdownStudentId">------</b>
                   <button type="button" class="student-id-copy" id="copyStudentId" aria-label="Copy student ID">Copy</button>
                 </div>
-                <div class="profile-dropdown-plan-row"><span class="profile-dropdown-identity"><b id="dropdownName">Student</b><small id="dropdownEmail"></small></span><span class="profile-plan-tag" id="dropdownPlanTag">Basic plan</span></div>
+                <div class="profile-dropdown-plan-row"><span class="profile-dropdown-identity"><b id="dropdownName">Student</b><small id="dropdownEmail"></small></span></div>
               </div>
             </div>
             <a href="my-study-plan.html">Study Plan</a>
@@ -991,7 +991,6 @@ html body .app nav.bottom-nav .nav-item span{font-size:.70rem!important;line-hei
         </div>
       </section>
 
-      <div class="span-all" id="proCard" hidden></div>
       <div class="span-all" id="updatesSection">
         <div class="sec-head" style="margin-bottom:0"><h3>Latest updates</h3></div>
         <div id="updatesList"></div>
@@ -2202,51 +2201,6 @@ document.addEventListener('DOMContentLoaded', function () {
   if (location.hash === '#support') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
 });
 
-</script>
-<script src="pro-ui.js?v=20261215-static-plans-3"></script>
-<script>
-(function () {
-  var el = document.getElementById('proCard');
-  function show() { PrimePro.mount(el); }
-  function syncDropdownPlan(statusOverride) {
-    var badge = document.getElementById('dropdownPlanTag');
-    var status = statusOverride || (window.PrimePro && PrimePro.status ? PrimePro.status() : null);
-    var active = !!(status && status.is_pro);
-    var planName = String(status && status.plan_name || '').toLowerCase();
-    var tier = !active ? 'basic' : (planName.indexOf('premium') !== -1 ? 'premium' : 'pro');
-    var dropdownLabel = tier === 'basic' ? 'Basic plan' : (tier === 'premium' ? 'Premium plan' : 'Pro plan');
-
-    if (badge) {
-      badge.textContent = dropdownLabel;
-      badge.classList.toggle('is-pro', tier === 'pro');
-      badge.classList.toggle('is-premium', tier === 'premium');
-      badge.setAttribute('aria-label', 'Current plan: ' + dropdownLabel);
-      badge.hidden = false;
-    }
-  }
-  // Paint the default immediately; upgrade the label only after the server confirms Pro status.
-  syncDropdownPlan(null);
-  var proInitStarted = false;
-  function initProForUser(user) {
-    if (proInitStarted || !user || !window.PrimePro) return;
-    proInitStarted = true;
-    PrimePro.init(supabaseClient, { intro: false }).then(function (status) {
-      show();
-      syncDropdownPlan(status);
-    }).catch(function (error) {
-      console.warn('[home] subscription badge status unavailable:', error);
-      syncDropdownPlan(null);
-    });
-  }
-  if (window.__primeHomeUser) initProForUser(window.__primeHomeUser);
-  else document.addEventListener('prime:home-user-ready', function (event) {
-    initProForUser(event && event.detail && event.detail.user);
-  }, { once: true });
-  document.addEventListener('prime:pro-changed', function (event) {
-    show();
-    syncDropdownPlan(event && event.detail);
-  });
-})();
 </script>
 <script src="/push.js" defer></script>
 <script>
