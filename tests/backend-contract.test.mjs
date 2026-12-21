@@ -1300,8 +1300,10 @@ test('Basic-only launch lockdown enforces server entitlements, 10-question sessi
   assert.match(basicLockdownMigration, /premium_access_status/);
   assert.match(basicSecurityMigration, /revoke all on public\.profiles from public,anon,authenticated/);
   assert.match(basicSecurityMigration, /floor\(length\(coalesce\(lesson_row\.content,''\)\)\*0\.30\)/);
-  assert.match(cbtPage, /Retake payloads already contain the answer key/);
-  assert.match(cbtPage, /q\.correct_index !== undefined && q\.correct_index !== null/);
+  assert.doesNotMatch(cbtPage, /Retake payloads already contain the answer key/);
+  assert.doesNotMatch(cbtPage, /q\.correct_index !== undefined && q\.correct_index !== null/);
+  assert.doesNotMatch(cbtPage, /check_practice_answer_feedback|restorePracticeFeedback/);
+  assert.match(cbtPage, /const instant = false/);
 });
 
 
