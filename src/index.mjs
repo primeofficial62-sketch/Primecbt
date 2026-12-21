@@ -4,7 +4,7 @@ import { handleDailyNudge } from "./handlers/daily-nudge.mjs";
 import { handleEmail } from "./handlers/email.mjs";
 import { handleExplain } from "./handlers/explain.mjs";
 import { handleStudyTools } from "./handlers/study-tools.mjs";
-import { handlePdfQuestionBank } from "./handlers/pdf-question-banks.mjs";
+import { handlePdfQuestionBank, processPdfQuestionBankJobs } from "./handlers/pdf-question-banks.mjs";
 import { handleLearningIntelligence } from "./handlers/learning-intelligence.mjs";
 import { handleAIIntelligence } from "./handlers/ai-intelligence.mjs";
 import { handleAIAttachments } from "./handlers/ai-attachments.mjs";
@@ -62,6 +62,12 @@ export default {
       }), env, ctx);
       if (!response.ok) {
         console.error("Question-job processing failed:", response.status, (await response.text()).slice(0, 300));
+      }
+      try {
+        const pdfBanks = await processPdfQuestionBankJobs(env, 2);
+        if (pdfBanks.completed || pdfBanks.retried || pdfBanks.failed) console.log("Manual PDF question-bank processing:", pdfBanks);
+      } catch (error) {
+        console.error("Manual PDF question-bank processing failed:", error?.message || String(error));
       }
       try {
         const result = await processEndedChallenges(env);
