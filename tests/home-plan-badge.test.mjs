@@ -13,7 +13,7 @@ test('student home does not display a plan label or subscription card', () => {
 });
 
 test('student profile does not display a subscription banner', () => {
-  assert.doesNotMatch(profile, /id="proBanner"|PrimePro\.init|PrimePro\.mount/);
+  assert.doesNotMatch(profile, /id="proBanner"|PrimePro\.init|PrimePro\.mount|pro-ui\.js/);
 });
 
 test('legacy subscription UI cannot open plans, upgrade prompts, or checkout', () => {
