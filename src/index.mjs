@@ -202,6 +202,19 @@ export default {
     if (incomingUrl.pathname === "/api/email") return handleEmail(request, env);
     if (incomingUrl.pathname === "/api/explain") return handleExplain(request, env);
     if (incomingUrl.pathname === "/api/study-tools") return handleStudyTools(request, env);
+    if (incomingUrl.pathname === "/api/internal/pdf-question-bank/process") {
+      if (request.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed." }), { status: 405, headers: { "content-type": "application/json" } });
+      const expected = String(env.CRON_SECRET || env.COMMUNITY_SYNC_SECRET || "");
+      const supplied = (request.headers.get("x-pdf-bank-secret") || request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      if (!expected || supplied !== expected) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+      try {
+        const result = await processPdfQuestionBankJobs(env, 2);
+        return new Response(JSON.stringify({ ok: true, ...result }), { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+      } catch (error) {
+        console.error("Manual PDF question-bank processing failed:", error?.message || String(error));
+        return new Response(JSON.stringify({ ok: false, error: String(error?.message || error).slice(0, 300) }), { status: 500, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+      }
+    }
     // Saved PDF practice is a student learning endpoint, not an on-demand AI tool.
     if (incomingUrl.pathname === "/api/pdf-question-bank") return handlePdfQuestionBank(request, env);
     if (incomingUrl.pathname === "/api/learning-intelligence") return handleLearningIntelligence(request, env);
