@@ -1117,7 +1117,7 @@ html body > #explainSheet .ex-all-complete{
     function isPdfFile(m) {
       const ext = fileExt(m);
       const type = String(m && m.file_type || '').toLowerCase();
-      return ext === 'pdf' || type === 'pdf' || type.includes('application/pdf');
+      return ext === 'pdf' || /pdf/i.test(type);
     }
     function isOfficeFile(m) {
       const ext = fileExt(m);
@@ -1996,7 +1996,7 @@ html body > #explainSheet .ex-all-complete{
       fab.hidden = !$('explainSheet').hidden;
       $('explainFabLabel').textContent = 'Explain this page';
       const practiceFab = $('pdfPracticeFab');
-      practiceFab.disabled = !ready || !material || !material.id || !isPdfFile(material);
+      practiceFab.disabled = !ready || !pdfDoc || !material || !material.id;
       practiceFab.hidden = !ready || !$('explainSheet').hidden;
       fab.setAttribute('aria-label', ready ? 'Explain PDF page ' + currentPage + ' with PRIME AI' : 'Explain this page (available once the document opens)');
     }
