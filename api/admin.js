@@ -2089,7 +2089,7 @@ async function insertQuestions(rows) {
     if (/column|schema cache/i.test(e.message)) {
       const optionalRows = payloadRows.map(function (r) {
         const c = Object.assign({}, r);
-        delete c.source_quote; delete c.ai_generated; delete c.svg; delete c.image_url;
+        delete c.source_quote; delete c.ai_generated; delete c.svg; delete c.image_url; delete c.difficulty;
         return c;
       });
       const inserted = await sb('/rest/v1/questions', {
