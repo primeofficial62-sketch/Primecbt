@@ -2468,7 +2468,7 @@ html body > #explainSheet .ex-all-complete{
     /* PDF-only practice: the source is the exact material row opened in this reader. */
     const pdfPractice={questions:[],answers:{},index:0,seconds:0,timer:null,finished:false,count:10,minutes:15,generating:false};
     const pdfPracticeHistoryKey=()=>'primecbt_pdf_practice_seen_v1_'+String(material&&material.id||'');
-    function pdfPracticeShow(view){['Setup','Exam','Results','Loading'].forEach(n=>{$('pdfPractice'+n).hidden=n.toLowerCase()!==view;});}
+    function pdfPracticeShow(view){['Setup','Exam','Results','Loading'].forEach(n=>{$('pdfPractice'+n).hidden=n.toLowerCase()!==String(view).toLowerCase();});}
     function pdfPracticeClose(){if(pdfPractice.timer)clearInterval(pdfPractice.timer);pdfPractice.timer=null;$('pdfPracticeOverlay').hidden=true;syncExplainFab();}
     function pdfPracticeShuffle(list){const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
     function pdfPracticeRemember(qs){try{const old=JSON.parse(localStorage.getItem(pdfPracticeHistoryKey())||'[]');localStorage.setItem(pdfPracticeHistoryKey(),JSON.stringify([...old,...qs.map(q=>q.question)].slice(-100)));}catch{}}
