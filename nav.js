@@ -18,7 +18,7 @@
 
   const SUPABASE_URL = 'https://ibuqvaqlkpcqqreybiec.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
-  const LOGIN_PAGE = 'auth.html';
+  const LOGIN_PAGE = '/login.html';
   const SUPPORT_FALLBACK = 'home.html#support';   // used only if the page has no support handler
 
   const I = {
