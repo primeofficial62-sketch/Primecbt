@@ -387,7 +387,48 @@ body{padding:clamp(.5rem,2vw,1.25rem) 0}
  .bottom-actions{padding-left:.85rem;padding-right:.85rem}
 }
 
-</style>
+
+    /* Rebuilt PRIME CBT examination result card — black, burnt orange and white. */
+    :root{color-scheme:dark;--bg:#0D0D0D;--surface:#151515;--surface-2:#202020;--border:#343434;--text:#FFFFFF;--muted:#A7A7A7;--muted-light:#D2D2D2;--emerald:#C75B12;--emerald-bright:#C75B12;--em-soft:rgba(199,91,18,.13);--on-em:#FFFFFF;--amber:#E9A15B;--red:#F07870;--font-display:'Inter',system-ui,sans-serif}
+    html,body,.app{background:#0D0D0D!important;color:#fff!important}
+    .app{max-width:48rem;margin:0 auto}
+    .content{justify-content:center;align-items:center;padding:clamp(1rem,4vw,2rem)}
+    #resultWrap{width:100%;max-width:38rem;margin:auto}
+    .results-card{width:100%;padding:clamp(1.15rem,4vw,2rem);border:1px solid #343434;border-radius:1.5rem;background:#121212;box-shadow:0 18px 55px rgba(0,0,0,.38)}
+    .result-top{text-align:center;display:flex;flex-direction:column;align-items:center}
+    .trophy-icon{width:3.1rem;height:3.1rem;display:grid;place-items:center;color:#C75B12;margin-bottom:.8rem}
+    .trophy-icon svg{width:2.65rem;height:2.65rem}
+    #resultTitle{font-size:clamp(1.7rem,6vw,2.35rem);line-height:1.12;font-weight:800;letter-spacing:-.045em;color:#fff}
+    .course-result{font-size:.9rem;color:#A7A7A7;margin-top:.45rem}
+    .score-fraction{font-size:clamp(2.8rem,11vw,4rem);font-weight:800;letter-spacing:-.06em;line-height:1.05;margin-top:1.2rem;color:#fff;font-variant-numeric:tabular-nums}
+    .score-percent{font-size:clamp(1.65rem,6vw,2.2rem);font-weight:800;color:#C75B12;margin-top:.2rem}
+    .badge-pill{display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(199,91,18,.5);background:rgba(199,91,18,.13);color:#E98242;font-size:.78rem;font-weight:700;padding:.35rem .9rem;border-radius:999px;margin-top:.75rem}
+    .result-divider{height:1px;width:100%;background:#343434;margin:1.35rem 0}
+    .stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+    .stat-card{min-width:0;min-height:6.2rem;padding:.9rem;border:1px solid #343434;border-radius:.95rem;background:#191919;text-align:left;box-shadow:none}
+    .stat-value{font-family:var(--font-body);font-size:clamp(1.5rem,6vw,2rem);font-weight:800;line-height:1.1;margin-bottom:.45rem;color:#fff;font-variant-numeric:tabular-nums}
+    .stat-value.good{color:#E98242}.stat-value.bad{color:#F07870}.stat-value.neutral{color:#fff}
+    .stat-label{font-size:.76rem;line-height:1.35;color:#A7A7A7}
+    .bottom-actions{position:static;display:flex;flex-direction:column;gap:.65rem;padding:1.35rem 0 0;background:transparent}
+    .bottom-actions .btn{width:100%;min-height:3.15rem;border-radius:999px;font-size:.9rem;font-weight:700}
+    .btn-primary{background:#C75B12!important;color:#fff!important;border:1px solid #C75B12!important;box-shadow:none!important}
+    .btn-secondary{background:transparent!important;color:#fff!important;border:1px solid #555!important}
+    .btn:focus-visible,.tab:focus-visible{outline:2px solid #C75B12!important;outline-offset:3px}
+    .review-section{margin-top:1.4rem;padding-top:1.2rem;border-top:1px solid #343434}
+    .section-title{font-family:var(--font-body);font-size:1.05rem;font-weight:750;margin-bottom:.8rem}
+    .tabs{gap:.35rem}.tab{font-size:.74rem;padding:0 .75rem;min-height:2.25rem}
+    .tab[aria-pressed="true"]{background:#C75B12!important;border-color:#C75B12!important;color:#fff!important}
+    .rev-item{background:#191919;border-color:#343434;box-shadow:none}
+    .rev-item.good{border-color:rgba(199,91,18,.45)}
+    .rev-ans.correct{background:rgba(199,91,18,.12);border-color:rgba(199,91,18,.45);color:#F0A06B}
+    .rev-ans.you-bad{background:rgba(240,120,112,.08);border-color:rgba(240,120,112,.35);color:#F49A94}
+    .rev-ans.you-skip{background:rgba(233,161,91,.08);border-color:rgba(233,161,91,.3);color:#E9A15B}
+    .tag.good{background:rgba(199,91,18,.14);color:#E98242}
+    .review-search{background:#191919;border-color:#343434;color:#fff}
+    @media(min-width:40rem){.bottom-actions{flex-direction:column}.bottom-actions .btn{flex:0 0 auto}}
+    @media(max-width:360px){.results-card{padding:1rem;border-radius:1.1rem}.stat-card{padding:.75rem;min-height:5.7rem}}
+
+  </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
 <body>
@@ -405,62 +446,45 @@ body{padding:clamp(.5rem,2vw,1.25rem) 0}
 
       <div class="center-state" id="emptyState" hidden></div>
 
-      <div id="resultWrap" hidden style="display:flex;flex-direction:column;gap:clamp(1rem,3vw,1.5rem)">
-        <header class="result-heading">
-          <div class="result-eyebrow">PRIME CBT · EXAMINATION REPORT</div>
-          <h1 id="resultPageTitle">Your Performance</h1>
-          <p>Review your score, see where you can improve, and strengthen your next attempt.</p>
-        </header>
-        <div class="hero">
-          <div class="hero-emoji" id="heroEmoji"></div>
-          <div class="ring" id="ring">
-            <div class="hero-score" id="heroScore"></div>
-          </div>
-          <div class="hero-title" id="heroTitle"></div>
-          <div class="hero-meta" id="heroMeta"></div>
-          <div class="hero-sub" id="heroSub"></div>
-          <div class="badge-pill" id="heroBadge"></div>
-        </div>
-
-        <div class="stats-grid" id="statsGrid"></div>
-
-        <div class="section" id="topicSection" hidden>
-          <h2 class="section-title">Topic Performance</h2>
-          <div id="topicList"></div>
-        </div>
-
-        <div class="section">
-          <h2 class="section-title">Recommendation</h2>
-          <div class="recommend-card">
-            <div class="recommend-icon" id="recIcon"></div>
-            <div class="recommend-body">
-              <h3 id="recTitle"></h3>
-              <p id="recText"></p>
+      <div id="resultWrap" hidden>
+        <section class="results-card" aria-labelledby="resultTitle">
+          <div class="result-top">
+            <div class="trophy-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 8h16v9c0 8-4 13-8 13s-8-5-8-13V8Z"/>
+                <path d="M16 12H8v4c0 6 4 9 10 9M32 12h8v4c0 6-4 9-10 9M24 30v7m-8 4h16m-13-4h10"/>
+              </svg>
             </div>
+            <h1 id="resultTitle">Examination completed!</h1>
+            <p class="course-result" id="heroSub"></p>
+            <div class="score-fraction" id="scoreFraction">0/0</div>
+            <div class="score-percent" id="heroScore">0%</div>
+            <div class="badge-pill" id="heroBadge">Completed</div>
           </div>
-        </div>
-
-        
-        <div class="section" id="reviewSection" hidden>
-          <h2 class="section-title">Answer Review</h2>
-          <div class="review-tools">
-            <div class="tabs" role="group" aria-label="Filter questions">
-              <button type="button" class="tab" id="tabCorrect" aria-pressed="false">Correct</button>
-              <button type="button" class="tab" id="tabWrong" aria-pressed="true">Incorrect</button>
+          <div class="result-divider"></div>
+          <div class="stats-grid" id="statsGrid" aria-label="Examination statistics"></div>
+          <section class="section review-section" id="reviewSection" hidden>
+            <h2 class="section-title">Answer review</h2>
+            <div class="review-tools">
+              <div class="tabs" role="group" aria-label="Filter questions">
+                <button type="button" class="tab" id="tabAll" aria-pressed="true">All</button>
+                <button type="button" class="tab" id="tabCorrect" aria-pressed="false">Correct</button>
+                <button type="button" class="tab" id="tabWrong" aria-pressed="false">Incorrect / unanswered</button>
+              </div>
+              <input class="review-search" id="reviewSearch" type="search" placeholder="Search questions…" aria-label="Search questions in your review">
             </div>
-            <input class="review-search" id="reviewSearch" type="search" placeholder="Search questions…" aria-label="Search questions in your review">
+            <p class="review-count" id="reviewCount" aria-live="polite"></p>
+            <div id="reviewList"></div>
+          </section>
+          <div class="bottom-actions" id="bottomActions" hidden>
+            <button type="button" class="btn btn-secondary" id="viewReviewBtn">View answer review</button>
+            <button type="button" class="btn btn-primary" id="retakeBtn"><span aria-hidden="true">↻</span> Retake examination</button>
+            <a class="btn btn-secondary" href="practice.html"><span aria-hidden="true">←</span> Back to practice</a>
           </div>
-          <p class="review-count" id="reviewCount" aria-live="polite"></p>
-          <div id="reviewList"></div>
-        </div>
+        </section>
       </div>
     </main>
 
-    <div class="bottom-actions" id="bottomActions" hidden>
-      <button type="button" class="btn btn-retake" id="retakeBtn">↻ Retake Practice</button>
-      <button type="button" class="btn btn-primary" id="viewReviewBtn">View Answer Review</button>
-      <a class="btn btn-secondary" href="practice.html">Back to Practice</a>
-    </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
@@ -497,7 +521,7 @@ body{padding:clamp(.5rem,2vw,1.25rem) 0}
 
     const resultId = (new URLSearchParams(location.search).get('result') || '').trim();
     let db = null;
-    let reviewFilter = 'wrong';
+    let reviewFilter = 'all';
     let reviewQuery = '';
     let model = null;
 
@@ -575,79 +599,45 @@ body{padding:clamp(.5rem,2vw,1.25rem) 0}
     /* ---------- Render ---------- */
     function render(m) {
       const p = m.percentage;
-      $('heroEmoji').textContent = p >= 70 ? '🎉' : p >= 50 ? '👍' : '📚';
-      $('heroTitle').textContent = p >= 70 ? 'Great Job!' : p >= 50 ? 'Good Effort!' : 'Keep Practicing!';
+      const remark = p >= 80 ? 'Excellent' : p >= 70 ? 'Very good' : p >= 60 ? 'Good' : p >= 50 ? 'Fair' : 'Keep practising';
+      $('heroSub').textContent = (m.code || m.title || 'Examination') + ' CBT Results';
+      $('scoreFraction').textContent = m.correct + '/' + m.total;
       $('heroScore').textContent = p + '%';
-      $('heroMeta').innerHTML = `<strong>${m.correct}</strong> / ${m.total} Correct`;
-      $('heroSub').textContent = [m.code, m.title && m.title !== m.code ? m.title : ''].filter(Boolean).join(' • ');
-      $('heroSub').hidden = !$('heroSub').textContent;
-      $('heroBadge').textContent = m.mode === 'timed' ? 'Timed Exam Complete' : 'Practice Complete';
+      $('heroBadge').textContent = remark;
 
-      const tc = tier(p) === 'emerald' ? 'green' : tier(p) === 'amber' ? 'amber' : 'red';
       const cards = [
-        { v: p + '%', c: tc, l: 'Accuracy' },
-        { v: formatDuration(m.duration), c: 'blue', l: 'Time Taken' },
-        { v: m.correct, c: 'green', l: 'Correct' },
-        { v: m.wrong, c: 'red', l: 'Incorrect' },
-        { v: m.total - m.unanswered, c: 'blue', l: 'Attempted' }
+        { v: m.correct, l: 'Correct answers', c: 'good' },
+        { v: m.wrong + m.unanswered, l: 'Wrong / unanswered', c: 'bad' },
+        { v: m.total - m.unanswered, l: 'Attempted', c: 'neutral' },
+        { v: m.unanswered, l: 'Unanswered', c: 'neutral' }
       ];
-      if (m.unanswered > 0) cards.push({ v: m.unanswered, c: 'amber', l: 'Unanswered' });
-      $('statsGrid').innerHTML = cards.map((x) =>
-        `<div class="stat-card"><div class="stat-value ${x.c}">${esc(x.v)}</div><div class="stat-label">${x.l}</div></div>`).join('');
-
-      // Topic performance only when the questions carry topics
-      if (m.topics.length) {
-        $('topicSection').hidden = false;
-        $('topicList').innerHTML = m.topics.map((g) => {
-          const t = tier(g.p);
-          return `<div class="topic-item">
-            <div class="topic-header"><span class="topic-name">${esc(g.name)}</span><span class="topic-score ${t}">${g.p}% (${g.c}/${g.t})</span></div>
-            <div class="topic-bar"><div class="topic-fill ${t}" data-w="${g.p}"></div></div></div>`;
-        }).join('');
-        requestAnimationFrame(() => setTimeout(() => {
-          document.querySelectorAll('.topic-fill').forEach((b) => { b.style.width = b.dataset.w + '%'; });
-        }, 150));
-      }
-
-      // Recommendation from real numbers
-      const weakest = m.topics.length > 1 ? m.topics[0] : null;
-      if (weakest && weakest.p < 70) {
-        $('recIcon').textContent = '🎯';
-        $('recTitle').textContent = 'Focus on ' + weakest.name;
-        $('recText').textContent = `You scored ${weakest.p}% (${weakest.c}/${weakest.t}) here. Check the corrections below first.`;
-      } else if (p >= 70) {
-        $('recIcon').textContent = '✅';
-        $('recTitle').textContent = 'Strong result';
-        $('recText').textContent = `You got ${m.correct} of ${m.total} right. Keep practicing regularly to stay sharp.`;
-      } else {
-        $('recIcon').textContent = '📖';
-        $('recTitle').textContent = 'Review your mistakes';
-        $('recText').textContent = `You missed ${m.wrong + m.unanswered} of ${m.total} questions. Go through the corrections below.`;
-      }
+      $('statsGrid').innerHTML = cards.map(x =>
+        '<div class="stat-card"><div class="stat-value ' + x.c + '">' + esc(x.v) + '</div><div class="stat-label">' + esc(x.l) + '</div></div>'
+      ).join('');
 
       renderReview();
       $('reviewSection').hidden = true;
+      $('viewReviewBtn').textContent = 'View answer review';
       $('viewReviewBtn').hidden = false;
-
       $('loadingState').hidden = true;
       $('emptyState').hidden = true;
       $('resultWrap').hidden = false;
-      $('resultWrap').style.display = 'flex';
+      $('resultWrap').style.display = 'block';
       $('bottomActions').hidden = false;
     }
 
     function renderReview() {
       const m = model;
-      const counts = { wrong: m.items.filter(x => !x.isCorrect).length, correct: m.correct };
-      const labels = { wrong:'Incorrect', correct:'Correct' };
-      [['tabWrong','wrong'],['tabCorrect','correct']].forEach(([id,key]) => {
+      const counts = { all: m.total, wrong: m.items.filter(x => !x.isCorrect).length, correct: m.correct };
+      const labels = { all:'All', wrong:'Incorrect / unanswered', correct:'Correct' };
+      [['tabAll','all'],['tabWrong','wrong'],['tabCorrect','correct']].forEach(([id,key]) => {
         const b = $(id);
         b.textContent = labels[key] + ' (' + counts[key] + ')';
         b.setAttribute('aria-pressed', String(reviewFilter === key));
       });
       const query = reviewQuery.trim().toLocaleLowerCase();
       const filtered = m.items.filter(x => {
-        const matchesFilter = reviewFilter === 'wrong' ? !x.isCorrect : x.isCorrect;
+        const matchesFilter = reviewFilter === 'all' ? true : reviewFilter === 'wrong' ? !x.isCorrect : x.isCorrect;
         const haystack = [x.question, x.topic, x.explanation, ...x.options.map(optText)].join(' ').toLocaleLowerCase();
         return matchesFilter && (!query || haystack.includes(query));
       });
@@ -738,11 +728,12 @@ body{padding:clamp(.5rem,2vw,1.25rem) 0}
       $('reviewSection').hidden = !opening;
       $('viewReviewBtn').textContent = opening ? 'Hide Answer Review' : 'View Answer Review';
       if (opening) {
-        reviewFilter = 'wrong';
+        reviewFilter = 'all';
         renderReview();
         $('reviewSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     });
+    $('tabAll').addEventListener('click', () => { reviewFilter = 'all'; renderReview(); });
     $('tabWrong').addEventListener('click', () => { reviewFilter = 'wrong'; renderReview(); });
     $('tabCorrect').addEventListener('click', () => { reviewFilter = 'correct'; renderReview(); });
     $('reviewSearch').addEventListener('input', e => { reviewQuery = e.target.value || ''; renderReview(); });
