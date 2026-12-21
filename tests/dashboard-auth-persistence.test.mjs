@@ -74,3 +74,15 @@ test('dashboard logout is local, single-shot, and protected from stale-session a
   assert.match(auth, /explicitLogoutPending/);
   assert.match(auth, /if \(explicitLogoutPending\)[\s\S]*?signOut\(\{ scope: 'local' \}\)[\s\S]*?authStorage\.removeItem\('sb-ibuqvaqlkpcqqreybiec-auth-token'\)[\s\S]*?showPage\(\)/);
 });
+
+test('signed-out dashboard does not treat an old cached greeting as an active session', () => {
+  const missingSessionBranch = home.slice(home.indexOf('if (!session) {'), home.indexOf('const user = session.user'));
+  assert.match(missingSessionBranch, /if \(hasStoredSession \|\| lastSessionError\)/);
+  assert.doesNotMatch(missingSessionBranch, /getSnap\(\)/);
+  assert.match(missingSessionBranch, /window\.location\.replace\('auth\.html\?mode=login'\)/);
+});
+
+test('maintenance gate recognises sessions saved by Remember me off', () => {
+  const gate = readFileSync(new URL('../maintenance-gate.js', import.meta.url), 'utf8');
+  assert.match(gate, /localStorage\.getItem\(key\) \|\| sessionStorage\.getItem\(key\)/);
+});
