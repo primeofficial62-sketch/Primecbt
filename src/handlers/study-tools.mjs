@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 // PDF files are passed directly to Gemini's document input; DOCX/PPTX text is
 // extracted from their ZIP/XML structure. No Node Buffer, pdf-parse or Vercel runtime.
 import JSZip from "jszip";
+import { handlePdfQuestionBank } from "./pdf-question-banks.mjs";
 
 const MAX_FILE_BYTES = 14 * 1024 * 1024;
 const MAX_CHARS = 60000;
@@ -267,6 +268,9 @@ export async function handleStudyTools(request, env) {
     const body = await request.json().catch(() => ({}));
     const action = body.action;
     if (!["summary", "flashcards", "quiz", "pdf_practice", "mind_map", "mastery_test", "exam_insights", "audio_explainer", "video_recommendations", "personalised_plan", "compare_documents"].includes(action)) throw new HttpError(400, "Unknown action.");
+    // PDF practice is retrieval-only: return the prebuilt, material-scoped 100-question bank.
+    // It must never download or rescan the source PDF when a student starts a session.
+    if (action === "pdf_practice") return handlePdfQuestionBank(request, env);
     // All implemented AI study tools are available to every authenticated student.
     if (action === "compare_documents") {
       const ids = Array.isArray(body.material_ids) ? [...new Set(body.material_ids.map(String))].slice(0,4) : [];
