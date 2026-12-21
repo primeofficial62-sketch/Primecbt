@@ -6009,8 +6009,8 @@ const actions = {
     const suppliedHard = Number.isInteger(Number(b.hard_count)) ? Number(b.hard_count) : null;
     const suppliedMedium = Number.isInteger(Number(b.medium_count)) ? Number(b.medium_count) : null;
     const useSuppliedMix = suppliedHard !== null && suppliedMedium !== null && suppliedHard >= 0 && suppliedMedium >= 0 && suppliedHard + suppliedMedium === want;
-    const hardTarget = useSuppliedMix ? suppliedHard : Math.round(want * 0.8);
-    const mediumTarget = useSuppliedMix ? suppliedMedium : want - hardTarget;
+    const hardTarget = want;
+    const mediumTarget = 0;
     // Keep the complete course source at the start of the user message. Groq prompt
     // caching uses exact prefixes, so the stable syllabus can be reused across batches;
     // changing batch counts and duplicate exclusions are deliberately placed at the end.
@@ -6018,8 +6018,8 @@ const actions = {
       '<COURSE_SOURCE>\n' + source + '\n</COURSE_SOURCE>\n\n' +
       'SYLLABUS SCOPE: Use the complete collated list of every published topic and all available published lesson content as one unified course syllabus. Balance coverage across all topics; do not restrict this batch to one topic.\n' +
       'Generate exactly ' + want + ' original university examination MCQs. Where lesson text is brief, use reliable established university-level knowledge directly relevant to the listed syllabus. Never invent course-specific policies, local statistics or unsupported claims.\n' +
-      'Difficulty: exactly ' + hardTarget + ' HARD and ' + mediumTarget + ' MEDIUM; no easy questions. HARD tests course-grounded application, analysis, multi-step reasoning or calculations without trick wording. MEDIUM tests meaningful understanding and application.\n' +
-      'Each question must have four distinct plausible options and exactly one defensibly correct answer. Avoid "all of the above" and "none of the above". Give one concise, useful explanation sentence (about 12–20 words). Ensure academic accuracy.\n' +
+      'DIFFICULTY STANDARD — ALL ' + want + ' QUESTIONS MUST BE HARD. No medium, easy, definition-only, or direct-recall items. Every question must require at least two linked reasoning steps: interpret a realistic dataset or research scenario, select the appropriate statistical method, perform a non-trivial calculation, diagnose an assumption or error, or interpret the result in context. Use multi-stage calculations across grouped and ungrouped data, probability distributions, sampling and estimation, confidence intervals, hypothesis tests (paired/independent and one-/two-tailed), chi-square, ANOVA, non-parametric tests, correlation/regression, index numbers, time-series decomposition and experimental design. Build realistic agricultural, biological and field-research scenarios. Include all values and assumptions needed; ensure calculations are independently checkable. Distractors must be numerically or conceptually plausible and target common reasoning errors; no giveaway options.\n' +
+      'Each question must have four distinct plausible options and exactly one defensibly correct answer. Avoid "all of the above" and "none of the above". Give a worked explanation with the method/formula, substitution or reasoning, result and interpretation (at least 35 words). Ensure academic accuracy.\n' +
       'Return compact JSON only, with no markdown or commentary. Each item: question, options, correct_index (0–3), explanation, difficulty ("hard" or "medium").\n' +
       (avoid ? 'BATCH-SPECIFIC DUPLICATE EXCLUSIONS — do not repeat or rephrase these questions:\n' + avoid + '\n' : '') +
       (Number.isInteger(Number(b.shard_no)) ? 'PARALLEL SHARD ' + (Number(b.shard_no) + 1) + ': Produce a distinct set of question angles and examples from sibling shards while still balancing coverage across the complete syllabus. Do not reuse stems or merely change names/numbers.\n' : '') +
