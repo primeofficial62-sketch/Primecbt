@@ -971,6 +971,16 @@ html body > #explainSheet .ex-all-complete{
         const { error } = await sb.from('material_reading_progress').upsert(record, { onConflict: 'user_id,material_id' });
         if (error) throw error;
         storeSet(progressKey(material.id), page);
+        // Home's Continue Learning card reads this account-scoped pointer. Keep
+        // it in sync from the actual reader so it never depends on a dead key.
+        try {
+          localStorage.setItem('primecbt_last_material_' + user.id, JSON.stringify({
+            id: material.id,
+            title: material.title || 'Untitled material',
+            course: material.course || material.category || '',
+            file_url: material.file_url || ''
+          }));
+        } catch (_) {}
       } catch (error) {
         console.warn('[reading progress] sync failed; local progress retained', error);
       } finally { progressSyncBusy = false; }
