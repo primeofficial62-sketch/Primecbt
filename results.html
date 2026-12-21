@@ -450,6 +450,47 @@ body{padding:clamp(.5rem,2vw,1.25rem) 0}
 
   </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
+
+<style id="results-button-background-final-fix">
+  /* Final override: no dark/black panel or fill behind result actions. */
+  html body #bottomActions,
+  html body .results-card #bottomActions {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  html body #bottomActions .btn,
+  html body #bottomActions button,
+  html body #bottomActions a,
+  html body #viewReviewBtn,
+  html body #retakeBtn {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+  html body #bottomActions .btn-primary,
+  html body #retakeBtn {
+    background: #31D3A2 !important;
+    background-color: #31D3A2 !important;
+    color: #06151A !important;
+    border: 1px solid #31D3A2 !important;
+  }
+  html body #bottomActions .btn-secondary,
+  html body #viewReviewBtn {
+    background: transparent !important;
+    background-color: transparent !important;
+    color: #31D3A2 !important;
+    border: 1px solid rgba(49,211,162,.7) !important;
+  }
+  html body #bottomActions .btn::before,
+  html body #bottomActions .btn::after {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+</style>
 </head>
 <body>
   <div class="app">
