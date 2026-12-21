@@ -3978,15 +3978,41 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     list.sort(function (a, b) { return String(a.code || a.title).localeCompare(String(b.code || b.title)); });
     if (!list.length) { toast('Add a course first.', true); return; }
     openSheet('AI question generation',
+      '<div class="fld"><label for="gqMode">Generation type</label><select id="gqMode"><option value="general">General Questions</option><option value="pdf">PDF Questions</option></select><div class="hint">PDF Questions creates a separate bank of exactly 100 questions for every PDF attached to the selected course.</div></div>' +
       '<div class="fld"><label for="gqCourse">Course *</label><select id="gqCourse"><option value="">Choose a course…</option><option value="__all__">All courses — bring each course up to target</option>' +
         list.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc((c.code ? c.code + ' — ' : '') + c.title) + '</option>'; }).join('') +
       '</select></div>' +
+      '<div id="gqGeneralControls">' +
       '<div class="fld"><label for="gqQuantity">Target total questions per course</label><select id="gqQuantity"><option value="50">50 questions</option><option value="100">100 questions</option><option value="200">200 questions</option><option value="500" selected>500 questions</option></select><div class="hint">The generator will top each course up to this total. Brief lesson notes will not automatically stop generation; questions will use the complete course syllabus and established subject knowledge.</div></div>' +
       '<div class="fld"><label>Source topics *</label><div class="hint">Questions use all available course sources: published topics, lesson content and uploaded PDFs. If a PDF is the only source, its topics are extracted and added to Practice automatically.</div><div id="gqSource" class="stack"><div class="muted small">Choose a course to load its topics.</div></div></div>' +
       '<div class="fld"><div class="row-sub">Difficulty: <b>80% Hard · 20% Medium · 0% Easy</b></div><div class="row-sub">Questions are generated in compact batches with duplicate checks, automatic rate-limit recovery and confirmed-save progress.</div></div>' +
-      '<div class="fld" id="gqBenchmarkResult" style="display:none"></div>',
+      '<div class="fld" id="gqBenchmarkResult" style="display:none"></div></div>' +
+      '<div id="gqPdfControls" style="display:none"><div class="fld"><div class="row-title">PDF question bank</div><div class="hint">Each PDF is processed independently using only its own content. Existing completed banks are skipped.</div><div id="gqPdfInfo" class="stack"><div class="muted small">Choose a course to check its PDFs.</div></div></div></div>',
       '<button class="btn" id="gqCancel">Cancel</button><button class="btn" id="gqBenchmark">Test AI providers</button><button class="btn primary" id="gqStart" disabled>Generate questions</button>');
     $('gqCancel').onclick = function () { closeSheet(); };
+    var pdfPreview = null;
+    $('gqMode').onchange = function () {
+      var pdfMode = this.value === 'pdf';
+      $('gqGeneralControls').style.display = pdfMode ? 'none' : 'block';
+      $('gqPdfControls').style.display = pdfMode ? 'block' : 'none';
+      $('gqBenchmark').style.display = pdfMode ? 'none' : '';
+      $('gqStart').textContent = pdfMode ? 'Generate PDF question banks' : 'Generate questions';
+      $('gqStart').disabled = true; pdfPreview = null;
+      if (pdfMode && $('gqCourse').value && $('gqCourse').value !== '__all__') loadPdfPreview($('gqCourse').value);
+    };
+    async function loadPdfPreview(courseId) {
+      var box = $('gqPdfInfo'); pdfPreview = null; $('gqStart').disabled = true;
+      box.innerHTML = '<div class="loading">Checking PDFs attached to this course…</div>';
+      try {
+        pdfPreview = await api('pdf_question_bank_preview', { course_id: courseId }, 45000);
+        var rows = pdfPreview.pdfs || [];
+        if (!rows.length) { box.innerHTML = '<div class="empty">No PDFs found for this course. No questions will be generated.</div>'; return; }
+        box.innerHTML = '<div class="row-sub">' + rows.length + ' PDF(s) found · ' + rows.length + ' separate banks · ' + (rows.length * 100).toLocaleString() + ' total questions</div>' + rows.map(function (p) {
+          return '<div class="row"><div class="row-main"><div class="row-title">' + esc(p.title || 'Untitled PDF') + '</div><div class="row-sub">' + (p.ready ? '100 questions already saved' : 'Will generate 100 questions from this PDF only') + '</div></div><span class="tag ' + (p.ready ? 'green' : 'blue') + '">' + (p.ready ? 'Ready' : '100 questions') + '</span></div>';
+        }).join('');
+        $('gqStart').disabled = false;
+      } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message || 'Could not check this course PDFs.') + '</div>'; }
+    }
     $('gqBenchmark').onclick = async function () {
       var btn = this, out = $('gqBenchmarkResult');
       btn.disabled = true; btn.textContent = 'Testing providers…';
@@ -4010,6 +4036,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     $('gqCourse').onchange = async function () {
       var id = this.value, box = $('gqSource'), startBtn = $('gqStart');
       sourceCache = null; startBtn.disabled = true;
+      if ($('gqMode').value === 'pdf') { if (id && id !== '__all__') loadPdfPreview(id); else $('gqPdfInfo').innerHTML = '<div class="muted small">Choose one course to check its PDFs.</div>'; return; }
       if (!id) { box.innerHTML = '<div class="muted small">Choose a course to load its topics.</div>'; return; }
       if (id === '__all__') {
         box.innerHTML = '<div class="card" style="padding:12px"><b>All-course generation</b><div class="hint" style="margin-top:5px">Every course below your selected target will be topped up to that exact total. Courses already at or above the target will be skipped. Courses without available topics will also be skipped.</div></div>';
@@ -4047,8 +4074,19 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         box.innerHTML = '<div class="empty">' + esc(e.message || 'Could not load course topics.') + '</div>';
       }
     };
-    $('gqStart').onclick = function () {
+    $('gqStart').onclick = async function () {
       var courseId = $('gqCourse').value;
+      if ($('gqMode').value === 'pdf') {
+        if (!courseId || courseId === '__all__' || !pdfPreview || !(pdfPreview.pdfs || []).length) { toast('Choose a course that has at least one PDF.', true); return; }
+        var pdfBtn = this; pdfBtn.disabled = true; pdfBtn.textContent = 'Adding PDFs to the generation queue…';
+        try {
+          var queued = await api('pdf_question_bank_start_course', { course_id: courseId }, 60000);
+          closeSheet(true);
+          toast((queued.queued || 0) + ' PDF(s) queued for 100 questions each. ' + (queued.ready || 0) + ' bank(s) were already complete.', false, 9000);
+          if (done) done();
+        } catch (e) { pdfBtn.disabled = false; pdfBtn.textContent = 'Generate PDF question banks'; toast(e.message || 'Could not queue PDF question banks.', true, 9000); }
+        return;
+      }
       var quantity = Number($('gqQuantity').value);
       if (courseId === '__all__') {
         closeSheet(true);
