@@ -160,3 +160,19 @@ test('Auth landing preserves separate sign-in and sign-up pages while handling l
 });
 
 // Auth routing regression coverage protects the original separate sign-in and sign-up entry points.
+
+test('Home Academic Snapshot paginates all saved practice results before showing the question total', () => {
+  const start = home.indexOf('async function sumAllPracticeQuestions(userId)');
+  const end = home.indexOf('async function initAcademicSnapshot(user, profilePromise)', start);
+  const loader = home.slice(start, end);
+  assert.ok(start >= 0 && end > start, 'expected the paginated practice total loader');
+  assert.match(loader, /const pageSize = 1000/);
+  assert.match(loader, /\.order\('id', \{ ascending: true \}\)/);
+  assert.match(loader, /\.range\(offset, offset \+ pageSize - 1\)/);
+  assert.match(loader, /if \(rows\.length < pageSize\) break/);
+  assert.match(loader, /offset \+= pageSize/);
+  const snapshot = home.slice(end, home.indexOf('// ----- Continue learning', end));
+  assert.match(snapshot, /sumAllPracticeQuestions\(user\.id\)/);
+  assert.match(snapshot, /practiceQuestionTotal\.toLocaleString\(\)/);
+  assert.doesNotMatch(snapshot, /from\('test_results'\)\.select\('total_questions'\)/);
+});
