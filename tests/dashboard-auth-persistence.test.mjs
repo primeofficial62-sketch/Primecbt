@@ -176,3 +176,13 @@ test('Home Academic Snapshot paginates all saved practice results before showing
   assert.match(snapshot, /practiceQuestionTotal\.toLocaleString\(\)/);
   assert.doesNotMatch(snapshot, /from\('test_results'\)\.select\('total_questions'\)/);
 });
+
+test('PDF reader persists the last opened material pointer used by Home Continue Learning', () => {
+  const reader = readFileSync(new URL('../pdf-reader.html', import.meta.url), 'utf8');
+  const sync = reader.slice(reader.indexOf('async function syncReadingProgress()'), reader.indexOf('function queueProgressSync', reader.indexOf('async function syncReadingProgress()')));
+  assert.match(sync, /localStorage\.setItem\('primecbt_last_material_' \+ user\.id/);
+  assert.match(sync, /id: material\.id/);
+  assert.match(sync, /title: material\.title/);
+  assert.match(sync, /file_url: material\.file_url/);
+  assert.match(home, /readJSON\('primecbt_last_material_' \+ user\.id, null\)/);
+});
