@@ -69,6 +69,14 @@ test('known application routes no longer send users to the old auth page', () =>
   for (const file of files) assert.doesNotMatch(read(file), /auth\.html/, file);
 });
 
+test('logout marker is cleared after boot cleanup and cannot block a later manual login', () => {
+  const login = read('login.html');
+  assert.match(login, /let explicitLogoutPending = \(\(\) =>/);
+  assert.match(login, /explicitLogoutPending = false;/);
+  assert.match(login, /searchParams\.delete\('logged_out'\)/);
+  assert.match(login, /if \(explicitLogoutPending \|\| routed\) return;/);
+});
+
 test('successful email login always completes post-auth navigation', () => {
   const login = read('login.html');
   assert.match(login, /async function routeAfterAuth\(session\)/);
