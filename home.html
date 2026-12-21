@@ -1098,62 +1098,13 @@ if (!window.supabase || typeof window.supabase.createClient !== 'function') {
   document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/supabase-js/2.45.4/umd/supabase.js"><\/script>');
 }
 </script>
-<script src="profile-gate.js"></script>
+<script src="/prime-auth.js?v=20261221-shared-auth"></script>\n<script src="profile-gate.js"></script>
 <script>
 if (location.search.indexOf('payment_ref=') > -1) location.replace('home.html' + location.search);
 const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
 const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-// Keep the dashboard on the same session store selected on the Auth pages.
-// Without this adapter, "Remember me" unchecked sessions in sessionStorage
-// are invisible here because Supabase defaults to localStorage.
-const REMEMBER_PREF_KEY = 'prime_auth_remember_v1';
-const EXPLICIT_LOGOUT_KEY = 'prime_explicit_logout_v1';
-let rememberAuthSession = true;
-try {
-  const savedPreference = localStorage.getItem(REMEMBER_PREF_KEY);
-  if (savedPreference === 'true' || savedPreference === 'false') {
-    rememberAuthSession = savedPreference === 'true';
-  }
-} catch (_) {}
-const authStorage = {
-  getItem(key) {
-    try {
-      const preferred = rememberAuthSession ? localStorage : sessionStorage;
-      const fallback = rememberAuthSession ? sessionStorage : localStorage;
-      return preferred.getItem(key) || fallback.getItem(key);
-    } catch (_) { return null; }
-  },
-  setItem(key, value) {
-    try {
-      if (rememberAuthSession) {
-        localStorage.setItem(key, value);
-        sessionStorage.removeItem(key);
-      } else {
-        sessionStorage.setItem(key, value);
-        localStorage.removeItem(key);
-      }
-    } catch (_) {
-      try { (rememberAuthSession ? sessionStorage : localStorage).setItem(key, value); } catch (__) {}
-    }
-  },
-  removeItem(key) {
-    try { localStorage.removeItem(key); } catch (_) {}
-    try { sessionStorage.removeItem(key); } catch (_) {}
-  }
-};
-if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-  console.error('[home] Supabase client failed to load from all configured CDNs.');
-  document.addEventListener('DOMContentLoaded', function () {
-    const root = document.getElementById('appRoot');
-    if (!root) return;
-    root.classList.add('ready');
-    root.innerHTML = '<main role="alert" style="min-height:100%;display:grid;place-items:center;padding:28px;background:#050B1A;color:#FFFFFF;text-align:center"><section style="width:min(100%,390px)"><h1 style="font-size:22px;margin:0 0 10px">Connection is taking longer than expected</h1><p style="color:#B8B8B8;line-height:1.65;margin:0 0 22px">PRIME CBT could not load its secure connection library. Your account and academic records are safe. Please retry, or sign in again.</p><button type="button" onclick="location.reload()" style="width:100%;background:#00E5B0;color:#050B1A;border:0;border-radius:12px;padding:14px 18px;font-weight:800;margin-bottom:10px">Retry app</button><a href="/auth.html?mode=login" style="display:block;padding:13px 18px;border:1px solid #20304E;border-radius:12px;color:#FFFFFF;text-decoration:none;font-weight:700">Go to sign in</a></section></main>';
-    document.documentElement.classList.remove('session-checking');
-  }, { once: true });
-} else {
-  window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storage: authStorage } });
-}
-const supabaseClient = window.supabaseClient || null;
+// Use the shared Supabase client and persistent session store.
+const supabaseClient = window.PrimeAuth.client;
 const setAppH = () => document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px');
 setAppH(); window.addEventListener('resize', setAppH);
 
@@ -1270,7 +1221,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } finally {
       // Always clear both persistence stores. The explicit URL marker prevents
       // Auth from routing back to Home if the SDK reports a stale session.
-      try { authStorage.removeItem('sb-ibuqvaqlkpcqqreybiec-auth-token'); } catch (_) {}
+      window.PrimeAuth.clearLegacySession();
       try { window.__primeHomeUser = null; } catch (_) {}
       window.location.replace('/auth.html?mode=login&logged_out=1');
     }
