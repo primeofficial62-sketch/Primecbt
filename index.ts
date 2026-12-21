@@ -239,7 +239,9 @@ Deno.serve(async (req) => {
     reserved = rv.charged === true;   // only the request that paid may refund it
 
     const prompt = `You are an expert, patient university tutor${course ? ` teaching "${course}"` : ""}.
-A student is reading page ${page} of a study material and tapped "More details". They already saw a short explanation. Give a clear, in-depth explanation of this page, about 600-800 words, tightly written.
+A student is reading page ${page} of a study material and tapped "More details". They already saw a short explanation. Teach the meaning of the page's content in depth, about 600-800 words when the page has enough substance.
+
+NON-NEGOTIABLE TEACHING RULE: You are an explainer, not a transcriber, copyist, question reader or summariser. Do not repeat, rewrite, paraphrase line-by-line, or list the page's sentences, headings, notes or questions. Do not tell the student what the page says. Explain what the ideas mean, why they are true or useful, how they work, and how they connect. If the page contains questions, identify the concept being tested and teach the reasoning instead of copying the question. For each major concept, use plain-language interpretation, a short explanation of the mechanism or logic, and a relevant example. Only discuss details actually visible or supported by the supplied page. For tables and diagrams, explain their meaning and patterns rather than copying their contents.
 
 Use markdown with these sections:
 ## Overview
