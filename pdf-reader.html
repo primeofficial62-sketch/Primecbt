@@ -968,11 +968,9 @@ html body > #explainSheet .ex-all-complete{
           current_page: page, total_pages: totalPages, progress_percent: percent,
           last_opened_at: now, completed_at: completed ? now : null, updated_at: now
         };
-        const { error } = await sb.from('material_reading_progress').upsert(record, { onConflict: 'user_id,material_id' });
-        if (error) throw error;
+        // Persist the local resume pointer before the network write so Home can
+        // still offer Continue Learning when the reader is offline.
         storeSet(progressKey(material.id), page);
-        // Home's Continue Learning card reads this account-scoped pointer. Keep
-        // it in sync from the actual reader so it never depends on a dead key.
         try {
           localStorage.setItem('primecbt_last_material_' + user.id, JSON.stringify({
             id: material.id,
@@ -981,6 +979,8 @@ html body > #explainSheet .ex-all-complete{
             file_url: material.file_url || ''
           }));
         } catch (_) {}
+        const { error } = await sb.from('material_reading_progress').upsert(record, { onConflict: 'user_id,material_id' });
+        if (error) throw error;
       } catch (error) {
         console.warn('[reading progress] sync failed; local progress retained', error);
       } finally { progressSyncBusy = false; }
