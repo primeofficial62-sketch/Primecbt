@@ -106,13 +106,18 @@ test('Home weak-topic practice links open the matching course when its code is a
   assert.match(weak, /Open practice for course /);
 });
 
-test('all login URLs resolve to the canonical Auth page without losing redirect parameters', () => {
+test('Auth landing preserves separate sign-in and sign-up pages while handling logout and OAuth callbacks', () => {
   const auth = readFileSync(new URL('../auth.html', import.meta.url), 'utf8');
   const login = readFileSync(new URL('../login.html', import.meta.url), 'utf8');
-  assert.match(login, /location\.replace\('\/auth\.html' \+ window\.location\.search \+ window\.location\.hash\)/);
-  assert.doesNotMatch(auth.slice(0, 12000), /location\.replace\('\/login\.html'/);
-  assert.match(auth, /const explicitLogoutPending[\s\S]*?urlParams\.get\('logged_out'\) === '1'/);
+  const signup = readFileSync(new URL('../signup.html', import.meta.url), 'utf8');
+  assert.match(auth, /var explicitLogout = params\.get\('logged_out'\) === '1'/);
+  assert.match(auth, /if \(!callback && !explicitLogout\)[\s\S]*?window\.location\.replace\('\/login\.html' \+ window\.location\.search \+ hash\)/);
+  assert.match(login, /<title>PRIME CBT — Sign In<\/title>/);
+  assert.doesNotMatch(login.slice(0, 1200), /location\.replace\('\/auth\.html'/);
+  assert.match(login, /id="panel-login"/);
+  assert.match(signup, /<title>PRIME CBT — Create Account<\/title>/);
+  assert.match(signup, /<body data-auth-mode="register">/);
   assert.match(auth, /if \(explicitLogoutPending\)[\s\S]*?signOut\(\{ scope: 'local' \}\)[\s\S]*?authStorage\.removeItem\('sb-ibuqvaqlkpcqqreybiec-auth-token'\)[\s\S]*?showPage\(\)/);
 });
 
-// Auth routing regression coverage is kept in this file to prevent split login implementations.
+// Auth routing regression coverage protects the original separate sign-in and sign-up entry points.
