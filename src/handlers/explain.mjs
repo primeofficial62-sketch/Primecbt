@@ -3,6 +3,7 @@ import { groqText } from "../lib/ai-provider.mjs";
 // Uses the Fetch API and Worker bindings; no Vercel req/res or process.env.
 const MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"];
 const MAX_ATTEMPTS = 2;
+const EXPLANATION_CACHE_VERSION = "teach-v2";
 let cachedKeys = null;
 let cachedKeysUntil = 0;
 let loadingKeys = null;
@@ -189,6 +190,7 @@ export async function handleExplain(request, env) {
     const pageText = String(body.text ?? "").slice(0, 12000);
     const image = String(body.image ?? "");
     const materialKey = String(body.material_key ?? "").slice(0, 500);
+    const explanationCacheKey = materialKey + "|" + EXPLANATION_CACHE_VERSION;
     if (!page || !materialKey || (!pageText && !image)) {
       return json({ error: "Nothing to explain on this page." }, 400);
     }
@@ -198,7 +200,7 @@ export async function handleExplain(request, env) {
     if (mode === "explain") {
       const cacheResponse = await serviceRest(cfg,
         "page_explanations?select=explanation,file_url&material_key=eq." +
-        encodeURIComponent(materialKey) + "&page=eq." + page + "&limit=1"
+        encodeURIComponent(explanationCacheKey) + "&page=eq." + page + "&limit=1"
       );
       if (cacheResponse.ok) {
         const rows = await cacheResponse.json();
@@ -281,7 +283,7 @@ export async function handleExplain(request, env) {
           Prefer: "resolution=merge-duplicates,return=minimal"
         },
         body: JSON.stringify({
-          material_key: materialKey,
+          material_key: explanationCacheKey,
           page,
           file_url: body.file_url ?? null,
           explanation
