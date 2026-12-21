@@ -2098,7 +2098,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) { console.warn('[home] Could not inspect the locally stored session:', e); }
 
     if (!session) {
-      if (getSnap() || hasStoredSession || lastSessionError) {
+      if (hasStoredSession || lastSessionError) {
         console.warn('[home] Session restoration did not complete; showing the recovery screen.', lastSessionError);
         // Do not leave students behind an invisible appRoot with an endless retry loop.
         showSessionRecovery();
