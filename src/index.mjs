@@ -4,6 +4,7 @@ import { handleDailyNudge } from "./handlers/daily-nudge.mjs";
 import { handleEmail } from "./handlers/email.mjs";
 import { handleExplain } from "./handlers/explain.mjs";
 import { handleStudyTools } from "./handlers/study-tools.mjs";
+import { processPdfQuestionBankJobs } from "./handlers/pdf-question-banks.mjs";
 import { handleLearningIntelligence } from "./handlers/learning-intelligence.mjs";
 import { handleAIIntelligence } from "./handlers/ai-intelligence.mjs";
 import { handleAIAttachments } from "./handlers/ai-attachments.mjs";
@@ -61,6 +62,14 @@ export default {
       }), env, ctx);
       if (!response.ok) {
         console.error("Question-job processing failed:", response.status, (await response.text()).slice(0, 300));
+      }
+      // Prepare permanent 100-question banks independently for every uploaded PDF.
+      // One bounded batch per tick avoids delaying the existing course-question worker.
+      try {
+        const pdfBanks = await processPdfQuestionBankJobs(env, 1);
+        if (pdfBanks.completed || pdfBanks.retried || pdfBanks.failed) console.log("PDF question-bank processing:", pdfBanks);
+      } catch (error) {
+        console.error("PDF question-bank processing failed:", error?.message || String(error));
       }
       try {
         const result = await processEndedChallenges(env);
