@@ -30,7 +30,7 @@
     if (!overlay) {
       overlay = document.createElement('div');
       overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#060b1a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Inter,system-ui,sans-serif';
-      overlay.innerHTML = '<div style="font-size:44px;margin-bottom:14px">🛠️</div><h1 style="font-size:26px;margin:0 0 10px">Under maintenance</h1><p id="mg-msg" style="opacity:.75;max-width:320px;margin:0 0 24px;line-height:1.5"></p><a href="auth.html" style="color:#34d399;font-size:14px;text-decoration:none">Team login</a>';
+      overlay.innerHTML = '<div style="font-size:44px;margin-bottom:14px">🛠️</div><h1 style="font-size:26px;margin:0 0 10px">Under maintenance</h1><p id="mg-msg" style="opacity:.75;max-width:320px;margin:0 0 24px;line-height:1.5"></p><a href="login.html" style="color:#34d399;font-size:14px;text-decoration:none">Team login</a>';
       document.documentElement.appendChild(overlay);
       document.documentElement.style.overflow = 'hidden';
     }
