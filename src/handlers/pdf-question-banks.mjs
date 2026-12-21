@@ -121,9 +121,16 @@ export async function handlePdfQuestionBank(request,env) {
   const bank=banks?.[0];
   if(!bank)return json({status:"pending",generated_count:0,target_count:100,message:"The 100-question bank is being prepared for this PDF."},202);
   if(bank.status!=="ready"||Number(bank.generated_count)!==100)return json({status:bank.status,generated_count:Number(bank.generated_count)||0,target_count:100,message:"This PDF's permanent 100-question bank is still being prepared."},202);
+  const requested=Number(body.question_count||10);
+  if(!Number.isInteger(requested)||requested<5||requested>30)return json({error:"Choose between 5 and 30 questions."},400);
+  const excluded=new Set(Array.isArray(body.exclude_questions)?body.exclude_questions.map(x=>String(x).slice(0,1000)).slice(-100):[]);
   const questionResponse=await fetch(url+"/rest/v1/pdf_questions?select=question,options,answer_index,explanation&bank_id=eq."+enc(bank.id)+"&order=created_at.asc&limit=100",{headers});
   if(!questionResponse.ok)return json({error:"The saved PDF question bank could not be loaded."},502);
-  const questions=(await questionResponse.json()).map(q=>({question:q.question,options:q.options,answer_index:q.answer_index,explanation:q.explanation}));
-  if(questions.length!==100)return json({error:"The saved PDF bank is incomplete. Please retry after preparation finishes."},503);
+  const all=(await questionResponse.json()).map(q=>({question:q.question,options:q.options,answer_index:q.answer_index,explanation:q.explanation}));
+  if(all.length!==100)return json({error:"The saved PDF bank is incomplete. Please retry after preparation finishes."},503);
+  let pool=all.filter(q=>!excluded.has(q.question));
+  if(pool.length<requested)pool=pool.concat(all.filter(q=>excluded.has(q.question)));
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  const questions=pool.slice(0,requested);
   return json({title:material.title||"PDF",questions,source:"saved_pdf_question_bank",total_available:100});
 }
