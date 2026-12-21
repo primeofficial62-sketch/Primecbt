@@ -89,7 +89,7 @@
       var sessionResult = await client.auth.getSession();
       var session = sessionResult && sessionResult.data && sessionResult.data.session;
       if (!session) {
-        location.replace("/auth.html?mode=login");
+        location.replace("/login.html?mode=login");
         return;
       }
       var result = await client.rpc("prime_ai_access_allowed");
