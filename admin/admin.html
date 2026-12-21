@@ -1638,6 +1638,17 @@ async function compressPdf(file, onProgress) {
     var pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
     setVal('f_page_count', pdf.numPages);
     setVal('f_size_bytes', f.size);
+    // Extract selectable text from the local file once, avoiding a second R2 download.
+    var parts = [], length = 0, maxPages = Math.min(pdf.numPages, 250);
+    for (var pageNo = 1; pageNo <= maxPages && length < 150000; pageNo++) {
+      var page = await pdf.getPage(pageNo);
+      var content = await page.getTextContent();
+      var line = (content.items || []).map(function (item) { return item.str || ''; }).join(' ').replace(/\s+/g, ' ').trim();
+      if (line) { parts.push(line); length += line.length; }
+      page.cleanup();
+    }
+    try { pdf.cleanup(); } catch (_) {}
+    return parts.join('\n').slice(0, 150000).trim();
   }
   /* ---------- PowerPoint to PDF ---------- */
   async function convertToPdf(fileUrl) {
@@ -2049,7 +2060,7 @@ async function openDriveImporter(done) {
   }
 
   var materialReviewState = null;
-  async function scanAndRenderMaterialTopics(fileUrl, selectedCourseId, title) {
+  async function scanAndRenderMaterialTopics(fileUrl, selectedCourseId, title, sourceText) {
     var host = $('materialTopicReview');
     if (!host) {
       var status = $('upStatus');
@@ -2058,7 +2069,7 @@ async function openDriveImporter(done) {
     }
     host.innerHTML = '<div class="row-sub">Reading the PDF and identifying its course(s) and topics…</div>';
     materialReviewState = { groups:[], unmatched:[], category:'Study Material', added:false, fileUrl:fileUrl };
-    var scan = await api('scan_material_topics', { file_url:fileUrl, course_id:selectedCourseId || undefined, title:title || '', category:$('f_category') && $('f_category').value || '' }, 180000);
+    var scan = await api('scan_material_topics', { file_url:fileUrl, course_id:selectedCourseId || undefined, title:title || '', category:$('f_category') && $('f_category').value || '', source_text:String(sourceText || '').slice(0,150000) }, 180000);
     materialReviewState = { groups:scan.groups || [], unmatched:scan.unmatched_course_headings || [], category:scan.category || 'Study Material', added:false, fileUrl:fileUrl };
     if ($('f_category') && scan.category) $('f_category').value = scan.category;
     if (scan.category === 'Past questions') {
@@ -2070,7 +2081,7 @@ async function openDriveImporter(done) {
       $('materialRescanCourse').onclick = async function() {
         var id = $('f_course') && $('f_course').value;
         if (!id) { toast('Select the course first.', true); return; }
-        try { await scanAndRenderMaterialTopics(fileUrl, id, title); }
+        try { await scanAndRenderMaterialTopics(fileUrl, id, title, sourceText); }
         catch (e) { host.innerHTML = '<p class="row-sub">'+esc(e.message)+'</p>'; toast(e.message,true); }
       }; return;
     }
@@ -2078,7 +2089,7 @@ async function openDriveImporter(done) {
     host.innerHTML = '<div class="row" style="justify-content:space-between;gap:8px"><b>Review extracted topics</b><span class="tag amber">'+total+' topics · '+materialReviewState.groups.length+' course(s)</span></div><p class="row-sub">Review the extracted topics. You can save the PDF now; the saved material will continue topic extraction and syncing in the background.</p>' +
       (materialReviewState.unmatched.length ? '<div class="row-sub" style="color:var(--warning);margin:8px 0"><b>Unmatched course headings:</b> '+materialReviewState.unmatched.map(esc).join(', ')+'. These topics were not imported because no matching PRIME CBT course was found.</div>' : '') +
       materialReviewState.groups.map(function(group,index){
-        var label=[group.course.code,group.course.title].filter(Boolean).join(' · ');
+        var label=group.course?[group.course.code,group.course.title].filter(Boolean).join(' · '):(group.code||'Unmatched course');
         return '<div class="field" style="margin-top:12px"><label>'+esc(label)+'</label><textarea class="input material-topic-lines" data-topic-group="'+index+'" rows="7">'+(group.topics||[]).map(function(t){return String(t.topic||'').replace(/[\r\n]+/g,' ').trim();}).join('\n')+'</textarea><small>'+(group.topics||[]).length+' extracted topics. One topic per line.</small></div>';
       }).join('') + '<button type="button" class="btn primary" id="materialAddTopics" style="margin-top:12px">Add Topics</button><div id="materialTopicResult" class="row-sub" style="margin-top:8px"></div>';
     $('materialAddTopics').onclick = async function(){
@@ -2086,6 +2097,7 @@ async function openDriveImporter(done) {
       try {
         for(var i=0;i<materialReviewState.groups.length;i++){
           var group=materialReviewState.groups[i], field=document.querySelector('[data-topic-group="'+i+'"]');
+          if(!group.course || !group.course.id) throw new Error('Select the matching course and scan this PDF again before adding topics.');
           var topics=String(field&&field.value||'').split(/\r?\n/).map(function(line){return line.trim();}).filter(Boolean).map(function(title){return {title:title,description:''};});
           if(!topics.length) continue;
           for(var topicOffset=0;topicOffset<topics.length;topicOffset+=100){
@@ -2132,7 +2144,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
           if ($('f_material_type')) $('f_material_type').value = 'PDF';
           setVal('f_size_bytes', converted.size || f.size);
         }
-        if (isPdf && window.pdfjsLib) { try { await autofillFromPdf(f); } catch (e) {} }
+        var localPdfText = '';
+        if (isPdf && window.pdfjsLib) { try { localPdfText = await autofillFromPdf(f) || ''; } catch (e) { console.warn('Local PDF text extraction skipped; the server/background reader will retry:', e.message); } }
                 setVal('f_file_url', url);
         setVal('f_file_hash', fileHash);
         // The file is safely in R2 now. Unlock Save immediately; topic preview is optional
@@ -2140,10 +2153,10 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         upBusy = false;
         if ($('upStatus')) $('upStatus').textContent = 'Uploaded: ' + f.name + '. You can save now. Topic extraction is continuing in the background.';
         if (isPdf) {
-          scanAndRenderMaterialTopics(url, $('f_course') && $('f_course').value, $('f_title') && $('f_title').value).catch(function(scanError) {
+          scanAndRenderMaterialTopics(url, $('f_course') && $('f_course').value, $('f_title') && $('f_title').value, localPdfText).catch(function(scanError) {
             var reviewHost=$('materialTopicReview');
             if(reviewHost) reviewHost.innerHTML='<b>Topic preview unavailable</b><p class="row-sub">'+esc(scanError.message)+'</p><p class="row-sub">Your PDF is uploaded and can still be saved. Automatic topic extraction will continue through the background material processor.</p><button type="button" class="btn primary" id="materialRetryScan">Retry preview</button>';
-            if($('materialRetryScan')) $('materialRetryScan').onclick=function(){scanAndRenderMaterialTopics(url,$('f_course')&&$('f_course').value,$('f_title')&&$('f_title').value).catch(function(e){toast(e.message,true);});};
+            if($('materialRetryScan')) $('materialRetryScan').onclick=function(){scanAndRenderMaterialTopics(url,$('f_course')&&$('f_course').value,$('f_title')&&$('f_title').value,localPdfText).catch(function(e){toast(e.message,true);});};
           });
         }
         toast('File uploaded');
