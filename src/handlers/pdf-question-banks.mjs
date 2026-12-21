@@ -64,7 +64,7 @@ function cleanQuestions(output) {
 }
 export async function processPdfQuestionBankJobs(env,limit=1) {
   const now=new Date().toISOString();
-  const jobs=await rest(env,"/rest/v1/pdf_question_bank_jobs?select=id,bank_id,attempts&status=in.(pending,running)&or=(retry_at.is.null,retry_at.lt."+enc(now)+")&or=(locked_until.is.null,locked_until.lt."+enc(now)+")&order=created_at.asc&limit="+Math.min(2,Math.max(1,limit)));
+  const jobs=await rest(env,"/rest/v1/pdf_question_bank_jobs?select=id,bank_id,attempts&status=in.(pending,running)&and="+enc("(or(retry_at.is.null,retry_at.lt."+now+"),or(locked_until.is.null,locked_until.lt."+now+"))")+"&order=created_at.asc&limit="+Math.min(2,Math.max(1,limit)));
   let completed=0,retried=0,failed=0;
   for(const job of jobs||[]){
     const claimed=await rest(env,"/rest/v1/pdf_question_bank_jobs?id=eq."+enc(job.id)+"&status=in.(pending,running)&or=(locked_until.is.null,locked_until.lt."+enc(now)+")",{method:"PATCH",body:{status:"running",attempts:Number(job.attempts||0)+1,locked_until:new Date(Date.now()+90000).toISOString(),updated_at:now}});
