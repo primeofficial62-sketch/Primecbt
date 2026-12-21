@@ -257,7 +257,7 @@
     try { localStorage.removeItem('pcbt_snap'); } catch (_) {}   // same as home's log out
     try {
       if (window.supabase) {
-        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const db = window.PrimeAuth && window.PrimeAuth.client ? window.PrimeAuth.client : window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         await db.auth.signOut();
       }
     } catch (err) { console.error('[nav] sign out failed:', err); }
