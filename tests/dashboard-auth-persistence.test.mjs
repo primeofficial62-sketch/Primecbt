@@ -78,7 +78,7 @@ test('dashboard logout is local, single-shot, and protected from stale-session a
   assert.match(home, /sessionStorage\.setItem\(EXPLICIT_LOGOUT_KEY, '1'\)/);
   const auth = readFileSync(new URL('../auth.html', import.meta.url), 'utf8');
   assert.match(auth, /explicitLogoutPending/);
-  assert.match(auth, /if \(explicitLogoutPending\)[\s\S]*?signOut\(\{ scope: 'local' \}\)[\s\S]*?authStorage\.removeItem\('sb-ibuqvaqlkpcqqreybiec-auth-token'\)[\s\S]*?showPage\(\)/);
+  assert.match(auth, /if \(explicitLogoutPending\)[\s\S]*?signOut\(\{ scope: 'local' \}\)[\s\S]*?window\\.PrimeAuth\\.clearLegacySession\\(\\)[\s\S]*?showPage\(\)/);
 });
 
 test('pending staff status never revokes an authenticated user session', () => {
@@ -156,7 +156,7 @@ test('Auth landing preserves separate sign-in and sign-up pages while handling l
   assert.match(login, /id="panel-login"/);
   assert.match(signup, /<title>PRIME CBT — Create Account<\/title>/);
   assert.match(signup, /<body data-auth-mode="register">/);
-  assert.match(auth, /if \(explicitLogoutPending\)[\s\S]*?signOut\(\{ scope: 'local' \}\)[\s\S]*?authStorage\.removeItem\('sb-ibuqvaqlkpcqqreybiec-auth-token'\)[\s\S]*?showPage\(\)/);
+  assert.match(auth, /if \(explicitLogoutPending\)[\s\S]*?signOut\(\{ scope: 'local' \}\)[\s\S]*?window\\.PrimeAuth\\.clearLegacySession\\(\\)[\s\S]*?showPage\(\)/);
 });
 
 // Auth routing regression coverage protects the original separate sign-in and sign-up entry points.
