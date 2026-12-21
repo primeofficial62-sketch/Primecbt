@@ -293,14 +293,13 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
           </div>
         </div>
 
-        <div class="section" id="reviewSection">
-          <h2 class="section-title">Correction</h2>
+        <button type="button" class="btn btn-secondary" id="viewReviewBtn">View Answer Review</button>
+        <div class="section" id="reviewSection" hidden>
+          <h2 class="section-title">Answer Review</h2>
           <div class="review-tools">
             <div class="tabs" role="group" aria-label="Filter questions">
               <button type="button" class="tab" id="tabWrong" aria-pressed="true">Incorrect</button>
-              <button type="button" class="tab" id="tabUnanswered" aria-pressed="false">Unanswered</button>
               <button type="button" class="tab" id="tabCorrect" aria-pressed="false">Correct</button>
-              <button type="button" class="tab" id="tabAll" aria-pressed="false">All</button>
             </div>
             <input class="review-search" id="reviewSearch" type="search" placeholder="Search questions…" aria-label="Search questions in your review">
           </div>
@@ -311,8 +310,8 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
     </main>
 
     <div class="bottom-actions" id="bottomActions" hidden>
-      <a class="btn btn-primary" id="practiceMoreBtn" href="practice-setup.html">Practice More</a>
-      <button type="button" class="btn btn-retake" id="retakeBtn">🔁 Retake Practice</button>
+      <a class="btn btn-primary" id="practiceMoreBtn" href="practice-setup.html">Take Examination</a>
+      <button type="button" class="btn btn-retake" id="retakeBtn">🔁 Retake Examination</button>
       <a class="btn btn-secondary" href="practice.html">Back to Practice</a>
     </div>
   </div>
@@ -442,7 +441,8 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
         { v: p + '%', c: tc, l: 'Accuracy' },
         { v: formatDuration(m.duration), c: 'blue', l: 'Time Taken' },
         { v: m.correct, c: 'green', l: 'Correct' },
-        { v: m.wrong, c: 'red', l: 'Incorrect' }
+        { v: m.wrong, c: 'red', l: 'Incorrect' },
+        { v: m.total - m.unanswered, c: 'blue', l: 'Attempted' }
       ];
       if (m.unanswered > 0) cards.push({ v: m.unanswered, c: 'amber', l: 'Unanswered' });
       $('statsGrid').innerHTML = cards.map((x) =>
@@ -480,9 +480,11 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
 
       const q = m.courseId ? `?course=${encodeURIComponent(m.courseId)}` : '';
       $('practiceMoreBtn').href = CONFIG.setupPage + q;
-      $('practiceMoreBtn').textContent = m.title ? `Practice More ${m.title}` : 'Practice More';
+      $('practiceMoreBtn').textContent = m.title ? `Take Examination · ${m.title}` : 'Take Examination';
 
       renderReview();
+      $('reviewSection').hidden = true;
+      $('viewReviewBtn').hidden = false;
 
       $('loadingState').hidden = true;
       $('emptyState').hidden = true;
@@ -493,24 +495,16 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
 
     function renderReview() {
       const m = model;
-      const counts = {
-        wrong: m.items.filter(x => x.answered && !x.isCorrect).length,
-        unanswered: m.items.filter(x => !x.answered).length,
-        correct: m.correct,
-        all: m.total
-      };
-      const labels = { wrong:'Incorrect', unanswered:'Unanswered', correct:'Correct', all:'All questions' };
-      [['tabWrong','wrong'],['tabUnanswered','unanswered'],['tabCorrect','correct'],['tabAll','all']].forEach(([id,key]) => {
+      const counts = { wrong: m.items.filter(x => !x.isCorrect).length, correct: m.correct };
+      const labels = { wrong:'Incorrect', correct:'Correct' };
+      [['tabWrong','wrong'],['tabCorrect','correct']].forEach(([id,key]) => {
         const b = $(id);
         b.textContent = labels[key] + ' (' + counts[key] + ')';
         b.setAttribute('aria-pressed', String(reviewFilter === key));
       });
       const query = reviewQuery.trim().toLocaleLowerCase();
       const filtered = m.items.filter(x => {
-        const matchesFilter = reviewFilter === 'all' ||
-          (reviewFilter === 'wrong' && x.answered && !x.isCorrect) ||
-          (reviewFilter === 'unanswered' && !x.answered) ||
-          (reviewFilter === 'correct' && x.isCorrect);
+        const matchesFilter = reviewFilter === 'wrong' ? !x.isCorrect : x.isCorrect;
         const haystack = [x.question, x.topic, x.explanation, ...x.options.map(optText)].join(' ').toLocaleLowerCase();
         return matchesFilter && (!query || haystack.includes(query));
       });
@@ -545,7 +539,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
         return '<article class="rev-item ' + (state === 'good' ? 'good' : 'bad') + '">' +
           '<div class="rev-head"><span class="rev-num">Question ' + (x.pos + 1) + '</span><span class="tag ' + state + '">' + tagText + '</span></div>' +
           topic + '<div class="rev-q">' + esc(x.question) + '</div>' + figure + youBlock + correctBlock +
-          '<details class="review-details"><summary>Review all options and explanation</summary>' + choices + exp + '</details></article>';
+          '<div class="review-details">' + choices + exp + '</div></article>';
       }).join('');
     }
 
@@ -602,10 +596,15 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
 
     $('statusRetry').addEventListener('click', load);
     $('retakeBtn').addEventListener('click', retake);
+    $('viewReviewBtn').addEventListener('click', () => {
+      $('reviewSection').hidden = false;
+      $('viewReviewBtn').hidden = true;
+      reviewFilter = 'wrong';
+      renderReview();
+      $('reviewSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     $('tabWrong').addEventListener('click', () => { reviewFilter = 'wrong'; renderReview(); });
-    $('tabUnanswered').addEventListener('click', () => { reviewFilter = 'unanswered'; renderReview(); });
     $('tabCorrect').addEventListener('click', () => { reviewFilter = 'correct'; renderReview(); });
-    $('tabAll').addEventListener('click', () => { reviewFilter = 'all'; renderReview(); });
     $('reviewSearch').addEventListener('input', e => { reviewQuery = e.target.value || ''; renderReview(); });
     document.addEventListener('DOMContentLoaded', load);
   })();
