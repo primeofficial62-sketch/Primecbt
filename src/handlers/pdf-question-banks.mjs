@@ -90,7 +90,7 @@ export async function processPdfQuestionBankJobs(env,limit=1) {
       const count=Math.min(100,(countRows||[]).length);
       const ready=count===100;
       await rest(env,"/rest/v1/pdf_question_banks?id=eq."+enc(bank.id),{method:"PATCH",body:{generated_count:count,batch_number:batch+1,status:ready?"ready":"pending",last_error:null,ready_at:ready?new Date().toISOString():null,updated_at:new Date().toISOString()}});
-      await rest(env,"/rest/v1/pdf_question_bank_jobs?id=eq."+enc(job.id),{method:"PATCH",body:{status:ready?"done":"pending",locked_until:null,retry_at:ready?null:new Date(Date.now()+1000).toISOString(),error:null,updated_at:new Date().toISOString()}});
+      await rest(env,"/rest/v1/pdf_question_bank_jobs?id=eq."+enc(job.id),{method:"PATCH",body:{status:ready?"done":"pending",attempts:0,locked_until:null,retry_at:ready?null:new Date(Date.now()+1000).toISOString(),error:null,updated_at:new Date().toISOString()}});
       if(ready)completed++;
     }catch(error){
       const message=String(error?.message||error).slice(0,300);
