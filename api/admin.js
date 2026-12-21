@@ -1888,6 +1888,25 @@ async function cacheMaterialCourseText(mat, text, candidates) {
   materialTextCache.set(key,{at:Date.now(),text:normalizedText});
 }
 
+async function enqueueAutomaticPdfQuestionBank(material) {
+  if (!material || !isPdfUrl(String(material.file_url || ''))) return {queued:false,reason:'not_pdf'};
+  const category=String(material.category||material.material_type||'').toLowerCase();
+  if (/past[\\s_-]*questions?/.test(category)) return {queued:false,reason:'past_questions'};
+  const signature=String(material.file_hash||material.file_url||'');
+  if (!signature) throw new Error('The PDF has no source fingerprint.');
+  let bank=((await sb('/rest/v1/pdf_question_banks?material_id=eq.'+enc(material.id)+'&source_signature=eq.'+enc(signature)+'&select=id,status,generated_count&limit=1')).data||[])[0];
+  if (bank && bank.status==='ready' && Number(bank.generated_count)===100) return {queued:false,reason:'already_ready'};
+  if (!bank) {
+    bank=((await sb('/rest/v1/pdf_question_banks',{method:'POST',headers:{Prefer:'return=representation'},body:{material_id:material.id,source_signature:signature,status:'pending',target_count:100,generated_count:0,batch_number:0}})).data||[])[0];
+  } else {
+    await sb('/rest/v1/pdf_question_banks?id=eq.'+enc(bank.id),{method:'PATCH',body:{status:'pending',last_error:null,updated_at:new Date().toISOString()}});
+  }
+  if (!bank) throw new Error('Could not create the automatic PDF question bank.');
+  await sb('/rest/v1/pdf_question_bank_jobs?on_conflict=bank_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:{bank_id:bank.id,status:'pending',attempts:0,locked_until:null,retry_at:null,error:null,manual_requested:true,updated_at:new Date().toISOString()}});
+  console.log('Automatic PDF question bank queued:',{material_id:String(material.id),bank_id:String(bank.id),target:100});
+  return {queued:true,bank_id:bank.id};
+}
+
 async function enqueueMaterialProcessingJob(materialId, reset, courseId) {
   const id = String(materialId || '');
   if (!isId(id)) throw new Error('A valid material ID is required for background processing.');
@@ -1949,6 +1968,10 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
     mat.course = courseLabel;
     mat.category = category;
     await cacheMaterialCourseText(mat,courseText);
+    if (category !== 'Past questions') {
+      try { await enqueueAutomaticPdfQuestionBank(Object.assign({},mat,{category:category,course:courseLabel})); }
+      catch (queueError) { console.error('Automatic PDF question-bank queue failed:',queueError && queueError.message || String(queueError)); throw queueError; }
+    }
 
     // Persist each detected course section as its own source material. The existing
     // durable text cache stores that section, so retries and generation never re-read
@@ -1976,6 +1999,7 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
         if (rows[0] && rows[0].id) {
           await cacheMaterialCourseText(rows[0],section.text);
           await sb('/rest/v1/material_index_jobs?on_conflict=material_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{material_id:String(rows[0].id)}});
+          if (category !== 'Past questions') await enqueueAutomaticPdfQuestionBank(Object.assign({},rows[0],{category:category}));
           await enqueueMaterialProcessingJob(rows[0].id,false,shardCourse.id);
         }
       }
