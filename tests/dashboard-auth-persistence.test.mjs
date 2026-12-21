@@ -17,12 +17,16 @@ test('dashboard recovery checks the selected session store before showing a reco
   assert.match(home, /sessionStorage\.getItem\(authTokenKey\) \|\| localStorage\.getItem\(authTokenKey\)/);
 });
 
-test('dashboard hero carousel respects reduced motion and stops while the tab is hidden', () => {
-  assert.match(home, /prefers-reduced-motion: reduce/);
+test('dashboard hero carousel starts on page load, rotates reliably, and pauses only while hidden', () => {
   assert.match(home, /function stopHeroCarousel\(\)/);
+  assert.match(home, /function startHeroCarousel\(\)/);
+  assert.match(home, /heroSlideTimer=window\.setInterval\([\s\S]*?\},5500\)/);
+  assert.match(home, /document\.addEventListener\('DOMContentLoaded',startHeroCarousel/);
+  assert.match(home, /window\.addEventListener\('pageshow',startHeroCarousel/);
   assert.match(home, /if\(document\.hidden\)stopHeroCarousel\(\)/);
   assert.match(home, /document\.addEventListener\('visibilitychange'/);
-  assert.match(home, /heroMotionPreference\.matches/);
+  assert.doesNotMatch(home.slice(home.indexOf('function startHeroCarousel'), home.indexOf('async function refreshPremiumHero')), /heroMotionPreference\.matches/);
+  assert.match(home, /@media\(prefers-reduced-motion:reduce\)\{\.hero-slide\{transition:none!important\}\}/);
 });
 
 test('dashboard hero images load only when their slide becomes active', () => {
