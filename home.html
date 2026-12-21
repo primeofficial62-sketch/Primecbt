@@ -2046,66 +2046,25 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function loadUser() {
-    let session = null, lastSessionError = null;
-    // Retry session restoration before treating a missing session as a real
-    // sign-out. A brief offline/refresh-token network failure must not clear
-    // the student's cached dashboard identity or send them to the login page.
-    // Never let Supabase session restoration hold the entire dashboard blank.
-    // A bounded wait allows the cached identity/hero to paint while auth retries quietly.
+    let session = null;
     try {
-      const sessionResult = await Promise.race([
-        supabaseClient.auth.getSession(),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Session restore timed out')), 3500))
-      ]);
-      session = sessionResult && sessionResult.data && sessionResult.data.session;
-      lastSessionError = sessionResult && sessionResult.error || null;
-    } catch (e) { lastSessionError = e; }
-
-    // Supabase may be waiting on a refresh-token request even though a valid
-    // session is already stored on this device. Use that still-valid session
-    // to paint the dashboard immediately; the SDK continues its own refresh
-    // and background data requests remain independently protected.
-    let hasStoredSession = false;
-    try {
-      const authTokenKey = 'sb-ibuqvaqlkpcqqreybiec-auth-token';
-      const raw = (rememberAuthSession
-        ? localStorage.getItem(authTokenKey) || sessionStorage.getItem(authTokenKey)
-        : sessionStorage.getItem(authTokenKey) || localStorage.getItem(authTokenKey));
-      const saved = raw ? JSON.parse(raw) : null;
-      const candidate = saved && (saved.currentSession || saved);
-      hasStoredSession = !!(candidate && candidate.access_token && candidate.user);
-      if (!session && hasStoredSession) {
-        let expiresAt = Number(candidate.expires_at || 0);
-        if (!expiresAt) {
-          try {
-            const payload = candidate.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-            expiresAt = Number(JSON.parse(atob(payload)).exp || 0);
-          } catch (_) {}
-        }
-        // A cached access token is only accepted when it has not expired.
-        if (expiresAt && expiresAt * 1000 > Date.now() + 15000) {
-          session = candidate;
-          console.warn('[home] Continuing with the valid locally stored session while Supabase refresh completes.');
-        }
+      // Do not make an auth decision until Supabase has emitted INITIAL_SESSION.
+      const initial = await window.PrimeAuth.waitForInitialSession();
+      session = initial && initial.session;
+      // A retry after the initial boot may observe a newly restored session.
+      if (!session) {
+        const current = await supabaseClient.auth.getSession();
+        if (current.error) throw current.error;
+        session = current.data && current.data.session;
       }
-    } catch (e) { console.warn('[home] Could not inspect the locally stored session:', e); }
-
-    if (!session) {
-      if (hasStoredSession || lastSessionError) {
-        console.warn('[home] Session restoration did not complete; showing the recovery screen.', lastSessionError);
-        // Do not leave students behind an invisible appRoot with an endless retry loop.
-        showSessionRecovery();
-        return;
-      }
-      window.location.replace('auth.html?mode=login');
+    } catch (error) {
+      console.warn('[home] Supabase session restoration failed; preserving the account and showing recovery.', error);
+      showSessionRecovery();
       return;
     }
-    if (sessionRecoveryOverlay) {
-      const recoveredOverlay = sessionRecoveryOverlay;
-      if (recoveredOverlay._retryTimer) window.clearTimeout(recoveredOverlay._retryTimer);
-      if (recoveredOverlay._onlineHandler) window.removeEventListener('online', recoveredOverlay._onlineHandler);
-      recoveredOverlay.remove();
-      sessionRecoveryOverlay = null;
+    if (!session) {
+      window.location.replace('/login.html?next=' + encodeURIComponent(location.pathname + location.search));
+      return;
     }
     const user = session.user;
     // Share the already-restored account identity with optional home widgets.
