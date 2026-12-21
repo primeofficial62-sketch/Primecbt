@@ -947,7 +947,7 @@ html body .app nav.bottom-nav .nav-item span{font-size:.70rem!important;line-hei
 
       <!-- Weak topics -->
       <section class="card weak" id="weakCard" hidden>
-        <div class="sec-head" style="margin-bottom:4px"><h3>Weak topics</h3><span class="count">Tap to practise</span></div>
+        <div class="sec-head" style="margin-bottom:4px"><h3>Recent weak topics</h3><span class="count">Recent practice · Tap to practise</span></div>
         <div id="weakList"></div>
       </section>
 
@@ -1675,9 +1675,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (aiCard) aiCard.href = 'ai-assistant.html?q=' + encodeURIComponent('Explain ' + subject + ' simply');
     } catch (e) { console.warn('[home] continue learning unavailable', e); }
   }
-  // ----- Weak topics -----
-  // Use persisted Supabase practice results. The former pcbt_scores_<uid> key
-  // is no longer written by the current practice flow, so it could stay empty.
+  // ----- Recent weak topics -----
+  // This is intentionally a recent-practice signal, not an all-time ranking:
+  // it aggregates the latest 500 persisted results for this student.
+  // The former pcbt_scores_<uid> key is no longer written by the current flow.
   async function initWeak(user) {
     const card = $('weakCard');
     const list = $('weakList');
