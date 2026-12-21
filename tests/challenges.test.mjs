@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { handleChallenges } from "../src/handlers/challenges.mjs";
 
@@ -205,4 +206,12 @@ test("Live challenge delivery never sends correct answers or explanations to stu
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("Home challenge widget polls moderately and refreshes immediately on focus", () => {
+  const widget = readFileSync(new URL("../challenges-widget.js", import.meta.url), "utf8");
+  assert.match(widget, /setInterval\(refreshHomeChallenges, 30000\)/);
+  assert.match(widget, /addEventListener\("focus", refreshHomeChallenges\)/);
+  assert.match(widget, /addEventListener\("visibilitychange", refreshHomeChallenges\)/);
+  assert.match(widget, /clearInterval\(liveRefresh\)/);
 });
