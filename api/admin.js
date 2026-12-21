@@ -3800,7 +3800,7 @@ const actions = {
     if(!course) throw new HttpError(404,'Course not found.');
     if(!course.code) return {course:course,pdfs:[]};
     const materials=(await sb('/rest/v1/materials?course=eq.'+enc(String(course.code).trim())+'&select=id,title,file_url,file_hash,category,material_type&order=title.asc&limit=1000')).data||[];
-    const pdfs=materials.filter(m=>/\\.pdf([?#]|$)/i.test(String(m.file_url||''))&&!isPastQuestionCategory(m.category||m.material_type));
+    const pdfs=materials.filter(m=>/\.pdf([?#]|$)/i.test(String(m.file_url||''))&&!isPastQuestionCategory(m.category||m.material_type));
     const ids=pdfs.map(m=>String(m.id));
     const banks=ids.length?((await sb('/rest/v1/pdf_question_banks?material_id=in.('+ids.map(enc).join(',')+')&select=id,material_id,status,generated_count,source_signature&limit=2000')).data||[]):[];
     return {course:course,pdfs:pdfs.map(m=>{const sig=String(m.file_hash||m.file_url||'');const bank=banks.find(x=>String(x.material_id)===String(m.id)&&String(x.source_signature)===sig);return{id:m.id,title:m.title||'Untitled PDF',ready:!!(bank&&bank.status==='ready'&&Number(bank.generated_count)===100)};})};
@@ -3812,7 +3812,7 @@ const actions = {
     if(!course) throw new HttpError(404,'Course not found.');
     if(!course.code) throw new HttpError(409,'This course has no course code to match its uploaded PDFs.');
     const materials=(await sb('/rest/v1/materials?course=eq.'+enc(String(course.code).trim())+'&select=id,title,file_url,file_hash,category,material_type&order=title.asc&limit=1000')).data||[];
-    const pdfs=materials.filter(m=>/\\.pdf([?#]|$)/i.test(String(m.file_url||''))&&!isPastQuestionCategory(m.category||m.material_type));
+    const pdfs=materials.filter(m=>/\.pdf([?#]|$)/i.test(String(m.file_url||''))&&!isPastQuestionCategory(m.category||m.material_type));
     if(!pdfs.length) return {queued:0,ready:0,found:0};
     let queued=0,ready=0;
     for(const m of pdfs){
