@@ -1282,7 +1282,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
         mode: timed ? 'timed' : 'practice',
         kind: state.kind,
         randomize: String(state.kind === 'quick' || state.kind === 'mock' ? true : state.randomize),
-        feedback: timed ? 'end' : 'instant',   // timed tests show answers at the end
+        feedback: 'end',   // all Practice, Timed and Mock sessions reveal corrections only after submission
         s: Date.now().toString(36)
       });
       if (timed) {
