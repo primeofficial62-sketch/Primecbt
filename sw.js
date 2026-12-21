@@ -1,6 +1,6 @@
 // ---- Version: bump this on every deploy so old caches get cleared ----
 // v4 clears previously cached HTML that can briefly expose the legacy palette.
-const VERSION = 'v138-section-load-optimization-20261221';
+const VERSION = 'v139-auth-logout-loop-fix-20261221';
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGES_CACHE = `pages-${VERSION}`;
 const IMAGE_CACHE = `images-${VERSION}`;
@@ -168,6 +168,11 @@ self.addEventListener('fetch', (e) => {
 
   const url = new URL(req.url);
   if (!/^https?:$/.test(url.protocol)) return;
+
+  // Authentication and the signed-in dashboard must always be network-fresh.
+  // A cached auth/home shell can replay stale session-routing code after logout.
+  if (url.origin === self.location.origin &&
+      ['/auth.html', '/login.html', '/home.html'].includes(url.pathname)) return;
 
   // Admin pages are authenticated workspaces. Keep them network-only: never
   // cache the admin shell or its assets in the shared student PWA cache.
