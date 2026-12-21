@@ -1824,3 +1824,13 @@ test('admin processing dashboard reports true material targets and provides work
   assert.match(adminHtml, /\$\('sheetBody'\)\.querySelectorAll\('\[data-pq-filter\]'\)/);
   assert.match(adminHtml, /background:#C65D1E/);
 });
+
+
+test('PDF page explanation routes teach meaning instead of transcribing page text or repeating questions', () => {
+  assert.match(explainHandler, /YOUR JOB IS TO TEACH, NOT TRANSCRIBE/);
+  assert.match(explainHandler, /Do not copy, rewrite, paraphrase line-by-line/);
+  assert.match(explainHandler, /explain what it means in your own teaching language/);
+  assert.match(explainDetails, /NON-NEGOTIABLE TEACHING RULE/);
+  assert.match(explainDetails, /instead of copying the question/);
+  assert.match(explainDetails, /explain their meaning and patterns rather than copying their contents/);
+});
