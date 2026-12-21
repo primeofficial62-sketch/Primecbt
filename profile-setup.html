@@ -488,7 +488,7 @@
   let finishing = false;
   let currentUser = null;
   let schools = [], colleges = [], departments = [], levels = [];
-  // Where to go after setup: same-site .html page saved by auth.html (sessionStorage 'auth_next'), else home.html
+  // Where to go after setup: same-site .html page saved by login.html (sessionStorage 'auth_next'), else home.html
   function nextUrl() {
     let n = '';
     try { n = sessionStorage.getItem('auth_next') || ''; } catch (e) { n = ''; }
