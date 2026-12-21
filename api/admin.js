@@ -5183,7 +5183,13 @@ const actions = {
     const courseId = String(b.course_id || '').trim();
     const courseValue = String(b.course || '').trim();
     if (!fileUrl || !/\/api\/material-pdf\//.test(fileUrl)) throw new HttpError(400, 'Upload a PDF before scanning it.');
-    const text = await loadMaterialText({ file_url: fileUrl });
+    // Prefer text extracted from the local PDF in the admin screen. This avoids
+    // a second R2 download in the preview request; background processing still
+    // reads and caches the original R2 object after the material is saved.
+    const suppliedText = String(b.source_text || '').replace(/\u0000/g, '').slice(0, MAX_TEXT);
+    const text = suppliedText.replace(/\s/g, '').length >= 200
+      ? suppliedText
+      : await loadMaterialText({ file_url: fileUrl });
     const courses = (await sb('/rest/v1/courses?select=id,title,code&limit=3000')).data || [];
     let explicitCourse = null;
     if (courseId || courseValue) {
