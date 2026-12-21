@@ -1891,7 +1891,7 @@ async function cacheMaterialCourseText(mat, text, candidates) {
 async function enqueueAutomaticPdfQuestionBank(material) {
   if (!material || !isPdfUrl(String(material.file_url || ''))) return {queued:false,reason:'not_pdf'};
   const category=String(material.category||material.material_type||'').toLowerCase();
-  if (/past[\\s_-]*questions?/.test(category)) return {queued:false,reason:'past_questions'};
+  if (/past[\s_-]*questions?/.test(category)) return {queued:false,reason:'past_questions'};
   const signature=String(material.file_hash||material.file_url||'');
   if (!signature) throw new Error('The PDF has no source fingerprint.');
   let bank=((await sb('/rest/v1/pdf_question_banks?material_id=eq.'+enc(material.id)+'&source_signature=eq.'+enc(signature)+'&select=id,status,generated_count&limit=1')).data||[])[0];
@@ -1902,7 +1902,7 @@ async function enqueueAutomaticPdfQuestionBank(material) {
     await sb('/rest/v1/pdf_question_banks?id=eq.'+enc(bank.id),{method:'PATCH',body:{status:'pending',last_error:null,updated_at:new Date().toISOString()}});
   }
   if (!bank) throw new Error('Could not create the automatic PDF question bank.');
-  await sb('/rest/v1/pdf_question_bank_jobs?on_conflict=bank_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:{bank_id:bank.id,status:'pending',attempts:0,locked_until:null,retry_at:null,error:null,manual_requested:true,updated_at:new Date().toISOString()}});
+  await sb('/rest/v1/pdf_question_bank_jobs?on_conflict=bank_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:{bank_id:bank.id,status:'pending',attempts:0,locked_until:null,retry_at:null,error:null,manual_requested:false,updated_at:new Date().toISOString()}});
   console.log('Automatic PDF question bank queued:',{material_id:String(material.id),bank_id:String(bank.id),target:100});
   return {queued:true,bank_id:bank.id};
 }
