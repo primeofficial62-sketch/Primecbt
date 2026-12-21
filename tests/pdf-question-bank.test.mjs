@@ -43,5 +43,5 @@ test("PDF bank retrieval requires an authenticated student and a material they c
   assert.match(worker, /Authorization:"Bearer "\+token/);
   assert.match(worker, /\/rest\/v1\/materials\?select=id,title,course,file_url,file_hash/);
   assert.match(worker, /bank\.status!=="ready"/);
-  assert.match(worker, /questions\.length!==100/);
+  assert.match(worker, /all.length!==100/);
 });
