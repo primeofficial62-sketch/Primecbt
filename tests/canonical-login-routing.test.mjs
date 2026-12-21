@@ -68,3 +68,13 @@ test('known application routes no longer send users to the old auth page', () =>
   ];
   for (const file of files) assert.doesNotMatch(read(file), /auth\.html/, file);
 });
+
+test('successful email login always completes post-auth navigation', () => {
+  const login = read('login.html');
+  assert.match(login, /async function routeAfterAuth\(session\)/);
+  assert.match(login, /if \(!session\?\.user\?\.id\)/);
+  assert.match(login, /Promise\.race\(\[/);
+  assert.match(login, /window\.location\.replace\(destination\.startsWith\('\/'\) \? destination : '\/' \+ destination\)/);
+  assert.match(login, /post-login routing failed/);
+  assert.match(login, /window\.location\.replace\('\/home\.html'\)/);
+});
