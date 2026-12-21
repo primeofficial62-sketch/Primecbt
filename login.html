@@ -2518,11 +2518,23 @@ resendResetLink.addEventListener('click', async (e) => {
     if (e.target.checked) document.getElementById('termsError').style.display = 'none';
   });
 
+  // Preserve the explicit-logout landing behavior previously owned by auth.html.
+  // This prevents a stale INITIAL_SESSION event from routing back into the dashboard.
+  const explicitLogoutPending = (() => {
+    const fromUrl = urlParams.get('logged_out') === '1';
+    let fromTab = false;
+    try {
+      fromTab = sessionStorage.getItem('prime_explicit_logout_v1') === '1';
+      if (fromTab) sessionStorage.removeItem('prime_explicit_logout_v1');
+    } catch (_) {}
+    return fromUrl || fromTab;
+  })();
+
   // ========== ROUTE AFTER AUTH ==========
   // Runs when the page loads with a session (e.g. just returned from Google).
   let routed = false;
   async function routeAfterAuth(session) {
-    if (routed) return;
+    if (explicitLogoutPending || routed) return;
     routed = true;
     markReturningUser();
 
@@ -2605,7 +2617,14 @@ resendResetLink.addEventListener('click', async (e) => {
     });
   }
 
-  window.PrimeAuth.waitForInitialSession().then(({ session }) => {
+  window.PrimeAuth.waitForInitialSession().then(async ({ session }) => {
+    if (explicitLogoutPending) {
+      try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
+      window.PrimeAuth.clearLegacySession();
+      try { localStorage.removeItem('pcbt_snap'); } catch (_) {}
+      showPage();
+      return;
+    }
     if (session) {
       routeAfterAuth(session);
     } else if (!isOAuthReturn) {
