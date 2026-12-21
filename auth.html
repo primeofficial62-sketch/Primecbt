@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="en" data-prime-theme="dark" class="dark-mode">
 <head>
+  <script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var hash = window.location.hash || '';
+  var callback = /(?:access_token|refresh_token|code=|error|type=)/i.test(hash + window.location.search);
+  var explicitLogout = params.get('logged_out') === '1';
+  if (!callback && !explicitLogout) {
+    window.location.replace('/login.html' + window.location.search + hash);
+  }
+})();
+</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#050B1A">
