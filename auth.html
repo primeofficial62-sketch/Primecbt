@@ -1027,10 +1027,12 @@ const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
 
   const authStorage = {
     getItem(key) {
+      // Read either store so a preference change never makes a valid session
+      // invisible during a page transition. Writes still use the chosen store.
       try {
-        return rememberAuthSession
-          ? localStorage.getItem(key)
-          : sessionStorage.getItem(key);
+        const preferred = rememberAuthSession ? localStorage : sessionStorage;
+        const fallback = rememberAuthSession ? sessionStorage : localStorage;
+        return preferred.getItem(key) || fallback.getItem(key);
       } catch (_) { return null; }
     },
     setItem(key, value) {
@@ -2426,6 +2428,9 @@ resendResetLink.addEventListener('click', async (e) => {
   // Runs when the page loads with a session (e.g. just returned from Google).
   let routed = false;
   async function routeAfterAuth(session) {
+    // An explicit logout landing must remain on the sign-in screen even if
+    // Supabase briefly emits a stale INITIAL_SESSION during SDK startup.
+    if (explicitLogoutPending) return;
     if (routed) return;
     routed = true;
     markReturningUser();
@@ -2510,18 +2515,24 @@ resendResetLink.addEventListener('click', async (e) => {
   }
 
   const explicitLogoutPending = (() => {
+    // The URL flag survives even if sessionStorage is unavailable or cleared
+    // during navigation. Consume the tab marker as a secondary signal.
+    const fromUrl = urlParams.get('logged_out') === '1';
+    let fromTab = false;
     try {
-      const pending = sessionStorage.getItem('prime_explicit_logout_v1') === '1';
-      if (pending) sessionStorage.removeItem('prime_explicit_logout_v1');
-      return pending;
-    } catch (_) { return false; }
+      fromTab = sessionStorage.getItem('prime_explicit_logout_v1') === '1';
+      if (fromTab) sessionStorage.removeItem('prime_explicit_logout_v1');
+    } catch (_) {}
+    return fromUrl || fromTab;
   })();
 
   supabaseClient.auth.getSession().then(async ({ data }) => {
     if (explicitLogoutPending) {
-      // Never auto-route back into a stale session after an explicit user logout.
+      // Do not route on any session observed during this logout landing.
+      // Clear both stores after asking Supabase to end the local session.
       try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
       try { authStorage.removeItem('sb-ibuqvaqlkpcqqreybiec-auth-token'); } catch (_) {}
+      try { localStorage.removeItem('pcbt_snap'); } catch (_) {}
       showPage();
       return;
     }
