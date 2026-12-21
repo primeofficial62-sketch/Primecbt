@@ -1,5 +1,5 @@
 // profile-gate.js
-// Shared by auth.html, home.html and profile-setup.html.
+// Shared by login.html, home.html and profile-setup.html.
 // Google accounts created BEFORE this date are treated as already set up,
 // so existing users are not forced through the setup page.
 const PROFILE_SETUP_CUTOFF_MS = Date.parse('2026-10-11T00:00:00Z');
