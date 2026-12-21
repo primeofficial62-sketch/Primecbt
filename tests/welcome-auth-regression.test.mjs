@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-const authPages = ['auth.html', 'login.html', 'signup.html'];
+const authPages = ['login.html', 'signup.html'];
 
 test('Welcome page preserves reduced-motion and visibility-aware slideshow behaviour', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -16,6 +16,13 @@ test('Welcome page preserves reduced-motion and visibility-aware slideshow behav
   assert.match(html, /if\(!slideshowPaused\)preloadNextImage\(active\)/);
   assert.match(html, /primeWelcomeMenuButton/);
   assert.match(html, /aria-expanded/);
+});
+
+test('legacy auth route forwards all query and hash state to login.html', () => {
+  const legacy = fs.readFileSync(path.join(root, 'auth.html'), 'utf8');
+  assert.match(legacy, /window\.location\.replace\(destination\)/);
+  assert.match(legacy, /window\.location\.search \+ window\.location\.hash/);
+  assert.doesNotMatch(legacy, /id="switcher"|role="tablist"|panel-login|panel-register/);
 });
 
 test('all Auth entry points use the same persistent Supabase client', () => {
