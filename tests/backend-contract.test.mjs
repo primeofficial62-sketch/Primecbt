@@ -722,13 +722,13 @@ test('home dashboard paints cached identity and avatar before network refresh', 
   assert.match(home, /putSnap\(\{ name: firstName, avatar: photo \|\| '' \}\)/);
 });
 
-test('home dashboard session restoration has a hard timeout and does not stay blank', () => {
-  assert.match(home, /Session restore timed out/);
-  assert.match(home, /setTimeout\(\(\) => reject\(new Error\('Session restore timed out'\)\), 3500\)/);
-  assert.match(home, /showSessionRecovery\(\)/);
+test('home dashboard waits for Supabase INITIAL_SESSION and preserves sessions on network failure', () => {
+  assert.match(home, /await window\.PrimeAuth\.waitForInitialSession\(\)/);
+  assert.match(home, /catch \(error\)[\s\S]*?showSessionRecovery\(\)/);
   assert.match(home, /primeSessionRetry/);
   assert.match(home, /appRoot'\)\.classList\.add\('ready'\)/);
-  assert.doesNotMatch(home, /for \(let attempt = 0; attempt < 5 && !session; attempt\+\+\)/);
+  assert.doesNotMatch(home, /Session restore timed out/);
+  assert.doesNotMatch(home, /Promise\.race\(\[\s*supabaseClient\.auth\.getSession/);
 });
 
 
