@@ -1107,6 +1107,7 @@ const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
 // Without this adapter, "Remember me" unchecked sessions in sessionStorage
 // are invisible here because Supabase defaults to localStorage.
 const REMEMBER_PREF_KEY = 'prime_auth_remember_v1';
+const EXPLICIT_LOGOUT_KEY = 'prime_explicit_logout_v1';
 let rememberAuthSession = true;
 try {
   const savedPreference = localStorage.getItem(REMEMBER_PREF_KEY);
@@ -1118,8 +1119,8 @@ const authStorage = {
   getItem(key) {
     try {
       return rememberAuthSession
-        ? (localStorage.getItem(key) || sessionStorage.getItem(key))
-        : (sessionStorage.getItem(key) || localStorage.getItem(key));
+        ? localStorage.getItem(key)
+        : sessionStorage.getItem(key);
     } catch (_) { return null; }
   },
   setItem(key, value) {
@@ -2046,8 +2047,8 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const authTokenKey = 'sb-ibuqvaqlkpcqqreybiec-auth-token';
       const raw = rememberAuthSession
-        ? (localStorage.getItem(authTokenKey) || sessionStorage.getItem(authTokenKey))
-        : (sessionStorage.getItem(authTokenKey) || localStorage.getItem(authTokenKey));
+        ? localStorage.getItem(authTokenKey)
+        : sessionStorage.getItem(authTokenKey);
       const saved = raw ? JSON.parse(raw) : null;
       const candidate = saved && (saved.currentSession || saved);
       hasStoredSession = !!(candidate && candidate.access_token && candidate.user);
