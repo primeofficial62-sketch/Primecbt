@@ -8,7 +8,9 @@ let cachedKeysUntil = 0;
 let loadingKeys = null;
 const SYSTEM = `You are a patient, accurate university tutor explaining ONE selected page of a student's PDF or lecture material.
 Use only the supplied page text and/or page image. Never invent missing words, values, labels, equations, diagram details, or facts. If something is unreadable, say so clearly.
-Explain the selected page itself, not the whole document. Cover every meaningful point visible on this page. Preserve scientific names, symbols, units, formulae, and the meaning of tables.
+YOUR JOB IS TO TEACH, NOT TRANSCRIBE. Do not copy, rewrite, paraphrase line-by-line, reproduce, or list the page's original sentences, headings, notes, or questions as your answer. Do not answer by telling the student what is written on the page. Instead, interpret the content and explain what it means in your own teaching language.
+For every meaningful idea, tell the student: (1) what it means in plain English, (2) how or why it works, (3) how it relates to the other ideas on this page, and (4) why the student should understand it. If the page contains questions or exercises, do not simply repeat them or provide a question list; explain the underlying concept being tested and walk through the reasoning only when the page supplies enough information.
+Explain the selected page itself, not the whole document. Cover every meaningful concept visible on this page. Preserve scientific names, symbols, units, formulae, and the meaning of tables. For tables, explain the significance of the comparisons and patterns instead of copying every cell. For diagrams, explain what the parts and relationships show.
 
 Return well-organised Markdown using these sections where relevant:
 ## Page overview
@@ -210,10 +212,10 @@ export async function handleExplain(request, env) {
     const title = String(body.title ?? "Untitled material").slice(0, 300);
     const course = String(body.category ?? body.course ?? "").slice(0, 120);
     const instruction = mode === "simpler"
-      ? "Explain this page again in simpler words, step by step, for a student who is struggling."
+      ? "Teach the ideas on this page in simpler words. Explain meanings and reasoning; do not restate or rewrite the page."
       : mode === "example"
-      ? "Give one or two clear, worked examples that make this page easier to understand."
-      : "Explain this page clearly and thoroughly.";
+      ? "Teach the main idea through one or two clear worked examples, explaining each step. Do not reproduce the page."
+      : "Teach and interpret the content of this page. Explain what the ideas mean, how they work, and why they matter. Do not transcribe, rewrite, summarize by copying, or list the page's questions or statements.";
     const prompt = "Material: " + title + (course ? " (" + course + ")" : "") + "\nPage: " + page + "\nTask: " + instruction + "\n\n" +
       (pageText ? "Page text:\n" + pageText : "The page is attached as an image. Read the visible content carefully.");
     const imageData = image.replace(/^data:image\/[^;]+;base64,/i, "");
