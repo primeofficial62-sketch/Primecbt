@@ -3793,6 +3793,44 @@ async function quizDashboardAnalytics() {
   }
 
 const actions = {
+  async pdf_question_bank_preview(req,res,b) {
+    await requireAuth(req);
+    if (!isId(String(b.course_id||''))) throw new HttpError(400,'Choose a course.');
+    const course=((await sb('/rest/v1/courses?id=eq.'+enc(b.course_id)+'&select=id,title,code&limit=1')).data||[])[0];
+    if(!course) throw new HttpError(404,'Course not found.');
+    if(!course.code) return {course:course,pdfs:[]};
+    const materials=(await sb('/rest/v1/materials?course=eq.'+enc(String(course.code).trim())+'&select=id,title,file_url,file_hash,category,material_type&order=title.asc&limit=1000')).data||[];
+    const pdfs=materials.filter(m=>/\\.pdf([?#]|$)/i.test(String(m.file_url||''))&&!isPastQuestionCategory(m.category||m.material_type));
+    const ids=pdfs.map(m=>String(m.id));
+    const banks=ids.length?((await sb('/rest/v1/pdf_question_banks?material_id=in.('+ids.map(enc).join(',')+')&select=id,material_id,status,generated_count,source_signature&limit=2000')).data||[]):[];
+    return {course:course,pdfs:pdfs.map(m=>{const sig=String(m.file_hash||m.file_url||'');const bank=banks.find(x=>String(x.material_id)===String(m.id)&&String(x.source_signature)===sig);return{id:m.id,title:m.title||'Untitled PDF',ready:!!(bank&&bank.status==='ready'&&Number(bank.generated_count)===100)};})};
+  },
+  async pdf_question_bank_start_course(req,res,b) {
+    await requireAuth(req);
+    if (!isId(String(b.course_id||''))) throw new HttpError(400,'Choose a course.');
+    const course=((await sb('/rest/v1/courses?id=eq.'+enc(b.course_id)+'&select=id,title,code&limit=1')).data||[])[0];
+    if(!course) throw new HttpError(404,'Course not found.');
+    if(!course.code) throw new HttpError(409,'This course has no course code to match its uploaded PDFs.');
+    const materials=(await sb('/rest/v1/materials?course=eq.'+enc(String(course.code).trim())+'&select=id,title,file_url,file_hash,category,material_type&order=title.asc&limit=1000')).data||[];
+    const pdfs=materials.filter(m=>/\\.pdf([?#]|$)/i.test(String(m.file_url||''))&&!isPastQuestionCategory(m.category||m.material_type));
+    if(!pdfs.length) return {queued:0,ready:0,found:0};
+    let queued=0,ready=0;
+    for(const m of pdfs){
+      const signature=String(m.file_hash||m.file_url||'');
+      let bank=((await sb('/rest/v1/pdf_question_banks?material_id=eq.'+enc(m.id)+'&source_signature=eq.'+enc(signature)+'&select=id,status,generated_count&limit=1')).data||[])[0];
+      if(bank&&bank.status==='ready'&&Number(bank.generated_count)===100){ready++;continue;}
+      if(!bank){
+        bank=((await sb('/rest/v1/pdf_question_banks',{method:'POST',headers:{Prefer:'return=representation'},body:{material_id:m.id,source_signature:signature,status:'pending',target_count:100,generated_count:0,batch_number:0}})).data||[])[0];
+      }else{
+        await sb('/rest/v1/pdf_question_banks?id=eq.'+enc(bank.id),{method:'PATCH',body:{status:'pending',last_error:null,updated_at:new Date().toISOString()}});
+      }
+      if(!bank) throw new HttpError(500,'Could not create the PDF question bank for '+(m.title||m.id)+'.');
+      await sb('/rest/v1/pdf_question_bank_jobs?on_conflict=bank_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:{bank_id:bank.id,status:'pending',attempts:0,locked_until:null,retry_at:null,error:null,manual_requested:true,updated_at:new Date().toISOString()}});
+      queued++;
+    }
+    return {found:pdfs.length,queued:queued,ready:ready,questions_target:queued*100};
+  },
+
 
   async content_duplicates_scan(req) {
     await requireAuth(req);
