@@ -10,7 +10,7 @@ const studyTools = await readFile(new URL('../src/handlers/study-tools.mjs', imp
 const explainHandler = await readFile(new URL('../src/handlers/explain.mjs', import.meta.url), 'utf8');
 const explainDetails = await readFile(new URL('../index.ts', import.meta.url), 'utf8');
 const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-const auth = await readFile(new URL('../auth.html', import.meta.url), 'utf8');
+const auth = await readFile(new URL('../signup.html', import.meta.url), 'utf8');
 const academics = await readFile(new URL('../academics.js', import.meta.url), 'utf8');
 const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
 const practiceHtml = await readFile(new URL('../practice.html', import.meta.url), 'utf8');
@@ -671,7 +671,7 @@ test('course question generation uses bounded 50-question batches and structured
 test('admin sign-up lists can manage colleges and their departments', async () => {
   const admin = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   const api = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  const auth = await readFile(new URL('../auth.html', import.meta.url), 'utf8');
+  const auth = await readFile(new URL('../signup.html', import.meta.url), 'utf8');
   assert.match(admin, /id: 'colleges'.*table: 'colleges'/);
   assert.match(admin, /id: 'departments'.*table: 'departments'/);
   assert.match(admin, /key: 'college_id'.*lookup: 'colleges'/);
