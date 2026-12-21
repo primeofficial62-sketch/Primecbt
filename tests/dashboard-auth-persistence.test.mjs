@@ -34,7 +34,7 @@ test('dashboard hero images load only when their slide becomes active', () => {
 
 test('dashboard inline JavaScript parses without syntax errors', async () => {
   const vm = await import('node:vm');
-  const scripts = [...home.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+  const scripts = [...home.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
   assert.ok(scripts.length >= 10, 'expected the dashboard inline scripts to be present');
   scripts.forEach((match, index) => {
     if (!match[1].trim()) return;
