@@ -374,6 +374,9 @@
     :root { --emerald:#173B70; --surface:#0B1530; --surface-2:#14264A; --border:#31496F; }
     .app, .topbar, .bottom-bar, .voice-panel, .reader-drawer, .explain-sheet, .note-card { background:#071329 !important; }
     .topbar { gap:8px; min-width:0; }
+    .pdf-practice-nav{display:inline-flex!important;align-items:center;gap:6px;padding:0 10px!important;white-space:nowrap;font-size:12px!important;font-weight:750!important;min-width:max-content}
+    .pdf-practice-nav svg{width:17px;height:17px;flex:0 0 17px}
+    .top-actions #pdfPracticeFab[hidden]{display:none!important}
     .top-left { flex:1 1 120px; min-width:0; }
     .top-actions { flex:0 1 auto; min-width:0; max-width:62vw; overflow-x:auto; overflow-y:hidden; white-space:nowrap; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
     .top-actions::-webkit-scrollbar,.voice-panel::-webkit-scrollbar,.explain-actions::-webkit-scrollbar { display:none; }
@@ -637,6 +640,9 @@ html body > #explainSheet .ex-all-complete{
         <button type="button" class="reader-tool-btn" id="highlightBtn" aria-label="Highlight this page" title="Highlight page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M2 20h20"/><path d="M5 20 3 9l6-6 8 8-6 6"/></svg>
         </button>
+        <button type="button" class="reader-tool-btn pdf-practice-nav" id="pdfPracticeFab" disabled title="Practise with this PDF" aria-label="Practise with this PDF">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h8M8 9h8M8 13h5"/><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="m15 17 2 2 4-4"/></svg><span>Practise PDF</span>
+        </button>
         <button type="button" class="icon-btn" id="refreshBtn" aria-label="Refresh PDF reader" title="Refresh reader">↻</button>
       </div>
     </header>
@@ -717,8 +723,6 @@ html body > #explainSheet .ex-all-complete{
     </div>
 
 
-<button type="button" class="explain-fab pdf-practice-fab" id="pdfPracticeFab" disabled title="Practise with this PDF" aria-label="Practise with this PDF">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h8M8 9h8M8 13h5"/><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="m15 17 2 2 4-4"/></svg><span>Practise PDF</span></button>
 <section class="pdf-practice-overlay" id="pdfPracticeOverlay" hidden role="dialog" aria-modal="true" aria-label="Practise with this PDF">
 <div class="pdf-practice-card">
 <div class="pdf-practice-head"><div><h2 id="pdfPracticeTitle">Practise with this PDF</h2><p class="pdf-practice-muted" id="pdfPracticeSubtitle">Questions will come only from this document.</p></div><button type="button" class="icon-btn" id="pdfPracticeClose" aria-label="Close practice">×</button></div>
@@ -1996,8 +2000,8 @@ html body > #explainSheet .ex-all-complete{
       fab.hidden = !$('explainSheet').hidden;
       $('explainFabLabel').textContent = 'Explain this page';
       const practiceFab = $('pdfPracticeFab');
-      practiceFab.disabled = !ready || !pdfDoc || !material || !material.id;
-      practiceFab.hidden = !ready || !$('explainSheet').hidden;
+      practiceFab.disabled = !pdfDoc || !material || !material.id;
+      practiceFab.hidden = !pdfDoc || totalPages < 1 || !$('explainSheet').hidden;
       fab.setAttribute('aria-label', ready ? 'Explain PDF page ' + currentPage + ' with PRIME AI' : 'Explain this page (available once the document opens)');
     }
 
