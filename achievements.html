@@ -220,7 +220,7 @@
   }
   const showError = (m) => { el.errText.textContent = m; el.err.hidden = false; };
   function redirectToLogin() {
-    // After logging in, auth.html sends the person back to this page
+    // After logging in, login.html sends the person back to this page
     const next = location.pathname.split('/').pop() + location.search;
     location.replace(`${CONFIG.loginPage}?mode=login&next=${encodeURIComponent(next)}`);
   }
