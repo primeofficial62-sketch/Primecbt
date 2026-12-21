@@ -408,9 +408,21 @@ export async function handleStudyTools(request, env) {
       const excluded = Array.isArray(body.exclude_questions) ? body.exclude_questions.map(q => String(q).slice(0,240)).filter(Boolean).slice(-60) : [];
       const avoid = excluded.length ? "\nAvoid repeating or paraphrasing these earlier questions. Test different concepts and sections of this SAME PDF:\n" + excluded.map((q,i)=>(i+1)+". "+q).join("\n") : "";
       output = await generateStudyJson(env,url,parts,SYSTEM,materialText,
-        head+"Create EXACTLY "+requested+" fair university-level multiple-choice practice questions. Inspect the ENTIRE attached PDF from its first page through its final page, including scanned/image-only pages, diagrams, tables, captions and examples. Use ONLY this PDF; no outside knowledge. Cover different sections, not only the opening pages. Each question needs exactly four distinct options, one unambiguous correct answer, varied correct-answer positions and a concise explanation grounded in the PDF. Return JSON: {\"questions\":[{\"question\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"answer_index\":0,\"explanation\":\"\"}]}" + avoid + tail);
-      const questions = Array.isArray(output?.questions) ? output.questions.filter(q=>q&&q.question&&Array.isArray(q.options)&&q.options.length===4&&new Set(q.options.map(v=>String(v).trim().toLowerCase())).size===4&&Number.isInteger(q.answer_index)&&q.answer_index>=0&&q.answer_index<=3).map(q=>({question:String(q.question).slice(0,1000),options:q.options.map(v=>String(v).slice(0,500)),answer_index:q.answer_index,explanation:String(q.explanation||"").slice(0,1500)})) : [];
-      if(questions.length<requested)throw new HttpError(502,"The AI could not generate all "+requested+" reliable questions from this PDF. Try fewer questions or try again.");
+        head+"Create EXACTLY "+requested+" concise, fair university-level multiple-choice questions. Read and use the ENTIRE attached PDF, from first page to last, including scanned/image-only pages, diagrams, tables, captions and examples. Plan coverage across the beginning, middle and end before writing questions. Use ONLY this PDF; never add outside facts. Keep each question and each of its four options short. Give one unambiguous correct answer, vary answer positions, and use a brief one-sentence explanation directly supported by the PDF. Avoid lengthy introductions or repeated concepts. Return ONLY this JSON shape with exactly "+requested+" items: {\"questions\":[{\"question\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"answer_index\":0,\"explanation\":\"\"}]}" + avoid + tail);
+      // Gemini sometimes serializes answer_index as a numeric string. Normalize it
+      // rather than discarding an otherwise sound question and failing the whole set.
+      const questions = Array.isArray(output?.questions) ? output.questions.map(q => {
+        const answerIndex = Number(q?.answer_index);
+        const options = Array.isArray(q?.options) ? q.options.map(v => String(v ?? "").trim()) : [];
+        if (!q || !String(q.question || "").trim() || options.length !== 4 ||
+            options.some(v => !v) || new Set(options.map(v => v.toLowerCase())).size !== 4 ||
+            !Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex > 3) return null;
+        return { question:String(q.question).trim().slice(0,1000), options:options.map(v=>v.slice(0,500)),
+          answer_index:answerIndex, explanation:String(q.explanation||"").slice(0,1000) };
+      }).filter(Boolean) : [];
+      if(questions.length<Math.min(requested,5)) throw new HttpError(502,"The AI could not generate enough reliable questions from this PDF. Please try again.");
+      // Return every validated question rather than throwing away an otherwise useful
+      // set because one or two items in a large AI response were malformed.
       return json({title:mat.title||"PDF",questions:questions.slice(0,requested),source:"this_pdf_only"});
     }
 
