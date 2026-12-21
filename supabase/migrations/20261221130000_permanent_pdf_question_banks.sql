@@ -68,7 +68,7 @@ declare
   v_signature text;
   v_bank_id uuid;
 begin
-  if coalesce(new.file_url,'') !~* '\\.pdf([?#]|$)' then
+  if coalesce(new.file_url,'') !~* '\.pdf([?#]|$)' then
     return new;
   end if;
   v_signature := coalesce(nullif(new.file_hash,''),new.file_url);
@@ -95,7 +95,7 @@ for each row execute function public.enqueue_pdf_question_bank();
 -- Backfill every PDF already present, not just future uploads.
 insert into public.pdf_question_banks(material_id,source_signature,status,target_count)
 select id,coalesce(nullif(file_hash,''),file_url),'pending',100
-from public.materials where coalesce(file_url,'') ~* '\\.pdf([?#]|$)'
+from public.materials where coalesce(file_url,'') ~* '\.pdf([?#]|$)'
 on conflict(material_id,source_signature) do nothing;
 insert into public.pdf_question_bank_jobs(bank_id)
 select b.id from public.pdf_question_banks b
