@@ -2623,7 +2623,7 @@ async function runJob(req, job, t0, runState) {
       // following progress PATCH. Legacy untagged rows are covered by total_before
       // when that baseline was recorded; future rows carry generation_job_id.
       const taggedSaved = await safeCount('questions', '&generation_job_id=eq.' + enc(job.id));
-      const courseTotal = await safeCount('questions', '&course_id=eq.' + enc(job.course_id));
+      const courseTotal = await safeCount('questions', '&course_id=eq.' + enc(job.course_id) + '&is_active=eq.true');
       const legacySaved = Number(job.total_before) > 0
         ? Math.max(0, courseTotal - Number(job.total_before) - taggedSaved) : 0;
       const reconciledSaved = Math.min(Number(job.target) || 0, Math.max(saved, taggedSaved + legacySaved));
@@ -2775,7 +2775,7 @@ async function runJob(req, job, t0, runState) {
           if (!cachedJobSource) {
             const sharedCourse = ((await sb('/rest/v1/courses?id=eq.' + enc(job.course_id) + '&select=id,title,code,description')).data || [])[0];
             if (!sharedCourse) throw new Error('Course not found while preparing generation source.');
-            const sharedCourseCount = await withStageTimeout(count('questions', '&course_id=eq.' + enc(sharedCourse.id)), 20000, 'shared course question count');
+            const sharedCourseCount = await withStageTimeout(count('questions', '&course_id=eq.' + enc(sharedCourse.id) + '&is_active=eq.true'), 20000, 'shared active course question count');
             const sharedPractice = await withStageTimeout(getPracticeCourseTopicsUncached(sharedCourse), 20000, 'shared course practice topics');
             const sharedTopicSource = String(sharedPractice.source || '');
             const requestedTopicIds = Array.isArray(job.topic_ids) ? job.topic_ids.map(String).filter(function (x) { return !!x.trim(); }) : [];
@@ -2833,7 +2833,7 @@ async function runJob(req, job, t0, runState) {
           const sharedPdfParts = cachedJobSource.sharedPdfParts;
           // Refresh deduplication data for every batch so questions saved by an earlier
           // wave in this job are excluded from the next wave.
-          const recentExistingQuestions = (await withStageTimeout(sb('/rest/v1/questions?course_id=eq.' + enc(sharedCourse.id) + '&select=question&order=created_at.desc&limit=1000'), 20000, 'shared existing question lookup')).data || [];
+          const recentExistingQuestions = (await withStageTimeout(sb('/rest/v1/questions?course_id=eq.' + enc(sharedCourse.id) + '&is_active=eq.true&select=question&order=created_at.desc&limit=1000'), 20000, 'shared active existing question lookup')).data || [];
           const jobExistingQuestions = (await withStageTimeout(sb('/rest/v1/questions?generation_job_id=eq.' + enc(job.id) + '&select=question&limit=500'), 12000, 'job-saved question lookup')).data || [];
           const sharedExistingQuestions = recentExistingQuestions.concat(jobExistingQuestions);
           const sharedExistingKeys = Object.create(null);
