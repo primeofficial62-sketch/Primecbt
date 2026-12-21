@@ -1543,10 +1543,16 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!val) { showToast('Pick your exam date first'); return; }
       if (val < dateStr(new Date())) { showToast('Choose a date from today onwards'); return; }
       const btn = $('examSave'); btn.disabled = true;
-      const { error } = await supabaseClient.auth.updateUser({ data: { exam_date: val } });
-      btn.disabled = false;
-      if (error) { showToast(error.message); return; }
-      examDate = val; render(); showToast('Exam date saved ✅');
+      try {
+        const { error } = await supabaseClient.auth.updateUser({ data: { exam_date: val } });
+        if (error) { showToast(error.message || 'Could not save your exam date. Please try again.'); return; }
+        examDate = val; render(); showToast('Exam date saved ✅');
+      } catch (error) {
+        console.warn('[home] Exam date update failed:', error);
+        showToast('Could not save your exam date. Check your connection and try again.');
+      } finally {
+        btn.disabled = false;
+      }
     });
     $('examCancel').addEventListener('click', render);
     supabaseClient.auth.onAuthStateChange((event, sess) => {
