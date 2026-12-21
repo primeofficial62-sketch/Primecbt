@@ -1119,7 +1119,7 @@
         sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         const { data, error } = await sb.auth.getSession();
         if (error) throw error;
-        if (!data.session) { window.location.href = 'auth.html'; return; }
+        if (!data.session) { window.location.href = 'login.html'; return; }
 
         user = data.session.user;
         uid = user.id;
@@ -1133,7 +1133,7 @@
         subscribeRealtime();
 
         sb.auth.onAuthStateChange((event, session) => {
-          if (event === 'SIGNED_OUT') { window.location.href = 'auth.html'; return; }
+          if (event === 'SIGNED_OUT') { window.location.href = 'login.html'; return; }
           if (session && session.user) {
             user = session.user;
             renderSummary();
