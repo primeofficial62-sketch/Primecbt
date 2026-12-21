@@ -53,6 +53,14 @@ export default {
     const secret = env.CRON_SECRET || "";
 
     if (controller.cron === "* * * * *") {
+      // Prepare permanent 100-question PDF banks before other scheduled tasks.
+      // Two bounded batches per tick accelerate preparation without starving course questions.
+      try {
+        const pdfBanks = await processPdfQuestionBankJobs(env, 2);
+        if (pdfBanks.completed || pdfBanks.retried || pdfBanks.failed) console.log("PDF question-bank processing:", pdfBanks);
+      } catch (error) {
+        console.error("PDF question-bank processing failed:", error?.message || String(error));
+      }
       // Run the durable question queue on every minute. Previously it ran only
       // on even minutes, leaving fresh and resumed jobs idle for up to 120s.
       const response = await handleAdmin(new Request("https://internal/api/admin", {
