@@ -1,6 +1,6 @@
 // ---- Version: bump this on every deploy so old caches get cleared ----
 // v4 clears previously cached HTML that can briefly expose the legacy palette.
-const VERSION = 'v137-course-id-fallback-20261221';
+const VERSION = 'v138-section-load-optimization-20261221';
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGES_CACHE = `pages-${VERSION}`;
 const IMAGE_CACHE = `images-${VERSION}`;
@@ -130,15 +130,15 @@ self.addEventListener('message', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(PAGES_CACHE);
     const allowed = new Set(['/home.html', '/practice.html', '/materials.html', '/community.html', '/profile.html']);
-    // Serial, low-priority prewarming is deliberately connection-agnostic:
-    // even weak networks gradually build a local shell cache without a burst
-    // of parallel requests competing with the student's current activity.
-    for (const raw of data.urls.slice(0, 4)) {
+    // Warm a small number of section shells concurrently after first paint.
+    // Two requests reduce the time until all main tabs are locally available
+    // without creating a large burst on mobile connections.
+    const warmOne = async (raw) => {
       try {
         const url = new URL(raw, self.location.origin);
-        if (url.origin !== self.location.origin || !allowed.has(url.pathname)) continue;
+        if (url.origin !== self.location.origin || !allowed.has(url.pathname)) return;
         const request = new Request(url.href, { method: 'GET', credentials: 'same-origin' });
-        if (await cache.match(request)) continue;
+        if (await cache.match(request)) return;
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 10000);
         let response;
@@ -153,6 +153,10 @@ self.addEventListener('message', (event) => {
       } catch (_) {
         // A slow/offline request is skipped; the next visit can retry it.
       }
+    };
+    const urls = data.urls.slice(0, 4);
+    for (let i = 0; i < urls.length; i += 2) {
+      await Promise.all(urls.slice(i, i + 2).map(warmOne));
     }
     await trimCache(PAGES_CACHE, MAX_PAGES);
   })());
