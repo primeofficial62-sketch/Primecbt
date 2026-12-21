@@ -105,3 +105,11 @@ test('Home weak-topic practice links open the matching course when its code is a
   assert.match(weak, /encodeURIComponent\(row\.courseCode\)/);
   assert.match(weak, /Open practice for course /);
 });
+
+test('explicit logout bypasses the legacy login redirect so stale sessions are cleared on Auth', () => {
+  const auth = readFileSync(new URL('../auth.html', import.meta.url), 'utf8');
+  const redirectGuard = auth.slice(auth.indexOf('(function(){'), auth.indexOf('</script>', auth.indexOf('(function(){')));
+  assert.match(redirectGuard, /params\.get\('logged_out'\) === '1'/);
+  assert.match(redirectGuard, /if \(!callback && !explicitLogout\) location\.replace\('\/login\.html' \+ location\.search\)/);
+  assert.match(auth, /if \(explicitLogoutPending\)[\s\S]*?signOut\(\{ scope: 'local' \}\)[\s\S]*?authStorage\.removeItem\('sb-ibuqvaqlkpcqqreybiec-auth-token'\)[\s\S]*?showPage\(\)/);
+});
