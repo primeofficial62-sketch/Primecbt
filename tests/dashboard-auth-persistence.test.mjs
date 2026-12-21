@@ -106,6 +106,21 @@ test('Home weak-topic practice links open the matching course when its code is a
   assert.match(weak, /Open practice for course /);
 });
 
+test('sign-in and sign-up stay on separate branded pages with no visible mode switcher', () => {
+  const login = readFileSync(new URL('../login.html', import.meta.url), 'utf8');
+  const signup = readFileSync(new URL('../signup.html', import.meta.url), 'utf8');
+  for (const page of [login, signup]) {
+    assert.match(page, /src="\/auth-prime-cbt-logo\.svg\?v=20261221-auth"/);
+    assert.match(page, /alt="PRIME CBT"/);
+    assert.match(page, /class="auth-card-brand"/);
+    assert.doesNotMatch(page, /class="switcher"[^>]*role="tablist"/);
+    assert.doesNotMatch(page, />Sign Up<\/button>[\s\S]*?>Sign In<\/button>/);
+  }
+  assert.match(login, /id="panel-login" class="panel active"/);
+  assert.match(signup, /<body data-auth-mode="register">/);
+  assert.match(signup, /id="panel-register" class="panel active"/);
+});
+
 test('Auth landing preserves separate sign-in and sign-up pages while handling logout and OAuth callbacks', () => {
   const auth = readFileSync(new URL('../auth.html', import.meta.url), 'utf8');
   const login = readFileSync(new URL('../login.html', import.meta.url), 'utf8');
