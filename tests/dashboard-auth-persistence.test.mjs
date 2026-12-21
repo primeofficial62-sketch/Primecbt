@@ -106,10 +106,11 @@ test('Home weak-topic practice links open the matching course when its code is a
   assert.match(weak, /Open practice for course /);
 });
 
-test('explicit logout bypasses the legacy login redirect so stale sessions are cleared on Auth', () => {
+test('all login URLs resolve to the canonical Auth page without losing redirect parameters', () => {
   const auth = readFileSync(new URL('../auth.html', import.meta.url), 'utf8');
-  const redirectGuard = auth.slice(auth.indexOf('(function(){'), auth.indexOf('</script>', auth.indexOf('(function(){')));
-  assert.match(redirectGuard, /params\.get\('logged_out'\) === '1'/);
-  assert.match(redirectGuard, /if \(!callback && !explicitLogout\) location\.replace\('\/login\.html' \+ location\.search\)/);
+  const login = readFileSync(new URL('../login.html', import.meta.url), 'utf8');
+  assert.match(login, /location\.replace\('\/auth\.html' \+ window\.location\.search \+ window\.location\.hash\)/);
+  assert.doesNotMatch(auth.slice(0, 12000), /location\.replace\('\/login\.html'/);
+  assert.match(auth, /const explicitLogoutPending[\s\S]*?urlParams\.get\('logged_out'\) === '1'/);
   assert.match(auth, /if \(explicitLogoutPending\)[\s\S]*?signOut\(\{ scope: 'local' \}\)[\s\S]*?authStorage\.removeItem\('sb-ibuqvaqlkpcqqreybiec-auth-token'\)[\s\S]*?showPage\(\)/);
 });
