@@ -1834,3 +1834,10 @@ test('PDF page explanation routes teach meaning instead of transcribing page tex
   assert.match(explainDetails, /instead of copying the question/);
   assert.match(explainDetails, /explain their meaning and patterns rather than copying their contents/);
 });
+
+test('PDF explanation prompt upgrades bypass stale cached copy-style answers without changing the daily allowance key', () => {
+  assert.match(explainHandler, /EXPLANATION_CACHE_VERSION = "teach-v2"/);
+  assert.match(explainHandler, /explanationCacheKey = materialKey/);
+  assert.match(explainDetails, /explanation_cache_key = material_key/);
+  assert.match(explainDetails, /qkey =/);
+});
