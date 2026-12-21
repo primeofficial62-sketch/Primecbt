@@ -1858,14 +1858,28 @@ document.addEventListener('DOMContentLoaded', () => {
   function startHeroCarousel(){
     stopHeroCarousel();
     const slides=heroSlides();
+    if(!slides.length)return;
+    heroSlideIndex=((heroSlideIndex%slides.length)+slides.length)%slides.length;
     setHeroSlide(heroSlideIndex);
-    if(slides.length<2 || document.hidden || (heroMotionPreference && heroMotionPreference.matches))return;
-    heroSlideTimer=setInterval(()=>setHeroSlide(heroSlideIndex+1),5500);
+    if(slides.length<2 || document.hidden)return;
+    // Reduced-motion users still get rotating content; CSS removes transitions.
+    heroSlideTimer=window.setInterval(()=>{
+      if(document.hidden)return;
+      const current=heroSlides();
+      if(current.length<2){stopHeroCarousel();return;}
+      setHeroSlide(heroSlideIndex+1);
+    },5500);
   }
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)stopHeroCarousel();
     else startHeroCarousel();
   });
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',startHeroCarousel,{once:true});
+  }else{
+    startHeroCarousel();
+  }
+  window.addEventListener('pageshow',startHeroCarousel);
   if(heroMotionPreference){
     const onHeroMotionChange=()=>startHeroCarousel();
     if(typeof heroMotionPreference.addEventListener==='function')heroMotionPreference.addEventListener('change',onHeroMotionChange);
