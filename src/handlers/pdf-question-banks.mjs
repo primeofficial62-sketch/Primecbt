@@ -26,7 +26,7 @@ async function readPdf(env,material) {
     if(!object) throw new Error("PDF file is missing from R2.");
     return new Uint8Array(await object.arrayBuffer());
   }
-  const response=await fetch(material.file_url,{signal:AbortSignal.timeout(25000)});
+  const response=await fetch(material.file_url,{signal:AbortSignal.timeout(60000)});
   if(!response.ok) throw new Error("Could not retrieve the source PDF ("+response.status+").");
   return new Uint8Array(await response.arrayBuffer());
 }
@@ -41,9 +41,9 @@ async function askGemini(env,keys,pdf,batch,previous) {
   let binary="";for(let i=0;i<pdf.length;i+=0x8000)binary+=String.fromCharCode(...pdf.subarray(i,Math.min(i+0x8000,pdf.length)));
   const focus=["opening 10% of the document","next 10% of the document","third 10% of the document","fourth 10% of the document","middle 10% of the document","sixth 10% of the document","seventh 10% of the document","eighth 10% of the document","ninth 10% of the document","final 10% of the document"][Math.min(batch,9)];
   const prompt="This is batch "+(batch+1)+" of 10 for a permanent 100-question bank for a university PDF. Create exactly 10 distinct, high-quality multiple-choice questions, with this batch primarily testing "+focus+". Across the complete bank all pages and meaningful content must be covered. Use the attached PDF only, including tables, diagrams, examples and scanned pages. Do not use outside facts. Four concise, distinct options, exactly one defensible answer, varied answer positions, and a concise explanation supported by the PDF. Do not repeat or paraphrase any earlier questions listed below. Return JSON only: {\"questions\":[{\"question\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"answer_index\":0,\"explanation\":\"\"}]}\nEarlier questions to avoid:\n"+previous.slice(-80).map((q,i)=>(i+1)+". "+q).join("\n");
-  for(const model of [...new Set([env.GEMINI_MODEL,"gemini-3.8-flash","gemini-3.5-flash-lite"].filter(Boolean))].slice(0,2)){
+  for(const model of [...new Set([env.GEMINI_MODEL,"gemini-2.5-flash","gemini-2.5-flash-lite"].filter(Boolean))].slice(0,2)){
     for(const key of keys){
-      const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"x-goog-api-key":key,"content-type":"application/json"},body:JSON.stringify({systemInstruction:{parts:[{text:"You are a careful university assessment writer. Ground every item strictly in the attached source. Never invent facts."}]},contents:[{role:"user",parts:[{inlineData:{mimeType:"application/pdf",data:btoa(binary)}},{text:prompt}]}],generationConfig:{temperature:0.25,maxOutputTokens:7000,responseMimeType:"application/json"}}),signal:AbortSignal.timeout(45000)});
+      const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"x-goog-api-key":key,"content-type":"application/json"},body:JSON.stringify({systemInstruction:{parts:[{text:"You are a careful university assessment writer. Ground every item strictly in the attached source. Never invent facts."}]},contents:[{role:"user",parts:[{inlineData:{mimeType:"application/pdf",data:btoa(binary)}},{text:prompt}]}],generationConfig:{temperature:0.25,maxOutputTokens:7000,responseMimeType:"application/json"}}),signal:AbortSignal.timeout(90000)});
       const data=await response.json().catch(()=>({}));
       if(response.ok){const raw=(data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("");try{return JSON.parse(raw);}catch{throw new Error("AI returned invalid JSON for PDF question batch "+(batch+1)+".");}}
       if(response.status===429||response.status===503||response.status===403)continue;
