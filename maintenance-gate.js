@@ -11,7 +11,9 @@
 
   function token() {
     try {
-      var j = JSON.parse(localStorage.getItem('sb-' + REF + '-auth-token') || 'null');
+      var key = 'sb-' + REF + '-auth-token';
+      var raw = localStorage.getItem(key) || sessionStorage.getItem(key);
+      var j = raw ? JSON.parse(raw) : null;
       return (j && (j.access_token || (j.currentSession && j.currentSession.access_token))) || null;
     } catch (e) { return null; }
   }
