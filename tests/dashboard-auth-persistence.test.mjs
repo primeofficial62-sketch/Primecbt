@@ -99,11 +99,11 @@ test('pending staff status never revokes an authenticated user session', () => {
   assert.equal([...auth.matchAll(/\.auth\.signOut\s*\(/g)].length, 1, 'Auth may sign out only on explicit logout landing');
 });
 
-test('signed-out dashboard does not treat an old cached greeting as an active session', () => {
-  const missingSessionBranch = home.slice(home.indexOf('if (!session) {'), home.indexOf('const user = session.user'));
-  assert.match(missingSessionBranch, /if \(hasStoredSession \|\| lastSessionError\)/);
-  assert.doesNotMatch(missingSessionBranch, /getSnap\(\)/);
-  assert.match(missingSessionBranch, /window\.location\.replace\('auth\.html\?mode=login'\)/);
+test('dashboard redirects only after a confirmed empty initial session', () => {
+  const guard = home.slice(home.indexOf('async function loadUser()'), home.indexOf('const user = session.user;'));
+  assert.match(guard, /await window\.PrimeAuth\.waitForInitialSession\(\)/);
+  assert.match(guard, /if \(!session\)[\s\S]*?location\.replace\('\/login\.html/);
+  assert.doesNotMatch(guard, /auth\.signOut\s*\(/);
 });
 
 test('maintenance gate recognises sessions saved by Remember me off', () => {
