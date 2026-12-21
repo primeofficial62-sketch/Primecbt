@@ -186,8 +186,14 @@ a{color:inherit}
 
 <script>
 (function(){
+  var params = new URLSearchParams(location.search);
   var callback = /access_token|refresh_token|code=|error|type=/.test(location.hash + location.search);
-  if (!callback) location.replace('/login.html');
+  // Logout must land on this page so its explicit-logout guard can clear
+  // Supabase's persisted session before any automatic session routing occurs.
+  // Redirecting to the legacy login.html discarded logged_out=1 and revived
+  // the stale session, creating an Auth <-> Home redirect loop.
+  var explicitLogout = params.get('logged_out') === '1';
+  if (!callback && !explicitLogout) location.replace('/login.html' + location.search);
 })();
 </script>
 
