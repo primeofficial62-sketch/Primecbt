@@ -4,17 +4,23 @@ import { readFileSync } from 'node:fs';
 
 const home = readFileSync(new URL('../home.html', import.meta.url), 'utf8');
 
-test('dashboard uses the same Remember me storage choice as every Auth entry point', () => {
-  assert.match(home, /const REMEMBER_PREF_KEY = 'prime_auth_remember_v1'/);
-  assert.match(home, /localStorage\.getItem\(REMEMBER_PREF_KEY\)/);
-  assert.match(home, /const authStorage = \{[\s\S]*?getItem\(key\)[\s\S]*?preferred\.getItem\(key\) \|\| fallback\.getItem\(key\)[\s\S]*?setItem\(key, value\)[\s\S]*?removeItem\(key\)/);
-  assert.match(home, /createClient\(SUPABASE_URL, SUPABASE_KEY, \{ auth: \{ storage: authStorage \} \}\)/);
+test('dashboard uses the shared persistent Supabase client and waits for INITIAL_SESSION', () => {
+  const auth = readFileSync(new URL('../prime-auth.js', import.meta.url), 'utf8');
+  assert.match(home, /src="\/prime-auth\.js\?v=20261221-shared-auth"/);
+  assert.match(home, /const supabaseClient = window\.PrimeAuth\.client/);
+  assert.match(auth, /persistSession: true/);
+  assert.match(auth, /autoRefreshToken: true/);
+  assert.match(auth, /storage: w\.localStorage/);
+  assert.match(auth, /event !== 'INITIAL_SESSION'/);
+  assert.match(home, /await window\.PrimeAuth\.waitForInitialSession\(\)/);
+  assert.doesNotMatch(home, /Promise\.race\(\[\s*supabaseClient\.auth\.getSession/);
 });
 
-test('dashboard recovery checks the selected session store before showing a reconnect screen', () => {
-  assert.match(home, /const authTokenKey = 'sb-ibuqvaqlkpcqqreybiec-auth-token'/);
-  assert.match(home, /localStorage\.getItem\(authTokenKey\) \|\| sessionStorage\.getItem\(authTokenKey\)/);
-  assert.match(home, /sessionStorage\.getItem\(authTokenKey\) \|\| localStorage\.getItem\(authTokenKey\)/);
+test('dashboard never treats profile or data-loading errors as an authentication failure', () => {
+  const guard = home.slice(home.indexOf('async function loadUser()'), home.indexOf('const user = session.user;'));
+  assert.match(guard, /catch \(error\)[\s\S]*?showSessionRecovery\(\)/);
+  assert.match(guard, /if \(!session\)[\s\S]*?location\.replace\('\/login\.html/);
+  assert.doesNotMatch(guard, /signOut\s*\(/);
 });
 
 test('dashboard hero carousel starts on page load, rotates reliably, and pauses only while hidden', () => {
