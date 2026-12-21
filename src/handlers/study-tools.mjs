@@ -182,7 +182,7 @@ async function callGemini(env, url, keys, parts, system, prompt) {
             contents: [{ role: "user", parts: [...parts, { text: prompt }] }],
             generationConfig: {
               temperature: 0.3,
-              maxOutputTokens: 3000,
+              maxOutputTokens: 7000,
               responseMimeType: "application/json"
             }
           }),
@@ -264,7 +264,7 @@ export async function handleStudyTools(request, env) {
     if (!auth.ok || !auth.data?.id) throw new HttpError(401, "Your session has expired. Please sign in again.");
     const body = await request.json().catch(() => ({}));
     const action = body.action;
-    if (!["summary", "flashcards", "quiz", "mind_map", "mastery_test", "exam_insights", "audio_explainer", "video_recommendations", "personalised_plan", "compare_documents"].includes(action)) throw new HttpError(400, "Unknown action.");
+    if (!["summary", "flashcards", "quiz", "pdf_practice", "mind_map", "mastery_test", "exam_insights", "audio_explainer", "video_recommendations", "personalised_plan", "compare_documents"].includes(action)) throw new HttpError(400, "Unknown action.");
     // All implemented AI study tools are available to every authenticated student.
     if (action === "compare_documents") {
       const ids = Array.isArray(body.material_ids) ? [...new Set(body.material_ids.map(String))].slice(0,4) : [];
@@ -370,6 +370,20 @@ export async function handleStudyTools(request, env) {
         key_points: Array.isArray(output.key_points) ? output.key_points.map(String).slice(0, 15) : [],
         likely_questions: Array.isArray(output.likely_questions) ? output.likely_questions.map(String).slice(0, 10) : []
       });
+    }
+
+
+    if (action === "pdf_practice") {
+      if (extension !== "pdf") throw new HttpError(400, "PDF practice can only use the exact PDF currently selected.");
+      const requested = Number(body.question_count || 10);
+      if (!Number.isInteger(requested) || requested < 5 || requested > 30) throw new HttpError(400, "Choose between 5 and 30 questions.");
+      const excluded = Array.isArray(body.exclude_questions) ? body.exclude_questions.map(q => String(q).slice(0,240)).filter(Boolean).slice(-60) : [];
+      const avoid = excluded.length ? "\nAvoid repeating or paraphrasing these earlier questions. Test different concepts and sections of this SAME PDF:\n" + excluded.map((q,i)=>(i+1)+". "+q).join("\n") : "";
+      output = await generateStudyJson(env,url,parts,SYSTEM,materialText,
+        head+"Create EXACTLY "+requested+" fair university-level multiple-choice practice questions. Inspect the ENTIRE attached PDF from its first page through its final page, including scanned/image-only pages, diagrams, tables, captions and examples. Use ONLY this PDF; no outside knowledge. Cover different sections, not only the opening pages. Each question needs exactly four distinct options, one unambiguous correct answer, varied correct-answer positions and a concise explanation grounded in the PDF. Return JSON: {\"questions\":[{\"question\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"answer_index\":0,\"explanation\":\"\"}]}" + avoid + tail);
+      const questions = Array.isArray(output?.questions) ? output.questions.filter(q=>q&&q.question&&Array.isArray(q.options)&&q.options.length===4&&new Set(q.options.map(v=>String(v).trim().toLowerCase())).size===4&&Number.isInteger(q.answer_index)&&q.answer_index>=0&&q.answer_index<=3).map(q=>({question:String(q.question).slice(0,1000),options:q.options.map(v=>String(v).slice(0,500)),answer_index:q.answer_index,explanation:String(q.explanation||"").slice(0,1500)})) : [];
+      if(questions.length<requested)throw new HttpError(502,"The AI could not generate all "+requested+" reliable questions from this PDF. Try fewer questions or try again.");
+      return json({title:mat.title||"PDF",questions:questions.slice(0,requested),source:"this_pdf_only"});
     }
 
     if (action === "quiz") {
