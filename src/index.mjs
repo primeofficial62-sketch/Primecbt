@@ -205,7 +205,7 @@ export default {
     if (incomingUrl.pathname === "/api/internal/pdf-question-bank/process") {
       if (request.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed." }), { status: 405, headers: { "content-type": "application/json" } });
       const expected = String(env.CRON_SECRET || env.COMMUNITY_SYNC_SECRET || "");
-      const supplied = (request.headers.get("x-pdf-bank-secret") || request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const supplied = (request.headers.get("x-pdf-bank-secret") || request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       if (!expected || supplied !== expected) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: { "content-type": "application/json", "cache-control": "no-store" } });
       try {
         const result = await processPdfQuestionBankJobs(env, 2);
