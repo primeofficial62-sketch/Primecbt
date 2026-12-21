@@ -32,7 +32,7 @@ test("background generation validates and persists questions until the bank cont
 
 test("PDF practice reads the saved bank and does not scan the source PDF on student click", () => {
   assert.match(entry, /\/api\/pdf-question-bank/);
-  assert.match(entry, /processPdfQuestionBankJobs\(env, 1\)/);
+  assert.match(entry, /processPdfQuestionBankJobs\(env, 2\)/);
   assert.match(reader, /postJson\('\/api\/pdf-question-bank'/);
   assert.match(reader, /Loading the saved 100-question bank/);
   assert.doesNotMatch(reader, /Scanning every page of this PDF/);
