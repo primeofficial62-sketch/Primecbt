@@ -935,7 +935,7 @@ main.content,
         // 2. Auth guard: no session means no access
         const { data, error } = await sb.auth.getSession();
         if (error) throw error;
-        if (!data.session) { window.location.href = 'auth.html'; return; }
+        if (!data.session) { window.location.href = 'login.html'; return; }
 
         authUser = data.session.user;
         uid = authUser.id;
@@ -956,7 +956,7 @@ main.content,
         }
 
         sb.auth.onAuthStateChange((event) => {
-          if (event === 'SIGNED_OUT') window.location.href = 'auth.html';
+          if (event === 'SIGNED_OUT') window.location.href = 'login.html';
           if (event === 'USER_UPDATED') loadAll();
         });
       } catch (e) {
