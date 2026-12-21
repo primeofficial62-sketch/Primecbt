@@ -21,8 +21,8 @@ test('login and signup dropdowns remain open and reposition when the mobile keyb
     assert.match(html, /visualViewport\.addEventListener\('resize', \(\) => openDropdowns\.forEach\(d => d\.reposition\(\)\)\)/, page + ' must reposition on keyboard resize');
     assert.match(html, /visualViewport\.addEventListener\('scroll', \(\) => openDropdowns\.forEach\(d => d\.reposition\(\)\)\)/, page + ' must reposition on visual viewport scroll');
     assert.doesNotMatch(html, /visualViewport\.addEventListener\('resize', \(\) => openDropdowns\.forEach\(d => d\.close\(\)\)\)/, page + ' must not close the dropdown when the keyboard opens');
-    assert.match(html, /search\\.inputMode = 'search'/, page + ' searchable dropdown must request a mobile search keyboard');
-    assert.match(html, /if \\(searchable\\) search\\.focus\\(\\{ preventScroll: true \\}\\)/, page + ' must focus the search box on touch and desktop');
+    assert.ok(html.includes("search.inputMode = 'search';"), page + ' searchable dropdown must request a mobile search keyboard');
+    assert.ok(html.includes('if (searchable) search.focus({ preventScroll: true });'), page + ' must focus the search box on touch and desktop');
   }
 });
 
