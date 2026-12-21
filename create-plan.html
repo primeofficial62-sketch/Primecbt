@@ -442,7 +442,7 @@
 
         // Plan saved from another tab or device
         supabaseClient.auth.onAuthStateChange((event, session) => {
-          if (event === 'SIGNED_OUT') { window.location.replace('auth.html?mode=login'); return; }
+          if (event === 'SIGNED_OUT') { window.location.replace('login.html?mode=login'); return; }
           if (event === 'USER_UPDATED' && session) {
             user = session.user;
             hasExistingPlan = !!(user.user_metadata && user.user_metadata.study_plan);
@@ -536,9 +536,9 @@
         } catch (e) { session = null; }
 
         if (!session) {
-          // come back to this page after login (logout elsewhere still goes to plain auth.html?mode=login)
+          // come back to this page after login (logout elsewhere still goes to plain login.html?mode=login)
           const pg = window.location.pathname.split('/').pop();
-          window.location.replace('auth.html?mode=login' + (/\.html$/i.test(pg) ? '&next=' + encodeURIComponent(pg) : ''));
+          window.location.replace('login.html?mode=login' + (/\.html$/i.test(pg) ? '&next=' + encodeURIComponent(pg) : ''));
           return;
         }
         if (needsProfileSetup(session.user)) { window.location.replace('profile-setup.html'); return; }

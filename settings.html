@@ -669,7 +669,7 @@
       rate: ''       // e.g. a feedback form link
     };
 
-    // Turn on only after auth.html asks for the 6-digit code at login, otherwise 2FA does nothing.
+    // Turn on only after login.html asks for the 6-digit code at login, otherwise 2FA does nothing.
     const ENABLE_2FA = false;
 
     const LEVELS = ['100', '200', '300', '400', '500', '600'];
@@ -1119,7 +1119,7 @@
         sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         const { data, error } = await sb.auth.getSession();
         if (error) throw error;
-        if (!data.session) { window.location.href = 'auth.html'; return; }
+        if (!data.session) { window.location.href = 'login.html'; return; }
 
         user = data.session.user;
         uid = user.id;
@@ -1133,7 +1133,7 @@
         subscribeRealtime();
 
         sb.auth.onAuthStateChange((event, session) => {
-          if (event === 'SIGNED_OUT') { window.location.href = 'auth.html'; return; }
+          if (event === 'SIGNED_OUT') { window.location.href = 'login.html'; return; }
           if (session && session.user) {
             user = session.user;
             renderSummary();

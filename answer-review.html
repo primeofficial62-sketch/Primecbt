@@ -427,7 +427,7 @@ html[data-prime-theme="light"] .nav-btn:disabled{
     const CONFIG = {
       SUPABASE_URL: 'https://ibuqvaqlkpcqqreybiec.supabase.co',
       SUPABASE_ANON_KEY: 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV',
-      loginPage: 'auth.html', // there is no login.html; auth.html handles login
+      loginPage: 'login.html', // canonical sign-in page
       resultsPage: 'results.html',
       tables: { sessions: 'cbt_sessions', answers: 'cbt_session_answers', courses: 'courses' }
     };
@@ -686,7 +686,7 @@ html[data-prime-theme="light"] .nav-btn:disabled{
       document.title = `${c.title || 'Answer Review'} — PRIME-CBT Review`;
     }
 
-    // After logout, go to auth.html?mode=login WITHOUT next
+    // After logout, go to login.html?mode=login WITHOUT next
     db.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') location.replace(`${CONFIG.loginPage}?mode=login`); });
 
     /* ---------- boot ---------- */

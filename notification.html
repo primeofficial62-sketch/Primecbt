@@ -635,7 +635,7 @@
         } catch (e) { session = null; }
 
         if (!session) {
-          window.location.replace('auth.html?mode=login');
+          window.location.replace('login.html?mode=login');
           return;
         }
         if (needsProfileSetup(session.user)) {

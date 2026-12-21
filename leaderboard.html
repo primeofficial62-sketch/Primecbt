@@ -285,7 +285,7 @@
     const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
     const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    const LOGIN_URL = 'auth.html?mode=login';
+    const LOGIN_URL = 'login.html?mode=login';
     // Logged-out visitors come back to this page after login (PRIME-CBT ?next= rule).
     // Falls back to plain LOGIN_URL if the file name is not a plain same-site .html page.
     function loginUrlWithNext() {

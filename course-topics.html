@@ -66,7 +66,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!course) { msg('No course selected.', 'Back to Materials', 'materials.html'); return; }
   $('title').textContent = course; document.title = course + ' — PRIME-CBT';
   const { data: s } = await sb.auth.getSession();
-  if (!s.session) { location.replace('auth.html?mode=login'); return; }
+  if (!s.session) { location.replace('login.html?mode=login'); return; }
   if (typeof needsProfileSetup === 'function' && needsProfileSetup(s.session.user)) { location.replace('profile-setup.html'); return; }
 
   const key = course.toUpperCase();

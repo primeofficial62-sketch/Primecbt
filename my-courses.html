@@ -58,7 +58,7 @@ async function load(){
  const root=$('courseList');root.replaceChildren(el('div','empty','Loading your saved courses…'));
  const {data:auth,error:authError}=await db.auth.getSession();
  user=auth?.session?.user;
- if(authError||!user){location.replace('auth.html?mode=login&next='+encodeURIComponent('my-courses.html'));return}
+ if(authError||!user){location.replace('login.html?mode=login&next='+encodeURIComponent('my-courses.html'));return}
  const selectionResult=await db.from('student_department_courses').select('course_id,created_at').eq('user_id',user.id);
  if(selectionResult.error){root.replaceChildren(el('div','empty','Your saved courses could not be loaded. Please refresh and try again.'));note(selectionResult.error.message,true);return}
  const ids=[...new Set((selectionResult.data||[]).map(x=>x.course_id).filter(Boolean))];
@@ -94,7 +94,7 @@ function render(){
   root.append(card);
  });
 }
-db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')location.replace('auth.html?mode=login')});
+db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')location.replace('login.html?mode=login')});
 load().catch(error=>{console.error('[My Courses]',error);$('courseList').replaceChildren(el('div','empty','Something went wrong while loading your courses. Please refresh.'));note(error.message||'Could not load courses.',true)});
 })();
 </script>

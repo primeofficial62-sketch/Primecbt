@@ -220,7 +220,7 @@
   const CONFIG = {
     SUPABASE_URL: 'https://ibuqvaqlkpcqqreybiec.supabase.co',
     SUPABASE_ANON_KEY: 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV',
-    loginPage: 'auth.html',   // your sign-up / log-in page
+    loginPage: 'login.html',   // your sign-up / log-in page
     tables: { profiles: 'profiles' },
     avatarBucket: 'avatars',
     maxAvatarBytes: 2 * 1024 * 1024
@@ -272,7 +272,7 @@
   function showError(msg) { el.errText.textContent = msg; el.err.hidden = false; }
   function clearError() { el.err.hidden = true; }
   function redirectToLogin() {
-    // After logging in, auth.html sends the person back to this page
+    // After logging in, login.html sends the person back to this page
     const next = location.pathname.split('/').pop() + location.search;
     location.replace(`${CONFIG.loginPage}?mode=login&next=${encodeURIComponent(next)}`);
   }

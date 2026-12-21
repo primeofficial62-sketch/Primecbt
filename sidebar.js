@@ -44,7 +44,7 @@
     try {
       Object.keys(localStorage).forEach(function (k) { if (/^sb-.*-auth-token/.test(k) || k === 'pcbt_snap') localStorage.removeItem(k); });
     } catch (e) {}
-    location.replace('auth.html?mode=login');
+    location.replace('login.html?mode=login');
   });
 
   try {

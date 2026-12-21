@@ -684,7 +684,7 @@ main.content,
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="pro-ui.js?v=20261215-static-plans-3"></script>
   <script>
-    /* ====== CONFIG: use the SAME URL and anon key as auth.html ====== */
+    /* ====== CONFIG: use the SAME URL and anon key as login.html ====== */
     const SUPABASE_URL = 'https://ibuqvaqlkpcqqreybiec.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
 
@@ -925,7 +925,7 @@ main.content,
         return;
       }
       if (!/^https?:\/\//.test(SUPABASE_URL) || SUPABASE_ANON_KEY.indexOf('YOUR_') === 0) {
-        showStatus('Supabase is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY in the script (same values as auth.html).');
+        showStatus('Supabase is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY in the script (same values as login.html).');
         return;
       }
 
@@ -935,7 +935,7 @@ main.content,
         // 2. Auth guard: no session means no access
         const { data, error } = await sb.auth.getSession();
         if (error) throw error;
-        if (!data.session) { window.location.href = 'auth.html'; return; }
+        if (!data.session) { window.location.href = 'login.html'; return; }
 
         authUser = data.session.user;
         uid = authUser.id;
@@ -956,7 +956,7 @@ main.content,
         }
 
         sb.auth.onAuthStateChange((event) => {
-          if (event === 'SIGNED_OUT') window.location.href = 'auth.html';
+          if (event === 'SIGNED_OUT') window.location.href = 'login.html';
           if (event === 'USER_UPDATED') loadAll();
         });
       } catch (e) {

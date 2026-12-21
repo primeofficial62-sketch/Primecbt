@@ -549,7 +549,7 @@
 
     try {
       var token = await getToken();
-      if (!token) { window.location.replace('/auth.html?mode=login'); return; }
+      if (!token) { window.location.replace('/login.html?mode=login'); return; }
 
       var recent = history.slice(-20);
       var lastEntry = recent[recent.length - 1];
@@ -633,7 +633,7 @@
       } else {
         bubble.remove();
         addError(!navigator.onLine ? "You're offline. Reconnect and try again." : (err && err.message) || "Couldn't reach the assistant. Please try again.");
-        if (err && err.status === 401) setTimeout(function () { window.location.replace('/auth.html?mode=login'); }, 1800);
+        if (err && err.status === 401) setTimeout(function () { window.location.replace('/login.html?mode=login'); }, 1800);
       }
     } finally {
       if (timeoutId) clearTimeout(timeoutId);
@@ -745,7 +745,7 @@
     var prompt=imagePrompt.value.trim();if(!prompt){imageStatus.textContent='Describe the image first.';imagePrompt.focus();return;}
     imageGenerate.disabled=true;imageStatus.textContent='Creating your image… This may take a little while.';
     try{
-      var token=await getToken();if(!token){window.location.replace('/auth.html?mode=login');return;}
+      var token=await getToken();if(!token){window.location.replace('/login.html?mode=login');return;}
       var response=await fetch('/api/lesson-image',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({prompt:prompt,kind:'general'})});
       var result=await response.json().catch(function(){return {};});
       if(!response.ok||!result.image)throw new Error(result.error||'Image generation failed. Please try again.');
@@ -1197,7 +1197,7 @@
       setGo(true);
       try {
         var token = await getToken();
-        if (!token) { window.location.replace('/auth.html?mode=login'); return; }
+        if (!token) { window.location.replace('/login.html?mode=login'); return; }
         var res = await fetch('/api/study-tools', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
@@ -1294,11 +1294,11 @@
     var ask = '';
     try {
       var s = await sb.auth.getSession();
-      if (!s.data.session) { window.location.replace('/auth.html?mode=login'); return; }
+      if (!s.data.session) { window.location.replace('/login.html?mode=login'); return; }
       userId = s.data.session.user.id;
       // All implemented AI assistant features are enabled for every signed-in student.
       sb.auth.onAuthStateChange(function (event) {
-        if (event === 'SIGNED_OUT') window.location.replace('/auth.html?mode=login');
+        if (event === 'SIGNED_OUT') window.location.replace('/login.html?mode=login');
       });
       await loadHistory();
     } finally {

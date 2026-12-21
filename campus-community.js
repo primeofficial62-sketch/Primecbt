@@ -73,7 +73,7 @@ async function init(){
  window.visualViewport?.addEventListener('resize',setViewportHeight);
  window.visualViewport?.addEventListener('scroll',setViewportHeight);
  const {data,error}=await db.auth.getSession();
- if(error||!data?.session){location.replace('auth.html?mode=login&next='+encodeURIComponent(location.pathname+location.search));return}
+ if(error||!data?.session){location.replace('login.html?mode=login&next='+encodeURIComponent(location.pathname+location.search));return}
  me=data.session.user;
  const {data:access,error:accessError}=await db.rpc('connect_access_status');
  if(accessError||!access||access.can_access!==true){location.replace('home.html?feature=connect-unavailable');return}
