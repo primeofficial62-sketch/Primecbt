@@ -421,11 +421,15 @@ function readPracticeCatalogueCache() {
     const cached = JSON.parse(localStorage.getItem(PRACTICE_CATALOGUE_CACHE_KEY) || 'null');
     if (!cached || !Array.isArray(cached.rows) || !cached.savedAt) return null;
     if (Date.now() - Number(cached.savedAt) > PRACTICE_CATALOGUE_CACHE_TTL) return null;
-    return cached.rows;
+    // Cached question totals are never authoritative. Re-hydrate them from the
+    // database on every visit so an interrupted refresh cannot persist zeros.
+    return cached.rows.map(row => ({ ...row, count: null }));
   } catch (_) { return null; }
 }
 function writePracticeCatalogueCache(rows) {
-  try { localStorage.setItem(PRACTICE_CATALOGUE_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), rows })); } catch (_) {}
+  // Store catalogue metadata only; counts are fetched live and are not cached.
+  const safeRows = (rows || []).map(({ count, ...row }) => ({ ...row, count: null }));
+  try { localStorage.setItem(PRACTICE_CATALOGUE_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), rows: safeRows })); } catch (_) {}
 }
 
 async function loadCourses() {
@@ -494,7 +498,7 @@ async function loadCourses() {
     title: pick(c, ['title','name','course_name','course_title','subject']) || 'Untitled course',
     code: pick(c, ['code','course_code']),
     description: pick(c, ['description','desc','details','summary']),
-    count: 0
+    count: null
   }));
   loaded = true;
   writePracticeCatalogueCache(catalogueCourses);
@@ -502,12 +506,19 @@ async function loadCourses() {
 
   // Hydrate question totals without delaying navigation or the course list.
   countsPromise.then(rows => {
-    // null means the RPC failed; keep the current catalogue visible and retry
-    // when the page is revisited instead of painting incorrect zero totals.
-    if (!Array.isArray(rows)) return;
-    const countByCourse = new Map(rows.map(row => [String(row.course_id), Number(row.n)]));
+    // Never translate a failed/empty count response into zero for every course.
+    // Zero is shown only after a successful, complete count response.
+    if (!Array.isArray(rows) || !rows.length) {
+      console.error('[practice] Question totals were not returned; leaving totals unknown instead of showing false zeros.');
+      return;
+    }
+    const countByCourse = new Map(rows.map(row => [String(row.course_id), Math.max(0, Number(row.n) || 0)]));
     courseCountById = countByCourse;
-    catalogueCourses = catalogueCourses.map(c => ({ ...c, count: countByCourse.get(String(c.id)) || 0 }));
+    catalogueCourses = catalogueCourses.map(c => ({
+      ...c,
+      count: countByCourse.has(String(c.id)) ? countByCourse.get(String(c.id)) : 0
+    }));
+    writePracticeCatalogueCache(catalogueCourses);
     applyLevelCourses(selectedLevel());
   });
 
