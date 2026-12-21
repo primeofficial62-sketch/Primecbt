@@ -114,3 +114,5 @@ test('all login URLs resolve to the canonical Auth page without losing redirect 
   assert.match(auth, /const explicitLogoutPending[\s\S]*?urlParams\.get\('logged_out'\) === '1'/);
   assert.match(auth, /if \(explicitLogoutPending\)[\s\S]*?signOut\(\{ scope: 'local' \}\)[\s\S]*?authStorage\.removeItem\('sb-ibuqvaqlkpcqqreybiec-auth-token'\)[\s\S]*?showPage\(\)/);
 });
+
+// Auth routing regression coverage is kept in this file to prevent split login implementations.
