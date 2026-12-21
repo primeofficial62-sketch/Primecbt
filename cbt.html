@@ -278,7 +278,9 @@ async function fetchQuestions(saved) {
     console.warn('[cbt] requested question IDs returned no rows; falling back to course bank');
   }
 
-  const cids = courseIds.length ? courseIds : [S.course.id];
+  // Include the selected course even when an old/incomplete courseIds URL
+  // parameter is supplied. Group IDs only extend the selected course's pool.
+  const cids = [...new Set([...courseIds, S.course.id].filter(Boolean))];
   const limit = Math.min(200, wantCount);
   // The question bank is now one undivided pool. Keep the legacy RPC argument
   // set to 'mixed' for compatibility with deployed database functions.
