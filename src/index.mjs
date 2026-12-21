@@ -4,7 +4,7 @@ import { handleDailyNudge } from "./handlers/daily-nudge.mjs";
 import { handleEmail } from "./handlers/email.mjs";
 import { handleExplain } from "./handlers/explain.mjs";
 import { handleStudyTools } from "./handlers/study-tools.mjs";
-import { processPdfQuestionBankJobs } from "./handlers/pdf-question-banks.mjs";
+import { processPdfQuestionBankJobs, handlePdfQuestionBank } from "./handlers/pdf-question-banks.mjs";
 import { handleLearningIntelligence } from "./handlers/learning-intelligence.mjs";
 import { handleAIIntelligence } from "./handlers/ai-intelligence.mjs";
 import { handleAIAttachments } from "./handlers/ai-attachments.mjs";
@@ -202,6 +202,8 @@ export default {
     if (incomingUrl.pathname === "/api/email") return handleEmail(request, env);
     if (incomingUrl.pathname === "/api/explain") return handleExplain(request, env);
     if (incomingUrl.pathname === "/api/study-tools") return handleStudyTools(request, env);
+    // Saved PDF practice is a student learning endpoint, not an on-demand AI tool.
+    if (incomingUrl.pathname === "/api/pdf-question-bank") return handlePdfQuestionBank(request, env);
     if (incomingUrl.pathname === "/api/learning-intelligence") return handleLearningIntelligence(request, env);
     if (incomingUrl.pathname === "/api/ai-intelligence") return handleAIIntelligence(request, env);
     if (incomingUrl.pathname === "/api/challenges") return handleChallenges(request, env);
