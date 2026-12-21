@@ -4,6 +4,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
+
+test('welcome slideshow pauses for hidden tabs, reduced motion and account-choice stage', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(html, /prefers-reduced-motion: reduce/);
+  assert.match(html, /document\.addEventListener\('visibilitychange'/);
+  assert.match(html, /if\(document\.hidden\)stopSlideshow\(\)/);
+  assert.match(html, /if\(slideshowPaused\)stopSlideshow\(\)/);
+  assert.match(html, /function showAccountChoices\(shouldFocus\)\{\s*stopSlideshow\(\)/);
+  assert.match(html, /if\(!slideshowPaused\)preloadNextImage\(active\)/);
+});
 const pages = [
   'about.html','account.html','achievements.html','admin/admin.html','admin/content-studio.html',
   'ai-assistant.html','ai-tutor.html','ai-learning-tools.html','answer-review.html','auth.html','cbt.html',
