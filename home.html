@@ -1533,6 +1533,28 @@ document.addEventListener('DOMContentLoaded', () => {
     render();
   }
 
+  // Supabase/PostgREST applies a maximum response row count. Read practice
+  // totals in stable pages so students with long histories are not silently
+  // under-counted after the first response page.
+  async function sumAllPracticeQuestions(userId) {
+    const pageSize = 1000;
+    let offset = 0;
+    let total = 0;
+    while (true) {
+      const { data, error } = await supabaseClient.from('test_results')
+        .select('id,total_questions')
+        .eq('user_id', userId)
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      const rows = Array.isArray(data) ? data : [];
+      rows.forEach((row) => { total += Math.max(0, Number(row.total_questions) || 0); });
+      if (rows.length < pageSize) break;
+      offset += pageSize;
+    }
+    return total;
+  }
+
   async function initAcademicSnapshot(user, profilePromise) {
     const coursesEl = $('snapshotCourses');
     const questionsEl = $('snapshotQuestions');
@@ -1544,9 +1566,9 @@ document.addEventListener('DOMContentLoaded', () => {
       completedEl.textContent = cached.academic.completed;
     }
     try {
-      const [profile, resultsResult, courseSelectionsResult] = await Promise.all([
+      const [profile, practiceQuestionTotal, courseSelectionsResult] = await Promise.all([
         profilePromise || fetchProfile(user),
-        supabaseClient.from('test_results').select('total_questions').eq('user_id', user.id),
+        sumAllPracticeQuestions(user.id),
         supabaseClient.from('student_department_courses').select('course_id', { count: 'exact', head: true }).eq('user_id', user.id)
       ]);
 
@@ -1560,13 +1582,7 @@ document.addEventListener('DOMContentLoaded', () => {
         coursesEl.textContent = courseList ? String(new Set(courseList.map(String)).size) : '—';
       }
 
-      if (resultsResult && !resultsResult.error) {
-        const rows = resultsResult.data || [];
-        const total = rows.reduce((sum, row) => sum + Number(row.total_questions || 0), 0);
-        questionsEl.textContent = total.toLocaleString();
-      } else {
-        questionsEl.textContent = '—';
-      }
+      questionsEl.textContent = practiceQuestionTotal.toLocaleString();
 
       // Completion tracking has not been defined in the current student data model.
       // Keep this blank until a real completion rule/source is introduced.
