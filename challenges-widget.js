@@ -509,7 +509,9 @@
         load().catch(error => console.warn("Challenge list refresh failed:", error));
       }
     };
-    const liveRefresh = setInterval(refreshHomeChallenges, 5000);
+    // Refresh on focus immediately; poll in the background at a modest interval
+    // to avoid sending a database request every five seconds per active student.
+    const liveRefresh = setInterval(refreshHomeChallenges, 30000);
     window.addEventListener("focus", refreshHomeChallenges);
     document.addEventListener("visibilitychange", refreshHomeChallenges);
     window.addEventListener("pagehide", () => {
