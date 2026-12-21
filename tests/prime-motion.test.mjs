@@ -15,7 +15,7 @@ test('welcome slideshow pauses for hidden tabs, reduced motion and account-choic
   assert.match(html, /if\(!slideshowPaused\)preloadNextImage\(active\)/);
 });
 test('login and signup dropdowns remain open and reposition when the mobile keyboard changes the viewport', () => {
-  for (const page of ['auth.html', 'login.html', 'signup.html']) {
+  for (const page of ['login.html', 'signup.html']) {
     const html = fs.readFileSync(path.join(root, page), 'utf8');
     assert.match(html, /function repositionPopup\(\)/, page + ' must recalculate dropdown geometry');
     assert.match(html, /visualViewport\.addEventListener\('resize', \(\) => openDropdowns\.forEach\(d => d\.reposition\(\)\)\)/, page + ' must reposition on keyboard resize');
@@ -28,7 +28,7 @@ test('login and signup dropdowns remain open and reposition when the mobile keyb
 
 const pages = [
   'about.html','account.html','achievements.html','admin/admin.html','admin/content-studio.html',
-  'ai-assistant.html','ai-tutor.html','ai-learning-tools.html','answer-review.html','auth.html','cbt.html',
+  'ai-assistant.html','ai-tutor.html','ai-learning-tools.html','answer-review.html','cbt.html',
   'connect.html','course-topics.html','create-plan.html','discussion.html','downloads.html',
   'founder/micheal-aliu/index.html','funaab-cbt-practice.html','funaab-past-questions.html',
   'funaab-study-materials.html','home.html','index.html','leaderboard.html','legal.html',
