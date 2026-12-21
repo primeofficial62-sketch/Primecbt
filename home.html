@@ -1707,24 +1707,62 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) { console.warn('[home] continue learning unavailable', e); }
   }
   // ----- Weak topics -----
-  // Practice pages save per-subject results in  pcbt_scores_<uid> -> { "Biology": { correct: 12, total: 30 }, ... }
-  function initWeak(user) {
-    const scores = readJSON('pcbt_scores_' + user.id, {});
-    const rows = Object.keys(scores).map((k) => {
-      const c = Number(scores[k].correct) || 0, t = Number(scores[k].total) || 0;
-      return { name: k, pct: t > 0 ? Math.round(c / t * 100) : null, total: t };
-    }).filter((r) => r.pct !== null && r.total >= 5 && r.pct < 70).sort((a, b) => a.pct - b.pct).slice(0, 3);
-    $('weakCard').hidden = !rows.length;
-    const list = $('weakList'); list.innerHTML = '';
-    rows.forEach((r) => {
-      const a = document.createElement('a'); a.className = 'weak-row';
-      a.href = 'practice.html?subject=' + encodeURIComponent(r.name);
-      const b = document.createElement('b'); b.textContent = r.name;
-      const bar = document.createElement('span'); bar.className = 'weak-bar';
-      const i = document.createElement('i'); i.style.width = r.pct + '%'; bar.appendChild(i);
-      const pc = document.createElement('span'); pc.className = 'weak-pct'; pc.textContent = r.pct + '%';
-      a.append(b, bar, pc); list.appendChild(a);
-    });
+  // Use persisted Supabase practice results. The former pcbt_scores_<uid> key
+  // is no longer written by the current practice flow, so it could stay empty.
+  async function initWeak(user) {
+    const card = $('weakCard');
+    const list = $('weakList');
+    card.hidden = true;
+    list.replaceChildren();
+    try {
+      const { data, error } = await supabaseClient.from('test_results')
+        .select('topic,course_code,course_title,score,total_questions,created_at')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(500);
+      if (error) throw error;
+      const results = Array.isArray(data) ? data : [];
+      const hasTopics = results.some((row) => String(row.topic || '').trim());
+      const groups = new Map();
+      results.forEach((row) => {
+        const topic = String(row.topic || '').trim();
+        const courseCode = String(row.course_code || '').trim();
+        const name = hasTopics ? topic : String(row.course_title || courseCode || '').trim();
+        if (!name) return;
+        const key = hasTopics ? courseCode + '|' + topic : courseCode || name;
+        const group = groups.get(key) || { name, courseCode, correct: 0, total: 0 };
+        group.correct += Number(row.score) || 0;
+        group.total += Number(row.total_questions) || 0;
+        groups.set(key, group);
+      });
+      const rows = Array.from(groups.values()).map((group) => ({
+        ...group,
+        pct: group.total > 0 ? Math.round(group.correct / group.total * 100) : null
+      })).filter((row) => row.pct !== null && row.total >= 5 && row.pct < 70)
+        .sort((a, b) => a.pct - b.pct).slice(0, 3);
+      if (!rows.length) return;
+      rows.forEach((row) => {
+        const link = document.createElement('a');
+        link.className = 'weak-row';
+        link.href = 'practice.html';
+        link.setAttribute('aria-label', 'Open practice for ' + row.name);
+        const name = document.createElement('b');
+        name.textContent = row.courseCode && hasTopics ? row.courseCode + ' · ' + row.name : row.name;
+        const bar = document.createElement('span');
+        bar.className = 'weak-bar';
+        const fill = document.createElement('i');
+        fill.style.width = row.pct + '%';
+        bar.appendChild(fill);
+        const percent = document.createElement('span');
+        percent.className = 'weak-pct';
+        percent.textContent = row.pct + '%';
+        link.append(name, bar, percent);
+        list.appendChild(link);
+      });
+      card.hidden = false;
+    } catch (error) {
+      console.warn('[home] weak-topic results unavailable:', error);
+    }
   }
 
   // ----- Latest announcement banner (from the notifications already loaded) -----
@@ -2156,14 +2194,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const firstPaintTasks = [
       Promise.resolve().then(() => {
         initExam(user);
-        initWeak(user);
       })
     ];
     const backgroundTasks = [
       profilePromise,
       initAcademicSnapshot(user, profilePromise),
       initLearning(user),
-      startNotifications(user)
+      startNotifications(user),
+      initWeak(user)
     ];
 
     // Reveal only after every synchronous first-screen section has a complete
