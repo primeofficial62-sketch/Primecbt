@@ -2223,7 +2223,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (staffPortalLink) staffPortalLink.hidden = !(roleAccess && roleAccess.can_access === true);
 
       if (roleAccess && roleAccess.application_status === 'pending') {
-        try { await supabaseClient.auth.signOut(); } catch (e) { console.warn('[home] Pending staff sign-out failed:', e); }
+        // Keep the authenticated session while the applicant views their pending status.
         window.location.replace('staff-pending.html?status=pending&role=' + encodeURIComponent(requestedStaffRole || 'staff'));
         return;
       }
