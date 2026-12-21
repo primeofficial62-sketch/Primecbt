@@ -573,14 +573,14 @@ button.nav-item{background:none;border:none;font-family:inherit;cursor:pointer}
         sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         const { data, error } = await sb.auth.getSession();
         if (error) throw error;
-        if (!data.session) { window.location.href = 'auth.html'; return; }
+        if (!data.session) { window.location.href = 'login.html'; return; }
         uid = data.session.user.id;
 
         await loadAll();
         subscribeRealtime();
 
         sb.auth.onAuthStateChange((event) => {
-          if (event === 'SIGNED_OUT') window.location.href = 'auth.html';
+          if (event === 'SIGNED_OUT') window.location.href = 'login.html';
         });
       } catch (e) {
         console.error('[progress] init error:', e);
@@ -656,7 +656,7 @@ button.nav-item{background:none;border:none;font-family:inherit;cursor:pointer}
       $('moreSupport').addEventListener('click', () => { window.location.replace('home.html#support'); });
       $('moreLogout').addEventListener('click', async () => {
         try { if (sb) await sb.auth.signOut(); } catch (e) { console.error('[progress] sign out failed:', e); }
-        window.location.replace('auth.html?mode=login');
+        window.location.replace('login.html?mode=login');
       });
 
       init();
