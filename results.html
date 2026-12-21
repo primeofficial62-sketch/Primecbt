@@ -741,21 +741,7 @@ body{padding:clamp(.5rem,2vw,1.25rem) 0}
   })();
   </script>
 
-  <!-- Fills and colours the score ring from the score the page already shows (separate from the page script above) -->
-  <script>
-    (function () {
-      var score = document.getElementById('heroScore'), ring = document.getElementById('ring');
-      function sync() {
-        var n = parseInt(score.textContent, 10);
-        if (isNaN(n)) { ring.style.setProperty('--p', 0); return; }
-        n = Math.max(0, Math.min(100, n));
-        ring.style.setProperty('--c', n >= 70 ? '#31D3A2' : n >= 50 ? '#fbbf24' : '#f87171');
-        ring.style.setProperty('--p', n);
-      }
-      new MutationObserver(sync).observe(score, { childList: true, characterData: true, subtree: true });
-      sync();
-    })();
-  </script>
+
 <script src="prime-motion.js?v=1" defer></script>
 
 
