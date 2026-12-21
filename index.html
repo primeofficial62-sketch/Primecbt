@@ -3185,6 +3185,12 @@ if ("serviceWorker" in navigator) {
   const choices=document.getElementById('primeWelcomeChoices');
   let active=0, timer=null;
   const interval=8000;
+  const motionPreference=window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  let slideshowPaused=!!(motionPreference && motionPreference.matches);
+
+  function stopSlideshow(){
+    if(timer){window.clearInterval(timer);timer=null;}
+  }
 
   // Prepare slideshow images before switching, preventing a blank frame.
   const imageEls=Array.from(root.querySelectorAll('.prime-welcome-slide img'));
@@ -3245,11 +3251,32 @@ if ("serviceWorker" in navigator) {
     prepareImage(targetImage).then(activate);
   }
   function startSlideshow(){
-    if(timer)window.clearInterval(timer);
+    stopSlideshow();
+    if(slideshowPaused || document.hidden || !slides.length || !imageEls.length)return;
     timer=window.setInterval(function(){showSlide(active+1)},interval);
   }
-  // Warm the next slide before the first automatic transition.
-  preloadNextImage(active);
+
+  // Do not animate or fetch extra slideshow photos when the visitor has
+  // requested reduced motion, switched tabs, or moved to the account choices.
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden)stopSlideshow();
+    else startSlideshow();
+  });
+  if(motionPreference){
+    const onMotionPreferenceChange=function(event){
+      slideshowPaused=event.matches;
+      if(slideshowPaused)stopSlideshow();
+      else startSlideshow();
+    };
+    if(typeof motionPreference.addEventListener==='function'){
+      motionPreference.addEventListener('change',onMotionPreferenceChange);
+    }else if(typeof motionPreference.addListener==='function'){
+      motionPreference.addListener(onMotionPreferenceChange);
+    }
+  }
+
+  // Warm the next slide only when automatic transitions are enabled.
+  if(!slideshowPaused)preloadNextImage(active);
   startSlideshow();
 
   function setMenu(open,restoreFocus){
@@ -3267,6 +3294,7 @@ if ("serviceWorker" in navigator) {
     }
   }
   function showAccountChoices(shouldFocus){
+    stopSlideshow();
     setMenu(false,false);
     root.classList.add('is-choice-stage');
     introActions.hidden=true;
