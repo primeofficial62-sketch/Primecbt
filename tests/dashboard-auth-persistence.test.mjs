@@ -98,3 +98,10 @@ test('Home weak topics use persisted Supabase practice results, not the retired 
   assert.doesNotMatch(weak, /pcbt_scores_/);
   assert.match(home, /startNotifications\(user\),\s*initWeak\(user\)/);
 });
+
+test('Home weak-topic practice links open the matching course when its code is available', () => {
+  const weak = home.slice(home.indexOf('async function initWeak(user)'), home.indexOf('// ----- Latest announcement banner'));
+  assert.match(weak, /practice-setup\.html\?course=/);
+  assert.match(weak, /encodeURIComponent\(row\.courseCode\)/);
+  assert.match(weak, /Open practice for course /);
+});
