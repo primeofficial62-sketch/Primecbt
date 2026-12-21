@@ -30,6 +30,13 @@ test("background generation validates and persists questions until the bank cont
   assert.match(worker, /attempts:0,locked_until:null/);
 });
 
+test("PDF bank key rotation skips exhausted daily-quota keys and checks a wider Gemini pool", () => {
+  assert.match(worker, /select=key,provider,exhausted_until,last_error/);
+  assert.match(worker, /DAILY_QUOTA|exceeded your current quota/);
+  assert.match(worker, /usable\.slice\(0,12\)/);
+  assert.doesNotMatch(worker, /return keys\.slice\(0,3\)/);
+});
+
 test("PDF practice reads the saved bank and does not scan the source PDF on student click", () => {
   assert.match(entry, /\/api\/pdf-question-bank/);
   assert.match(entry, /processPdfQuestionBankJobs\(env, 2\)/);
