@@ -86,3 +86,15 @@ test('maintenance gate recognises sessions saved by Remember me off', () => {
   const gate = readFileSync(new URL('../maintenance-gate.js', import.meta.url), 'utf8');
   assert.match(gate, /localStorage\.getItem\(key\) \|\| sessionStorage\.getItem\(key\)/);
 });
+
+test('Home weak topics use persisted Supabase practice results, not the retired local-only score key', () => {
+  const weak = home.slice(home.indexOf('async function initWeak(user)'), home.indexOf('// ----- Latest announcement banner'));
+  assert.match(weak, /from\('test_results'\)/);
+  assert.match(weak, /select\('topic,course_code,course_title,score,total_questions,created_at'\)/);
+  assert.match(weak, /\.eq\('user_id', user\.id\)/);
+  assert.match(weak, /\.limit\(500\)/);
+  assert.match(weak, /group\.correct \+= Number\(row\.score\)/);
+  assert.match(weak, /group\.total \+= Number\(row\.total_questions\)/);
+  assert.doesNotMatch(weak, /pcbt_scores_/);
+  assert.match(home, /startNotifications\(user\),\s*initWeak\(user\)/);
+});
