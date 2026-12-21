@@ -988,9 +988,6 @@ async function sendReviewRequest() {
     ["apikeys_view","View API Keys"],
     ["apikeys_add","Create API Keys"],
     ["apikeys_delete","Delete API Keys"],
-    ["pro_view","View PRIME Premium"],
-    ["pro_manage","Manage PRIME Premium"],
-    ["pro_unlimited_grant","Grant or revoke unlimited user access"],
     ["examprep_view","View Exam Preparation Settings"],
     ["examprep_manage","Manage Exam Preparation Settings"],
     ["universities_view","View Universities"],
@@ -5040,7 +5037,6 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
 
       { id:'topics', label:'Topics', icon:'layers', ids:['topics'] },
       { id:'ai', label:'PRIME AI Management', icon:'activity', ids:['primecommand'] },
-      { id:'premium', label:'PRIME Premium & Monetization', icon:'star', ids:['pro'] },
       { id:'students', label:'Student & Community Management', icon:'users', ids:['students','support','reviews','posts'] },
       { id:'communication', label:'Communication & Engagement', icon:'bell', ids:['notifications','connectgroups','connectreports','announcement-intelligence','announcement-sources','announcement-moderation','announcement-review','announcement-logs'] },
       { id:'analytics', label:'Analytics & Reports', icon:'chart', ids:['results'] },
@@ -5059,7 +5055,6 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
 
       { id:'topics', label:'Topics', icon:'layers' },
       { id:'ai', label:'PRIME AI Management', icon:'activity' },
-      { id:'premium', label:'PRIME Premium & Monetization', icon:'star' },
       { id:'students', label:'Student & Community Management', icon:'users' },
       { id:'communication', label:'Communication & Engagement', icon:'bell' },
       { id:'analytics', label:'Analytics & Reports', icon:'chart' },
@@ -5270,7 +5265,6 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   // Keep the storage monitor near the top of the admin menu so it is easy to find.
   SECTIONS.splice(1, 0, { id: 'supabaseusage', label: 'Supabase Usage', group: 'System', icon: 'activity', kind: 'storageusage' });
   SECTIONS.splice(SECTIONS.length - 1, 0, { id: 'maintenance', label: 'Maintenance', group: 'Security', kind: 'maintenance', icon: 'shield' });
-  SECTIONS.splice(SECTIONS.length - 1, 0, { id: 'pro', label: 'PRIME Premium Management', group: 'Security', kind: 'pro', icon: 'star' });
     // Exam preparation switch + Universities manager, placed right after "Levels" in the menu
   SECTIONS.splice(SECTIONS.map(function (s) { return s.id; }).indexOf('levels') + 1, 0,
     { id: 'examprep', label: 'Exam preparation', group: 'Sign-up lists', kind: 'examprep', icon: 'book' },
