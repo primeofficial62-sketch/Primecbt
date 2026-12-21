@@ -676,8 +676,7 @@ body{padding:clamp(.5rem,2vw,1.25rem) 0}
          : '<div class="rev-exp">No explanation is available for this question.</div>';
        return '<article class="rev-item ' + (state === 'good' ? 'good' : 'bad') + '">' +
           '<div class="rev-head"><span class="rev-num">Question ' + (x.pos + 1) + '</span><span class="tag ' + state + '">' + tagText + '</span></div>' +
-          topic + '<div class="rev-q">' + esc(x.question) + '</div>' + figure + youBlock + correctBlock +
-          '<div class="review-details">' + choices + exp + '</div></article>';
+          topic + '<div class="rev-q">' + esc(x.question) + '</div>' + figure + youBlock + correctBlock + exp + '</article>';
       }).join('');
     }
 
