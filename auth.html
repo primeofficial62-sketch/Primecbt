@@ -1962,7 +1962,7 @@ const meta = {
       if (data.session) {
         clearProgress();
         showToast('Account created successfully!', 'success');
-        setTimeout(() => routeAfterAuth(data.session), 900);
+        routeAfterAuth(data.session);
       } else {
         // Email confirmation is required — show the "check your email" panel
         pendingVerifyEmail = email;
@@ -2079,7 +2079,7 @@ const meta = {
     if (window.PrimeAnalytics) PrimeAnalytics.track('login', { method: 'email' });
     markReturningUser();
     showToast('Logged in successfully!', 'success');
-    setTimeout(() => routeAfterAuth(data.session), 700);
+    routeAfterAuth(data.session);
   });
   
   // ========== EMAIL VERIFICATION CODE ==========
@@ -2163,7 +2163,7 @@ const meta = {
     markReturningUser();
     clearProgress();
     showToast('Account verified!', 'success');
-    setTimeout(() => routeAfterAuth(verifiedData.session), 700);
+    routeAfterAuth(verifiedData.session);
   });
 
   // ========== RESEND CODE ==========
@@ -2489,7 +2489,7 @@ resendResetLink.addEventListener('click', async (e) => {
     return fromUrl || fromTab;
   })();
 
-  supabaseClient.auth.getSession().then(async ({ data }) => {
+  window.PrimeAuth.waitForInitialSession().then(async ({ session }) => {
     if (explicitLogoutPending) {
       // Do not route on any session observed during this logout landing.
       // Clear both stores after asking Supabase to end the local session.
@@ -2499,8 +2499,8 @@ resendResetLink.addEventListener('click', async (e) => {
       showPage();
       return;
     }
-    if (data && data.session) {
-      routeAfterAuth(data.session);
+    if (session) {
+      routeAfterAuth(session);
     } else if (!isOAuthReturn) {
       showPage();
     }
