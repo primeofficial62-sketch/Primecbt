@@ -91,6 +91,7 @@ drop trigger if exists materials_enqueue_pdf_question_bank on public.materials;
 create trigger materials_enqueue_pdf_question_bank
 after insert or update of file_url,file_hash on public.materials
 for each row execute function public.enqueue_pdf_question_bank();
+revoke all on function public.enqueue_pdf_question_bank() from public, anon, authenticated;
 
 -- Backfill every PDF already present, not just future uploads.
 insert into public.pdf_question_banks(material_id,source_signature,status,target_count)
