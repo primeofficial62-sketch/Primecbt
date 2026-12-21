@@ -2531,56 +2531,70 @@ resendResetLink.addEventListener('click', async (e) => {
   })();
 
   // ========== ROUTE AFTER AUTH ==========
-  // Runs when the page loads with a session (e.g. just returned from Google).
+  // A successful sign-in must always leave the login page. Optional staff
+  // lookups and profile checks must never strand an authenticated user here.
   let routed = false;
   async function routeAfterAuth(session) {
     if (explicitLogoutPending || routed) return;
+    if (!session?.user?.id) {
+      showToast('Your sign-in was accepted, but the session could not be loaded. Please try again.', 'error', 6500);
+      return;
+    }
     routed = true;
-    markReturningUser();
+    try {
+      try { markReturningUser(); } catch (err) { console.warn('[auth] returning-user marker failed:', err); }
 
-    let legacyMeta = session.user?.user_metadata || {};
-    let requestedStaffRole = ['lecturer','hoc','ahoc'].includes(legacyMeta.requested_staff_role) ? legacyMeta.requested_staff_role : '';
-    if (!requestedStaffRole) {
-      try { requestedStaffRole = ['lecturer','hoc','ahoc'].includes(localStorage.getItem('prime_signup_role')) ? localStorage.getItem('prime_signup_role') : ''; } catch (_) {}
+      const legacyMeta = session.user.user_metadata || {};
+      let requestedStaffRole = ['lecturer','hoc','ahoc'].includes(legacyMeta.requested_staff_role) ? legacyMeta.requested_staff_role : '';
+      if (!requestedStaffRole) {
+        try { requestedStaffRole = ['lecturer','hoc','ahoc'].includes(localStorage.getItem('prime_signup_role')) ? localStorage.getItem('prime_signup_role') : ''; } catch (_) {}
+      }
+
+      if (legacyMeta.prime_experience === 'external_exams' || legacyMeta.pathway === 'exam_preparation') {
+        routed = false;
+        setMode('login');
+        showToast('This is an older External Exams account. External Exams is being rebuilt separately. Your session has not been signed out.', 'error', 6500);
+        return;
+      }
+
       if (requestedStaffRole) {
-        const update = await supabaseClient.auth.updateUser({ data: { requested_account_role: requestedStaffRole, requested_staff_role: requestedStaffRole } });
-        if (!update.error) legacyMeta = Object.assign({}, legacyMeta, { requested_account_role: requestedStaffRole, requested_staff_role: requestedStaffRole });
+        try {
+          const roleRow = await Promise.race([
+            supabaseClient.from('user_primary_roles').select('primary_role').eq('user_id', session.user.id).maybeSingle(),
+            new Promise((resolve) => setTimeout(() => resolve({ data: null, error: new Error('Role lookup timed out') }), 5000))
+          ]);
+          if (roleRow.data?.primary_role && roleRow.data.primary_role !== 'student') {
+            window.location.replace('/staff-dashboard.html');
+            return;
+          }
+          const application = await Promise.race([
+            supabaseClient.from('staff_role_applications').select('status').eq('user_id', session.user.id).maybeSingle(),
+            new Promise((resolve) => setTimeout(() => resolve({ data: null, error: new Error('Application lookup timed out') }), 5000))
+          ]);
+          if (application.data?.status === 'pending') {
+            window.location.replace('/staff-pending.html?status=pending&role=' + encodeURIComponent(requestedStaffRole));
+            return;
+          }
+          window.location.replace('/staff-register.html?role=' + encodeURIComponent(requestedStaffRole));
+          return;
+        } catch (err) {
+          console.warn('[auth] staff routing lookup failed; continuing to student dashboard:', err);
+        }
       }
-    }
-    if (legacyMeta.prime_experience === 'external_exams' || legacyMeta.pathway === 'exam_preparation') {
-      // Never revoke a student's session automatically. This legacy account is
-      // blocked from Campus routing, but remains signed in until the student
-      // explicitly chooses Log out.
-      routed = false;
-      showPage();
-      setMode('login');
-      showToast('This is an older External Exams account. External Exams is being rebuilt separately. Your session has not been signed out.', 'error', 6500);
-      return;
-    }
 
-    if (requestedStaffRole) {
-      if (legacyMeta.requested_staff_role === requestedStaffRole) {
-        try { localStorage.removeItem('prime_signup_role'); } catch (_) {}
-      }
-      const roleRow = await supabaseClient.from('user_primary_roles').select('primary_role').eq('user_id', session.user.id).maybeSingle();
-      if (roleRow.data?.primary_role && roleRow.data.primary_role !== 'student') {
-        window.location.replace('staff-dashboard.html');
+      if (needsProfileSetup(session.user)) {
+        window.location.replace('/profile-setup.html');
         return;
       }
-      const application = await supabaseClient.from('staff_role_applications').select('status').eq('user_id', session.user.id).maybeSingle();
-      if (application.data?.status === 'pending') {
-        // A pending staff application must not revoke the user's authenticated session.
-        window.location.replace('staff-pending.html?status=pending&role=' + encodeURIComponent(requestedStaffRole));
-        return;
-      }
-      window.location.replace('staff-register.html?role=' + encodeURIComponent(requestedStaffRole));
-      return;
+      const destination = nextUrl();
+      try { sessionStorage.removeItem(NEXT_KEY); } catch (_) {}
+      window.location.replace(destination.startsWith('/') ? destination : '/' + destination);
+    } catch (err) {
+      console.error('[auth] post-login routing failed:', err);
+      // Authentication has already succeeded. Do not leave the user on the
+      // sign-in form because a non-critical routing helper threw.
+      window.location.replace('/home.html');
     }
-    if (needsProfileSetup(session.user)) {
-      window.location.replace('profile-setup.html');
-      return;
-    }
-    goNext(true);
   }
 
   // Auth UI is visible immediately; session restoration runs in the background.
