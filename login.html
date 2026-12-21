@@ -2153,6 +2153,10 @@ const meta = {
     });
   });
   
+  // Do not accept credentials until stale-session/logout cleanup has completed.
+  // This serializes a manual login behind the one-time auth boot sequence.
+  let authBootReady = Promise.resolve();
+
   // ========== LOGIN ==========
   document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -2172,6 +2176,10 @@ const meta = {
     }
 
     setLoading(btn, true);
+
+    // A fast submit can otherwise race INITIAL_SESSION cleanup and be blocked
+    // by the stale explicit-logout guard in routeAfterAuth().
+    await authBootReady;
 
     const { data, error } = await authRequest(() => supabaseClient.auth.signInWithPassword({
       email: email,
@@ -2631,7 +2639,7 @@ resendResetLink.addEventListener('click', async (e) => {
     });
   }
 
-  window.PrimeAuth.waitForInitialSession().then(async ({ session }) => {
+  authBootReady = window.PrimeAuth.waitForInitialSession().then(async ({ session }) => {
     if (explicitLogoutPending) {
       try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
       window.PrimeAuth.clearLegacySession();
@@ -2655,7 +2663,10 @@ resendResetLink.addEventListener('click', async (e) => {
     // If this is an OAuth return with no session yet, stay hidden:
     // onAuthStateChange above will route as soon as the session lands,
     // and the timeout is the fallback.
-  }).catch(showPage);
+  }).catch((error) => {
+    console.warn('[auth] initial session bootstrap failed:', error);
+    showPage();
+  });
 
   // ========== GOOGLE OAUTH ==========
   // Requires Google enabled as a provider in your Supabase dashboard
