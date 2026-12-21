@@ -1744,8 +1744,12 @@ document.addEventListener('DOMContentLoaded', () => {
       rows.forEach((row) => {
         const link = document.createElement('a');
         link.className = 'weak-row';
-        link.href = 'practice.html';
-        link.setAttribute('aria-label', 'Open practice for ' + row.name);
+        link.href = row.courseCode
+          ? 'practice-setup.html?course=' + encodeURIComponent(row.courseCode)
+          : 'practice.html';
+        link.setAttribute('aria-label', row.courseCode
+          ? 'Open practice for course ' + row.courseCode
+          : 'Open practice');
         const name = document.createElement('b');
         name.textContent = row.courseCode && hasTopics ? row.courseCode + ' · ' + row.name : row.name;
         const bar = document.createElement('span');
