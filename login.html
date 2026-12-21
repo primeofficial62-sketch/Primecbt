@@ -2041,7 +2041,7 @@ const meta = {
       const { data, error } = await authRequest(() => supabaseClient.auth.signUp({
         email: email,
         password: password,
-        options: { data: meta, emailRedirectTo: window.location.origin + '/auth.html?mode=login' }
+        options: { data: meta, emailRedirectTo: window.location.origin + '/login.html?mode=login' }
       }));
 
       setLoading(stepNext, false);
@@ -2065,7 +2065,7 @@ const meta = {
       if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
         clearProgress();
         setLoading(stepNext, true);
-        const { error: rErr } = await authRequest(() => supabaseClient.auth.resetPasswordForEmail(email));
+        const { error: rErr } = await authRequest(() => supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/login.html?mode=reset' }));
         setLoading(stepNext, false);
 
         if (rErr) {
@@ -2378,7 +2378,7 @@ document.getElementById('forgotForm').addEventListener('submit', async (e) => {
   if (!valid) { forgotEmailInput.focus(); return; }
 
   setLoading(btn, true);
-  const { error } = await authRequest(() => supabaseClient.auth.resetPasswordForEmail(email));
+  const { error } = await authRequest(() => supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/login.html?mode=reset' }));
   setLoading(btn, false);
   if (error) { showToast(friendlyError(error.message), 'error'); return; }
 
@@ -2442,7 +2442,7 @@ resendResetLink.addEventListener('click', async (e) => {
   e.preventDefault();
   if (!resetEmail || isCooling(resendResetLink)) return;
   runCooldown(resendResetLink, 60, 'Resend code');
-  const { error } = await authRequest(() => supabaseClient.auth.resetPasswordForEmail(resetEmail));
+  const { error } = await authRequest(() => supabaseClient.auth.resetPasswordForEmail(resetEmail, { redirectTo: window.location.origin + '/login.html?mode=reset' }));
   if (error) { stopCooldown(resendResetLink, 'Resend code'); showToast(friendlyError(error.message), 'error'); }
   else { resetVerified = false; showToast('New code sent! Check spam too.', 'success'); buildResetOtp(); }
 });
