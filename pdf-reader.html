@@ -1114,6 +1114,11 @@ html body > #explainSheet .ex-all-complete{
       try { return new URL(m.file_url, location.href).pathname.split('.').pop().toLowerCase(); } catch { return ''; }
     }
     function isImageFile(m) { return IMAGE_EXT.includes(fileExt(m)); }
+    function isPdfFile(m) {
+      const ext = fileExt(m);
+      const type = String(m && m.file_type || '').toLowerCase();
+      return ext === 'pdf' || type === 'pdf' || type.includes('application/pdf');
+    }
     function isOfficeFile(m) {
       const ext = fileExt(m);
       if (ext === 'pdf') return false;
