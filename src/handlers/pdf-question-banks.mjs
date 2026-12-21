@@ -31,11 +31,22 @@ async function readPdf(env,material) {
   return new Uint8Array(await response.arrayBuffer());
 }
 async function loadKeys(env) {
-  const rows=await rest(env,"/rest/v1/api_keys?select=key,provider,exhausted_until&enabled=eq.true&order=priority.asc,last_used.asc.nullsfirst");
-  const keys=(Array.isArray(rows)?rows:[]).filter(x=>x.key&&(!x.provider||x.provider==="gemini")&&(!x.exhausted_until||Date.parse(x.exhausted_until)<=Date.now())).map(x=>x.key);
+  // Do not keep selecting keys whose daily Gemini quota has already been
+  // exhausted. Their exhausted_until timestamps can be stale after a reset.
+  const rows=await rest(env,"/rest/v1/api_keys?select=key,provider,exhausted_until,last_error&enabled=eq.true&order=priority.asc,last_used.asc.nullsfirst");
+  const usable=(Array.isArray(rows)?rows:[]).filter(x=>{
+    if(!x.key||(x.provider&&x.provider!=="gemini"))return false;
+    if(x.exhausted_until&&Date.parse(x.exhausted_until)>Date.now())return false;
+    const error=String(x.last_error||"");
+    return !/DAILY_QUOTA|exceeded your current quota|quota exceeded/i.test(error);
+  });
+  // Prefer keys with no recorded failure, then retain transiently failing
+  // keys as fallback. A wider pool prevents stale keys starving PDF jobs.
+  usable.sort((a,b)=>(a.last_error?1:0)-(b.last_error?1:0));
+  const keys=usable.slice(0,12).map(x=>x.key);
   const fallback=env.GEMINI_API_KEY||env.GOOGLE_API_KEY||"";
-  if(fallback&&!keys.includes(fallback))keys.push(fallback);
-  return keys.slice(0,3);
+  if(fallback&&!keys.includes(fallback))keys.unshift(fallback);
+  return keys.slice(0,12);
 }
 async function askGemini(env,keys,pdf,batch,previous) {
   let binary="";for(let i=0;i<pdf.length;i+=0x8000)binary+=String.fromCharCode(...pdf.subarray(i,Math.min(i+0x8000,pdf.length)));
