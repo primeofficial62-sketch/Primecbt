@@ -31,3 +31,19 @@ test('dashboard hero images load only when their slide becomes active', () => {
   assert.match(home, /w=1000&q=72/);
   assert.doesNotMatch(home, /w=1600&q=85/);
 });
+
+test('dashboard inline JavaScript parses without syntax errors', async () => {
+  const vm = await import('node:vm');
+  const scripts = [...home.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+  assert.ok(scripts.length >= 10, 'expected the dashboard inline scripts to be present');
+  scripts.forEach((match, index) => {
+    if (!match[1].trim()) return;
+    assert.doesNotThrow(() => new vm.Script(match[1], { filename: 'home.html:inline-script-' + index }), 'inline script ' + index);
+  });
+});
+
+test('dashboard document has no duplicate element IDs', () => {
+  const ids = [...home.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]);
+  const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+  assert.deepEqual([...new Set(duplicates)], []);
+});
