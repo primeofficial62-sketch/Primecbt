@@ -64,9 +64,9 @@ export default {
         console.error("Question-job processing failed:", response.status, (await response.text()).slice(0, 300));
       }
       // Prepare permanent 100-question banks independently for every uploaded PDF.
-      // One bounded batch per tick avoids delaying the existing course-question worker.
+      // Two bounded batches per tick accelerate permanent PDF-bank preparation while keeping each batch independently retryable.
       try {
-        const pdfBanks = await processPdfQuestionBankJobs(env, 1);
+        const pdfBanks = await processPdfQuestionBankJobs(env, 2);
         if (pdfBanks.completed || pdfBanks.retried || pdfBanks.failed) console.log("PDF question-bank processing:", pdfBanks);
       } catch (error) {
         console.error("PDF question-bank processing failed:", error?.message || String(error));
