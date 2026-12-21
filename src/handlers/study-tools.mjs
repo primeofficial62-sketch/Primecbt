@@ -319,10 +319,6 @@ export async function handleStudyTools(request, env) {
       encodeURIComponent(materialId) + "&limit=1");
     const mat = material.ok && material.data?.[0];
     if (!mat) throw new HttpError(404, "Material not found.");
-    if (!/\.(pdf|pptx|docx|txt)(\?|#|$)/i.test(mat.file_url || "")) {
-      throw new HttpError(400, "Only PDF, PowerPoint (.pptx) or Word (.docx) and TXT materials can be used here.");
-    }
-
     const download = await fetch(mat.file_url, { signal: AbortSignal.timeout(20000) });
     if (!download.ok) throw new HttpError(502, "Could not open this file (" + download.status + ").");
     const bytes = new Uint8Array(await download.arrayBuffer());
@@ -330,13 +326,16 @@ export async function handleStudyTools(request, env) {
 
     const fileUrl = new URL(mat.file_url);
     const extension = (fileUrl.pathname.match(/\.([^.]+)$/)?.[1] || "").toLowerCase();
+    const isPdf = bytes.length >= 5 &&
+      new TextDecoder().decode(bytes.subarray(0, 5)) === "%PDF-" ||
+      (download.headers.get("content-type") || "").toLowerCase().includes("application/pdf");
+    if (!isPdf && !["pptx", "docx", "txt"].includes(extension)) {
+      throw new HttpError(400, "This material format is not supported by study tools.");
+    }
     let materialText = "";
     const parts = [];
     if (extension === "txt") { materialText = new TextDecoder().decode(bytes).replace(/^\\uFEFF/, "").trim().slice(0, MAX_CHARS); }
-    else if (extension === "pdf") {
-      if (bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46) {
-        throw new HttpError(400, "This file does not appear to be a valid PDF.");
-      }
+    else if (isPdf) {
       // Always send the original PDF to Gemini's document-capable endpoint.
       // This preserves scanned pages, selectable text, diagrams, tables and mixed PDFs
       // instead of silently summarising only the text layer.
@@ -374,7 +373,7 @@ export async function handleStudyTools(request, env) {
 
 
     if (action === "pdf_practice") {
-      if (extension !== "pdf") throw new HttpError(400, "PDF practice can only use the exact PDF currently selected.");
+      if (!isPdf) throw new HttpError(400, "PDF practice can only use the exact PDF currently selected.");
       const requested = Number(body.question_count || 10);
       if (!Number.isInteger(requested) || requested < 5 || requested > 30) throw new HttpError(400, "Choose between 5 and 30 questions.");
       const excluded = Array.isArray(body.exclude_questions) ? body.exclude_questions.map(q => String(q).slice(0,240)).filter(Boolean).slice(-60) : [];
