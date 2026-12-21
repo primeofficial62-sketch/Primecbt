@@ -51,3 +51,9 @@ test('dashboard document has no duplicate element IDs', () => {
   const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
   assert.deepEqual([...new Set(duplicates)], []);
 });
+
+test('exam date save always re-enables the control after Supabase errors', () => {
+  assert.match(home, /try\s*\{\s*const \{ error \} = await supabaseClient\.auth\.updateUser\(\{ data: \{ exam_date: val \} \}\)/);
+  assert.match(home, /finally\s*\{\s*btn\.disabled = false;\s*\}/);
+  assert.match(home, /Could not save your exam date\. Check your connection and try again\./);
+});
