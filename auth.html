@@ -1029,7 +1029,7 @@ const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
     getItem(key) {
       try {
         return rememberAuthSession
-          ? (localStorage.getItem(key) || sessionStorage.getItem(key))
+          ? localStorage.getItem(key)
           : sessionStorage.getItem(key);
       } catch (_) { return null; }
     },
@@ -2509,7 +2509,22 @@ resendResetLink.addEventListener('click', async (e) => {
     });
   }
 
-  supabaseClient.auth.getSession().then(({ data }) => {
+  const explicitLogoutPending = (() => {
+    try {
+      const pending = sessionStorage.getItem('prime_explicit_logout_v1') === '1';
+      if (pending) sessionStorage.removeItem('prime_explicit_logout_v1');
+      return pending;
+    } catch (_) { return false; }
+  })();
+
+  supabaseClient.auth.getSession().then(async ({ data }) => {
+    if (explicitLogoutPending) {
+      // Never auto-route back into a stale session after an explicit user logout.
+      try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
+      try { authStorage.removeItem('sb-ibuqvaqlkpcqqreybiec-auth-token'); } catch (_) {}
+      showPage();
+      return;
+    }
     if (data && data.session) {
       routeAfterAuth(data.session);
     } else if (!isOAuthReturn) {
