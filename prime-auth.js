@@ -33,9 +33,10 @@
     }
   });
   var initialSessionPromise = new Promise(function (resolve) {
-    var subscription = client.auth.onAuthStateChange(function (event, session) {
-      if (event !== 'INITIAL_SESSION') return;
-      subscription.data.subscription.unsubscribe();
+    var resolved = false;
+    client.auth.onAuthStateChange(function (event, session) {
+      if (event !== 'INITIAL_SESSION' || resolved) return;
+      resolved = true;
       resolve({ session: session || null, error: null });
     });
   });
