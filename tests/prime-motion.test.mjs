@@ -15,7 +15,7 @@ test('welcome slideshow pauses for hidden tabs, reduced motion and account-choic
   assert.match(html, /if\(!slideshowPaused\)preloadNextImage\(active\)/);
 });
 test('login and signup dropdowns remain open and reposition when the mobile keyboard changes the viewport', () => {
-  for (const page of ['login.html', 'signup.html']) {
+  for (const page of ['auth.html', 'login.html', 'signup.html']) {
     const html = fs.readFileSync(path.join(root, page), 'utf8');
     assert.match(html, /function repositionPopup\(\)/, page + ' must recalculate dropdown geometry');
     assert.match(html, /visualViewport\.addEventListener\('resize', \(\) => openDropdowns\.forEach\(d => d\.reposition\(\)\)\)/, page + ' must reposition on keyboard resize');
