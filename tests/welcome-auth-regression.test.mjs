@@ -18,19 +18,23 @@ test('Welcome page preserves reduced-motion and visibility-aware slideshow behav
   assert.match(html, /aria-expanded/);
 });
 
-test('all Auth entry points implement real Remember me session persistence', () => {
+test('all Auth entry points use the same persistent Supabase client', () => {
+  const shared = fs.readFileSync(path.join(root, 'prime-auth.js'), 'utf8');
+  assert.match(shared, /persistSession: true/);
+  assert.match(shared, /autoRefreshToken: true/);
+  assert.match(shared, /storage: w\.localStorage/);
+  assert.match(shared, /flowType: 'pkce'/);
   for (const page of authPages) {
     const html = fs.readFileSync(path.join(root, page), 'utf8');
-    assert.match(html, /const REMEMBER_PREF_KEY = 'prime_auth_remember_v1'/, page);
-    assert.match(html, /const authStorage = \{[\s\S]*?getItem\(key\)[\s\S]*?setItem\(key, value\)[\s\S]*?removeItem\(key\)/, page);
-    assert.match(html, /storage: authStorage/, page);
-    assert.match(html, /function setAuthPersistenceFromForm\(\)/, page);
-    assert.match(html, /setAuthPersistenceFromForm\(\);\s*const email = form\.email\.value\.trim\(\);/, page);
-    assert.match(html, /localStorage\.setItem\(key, value\)/, page);
-    assert.match(html, /sessionStorage\.setItem\(key, value\)/, page);
-    assert.match(html, /localStorage\.removeItem\(key\)/, page);
-    assert.match(html, /sessionStorage\.removeItem\(key\)/, page);
+    assert.match(html, /src="\/prime-auth\.js\?v=20261221-shared-auth"/, page);
+    assert.match(html, /window\.PrimeAuth\.client/, page);
+    assert.doesNotMatch(html, /window\.supabase\.createClient\(SUPABASE_URL, SUPABASE_KEY/, page);
+    assert.match(html, /waitForInitialSession\(\)/, page);
+    assert.doesNotMatch(html, /setTimeout\(\(\) => routeAfterAuth\(/, page);
   }
+  const dashboard = fs.readFileSync(path.join(root, 'home.html'), 'utf8');
+  assert.match(dashboard, /window\.PrimeAuth\.client/);
+  assert.match(dashboard, /waitForInitialSession\(\)/);
 });
 
 test('Auth recovery and Google sign-in restore UI after network failures', () => {
