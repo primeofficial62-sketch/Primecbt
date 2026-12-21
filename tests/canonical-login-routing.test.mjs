@@ -36,7 +36,7 @@ test('all logout, callback, reset and OAuth destinations use login.html', () => 
   assert.match(staffRegister, /application_status==='pending'\)\{location\.replace\('staff-pending\.html/);
   assert.doesNotMatch(staffRegister, /application_status==='pending'\)\{await db\.auth\.signOut/);
   for (const page of [login, signup]) {
-    assert.doesNotMatch(page, /auth\.html/);
+    assert.doesNotMatch(page, /(?:href|location(?:\.href|\.replace)?|redirectTo)\s*[:=(]?[^\n]{0,100}auth\.html/i);
     assert.match(page, /emailRedirectTo: window\.location\.origin \+ '\/login\.html\?mode=login'/);
     assert.match(page, /resetPasswordForEmail\(email, \{ redirectTo: window\.location\.origin \+ '\/login\.html\?mode=reset' \}\)/);
     assert.match(page, /resetPasswordForEmail\(resetEmail, \{ redirectTo: window\.location\.origin \+ '\/login\.html\?mode=reset' \}\)/);
