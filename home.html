@@ -1118,9 +1118,9 @@ try {
 const authStorage = {
   getItem(key) {
     try {
-      return rememberAuthSession
-        ? localStorage.getItem(key)
-        : sessionStorage.getItem(key);
+      const preferred = rememberAuthSession ? localStorage : sessionStorage;
+      const fallback = rememberAuthSession ? sessionStorage : localStorage;
+      return preferred.getItem(key) || fallback.getItem(key);
     } catch (_) { return null; }
   },
   setItem(key, value) {
@@ -1266,10 +1266,13 @@ document.addEventListener('DOMContentLoaded', () => {
       // Log out on this device without relying on a network-wide sign-out request.
       await supabaseClient.auth.signOut({ scope: 'local' });
     } catch (e) {
-      console.warn('[home] Local sign-out failed; clearing this device session:', e);
-      try { authStorage.removeItem('sb-ibuqvaqlkpcqqreybiec-auth-token'); } catch (_) {}
+      console.warn('[home] Local sign-out request failed; clearing this device session:', e);
     } finally {
-      window.location.replace('auth.html?mode=login&logged_out=1');
+      // Always clear both persistence stores. The explicit URL marker prevents
+      // Auth from routing back to Home if the SDK reports a stale session.
+      try { authStorage.removeItem('sb-ibuqvaqlkpcqqreybiec-auth-token'); } catch (_) {}
+      try { window.__primeHomeUser = null; } catch (_) {}
+      window.location.replace('/auth.html?mode=login&logged_out=1');
     }
   });
 
@@ -2058,9 +2061,9 @@ document.addEventListener('DOMContentLoaded', () => {
     let hasStoredSession = false;
     try {
       const authTokenKey = 'sb-ibuqvaqlkpcqqreybiec-auth-token';
-      const raw = rememberAuthSession
-        ? localStorage.getItem(authTokenKey)
-        : sessionStorage.getItem(authTokenKey);
+      const raw = (rememberAuthSession
+        ? localStorage.getItem(authTokenKey) || sessionStorage.getItem(authTokenKey)
+        : sessionStorage.getItem(authTokenKey) || localStorage.getItem(authTokenKey));
       const saved = raw ? JSON.parse(raw) : null;
       const candidate = saved && (saved.currentSession || saved);
       hasStoredSession = !!(candidate && candidate.access_token && candidate.user);
