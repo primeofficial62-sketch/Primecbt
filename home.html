@@ -1256,9 +1256,21 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   $('logoutBtn').addEventListener('click', async () => {
+    const logoutButton = $('logoutBtn');
+    if (logoutButton.dataset.loggingOut === '1') return;
+    logoutButton.dataset.loggingOut = '1';
+    logoutButton.disabled = true;
     try { localStorage.removeItem(SNAP); } catch (e) {}
-    await supabaseClient.auth.signOut();
-    window.location.replace('auth.html?mode=login');
+    try { sessionStorage.setItem(EXPLICIT_LOGOUT_KEY, '1'); } catch (e) {}
+    try {
+      // Log out on this device without relying on a network-wide sign-out request.
+      await supabaseClient.auth.signOut({ scope: 'local' });
+    } catch (e) {
+      console.warn('[home] Local sign-out failed; clearing this device session:', e);
+      try { authStorage.removeItem('sb-ibuqvaqlkpcqqreybiec-auth-token'); } catch (_) {}
+    } finally {
+      window.location.replace('auth.html?mode=login&logged_out=1');
+    }
   });
 
   let toastTimer = null;
