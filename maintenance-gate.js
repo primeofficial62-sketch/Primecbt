@@ -4,7 +4,7 @@
   var KEY = 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
 
   // never block the login page or the admin panel
-  if (/(^|\/)(auth|admin)(\.html)?\/?$/i.test(location.pathname)) return;
+  if (/(^|\/)(auth|login|signup|admin)(\.html)?\/?$/i.test(location.pathname)) return;
 
   var root = document.documentElement, overlay = null, wasBlocked = false;
   // Never hold the first paint while the maintenance RPC is checking in the background.
