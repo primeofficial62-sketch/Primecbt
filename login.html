@@ -2520,7 +2520,7 @@ resendResetLink.addEventListener('click', async (e) => {
 
   // Preserve the explicit-logout landing behavior previously owned by the retired combined auth page.
   // This prevents a stale INITIAL_SESSION event from routing back into the dashboard.
-  const explicitLogoutPending = (() => {
+  let explicitLogoutPending = (() => {
     const fromUrl = urlParams.get('logged_out') === '1';
     let fromTab = false;
     try {
@@ -2636,6 +2636,14 @@ resendResetLink.addEventListener('click', async (e) => {
       try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
       window.PrimeAuth.clearLegacySession();
       try { localStorage.removeItem('pcbt_snap'); } catch (_) {}
+      // The logout marker is only for clearing the previous session during
+      // page boot. It must not block a fresh, user-initiated sign-in later.
+      explicitLogoutPending = false;
+      try {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('logged_out');
+        window.history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+      } catch (_) {}
       showPage();
       return;
     }
