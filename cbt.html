@@ -180,6 +180,22 @@ body{align-items:center;padding-block:max(8px,env(safe-area-inset-top)) max(8px,
   .app{height:min(calc(var(--app-h,100dvh) - 48px),900px);border-radius:24px}
 }
 
+
+/* In-exam scientific calculator. */
+.calc-open{width:38px;height:38px;flex-shrink:0;display:grid;place-items:center;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--em2);cursor:pointer}
+.calc-open svg{width:19px;height:19px}
+.calc-panel{position:fixed;z-index:1200;right:max(12px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 64px);width:min(340px,calc(100vw - 24px));max-height:calc(var(--app-h,100dvh) - 88px);overflow:auto;padding:14px;border:1px solid #20304E;border-radius:18px;background:#0B1530;color:#fff;box-shadow:0 22px 70px rgba(0,0,0,.65)}
+.calc-panel[hidden]{display:none}
+.calc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.calc-head strong{font-size:14px}.calc-close{width:32px;height:32px;border:1px solid #20304E;border-radius:9px;background:#142038;color:#fff;font-size:20px;cursor:pointer}
+.calc-display{width:100%;min-height:54px;padding:12px;border:1px solid #20304E;border-radius:12px;background:#050B1A;color:#fff;text-align:right;font:600 21px/1.3 ui-monospace,monospace;outline:none}
+.calc-result{min-height:22px;margin:7px 2px 12px;color:#00E5B0;text-align:right;font:600 14px ui-monospace,monospace;overflow-wrap:anywhere}
+.calc-keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.calc-key{min-height:42px;border:1px solid #20304E;border-radius:10px;background:#142038;color:#fff;font-size:13px;font-weight:650;cursor:pointer}
+.calc-key.fn{color:#00E5B0}.calc-key.op{background:#102A36;color:#00E5B0}.calc-key.equal{background:#00E5B0;border-color:#00E5B0;color:#04121A}
+.calc-key:active{transform:scale(.97)}
+@media(max-width:420px){.calc-panel{top:auto;bottom:calc(78px + env(safe-area-inset-bottom));right:12px;left:12px;width:auto;max-height:min(68dvh,520px)}.calc-key{min-height:44px}}
+
 </style>
 <script src="prime-theme.js"></script>
 <link rel="stylesheet" href="prime-motion.css?v=1">
@@ -189,7 +205,8 @@ body{align-items:center;padding-block:max(8px,env(safe-area-inset-top)) max(8px,
   <header class="topbar">
     <a href="practice-setup.html" class="back-btn" id="backLink" aria-label="Exit test and return to courses"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></a>
     <div class="tt"><h1 id="cbtTitle">PRIME-CBT</h1><p id="cbtSub">Loading…</p></div>
-    <span class="timer" id="timer" hidden role="timer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span id="timerText">0:00</span></span>
+    <button class="calc-open" id="calcOpen" type="button" aria-label="Open scientific calculator" title="Scientific calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M8 6h8v4H8zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg></button>
+     <span class="timer" id="timer" hidden role="timer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span id="timerText">0:00</span></span>
   </header>
   <div class="prog" id="progWrap" hidden><i id="progBar"></i></div>
   <div class="offline" id="offline" role="status" hidden>You’re offline. Your answers are kept on this device — reconnect to submit.</div>
@@ -204,6 +221,20 @@ body{align-items:center;padding-block:max(8px,env(safe-area-inset-top)) max(8px,
 <dialog id="dlg"><h2>Submit session?</h2><p id="dlgBody"></p><p id="dlgErr" role="alert" hidden></p>
   <div class="row"><button type="button" class="btn" id="dlgCancel">Keep going</button><button type="button" class="btn primary" id="dlgOk">Submit</button></div></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
+<section class="calc-panel" id="calcPanel" role="dialog" aria-label="Scientific calculator" aria-modal="false" hidden>
+  <div class="calc-head"><strong>Scientific calculator</strong><button type="button" class="calc-close" id="calcClose" aria-label="Close calculator">×</button></div>
+  <input class="calc-display" id="calcDisplay" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Calculator expression" placeholder="0">
+  <div class="calc-result" id="calcResult" aria-live="polite">Ready</div>
+  <div class="calc-keys" id="calcKeys">
+    <button type="button" class="calc-key fn" data-calc="sin(">sin</button><button type="button" class="calc-key fn" data-calc="cos(">cos</button><button type="button" class="calc-key fn" data-calc="tan(">tan</button><button type="button" class="calc-key fn" data-calc="log(">log</button><button type="button" class="calc-key fn" data-calc="ln(">ln</button>
+    <button type="button" class="calc-key fn" data-calc="sqrt(">√</button><button type="button" class="calc-key fn" data-calc="^2">x²</button><button type="button" class="calc-key fn" data-calc="^">xʸ</button><button type="button" class="calc-key fn" data-calc="π">π</button><button type="button" class="calc-key fn" data-calc="e">e</button>
+    <button type="button" class="calc-key" data-calc="(">(</button><button type="button" class="calc-key" data-calc=")">)</button><button type="button" class="calc-key" data-calc="%">%</button><button type="button" class="calc-key op" data-calc="÷">÷</button><button type="button" class="calc-key op" data-calc="×">×</button>
+    <button type="button" class="calc-key" data-calc="7">7</button><button type="button" class="calc-key" data-calc="8">8</button><button type="button" class="calc-key" data-calc="9">9</button><button type="button" class="calc-key op" data-calc="−">−</button><button type="button" class="calc-key fn" data-calc="back">⌫</button>
+    <button type="button" class="calc-key" data-calc="4">4</button><button type="button" class="calc-key" data-calc="5">5</button><button type="button" class="calc-key" data-calc="6">6</button><button type="button" class="calc-key op" data-calc="+">+</button><button type="button" class="calc-key fn" data-calc="clear">AC</button>
+    <button type="button" class="calc-key" data-calc="1">1</button><button type="button" class="calc-key" data-calc="2">2</button><button type="button" class="calc-key" data-calc="3">3</button><button type="button" class="calc-key" data-calc=".">.</button><button type="button" class="calc-key equal" data-calc="=">=</button>
+    <button type="button" class="calc-key" data-calc="0" style="grid-column:span 2">0</button><button type="button" class="calc-key" data-calc="00">00</button><button type="button" class="calc-key fn" data-calc="Ans">Ans</button><button type="button" class="calc-key fn" data-calc="angle">DEG</button>
+  </div>
+</section>
 
 <script src="quota.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
@@ -217,10 +248,87 @@ const CONFIG = {
   defaultSecsPerQ: 60, resumeWindowMs: 6 * 3600 * 1000
 };
 const $ = (id) => document.getElementById(id);
-const el = { back:$('backLink'), title:$('cbtTitle'), sub:$('cbtSub'), offline:$('offline'), timer:$('timer'), timerText:$('timerText'),
+const el = { back:$('backLink'), title:$('cbtTitle'), sub:$('cbtSub'), offline:$('offline'), timer:$('timer'), timerText:$('timerText'), calcOpen:$('calcOpen'), calcPanel:$('calcPanel'), calcClose:$('calcClose'), calcDisplay:$('calcDisplay'), calcResult:$('calcResult'), calcKeys:$('calcKeys'),
   submitTop:$('submitTop'), clear:$('clearBtn'), content:$('content'), bar:$('bottomBar'), prev:$('prevBtn'), next:$('nextBtn'), progWrap:$('progWrap'), progBar:$('progBar'),
   dlg:$('dlg'), dlgBody:$('dlgBody'), dlgErr:$('dlgErr'), dlgCancel:$('dlgCancel'), dlgOk:$('dlgOk'), toast:$('toast') };
 const LETTERS = 'ABCDEFGHIJ';
+
+/* ---- scientific calculator (isolated from exam answer/session state) ---- */
+let calcAnswer = 0, calcDegrees = true;
+const calcFormat = n => Number.isFinite(n) ? String(Number(n.toPrecision(12))) : 'Error';
+function calcEvaluate(source) {
+  const input = String(source).replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/π/g,'pi').replace(/\s+/g,'');
+  const tokens = input.match(/(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|[A-Za-z]+|[()+\-*/^%]/gi) || [];
+  if (tokens.join('') !== input || !tokens.length) throw new Error('Check expression');
+  let pos = 0;
+  const peek = () => tokens[pos];
+  const take = () => tokens[pos++];
+  const angle = x => calcDegrees ? x * Math.PI / 180 : x;
+  function primary() {
+    const t = take();
+    if (t === undefined) throw new Error('Incomplete expression');
+    if (t === '+') return primary();
+    if (t === '-') return -primary();
+    if (t === '(') { const v = expression(); if (take() !== ')') throw new Error('Missing )'); return v; }
+    if (/^(?:\d|\.)/.test(t)) return Number(t);
+    if (/^[A-Za-z]+$/.test(t)) {
+      const name = t.toLowerCase();
+      if (name === 'pi') return Math.PI;
+      if (name === 'e') return Math.E;
+      if (name === 'ans') return calcAnswer;
+      if (peek() === '(') {
+        take(); const v = expression(); if (take() !== ')') throw new Error('Missing )');
+        const funcs = {sin:x=>Math.sin(angle(x)),cos:x=>Math.cos(angle(x)),tan:x=>Math.tan(angle(x)),asin:x=>calcDegrees?Math.asin(x)*180/Math.PI:Math.asin(x),acos:x=>calcDegrees?Math.acos(x)*180/Math.PI:Math.acos(x),atan:x=>calcDegrees?Math.atan(x)*180/Math.PI:Math.atan(x),log:x=>Math.log10(x),ln:x=>Math.log(x),sqrt:x=>Math.sqrt(x),abs:x=>Math.abs(x),exp:x=>Math.exp(x)};
+        if (!funcs[name]) throw new Error('Unknown function');
+        return funcs[name](v);
+      }
+      throw new Error('Unknown value');
+    }
+    throw new Error('Invalid expression');
+  }
+  function power() { let v = primary(); if (peek() === '^') { take(); v = Math.pow(v, unary()); } return v; }
+  function unary() { return power(); }
+  function term() {
+    let v = unary();
+    while (['*','/','%'].includes(peek())) { const op=take(), r=unary(); v=op==='*'?v*r:op==='/'?v/r:v%r; }
+    while (peek() === '%') { take(); v /= 100; }
+    return v;
+  }
+  function expression() {
+    let v = term();
+    while (peek() === '+' || peek() === '-') { const op=take(), r=term(); v=op==='+'?v+r:v-r; }
+    return v;
+  }
+  const result = expression();
+  if (pos !== tokens.length || !Number.isFinite(result)) throw new Error('Invalid calculation');
+  return result;
+}
+function calcUpdate() {
+  try { const v=calcEvaluate(el.calcDisplay.value); el.calcResult.textContent='= '+calcFormat(v); }
+  catch (_) { el.calcResult.textContent=''; }
+}
+function calcInsert(value) {
+  const input=el.calcDisplay, start=input.selectionStart ?? input.value.length, end=input.selectionEnd ?? input.value.length;
+  const before=input.value.slice(0,start), after=input.value.slice(end);
+  input.value=before+value+after; const at=start+value.length; input.focus(); input.setSelectionRange(at,at); calcUpdate();
+}
+el.calcOpen.addEventListener('click',()=>{el.calcPanel.hidden=false; el.calcDisplay.focus();});
+el.calcClose.addEventListener('click',()=>{el.calcPanel.hidden=true; el.calcOpen.focus();});
+el.calcKeys.addEventListener('click',event=>{
+  const key=event.target.closest('[data-calc]'); if(!key)return;
+  const value=key.dataset.calc;
+  if(value==='clear'){el.calcDisplay.value='';el.calcResult.textContent='Ready';el.calcDisplay.focus();return;}
+  if(value==='back'){const i=el.calcDisplay.selectionStart??el.calcDisplay.value.length;const j=el.calcDisplay.selectionEnd??i;const a=el.calcDisplay.value;el.calcDisplay.value=i===j?a.slice(0,Math.max(0,i-1))+a.slice(j):a.slice(0,i)+a.slice(j);el.calcDisplay.focus();el.calcDisplay.setSelectionRange(Math.max(0,i-1),Math.max(0,i-1));calcUpdate();return;}
+  if(value==='angle'){calcDegrees=!calcDegrees;key.textContent=calcDegrees?'DEG':'RAD';calcUpdate();return;}
+  if(value==='='){try{calcAnswer=calcEvaluate(el.calcDisplay.value);el.calcDisplay.value=calcFormat(calcAnswer);el.calcResult.textContent='= '+calcFormat(calcAnswer);}catch(e){el.calcResult.textContent=e.message;}return;}
+  calcInsert(value==='Ans'?'ans':value);
+});
+el.calcDisplay.addEventListener('input',calcUpdate);
+el.calcDisplay.addEventListener('keydown',event=>{
+  if(event.key==='Enter'){event.preventDefault();el.calcKeys.querySelector('[data-calc="="]').click();}
+  if(event.key==='Escape'){el.calcPanel.hidden=true;el.calcOpen.focus();}
+});
+
 
 /* ---- URL params (sent by practice-setup.html, or by results.html for a retake) ---- */
 const P = new URLSearchParams(location.search);
