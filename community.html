@@ -16,7 +16,44 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
   <script src="/prime-motion.js?v=1" defer></script>
   <script src="/community.js?v=20261221-thumbnail-required-2" defer></script>
-  <script src="/connect.js?v=20261218-mobile-qa-fix-1" defer></script>
+  <script>
+/* Connect is a secondary Community workspace. Download and initialise its
+   large module only when a student opens it, not during the announcements feed. */
+(function () {
+  let loading = null;
+  let loaded = false;
+  function loadConnect() {
+    if (loaded) return Promise.resolve();
+    if (loading) return loading;
+    loading = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = '/connect.js?v=20261218-mobile-qa-fix-1';
+      script.onload = () => { loaded = true; resolve(); };
+      script.onerror = () => { loading = null; reject(new Error('Connect could not be loaded. Check your connection and try again.')); };
+      document.head.appendChild(script);
+    });
+    return loading;
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const button = document.getElementById('connectSpaceTab');
+    if (button) button.addEventListener('click', event => {
+      if (loaded) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      loadConnect().then(() => button.click()).catch(error => {
+        const state = document.getElementById('connectGroupsState');
+        if (state) { state.textContent = error.message; state.hidden = false; }
+      });
+    }, true);
+    if (new URLSearchParams(location.search).get('tab') === 'connect') {
+      loadConnect().catch(error => {
+        const state = document.getElementById('connectGroupsState');
+        if (state) { state.textContent = error.message; state.hidden = false; }
+      });
+    }
+  }, { once: true });
+})();
+</script>
   <script src="/nav.js?v=20261217-connect-repair-1" defer></script>
 <style id="prime-community-phase5-search">
 .community-modal:has(.community-search-controls){max-height:min(88vh,900px);overflow-y:auto}
