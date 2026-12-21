@@ -14,6 +14,16 @@ test('welcome slideshow pauses for hidden tabs, reduced motion and account-choic
   assert.match(html, /function showAccountChoices\(shouldFocus\)\{\s*stopSlideshow\(\)/);
   assert.match(html, /if\(!slideshowPaused\)preloadNextImage\(active\)/);
 });
+test('login and signup dropdowns remain open and reposition when the mobile keyboard changes the viewport', () => {
+  for (const page of ['login.html', 'signup.html']) {
+    const html = fs.readFileSync(path.join(root, page), 'utf8');
+    assert.match(html, /function repositionPopup\(\)/, page + ' must recalculate dropdown geometry');
+    assert.match(html, /visualViewport\.addEventListener\('resize', \(\) => openDropdowns\.forEach\(d => d\.reposition\(\)\)\)/, page + ' must reposition on keyboard resize');
+    assert.match(html, /visualViewport\.addEventListener\('scroll', \(\) => openDropdowns\.forEach\(d => d\.reposition\(\)\)\)/, page + ' must reposition on visual viewport scroll');
+    assert.doesNotMatch(html, /visualViewport\.addEventListener\('resize', \(\) => openDropdowns\.forEach\(d => d\.close\(\)\)\)/, page + ' must not close the dropdown when the keyboard opens');
+  }
+});
+
 const pages = [
   'about.html','account.html','achievements.html','admin/admin.html','admin/content-studio.html',
   'ai-assistant.html','ai-tutor.html','ai-learning-tools.html','answer-review.html','auth.html','cbt.html',
