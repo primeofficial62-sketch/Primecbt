@@ -388,45 +388,65 @@ body{padding:clamp(.5rem,2vw,1.25rem) 0}
 }
 
 
-    /* Rebuilt PRIME CBT examination result card — black, burnt orange and white. */
-    :root{color-scheme:dark;--bg:#0D0D0D;--surface:#151515;--surface-2:#202020;--border:#343434;--text:#FFFFFF;--muted:#A7A7A7;--muted-light:#D2D2D2;--emerald:#C75B12;--emerald-bright:#C75B12;--em-soft:rgba(199,91,18,.13);--on-em:#FFFFFF;--amber:#E9A15B;--red:#F07870;--font-display:'Inter',system-ui,sans-serif}
-    html,body,.app{background:#0D0D0D!important;color:#fff!important}
+    /* PRIME CBT result page — deep navy and mint green, matching the live app. */
+    :root{
+      color-scheme:dark;
+      --bg:#070D1D;
+      --surface:#101A30;
+      --surface-2:#16233D;
+      --border:#293B58;
+      --text:#F7FAFF;
+      --muted:#AAB8D2;
+      --muted-light:#D5DEED;
+      --emerald:#31D3A2;
+      --emerald-bright:#31D3A2;
+      --em-soft:rgba(49,211,162,.12);
+      --on-em:#06151A;
+      --amber:#F7C96B;
+      --red:#FF8585;
+      --font-display:'Inter',system-ui,sans-serif;
+    }
+    html,body,.app{background:#070D1D!important;color:#F7FAFF!important;color-scheme:dark!important}
+    body{padding:clamp(.5rem,2vw,1.25rem) 0}
     .app{max-width:48rem;margin:0 auto}
+    @media(min-width:52rem){.app{border:0}}
     .content{justify-content:center;align-items:center;padding:clamp(1rem,4vw,2rem)}
     #resultWrap{width:100%;max-width:38rem;margin:auto}
-    .results-card{width:100%;padding:clamp(1.15rem,4vw,2rem);border:1px solid #343434;border-radius:1.5rem;background:#121212;box-shadow:0 18px 55px rgba(0,0,0,.38)}
+    .results-card{width:100%;padding:clamp(1.15rem,4vw,2rem);border:1px solid #293B58;border-radius:1.5rem;background:#101A30;box-shadow:0 18px 55px rgba(0,0,0,.24)}
     .result-top{text-align:center;display:flex;flex-direction:column;align-items:center}
-    .trophy-icon{width:3.1rem;height:3.1rem;display:grid;place-items:center;color:#C75B12;margin-bottom:.8rem}
+    .trophy-icon{width:3.1rem;height:3.1rem;display:grid;place-items:center;color:#31D3A2;margin-bottom:.8rem}
     .trophy-icon svg{width:2.65rem;height:2.65rem}
-    #resultTitle{font-size:clamp(1.7rem,6vw,2.35rem);line-height:1.12;font-weight:800;letter-spacing:-.045em;color:#fff}
-    .course-result{font-size:.9rem;color:#A7A7A7;margin-top:.45rem}
-    .score-fraction{font-size:clamp(2.8rem,11vw,4rem);font-weight:800;letter-spacing:-.06em;line-height:1.05;margin-top:1.2rem;color:#fff;font-variant-numeric:tabular-nums}
-    .score-percent{font-size:clamp(1.65rem,6vw,2.2rem);font-weight:800;color:#C75B12;margin-top:.2rem}
-    .badge-pill{display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(199,91,18,.5);background:rgba(199,91,18,.13);color:#E98242;font-size:.78rem;font-weight:700;padding:.35rem .9rem;border-radius:999px;margin-top:.75rem}
-    .result-divider{height:1px;width:100%;background:#343434;margin:1.35rem 0}
+    #resultTitle{font-size:clamp(1.7rem,6vw,2.35rem);line-height:1.12;font-weight:800;letter-spacing:-.045em;color:#F7FAFF}
+    .course-result{font-size:.9rem;color:#AAB8D2;margin-top:.45rem}
+    .score-fraction{font-size:clamp(2.8rem,11vw,4rem);font-weight:800;letter-spacing:-.06em;line-height:1.05;margin-top:1.2rem;color:#F7FAFF;font-variant-numeric:tabular-nums}
+    .score-percent{font-size:clamp(1.65rem,6vw,2.2rem);font-weight:800;color:#31D3A2;margin-top:.2rem}
+    .badge-pill{display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(49,211,162,.35);background:rgba(49,211,162,.1);color:#31D3A2;font-size:.78rem;font-weight:700;padding:.35rem .9rem;border-radius:999px;margin-top:.75rem}
+    .result-divider{height:1px;width:100%;background:#293B58;margin:1.35rem 0}
     .stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
-    .stat-card{min-width:0;min-height:6.2rem;padding:.9rem;border:1px solid #343434;border-radius:.95rem;background:#191919;text-align:left;box-shadow:none}
-    .stat-value{font-family:var(--font-body);font-size:clamp(1.5rem,6vw,2rem);font-weight:800;line-height:1.1;margin-bottom:.45rem;color:#fff;font-variant-numeric:tabular-nums}
-    .stat-value.good{color:#E98242}.stat-value.bad{color:#F07870}.stat-value.neutral{color:#fff}
-    .stat-label{font-size:.76rem;line-height:1.35;color:#A7A7A7}
-    .bottom-actions{position:static;display:flex;flex-direction:column;gap:.65rem;padding:1.35rem 0 0;background:transparent}
-    .bottom-actions .btn{width:100%;min-height:3.15rem;border-radius:999px;font-size:.9rem;font-weight:700}
-    .btn-primary{background:#C75B12!important;color:#fff!important;border:1px solid #C75B12!important;box-shadow:none!important}
-    .btn-secondary{background:transparent!important;color:#fff!important;border:1px solid #555!important}
-    .btn:focus-visible,.tab:focus-visible{outline:2px solid #C75B12!important;outline-offset:3px}
-    .review-section{margin-top:1.4rem;padding-top:1.2rem;border-top:1px solid #343434}
+    .stat-card{min-width:0;min-height:6.2rem;padding:.9rem;border:1px solid #293B58;border-radius:.95rem;background:#16233D;text-align:left;box-shadow:none}
+    .stat-value{font-family:var(--font-body);font-size:clamp(1.5rem,6vw,2rem);font-weight:800;line-height:1.1;margin-bottom:.45rem;color:#F7FAFF;font-variant-numeric:tabular-nums}
+    .stat-value.good{color:#31D3A2}.stat-value.bad{color:#FF8585}.stat-value.neutral{color:#F7FAFF}
+    .stat-label{font-size:.76rem;line-height:1.35;color:#AAB8D2}
+    .bottom-actions{position:static;display:flex;flex-direction:column;gap:.65rem;padding:1.35rem 0 0;background:transparent!important}
+    .bottom-actions .btn{width:100%;min-height:3.15rem;border-radius:999px;font-size:.9rem;font-weight:700;box-shadow:none!important}
+    /* Secondary actions have no dark fill: only a mint outline and text. */
+    .btn-secondary,.btn-retake{background:transparent!important;background-image:none!important;color:#31D3A2!important;border:1px solid rgba(49,211,162,.65)!important;box-shadow:none!important}
+    .btn-primary{background:#31D3A2!important;background-image:none!important;color:#06151A!important;border:1px solid #31D3A2!important;box-shadow:none!important}
+    .btn:focus-visible,.tab:focus-visible,.status button:focus-visible{outline:2px solid #31D3A2!important;outline-offset:3px}
+    .review-section{margin-top:1.4rem;padding-top:1.2rem;border-top:1px solid #293B58}
     .section-title{font-family:var(--font-body);font-size:1.05rem;font-weight:750;margin-bottom:.8rem}
-    .tabs{gap:.35rem}.tab{font-size:.74rem;padding:0 .75rem;min-height:2.25rem}
-    .tab[aria-pressed="true"]{background:#C75B12!important;border-color:#C75B12!important;color:#fff!important}
-    .rev-item{background:#191919;border-color:#343434;box-shadow:none}
-    .rev-item.good{border-color:rgba(199,91,18,.45)}
-    .rev-ans.correct{background:rgba(199,91,18,.12);border-color:rgba(199,91,18,.45);color:#F0A06B}
-    .rev-ans.you-bad{background:rgba(240,120,112,.08);border-color:rgba(240,120,112,.35);color:#F49A94}
-    .rev-ans.you-skip{background:rgba(233,161,91,.08);border-color:rgba(233,161,91,.3);color:#E9A15B}
-    .tag.good{background:rgba(199,91,18,.14);color:#E98242}
-    .review-search{background:#191919;border-color:#343434;color:#fff}
+    .tabs{gap:.35rem}.tab{font-size:.74rem;padding:0 .75rem;min-height:2.25rem;background:transparent;border:1px solid #293B58;color:#D5DEED}
+    .tab[aria-pressed="true"]{background:#31D3A2!important;border-color:#31D3A2!important;color:#06151A!important}
+    .rev-item{background:#16233D;border-color:#293B58;box-shadow:none}
+    .rev-item.good{border-color:rgba(49,211,162,.4)}
+    .rev-ans.correct{background:rgba(49,211,162,.12);border-color:rgba(49,211,162,.4);color:#31D3A2}
+    .rev-ans.you-bad{background:rgba(255,133,133,.08);border-color:rgba(255,133,133,.35);color:#FF8585}
+    .rev-ans.you-skip{background:rgba(247,201,107,.08);border-color:rgba(247,201,107,.3);color:#F7C96B}
+    .tag.good{background:rgba(49,211,162,.12);color:#31D3A2}
+    .review-search{background:#16233D;border-color:#293B58;color:#F7FAFF}
     @media(min-width:40rem){.bottom-actions{flex-direction:column}.bottom-actions .btn{flex:0 0 auto}}
     @media(max-width:360px){.results-card{padding:1rem;border-radius:1.1rem}.stat-card{padding:.75rem;min-height:5.7rem}}
+
 
   </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
