@@ -14,7 +14,7 @@
     if (!root || root.classList.contains('ready')) return;
     document.documentElement.classList.remove('session-checking');
     root.classList.add('ready');
-    root.innerHTML = '<main role="alert" style="min-height:100%;display:grid;place-items:center;padding:28px;background:#050B1A;color:#FFFFFF;text-align:center"><section style="width:min(100%,390px)"><div style="width:46px;height:46px;margin:0 auto 18px;border:3px solid rgba(0,229,176,.2);border-top-color:#00E5B0;border-radius:50%;animation:primeBootSpin .8s linear infinite"></div><h1 style="font-size:22px;margin:0 0 10px">PRIME CBT is having trouble starting</h1><p style="color:#B8B8B8;line-height:1.65;margin:0 0 22px">The app could not finish connecting. Your account and academic records are safe. Check your internet connection, then retry. If the problem continues, sign in again.</p><button type="button" id="primeBootRetry" style="width:100%;background:#00E5B0;color:#FFFFFF;border:0;border-radius:12px;padding:14px 18px;font-weight:800;margin-bottom:10px">Retry app</button><a href="/auth.html?mode=login" style="display:block;padding:13px 18px;border:1px solid #20304E;border-radius:12px;color:#FFFFFF;text-decoration:none;font-weight:700">Go to sign in</a></section><style>@keyframes primeBootSpin{to{transform:rotate(360deg)}}</style></main>';
+    root.innerHTML = '<main role="alert" style="min-height:100%;display:grid;place-items:center;padding:28px;background:#050B1A;color:#FFFFFF;text-align:center"><section style="width:min(100%,390px)"><div style="width:46px;height:46px;margin:0 auto 18px;border:3px solid rgba(0,229,176,.2);border-top-color:#00E5B0;border-radius:50%;animation:primeBootSpin .8s linear infinite"></div><h1 style="font-size:22px;margin:0 0 10px">PRIME CBT is having trouble starting</h1><p style="color:#B8B8B8;line-height:1.65;margin:0 0 22px">The app could not finish connecting. Your account and academic records are safe. Check your internet connection, then retry. If the problem continues, sign in again.</p><button type="button" id="primeBootRetry" style="width:100%;background:#00E5B0;color:#FFFFFF;border:0;border-radius:12px;padding:14px 18px;font-weight:800;margin-bottom:10px">Retry app</button><a href="/login.html?mode=login" style="display:block;padding:13px 18px;border:1px solid #20304E;border-radius:12px;color:#FFFFFF;text-decoration:none;font-weight:700">Go to sign in</a></section><style>@keyframes primeBootSpin{to{transform:rotate(360deg)}}</style></main>';
     var retry = document.getElementById('primeBootRetry');
     if (retry) retry.addEventListener('click', function () { window.location.reload(); });
     console.error('[home] Boot watchdog displayed recovery UI: dashboard did not become ready within 15 seconds.');
@@ -1225,7 +1225,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Auth from routing back to Home if the SDK reports a stale session.
       window.PrimeAuth.clearLegacySession();
       try { window.__primeHomeUser = null; } catch (_) {}
-      window.location.replace('/auth.html?mode=login&logged_out=1');
+      window.location.replace('/login.html?mode=login&logged_out=1');
     }
   });
 
@@ -2038,7 +2038,7 @@ document.addEventListener('DOMContentLoaded', () => {
     overlay._retryConnection = retryConnection;
     overlay.querySelector('#primeSessionRetry').addEventListener('click', retryConnection);
     overlay.querySelector('#primeSessionLogin').addEventListener('click', function () {
-      window.location.replace('auth.html?mode=login');
+      window.location.replace('login.html?mode=login');
     });
     // Recover automatically when connectivity returns, and periodically while
     // the student remains on this page. Never require repeated manual retries.
