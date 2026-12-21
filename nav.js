@@ -261,7 +261,7 @@
         await db.auth.signOut();
       }
     } catch (err) { console.error('[nav] sign out failed:', err); }
-    location.replace(`${LOGIN_PAGE}?mode=login`);
+    location.replace(`${LOGIN_PAGE}?mode=login&logged_out=1`);
   }
   [['pnSupportBtn', support], ['pnLogoutBtn', logout]]
     .forEach(([id, fn]) => { const n = $(id); if (n) n.addEventListener('click', fn); });
