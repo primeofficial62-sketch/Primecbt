@@ -819,7 +819,7 @@
   /* ---------- Session ---------- */
   sb.auth.getSession().then(({ data }) => {
     const session = data && data.session;
-    if (!session) { window.location.replace('auth.html?mode=login'); return; }
+    if (!session) { window.location.replace('login.html?mode=login'); return; }
     if (!needsSetup(session.user)) { window.location.replace('home.html'); return; }
 
     document.documentElement.classList.remove('checking');
@@ -849,7 +849,7 @@
   // React to sign-out or profile completion from another tab/device
   sb.auth.onAuthStateChange((event, session) => {
     if (finishing || event === 'INITIAL_SESSION') return;
-    if (event === 'SIGNED_OUT' || !session) { window.location.replace('auth.html?mode=login'); return; }
+    if (event === 'SIGNED_OUT' || !session) { window.location.replace('login.html?mode=login'); return; }
     if (!needsSetup(session.user)) window.location.replace('home.html');
   });
 
@@ -962,7 +962,7 @@
   $('signOutBtn').addEventListener('click', async () => {
     finishing = true;
     await sb.auth.signOut();
-    window.location.replace('auth.html?mode=login');
+    window.location.replace('login.html?mode=login');
   });
 })();
 </script>
