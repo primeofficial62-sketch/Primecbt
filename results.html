@@ -349,7 +349,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
           </div>
         </div>
 
-        <button type="button" class="btn btn-secondary" id="viewReviewBtn">View Answer Review</button>
+        
         <div class="section" id="reviewSection" hidden>
           <h2 class="section-title">Answer Review</h2>
           <div class="review-tools">
@@ -366,8 +366,8 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
     </main>
 
     <div class="bottom-actions" id="bottomActions" hidden>
-      <a class="btn btn-primary" id="practiceMoreBtn" href="practice-setup.html">Take Examination</a>
-      <button type="button" class="btn btn-retake" id="retakeBtn">🔁 Retake Examination</button>
+      <button type="button" class="btn btn-retake" id="retakeBtn">↻ Retake Practice</button>
+      <button type="button" class="btn btn-primary" id="viewReviewBtn">View Answer Review</button>
       <a class="btn btn-secondary" href="practice.html">Back to Practice</a>
     </div>
   </div>
@@ -533,10 +533,6 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
         $('recTitle').textContent = 'Review your mistakes';
         $('recText').textContent = `You missed ${m.wrong + m.unanswered} of ${m.total} questions. Go through the corrections below.`;
       }
-
-      const q = m.courseId ? `?course=${encodeURIComponent(m.courseId)}` : '';
-      $('practiceMoreBtn').href = CONFIG.setupPage + q;
-      $('practiceMoreBtn').textContent = m.title ? `Take Examination · ${m.title}` : 'Take Examination';
 
       renderReview();
       $('reviewSection').hidden = true;
