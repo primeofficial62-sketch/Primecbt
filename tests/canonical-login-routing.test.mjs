@@ -20,6 +20,7 @@ test('old auth.html is a query-and-hash-preserving redirect only', () => {
   const old = read('auth.html');
   assert.match(old, /window\.location\.replace\(destination\)/);
   assert.match(old, /window\.location\.search \+ window\.location\.hash/);
+  assert.match(old, /params\.get\('mode'\) === 'register' \? '\/signup\.html' : '\/login\.html'/);
   assert.doesNotMatch(old, /createClient\(|signInWithPassword|signInWithOAuth|signUp\(|resetPasswordForEmail|role="tablist"/);
 });
 
@@ -28,9 +29,12 @@ test('all logout, callback, reset and OAuth destinations use login.html', () => 
   const signup = read('signup.html');
   const home = read('home.html');
   const nav = read('nav.js');
+  const staffRegister = read('staff-register.html');
   assert.match(nav, /const LOGIN_PAGE = '\/login\.html'/);
   assert.match(nav, /location\.replace\(\x60\$\{LOGIN_PAGE\}\?mode=login&logged_out=1\x60\)/);
   assert.match(home, /location\.replace\('\/login\.html\?mode=login&logged_out=1'\)/);
+  assert.match(staffRegister, /application_status==='pending'\)\{location\.replace\('staff-pending\.html/);
+  assert.doesNotMatch(staffRegister, /application_status==='pending'\)\{await db\.auth\.signOut/);
   for (const page of [login, signup]) {
     assert.doesNotMatch(page, /auth\.html/);
     assert.match(page, /emailRedirectTo: window\.location\.origin \+ '\/login\.html\?mode=login'/);
@@ -53,7 +57,7 @@ test('PWA launch remains dashboard-first and auth shells stay network-only', () 
 
 test('known application routes no longer send users to the old auth page', () => {
   const files = [
-    'nav.js','sidebar.js','maintenance-gate.js','staff-pending.html','staff-register.html',
+    'nav.js','sidebar.js','maintenance-gate.js','profile-gate.js','staff-pending.html','staff-register.html',
     'staff-dashboard.html','my-courses.html','campus-community.js','prime-ai-access.js',
     'ai-assistant-chat.js','ai-learning-tools.html','create-plan.html','progress.html',
     'profile-setup.html','leaderboard.html','my-study-plan.html','course-topics.html',
