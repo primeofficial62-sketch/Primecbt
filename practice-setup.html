@@ -753,10 +753,18 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
     // Courses that share one code are shown as a single course, so past questions of all of them belong together
     async function loadGroup() {
       if (state.group) return state.group;
+      // Always retain the course the student actually selected. URL group IDs can
+      // be stale or incomplete after course-catalogue merges.
+      const selectedId = String(state.course && state.course[C.courseId] || '');
+      const requestedIds = uniq([...courseIdsParam, selectedId].filter(Boolean));
       let list = [state.course];
-      if (courseIdsParam.length > 1) {
-        const { data, error } = await db.from(T.courses).select('*').in(C.courseId, courseIdsParam);
-        if (!error && data && data.length) list = data;
+      if (requestedIds.length > 1) {
+        const { data, error } = await db.from(T.courses).select('*').in(C.courseId, requestedIds);
+        if (!error && data && data.length) {
+          const byId = new Map(data.map((course) => [String(course[C.courseId]), course]));
+          byId.set(selectedId, state.course);
+          list = [...byId.values()];
+        }
       }
       state.group = list;
       return list;
@@ -771,9 +779,11 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
     }
 
     async function countQuestions() {
+      const selectedId = String(state.course && state.course[C.courseId] || '');
+      const requestedIds = uniq([...courseIdsParam, selectedId].filter(Boolean));
       const q = db.from(T.questions)
         .select('id', { count: 'exact', head: true })
-        .in(state.qCourseCol, courseIdsParam.length ? courseIdsParam : [state.course[C.courseId]])
+        .in(state.qCourseCol, requestedIds)
         .eq('is_active', true);
       const { count, error } = await q;
       if (error) throw error;
