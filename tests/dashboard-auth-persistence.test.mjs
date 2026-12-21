@@ -190,7 +190,7 @@ test('PDF reader persists the last opened material pointer used by Home Continue
 
 
 test('Home labels weak topics as recent and does not imply an unconnected campus feed is empty', () => {
-  assert.match(home, /<h3>Recent weak topics<\\/h3>/);
+  assert.ok(home.includes('<h3>Recent weak topics</h3>'));
   assert.match(home, /latest 500 persisted results/);
   assert.match(home, /Campus noticeboard is being prepared/);
   assert.match(home, /once your institution's announcement feed is connected/);
