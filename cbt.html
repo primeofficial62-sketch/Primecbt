@@ -634,14 +634,29 @@ async function choose(i) {
       const response = await db.rpc('check_practice_answer_feedback', { p_attempt_id:S.qid, p_question_id:q.id, p_selected_index:i });
       if (response.error) throw response.error;
       result = response.data;
+      // PostgREST normally returns the JSON object directly. Normalize common
+      // wrapped/array response shapes too, so a valid 200 response is not discarded.
+      if (typeof result === 'string') { try { result = JSON.parse(result); } catch (_) {} }
+      if (Array.isArray(result)) result = result[0];
+      if (result && result.feedback) result = result.feedback;
+      if (result && result.result) result = result.result;
+      if (result && result.data && !Number.isInteger(Number(result.correct_index))) result = result.data;
     } else if (Number.isInteger(q.correct_index)) {
       result = { correct_index:q.correct_index, explanation:q.explanation || '', is_correct:i === q.correct_index };
     } else throw new Error('Answer feedback is not available for this session.');
-    if (!result || !Number.isInteger(Number(result.correct_index))) throw new Error('The feedback response was empty.');
-    S.feedback[q.id] = { ...result, selected_index:i };
+    const correctIndex = Number(result && result.correct_index);
+    if (!result || !Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex >= q.options.length) {
+      throw new Error('Feedback RPC returned an invalid answer key: ' + JSON.stringify(result).slice(0, 300));
+    }
+    S.feedback[q.id] = {
+      correct_index:correctIndex,
+      explanation:typeof result.explanation === 'string' ? result.explanation : '',
+      is_correct:typeof result.is_correct === 'boolean' ? result.is_correct : i === correctIndex,
+      selected_index:i
+    };
   } catch (error) {
-    console.error('[cbt] answer feedback failed:', error);
-    toast('Your answer is saved. Explanation could not load yet; tap the selected option to retry.');
+    console.error('[cbt] answer feedback failed:', error && {message:error.message, code:error.code, details:error.details, hint:error.hint, status:error.status});
+    toast('Answer saved, but feedback failed. Please retry; support details are in the error log.');
   } finally {
     delete S.feedbackLoading[q.id]; save(); render(false);
   }
