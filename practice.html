@@ -324,7 +324,7 @@ const topicCache = {};   // course code -> {state:'loading'|'ready'|'error', row
 const codeKey = c => String(c.code || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const selectedId = () => { const m = location.hash.match(/course=([^&]+)/); return m ? decodeURIComponent(m[1]) : null; };
 const selectedLevel = () => { const m = location.hash.match(/level=(100|200|300|400|500)/); return m ? Number(m[1]) : 0; };
-const selectedCourse = () => courses.find(c => (c.ids || []).some(x => String(x) === selectedId())) || null;
+const selectedCourse = () => { const id = selectedId(); if (!id) return null; const visible = courses.find(c => (c.ids || []).some(x => String(x) === id)); if (visible) return visible; const catalogueMatch = catalogueCourses.find(c => String(c.id) === id); return catalogueMatch ? groupByCode([catalogueMatch])[0] : null; };
 let tt; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3500); };
 
 // Courses that share one code are shown as ONE course, questions added together
@@ -546,14 +546,14 @@ function applyLevelCourses(activeLevel) {
   // Entering a level defaults to the student's saved courses. Students with
   // no saved courses in that level see the full catalogue immediately.
   if (!activeLevel) courseScope = 'levels';
-  else if (!hasSavedAtLevel) courseScope = 'all';
+  else if (!hasSavedAtLevel && courseScope !== 'saved') courseScope = 'all';
   else if (levelChanged || !['saved', 'all'].includes(courseScope)) courseScope = 'saved';
 
-  const visible = hasSavedAtLevel && courseScope === 'saved' ? saved : all;
+  const visible = courseScope === 'saved' ? saved : all;
   const groupedAll = groupByCode(all);
   const groupedSaved = groupByCode(saved);
   const tabs = $('courseScopeTabs');
-  tabs.hidden = !activeLevel || !hasSavedAtLevel;
+  tabs.hidden = !activeLevel;
   $('myCourseCount').textContent = String(groupedSaved.length);
   $('allCourseCount').textContent = String(groupedAll.length);
   tabs.querySelectorAll('[data-course-scope]').forEach(button => {
@@ -711,7 +711,7 @@ function render() {
     }).join('');
     const s = $('homeState');
     s.hidden = list.length > 0;
-    if (!list.length) s.textContent = q ? 'No courses match your search.' : 'No courses have been added for this level yet.';
+    if (!list.length) s.textContent = q ? 'No courses match your search.' : (courseScope === 'saved' ? 'No saved courses in this level yet. Switch to Other Courses to browse the full catalogue.' : 'No courses have been added for this level yet.');
     return;
   }
 
