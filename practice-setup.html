@@ -629,7 +629,6 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
     try {
       const saved = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
       if (['practice', 'timed'].includes(saved.mode)) state.mode = saved.mode;
-      state.mode = 'timed'; // Practice Questions use the student's chosen time limit.
       if (typeof saved.randomize === 'boolean') state.randomize = saved.randomize;
       if (Number.isInteger(saved.count)) state.count = saved.count;
       if (Number.isInteger(saved.practiceMinutes)) state.practiceMinutes = Math.max(1, Math.min(300, saved.practiceMinutes));
@@ -824,14 +823,21 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
         }
       }
       if (!state.weakTable) return;
-      const { data, error } = await db.from(state.weakTable).select('question_id')
-        .eq('user_id', uid).eq('is_correct', false).limit(500);
-      if (error) throw error;
-      const ids = uniq((data || []).map((r) => r.question_id).filter(Boolean));
+      const rows = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await db.from(state.weakTable).select('question_id')
+          .eq('user_id', uid).eq('is_correct', false).range(offset, offset + 499);
+        if (error) throw error;
+        const batch = data || [];
+        rows.push(...batch);
+        if (batch.length < 500) break;
+      }
+      const ids = uniq(rows.map((r) => r.question_id).filter(Boolean));
       const keep = [];
+      const courseIds = uniq([...(state.group || []).map((c) => String(c[C.courseId] || '')), String(state.course[C.courseId])].filter(Boolean));
       for (let i = 0; i < ids.length; i += 100) {
         const { data: qs, error: e2 } = await db.from(T.questions).select('id')
-          .eq(state.qCourseCol, state.course[C.courseId]).eq('is_active', true).in('id', ids.slice(i, i + 100));
+          .in(state.qCourseCol, courseIds).eq('is_active', true).in('id', ids.slice(i, i + 100));
         if (e2) throw e2;
         keep.push(...(qs || []).map((x) => x.id));
       }
@@ -909,7 +915,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
             mode: 'timed',
             kind: 'past',
             randomize: 'true',
-            feedback: 'end',
+            feedback: 'instant',
             source: 'Past Questions',
             secsPerQ: '60',
             s: Date.now().toString(36)
@@ -965,7 +971,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
     const KIND_INFO = {
       quick: ['Quick Practice', 'A short random set with answers shown instantly. No timer, no pressure. Good for a fast warm-up.'],
       weak:  ['Weak Topics', 'Only the questions you got wrong before, so you can fix your gaps. Answers are shown instantly.'],
-      timed: ['Timed Practice', 'Race the clock. Answers are shown at the end, and the test submits itself when time runs out.'],
+      timed: ['Timed Practice', 'Practise against your chosen time limit. Correct answers and explanations appear immediately after each selection. The test submits automatically when time runs out.'],
       mock:  ['Mock Exam', 'A full simulation of the real examination.']
     };
     KIND_INFO.topic = ['Topic: ' + (topicNameParam || 'Topic Practice'), 'Questions from the study materials where this topic is covered. Questions written directly on the topic come first. Answers are shown instantly.'];
@@ -973,7 +979,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
     const MOCK_SECS = 20; // Fallback pace; the Mock Exam uses its fixed 10-minute total timer.
     const STEPS = { quick: [5, 10, 15, 20], weak: [10, 20, 30, 50] };
     const stepsFor = () => STEPS[state.kind] || CONFIG.countSteps;
-    const isTimed = () => state.kind === 'mock' || state.kind === 'generic';
+    const isTimed = () => state.kind === 'mock' || state.kind === 'timed';
     const secsPerQ = () => state.kind === 'mock' ? MOCK_SECS : state.pace;
     const totalMinutes = () => state.kind === 'mock' ? 10 : Math.max(1, Math.min(300, Number(state.practiceMinutes) || 10));
     function poolSize() {
@@ -1027,7 +1033,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
           (state.count || 0) + ' questions selected at random from the course bank',
           totalMinutes() + ' minutes (' + MOCK_SECS + ' seconds per question)',
           'The timer cannot be paused',
-          'Answers and explanations appear after each selection',
+          'Answers and explanations appear immediately after each selection',
           'Submits automatically when time is up'
         ].forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.append(li); });
         box.append(ul);
@@ -1040,9 +1046,9 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       const n = Number(state.count) || 0;
       const isMock = state.kind === 'mock';
       const timed = isTimed();
-      const modeLabel = state.kind === 'mock' ? 'Mock Exam' : 'Practice Questions';
+      const modeLabel = state.kind === 'mock' ? 'Mock Exam' : state.kind === 'timed' ? 'Timed Practice' : state.kind === 'quick' ? 'Quick Practice' : state.kind === 'weak' ? 'Weak Topics' : state.kind === 'topic' ? 'Topic Practice' : 'General Practice';
       text('previewCount', n ? n + ' questions' : 'Choose a question count');
-      text('previewFeedback', 'After each answer');
+      text('previewFeedback', 'Instant answer feedback and explanation');
       text('previewOrder', (state.kind === 'quick' || isMock || state.kind === 'weak' || state.kind === 'topic' || state.randomize) ? 'Shuffled' : 'Course order');
       text('previewDuration', timed ? (totalMinutes() + ' minutes') : 'No timer');
       text('previewPool', (Number(avail) || 0).toLocaleString() + ' questions');
@@ -1055,9 +1061,9 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
     function render() {
       reconcile();
 
-      $('modeSection').hidden = true; // Practice Questions is untimed; Mock Exam is the only timed option.
+      $('modeSection').hidden = !['generic', 'timed'].includes(state.kind);
       $('countSection').hidden = false;
-      $('timeSection').hidden = state.kind === 'mock';
+      $('timeSection').hidden = !isTimed() || state.kind === 'mock';
       $('randSection').hidden = state.kind === 'quick' || state.kind === 'mock';
       $('qLabel').textContent = state.kind === 'weak' ? 'How many weak questions' : 'Number of Questions';
 
@@ -1090,13 +1096,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       renderSessionPreview(avail);
 
       const mins = totalMinutes();
-      const labels = {
-        quick: 'Start Quick Practice',
-        weak: 'Practise Weak Topics',
-        timed: 'Start Timed Test · ' + mins + ' min',
-        mock: 'Start Mock Exam · ' + mins + ' min'
-      };
-      el.startLabel.textContent = state.kind === 'mock' ? 'Start Mock Exam · 10 min' : 'Start Practice Questions';
+      el.startLabel.textContent = state.kind === 'mock' ? 'Start Mock Exam · 10 min' : state.kind === 'timed' ? 'Start Timed Practice · ' + totalMinutes() + ' min' : state.kind === 'quick' ? 'Start Quick Practice' : state.kind === 'weak' ? 'Practise Weak Topics' : state.kind === 'topic' ? 'Start Topic Practice' : 'Start Practice Questions';
       el.start.disabled = !(state.count > 0);
     }
 
@@ -1198,7 +1198,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
     });
 
 
-    const pickMode = (card) => { state.kind = card.dataset.value === 'mock' ? 'mock' : 'generic'; state.mode = 'timed'; if (state.kind === 'mock') state.randomize = true; savePrefs(); render(); };
+    const pickMode = (card) => { const selected = card.dataset.value === 'timed' ? 'timed' : 'practice'; state.kind = selected === 'timed' ? 'timed' : 'generic'; state.mode = selected; savePrefs(); render(); };
     el.modeGrid.addEventListener('click', (e) => {
       const card = e.target.closest('.mode-card');
       if (card) pickMode(card);
@@ -1268,7 +1268,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
         mode: timed ? 'timed' : 'practice',
         kind: state.kind,
         randomize: String(state.kind === 'quick' || state.kind === 'mock' ? true : state.randomize),
-        feedback: 'end',   // all Practice, Timed and Mock sessions reveal corrections only after submission
+        feedback: 'instant', // CBT provides immediate correctness and explanations in every practice mode
         s: Date.now().toString(36)
       });
       if (timed) {
