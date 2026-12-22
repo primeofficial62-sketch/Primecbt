@@ -907,7 +907,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
             ids: ids.join(','),
             count: String(ids.length),
             mode: 'timed',
-            kind: 'timed',
+            kind: 'past',
             randomize: 'true',
             feedback: 'end',
             source: 'Past Questions',
@@ -970,7 +970,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
     };
     KIND_INFO.topic = ['Topic: ' + (topicNameParam || 'Topic Practice'), 'Questions from the study materials where this topic is covered. Questions written directly on the topic come first. Answers are shown instantly.'];
     const PACES = [{ s: 30, name: 'Fast' }, { s: 45, name: 'Steady' }, { s: 60, name: 'Standard' }, { s: 90, name: 'Relaxed' }];
-    const MOCK_SECS = 20; // 30 questions in 10 minutes.
+    const MOCK_SECS = 20; // Fallback pace; the Mock Exam uses its fixed 10-minute total timer.
     const STEPS = { quick: [5, 10, 15, 20], weak: [10, 20, 30, 50] };
     const stepsFor = () => STEPS[state.kind] || CONFIG.countSteps;
     const isTimed = () => state.kind === 'mock' || state.kind === 'generic';
@@ -1097,7 +1097,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
         mock: 'Start Mock Exam · ' + mins + ' min'
       };
       el.startLabel.textContent = state.kind === 'mock' ? 'Start Mock Exam · 10 min' : 'Start Practice Questions';
-      el.start.disabled = !(state.count > 0) || (state.kind === 'mock' && avail < 30);
+      el.start.disabled = !(state.count > 0);
     }
 
     function renderCourseHeader() {
