@@ -59,7 +59,7 @@
     :focus-visible { outline: 2px solid var(--emerald-bright); outline-offset: 2px; }
     [hidden] { display: none !important; }
 
-    /* ---------- App shell ---------- */
+    .exam-upgrade-prompt{margin-top:11px;padding:12px 14px;border:1px solid rgba(0,229,176,.35);border-radius:12px;background:#0B1530;color:#fff;font-size:12px;line-height:1.5}.exam-upgrade-prompt strong{display:block;color:#00E5B0;font-size:13px;margin-bottom:3px}.exam-upgrade-prompt p{color:#CBD5E1;margin:0 0 7px}.exam-upgrade-prompt a{color:#00E5B0;font-weight:700;text-decoration:none}\n\n    /* ---------- App shell ---------- */
     .app {
       width: 100%;
       max-width: 680px;
@@ -468,6 +468,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
             <div class="section-meta" id="availableText"></div>
           </div>
           <input id="practiceQuestionCount" type="number" inputmode="numeric" min="1" max="500" value="10" aria-label="Number of practice questions" style="width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 16px var(--font-body)">
+          <div id="examUpgradePrompt" class="exam-upgrade-prompt" hidden><strong>Want to practise more questions?</strong><p>Your Basic plan allows up to 10 questions per exam. Upgrade to Pro or Elite for unlimited questions.</p><a href="profile.html">View Pro and Elite plans</a></div>
         </section>
 
         <section class="setup-section" id="timeSection" hidden>
@@ -995,7 +996,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
     }
 
     function reconcile() {
-      if (state.kind === 'mock') { state.count = 30; return; }
+      if (state.kind === 'mock') { state.count = Math.max(1, Math.min(Number(state.count) || 30, poolSize(), capQ())); return; }
       if (state.kind === 'generic') {
         const available = Math.max(0, Math.min(poolSize(), capQ()));
         if (!Number.isFinite(Number(state.count)) || Number(state.count) < 1) state.count = Math.min(10, available) || null;
@@ -1040,7 +1041,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       const isMock = state.kind === 'mock';
       const timed = isTimed();
       const modeLabel = state.kind === 'mock' ? 'Mock Exam' : 'Practice Questions';
-      text('previewCount', isMock ? '30 questions · fixed mock exam' : (n ? n + ' questions' : 'Choose a question count'));
+      text('previewCount', n ? n + ' questions' : 'Choose a question count');
       text('previewFeedback', 'At the end');
       text('previewOrder', (state.kind === 'quick' || isMock || state.kind === 'weak' || state.kind === 'topic' || state.randomize) ? 'Shuffled' : 'Course order');
       text('previewDuration', timed ? (totalMinutes() + ' minutes') : 'No timer');
@@ -1055,7 +1056,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       reconcile();
 
       $('modeSection').hidden = true; // Practice Questions is untimed; Mock Exam is the only timed option.
-      $('countSection').hidden = state.kind === 'mock';
+      $('countSection').hidden = false;
       $('timeSection').hidden = state.kind === 'mock';
       $('randSection').hidden = state.kind === 'quick' || state.kind === 'mock';
       $('qLabel').textContent = state.kind === 'weak' ? 'How many weak questions' : 'Number of Questions';
@@ -1063,7 +1064,9 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       const avail = poolSize();
       const countInput = $('practiceQuestionCount');
       const minutesInput = $('practiceMinutes');
-      if (countInput) { countInput.max = String(Math.max(1, avail)); countInput.value = String(state.count || 10); }
+      if (countInput) { countInput.max = String(Math.max(1, Math.min(avail, capQ()))); countInput.value = String(state.count || 10); }
+      const upgradePrompt = $('examUpgradePrompt');
+      if (upgradePrompt) upgradePrompt.hidden = state.maxQ !== 10 || !['mock','generic','quick','timed','weak','topic'].includes(state.kind);
       if (minutesInput) minutesInput.value = String(state.practiceMinutes || 10);
       $('timeTotal').replaceChildren();
       if (isTimed() && state.count) {
@@ -1211,8 +1214,16 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       savePrefs(); render();
     });
 
+    $('practiceQuestionCount').addEventListener('input', () => {
+      const raw = Number($('practiceQuestionCount').value);
+      if (!Number.isFinite(raw)) return;
+      state.count = Math.max(1, Math.min(Math.floor(raw), poolSize(), capQ()));
+      renderInfo();
+      renderSessionPreview(poolSize());
+    });
+
     el.start.addEventListener('click', async () => {
-      if (!state.course || !(state.count > 0) || (state.kind === 'mock' && poolSize() < 30)) return;
+      if (!state.course || !(state.count > 0) || (state.kind === 'mock' && poolSize() < state.count)) return;
       // Advanced Practice Modes are available only to the private preview account until Premium goes live.
       if (state.kind === 'weak') {
         el.start.disabled = true;
@@ -1229,31 +1240,6 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
         } catch (_) {
           showMessage('Could not verify Premium access',
             'Please check your connection and try again. No practice session has been started.',
-            'Try again', () => location.reload());
-          return;
-        } finally {
-          el.start.disabled = false;
-          render();
-        }
-      }
-
-      // Full Mock Exams are private-preview Premium functionality.
-      // The server-side entitlement RPC is checked before building a session URL.
-      if (state.kind === 'mock') {
-        el.start.disabled = true;
-        el.startLabel.textContent = 'Checking Premium access…';
-        try {
-          const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
-          if (premiumError) throw premiumError;
-          if (premium?.can_view_premium !== true || premium?.feature_flags?.full_mock_exams !== true) {
-            showMessage('Mock Exams are in Premium preview',
-              'Full-length Mock Exams are currently available only to the approved PRIME-CBT Premium test account. Your normal practice is unchanged.',
-              'Back to Practice', () => { location.href = CONFIG.fallbackPage; });
-            return;
-          }
-        } catch (premiumError) {
-          showMessage('Could not verify Premium access',
-            'Please check your connection and try again. No exam has been started.',
             'Try again', () => location.reload());
           return;
         } finally {
@@ -1290,7 +1276,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
         out.set('minutes', String(totalMinutes()));
         out.set('secsPerQ', String(secsPerQ()));
       }
-      if (state.kind === 'mock') { out.set('exam', '1'); out.set('count', '30'); out.set('minutes', '10'); }
+      if (state.kind === 'mock') { out.set('exam', '1'); out.set('count', String(state.count)); out.set('minutes', '10'); }
       if (state.kind === 'weak') {
         const ids = (state.randomize ? shuffle(state.weakIds) : state.weakIds).slice(0, state.count);
         out.set('weak', '1');
