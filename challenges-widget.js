@@ -520,7 +520,29 @@
       document.removeEventListener("visibilitychange", refreshHomeChallenges);
     }, { once: true });
   }
-  function start() { document.querySelectorAll("[data-prime-challenges]").forEach(mount); }
+  function start() {
+    const containers = document.querySelectorAll("[data-prime-challenges]");
+    if (!containers.length) return;
+    // Challenge cards sit below the first dashboard sections. Avoid creating
+    // the challenge client, styles, modal and API requests until the user is
+    // close to that section. Browsers without IntersectionObserver fall back
+    // to the original eager mount so the feature remains available.
+    if (!("IntersectionObserver" in window)) {
+      containers.forEach(mount);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        observer.unobserve(entry.target);
+        mount(entry.target);
+      });
+      if (containers.length && [...containers].every((container) => container.dataset.loaded === "true")) {
+        observer.disconnect();
+      }
+    }, { root: null, rootMargin: "320px 0px", threshold: 0 });
+    containers.forEach((container) => observer.observe(container));
+  }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();
