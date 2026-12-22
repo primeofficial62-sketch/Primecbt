@@ -370,8 +370,8 @@ el.back.addEventListener('click', (event) => {
 
 // Free Plan: which daily allowance this session counts against (null = not limited, e.g. retakes)
 const qMode = retakeId ? null : ((window.PrimeQuota && PrimeQuota.modeFor(kind)) || (
-  kind === 'topic' ? 'topic' : kind === 'mock' ? 'mock' : mode === 'timed' ? 'timed' :
-  kind === 'quick' ? 'quick' : kind === 'past' ? 'past' : 'general'
+  kind === 'topic' ? 'topic' : kind === 'mock' ? 'mock' : kind === 'past' ? 'past' :
+  kind === 'quick' ? 'quick' : mode === 'timed' ? 'timed' : 'general'
 ));
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
 
@@ -513,7 +513,7 @@ function renderHeader() {
   const hasDistinctTitle = title && title.toLocaleLowerCase() !== code.toLocaleLowerCase();
   const courseHeading = [code, hasDistinctTitle ? title : ''].filter(Boolean).join(' • ') || title || 'Practice session';
   el.title.textContent = topicName || courseHeading;
-  const n = S.qs.length, label = kind === 'retake' ? 'RETAKE' : kind === 'mock' ? 'MOCK EXAM' : kind === 'topic' ? 'TOPIC' : mode === 'timed' ? 'TIMED' : 'PRACTICE';
+  const n = S.qs.length, label = kind === 'retake' ? 'RETAKE' : kind === 'mock' ? 'MOCK EXAM' : kind === 'past' ? 'PAST QUESTIONS' : kind === 'topic' ? 'TOPIC' : mode === 'timed' ? 'TIMED' : 'PRACTICE';
   el.sub.textContent = [topicName ? (hasDistinctTitle ? title : code) : '', `${n} ${n === 1 ? 'Question' : 'Questions'}`, label].filter(Boolean).join(' • ');
   document.title = `${topicName || title || code || 'Session'} — PRIME-CBT`;
 }
