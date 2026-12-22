@@ -588,7 +588,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       pollMs: 20000                      // refresh interval used only when realtime isn't connected
     };
 
-    const PREF_KEY = 'primecbt:practice-setup';
+    const PREF_KEY = 'primecbt:practice-setup:v2'; // Reset legacy timed-by-default preference after correcting mode semantics.
     const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
     const $ = (id) => document.getElementById(id);
