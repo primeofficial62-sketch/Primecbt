@@ -217,8 +217,9 @@
     .rev-q { font-size: .9rem !important; line-height: 1.4 !important; margin-bottom: .45rem !important; }
     .rev-ans { padding: .45rem .6rem !important; margin-bottom: .35rem !important; border-radius: .55rem !important; font-size: .82rem !important; line-height: 1.35 !important; }
     .rev-ans small { font-size: .66rem !important; margin-bottom: .1rem !important; }
-    .rev-exp { margin-top: .4rem !important; font-size: .8rem !important; line-height: 1.4 !important; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-    .review-details { display: none !important; }
+    /* Always show the complete worked explanation in answer review. Never clamp or hide it. */
+    .rev-exp { display: block !important; -webkit-line-clamp: unset !important; -webkit-box-orient: initial !important; overflow: visible !important; white-space: pre-line !important; overflow-wrap: anywhere !important; margin-top: .7rem !important; padding: .8rem .9rem !important; border-left: 3px solid var(--emerald) !important; border-radius: .55rem !important; background: rgba(49,211,162,.07) !important; color: var(--muted-light) !important; font-size: .88rem !important; line-height: 1.65 !important; }
+    .review-details { display: block; }
 
     /* ---------- Bottom actions ---------- */
     .bottom-actions {
