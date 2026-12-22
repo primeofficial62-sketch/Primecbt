@@ -4,7 +4,7 @@ create or replace function public.check_practice_answer_feedback(p_attempt_id uu
 returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $function$
 declare
  v_uid uuid:=auth.uid(); v_selected integer; v_result jsonb; v_full_access boolean;
- v_show_explanation boolean:=coalesce((public.premium_access_status()->'feature_flags'->>'detailed_answer_explanations')::boolean,false);
+ -- Detailed explanations are temporarily available to every student during the open test period.\n v_show_explanation boolean:=true;
 begin
  if v_uid is null then raise exception 'Not signed in'; end if;
  if p_attempt_id is null or p_question_id is null or p_selected_index is null or p_selected_index<0 then
