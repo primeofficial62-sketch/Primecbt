@@ -12,8 +12,8 @@ test('active CBT question reads never request answer-key columns directly', asyn
   assert.match(cbt, /rpc\(['"]get_practice_questions['"]/);
   assert.match(cbt, /check_practice_answer_feedback/);
   assert.match(cbt, /feedback\.selected_index === i/);
-  assert.match(cbt, /const instant = false/);
-  assert.match(cbt, /id="clearBtn"/);
+  assert.match(cbt, /const instant = true/);
+  assert.doesNotMatch(cbt, /id="clearBtn"/);
   assert.match(cbt, /paletteOpen = true/);
   assert.match(cbt, /id="submitTop"/);
   assert.match(cbt, /rpc\(['"]submit_practice_session['"]/);
