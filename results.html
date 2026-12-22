@@ -449,6 +449,7 @@ body{padding:clamp(.5rem,2vw,1.25rem) 0}
     @media(max-width:360px){.results-card{padding:1rem;border-radius:1.1rem}.stat-card{padding:.75rem;min-height:5.7rem}}
 
 
+  .practice-upgrade-prompt{margin:18px 0 8px;padding:16px;border:1px solid rgba(49,211,162,.4);border-radius:16px;background:#0B1530;color:#F7FAFF;line-height:1.55}.practice-upgrade-prompt strong{display:block;color:#31D3A2;font-size:1rem;margin-bottom:5px}.practice-upgrade-prompt p{color:#D5DEED;font-size:.86rem;margin:0 0 10px}.practice-upgrade-prompt a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border-radius:10px;background:#31D3A2;color:#06151A;font-weight:750;text-decoration:none;font-size:.82rem}
   </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 
@@ -525,6 +526,11 @@ body{padding:clamp(.5rem,2vw,1.25rem) 0}
           </div>
           <div class="result-divider"></div>
           <div class="stats-grid" id="statsGrid" aria-label="Examination statistics"></div>
+          <section id="practiceUpgradePrompt" class="practice-upgrade-prompt" hidden aria-label="Upgrade for unlimited practice">
+            <strong>Want to practise more questions?</strong>
+            <p>Your Basic plan allows up to 10 questions per exam. Upgrade to Pro or Elite to unlock unlimited questions and take your preparation further.</p>
+            <a href="profile.html">Upgrade to Pro or Elite</a>
+          </section>
           <section class="section review-section" id="reviewSection" hidden>
             <h2 class="section-title">Answer review</h2>
             <div class="review-tools">
@@ -774,6 +780,15 @@ body{padding:clamp(.5rem,2vw,1.25rem) 0}
         if (!model.total) return showEmpty('This session has no questions, so there is nothing to score.', 'Start a practice session', CONFIG.setupPage);
 
         render(model);
+        // The result prompt is for Basic Practice only; Mock Exam results remain uncluttered.
+        if (model.mode === 'practice') {
+          try {
+            const { data: access, error: accessError } = await db.rpc('premium_access_status');
+            if (!accessError && access && access.is_paid !== true && access.is_unlimited !== true) {
+              $('practiceUpgradePrompt').hidden = false;
+            }
+          } catch (_) { /* Never block the score or answer review if entitlement lookup is offline. */ }
+        }
         if (model.invalid > 0) {
           showStatus(`${model.invalid} question(s) have no valid answer key and were counted as not correct.`);
         }
