@@ -26,9 +26,10 @@ test("question list controls retain their click behavior and the list toggle pre
   assert.match(cbt, /paletteOpen = !paletteOpen;[\s\S]*?render\(false\);[\s\S]*?el\.content\.scrollTop = scrollTop/);
 });
 
-test("mock exam duration remains 10 minutes for 30 questions at 20 seconds per question", () => {
+test("mock exams keep a ten-minute timer while the selected question count follows plan limits", () => {
   assert.match(setup, /const MOCK_SECS = 20/);
   assert.match(setup, /const totalMinutes = \(\) => state\.kind === 'mock' \? 10/);
-  assert.match(setup, /out\.set\('count', '30'\); out\.set\('minutes', '10'\)/);
+  assert.match(setup, /out\.set\('count', String\(state\.count\)\); out\.set\('minutes', '10'\)/);
+  assert.match(setup, /state\.kind === 'mock'\) \{ state\.count = Math\.max\(1, Math\.min\(Number\(state\.count\) \|\| 30, poolSize\(\), capQ\(\)\)\)/);
   assert.match(cbt, /const totalSecs = \(\) => minutesParam \? minutesParam \* 60 : S\.qs\.length \* secsPerQ/);
 });
