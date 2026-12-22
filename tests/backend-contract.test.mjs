@@ -1302,7 +1302,9 @@ test('Basic-only launch lockdown enforces server entitlements, 10-question sessi
   assert.match(basicSecurityMigration, /floor\(length\(coalesce\(lesson_row\.content,''\)\)\*0\.30\)/);
   assert.doesNotMatch(cbtPage, /Retake payloads already contain the answer key/);
   assert.doesNotMatch(cbtPage, /q\.correct_index !== undefined && q\.correct_index !== null/);
-  assert.doesNotMatch(cbtPage, /check_practice_answer_feedback|restorePracticeFeedback/);
+  assert.match(cbtPage, /check_practice_answer_feedback/);
+  assert.match(cbtPage, /feedback\.selected_index === i/);
+  assert.match(cbtPage, /S\.feedbackLoading\[q\.id\] = i/);
   assert.match(cbtPage, /const instant = false/);
 });
 
