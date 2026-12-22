@@ -213,7 +213,7 @@ body{align-items:center;padding-block:max(8px,env(safe-area-inset-top)) max(8px,
   <main class="content" id="content"><div class="state"><div class="spin"></div><p>Loading your questions…</p></div></main>
   <footer class="bar" id="bottomBar" hidden>
     <button type="button" class="btn" id="prevBtn">Previous</button>
-    <button type="button" class="btn" id="clearBtn">Clear answer</button>
+    
     <button type="button" class="btn primary" id="nextBtn">Next</button>
     <button type="button" class="submit-top" id="submitTop" hidden>Submit examination</button>
   </footer>
@@ -249,7 +249,7 @@ const CONFIG = {
 };
 const $ = (id) => document.getElementById(id);
 const el = { back:$('backLink'), title:$('cbtTitle'), sub:$('cbtSub'), offline:$('offline'), timer:$('timer'), timerText:$('timerText'), calcOpen:$('calcOpen'), calcPanel:$('calcPanel'), calcClose:$('calcClose'), calcDisplay:$('calcDisplay'), calcResult:$('calcResult'), calcKeys:$('calcKeys'),
-  submitTop:$('submitTop'), clear:$('clearBtn'), content:$('content'), bar:$('bottomBar'), prev:$('prevBtn'), next:$('nextBtn'), progWrap:$('progWrap'), progBar:$('progBar'),
+  submitTop:$('submitTop'), content:$('content'), bar:$('bottomBar'), prev:$('prevBtn'), next:$('nextBtn'), progWrap:$('progWrap'), progBar:$('progBar'),
   dlg:$('dlg'), dlgBody:$('dlgBody'), dlgErr:$('dlgErr'), dlgCancel:$('dlgCancel'), dlgOk:$('dlgOk'), toast:$('toast') };
 const LETTERS = 'ABCDEFGHIJ';
 
@@ -507,7 +507,7 @@ function renderHeader() {
   document.title = `${topicName || title || code || 'Session'} — PRIME-CBT`;
 }
 function render(animate = true) {
-  const q = S.qs[S.index], locked = instant && answered(q) && Number.isInteger(q.correct_index), chosen = S.answers[q.id];
+  const q = S.qs[S.index], locked = answered(q), chosen = S.answers[q.id];
   const card = document.createElement('section'); card.className = 'card'; if (!animate) card.style.animation = 'none';
   const status = document.createElement('div'); status.className = 'session-status'; status.setAttribute('aria-label','Session answer summary');
   const answeredTotal = S.qs.filter(answered).length, remainingTotal = S.qs.length - answeredTotal;
@@ -591,7 +591,7 @@ function render(animate = true) {
   });
   trackerWrap.append(tr); card.append(trackerWrap); el.content.replaceChildren(card); renderMath(card);
   el.prev.disabled = S.index === 0; el.next.hidden = false; el.next.disabled = S.index === S.qs.length - 1; el.next.textContent = 'Next';
-  el.clear.disabled = !answered(q); el.submitTop.hidden = false;
+  el.submitTop.hidden = false;
   el.progBar.style.width = (S.qs.filter(answered).length / S.qs.length * 100) + '%';
   el.bar.hidden = el.submitTop.hidden = el.progWrap.hidden = false;
 }
@@ -620,11 +620,7 @@ async function ensureSession() {
 
 async function choose(i) {
   const q = S.qs[S.index];
-  if (!q || S.done || S.feedbackLoading[q.id] !== undefined) return;
-  if (S.answers[q.id] === i) {
-    if (S.feedback[q.id]) { delete S.answers[q.id]; delete S.feedback[q.id]; save(); render(false); return; }
-    // If feedback previously failed, tapping the same selected option retries it.
-  }
+  if (!q || S.done || answered(q) || S.feedbackLoading[q.id] !== undefined) return;
   S.answers[q.id] = i; delete S.feedback[q.id]; S.feedbackLoading[q.id] = i;
   save(); render(false); // Paint the selected option immediately, before network calls.
   try {
@@ -664,7 +660,6 @@ async function choose(i) {
 function toggleFlag() { const q = S.qs[S.index]; S.flags.has(q.id) ? S.flags.delete(q.id) : S.flags.add(q.id); save(); render(false); }
 function go(i) { if (i < 0 || i >= S.qs.length) return; S.index = i; save(); render(true); el.content.scrollTop = 0; }
 el.prev.addEventListener('click', () => go(S.index - 1));
-el.clear.addEventListener('click', () => { const q = S.qs[S.index]; if (!q) return; delete S.answers[q.id]; delete S.feedback[q.id]; save(); render(false); });
 el.next.addEventListener('click', () => go(S.index + 1));
 el.submitTop.addEventListener('click', openSubmit);
 document.addEventListener('keydown', (e) => {
