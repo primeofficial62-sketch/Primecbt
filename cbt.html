@@ -449,9 +449,15 @@ async function fetchQuestions(saved) {
   }
 
   if (idsParam.length) {
+    // Targeted sessions (Past Questions, Weak Topics and Topic Practice) must
+    // never silently turn into a different set from the general course bank.
     const list = await fetchByIds(idsParam.slice(0, wantCount));
-    if (list.length) return randomize ? shuffle(list) : list;
-    console.warn('[cbt] requested question IDs returned no rows; falling back to course bank');
+    if (list.length !== Math.min(idsParam.length, wantCount)) {
+      console.warn('[cbt] some requested targeted question IDs could not be retrieved', {
+        requested: Math.min(idsParam.length, wantCount), retrieved: list.length, kind
+      });
+    }
+    return randomize ? shuffle(list) : list;
   }
 
   // Include the selected course even when an old/incomplete courseIds URL
