@@ -546,7 +546,7 @@ function applyLevelCourses(activeLevel) {
   // Entering a level defaults to the student's saved courses. Students with
   // no saved courses in that level see the full catalogue immediately.
   if (!activeLevel) courseScope = 'levels';
-  else if (!hasSavedAtLevel && courseScope !== 'saved') courseScope = 'all';
+  else if (!hasSavedAtLevel) courseScope = 'all';
   else if (levelChanged || !['saved', 'all'].includes(courseScope)) courseScope = 'saved';
 
   const visible = courseScope === 'saved' ? saved : all;
