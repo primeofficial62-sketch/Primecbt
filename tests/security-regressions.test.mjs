@@ -10,7 +10,8 @@ test('active CBT question reads never request answer-key columns directly', asyn
   const practice = await read('../practice.html');
   assert.doesNotMatch(cbt, /db\.from\(['"]questions['"]\)/);
   assert.match(cbt, /rpc\(['"]get_practice_questions['"]/);
-  assert.doesNotMatch(cbt, /check_practice_answer_feedback|restorePracticeFeedback/);
+  assert.match(cbt, /check_practice_answer_feedback/);
+  assert.match(cbt, /feedback\.selected_index === i/);
   assert.match(cbt, /const instant = false/);
   assert.match(cbt, /id="clearBtn"/);
   assert.match(cbt, /paletteOpen = true/);
