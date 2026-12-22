@@ -1027,7 +1027,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
           (state.count || 0) + ' questions selected at random from the course bank',
           totalMinutes() + ' minutes (' + MOCK_SECS + ' seconds per question)',
           'The timer cannot be paused',
-          'No answers shown until you submit',
+          'Answers and explanations appear after each selection',
           'Submits automatically when time is up'
         ].forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.append(li); });
         box.append(ul);
@@ -1042,7 +1042,7 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
       const timed = isTimed();
       const modeLabel = state.kind === 'mock' ? 'Mock Exam' : 'Practice Questions';
       text('previewCount', n ? n + ' questions' : 'Choose a question count');
-      text('previewFeedback', 'At the end');
+      text('previewFeedback', 'After each answer');
       text('previewOrder', (state.kind === 'quick' || isMock || state.kind === 'weak' || state.kind === 'topic' || state.randomize) ? 'Shuffled' : 'Course order');
       text('previewDuration', timed ? (totalMinutes() + ' minutes') : 'No timer');
       text('previewPool', (Number(avail) || 0).toLocaleString() + ' questions');
