@@ -2132,8 +2132,7 @@ document.addEventListener('DOMContentLoaded', () => {
       profilePromise,
       initAcademicSnapshot(user, profilePromise),
       initLearning(user),
-      startNotifications(user),
-      initWeak(user)
+      startNotifications(user)
     ];
 
     // Reveal only after every synchronous first-screen section has a complete
@@ -2142,6 +2141,18 @@ document.addEventListener('DOMContentLoaded', () => {
     await Promise.allSettled(firstPaintTasks);
     document.documentElement.classList.remove('session-checking');
     $('appRoot').classList.add('ready');
+
+    // Weak-topic analysis is below the fold and reads up to 500 result rows.
+    // Start it only when the browser is idle so it cannot compete with the
+    // profile, academic snapshot, learning card, or notification requests.
+    const loadWeakTopics = () => initWeak(user).catch((error) => {
+      console.warn('[home] Deferred weak-topic analysis failed:', error);
+    });
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(loadWeakTopics, { timeout: 2500 });
+    } else {
+      window.setTimeout(loadWeakTopics, 1200);
+    }
 
     // Apply role routing after the dashboard has painted, without making every
     // student's first screen wait for a remote staff-access RPC.
