@@ -4605,6 +4605,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     });
     h += '<div class="fld"><label for="premiumPreviewEmails">Private preview accounts (one email per line)</label><textarea id="premiumPreviewEmails" rows="3">' +
       esc((premium.preview_emails || []).join('\n')) + '</textarea><div class="count">Authorised: ' + esc((premium.preview_emails || []).join(', ') || 'none') + '</div></div>' +
+      '<div class="fld" style="margin:12px 0;padding:12px;border:1px solid var(--line,#38312B);border-radius:12px"><label class="fld check" style="align-items:center;gap:10px"><input type="checkbox" id="premiumPopupEnabled"' + (premium.popup_enabled === true ? ' checked' : '') + '><span><b>PRIME CBT Pro welcome popup — TEST ACCOUNTS ONLY</b><br><span class="count">When ON, only emails in Private preview accounts can see the half-screen welcome popup and Profile Go Pro entry. Does not change plan entitlements or public sales settings.</span></span></label></div>' +
       '<div class="h3">Premium feature controls</div><div class="count">Enable a feature only after it is implemented and tested.</div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">';
     var learnFeatureHeaderShown = false;
@@ -4680,8 +4681,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         featureFlags[input.getAttribute('data-feature')] = input.checked;
       });
       try {
-        await api('premium_set', { launch_mode: sel.value, preview_emails: emails, feature_flags: featureFlags });
-        toast(sel.value === 'off' ? 'All features are now enabled for every student.' : 'Premium Live setting saved: ' + sel.value.toUpperCase());
+        await api('premium_set', { launch_mode: sel.value, preview_emails: emails, feature_flags: featureFlags, popup_enabled: $('premiumPopupEnabled').checked });
+        toast('Premium settings saved. Popup ' + ($('premiumPopupEnabled').checked ? 'ON for approved test accounts only.' : 'OFF.'));
         renderPro();
       } catch (e) { toast(e.message, true); }
     };

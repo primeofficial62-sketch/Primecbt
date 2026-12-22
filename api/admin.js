@@ -4979,14 +4979,15 @@ const actions = {
   // PRIME Premium: private preview and public launch are independent of paid entitlements.
   async premium_get(req) {
     await requireAuth(req);
-    const keys = 'premium_launch_mode,premium_preview_emails,premium_feature_flags';
+    const keys = 'premium_launch_mode,premium_preview_emails,premium_feature_flags,premium_popup_enabled';
     const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
     const values = {};
     rows.forEach(function (r) { values[r.key] = r.value; });
     return {
       launch_mode: values.premium_launch_mode || 'off',
       preview_emails: Array.isArray(values.premium_preview_emails) ? values.premium_preview_emails : [],
-      feature_flags: values.premium_feature_flags && typeof values.premium_feature_flags === 'object' ? values.premium_feature_flags : {}
+      feature_flags: values.premium_feature_flags && typeof values.premium_feature_flags === 'object' ? values.premium_feature_flags : {},
+      popup_enabled: values.premium_popup_enabled === true
     };
   },
 
@@ -5029,6 +5030,7 @@ const actions = {
       throw new HttpError(400, 'Enter valid email addresses for private preview.');
     }
     const inputFlags = b.feature_flags && typeof b.feature_flags === 'object' ? b.feature_flags : {};
+    const popupEnabled = b.popup_enabled === true;
     const flags = {};
     PREMIUM_FEATURE_KEYS.forEach(function (key) { flags[key] = inputFlags[key] === true; });
     // OFF is an explicit free-for-everyone state: persist every feature as enabled
@@ -5040,7 +5042,8 @@ const actions = {
     for (const row of [
       { key: 'premium_preview_emails', value: Array.from(new Set(cleanEmails)) },
       { key: 'premium_feature_flags', value: flags },
-      { key: 'premium_launch_mode', value: b.launch_mode }
+      { key: 'premium_launch_mode', value: b.launch_mode },
+      { key: 'premium_popup_enabled', value: popupEnabled }
     ]) {
       await sb('/rest/v1/admin_settings?on_conflict=key', {
         method: 'POST',
@@ -5048,7 +5051,7 @@ const actions = {
         body: { key: row.key, value: row.value, updated_at: now }
       });
     }
-    return { ok: true, launch_mode: b.launch_mode, preview_emails: Array.from(new Set(cleanEmails)), feature_flags: flags };
+    return { ok: true, launch_mode: b.launch_mode, preview_emails: Array.from(new Set(cleanEmails)), feature_flags: flags, popup_enabled: popupEnabled };
   },
 
   // Theme rollout is independent of the theme styling itself. It starts in private test mode.

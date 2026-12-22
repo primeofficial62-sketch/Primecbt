@@ -1,2 +1,0 @@
--- Avoid polling the same JAMB search feed twice.
-update public.community_opportunity_sources set is_active=false,last_error='Duplicate feed URL; the primary JAMB registry record handles this monitor.',updated_at=now() where lower(name)='jamb official updates monitor';
