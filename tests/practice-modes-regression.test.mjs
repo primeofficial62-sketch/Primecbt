@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const setup = await readFile(new URL("../practice-setup.html", import.meta.url), "utf8");
+const practice = await readFile(new URL("../practice.html", import.meta.url), "utf8");
 const cbt = await readFile(new URL("../cbt.html", import.meta.url), "utf8");
 
 test("General Practice is untimed and Timed Practice is the timed selectable mode", () => {
@@ -35,4 +36,14 @@ test("Weak Topics retrieves paginated answer history and checks grouped course I
   assert.match(setup, /for \(let offset = 0; ; offset \+= 500\)/);
   assert.match(setup, /\.range\(offset, offset \+ 499\)/);
   assert.match(setup, /\.in\(state\.qCourseCol, courseIds\)/);
+});
+
+test("course practice dashboard exposes the six core quota-backed modes", () => {
+  for (const mode of ["General Practice", "Quick Practice", "Topic Practice", "Timed Practice", "Mock Exam", "Past Questions"]) {
+    if (mode === "Topic Practice") {
+      assert.match(practice, /Topic Practice/);
+    } else {
+      assert.match(practice, new RegExp("route:'" + mode.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "'"));
+    }
+  }
 });
