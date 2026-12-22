@@ -539,7 +539,7 @@ body{padding:clamp(.5rem,2vw,1.25rem) 0}
             <div id="reviewList"></div>
           </section>
           <div class="bottom-actions" id="bottomActions" hidden>
-            <button type="button" class="btn btn-secondary" id="viewReviewBtn">View answer review</button>
+            <button type="button" class="btn btn-secondary" id="viewReviewBtn">Hide answer review</button>
             <button type="button" class="btn btn-primary" id="retakeBtn"><span aria-hidden="true">↻</span> Retake examination</button>
             <a class="btn btn-secondary" href="practice.html"><span aria-hidden="true">←</span> Back to practice</a>
           </div>
@@ -678,8 +678,9 @@ body{padding:clamp(.5rem,2vw,1.25rem) 0}
       ).join('');
 
       renderReview();
-      $('reviewSection').hidden = true;
-      $('viewReviewBtn').textContent = 'View answer review';
+      /* Show the answer review immediately after an exam so explanations are not hidden behind another tap. */
+      $('reviewSection').hidden = false;
+      $('viewReviewBtn').textContent = 'Hide answer review';
       $('viewReviewBtn').hidden = false;
       $('loadingState').hidden = true;
       $('emptyState').hidden = true;
