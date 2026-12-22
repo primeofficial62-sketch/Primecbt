@@ -5,7 +5,7 @@
   var PRO = ['30 AI explanations a day', 'More practice sessions in every mode', 'AI revision notes and expanded summaries', 'Offline learning packs', 'Advanced analytics'];
   var cache = null, at = 0;
 
-  function modeFor(kind) { return { generic: 'general', quick: 'quick', topic: 'topic', timed: 'timed', mock: 'mock', past: 'past', weak: 'past' }[kind] || null; }
+  function modeFor(kind) { return { generic: 'general', quick: 'quick', topic: 'topic', timed: 'timed', mock: 'mock', past: 'past', weak: 'topic' }[kind] || null; }
 
   async function usage(db, force) {
     if (!force && cache && Date.now() - at < 15000) return cache;
