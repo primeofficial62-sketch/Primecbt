@@ -200,3 +200,14 @@ test('Home labels weak topics as recent and does not imply an unconnected campus
   assert.match(home, /once your institution's announcement feed is connected/);
   assert.doesNotMatch(home, /No campus announcements yet/);
 });
+
+
+test('Home Quiz Challenges widget mounts only near the viewport and retains an unsupported-browser fallback', () => {
+  const widget = readFileSync(new URL('../challenges-widget.js', import.meta.url), 'utf8');
+  assert.match(widget, /new IntersectionObserver\(\(entries\) =>/);
+  assert.match(widget, /rootMargin: "320px 0px"/);
+  assert.match(widget, /observer\.unobserve\(entry\.target\)/);
+  assert.match(widget, /if \(!\("IntersectionObserver" in window\)\)\s*\{\s*containers\.forEach\(mount\)/);
+  assert.match(widget, /const liveRefresh = setInterval\(refreshHomeChallenges, 30000\)/);
+  assert.match(widget, /container\.dataset\.loaded === "true"/);
+});
