@@ -67,6 +67,14 @@ button,a{touch-action:manipulation}button{font-family:inherit;color:inherit}
 .fb{margin-top:16px;padding:14px 16px;border-radius:14px;font-size:var(--fs-body);line-height:1.55;overflow-wrap:anywhere;white-space:pre-line;animation:in .3s ease both}
 .fb.ok{background:rgba(16,185,129,.12);border:1px solid var(--emerald);color:var(--em2)}.fb.bad{background:rgba(248,113,113,.12);border:1px solid var(--red);color:var(--red)}
 .fb strong{display:block;margin-bottom:4px}
+/* Inline feedback expands inside the selected answer card, not as a second card. */
+.opt .fb{flex:0 0 100%;width:100%;min-width:0;margin:10px 0 0;padding:10px 0 0;border:0;border-top:1px solid currentColor;border-radius:0;background:transparent;box-shadow:none;animation:none}
+.opt .fb strong{margin-bottom:5px}
+.opt .fb p{margin:0;color:inherit;opacity:.96}
+.opt{flex-wrap:wrap}
+.opt .l,.opt .t{flex-shrink:0}
+.opt .t{flex:1 1 calc(100% - 40px)}
+
 
 /* Compact live answer status and collapsible question palette. */
 .session-status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 16px}
@@ -532,33 +540,35 @@ function render(animate = true) {
   meta.append(count, flag);
   const text = document.createElement('div'); text.className = 'qt'; text.textContent = q.question;
   const list = document.createElement('div'); list.className = 'opts'; list.setAttribute('role', 'radiogroup');
+  const feedback = S.feedback[q.id];
+  const displayCorrectIndex = feedback && Number.isInteger(Number(feedback.correct_index)) ? Number(feedback.correct_index) : q.correct_index;
   q.options.forEach((opt, i) => {
-    const optionWrap = document.createElement('div'); optionWrap.className = 'option-feedback-wrap';
     const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(chosen === i));
     const l = document.createElement('span'); l.className = 'l'; l.textContent = LETTERS[i] || String(i + 1);
     const t = document.createElement('span'); t.className = 't'; t.textContent = optText(opt); b.append(l, t);
-    if (locked) { b.disabled = true; if (i === q.correct_index) b.classList.add('right'); else if (i === chosen) b.classList.add('wrong'); }
-    else if (chosen === i) b.classList.add('sel');
-    b.addEventListener('click', () => choose(i)); optionWrap.append(b);
-    const feedback = S.feedback[q.id];
-    if (feedback && feedback.selected_index === i) {
+    if (locked) {
+      b.disabled = true;
+      if (Number.isInteger(displayCorrectIndex) && i === displayCorrectIndex) b.classList.add('right');
+      if (i === chosen && Number.isInteger(displayCorrectIndex) && i !== displayCorrectIndex) b.classList.add('wrong');
+    } else if (chosen === i) b.classList.add('sel');
+    b.addEventListener('click', () => choose(i));
+    if (chosen === i && feedback && feedback.selected_index === i) {
       const note = document.createElement('div'); note.className = 'fb ' + (feedback.is_correct ? 'ok' : 'bad');
       const verdict = document.createElement('strong');
       verdict.textContent = feedback.is_correct ? 'Correct option.' : `Not quite. The correct answer is ${LETTERS[feedback.correct_index] || ''}. ${optText(q.options[feedback.correct_index])}`;
       note.append(verdict);
       if (feedback.explanation && feedback.explanation.trim()) { const detail = document.createElement('p'); detail.textContent = feedback.explanation.trim(); note.append(detail); }
-      optionWrap.append(note);
-    } else if (S.feedbackLoading[q.id] === i) {
-      const note = document.createElement('div'); note.className = 'fb'; note.textContent = 'Checking your answer and loading the explanation…'; optionWrap.append(note);
+      b.append(note);
+    } else if (chosen === i && S.feedbackLoading[q.id] === i) {
+      const note = document.createElement('div'); note.className = 'fb'; note.textContent = 'Checking your answer and loading the explanation…'; b.append(note);
+    } else if (chosen === i && locked && Number.isInteger(q.correct_index) && q.explanation && q.explanation.trim()) {
+      const note = document.createElement('div'); note.className = 'fb ' + (i === q.correct_index ? 'ok' : 'bad');
+      const verdict = document.createElement('strong'); verdict.textContent = i === q.correct_index ? 'Correct option.' : `Incorrect. The correct answer is ${LETTERS[q.correct_index]}. ${optText(q.options[q.correct_index])}`;
+      const detail = document.createElement('p'); detail.textContent = q.explanation.trim(); note.append(verdict, detail); b.append(note);
     }
-    list.append(optionWrap);
+    list.append(b);
   });
   const fig = buildFigure(q); fig ? card.append(status, meta, fig, text, list) : card.append(status, meta, text, list);
-  if (locked && !S.feedback[q.id]) {
-    const ok = chosen === q.correct_index, fb = document.createElement('div'); fb.className = 'fb ' + (ok ? 'ok' : 'bad');
-    const s = document.createElement('strong'); s.textContent = ok ? 'Correct!' : `Incorrect. The correct answer is ${LETTERS[q.correct_index]}. ${optText(q.options[q.correct_index])}`; fb.append(s);
-    if (q.explanation && q.explanation.trim()) fb.append(q.explanation); card.append(fb);
-  }
   const trackerWrap = document.createElement('section'); trackerWrap.className = 'tracker-wrap'; trackerWrap.setAttribute('aria-label', 'Question navigation');
   const trackerHead = document.createElement('div'); trackerHead.className = 'tracker-head';
   const trackerTitle = document.createElement('span'); trackerTitle.className = 'tracker-title'; trackerTitle.textContent = 'Question navigation';
