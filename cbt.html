@@ -622,26 +622,26 @@ async function choose(i) {
   const q = S.qs[S.index];
   if (!q || S.done || S.feedbackLoading[q.id] !== undefined) return;
   if (S.answers[q.id] === i) {
-    delete S.answers[q.id]; delete S.feedback[q.id]; save(); render(false); return;
+    if (S.feedback[q.id]) { delete S.answers[q.id]; delete S.feedback[q.id]; save(); render(false); return; }
+    // If feedback previously failed, tapping the same selected option retries it.
   }
-  if (qMode && !S.qid && !(await ensureSession())) return;
   S.answers[q.id] = i; delete S.feedback[q.id]; S.feedbackLoading[q.id] = i;
-  save(); render(false);
+  save(); render(false); // Paint the selected option immediately, before network calls.
   try {
-    let result = null;
+    if (qMode && !S.qid && !(await ensureSession())) throw new Error('Could not start the practice session.');
+    let result;
     if (S.qid) {
       const response = await db.rpc('check_practice_answer_feedback', { p_attempt_id:S.qid, p_question_id:q.id, p_selected_index:i });
       if (response.error) throw response.error;
       result = response.data;
     } else if (Number.isInteger(q.correct_index)) {
       result = { correct_index:q.correct_index, explanation:q.explanation || '', is_correct:i === q.correct_index };
-    } else {
-      throw new Error('Answer feedback is not available for this session.');
-    }
+    } else throw new Error('Answer feedback is not available for this session.');
+    if (!result || !Number.isInteger(Number(result.correct_index))) throw new Error('The feedback response was empty.');
     S.feedback[q.id] = { ...result, selected_index:i };
   } catch (error) {
     console.error('[cbt] answer feedback failed:', error);
-    toast('Your answer was saved, but its explanation could not load. Tap the option again to retry.');
+    toast('Your answer is saved. Explanation could not load yet; tap the selected option to retry.');
   } finally {
     delete S.feedbackLoading[q.id]; save(); render(false);
   }
