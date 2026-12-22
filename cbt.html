@@ -530,15 +530,28 @@ function render(animate = true) {
   const text = document.createElement('div'); text.className = 'qt'; text.textContent = q.question;
   const list = document.createElement('div'); list.className = 'opts'; list.setAttribute('role', 'radiogroup');
   q.options.forEach((opt, i) => {
+    const optionWrap = document.createElement('div'); optionWrap.className = 'option-feedback-wrap';
     const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(chosen === i));
     const l = document.createElement('span'); l.className = 'l'; l.textContent = LETTERS[i] || String(i + 1);
     const t = document.createElement('span'); t.className = 't'; t.textContent = optText(opt); b.append(l, t);
     if (locked) { b.disabled = true; if (i === q.correct_index) b.classList.add('right'); else if (i === chosen) b.classList.add('wrong'); }
     else if (chosen === i) b.classList.add('sel');
-    b.addEventListener('click', () => choose(i)); list.append(b);
+    b.addEventListener('click', () => choose(i)); optionWrap.append(b);
+    const feedback = S.feedback[q.id];
+    if (feedback && feedback.selected_index === i) {
+      const note = document.createElement('div'); note.className = 'fb ' + (feedback.is_correct ? 'ok' : 'bad');
+      const verdict = document.createElement('strong');
+      verdict.textContent = feedback.is_correct ? 'Correct option.' : `Not quite. The correct answer is ${LETTERS[feedback.correct_index] || ''}. ${optText(q.options[feedback.correct_index])}`;
+      note.append(verdict);
+      if (feedback.explanation && feedback.explanation.trim()) { const detail = document.createElement('p'); detail.textContent = feedback.explanation.trim(); note.append(detail); }
+      optionWrap.append(note);
+    } else if (S.feedbackLoading[q.id] === i) {
+      const note = document.createElement('div'); note.className = 'fb'; note.textContent = 'Checking your answer and loading the explanation…'; optionWrap.append(note);
+    }
+    list.append(optionWrap);
   });
   const fig = buildFigure(q); fig ? card.append(status, meta, fig, text, list) : card.append(status, meta, text, list);
-  if (locked) {
+  if (locked && !S.feedback[q.id]) {
     const ok = chosen === q.correct_index, fb = document.createElement('div'); fb.className = 'fb ' + (ok ? 'ok' : 'bad');
     const s = document.createElement('strong'); s.textContent = ok ? 'Correct!' : `Incorrect. The correct answer is ${LETTERS[q.correct_index]}. ${optText(q.options[q.correct_index])}`; fb.append(s);
     if (q.explanation && q.explanation.trim()) fb.append(q.explanation); card.append(fb);
@@ -607,13 +620,31 @@ async function ensureSession() {
 
 async function choose(i) {
   const q = S.qs[S.index];
-  if (!q || S.checking || S.done) return;
-  // A selected option is highlighted in mint only; correctness is not checked in-session.
+  if (!q || S.done || S.feedbackLoading[q.id] !== undefined) return;
+  if (S.answers[q.id] === i) {
+    delete S.answers[q.id]; delete S.feedback[q.id]; save(); render(false); return;
+  }
   if (qMode && !S.qid && !(await ensureSession())) return;
-  if (S.answers[q.id] === i) delete S.answers[q.id];
-  else S.answers[q.id] = i;
-  save();
-  render(false);
+  S.answers[q.id] = i; delete S.feedback[q.id]; S.feedbackLoading[q.id] = i;
+  save(); render(false);
+  try {
+    let result = null;
+    if (S.qid) {
+      const response = await db.rpc('check_practice_answer_feedback', { p_attempt_id:S.qid, p_question_id:q.id, p_selected_index:i });
+      if (response.error) throw response.error;
+      result = response.data;
+    } else if (Number.isInteger(q.correct_index)) {
+      result = { correct_index:q.correct_index, explanation:q.explanation || '', is_correct:i === q.correct_index };
+    } else {
+      throw new Error('Answer feedback is not available for this session.');
+    }
+    S.feedback[q.id] = { ...result, selected_index:i };
+  } catch (error) {
+    console.error('[cbt] answer feedback failed:', error);
+    toast('Your answer was saved, but its explanation could not load. Tap the option again to retry.');
+  } finally {
+    delete S.feedbackLoading[q.id]; save(); render(false);
+  }
 }
 function toggleFlag() { const q = S.qs[S.index]; S.flags.has(q.id) ? S.flags.delete(q.id) : S.flags.add(q.id); save(); render(false); }
 function go(i) { if (i < 0 || i >= S.qs.length) return; S.index = i; save(); render(true); el.content.scrollTop = 0; }
