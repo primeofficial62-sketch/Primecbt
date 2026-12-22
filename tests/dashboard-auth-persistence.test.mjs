@@ -120,7 +120,11 @@ test('Home weak topics use persisted Supabase practice results, not the retired 
   assert.match(weak, /group\.correct \+= Number\(row\.score\)/);
   assert.match(weak, /group\.total \+= Number\(row\.total_questions\)/);
   assert.doesNotMatch(weak, /pcbt_scores_/);
-  assert.match(home, /startNotifications\(user\),\s*initWeak\(user\)/);
+  const startup = home.slice(home.indexOf('const backgroundTasks = ['), home.indexOf('// Reveal only after'));
+  assert.match(startup, /startNotifications\(user\)/);
+  assert.doesNotMatch(startup, /initWeak\(user\)/);
+  assert.match(home, /requestIdleCallback\(loadWeakTopics, \{ timeout: 2500 \}\)/);
+  assert.match(home, /window\.setTimeout\(loadWeakTopics, 1200\)/);
 });
 
 test('Home weak-topic practice links open the matching course when its code is available', () => {
