@@ -364,7 +364,7 @@ el.back.addEventListener('click', (event) => {
 const qMode = (window.PrimeQuota && !retakeId) ? PrimeQuota.modeFor(kind) : null;
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
 
-const S = { attemptId:null, qid:null, qp:null, user:null, course:null, qs:[], answers:{}, flags:new Set(), index:0, endAt:null, startedAt:Date.now(), submitting:false, checking:false, done:false, retry:null };
+const S = { attemptId:null, qid:null, qp:null, user:null, course:null, qs:[], answers:{}, feedback:{}, feedbackLoading:{}, flags:new Set(), index:0, endAt:null, startedAt:Date.now(), submitting:false, checking:false, done:false, retry:null };
 let paletteOpen = true;
 
 let tT; const toast = (m) => { el.toast.textContent = m; el.toast.hidden = false; clearTimeout(tT); tT = setTimeout(() => { el.toast.hidden = true; }, 3500); };
@@ -618,7 +618,7 @@ async function choose(i) {
 function toggleFlag() { const q = S.qs[S.index]; S.flags.has(q.id) ? S.flags.delete(q.id) : S.flags.add(q.id); save(); render(false); }
 function go(i) { if (i < 0 || i >= S.qs.length) return; S.index = i; save(); render(true); el.content.scrollTop = 0; }
 el.prev.addEventListener('click', () => go(S.index - 1));
-el.clear.addEventListener('click', () => { const q = S.qs[S.index]; if (!q) return; delete S.answers[q.id]; save(); render(false); });
+el.clear.addEventListener('click', () => { const q = S.qs[S.index]; if (!q) return; delete S.answers[q.id]; delete S.feedback[q.id]; save(); render(false); });
 el.next.addEventListener('click', () => go(S.index + 1));
 el.submitTop.addEventListener('click', openSubmit);
 document.addEventListener('keydown', (e) => {
