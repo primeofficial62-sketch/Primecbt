@@ -1305,7 +1305,7 @@ test('Basic-only launch lockdown enforces server entitlements, 10-question sessi
   assert.match(cbtPage, /check_practice_answer_feedback/);
   assert.match(cbtPage, /feedback\.selected_index === i/);
   assert.match(cbtPage, /S\.feedbackLoading\[q\.id\] = i/);
-  assert.match(cbtPage, /const instant = false/);
+  assert.match(cbtPage, /const instant = true/);
 });
 
 
