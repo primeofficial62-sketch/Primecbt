@@ -946,6 +946,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
             courseId: String(state.course[C.courseId]),
             courseIds: courseGroupIds.join(','),
             course: String(courseTitleOf(state.course) || ''),
+            level: String(practiceLevelParam || 0),
             ids: ids.join(','),
             count: String(ids.length),
             difficulty: 'mixed',
