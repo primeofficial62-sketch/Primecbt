@@ -27,9 +27,15 @@ test("voice controls apply voice, speed and tone changes and stop when the docum
   assert.match(reader, /window\.speechSynthesis\.resume\(\)/);
 });
 
-test("bookmarks, notes and highlights persist per material on this device", () => {
+test("bookmarks, notes and highlights persist locally and sync account-scoped across devices", () => {
   assert.match(reader, /primecbt_reader_tools_v1_/);
-  assert.match(reader, /function saveReaderTools\(\)\{storeSet\(readerToolsKey\(\),readerTools\)/);
+  assert.match(reader, /function saveReaderTools\(\)/);
+  assert.match(reader, /function readerToolsUserKey|readerToolsUserKey = userId/);
+  assert.match(reader, /async function syncReaderToolsCloud\(\)/);
+  assert.match(reader, /from\('material_reader_tools'\)/);
+  assert.match(reader, /onConflict: 'user_id,material_id'/);
+  assert.match(reader, /readerTools\.local_owner_id/);
+  assert.match(reader, /window\.addEventListener\('online'/);
   assert.match(reader, /function toggleBookmark\(\)/);
   assert.match(reader, /function toggleHighlight\(\)/);
   assert.match(reader, /function saveNote\(\)/);
