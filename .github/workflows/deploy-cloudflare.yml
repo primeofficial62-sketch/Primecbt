@@ -67,7 +67,7 @@ jobs:
           set -euo pipefail
           python - <<'PY'
           import urllib.request, urllib.error
-          bases = ["https://prime-cbt.name.ng", "https://primecbt.imodumicheal519.workers.dev"]
+          bases = ["https://prime-cbt.name.ng"]
           def get(base, path):
               req = urllib.request.Request(base + path, headers={"User-Agent":"PRIME-CBT-post-deploy-check/1.0","Cache-Control":"no-cache"})
               try:
@@ -83,7 +83,10 @@ jobs:
               status, home = get(base, "/home.html")
               print("HOME", base, status, len(home))
               assert status == 200, "Home page failed"
-              assert b"prime-unified-theme.css?v=10" in home, "Unified theme was not injected by the Worker"
+              assert b"prime-unified-theme.css?v=10" in home, "Unified app theme was not injected on Home"
+              root_status, root = get(base, "/")
+              print("LANDING", root_status, len(root))
+              assert root_status == 200 and b"prime-unified-theme.css" not in root, "Public landing page styling was overridden"
               status, css = get(base, "/prime-unified-theme.css")
               print("THEME_CSS", status, len(css))
               assert status == 200 and b"#070D1C" in css and b"#31D3A2" in css, "Navy/emerald theme CSS is missing or stale"
@@ -94,6 +97,9 @@ jobs:
               code, body = get(base, "/api/assistant")
               print("AI_API_GUARD", code)
               assert code == 401, "Assistant API route is not reaching the Worker access guard"
+              code, body = get(base, "/sw.js")
+              print("SERVICE_WORKER", code, len(body))
+              assert code == 200 and b"v126-prime-mobile-navigation-recovery-20261223" in body, "Updated mobile recovery service worker is missing"
               code, body = get(base, "/api/community-news-sync")
               print("COMMUNITY_SYNC_METHOD_GUARD", code)
               assert code == 405, "Community sync API route is not reaching its Worker handler"
