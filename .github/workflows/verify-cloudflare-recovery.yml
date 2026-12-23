@@ -3,8 +3,6 @@ name: Verify PRIME CBT recovery
 on:
   push:
     branches: [main]
-    paths:
-      - ".github/workflows/verify-cloudflare-recovery.yml"
   workflow_dispatch:
 
 permissions:
