@@ -335,6 +335,35 @@
       return;
     }
 
+    // Load the same global switches and per-plan entitlements that the admin controls.
+    var planConfigResult = await db.rpc('premium_plan_catalog');
+    var planConfig = planConfigResult && !planConfigResult.error && planConfigResult.data || {};
+    var planFeatureMatrix = planConfig.plan_features || {};
+    var globalFeatureFlags = planConfig.feature_flags || {};
+    var alwaysFreeFeatures = ['unlimited_practice', 'full_mock_exams', 'advanced_practice_modes'];
+    var featureLabels = {
+      detailed_answer_explanations: 'Detailed answer explanations',
+      advanced_performance_insights: 'Advanced performance insights',
+      ai_tutor: 'AI Tutor', ai_summaries: 'AI Summaries', ai_flashcards: 'AI Flashcards',
+      ai_quiz_me: 'AI Quiz Me', ai_mind_maps: 'AI Mind Maps', audio_explainer: 'Audio Explainer',
+      ai_video_recommendations: 'AI Video Recommendations', ai_image_understanding: 'AI Image Understanding',
+      ai_pdf_explanations: 'AI PDF page explanations', offline_study_downloads: 'Offline Study Downloads',
+      reading_progress_tracker: 'Reading Progress Tracker', gpa_cgpa_planner: 'GPA and CGPA Planner',
+      smart_revision_planner: 'Smart Revision Planner', learn_full_lessons: 'Full PRIME Learn lessons',
+      learn_study_resources: 'Learn study notes and resources', learn_ai_tutor: 'Learn AI Tutor',
+      learn_ai_summaries: 'Learn AI summaries', learn_mastery_tests: 'Topic mastery tests',
+      learn_ai_flashcards: 'Learn AI flashcards', learn_audio_learning: 'Learn audio lessons',
+      learn_exam_insights: 'Learn examination insights',
+      learn_personalised_learning: 'Personalised learning and weak-topic analysis'
+    };
+    function entitlementBenefits(planKey, fallback) {
+      var features = planFeatureMatrix[planKey];
+      if (!features || typeof features !== 'object') return Array.isArray(fallback) ? fallback.slice() : [];
+      return Object.keys(features).filter(function (key) {
+        return features[key] === true && globalFeatureFlags[key] === true && alwaysFreeFeatures.indexOf(key) < 0;
+      }).map(function (key) { return featureLabels[key] || key.replace(/_/g, ' '); });
+    }
+
     // Basic feature labels are derived from the live free-plan limits in plan_limits.
     // No one-week trial is shown: the current backend has no trial entitlement or trial RPC.
     var basicModeNames = {
@@ -346,15 +375,15 @@
         var label = basicModeNames[item.feature];
         if (!label) return '';
         return label + (item.max_questions ? ' · up to ' + Number(item.max_questions) + ' questions' : '');
-      }).filter(Boolean);
+      }).filter(Boolean).concat(entitlementBenefits('basic', []));
     var basicPlan = {
       code: 'basic', name: 'Basic', price: 0, duration: 'Free',
       description: 'Free plan', benefits: basicBenefits
     };
     var catalog = [
       basicPlan,
-      Object.assign({}, proPlan, { id: 'pro', name: 'Pro', description: durationTxt(proPlan) + ' access' }),
-      Object.assign({}, elitePlan, { id: 'elite', name: 'Elite', description: durationTxt(elitePlan) + ' access' })
+      Object.assign({}, proPlan, { id: 'pro', name: 'Pro', description: durationTxt(proPlan) + ' access', benefits: entitlementBenefits('pro', proPlan.benefits) }),
+      Object.assign({}, elitePlan, { id: 'elite', name: 'Elite', description: durationTxt(elitePlan) + ' access', benefits: entitlementBenefits('elite', elitePlan.benefits) })
     ];
     catalog[0].id = 'basic';
     catalog[1].id = 'pro';
