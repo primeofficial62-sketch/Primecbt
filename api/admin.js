@@ -161,7 +161,7 @@ async function extractText(buf, fileName) {
       catch (e2) { throw new Error('PDF reader failed to load: ' + ((e2 && e2.message) || e2) + ' (add "pdf-parse": "1.1.1" to package.json)'); }
     }
     const r = await pdfParse(buf);
-    return { text: r.text || '' };
+    return { text: r.text || '', page_count: Number.isInteger(Number(r.numpages)) && Number(r.numpages) > 0 ? Number(r.numpages) : null };
   }
 
   // PPTX / DOCX are zip files (they start with "PK")
@@ -453,7 +453,7 @@ async function authorizeSubadmin(actor, b) {
     return;
   }
   if (action === 'upload_url' && ['campus-feed_add','campus-feed_edit','campus-events_add','campus-events_edit','materials_add'].some(has)) return;
-  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_application_review:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_add',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'materials_add',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',cancel_jobs:'questions_generate',quality_review_status:'duplicatesquality_view',quality_review_list:'duplicatesquality_review',quality_review_decide:'duplicatesquality_review',content_duplicates_scan:'duplicatesquality_scan',content_quality_queue:'duplicatesquality_upgrade',quality_review_process:'duplicatesquality_upgrade',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_test_accounts_set:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_sources_probe_batch:'announcement-sources_manage',announcement_intelligence_metrics:'announcement-logs_view',community_rejected_restore:'announcement-review_manage'};
+  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_application_review:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_add',repair_material_page_counts:'materials_add',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'materials_add',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',cancel_jobs:'questions_generate',quality_review_status:'duplicatesquality_view',quality_review_list:'duplicatesquality_review',quality_review_decide:'duplicatesquality_review',content_duplicates_scan:'duplicatesquality_scan',content_quality_queue:'duplicatesquality_upgrade',quality_review_process:'duplicatesquality_upgrade',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_test_accounts_set:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_sources_probe_batch:'announcement-sources_manage',announcement_intelligence_metrics:'announcement-logs_view',community_rejected_restore:'announcement-review_manage'};
   permission=actionMap[action]||null;
   if(action==='job_status' && (has('materials_processing_queue')||has('materials_add')||has('questions_generate'))) return;
   if (!permission || !has(permission)) throw new HttpError(403,'You do not have permission to use this feature.');
@@ -5202,6 +5202,50 @@ const actions = {
     await requireAuth(req);
     const r = await sb('/rest/v1/rpc/notify_pro_waitlist', { method: 'POST', body: {} });
     return { sent: Number(r.data) || 0 };
+  },
+
+  // Repair missing page counts for a small, explicit batch of active Cloudflare R2 PDFs.
+  async repair_material_page_counts(req, res, b) {
+    await requireAuth(req);
+    const requested = Math.floor(Number(b.limit) || 5);
+    const limit = Math.min(Math.max(requested, 1), 5);
+    const rows = (await sb('/rest/v1/materials?select=id,title,course,file_url,page_count&file_url=like.*%2Fapi%2Fmaterial-pdf%2F*&or=(page_count.is.null,page_count.lte.0)&order=course.asc&limit=' + limit)).data || [];
+    const results = [];
+    for (const material of rows) {
+      const item = { id: material.id, title: material.title || '', course: material.course || '', status: 'skipped' };
+      try {
+        if (Number(material.page_count) > 0) { item.reason = 'Page count already exists.'; results.push(item); continue; }
+        const url = new URL(String(material.file_url || ''));
+        if (!url.pathname.startsWith('/api/material-pdf/')) throw new Error('Only Cloudflare R2 material PDFs can be repaired.');
+        const key = decodeURIComponent(url.pathname.slice('/api/material-pdf/'.length));
+        if (!/^course-materials\/[A-Za-z0-9_-]+\.pdf$/i.test(key)) throw new Error('The Cloudflare R2 PDF path is invalid.');
+        const supplied = Buffer.from(String(url.searchParams.get('s') || ''), 'hex');
+        const expected = Buffer.from(crypto.createHmac('sha256', adminSecret()).update('read|' + key).digest('hex'), 'hex');
+        if (!supplied.length || supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) throw new Error('The Cloudflare PDF link is invalid or expired.');
+        const bucket = setting('PDF_BUCKET', null);
+        if (!bucket || typeof bucket.get !== 'function') throw new Error('Cloudflare R2 PDF storage is not connected.');
+        const object = await withStageTimeout(bucket.get(key), 20000, 'R2 object read');
+        if (!object) throw new Error('PDF not found in Cloudflare R2.');
+        const buf = Buffer.from(await withStageTimeout(object.arrayBuffer(), 45000, 'R2 file download'));
+        if (buf.slice(0, 5).toString() !== '%PDF-') throw new Error('The R2 object is not a valid PDF.');
+        const parsed = await withStageTimeout(extractText(buf, key), 45000, 'PDF metadata extraction');
+        const pageCount = Number(parsed.page_count);
+        if (!Number.isInteger(pageCount) || pageCount < 1 || pageCount > 100000) throw new Error('The PDF parser did not return a valid page count.');
+        const updated = await sb('/rest/v1/materials?id=eq.' + enc(material.id) + '&or=(page_count.is.null,page_count.lte.0)', {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: { page_count: pageCount }
+        });
+        if (!updated.data || !updated.data.length) throw new Error('The record changed before the repair could be saved; existing metadata was left untouched.');
+        item.status = 'updated';
+        item.page_count = pageCount;
+      } catch (error) {
+        item.status = 'failed';
+        item.reason = String(error && error.message || error).slice(0, 240);
+      }
+      results.push(item);
+    }
+    return { processed: results.length, updated: results.filter(function (x) { return x.status === 'updated'; }).length, failed: results.filter(function (x) { return x.status === 'failed'; }).length, results: results, has_more: rows.length === limit };
   },
 
   // Scan an uploaded material and return editable per-course topic groups without saving them.

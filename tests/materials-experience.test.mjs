@@ -69,6 +69,16 @@ test("Materials library cards use the shared navy-and-mint design without inline
 });
 
 
+test("Admin PDF page-count repair is limited to signed R2 PDFs and never overwrites existing counts", async () => {
+  const admin = await read("api/admin.js");
+  assert.match(admin, /repair_material_page_counts/);
+  assert.match(admin, /Math\.min\(Math\.max\(requested, 1\), 5\)/);
+  assert.match(admin, /page_count: pageCount/);
+  assert.match(admin, /page_count\.is\.null,page_count\.lte\.0/);
+  assert.match(admin, /timingSafeEqual\(supplied, expected\)/);
+  assert.match(admin, /repair_material_page_counts:'materials_add'/);
+});
+
 test("PDF topic extraction validates candidates against the material_topics insert policy", async () => {
   const learn = await read("learn.js");
   const supabase = await read("tests/materials-experience.test.mjs");
