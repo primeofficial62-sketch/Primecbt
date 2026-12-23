@@ -15,10 +15,10 @@ import { runCommunityNewsSync, handleCommunityImage, startCommunityNewsSyncRun, 
 function cleanInternalHtmlHref(value, baseUrl) {
   try {
     const target = new URL(value, baseUrl);
-    if (target.origin !== baseUrl.origin || !/\\.html$/i.test(target.pathname)) return null;
+    if (target.origin !== baseUrl.origin || !/\.html$/i.test(target.pathname)) return null;
     target.pathname = target.pathname === "/index.html"
       ? "/"
-      : target.pathname.replace(/\\.html$/i, "");
+      : target.pathname.replace(/\.html$/i, "");
     return target.pathname + target.search + target.hash;
   } catch (_) {
     return null;
