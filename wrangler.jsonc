@@ -8,17 +8,7 @@
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"],
-    "exclude": [
-      "./api/**",
-      "./src/**",
-      "./.github/**",
-      "./supabase/**",
-      "./node_modules/**",
-      "./package.json",
-      "./package-lock.json",
-      "./wrangler.jsonc"
-    ]
+    "run_worker_first": ["/api/*"]
   },
   "r2_buckets": [
     {
