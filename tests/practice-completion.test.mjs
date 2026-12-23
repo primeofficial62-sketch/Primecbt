@@ -9,12 +9,17 @@ const [practice, setup, exam, results] = await Promise.all([
   readFile(new URL('../results.html', import.meta.url), 'utf8')
 ]);
 
-test('Practice course discovery is level-free and retains saved/all course filtering', () => {
-  assert.match(practice, /const selectedLevel = \(\) => 0/);
-  assert.doesNotMatch(practice, /id="levels"|#level=|Choose Your Level|100 Level to 500 Level/);
+test('Practice restores level-first course discovery with Materials-style level cards', () => {
+  assert.match(practice, /id="levelPicker"/);
+  assert.match(practice, /id="levelGrid"/);
+  assert.match(practice, /const selectedLevel = \(\) => selectedLevelView/);
+  assert.match(practice, /const levels = \[100,\s*200,\s*300,\s*400,\s*500,\s*600\]/);
+  assert.match(practice, /courseLevel\(c\) === selectedLevelView/);
+  assert.match(practice, /learn-choice-card/);
+  assert.match(practice, /learn-choice-icon/);
+  assert.match(practice, /learn-choice-copy/);
+  assert.match(practice, /data-level/);
   assert.match(practice, /href="#course=' \+ enc\(c\.id\)/);
-  assert.match(practice, /courseScopeTouched/);
-  assert.match(practice, /tabs\.hidden = !hasSaved/);
 });
 
 test('setup preview distinguishes instant practice feedback from timed feedback', () => {
