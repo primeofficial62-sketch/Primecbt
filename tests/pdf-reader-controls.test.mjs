@@ -62,3 +62,10 @@ test("OCR is user-triggered, bounded for mobile memory and does not OCR whole do
   assert.match(reader, /canvas\.width=0;canvas\.height=0/);
   assert.doesNotMatch(reader, /for\(let\s+pageNo=1;pageNo<=totalPages;pageNo\+\+\)\s*\{[^}]*ocrCurrentPage/);
 });
+
+test("PDF Reader search and OCR controls wrap cleanly on narrow phones and disclose AI processing", () => {
+  assert.match(reader, /@media\(max-width:400px\)\{\.reader-search-panel\{flex-wrap:wrap\}/);
+  assert.match(reader, /\.reader-search-panel input\{flex:1 0 100%;width:100%\}/);
+  assert.match(reader, /\.reader-search-panel button\{flex:1;min-width:0/);
+  assert.match(reader, /The selected page image is processed by PRIME AI/);
+});

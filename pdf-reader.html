@@ -96,6 +96,7 @@
     .reader-search-panel{grid-column:1/-1;display:flex;gap:8px;position:sticky;top:0;z-index:3;padding:4px 0 10px;background:var(--surface)}
     .reader-search-panel input{flex:1;min-width:0;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;font-size:16px}
     .reader-search-panel button{padding:10px 14px;border:0;border-radius:10px;background:var(--emerald);color:var(--bg);font:700 13px var(--font-body)}
+    @media(max-width:400px){.reader-search-panel{flex-wrap:wrap}.reader-search-panel input{flex:1 0 100%;width:100%}.reader-search-panel button{flex:1;min-width:0;padding:10px 7px;font-size:12px}}
     .reader-search-status{grid-column:1/-1;margin:2px 0 8px;color:var(--muted);font-size:12px;line-height:1.45}
     .reader-search-result{grid-column:1/-1;width:100%;display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);text-align:left}
     .reader-search-result strong{color:var(--emerald);font-size:13px}
@@ -1051,7 +1052,7 @@ html body > #explainSheet .ex-all-complete{
         const button=document.createElement('button');button.type='button';button.textContent='Find';
         const copyButton=document.createElement('button');copyButton.type='button';copyButton.textContent='Copy page';copyButton.setAttribute('aria-label','Copy text from current page');
         const ocrButton=document.createElement('button');ocrButton.type='button';ocrButton.textContent='OCR page';ocrButton.setAttribute('aria-label','Recognise text on the current scanned page');
-        const status=document.createElement('p');status.className='reader-search-status';status.id='readerSearchStatus';status.textContent='Search all pages. For a scanned page, open it and choose OCR page first.';
+        const status=document.createElement('p');status.className='reader-search-status';status.id='readerSearchStatus';status.textContent='Search all pages. For scanned pages, choose OCR page. The selected page image is processed by PRIME AI.';
         const results=document.createElement('div');results.id='readerSearchResults';results.style.cssText='display:contents';
         const run=()=>runReaderSearch(input.value);
         button.addEventListener('click',run);copyButton.addEventListener('click',copyCurrentPageText);ocrButton.addEventListener('click',()=>ocrCurrentPage(ocrButton));input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();run();}});
