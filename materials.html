@@ -1021,6 +1021,51 @@ html body #learnLevels { border-color: transparent !important; }
   #learnCourseGrid .course-card:active { transform: scale(.99); }
   #learnCourseGrid .course-card:focus-visible { outline: 2px solid #31D3A2 !important; outline-offset: 3px; }
 
+
+  /* Materials course cards — explicit liquid-glass frame for dynamically rendered course tiles. */
+  html body #learnCourses #learnCourseGrid > [data-open-course],
+  html body #learnCourses #learnCourseGrid > .course-card,
+  html body #learnCourses #learnCourseGrid .learn-choice-card.course-card {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 82px !important;
+    margin: 0 !important;
+    padding: 14px 16px !important;
+    border: 1.5px solid rgba(174,196,226,.34) !important;
+    border-radius: 18px !important;
+    background: linear-gradient(145deg, rgba(255,255,255,.085) 0%, rgba(23,35,58,.88) 48%, rgba(11,20,37,.96) 100%) !important;
+    background-color: #10192B !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(255,255,255,.035), 0 9px 22px rgba(0,0,0,.3) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(125%) !important;
+    backdrop-filter: blur(14px) saturate(125%) !important;
+    color: #F1F5FF !important;
+    text-align: left !important;
+    text-decoration: none !important;
+    overflow: visible !important;
+  }
+  html body #learnCourses #learnCourseGrid > [data-open-course]::after {
+    content: "›";
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding-left: 10px;
+    color: #97A6CF;
+    font-size: 25px;
+    line-height: 1;
+  }
+  html body #learnCourses #learnCourseGrid > [data-open-course]:hover,
+  html body #learnCourses #learnCourseGrid > [data-open-course]:focus-visible {
+    border-color: rgba(49,211,162,.72) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 10px 24px rgba(0,0,0,.32), 0 0 0 1px rgba(49,211,162,.12) !important;
+  }
+  html body #learnCourses #learnCourseGrid > [data-open-course]:active {
+    transform: scale(.99);
+  }
+
 </style>
   <link rel="stylesheet" href="prime-motion.css?v=2">
 </head>
