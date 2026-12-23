@@ -83,8 +83,8 @@ test("Materials course library filters profile-selected courses per level and fa
   const materials = await read("materials.html");
   const learn = await read("learn.js");
   assert.match(materials, /id="learnCourseScopeTabs"/);
-  assert.match(materials, /data-learn-course-scope="saved">My Courses/);
-  assert.match(materials, /data-learn-course-scope="all">Other Courses/);
+  assert.match(materials, /data-learn-course-scope="saved"[^>]*>My Courses/);
+  assert.match(materials, /data-learn-course-scope="all"[^>]*>Other Courses/);
   assert.match(learn, /student_department_courses/);
   assert.match(learn, /department_courses/);
   assert.match(learn, /savedForLevel/);
