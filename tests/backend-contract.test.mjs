@@ -485,7 +485,7 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /generationConfig: \{ temperature: 0\.3, maxOutputTokens: 9000, responseMimeType: 'application\/json', responseSchema: QUESTIONS_SCHEMA \}/);
   assert.match(admin, /let want = Math\.min\(Math\.max\(parseInt\(b\.count, 10\) \|\| 10, 1\), 50\)/);
   assert.match(admin, /combineAbortSignals\(options && options\.signal, Math\.min\(timeoutMs \|\| 25000/);
-  assert.match(admin, /groqCandidates\.slice\(0, 2\)/);
+  assert.match(admin, /for \(const candidate of candidates\.slice\(0, 2\)\)/);
   const askStart = admin.indexOf('async function askGemini(prompt, customBody)');
   const askEnd = admin.indexOf('\n}', askStart);
   const askBlock = admin.slice(askStart, askEnd);
