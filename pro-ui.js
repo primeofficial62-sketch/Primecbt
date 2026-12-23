@@ -15,7 +15,7 @@
 */
 (function () {
   'use strict';
-  var VERSION = 'v6', db = null, st = null, loading = null, resumed = false, mounts = [], introOn = true;
+  var VERSION = 'v6', db = null, st = null, loading = null, popupAllowed = false, popupAccessLoading = null, resumed = false, mounts = [], introOn = true;
   var REF_KEY = 'prime_pay_ref', INTRO_KEY = 'prime_pro_intro', REF_RE = /^PCBT_[A-Za-z0-9]{10,40}$/;
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -200,10 +200,26 @@
     loading = db.rpc('pro_status').then(function (r) { st = (r && r.data) || null; return st; }).catch(function () { st = null; return null; });
     return loading;
   }
+  function loadPopupAccess(force) {
+    if (!db) { popupAllowed = false; return Promise.resolve(false); }
+    if (popupAccessLoading && !force) return popupAccessLoading;
+    popupAccessLoading = db.rpc('prime_pro_popup_status').then(function (r) {
+      var access = r && r.data;
+      popupAllowed = !!(access && access.enabled === true && access.allowed === true);
+      return popupAllowed;
+    }).catch(function (err) {
+      popupAllowed = false;
+      console.warn('[prime-pro] private preview access check failed; keeping popup hidden', err);
+      return false;
+    });
+    return popupAccessLoading;
+  }
   function init(client, opts) {
     db = client; css();
     introOn = !(opts && opts.intro === false);
-    return load(true).then(function (s) { resume(); autoIntro(); return s; });
+    return Promise.all([load(true), loadPopupAccess(true)]).then(function (results) {
+      resume(); autoIntro(); return results[0];
+    });
   }
   function status() { return st; }
 
@@ -284,11 +300,11 @@
 
   /* ---------- 1) intro sheet: shows when a student enters the site ---------- */
   // Legacy entry point now opens the single compact plan panel.
-  function openIntro() { openPlans(); }
+  function openIntro() { return openPlans(); }
 
   /* show the intro once per browser session, only when Pro is live for this student */
   function autoIntro() {
-    if (!introOn || !st || !st.can_subscribe || st.is_pro) return;
+    if (!popupAllowed || !introOn || !st || !st.can_subscribe || st.is_pro) return;
     try { if (sessionStorage.getItem(INTRO_KEY)) return; } catch (e) { /* storage blocked: show it */ }
     setTimeout(function () {
       if (document.querySelector('.pp-ov, .pp-sc')) return;   // payment check or another sheet is open
@@ -299,7 +315,11 @@
 
   /* ---------- 2) subscribe screen: benefits card + plan cards + subscribe button ---------- */
   async function openPlans() {
-    if (!st) { toast('Your plan information is not ready. Please try again.'); return; }
+    if (!await loadPopupAccess(true)) {
+      closeAll();
+      return false;
+    }
+    if (!st) { toast('Your plan information is not ready. Please try again.'); return false; }
     closeAll();
 
     var plans = Array.isArray(st.plans) ? st.plans.slice() : [];
@@ -622,7 +642,7 @@
     if (!mounts.some(function (m) { return m.el === el; })) mounts.push({ el: el, opts: opts });
     var s = st;
     el.hidden = true; el.innerHTML = '';
-    if (!s) return;   // not allowed to see Pro (or the check failed): show nothing at all
+    if (!s || !popupAllowed) return;   // private preview: no plan card or popup entry point for public accounts
     var title, sub, btn = '', act = null;
     if (s.is_pro) {
       title = 'Prime ' + (s.plan_name || 'CBT Pro') + ' is active';
