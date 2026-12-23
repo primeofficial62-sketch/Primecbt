@@ -2072,9 +2072,18 @@ html body > #explainSheet .ex-all-complete{
       else{window.speechSynthesis.pause();$('voicePause').textContent='▶ Resume';}
     });
     $('voiceStop').addEventListener('click',()=>stopVoice('Reading stopped.'));
-    $('voiceRate').addEventListener('change',()=>{
-      if(voiceRunning){const page=currentPage;stopVoice('Speed updated.');voiceRunning=true;const token=voiceToken;speakPage(page,token);}
-    });
+    function restartVoiceForSetting(message){
+      if(!voiceRunning) return;
+      const page=currentPage;
+      stopVoice(message);
+      voiceRunning=true;
+      const token=voiceToken;
+      speakPage(page,token);
+    }
+    $('voiceRate').addEventListener('change',()=>restartVoiceForSetting('Speed updated.'));
+    $('voicePitch').addEventListener('change',()=>restartVoiceForSetting('Voice tone updated.'));
+    $('voiceChoice').addEventListener('change',()=>restartVoiceForSetting('Voice updated.'));
+
 
     $('pagesBtn').addEventListener('click',()=>openDrawer('pages'));
 
