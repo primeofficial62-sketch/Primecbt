@@ -855,6 +855,8 @@ test('Question generation rotates Gemini keys across concurrent batches', () => 
   assert.match(admin, /geminiKeyCursor = \(geminiKeyCursor \+ keyAttemptLimit\) % usable\.length/);
   assert.match(admin, /for \(const k of rotated\.slice\(0, keyAttemptLimit\)\)/);
 });
+test('Question queue stops retrying inaccessible legacy PDFs until they are migrated', () => {
+  assert.ok(admin.includes('Could not download the file \\(402\\)'));
   assert.match(admin, /stop automatic retries until the PDF/);
   assert.match(admin, /status:'failed',saved:countNow,error:failureMessage,retry_at:null/);
 });
