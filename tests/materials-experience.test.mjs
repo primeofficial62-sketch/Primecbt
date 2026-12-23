@@ -114,5 +114,8 @@ test("PDF reader enforces a strict canvas pixel cap and bounded mobile rendering
   assert.match(reader, /overflow:\s*auto;[\s\S]*?-webkit-overflow-scrolling:\s*touch/);
   assert.match(reader, /const MIN_ZOOM = 0\.5, MAX_ZOOM = 3/);
   assert.match(reader, /const nearIO =|nearIO = new IntersectionObserver/);
+  assert.match(reader, /rootMargin:\s*'1000px 0px'/); // render just ahead of the reader
+  assert.match(reader, /rootMargin:\s*'1400px 0px'/); // release distant page canvases sooner
+  assert.doesNotMatch(reader, /rootMargin:\s*'3500px 0px'/);
   assert.match(reader, /cancelRender\(n\);[\s\S]*?c\.width = 0; c\.height = 0/);
 });
