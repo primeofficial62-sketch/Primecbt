@@ -1050,11 +1050,12 @@ html body > #explainSheet .ex-all-complete{
         const input=document.createElement('input');input.type='search';input.id='readerSearchInput';input.placeholder='Find a word or phrase…';input.value=readerSearchQuery;input.setAttribute('aria-label','Search inside document');
         const button=document.createElement('button');button.type='button';button.textContent='Find';
         const copyButton=document.createElement('button');copyButton.type='button';copyButton.textContent='Copy page';copyButton.setAttribute('aria-label','Copy text from current page');
-        const status=document.createElement('p');status.className='reader-search-status';status.id='readerSearchStatus';status.textContent='Search all pages of this document.';
+        const ocrButton=document.createElement('button');ocrButton.type='button';ocrButton.textContent='OCR page';ocrButton.setAttribute('aria-label','Recognise text on the current scanned page');
+        const status=document.createElement('p');status.className='reader-search-status';status.id='readerSearchStatus';status.textContent='Search all pages. For a scanned page, open it and choose OCR page first.';
         const results=document.createElement('div');results.id='readerSearchResults';results.style.cssText='display:contents';
         const run=()=>runReaderSearch(input.value);
-        button.addEventListener('click',run);copyButton.addEventListener('click',copyCurrentPageText);input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();run();}});
-        panel.append(input,button,copyButton);box.append(panel,status,results);
+        button.addEventListener('click',run);copyButton.addEventListener('click',copyCurrentPageText);ocrButton.addEventListener('click',()=>ocrCurrentPage(ocrButton));input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();run();}});
+        panel.append(input,button,copyButton,ocrButton);box.append(panel,status,results);
         if(readerSearchQuery)runReaderSearch(readerSearchQuery);
         else setTimeout(()=>input.focus(),40);
         return;
@@ -1946,17 +1947,71 @@ html body > #explainSheet .ex-all-complete{
       $('voiceStop').disabled=!running && !(window.speechSynthesis && window.speechSynthesis.speaking);
       $('voicePause').textContent=window.speechSynthesis && window.speechSynthesis.paused?'▶ Resume':'Ⅱ Pause';
     }
+    function ocrCacheKey(n){
+      const documentKey=matId||((fileParam||'document').slice(-90));
+      return 'primecbt_reader_ocr_v1_'+encodeURIComponent(documentKey)+'_'+Number(n);
+    }
+    function getCachedOcrText(n){
+      const value=storeGet(ocrCacheKey(n),'');
+      return typeof value==='string'?value:'';
+    }
     async function getReadablePageText(n){
       if(officeMode){
         await officePromise;
-        if(officeUnit==='image') return '';
+        if(officeUnit==='image') return getCachedOcrText(n);
         const item=officeSlides && officeSlides[n-1];
-        return String(item||'').replace(/\\s+/g,' ').trim();
+        return String(item||'').replace(/\\s+/g,' ').trim()||getCachedOcrText(n);
       }
-      if(!pdfDoc) return '';
+      if(!pdfDoc) return getCachedOcrText(n);
       const page=await pdfDoc.getPage(n);
       const content=await page.getTextContent();
-      return content.items.map(item=>item.str||'').join(' ').replace(/\\s+/g,' ').trim();
+      const nativeText=content.items.map(item=>item.str||'').join(' ').replace(/\\s+/g,' ').trim();
+      return nativeText||getCachedOcrText(n);
+    }
+    async function ocrCurrentPage(button){
+      if(!pdfDoc){toast('OCR is currently available for PDF pages only.');return;}
+      const pageNo=currentPage;
+      if(getCachedOcrText(pageNo)){toast('Text for this page has already been recognised.');return;}
+      const original=button.textContent;
+      button.disabled=true;button.textContent='OCR…';
+      const status=$('readerSearchStatus');
+      if(status)status.textContent='Preparing page '+pageNo+' for secure text recognition…';
+      let canvas=null;
+      try{
+        const page=await pdfDoc.getPage(pageNo);
+        const base=page.getViewport({scale:1});
+        const scale=Math.min(1.8,1800/Math.max(base.width,base.height));
+        const viewport=page.getViewport({scale:Math.max(.8,scale)});
+        canvas=document.createElement('canvas');
+        canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+        if(canvas.width*canvas.height>4200000)throw new Error('This page is too large to OCR safely on this device.');
+        const context=canvas.getContext('2d',{alpha:false});
+        context.fillStyle='#FFFFFF';context.fillRect(0,0,canvas.width,canvas.height);
+        await page.render({canvasContext:context,viewport}).promise;
+        const dataUrl=canvas.toDataURL('image/jpeg',.78);
+        if(dataUrl.length>10800000)throw new Error('This page image is too large. Try a lower zoom or a clearer, smaller scan.');
+        if(status)status.textContent='Recognising text on page '+pageNo+'… This may take a little while.';
+        const token=await authToken();
+        const result=await postJson('/api/ai-intelligence',token,{
+          action:'extract_visual',
+          data_url:dataUrl,
+          prompt:'OCR this single PDF page. Return only the visible text in reading order. Preserve headings, paragraphs, numbered lists, tables, equations, labels and units. Do not summarise or invent missing text. Mark uncertain words as [unclear].'
+        },95000);
+        if(!result.resp.ok)throw new Error(result.data?.error||'Text recognition failed. Please try again.');
+        const recognised=String(result.data?.extracted_text||'').replace(/\\s+/g,' ').trim().slice(0,18000);
+        if(!recognised)throw new Error('No readable text was detected on this page.');
+        storeSet(ocrCacheKey(pageNo),recognised);
+        if(status)status.textContent='Recognised and saved text from page '+pageNo+'. Search or copy this page again to use the OCR text.';
+        toast('Scanned page text recognised and saved on this device.');
+        if(readerSearchQuery)runReaderSearch(readerSearchQuery);
+      }catch(error){
+        console.warn('[PDF OCR]',error);
+        if(status)status.textContent=error.message||'OCR could not process this page.';
+        toast(error.message||'OCR could not process this page.');
+      }finally{
+        if(canvas){canvas.width=0;canvas.height=0;}
+        button.disabled=false;button.textContent=original;
+      }
     }
     function stopVoice(message){
       voiceToken++; voiceRunning=false;
