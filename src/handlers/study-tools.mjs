@@ -264,7 +264,7 @@ export async function handleStudyTools(request, env) {
     if (!auth.ok || !auth.data?.id) throw new HttpError(401, "Your session has expired. Please sign in again.");
     const body = await request.json().catch(() => ({}));
     const action = body.action;
-    if (!["summary", "flashcards", "quiz", "mind_map", "mastery_test", "exam_insights", "audio_explainer", "video_recommendations", "personalised_plan", "compare_documents", "learn_summary"].includes(action)) throw new HttpError(400, "Unknown action.");
+    if (!["summary", "flashcards", "quiz", "mind_map", "mastery_test", "exam_insights", "audio_explainer", "video_recommendations", "personalised_plan", "compare_documents", "learn_summary", "learn_flashcards"].includes(action)) throw new HttpError(400, "Unknown action.");
     if (action === "learn_summary") {
       const access = await supabase(url, publicKey, token, "/rest/v1/rpc/prime_premium_feature_allowed", {
         method: "POST", body: { p_feature_key: "learn_ai_summaries" }
@@ -289,6 +289,27 @@ export async function handleStudyTools(request, env) {
         key_points: Array.isArray(output.key_points) ? output.key_points.map(String).slice(0, 12) : [],
         likely_questions: Array.isArray(output.likely_questions) ? output.likely_questions.map(String).slice(0, 8) : []
       });
+    }
+
+    if (action === "learn_flashcards") {
+      const access = await supabase(url, publicKey, token, "/rest/v1/rpc/prime_premium_feature_allowed", {
+        method: "POST", body: { p_feature_key: "learn_ai_flashcards" }
+      });
+      if (!access.ok || access.data !== true) {
+        throw new HttpError(403, "AI lesson flashcards are not included in your current plan, or this feature has been switched off.");
+      }
+      const lessonText = String(body.lesson_text || "").replace(/\0/g, "").trim().slice(0, 16000);
+      if (lessonText.length < 80) throw new HttpError(400, "Open a lesson with enough content before creating flashcards.");
+      const title = String(body.lesson_title || "PRIME Learn lesson").slice(0, 180);
+      const prompt = "Create 8 to 12 useful active-recall flashcards from this PRIME Learn lesson. Use only the supplied lesson text. Each front must ask one clear question or name one concept; each back must give a concise but accurate answer. Avoid duplicate cards, vague prompts and unsupported facts. Return JSON: {\\"flashcards\\":[{\\"front\\":\\"\\",\\"back\\":\\"\\"}]} .\n" +
+        "LESSON: " + title + "\n<lesson>\n" + lessonText + "\n</lesson>";
+      const output = await generateStudyJson(env, url, [], SYSTEM, lessonText, prompt);
+      const flashcards = Array.isArray(output?.flashcards)
+        ? output.flashcards.filter(card => card && String(card.front || "").trim() && String(card.back || "").trim())
+          .map(card => ({ front: String(card.front).slice(0, 600), back: String(card.back).slice(0, 900) })).slice(0, 12)
+        : [];
+      if (flashcards.length < 4) throw new HttpError(502, "The assistant could not create enough reliable flashcards. Please try again.");
+      return json({ title, clipped: String(body.lesson_text || "").length > lessonText.length, flashcards });
     }
 
     // Existing document study tools remain separate from PRIME Learn feature entitlements.
