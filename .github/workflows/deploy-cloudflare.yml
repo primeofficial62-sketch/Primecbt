@@ -67,7 +67,7 @@ jobs:
           set -euo pipefail
           python - <<'PY'
           import urllib.request, urllib.error
-          bases = ["https://prime-cbt.name.ng"]
+          bases = ["https://prime-cbt.name.ng", "https://primecbt.imodumicheal519.workers.dev"]
           def get(base, path):
               req = urllib.request.Request(base + path, headers={"User-Agent":"PRIME-CBT-post-deploy-check/1.0","Cache-Control":"no-cache"})
               try:
