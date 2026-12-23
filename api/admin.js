@@ -68,8 +68,18 @@ const COOKIE = 'admin_session';
 const WEEK = 7 * 24 * 3600;
 const UPLOAD_EXT = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'heic'];
 const PRO_MODE_LIST = ['off', 'coming_soon', 'test', 'live'];
-const PREMIUM_FEATURE_KEYS = ["unlimited_practice","full_mock_exams","advanced_practice_modes","detailed_answer_explanations","advanced_performance_insights","ai_tutor","ai_summaries","ai_flashcards","ai_quiz_me","ai_mind_maps","audio_explainer","ai_video_recommendations","ai_image_understanding","offline_study_downloads","reading_progress_tracker","gpa_cgpa_planner","smart_revision_planner","learn_full_lessons","learn_study_resources","learn_ai_tutor","learn_ai_summaries","learn_mastery_tests","learn_ai_flashcards","learn_audio_learning","learn_exam_insights","learn_personalised_learning"];
-const PREMIUM_LAUNCH_MODES = ['off', 'private', 'live'];
+const PREMIUM_FEATURE_KEYS = ["unlimited_practice","full_mock_exams","advanced_practice_modes","detailed_answer_explanations","advanced_performance_insights","ai_tutor","ai_summaries","ai_flashcards","ai_quiz_me","ai_mind_maps","audio_explainer","ai_video_recommendations","ai_image_understanding","ai_pdf_explanations","offline_study_downloads","reading_progress_tracker","gpa_cgpa_planner","smart_revision_planner","learn_full_lessons","learn_study_resources","learn_ai_tutor","learn_ai_summaries","learn_mastery_tests","learn_ai_flashcards","learn_audio_learning","learn_exam_insights","learn_personalised_learning"];
+const PREMIUM_LAUNCH_MODES = ['off', 'test', 'live'];
+function defaultPremiumPlanFeatures() {
+  const result = { basic: {}, pro: {}, elite: {} };
+  const alwaysFree = new Set(['unlimited_practice', 'full_mock_exams', 'advanced_practice_modes']);
+  PREMIUM_FEATURE_KEYS.forEach(function (key) {
+    result.basic[key] = alwaysFree.has(key);
+    result.pro[key] = true;
+    result.elite[key] = true;
+  });
+  return result;
+}
 
 // Background work is registered with the Cloudflare execution context by the Worker adapter.
 let PDFLib = null;
@@ -4979,14 +4989,19 @@ const actions = {
   // PRIME Premium: private preview and public launch are independent of paid entitlements.
   async premium_get(req) {
     await requireAuth(req);
-    const keys = 'premium_launch_mode,premium_preview_emails,premium_feature_flags,premium_popup_enabled';
+    const keys = 'premium_launch_mode,premium_preview_emails,pro_test_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled';
     const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
     const values = {};
     rows.forEach(function (r) { values[r.key] = r.value; });
+    const launchMode = values.premium_launch_mode === 'private' ? 'test' : (values.premium_launch_mode || 'off');
+    const previewEmails = []
+      .concat(Array.isArray(values.premium_preview_emails) ? values.premium_preview_emails : [])
+      .concat(Array.isArray(values.pro_test_emails) ? values.pro_test_emails : []);
     return {
-      launch_mode: values.premium_launch_mode || 'off',
-      preview_emails: Array.isArray(values.premium_preview_emails) ? values.premium_preview_emails : [],
+      launch_mode: launchMode,
+      preview_emails: Array.from(new Set(previewEmails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean))),
       feature_flags: values.premium_feature_flags && typeof values.premium_feature_flags === 'object' ? values.premium_feature_flags : {},
+      plan_features: values.premium_plan_features && typeof values.premium_plan_features === 'object' ? values.premium_plan_features : defaultPremiumPlanFeatures(),
       popup_enabled: values.premium_popup_enabled === true
     };
   },
@@ -5022,28 +5037,38 @@ const actions = {
 
   async premium_set(req, res, b) {
     await requireAuth(req);
-    if (PREMIUM_LAUNCH_MODES.indexOf(b.launch_mode) < 0) throw new HttpError(400, 'Choose a valid Premium launch mode.');
+    const launchMode = b.launch_mode === 'private' ? 'test' : b.launch_mode;
+    if (PREMIUM_LAUNCH_MODES.indexOf(launchMode) < 0) throw new HttpError(400, 'Choose OFF, TEST or LIVE for Premium access.');
     const emails = Array.isArray(b.preview_emails) ? b.preview_emails : [];
-    if (emails.length > 10) throw new HttpError(400, 'You can allow up to 10 private preview accounts.');
-    const cleanEmails = emails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean);
-    if (cleanEmails.some(function (email) { return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); })) {
-      throw new HttpError(400, 'Enter valid email addresses for private preview.');
+    if (emails.length > 10) throw new HttpError(400, 'You can allow up to 10 approved test accounts.');
+    const cleanEmails = Array.from(new Set(emails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean)));
+    if (cleanEmails.some(function (email) { return !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email); })) {
+      throw new HttpError(400, 'Enter valid email addresses for approved test accounts.');
     }
     const inputFlags = b.feature_flags && typeof b.feature_flags === 'object' ? b.feature_flags : {};
-    const popupEnabled = b.popup_enabled === true;
     const flags = {};
     PREMIUM_FEATURE_KEYS.forEach(function (key) { flags[key] = inputFlags[key] === true; });
-    // OFF is an explicit free-for-everyone state: persist every feature as enabled
-    // so the admin screen and effective student access cannot disagree.
-    if (b.launch_mode === 'off') PREMIUM_FEATURE_KEYS.forEach(function (key) { flags[key] = true; });
+    ['unlimited_practice', 'full_mock_exams', 'advanced_practice_modes'].forEach(function (key) { flags[key] = true; });
+
+    const defaults = defaultPremiumPlanFeatures();
+    const inputPlans = b.plan_features && typeof b.plan_features === 'object' ? b.plan_features : defaults;
+    const planFeatures = {};
+    ['basic', 'pro', 'elite'].forEach(function (plan) {
+      planFeatures[plan] = {};
+      PREMIUM_FEATURE_KEYS.forEach(function (key) {
+        planFeatures[plan][key] = ['unlimited_practice', 'full_mock_exams', 'advanced_practice_modes'].includes(key)
+          ? true : !!(inputPlans[plan] && inputPlans[plan][key] === true);
+      });
+    });
+    const popupEnabled = b.popup_enabled === true;
     const now = new Date().toISOString();
-    // Save dependent settings before the master switch so students never see a
-    // partially-applied rollout if one of the settings writes fails.
     for (const row of [
-      { key: 'premium_preview_emails', value: Array.from(new Set(cleanEmails)) },
+      { key: 'premium_preview_emails', value: cleanEmails },
+      { key: 'pro_test_emails', value: cleanEmails },
       { key: 'premium_feature_flags', value: flags },
-      { key: 'premium_launch_mode', value: b.launch_mode },
-      { key: 'premium_popup_enabled', value: popupEnabled }
+      { key: 'premium_plan_features', value: planFeatures },
+      { key: 'premium_popup_enabled', value: popupEnabled },
+      { key: 'premium_launch_mode', value: launchMode }
     ]) {
       await sb('/rest/v1/admin_settings?on_conflict=key', {
         method: 'POST',
@@ -5051,7 +5076,7 @@ const actions = {
         body: { key: row.key, value: row.value, updated_at: now }
       });
     }
-    return { ok: true, launch_mode: b.launch_mode, preview_emails: Array.from(new Set(cleanEmails)), feature_flags: flags, popup_enabled: popupEnabled };
+    return { ok: true, launch_mode: launchMode, preview_emails: cleanEmails, feature_flags: flags, plan_features: planFeatures, popup_enabled: popupEnabled };
   },
 
   // Theme rollout is independent of the theme styling itself. It starts in private test mode.
