@@ -26,6 +26,10 @@ test("plan selector follows Basic, Pro, Elite and updates its sliding indicator"
 test("plan content comes from the existing Supabase plan status and free limits", () => {
   assert.match(screen, /Array\.isArray\(st\.plans\)/);
   assert.match(screen, /st\.basic_benefits/);
+  assert.match(screen, /db\.rpc\('premium_plan_catalog'\)/);
+  assert.match(screen, /entitlementBenefits\('pro'/);
+  assert.match(screen, /entitlementBenefits\('elite'/);
+  assert.match(screen, /globalFeatureFlags\[key\] === true/);
   assert.match(screen, /plan\.benefits/);
   assert.match(screen, /durationTxt\(proPlan\)/);
   assert.match(screen, /durationTxt\(elitePlan\)/);
