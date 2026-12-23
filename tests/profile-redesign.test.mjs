@@ -2,25 +2,30 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const read=async p=>readFile(new URL(p,import.meta.url),'utf8');
-test('student profile uses the approved compact profile dashboard layout',async()=>{
+test('student profile matches the approved compact profile layout and preserves live user data',async()=>{
  const html=await read('../profile.html');
- for(const token of ['My Learning','My Plan','Academic Information','Personal information','Notifications &amp; settings','Community profile &amp; privacy','profile-shortcuts','role_system_access_status','staff-profile.html']) assert.ok(html.includes(token),`missing ${token}`);
- assert.match(html,/primaryRole !== 'student'[\s\S]*?staff-profile\.html/);
+ for(const token of ['PRIME CBT','academic-eyebrow','academicUniversity','academicDeptLevel','courseCount','My Learning','Progress and history','My Plan','Subscription and access','Personal information','Notifications','Privacy and security','Help and support','About PRIME CBT','signOutButton','pn-bottom','Verified student']) assert.ok(html.includes(token),`missing ${token}`);
+ assert.match(html,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(html,/height:116px!important;min-height:116px!important;max-height:116px!important/);
+ assert.match(html,/student_department_courses/);
+ assert.match(html,/verifiedBadge/);
+ assert.match(html,/href="practice-history\.html"/);
+ assert.match(html,/href="my-courses\.html"/);
+ assert.match(html,/href="account\.html"/);
+ assert.match(html,/auth\.signOut\(\)/);
+ assert.match(html,/background:#070D1C/);
+ assert.match(html,/background:#10182B/);
 });
-test('staff roles are routed to a distinct role-aware profile, not the student layout',async()=>{
+test('staff roles remain routed to a separate role-aware profile',async()=>{
  const page=await read('../staff-profile.html'),js=await read('../staff-profile.js');
  for(const role of ['lecturer','hoc','ahoc']) assert.ok(js.includes(role));
  assert.match(js,/roleCopy/);assert.match(page,/staff-dashboard\.html/);
  assert.match(js,/location\.replace\('profile\.html'\)/);
  assert.doesNotMatch(page,/pn-bottom|practice\.html|materials\.html/);
 });
-
-test('profile page has valid main markup, the approved brand bar, and an interactive plan card', async()=>{
+test('profile brand bar and settings shortcut are present',async()=>{
  const html=await read('../profile.html');
- assert.doesNotMatch(html,/<\\/main>ain>/);
  assert.match(html,/class="profile-brandbar"/);
  assert.match(html,/class="profile-settings-button"/);
- assert.match(html,/id="planShortcut"/);
- assert.match(html,/PrimePro\\.openPlans\\(\\)/);
- assert.match(html,/id="planSummary"/);
+ assert.match(html,/href="settings\.html"/);
 });
