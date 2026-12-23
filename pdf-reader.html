@@ -719,7 +719,7 @@ html body > #explainSheet .ex-all-complete{
       <div class="drawer-content" id="drawerContent"></div>
     </aside>
     <div class="note-modal" id="noteModal" hidden role="dialog" aria-modal="true" aria-labelledby="noteModalTitle">
-      <div class="note-card"><h3 id="noteModalTitle">Note for page 1</h3><p>Your note is saved on this device and stays with this material.</p>
+      <div class="note-card"><h3 id="noteModalTitle">Note for page 1</h3><p>Your note is saved on this device and syncs to your account when you are online.</p>
         <textarea id="noteText" maxlength="3000" placeholder="Write your study note…"></textarea>
         <div class="note-actions"><button type="button" id="noteCancel">Cancel</button><button type="button" class="primary" id="noteSave">Save note</button></div>
       </div>
@@ -845,7 +845,8 @@ html body > #explainSheet .ex-all-complete{
     const app = $('app'), viewer = $('viewer'), pagesEl = $('pages');
     const progressKey = id => 'primecbt_progress_' + id;
     const readerToolsKey = () => 'primecbt_reader_tools_v1_' + String((material && material.id) || matId || fileParam || 'document');
-    let readerTools = { bookmarks: [], notes: {}, highlights: [] };
+    const readerToolsUserKey = userId => readerToolsKey() + '_user_' + String(userId);
+    let readerTools = { bookmarks: [], notes: {}, highlights: [], updated_at: null, local_owner_id: null };
     let drawerTab = 'pages';
     let readerSearchQuery = '', readerSearchToken = 0;
     let thumbCache = new Map();
@@ -1010,12 +1011,110 @@ html body > #explainSheet .ex-all-complete{
       progressSyncTimer = setTimeout(syncReadingProgress, 900);
     }
 
-    function loadReaderTools() {
-      const saved=storeGet(readerToolsKey(),{});
-      readerTools={bookmarks:Array.isArray(saved.bookmarks)?saved.bookmarks:[],notes:saved.notes&&typeof saved.notes==='object'?saved.notes:{},highlights:Array.isArray(saved.highlights)?saved.highlights:[]};
-      updateReaderToolButtons(); applyPageMarks();
+    let readerToolsSyncBusy = false, readerToolsSyncPending = false, readerToolsAuthBound = false;
+    function normalizeReaderTools(saved) {
+      const value = saved && typeof saved === 'object' ? saved : {};
+      const pages = list => [...new Set((Array.isArray(list) ? list : []).map(Number).filter(n => Number.isSafeInteger(n) && n > 0))].sort((a,b)=>a-b);
+      return {
+        bookmarks: pages(value.bookmarks),
+        notes: value.notes && typeof value.notes === 'object' && !Array.isArray(value.notes) ? value.notes : {},
+        highlights: pages(value.highlights),
+        updated_at: typeof value.updated_at === 'string' ? value.updated_at : null,
+        local_owner_id: typeof value.local_owner_id === 'string' ? value.local_owner_id : null
+      };
     }
-    function saveReaderTools(){storeSet(readerToolsKey(),readerTools);updateReaderToolButtons();applyPageMarks();}
+    function hasReaderToolContent(value) {
+      return value.bookmarks.length > 0 || Object.keys(value.notes).length > 0 || value.highlights.length > 0;
+    }
+    function loadReaderTools() {
+      readerTools = normalizeReaderTools(storeGet(readerToolsKey(), {}));
+      updateReaderToolButtons(); applyPageMarks();
+      syncReaderToolsCloud();
+    }
+    function saveReaderTools() {
+      const last = Date.parse(readerTools.updated_at || '') || 0;
+      readerTools.updated_at = new Date(Math.max(Date.now(), last + 1)).toISOString();
+      storeSet(readerToolsKey(), readerTools);
+      updateReaderToolButtons(); applyPageMarks();
+      syncReaderToolsCloud();
+    }
+    async function syncReaderToolsCloud() {
+      if (!material || !material.id) return;
+      if (readerToolsSyncBusy) { readerToolsSyncPending = true; return; }
+      readerToolsSyncBusy = true;
+      readerToolsSyncPending = false;
+      const materialId = String(material.id);
+      try {
+        const sb = await getSb();
+        if (!readerToolsAuthBound && sb.auth && typeof sb.auth.onAuthStateChange === 'function') {
+          readerToolsAuthBound = true;
+          sb.auth.onAuthStateChange((_event, session) => {
+            if (session && session.user) syncReaderToolsCloud();
+          });
+        }
+        const user = await currentProgressUser(sb);
+        if (!user || !material || String(material.id) !== materialId) return;
+
+        // Keep device-local notes separated when multiple accounts use the same phone.
+        if (readerTools.local_owner_id && readerTools.local_owner_id !== user.id) {
+          storeSet(readerToolsUserKey(readerTools.local_owner_id), readerTools);
+          readerTools = normalizeReaderTools(storeGet(readerToolsUserKey(user.id), { local_owner_id: user.id }));
+          storeSet(readerToolsKey(), readerTools);
+          updateReaderToolButtons(); applyPageMarks();
+        } else if (!readerTools.local_owner_id) {
+          readerTools.local_owner_id = user.id;
+          storeSet(readerToolsKey(), readerTools);
+        }
+
+        const localSnapshot = normalizeReaderTools(readerTools);
+        const { data: remote, error } = await sb.from('material_reader_tools')
+          .select('bookmarks,notes,highlights,updated_at')
+          .eq('user_id', user.id).eq('material_id', materialId).maybeSingle();
+        if (error) throw error;
+        if (!material || String(material.id) !== materialId) return;
+
+        // If the reader changed while the network request was running, keep the newer local edit.
+        if (readerTools.updated_at !== localSnapshot.updated_at || readerTools.local_owner_id !== user.id) {
+          readerToolsSyncPending = true;
+          return;
+        }
+
+        const localTime = Date.parse(localSnapshot.updated_at || '') || 0;
+        const remoteTime = Date.parse(remote && remote.updated_at || '') || 0;
+        if (remote && remoteTime >= localTime) {
+          readerTools = normalizeReaderTools({ ...remote, local_owner_id: user.id });
+          storeSet(readerToolsKey(), readerTools);
+          updateReaderToolButtons(); applyPageMarks();
+          if (!$('readerDrawer').hidden) renderDrawer();
+        } else if (remote || hasReaderToolContent(localSnapshot)) {
+          const updatedAt = localSnapshot.updated_at || new Date().toISOString();
+          const record = {
+            user_id: user.id,
+            material_id: materialId,
+            bookmarks: localSnapshot.bookmarks,
+            notes: localSnapshot.notes,
+            highlights: localSnapshot.highlights,
+            updated_at: updatedAt
+          };
+          const { error: saveError } = await sb.from('material_reader_tools')
+            .upsert(record, { onConflict: 'user_id,material_id' });
+          if (saveError) throw saveError;
+          readerTools.updated_at = updatedAt;
+          readerTools.local_owner_id = user.id;
+          storeSet(readerToolsKey(), readerTools);
+        }
+      } catch (error) {
+        // Offline or signed-out users keep working locally; sync retries on reconnect or next edit.
+        console.warn('[reader tools] cloud sync deferred; local notes retained', error);
+      } finally {
+        readerToolsSyncBusy = false;
+        if (readerToolsSyncPending) {
+          readerToolsSyncPending = false;
+          setTimeout(syncReaderToolsCloud, 0);
+        }
+      }
+    }
+    window.addEventListener('online', () => syncReaderToolsCloud());
     function updateReaderToolButtons(){
       $('bookmarkBtn').classList.toggle('saved',readerTools.bookmarks.includes(currentPage));
       $('highlightBtn').classList.toggle('saved',readerTools.highlights.includes(currentPage));
