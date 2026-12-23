@@ -117,6 +117,8 @@
       font-size: 12px; color: var(--muted); margin-top: 2px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
+    .materials-downloads-link { margin-left: auto; }
+    .materials-downloads-link:focus-visible { outline: 2px solid var(--emerald); outline-offset: 3px; }
 
     /* ---------- Search + categories ---------- */
     .search-wrap { padding: 14px var(--pad) 8px; }
@@ -868,6 +870,9 @@
         <h1>Materials</h1>
         <p><span class="live-dot" id="liveDot"></span><span id="liveText">Connecting…</span></p>
       </div>
+      <a href="downloads.html" class="icon-btn materials-downloads-link" aria-label="Open offline downloads" title="Offline downloads">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+      </a>
  </header>
 
     <div class="search-wrap">
