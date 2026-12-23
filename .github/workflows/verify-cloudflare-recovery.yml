@@ -1,0 +1,52 @@
+name: Verify PRIME CBT recovery
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/verify-cloudflare-recovery.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check public app and required frontend assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import re, urllib.request, urllib.error
+          base = "https://prime-cbt.name.ng"
+          def get(url):
+              req = urllib.request.Request(url, headers={"User-Agent":"PRIME-CBT-recovery-check/1.0","Cache-Control":"no-cache"})
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as r:
+                      return r.status, r.read()
+              except urllib.error.HTTPError as e:
+                  return e.code, e.read()
+          status, body = get(base + "/")
+          print("HOME_STATUS", status, "BYTES", len(body))
+          if status != 200:
+              raise SystemExit("Homepage did not return HTTP 200")
+          html = body.decode("utf-8", "replace")
+          local = set()
+          for attr in ("src", "href"):
+              for value in re.findall(r'\\b'+attr+r'=["\\']([^"\\']+)["\\']', html, re.I):
+                  if value.startswith("/") and not value.startswith("//") and not value.startswith("/#"):
+                      local.add(value.split("?")[0])
+          failures = []
+          for path in sorted(local):
+              code, data = get(base + path)
+              print("ASSET", code, path, "BYTES", len(data))
+              if code >= 400:
+                  failures.append((code, path))
+          print("LOCAL_ASSET_COUNT", len(local))
+          if failures:
+              print("FAILED_ASSETS", failures)
+              raise SystemExit("One or more homepage assets are missing")
+          print("PUBLIC_RECOVERY_CHECK_PASSED")
+          PY
