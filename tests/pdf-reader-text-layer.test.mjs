@@ -18,4 +18,5 @@ test("PDF reader releases text layers when pages are recycled or zoomed", async 
   assert.match(reader, /e\.target\.querySelector\('\.textLayer'\)/);
   assert.match(reader, /const textLayer = el\.querySelector\('\.textLayer'\);\s*if \(textLayer\) textLayer\.remove\(\);/);
   assert.match(reader, /slot\.tt\.cancel\(\)/);
+  assert.ok(reader.includes('if (page) page.cleanup();'));
 });
