@@ -202,6 +202,7 @@
     .btn:active { transform: scale(0.97); }
     .btn:disabled { opacity: .7; cursor: default; }
     .btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+.btn-primary.is-disabled, .btn-primary[aria-disabled="true"] { opacity: .45; pointer-events: none; cursor: not-allowed; }
     .btn-primary { background: linear-gradient(135deg, #31D3A2, #059669); color: #022c22; box-shadow: 0 6px 20px rgba(16, 185, 129, 0.25); }
     .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35); }
     .btn-secondary { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
@@ -530,9 +531,8 @@
         card.append(row);
       }
       $('detailsSection').hidden = rows.length === 0;
-      // Passing the file URL along lets the reader start without waiting on its own lookup
-      $('readBtn').href = 'pdf-reader.html?id=' + encodeURIComponent(m.id) +
-        (m.file_url && m.file_url !== '.pdf' ? '&file=' + encodeURIComponent(m.file_url) : '');
+      // Only open a live Cloudflare R2 file, or an IndexedDB copy saved on this device.
+      renderReadAction();
       $('shareBtn').disabled = false;
       renderSaved();
       renderOffline();
@@ -549,18 +549,36 @@
       bot.innerHTML = ICON_BOOKMARK(saved) + (saved ? 'Saved' : 'Save');
     }
 
+    function renderReadAction() {
+      const btn = $('readBtn');
+      if (!material || !btn) return;
+      const id = encodeURIComponent(material.id);
+      const isR2File = typeof material.file_url === 'string' && material.file_url.includes('/api/material-pdf/');
+      const offlineOnly = downloaded && !isR2File;
+      const available = isR2File || offlineOnly;
+      btn.href = available
+        ? 'pdf-reader.html?id=' + id + (offlineOnly ? '&offline=1' : '&file=' + encodeURIComponent(material.file_url))
+        : '#';
+      btn.setAttribute('aria-disabled', String(!available));
+      btn.title = available ? (offlineOnly ? 'Read saved offline copy' : 'Open PDF reader') : 'This material file is not available yet.';
+      btn.classList.toggle('is-disabled', !available);
+    }
+
     function renderOffline() {
       const badge = $('offlineBadge');
       badge.classList.toggle('on', downloaded);
       $('offlineText').textContent = downloaded ? 'Available Offline' : 'Not saved offline';
 
       const btn = $('downloadBtn');
+      const hasRemoteFile = !!(material && typeof material.file_url === 'string' && material.file_url.includes('/api/material-pdf/'));
       btn.classList.toggle('done', downloaded && !downloading);
-      btn.disabled = downloading;
+      btn.disabled = downloading || (!downloaded && !hasRemoteFile);
       if (downloading) btn.innerHTML = ICON_DOWNLOAD + 'Downloading' + (progress ? ' ' + Math.round(progress * 100) + '%' : '...');
       else if (downloaded) btn.innerHTML = ICON_CHECK + 'Downloaded';
+      else if (!hasRemoteFile) btn.innerHTML = 'Unavailable';
       else btn.innerHTML = ICON_DOWNLOAD + 'Download';
-      btn.title = downloaded && !downloading ? 'Tap to remove from this device' : '';
+      btn.title = downloaded && !downloading ? 'Tap to remove from this device' : (!hasRemoteFile ? 'This file is not available to download' : '');
+      renderReadAction();
     }
 
     /* ───── Data ───── */
