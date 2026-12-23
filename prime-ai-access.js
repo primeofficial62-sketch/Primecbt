@@ -99,7 +99,7 @@
         : readerPage ? ["ai_pdf_explanations"]
         : materialsPage ? ["learn_ai_tutor"]
         : ["ai_tutor"];
-      var allowed = !statusResult.error && pageFeatures.some(function (key) { return flags[key] === true; });
+      var allowed = !!statusResult && !statusResult.error && pageFeatures.some(function (key) { return flags[key] === true; });
       if (!allowed) {
         if (tutorPage || toolsPage) comingSoon(tutorPage ? "PRIME AI Tutor" : "PRIME AI Study Tools");
         else lockInlineTools();
