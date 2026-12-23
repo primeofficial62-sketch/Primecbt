@@ -844,6 +844,14 @@ html body > #explainSheet .ex-all-complete{
     const $ = id => document.getElementById(id);
     const app = $('app'), viewer = $('viewer'), pagesEl = $('pages');
     const progressKey = id => 'primecbt_progress_' + id;
+    const progressTimestampKey = id => progressKey(id) + '_updated_at';
+    function storeReadingProgressCheckpoint(id, page, timestamp) {
+      const safePage = Math.max(1, Math.floor(Number(page) || 1));
+      storeSet(progressKey(id), safePage);
+      const parsed = Date.parse(timestamp || '');
+      storeSet(progressTimestampKey(id), new Date(Number.isFinite(parsed) ? parsed : Date.now()).toISOString());
+      return safePage;
+    }
     const readerToolsKey = () => 'primecbt_reader_tools_v1_' + String((material && material.id) || matId || fileParam || 'document');
     const readerToolsUserKey = userId => readerToolsKey() + '_user_' + String(userId);
     let readerTools = { bookmarks: [], notes: {}, highlights: [], updated_at: null, local_owner_id: null };
@@ -961,7 +969,7 @@ html body > #explainSheet .ex-all-complete{
       const user = await currentProgressUser(sb);
       if (!user) return null;
       const { data, error } = await sb.from('material_reading_progress')
-        .select('current_page,total_pages,progress_percent,last_opened_at')
+        .select('current_page,total_pages,progress_percent,last_opened_at,updated_at')
         .eq('user_id', user.id).eq('material_id', String(material.id)).maybeSingle();
       if (error) throw error;
       return data || null;
@@ -974,8 +982,9 @@ html body > #explainSheet .ex-all-complete{
       const materialAtStart = material;
       const materialId = String(materialAtStart.id);
       const page = Math.min(Math.max(1, currentPage || 1), totalPages);
-      // Keep a durable local checkpoint even when the account/network is unavailable.
-      storeSet(progressKey(materialId), page);
+      const checkpointAt = new Date().toISOString();
+      // Keep a durable, timestamped local checkpoint even when the account/network is unavailable.
+      storeReadingProgressCheckpoint(materialId, page, checkpointAt);
       try {
         if (!(await premiumFeatureEnabled('reading_progress_tracker'))) return;
         const sb = await getSb();
@@ -983,7 +992,7 @@ html body > #explainSheet .ex-all-complete{
         if (!user || !material || String(material.id) !== materialId) return;
         const percent = Math.min(100, Math.round((page / totalPages) * 10000) / 100);
         const completed = page >= totalPages;
-        const now = new Date().toISOString();
+        const now = checkpointAt;
         const record = {
           user_id: user.id, material_id: materialId,
           material_title: materialAtStart.title || 'Untitled material', course: materialAtStart.course || null,
@@ -1004,7 +1013,7 @@ html body > #explainSheet .ex-all-complete{
       }
     }
     function queueProgressSync(immediate) {
-      if (material && material.id && totalPages) storeSet(progressKey(material.id), Math.min(Math.max(1, currentPage || 1), totalPages));
+      if (material && material.id && totalPages) storeReadingProgressCheckpoint(material.id, currentPage, new Date().toISOString());
       progressSyncPending = true;
       clearTimeout(progressSyncTimer);
       if (immediate) { syncReadingProgress(); return; }
@@ -1755,10 +1764,21 @@ html body > #explainSheet .ex-all-complete{
 
       let saved = material && material.id ? storeGet(progressKey(material.id), 1) : 1;
       if (material && material.id) {
+        const materialId = String(material.id);
+        const localTimestamp = Date.parse(storeGet(progressTimestampKey(materialId), '')) || 0;
         try {
           const remote = await fetchRemoteReadingProgress();
-          if (remote && Number(remote.current_page) > 0) saved = Number(remote.current_page);
-        } catch (error) { console.warn('[reading progress] remote restore skipped', error); }
+          const remotePage = Number(remote && remote.current_page);
+          const remoteTimestamp = Date.parse(remote && (remote.updated_at || remote.last_opened_at) || '') || 0;
+          const remoteIsValid = Number.isSafeInteger(remotePage) && remotePage > 0 && remotePage <= totalPages;
+          const localIsValid = Number.isSafeInteger(Number(saved)) && Number(saved) > 0 && Number(saved) <= totalPages;
+          if (remoteIsValid && (!localTimestamp || remoteTimestamp >= localTimestamp)) {
+            saved = remotePage;
+            storeReadingProgressCheckpoint(materialId, saved, remote && (remote.updated_at || remote.last_opened_at));
+          } else if (!localIsValid) saved = 1;
+        } catch (error) {
+          console.warn('[reading progress] remote restore skipped; local checkpoint retained', error);
+        }
       }
       currentPage = Math.min(Math.max(1, +saved || 1), totalPages);
 
@@ -1976,7 +1996,7 @@ html body > #explainSheet .ex-all-complete{
       if (!el) return;
       currentPage = n;
       if (material && material.id && totalPages) {
-        storeSet(progressKey(material.id), currentPage);
+        storeReadingProgressCheckpoint(material.id, currentPage);
         queueProgressSync(false);
       }
       viewer.scrollTo({ top: Math.max(0, el.offsetTop - 12), behavior: smooth ? 'smooth' : 'auto' });
@@ -2025,7 +2045,7 @@ html body > #explainSheet .ex-all-complete{
           pump();                                        // re-prioritise around the new page
           clearTimeout(saveTimer);
           saveTimer = setTimeout(() => {
-            if (material && material.id) storeSet(progressKey(material.id), currentPage);
+            if (material && material.id) storeReadingProgressCheckpoint(material.id, currentPage);
             queueProgressSync(false);
           }, 400);
         }
@@ -2350,7 +2370,7 @@ html body > #explainSheet .ex-all-complete{
     window.addEventListener('pagehide', () => {
       clearTimeout(progressSyncTimer);
       if (material && material.id && totalPages) {
-        storeSet(progressKey(material.id), Math.min(Math.max(1, currentPage || 1), totalPages));
+        storeReadingProgressCheckpoint(material.id, currentPage);
         progressSyncPending = true;
       }
     });
@@ -2358,12 +2378,15 @@ html body > #explainSheet .ex-all-complete{
       if (document.hidden) {
         clearTimeout(progressSyncTimer);
         if (material && material.id && totalPages) {
-          storeSet(progressKey(material.id), Math.min(Math.max(1, currentPage || 1), totalPages));
+          storeReadingProgressCheckpoint(material.id, currentPage);
           progressSyncPending = true;
         }
         return;
       }
       if (progressSyncPending) queueProgressSync(true);
+    });
+    window.addEventListener('online', () => {
+      if (progressSyncPending && material && material.id && totalPages) queueProgressSync(true);
     });
     let lastCheck = 0;
     document.addEventListener('visibilitychange', async () => {

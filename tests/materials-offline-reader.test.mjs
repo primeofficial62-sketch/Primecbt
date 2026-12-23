@@ -39,7 +39,8 @@ test("PDF reading progress is checkpointed locally and retried after an in-fligh
   const reader = await read("pdf-reader.html");
   assert.match(reader, /progressSyncPending = false/);
   assert.match(reader, /if \(progressSyncBusy\) \{ progressSyncPending = true; return; \}/);
-  assert.match(reader, /storeSet\(progressKey\(materialId\), page\)/);
+  assert.match(reader, /storeSet\(progressKey\(id\), safePage\)/);
+  assert.match(reader, /storeReadingProgressCheckpoint\(materialId, page, checkpointAt\)/);
   assert.match(reader, /if \(progressSyncPending\)[\s\S]*?queueProgressSync\(true\)/);
   assert.match(reader, /window\.addEventListener\('pagehide'/);
   assert.match(reader, /document\.addEventListener\('visibilitychange', \(\) =>/);
@@ -56,6 +57,7 @@ test("Offline downloads require the central Premium entitlement before saving a 
 test("Cross-device reading progress is gated by Premium while local checkpoints remain available", async () => {
   const reader = await read("pdf-reader.html");
   assert.match(reader, /premiumFeatureEnabled\('reading_progress_tracker'\)/);
-  assert.match(reader, /storeSet\(progressKey\(materialId\), page\)/);
+  assert.match(reader, /storeSet\(progressKey\(id\), safePage\)/);
+  assert.match(reader, /storeReadingProgressCheckpoint\(materialId, page, checkpointAt\)/);
   assert.match(reader, /local progress retained/);
 });
