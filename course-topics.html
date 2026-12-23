@@ -222,11 +222,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     const [t, m] = await Promise.all([
       sb.from('course_topics').select('topic, material_count').eq('course_key', key),
-      sb.from('materials').select('id, title, file_url').eq('course', course).order('created_at')
+      sb.from('materials').select('id, title, file_url').eq('course', course).like('file_url', '%/api/material-pdf/%').order('created_at')
     ]);
     if (t.error || m.error) throw (t.error || m.error);
     (t.data || []).forEach((x) => addTopic(x.topic, x.material_count || 1));
-    mats = (m.data || []).slice().sort(comparePdfTitles); pdfs = mats.length;
+    mats = (m.data || []).filter((m) => m.file_url && /\\.pdf(\\?|#|$)/i.test(m.file_url)).slice().sort(comparePdfTitles); pdfs = mats.length;
     const have = await fetchAll(() => sb.from('material_topics').select('material_id,topic').eq('course_key', key));
     done = new Set(have.map((r) => String(r.material_id)));
     have.forEach((r) => { const id = String(r.material_id); if (!materialTopics.has(id)) materialTopics.set(id, []); if (r.topic && !materialTopics.get(id).includes(r.topic)) materialTopics.get(id).push(r.topic); });
