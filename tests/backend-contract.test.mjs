@@ -1045,6 +1045,12 @@ test('fast PDF question batches budget Groq completion tokens against the prompt
   assert.match(groqWriter, /diagnosticContext\s*\?\s*fastOutputBudget/);
 });
 
+test('PDF question generation splits long source text before sending fast-provider prompts', () => {
+  assert.match(admin, /maxFastSourceChars = 16000/);
+  assert.match(admin, /text\.length \/ maxFastSourceChars/);
+  assert.match(admin, /Math\.min\(Math\.max\(Math\.ceil\(need \/ 14\), Math\.ceil\(text\.length \/ maxFastSourceChars\), 1\), 50\)/);
+});
+
 test('Premium Management clearly marks unwired catalog entries and prevents ineffective toggles', async () => {
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(adminHtml, /PREMIUM_UNWIRED_FEATURES = \[\]/);

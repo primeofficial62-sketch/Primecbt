@@ -2443,7 +2443,11 @@ async function generateForMaterialInner(mat, courseId, opts) {
     // Pass 1: split the file into parts and write about 10 to 15 questions per part (asking for a few extra, since weak ones are thrown away).
     // Long files get more parts so every part stays small and fast.
     // Larger chunks reduce serial API overhead while remaining within the JSON response-token budget.
-    const parts = Math.min(Math.max(Math.ceil(need / 14), Math.ceil(text.length / 90000), 1), 16);
+    // Keep every fast-provider source excerpt bounded. The final top-up can be only
+    // a handful of questions, so splitting by target count alone may otherwise send
+    // an entire long PDF as one prompt and exceed Groq's organisation-wide TPM cap.
+    const maxFastSourceChars = 16000;
+    const parts = Math.min(Math.max(Math.ceil(need / 14), Math.ceil(text.length / maxFastSourceChars), 1), 50);
     const chunks = splitText(text, parts);
     await pass(chunks, Math.min(Math.max(Math.ceil(need / parts * 1.35), 5), 30));
 
