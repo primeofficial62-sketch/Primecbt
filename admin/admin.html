@@ -4607,7 +4607,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     h += '<div class="fld"><label for="premiumPreviewEmails">Approved test accounts (one email per line)</label><textarea id="premiumPreviewEmails" rows="3">' +
       esc((premium.preview_emails || []).join('\n')) + '</textarea><div class="count">Approved: ' + esc((premium.preview_emails || []).join(', ') || 'none') + '</div></div>' +
       '<div class="fld" style="margin:12px 0;padding:12px;border:1px solid var(--line,#273852);border-radius:12px"><label class="fld check" style="align-items:center;gap:10px"><input type="checkbox" id="premiumPopupEnabled"' + (premium.popup_enabled === true ? ' checked' : '') + '><span><b>PRIME CBT Pro welcome popup — TEST ACCOUNTS ONLY</b><br><span class="count">When ON, only approved test-account emails can see the half-screen welcome popup and Profile Go Pro entry. Does not change plan entitlements or public sales settings.</span></span></label></div>' +
-      '<div class="h3">Premium feature controls</div><div class="count">These are global master switches. A feature is available only when it is ON here and enabled for the student's plan. Practice features are permanently free.</div>' +
+      '<div class="h3">Premium feature controls</div><div class="count">These are global master switches. A feature is available only when it is ON here and enabled for the selected plan. Practice features are permanently free.</div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">';
     var learnFeatureHeaderShown = false;
     PREMIUM_FEATURES.forEach(function (feature) {
