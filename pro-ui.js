@@ -434,6 +434,10 @@
         continueBtn.disabled = true;
         continueBtn.textContent = 'Current Plan';
         statusLine.textContent = 'You are currently on the ' + currentName + ' plan.';
+      } else if (currentId === 'unlimited') {
+        continueBtn.disabled = true;
+        continueBtn.textContent = 'Current Plan';
+        statusLine.textContent = 'Your current plan is ' + currentName + '. Plan changes are managed by your account administrator.';
       } else if (!canStartCheckout || isBasic) {
         continueBtn.disabled = true;
         continueBtn.textContent = 'Continue';
