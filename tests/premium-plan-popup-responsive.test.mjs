@@ -39,3 +39,13 @@ test("Manage Your Plan uses a two-column desktop layout capped at 1000px", () =>
   assert.match(source, /\.mp-card\{display:contents!important/);
   assert.match(source, /\.mp-continue\{min-height:clamp\(48px,7vh,60px\)!important/);
 });
+
+
+test("Manage Your Plan popup is deliberately compact on phones, tablets and desktop", () => {
+  assert.match(source, /width:92vw!important;max-width:430px!important;height:88dvh!important/);
+  assert.match(source, /width:96vw!important;max-width:390px!important;height:92dvh!important/);
+  assert.match(source, /width:70vw!important;max-width:560px!important;height:84dvh!important/);
+  assert.match(source, /width:min\(78vw,780px\)!important;max-width:780px!important;height:min\(82dvh,760px\)!important/);
+  assert.match(source, /background:rgba\(3,8,18,\.78\)!important/);
+  assert.match(source, /\.mp-continue\{min-height:42px!important/);
+});
