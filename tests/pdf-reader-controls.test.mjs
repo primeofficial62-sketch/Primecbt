@@ -42,3 +42,23 @@ test("page navigation, zoom and reading progress remain wired", () => {
   assert.match(reader, /function queueProgressSync\(immediate\)/);
   assert.match(reader, /material_reading_progress/);
 });
+
+
+test("scanned PDF pages can be OCRed on demand and reused by search, copy and voice reading", () => {
+  assert.match(reader, /function ocrCacheKey\(n\)/);
+  assert.match(reader, /async function ocrCurrentPage\(button\)/);
+  assert.match(reader, /action:'extract_visual'/);
+  assert.match(reader, /postJson\('\/api\/ai-intelligence'/);
+  assert.match(reader, /storeSet\(ocrCacheKey\(pageNo\),recognised\)/);
+  assert.match(reader, /return nativeText\|\|getCachedOcrText\(n\)/);
+  assert.match(reader, /textContent='OCR page'/);
+  assert.match(reader, /ocrButton\.addEventListener\('click',\(\)=>ocrCurrentPage\(ocrButton\)\)/);
+});
+
+test("OCR is user-triggered, bounded for mobile memory and does not OCR whole documents automatically", () => {
+  assert.match(reader, /Math\.min\(1\.8,1800\/Math\.max\(base\.width,base\.height\)\)/);
+  assert.match(reader, /canvas\.width\*canvas\.height>4200000/);
+  assert.match(reader, /dataUrl\.length>10800000/);
+  assert.match(reader, /canvas\.width=0;canvas\.height=0/);
+  assert.doesNotMatch(reader, /for\(let\s+pageNo=1;pageNo<=totalPages;pageNo\+\+\)\s*\{[^}]*ocrCurrentPage/);
+});
