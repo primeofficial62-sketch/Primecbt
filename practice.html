@@ -244,7 +244,7 @@ html body main.wrap #home > .welcome{margin-top:10px!important}
 /* Practice landing: keep the Ready to practise card visibly separated from the top header block. */
 html body main.wrap > #home{padding-top:12px!important}
 html body main.wrap #home > .welcome{margin-top:0!important}
-</style>
+\n.level-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 18px}.level-card{width:100%;text-align:left;min-height:82px;cursor:pointer}.level-card .num{width:42px;height:42px;border-radius:13px}.level-card .bd b{font-size:16px}.level-card .bd span{font-size:12px}@media(min-width:760px){.level-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}\n</style>
 <link rel="stylesheet" href="prime-motion.css?v=2">
 </head>
 <body class="pn-has-bottom pn-shared-nav-ready" data-nav="bottom-only">
@@ -274,7 +274,8 @@ html body main.wrap #home > .welcome{margin-top:0!important}
     </section>
 
     
-    <div class="sec"><span id="courseHeading">Your Courses</span><span class="section-note" id="courseHeadingNote">Choose a course to practise</span></div>
+    <section id="levelPicker" aria-label="Choose academic level" hidden><div class="sec"><span>Choose Your Level</span><span class="section-note">100 Level to 600 Level</span></div><div class="level-grid" id="levelGrid"></div></section>
+    <div class="sec" id="courseSectionHeading"><span id="courseHeading">Your Courses</span><span class="section-note" id="courseHeadingNote">Choose a course to practise</span></div>
     <div class="course-scope-tabs" id="courseScopeTabs" role="tablist" aria-label="Course list" hidden><button type="button" class="course-scope-tab active" data-course-scope="saved" role="tab" aria-selected="true">My Courses <span id="myCourseCount">0</span></button><button type="button" class="course-scope-tab" data-course-scope="all" role="tab" aria-selected="false">Other Courses <span id="allCourseCount">0</span></button></div><div class="list" id="courses" hidden></div>
     <div class="state" id="homeState" hidden></div>
 
@@ -323,7 +324,7 @@ const topicCache = {};   // course code -> {state:'loading'|'ready'|'error', row
 
 const codeKey = c => String(c.code || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const selectedId = () => { const m = location.hash.match(/course=([^&]+)/); return m ? decodeURIComponent(m[1]) : null; };
-const selectedLevel = () => 0; // CBT course discovery is level-free; academic levels remain profile metadata.
+const selectedLevel = () => selectedLevelView;
 const selectedCourse = () => courses.find(c => (c.ids || []).some(x => String(x) === selectedId())) || null;
 let tt; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3500); };
 
@@ -497,7 +498,8 @@ function applyLevelCourses() {
   else if (!courseScopeTouched) courseScope = 'saved';
   else if (!['saved', 'all'].includes(courseScope)) courseScope = 'saved';
 
-  const visible = hasSaved && courseScope === 'saved' ? saved : all;
+  const levelCourses = all.filter(c => courseLevel(c) === selectedLevelView);
+  const visible = selectedLevelView ? levelCourses : [];
   const groupedAll = groupByCode(all);
   const groupedSaved = groupByCode(saved);
   const tabs = $('courseScopeTabs');
@@ -623,13 +625,28 @@ function render() {
   $('backBtn').classList.toggle('in-course', !!course);
 
   if (!course) {
-    $('title').textContent = 'Practice Questions';
-    $('sub').textContent = courses.length ? plural(courses.length, 'course') + ' available' : 'Choose a course to begin';
-    $('q').placeholder = 'Search courses...';
+    $('title').textContent = selectedLevelView ? selectedLevelView + ' Level Courses' : 'Practice Questions';
+    $('sub').textContent = selectedLevelView ? (courses.length ? plural(courses.length, 'course') + ' available' : 'No courses listed for this level yet') : 'Choose your academic level to see its courses';
+    $('q').placeholder = selectedLevelView ? 'Search courses...' : 'Search levels...';
+    $('levelPicker').hidden = !!selectedLevelView;
+    $('courseSectionHeading').hidden = !selectedLevelView;
+    $('courseScopeTabs').hidden = true;
+    $('courses').hidden = !selectedLevelView;
+    if (!selectedLevelView) {
+      const levels = [100,200,300,400,500,600];
+      $('levelGrid').innerHTML = levels.map(level => {
+        const count = groupByCode(catalogueCourses.filter(c => courseLevel(c) === level)).length;
+        return '<button type="button" class="card level-card" data-level="' + level + '"><div class="num">' + String(level).charAt(0) + '</div><div class="bd"><b>' + level + ' Level</b><span>' + plural(count, 'course') + '</span></div>' + ARROW + '</button>';
+      }).join('');
+      $('courseHeading').textContent = 'Select a level first';
+      $('courseHeadingNote').textContent = 'Courses are organised by academic level';
+      $('homeState').hidden = true;
+      return;
+    }
     $('courseScopeLabel').textContent = courseScope === 'saved' ? 'Your saved courses' : 'All available courses';
     $('courseTotalLabel').textContent = plural(courses.length, 'course');
-    $('courseHeading').textContent = courseScope === 'saved' ? 'Your Courses' : 'All Courses';
-    $('courseHeadingNote').textContent = courseScope === 'saved' ? 'Courses you selected' : 'Browse the course catalogue';
+    $('courseHeading').textContent = selectedLevelView + ' Level Courses';
+    $('courseHeadingNote').textContent = 'Courses grouped under ' + selectedLevelView + ' Level';
     $('courses').hidden = false;
     const list = courses.filter(c => !q || [c.title, c.code, c.description, ...(c.members || []).map(m => m.title)].join(' ').toLowerCase().includes(q));
     $('courses').innerHTML = list.map(c => {
@@ -685,7 +702,8 @@ $('courseScopeTabs').addEventListener('click', event => {
 $('searchBtn').onclick = () => { const w = $('searchWrap'); w.classList.toggle('open'); if (w.classList.contains('open')) $('q').focus(); else resetSearch(); };
 function resetSearch() { query = ''; $('q').value = ''; }
 $('q').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); render(); });
-$('backBtn').addEventListener('click', e => { if (selectedId()) { e.preventDefault(); resetSearch(); history.pushState(null, '', location.pathname + location.search); render(); } });
+$('levelGrid').addEventListener('click', event => { const button = event.target.closest('[data-level]'); if (!button) return; selectedLevelView = Number(button.dataset.level); resetSearch(); applyLevelCourses(selectedLevelView); window.scrollTo(0,0); });
+$('backBtn').addEventListener('click', e => { if (selectedId()) { e.preventDefault(); resetSearch(); history.pushState(null, '', location.pathname + location.search + (selectedLevelView ? '#level=' + selectedLevelView : '')); render(); } else if (selectedLevelView) { e.preventDefault(); selectedLevelView = 0; resetSearch(); history.pushState(null, '', location.pathname + location.search); applyLevelCourses(0); window.scrollTo(0,0); } });
 window.addEventListener('hashchange', () => { resetSearch(); render(); window.scrollTo(0, 0); });
 window.addEventListener('popstate', render);
 
