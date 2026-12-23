@@ -29,3 +29,12 @@ test("signing back into an account restores its previously saved reader tools", 
   assert.match(owner, /:\s*accountSnapshot/);
   assert.match(owner, /storeSet\(readerToolsUserKey\(userId\), readerTools\)/);
 });
+
+test("PDF reader refreshes bookmarks, notes and highlights across active devices", () => {
+  assert.match(reader, /function refreshReaderToolsOnReturn\(\)/);
+  assert.match(reader, /window\.addEventListener\('focus', refreshReaderToolsOnReturn\)/);
+  assert.match(reader, /window\.addEventListener\('pageshow', refreshReaderToolsOnReturn\)/);
+  assert.match(reader, /document\.addEventListener\('visibilitychange', refreshReaderToolsOnReturn\)/);
+  assert.match(reader, /window\.setInterval\(\(\) => \{[\s\S]*?document\.visibilityState === 'visible'[\s\S]*?syncReaderToolsCloud\(\)[\s\S]*?\}, 30000\)/);
+  assert.match(reader, /\.from\('material_reader_tools'\)[\s\S]*?\.select\('bookmarks,notes,highlights,updated_at'\)/);
+});

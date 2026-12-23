@@ -1164,7 +1164,22 @@ html body > #explainSheet .ex-all-complete{
         }
       }
     }
+    // Refresh account-scoped study tools when this reader returns to the foreground.
+    // This lets a second device's bookmarks, notes and highlights appear without requiring
+    // the student to reload the PDF or make a local edit first.
+    function refreshReaderToolsOnReturn() {
+      if (document.visibilityState === 'hidden') return;
+      syncReaderToolsCloud();
+    }
+    // Preserve the established reconnect retry hook; foreground refresh is additive.
     window.addEventListener('online', () => syncReaderToolsCloud());
+    window.addEventListener('focus', refreshReaderToolsOnReturn);
+    window.addEventListener('pageshow', refreshReaderToolsOnReturn);
+    document.addEventListener('visibilitychange', refreshReaderToolsOnReturn);
+    // A light foreground-only poll keeps two open reader sessions reasonably in sync.
+    window.setInterval(() => {
+      if (document.visibilityState === 'visible') syncReaderToolsCloud();
+    }, 30000);
     function updateReaderToolButtons(){
       $('bookmarkBtn').classList.toggle('saved',readerTools.bookmarks.includes(currentPage));
       $('highlightBtn').classList.toggle('saved',readerTools.highlights.includes(currentPage));
