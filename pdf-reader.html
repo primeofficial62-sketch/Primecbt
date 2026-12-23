@@ -847,7 +847,7 @@ html body > #explainSheet .ex-all-complete{
 
     /* ---- AI explain state (declared up here so every function can reach it) ---- */
     const explainCache = new Map();
-    let explainBusy = false, sheetPage = 0, exReq = 0, exMode = 'explain';
+    let explainBusy = false, sheetPage = 0, exReq = 0, exMode = 'explain', activeExplainController = null;
 
     /* ---- In-page download state ---- */
     const DL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
@@ -2220,6 +2220,12 @@ html body > #explainSheet .ex-all-complete{
       explainBusy = b;
       ['exAll', 'exMore', 'exSimpler', 'exExample', 'exRetry'].forEach(id => { if ($(id)) $(id).disabled = b; });
     }
+    function abortActiveExplain() {
+      if (activeExplainController) {
+        try { activeExplainController.abort(); } catch {}
+        activeExplainController = null;
+      }
+    }
 
     const EX_TITLES = { explain: 'explanation', simpler: 'simpler explanation', example: 'example', more: 'detailed explanation', all: 'full PDF, page by page' };
     function setExMode(mode) {
@@ -2261,8 +2267,13 @@ html body > #explainSheet .ex-all-complete{
       return tok;
     }
 
-    async function postJson(url, tok, payload, ms, extraHeaders) {
+    async function postJson(url, tok, payload, ms, extraHeaders, parentSignal) {
       const ctrl = new AbortController();
+      const abortFromParent = () => ctrl.abort();
+      if (parentSignal) {
+        if (parentSignal.aborted) ctrl.abort();
+        else parentSignal.addEventListener('abort', abortFromParent, { once: true });
+      }
       const timer = setTimeout(() => ctrl.abort(), ms);
       try {
         const resp = await fetch(url, {
@@ -2279,6 +2290,7 @@ html body > #explainSheet .ex-all-complete{
         throw new Error('Network error. Check your connection and try again.');
       } finally {
         clearTimeout(timer);
+        if (parentSignal) parentSignal.removeEventListener('abort', abortFromParent);
       }
     }
 
@@ -2295,8 +2307,13 @@ html body > #explainSheet .ex-all-complete{
       });
     }
 
-    async function streamDetails(tok, payload, onPartial) {
+    async function streamDetails(tok, payload, onPartial, parentSignal) {
       const ctrl = new AbortController();
+      const abortFromParent = () => ctrl.abort();
+      if (parentSignal) {
+        if (parentSignal.aborted) ctrl.abort();
+        else parentSignal.addEventListener('abort', abortFromParent, { once: true });
+      }
       const timer = setTimeout(() => ctrl.abort(), 100000);
       try {
         let resp;
@@ -2347,11 +2364,13 @@ html body > #explainSheet .ex-all-complete{
         return acc;
       } finally {
         clearTimeout(timer);
+        if (parentSignal) parentSignal.removeEventListener('abort', abortFromParent);
       }
     }
 
     async function runExplain(mode) {
       if ((!pdfDoc && !officeMode) || !material || !sheetPage) return;
+      abortActiveExplain();
       const n = sheetPage;
       const ck = exKey(n, mode);
       setExMode(mode);
@@ -2360,6 +2379,8 @@ html body > #explainSheet .ex-all-complete{
       if (explainCache.has(ck)) { exReq++; setExBusy(false); showAnswer(explainCache.get(ck)); return; }
 
       const myReq = ++exReq;            // a newer request (or closing the panel) makes this one stale
+      const controller = new AbortController();
+      activeExplainController = controller;
       setExBusy(true);
       const wait = mode === 'more'
         ? 'Writing the detailed explanation for page ' + n + '…'
@@ -2378,7 +2399,7 @@ html body > #explainSheet .ex-all-complete{
             course: material.course || material.category || '',
             base_explanation: explainCache.get(exKey(n, 'explain')) || '',
             ...payload
-          }, partial => { if (myReq === exReq) paintStream(partial); });
+          }, partial => { if (myReq === exReq) paintStream(partial); }, controller.signal);
         } else {
           // Short explanation / Simpler / Example use the Premium on-demand /api/explain route.
           const { resp, data } = await postJson('/api/explain', tok, {
@@ -2389,7 +2410,7 @@ html body > #explainSheet .ex-all-complete{
             page: n,
             mode,
             ...payload
-          }, 60000);
+          }, 60000, null, controller.signal);
           if (resp.status === 401) throw new Error('Your session expired. Please log in again.');
           if (resp.status === 429 && data && data.code === 'AI_LIMIT') {
             setQuotaLine({ limit: data.limit, remaining: 0 });
@@ -2410,7 +2431,7 @@ html body > #explainSheet .ex-all-complete{
       } catch (err) {
         if (myReq === exReq) showExError(err.message);
       } finally {
-        if (myReq === exReq) setExBusy(false);
+        if (myReq === exReq) { setExBusy(false); if (activeExplainController === controller) activeExplainController = null; }
       }
     }
 
@@ -2418,11 +2439,14 @@ html body > #explainSheet .ex-all-complete{
     // so the model never receives the whole document as one oversized prompt.
     async function runExplainAll() {
       if ((!pdfDoc && !officeMode) || !material || explainBusy) return;
+      abortActiveExplain();
       const pageCount = pdfDoc ? pdfDoc.numPages : (officeSlides && officeSlides.length) || 1;
       if (!Number.isFinite(pageCount) || pageCount < 1) {
         showExError('The page count is not available yet. Please wait for the PDF to finish loading and try again.');
         return;
       }
+      const controller = new AbortController();
+      activeExplainController = controller;
 
       const myReq = ++exReq;
       const tokPromise = authToken();
@@ -2471,7 +2495,7 @@ html body > #explainSheet .ex-all-complete{
             if (myReq !== exReq) return;
             contentEl.innerHTML = fmtExplain(partial);
             body.scrollTop = body.scrollHeight;
-          });
+          }, controller.signal);
           explainCache.set(ck, answer);
           if (myReq !== exReq) return;
           contentEl.innerHTML = fmtExplain(answer);
@@ -2496,6 +2520,7 @@ html body > #explainSheet .ex-all-complete{
         if (myReq === exReq) {
           sheetPage = 0;
           setExBusy(false);
+          if (activeExplainController === controller) activeExplainController = null;
         }
       }
     }
@@ -2522,6 +2547,7 @@ html body > #explainSheet .ex-all-complete{
     }
 
     function closeExplain() {
+      abortActiveExplain();
       exReq++;                                           // ignore any answer still on its way
       setExBusy(false);
       $('explainSheet').hidden = true;
