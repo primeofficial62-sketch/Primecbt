@@ -555,13 +555,16 @@ test('home dashboard paints cached identity and avatar before network refresh', 
   assert.match(home, /putSnap\(\{ name: firstName, avatar: photo \|\| '' \}\)/);
 });
 
-test('home dashboard session restoration has a hard timeout and does not stay blank', () => {
-  assert.match(home, /Session restore timed out/);
-  assert.match(home, /setTimeout\(\(\) => reject\(new Error\('Session restore timed out'\)\), 3500\)/);
-  assert.match(home, /showSessionRecovery\(\)/);
-  assert.match(home, /primeSessionRetry/);
-  assert.match(home, /appRoot'\)\.classList\.add\('ready'\)/);
-  assert.doesNotMatch(home, /for \(let attempt = 0; attempt < 5 && !session; attempt\+\+\)/);
+test('home dashboard boot watchdog exits the invisible startup state and offers recovery actions', () => {
+  assert.match(home, /window\.setTimeout\(function \(\) \{/);
+  assert.match(home, /}, 15000\)/);
+  assert.match(home, /document\.documentElement\.classList\.remove\('session-checking'\)/);
+  assert.match(home, /root\.classList\.add\('ready'\)/);
+  assert.match(home, /PRIME CBT is having trouble starting/);
+  assert.match(home, /id="primeBootRetry"/);
+  assert.match(home, /window\.location\.reload\(\)/);
+  assert.match(home, /href="\/login\.html\?mode=login"/);
+  assert.match(home, /Boot watchdog displayed recovery UI/);
 });
 
 
