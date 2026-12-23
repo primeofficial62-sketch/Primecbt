@@ -250,15 +250,6 @@ svg{display:block}
 .upcoming-copy span{display:block;font-size:.76rem;color:var(--mut);line-height:1.45;margin-top:3px}
 .upcoming-link{font-size:.75rem;font-weight:700;color:var(--em);white-space:nowrap}
 
-/* Campus Noticeboard */
-.campus-noticeboard{display:flex;align-items:flex-start;gap:13px;padding:16px}
-.campus-noticeboard-icon{width:42px;height:42px;display:flex;align-items:center;justify-content:center;flex-shrink:0;border-radius:13px;background:var(--em-soft);border:1px solid var(--bd);color:var(--em)}
-.campus-noticeboard-icon svg{width:22px;height:22px}
-.campus-noticeboard-copy{flex:1;min-width:0}
-.campus-noticeboard-copy b{display:block;font-size:.88rem;font-weight:650}
-.campus-noticeboard-copy p{margin:4px 0 0;color:var(--mut);font-size:.76rem;line-height:1.5}
-.campus-noticeboard-tag{display:inline-flex;align-items:center;gap:5px;margin-top:10px;padding:5px 9px;border-radius:999px;background:var(--dim);border:1px solid var(--bd);color:var(--mut);font-size:.67rem;font-weight:600}
-
 /* Tool row + tip */
 .tool{width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:left}
 .tool-body{flex:1;min-width:0}
@@ -979,18 +970,7 @@ html body .app nav.bottom-nav .nav-item span{font-size:.70rem!important;line-hei
         </div>
       </section>
 
-      <!-- Campus Noticeboard: school announcements will be added here in a later admin-panel phase -->
-      <section aria-labelledby="campusNoticeboardTitle">
-        <div class="sec-head"><h3 id="campusNoticeboardTitle">Campus Noticeboard</h3></div>
-        <div class="card campus-noticeboard" aria-live="polite">
-          <span class="campus-noticeboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a2 2 0 002 2h2l8 5V4l-8 5H5a2 2 0 00-2 2z"/><path d="M7 15l2 6h3l-2-5M18 9l3-2M18 15l3 2"/></svg></span>
-          <div class="campus-noticeboard-copy">
-            <b>Campus noticeboard is being prepared</b>
-            <p>Official updates will appear here once your institution's announcement feed is connected.</p>
-            <span class="campus-noticeboard-tag"> <span aria-hidden="true">●</span> School updates</span>
-          </div>
-        </div>
-      </section>
+      
 
       <div class="span-all" id="updatesSection">
         <div class="sec-head" style="margin-bottom:0"><h3>Latest updates</h3></div>
@@ -2350,7 +2330,7 @@ html,body,.app,.page,.content{background:#070D1C!important;background-image:none
 .topbar{background:#070D1C!important;border-color:#20304E!important}
 .content::before,.content::after,.welcome-card:after{display:none!important;content:none!important}
 .card,.learn,.cd-card,.profile-card,.stat-card,.course-card,.material-card,.practice-card,
-.quick-action,.upcoming-empty,.campus-noticeboard,.sheet,.notif-popup,.toast{
+.quick-action,.upcoming-empty,,.sheet,.notif-popup,.toast{
  background:#142038!important;background-image:none!important;border-color:#20304E!important;color:#F5F5F5!important;box-shadow:none!important
 }
 .snapshot-card,.quick-action,.learn,.cd-card{background:#142038!important;border-color:#383838!important}
@@ -2458,7 +2438,7 @@ html body .app .content .cd-card,
 html body .app .content .snapshot-card,
 html body .app .content .quick-action,
 html body .app .content .upcoming-empty,
-html body .app .content .campus-noticeboard,
+html body .app .content ,
 html body .app .content .install,
 html body .app .content .banner {
   background:linear-gradient(145deg,rgba(20,32,56,.98) 0%,rgba(16,24,43,.98) 54%,rgba(11,21,48,.98) 100%)!important;
@@ -2508,7 +2488,7 @@ html body .app .content .quick-action:active {
  html body .app .content .card,html body .app .content .learn,
  html body .app .content .cd-card,html body .app .content .snapshot-card,
  html body .app .content .quick-action,html body .app .content .upcoming-empty,
- html body .app .content .campus-noticeboard,html body .app .content .install,
+ html body .app .content ,html body .app .content .install,
  html body .app .content .banner,html body .app .profile-dropdown,html body .app .sheet {
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   background:#142038!important;
@@ -2570,7 +2550,7 @@ html body .wa-fab{
 <!-- prime-motion.js is already loaded once above; avoid a duplicate download and execution. -->
 
 <style id="prime-home-light-mode-final-refinement">
-html[data-prime-theme="light"] body .app .content :where(.welcome-card,.snapshot-card,.learn,.quick-action,.card,.cd-card,.streak,.upcoming-empty,.campus-noticeboard,.install,.banner,.weak){
+html[data-prime-theme="light"] body .app .content :where(.welcome-card,.snapshot-card,.learn,.quick-action,.card,.cd-card,.streak,.upcoming-empty,,.install,.banner,.weak){
  background:#FFFFFF!important;background-color:#FFFFFF!important;background-image:none!important;border-color:#EAEAEA!important;color:#10192B!important;box-shadow:0 2px 12px rgba(17,17,17,.035)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
 /* Hero photos/artwork remain full-strength and untinted. */
@@ -2601,8 +2581,8 @@ html[data-prime-theme="light"] body .quick-action{background:#FFFFFF!important;b
 html[data-prime-theme="light"] body .quick-action :where(span,b,strong,.label,.title){color:#10192B!important}
 html[data-prime-theme="light"] body .quick-action svg{color:#31D3A2!important;stroke:currentColor!important}
 /* Other home cards use black copy while existing orange icon accents stay orange. */
-html[data-prime-theme="light"] body .app .content :where(.streak b,.streak strong,.streak-txt,.streak-txt b,.upcoming-copy b,.campus-noticeboard-copy b,.tool-body b,.banner a,.weak-row b){color:#10192B!important}
-html[data-prime-theme="light"] body .app .content :where(.upcoming-link,.campus-noticeboard-icon,.upcoming-icon,.install .tool-icon,.banner .icon,.weak-bar i){color:#31D3A2!important}
+html[data-prime-theme="light"] body .app .content :where(.streak b,.streak strong,.streak-txt,.streak-txt b,.upcoming-copy b, b,.tool-body b,.banner a,.weak-row b){color:#10192B!important}
+html[data-prime-theme="light"] body .app .content :where(.upcoming-link,,.upcoming-icon,.install .tool-icon,.banner .icon,.weak-bar i){color:#31D3A2!important}
 html[data-prime-theme="light"] body .app .content :where(.snapshot-grid,.snapshot-date-form,.cd-grid,.cd-box+.cd-box){border-color:#E5E5E5!important}
 </style>
 
@@ -2834,7 +2814,7 @@ html:not([data-prime-theme="light"]) body #studentHero .hero-student #greetName{
    Deep navy remains the base; emerald is reserved for accents and actions. */
 html body .app .content :is(
   .snapshot-card,.cd-card,.learn,#learnCard,.quick-action,.card,
-  .streak,.upcoming-empty,.campus-noticeboard,.install,.banner,.weak,
+  .streak,.upcoming-empty,,.install,.banner,.weak,
   .mile,.stat-card,.course-card,.material-card,.practice-card
 ){
   background:
@@ -2853,13 +2833,13 @@ html body .app .content :is(.snapshot-card,.cd-card) {
   border-color:rgba(49,211,162,.22)!important;
 }
 html body .app .content :is(.snapshot-card,.cd-card,.learn,#learnCard,.quick-action,.card,
-  .streak,.upcoming-empty,.campus-noticeboard,.install,.banner,.weak,.mile)
+  .streak,.upcoming-empty,,.install,.banner,.weak,.mile)
   :is(h1,h2,h3,h4,p,span,b,strong,small,label,.snapshot-value,.snapshot-label,.snapshot-note,.snapshot-stat,.sub,.count,.go-label){
   color:#F5F8FF!important;
 }
 html body .app .content :is(.snapshot-card,.cd-card,.learn,#learnCard,.quick-action,.card,
-  .streak,.upcoming-empty,.campus-noticeboard,.install,.banner,.weak,.mile)
-  :is(.snapshot-edit,.link-btn,.upcoming-link,.lab,.cd-ico,.cd-ico svg,.upcoming-icon,.campus-noticeboard-icon,.tool-icon,.go,.go svg,.corner){
+  .streak,.upcoming-empty,,.install,.banner,.weak,.mile)
+  :is(.snapshot-edit,.link-btn,.upcoming-link,.lab,.cd-ico,.cd-ico svg,.upcoming-icon,,.tool-icon,.go,.go svg,.corner){
   color:#31D3A2!important;
 }
 html body .app .content :is(.snapshot-grid,.snapshot-date-form,.cd-grid,.cd-box+.cd-box,.weak-row+.weak-row){
@@ -2871,7 +2851,7 @@ html body .app .content .quick-action:active{
 }
 @media(prefers-reduced-transparency:reduce){
   html body .app .content :is(.snapshot-card,.cd-card,.learn,#learnCard,.quick-action,.card,
-    .streak,.upcoming-empty,.campus-noticeboard,.install,.banner,.weak,.mile){
+    .streak,.upcoming-empty,,.install,.banner,.weak,.mile){
     -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
     background:#142038!important;background-image:none!important;
   }
