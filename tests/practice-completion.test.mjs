@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const [practice, setup, exam, results] = await Promise.all([
+  readFile(new URL('../practice.html', import.meta.url), 'utf8'),
+  readFile(new URL('../practice-setup.html', import.meta.url), 'utf8'),
+  readFile(new URL('../cbt.html', import.meta.url), 'utf8'),
+  readFile(new URL('../results.html', import.meta.url), 'utf8')
+]);
+
+test('Practice course discovery is level-free and retains saved/all course filtering', () => {
+  assert.match(practice, /const selectedLevel = \(\) => 0/);
+  assert.doesNotMatch(practice, /id="levels"|#level=|Choose Your Level|100 Level to 500 Level/);
+  assert.match(practice, /href="#course=' \+ enc\(c\.id\)/);
+  assert.match(practice, /courseScopeTouched/);
+  assert.match(practice, /tabs\.hidden = !hasSaved/);
+});
+
+test('setup preview distinguishes instant practice feedback from timed feedback', () => {
+  assert.match(setup, /previewFeedback', timed \? 'At the end of the session' : 'Immediately after each answer'/);
+});
+
+test('CBT reveals explanations inside the correct option and supports retrying failed feedback', () => {
+  assert.match(exam, /className = 'opt-explanation'/);
+  assert.match(exam, /Explanation not available for this question yet/);
+  assert.match(exam, /Retry explanation/);
+  assert.match(exam, /saved answer feedback could not be restored/);
+});
+
+test('timed and mock exams withhold answer feedback until submission', () => {
+  assert.match(exam, /const instant = mode !== 'timed' && kind !== 'mock'/);
+});
+
+test('results page uses the PRIME CBT palette and nests explanations inside the correct option', () => {
+  assert.match(results, /--bg:#070D1C;--surface:#10192B/);
+  assert.match(results, /--emerald:#31D3A2/);
+  assert.match(results, /review-option-explanation/);
+  assert.match(results, /Explanation not available for this question yet/);
+  assert.doesNotMatch(results, /#050B1A|#0B1530|#00E5B0|rgba\(0,229,176/);
+});

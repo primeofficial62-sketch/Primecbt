@@ -1085,7 +1085,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       const modeLabel = state.kind === 'mock' ? 'Mock Exam' : 'Practice Questions';
       text('previewCount', isMock ? '30 questions · fixed mock exam' : (n ? n + ' questions' : 'Choose a question count'));
       text('previewDifficulty', difficulty);
-      text('previewFeedback', 'At the end');
+      text('previewFeedback', timed ? 'At the end of the session' : 'Immediately after each answer');
       text('previewOrder', (state.kind === 'quick' || isMock || state.kind === 'weak' || state.kind === 'topic' || state.randomize) ? 'Shuffled' : 'Course order');
       text('previewDuration', timed ? (totalMinutes() + ' minutes') : 'No timer');
       text('previewPool', (Number(avail) || 0).toLocaleString() + ' questions');
