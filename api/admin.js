@@ -5218,7 +5218,7 @@ const actions = {
         const url = new URL(String(material.file_url || ''));
         if (!url.pathname.startsWith('/api/material-pdf/')) throw new Error('Only Cloudflare R2 material PDFs can be repaired.');
         const key = decodeURIComponent(url.pathname.slice('/api/material-pdf/'.length));
-        if (!/^course-materials\\/[A-Za-z0-9_-]+\\.pdf$/i.test(key)) throw new Error('The Cloudflare R2 PDF path is invalid.');
+        if (!/^course-materials\/[A-Za-z0-9_-]+\.pdf$/i.test(key)) throw new Error('The Cloudflare R2 PDF path is invalid.');
         const supplied = Buffer.from(String(url.searchParams.get('s') || ''), 'hex');
         const expected = Buffer.from(crypto.createHmac('sha256', adminSecret()).update('read|' + key).digest('hex'), 'hex');
         if (!supplied.length || supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) throw new Error('The Cloudflare PDF link is invalid or expired.');
