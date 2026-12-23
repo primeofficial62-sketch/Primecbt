@@ -1,6 +1,6 @@
 // ---- Version: bump this on every deploy so old caches get cleared ----
 // v4 clears previously cached HTML that can briefly expose the legacy palette.
-const VERSION = 'v126-prime-mobile-navigation-recovery-20261223';
+const VERSION = 'v127-navigation-waituntil-recovery-20261223';
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGES_CACHE = `pages-${VERSION}`;
 const IMAGE_CACHE = `images-${VERSION}`;
@@ -63,58 +63,42 @@ async function cacheFirst(req, cacheName, maxItems) {
 // Return a previously visited page immediately, then refresh it in the
 // background. On a first visit, use navigation preload when available.
 async function refreshNavigation(req, cache) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), NAV_TIMEOUT_MS);
   try {
-    const res = await fetch(req, { cache: 'no-store' });
+    const res = await fetch(req, { cache: 'no-store', signal: controller.signal });
     if (res && res.ok) {
-      await cache.put(req, res.clone());
-      await trimCache(PAGES_CACHE, MAX_PAGES);
+      try {
+        await cache.put(req, res.clone());
+        await trimCache(PAGES_CACHE, MAX_PAGES);
+      } catch (_) {
+        // A cache write failure must not block navigation.
+      }
     }
+    return res || null;
   } catch (_) {
-    // Keep serving the last good cached page when the network is unavailable.
+    return null;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
-// Previously visited pages are returned from cache immediately. The network
-// refresh happens after the response, so slow mobile data cannot delay a tap.
-async function fastNavigation(e) {
-  const cache = await caches.open(PAGES_CACHE);
-  const cached = await cache.match(e.request);
-
-  if (cached) {
-    e.waitUntil(refreshNavigation(e.request, cache));
-    return cached;
-  }
+// Register background work while the fetch event is still active. Calling
+// waitUntil only after awaiting CacheStorage can throw InvalidStateError and
+// turn an otherwise valid cached navigation into a browser network failure.
+async function fastNavigation(req, cachePromise, refreshPromise) {
+  const cache = await cachePromise;
+  const cached = await cache.match(req);
+  if (cached) return cached;
 
   let res = null;
   try {
-    res = e.preloadResponse ? await e.preloadResponse : null;
+    res = await refreshPromise;
   } catch (_) {
     res = null;
   }
 
-  if (!res || !res.ok) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), NAV_TIMEOUT_MS);
-    try {
-      res = await fetch(e.request, { cache: 'no-store', signal: controller.signal });
-    } catch (_) {
-      res = null;
-    } finally {
-      clearTimeout(timeout);
-    }
-  }
-
-  if (res) {
-    if (res.ok) {
-      try {
-        await cache.put(e.request, res.clone());
-        await trimCache(PAGES_CACHE, MAX_PAGES);
-      } catch (_) {
-        // A cache failure must not prevent the page from loading.
-      }
-    }
-    return res;
-  }
+  if (res) return res;
 
   const fallback = await cache.match('/home.html') || await cache.match('/');
   if (fallback) return fallback;
@@ -188,7 +172,11 @@ self.addEventListener('fetch', (e) => {
 
   // Pages
   if (req.mode === 'navigate') {
-    e.respondWith(fastNavigation(e));
+    const cachePromise = caches.open(PAGES_CACHE);
+    const refreshPromise = cachePromise.then((cache) => refreshNavigation(req, cache));
+    // This is deliberately called synchronously, before any awaited work.
+    e.waitUntil(refreshPromise);
+    e.respondWith(fastNavigation(req, cachePromise, refreshPromise));
     return;
   }
 
