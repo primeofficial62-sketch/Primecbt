@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070D1C"><title>Staff Profile | PRIME CBT</title>
+<link rel="stylesheet" href="/responsive.css?v=20261215-deep-navy">
+<link rel="stylesheet" href="/prime-motion.css?v=20261206r6">
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#070D1C;color:#F8FAFC}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:#070D1C;color:#F8FAFC}
+.shell{width:min(100%,760px);margin:auto;padding:18px 16px 36px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.back{width:42px;height:42px;display:grid;place-items:center;border:1px solid #273852;border-radius:50%;background:#10192B;color:#fff;text-decoration:none;font-size:20px}
+.top h1{font-size:19px;margin:0}.top p{font-size:11px;color:#94A3B8;margin:3px 0 0}
+.hero,.panel,.menu{background:#10192B;border:1px solid #273852;border-radius:18px}
+.hero{padding:18px;display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.avatar{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border-radius:50%;background:#172B3C;border:1px solid #31435C;color:#31D3A2;font-weight:800;font-size:20px}
+.identity{min-width:0}.identity h2{font-size:18px;margin:0 0 4px;overflow-wrap:anywhere}.identity p{font-size:12px;color:#94A3B8;margin:0;overflow-wrap:anywhere}
+.role{display:inline-flex;margin-top:9px;padding:5px 10px;border:1px solid #285747;border-radius:999px;background:#14283A;color:#31D3A2;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.panel{padding:16px;margin-bottom:14px}.panel h3{font-size:13px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:1fr;gap:9px}.field{padding:11px 12px;border:1px solid #273852;border-radius:12px;background:#0B1425;min-width:0}
+.field small{display:block;color:#94A3B8;font-size:10px;margin-bottom:5px}.field strong{font-size:12px;overflow-wrap:anywhere}
+.description{color:#CBD5E1;font-size:12px;line-height:1.6;margin:0}
+.menu{overflow:hidden}.item{display:flex;align-items:center;gap:12px;padding:15px 14px;min-height:62px;border-bottom:1px solid rgba(148,163,184,.12);color:#F8FAFC;text-decoration:none}
+.item:last-child{border:0}.glyph{width:36px;height:36px;display:grid;place-items:center;flex:0 0 36px;border-radius:11px;background:#172B3C;color:#31D3A2;font-size:17px}
+.item span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.item strong{font-size:12px}.item small{font-size:10px;color:#94A3B8}.arrow{color:#94A3B8;font-size:20px}
+@media(min-width:640px){.shell{padding:26px 22px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:22px}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="top"><a class="back" href="staff-dashboard.html" aria-label="Back to staff workspace">‹</a><div><h1>My Staff Profile</h1><p>Your staff identity and workspace</p></div></header>
+<div id="profileStatus" class="panel" role="status">Loading your staff profile…</div>
+<section id="profileContent" hidden>
+<div class="hero"><div class="avatar" id="avatar">—</div><div class="identity"><h2 id="fullName">Staff member</h2><p id="email"></p><span class="role" id="roleName">Staff</span></div></div>
+<section class="panel"><h3 id="roleSectionTitle">Staff information</h3><div class="grid" id="staffFields"></div></section>
+<section class="panel"><h3 id="responsibilityTitle">Your PRIME CBT responsibilities</h3><p class="description" id="responsibilityText"></p></section>
+<nav class="menu" aria-label="Staff profile options">
+<a class="item" href="staff-dashboard.html"><span class="glyph">▦</span><span><strong>Staff workspace</strong><small>Open your role-specific dashboard</small></span><b class="arrow">›</b></a>
+<a class="item" href="account.html"><span class="glyph">♙</span><span><strong>Personal information</strong><small>Manage your contact and account details</small></span><b class="arrow">›</b></a>
+<a class="item" href="settings.html"><span class="glyph">⚙</span><span><strong>Account settings</strong><small>Manage your security and preferences</small></span><b class="arrow">›</b></a>
+</nav>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="/staff-profile.js?v=profile-role-specific-1" defer></script>
+</body></html>

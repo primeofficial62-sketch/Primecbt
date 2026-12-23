@@ -574,7 +574,49 @@ main.content,
   .academic-field:has(.copy-id-btn) small{grid-column:1/-1}
   .academic-field:has(.copy-id-btn) strong{min-width:0;overflow-wrap:anywhere}
   .copy-id-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:7px 11px;border:1px solid #00E5B0;border-radius:10px;background:#00E5B0;color:#04121A;font:600 .76rem Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
-\n</style>
+\n
+/* === PROFILE REDESIGN: approved compact student profile layout === */
+.profile-redesign{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px!important;padding:18px!important;padding-bottom:calc(116px + env(safe-area-inset-bottom))!important}
+.profile-redesign>*{grid-column:1/-1!important;min-width:0!important}
+.profile-header{display:grid!important;grid-template-columns:60px minmax(0,1fr)!important;align-items:center!important;gap:14px!important;padding:18px!important;border:1px solid #273852!important;border-radius:18px!important;background:#10192B!important;box-shadow:none!important}
+.profile-header .avatar{width:60px!important;height:60px!important;background:#17263B!important;border:1px solid #31435C!important;color:#31D3A2!important;font-family:Inter,system-ui,sans-serif!important;font-size:22px!important}
+.profile-info{min-width:0!important}.profile-name{font-family:Inter,system-ui,sans-serif!important;font-size:19px!important;font-weight:750!important;line-height:1.25!important;overflow-wrap:anywhere!important}
+.profile-meta{font-size:12px!important;color:#94A3B8!important;margin-top:4px!important;overflow-wrap:anywhere!important}
+.profile-header-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px}
+.role-chip{margin:0!important;padding:5px 10px!important;background:#14283A!important;color:#31D3A2!important;border:1px solid #285747!important;font-size:11px!important}
+.profile-edit-link,.section-link{color:#31D3A2!important;font-size:12px!important;font-weight:700!important;text-decoration:none!important}
+.academic-card{padding:16px!important;border:1px solid #273852!important;border-radius:18px!important;background:#10192B!important}
+.academic-head{margin-bottom:12px!important}.academic-head h3{font-size:14px!important;font-weight:750!important;color:#fff!important}
+.academic-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+.academic-field{padding:11px 12px!important;border:1px solid #273852!important;border-radius:12px!important;background:#0B1425!important}
+.academic-field small{color:#94A3B8!important;font-size:10px!important}.academic-field strong{font-size:13px!important;color:#F8FAFC!important;overflow-wrap:anywhere!important}
+.academic-empty{font-size:12px!important;color:#94A3B8!important;line-height:1.5}
+.profile-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.profile-shortcut{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:132px;padding:14px;border:1px solid #273852;border-radius:16px;background:#10192B;color:#fff;text-decoration:none}
+.shortcut-icon{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:11px;background:#172B3C;color:#31D3A2;font-size:20px}
+.profile-shortcut strong{font-size:13px;font-weight:750}.profile-shortcut small{font-size:10px;color:#94A3B8;line-height:1.4}
+.shortcut-arrow{position:absolute;right:13px;top:16px;color:#94A3B8;font-size:21px}
+.plan-status{margin-top:4px;min-width:0}.plan-status:empty{display:none}
+.profile-menu{overflow:hidden;border:1px solid #273852;border-radius:17px;background:#10192B}
+.profile-menu-item{display:flex;align-items:center;gap:12px;min-height:66px;padding:11px 14px;color:#F8FAFC;text-decoration:none;border-bottom:1px solid rgba(148,163,184,.12)}
+.profile-menu-item:last-child{border-bottom:0}.profile-menu-item>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.profile-menu-item strong{font-size:12px;font-weight:700}.profile-menu-item small{font-size:10px;color:#94A3B8;line-height:1.35}
+.profile-menu-item>b{color:#94A3B8;font-size:19px;font-weight:400}
+.profile-menu-icon{display:flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 36px;border-radius:11px;background:#172B3C;color:#31D3A2;font-size:18px}
+@media(min-width:640px){.profile-redesign{max-width:760px;margin-inline:auto!important;padding:24px!important}.academic-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.profile-shortcuts{gap:14px}.profile-shortcut{min-height:145px;padding:17px}}
+@media(max-width:360px){.profile-redesign{padding:12px!important}.profile-header{padding:13px!important;grid-template-columns:50px minmax(0,1fr)!important}.profile-header .avatar{width:50px!important;height:50px!important}.profile-shortcuts{gap:8px}.profile-shortcut{padding:11px;min-height:126px}}
+
+
+/* Final specificity pass: the Worker-wide theme keeps these approved cards opaque. */
+body .profile-shortcut,body .profile-menu{background:#10192B!important;background-color:#10192B!important;border-color:#273852!important;color:#F8FAFC!important}
+body .profile-shortcut .shortcut-icon,body .profile-menu-icon{background:#172B3C!important;background-color:#172B3C!important;color:#31D3A2!important}
+body .profile-shortcut strong,body .profile-menu-item strong{color:#F8FAFC!important}
+body .profile-shortcut small,body .profile-menu-item small{color:#94A3B8!important}
+body .profile-menu-item{background:#10192B!important;background-color:#10192B!important;color:#F8FAFC!important;border-color:rgba(148,163,184,.12)!important}
+body .profile-menu-item>b,body .shortcut-arrow{color:#94A3B8!important}
+body .profile-edit-link,body .section-link{color:#31D3A2!important}
+
+</style>
 <link rel="stylesheet" href="prime-motion.css?v=20261206r6">
 
 </head>
@@ -595,92 +637,54 @@ main.content,
     </header>
 
     <!-- Content -->
-    <main class="content">
-      <!-- Error / status banner -->
+    <main class="content profile-redesign">
       <div class="status full" id="statusBanner" role="alert" hidden>
-        <span id="statusText"></span>
-        <button type="button" id="statusRetry">Retry</button>
+        <span id="statusText"></span><button type="button" id="statusRetry">Retry</button>
       </div>
 
-      <!-- Profile Header (filled from live data) -->
-      <section class="profile-header full animate-fade-up delay-1 is-loading" id="profileHeader">
-        <div class="avatar-wrap">
-          <div class="avatar" id="avatar">–</div>
-        </div>
+      <section class="profile-header full" id="profileHeader">
+        <div class="avatar-wrap"><div class="avatar" id="avatar">–</div></div>
         <div class="profile-info">
           <h2 class="profile-name" id="profileName">Loading…</h2>
-          <p class="profile-meta" id="profileMeta">&nbsp;</p>
-          <span class="role-chip" id="roleChip">Student</span>
-          <div class="student-tags" id="studentTags" aria-label="Student tags"></div>
+          <p class="profile-meta" id="profileMeta">Loading account…</p>
+          <div class="profile-header-actions">
+            <span class="role-chip" id="roleChip">Student</span>
+            <a class="profile-edit-link" href="account.html">Edit profile <span aria-hidden="true">↗</span></a>
+          </div>
         </div>
-
       </section>
 
-      <a href="community-profile-settings.html" class="menu-item full animate-fade-up account-link" style="margin:0 0 14px;background:#0B1530!important;border:1px solid #20304E;border-radius:16px;padding:16px;text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:space-between;gap:12px"><div class="menu-left"><span><strong>Community Profile &amp; Privacy</strong><small style="display:block;color:var(--muted-2);font-size:.78rem;margin-top:3px">Choose what other students can see on your public profile</small></span></div><span aria-hidden="true">›</span></a>
-      <section class="academic-card full animate-fade-up" id="academicCard" aria-labelledby="academicHeading">
-        <div class="academic-head"><h3 id="academicHeading">Academic Information</h3></div>
+      <section class="academic-card full profile-academic" id="academicCard" aria-labelledby="academicHeading">
+        <div class="academic-head"><h3 id="academicHeading">Academic Information</h3><a href="account.html" class="section-link">Edit</a></div>
         <div class="academic-grid" id="academicDetails"></div>
-        <p class="academic-empty" id="academicEmpty" hidden>Your academic details have not been added yet. Use Personal &amp; Academic Details below to complete them.</p>
+        <p class="academic-empty" id="academicEmpty" hidden>Your academic details have not been added yet. Add them from Personal Information.</p>
       </section>
 
-      <a href="gpa-cgpa-planner.html" class="menu-item full animate-fade-up account-link" style="margin:0 0 14px;background:#0B1530!important;border:1px solid #20304E;border-radius:16px;padding:16px;text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:space-between;gap:12px">
-        <div class="menu-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M7 15l4-4 3 2 4-6"/><circle cx="7" cy="8" r="1"/><circle cx="14" cy="6" r="1"/></svg><span><strong>GPA &amp; CGPA Planner</strong><small style="display:block;color:var(--muted-2);font-size:.78rem;margin-top:3px">Calculate semester GPA and track your cumulative performance</small></span></div><span aria-hidden="true">›</span>
-      </a>
-
-      <a href="account.html" class="menu-item full animate-fade-up account-link" style="margin:0 0 14px;background:#0B1530!important;background-image:none!important;border:1px solid #20304E;border-radius:16px;padding:16px;text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:space-between;gap:12px">
-        <div class="menu-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h17M8 15l4-4 3 2 5-7"/></svg><span><strong>Personal &amp; Academic Details</strong><small style="display:block;color:var(--muted-2);font-size:.78rem;margin-top:3px">Manage your profile, institution and account information</small></span></div><span aria-hidden="true">›</span>
-      </a>
-
-      <div class="full" id="proBanner" hidden></div>
-
-      <!-- Main Menu -->
-      <section class="menu-card animate-fade-up delay-2">
-        <a href="achievements.html" class="menu-item">
-          <div class="menu-left">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="8" r="6"/>
-              <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
-            </svg>
-            <span>Achievements</span>
-          </div>
-          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 18l6-6-6-6"/>
-          </svg>
+      <section class="profile-shortcuts full" aria-label="Learning and subscription">
+        <a class="profile-shortcut" href="achievements.html">
+          <span class="shortcut-icon" aria-hidden="true">▤</span>
+          <strong>My Learning</strong>
+          <small>Progress and history</small>
+          <span class="shortcut-arrow" aria-hidden="true">›</span>
         </a>
-
-        <a href="leaderboard.html" class="menu-item">
-          <div class="menu-left">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-              <circle cx="9" cy="7" r="4"/>
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-            </svg>
-            <span>Leaderboard</span>
-          </div>
-          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 18l6-6-6-6"/>
-          </svg>
-        </a>
-
+        <div class="profile-shortcut plan-shortcut">
+          <span class="shortcut-icon" aria-hidden="true">♛</span>
+          <strong>My Plan</strong>
+          <small>Subscription and access</small>
+          <span class="shortcut-arrow" aria-hidden="true">›</span>
+          <div id="proBanner" class="plan-status" hidden></div>
+        </div>
       </section>
 
-      <!-- Settings -->
-      <section class="menu-card animate-fade-up delay-3">
-        <a href="settings.html" class="menu-item">
-          <div class="menu-left">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
-              <circle cx="12" cy="12" r="3"/>
-            </svg>
-            <span>Settings</span>
-          </div>
-          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 18l6-6-6-6"/>
-          </svg>
-        </a>
+      <section class="profile-menu full" aria-label="Profile options">
+        <a class="profile-menu-item" href="account.html"><span class="profile-menu-icon">♙</span><span><strong>Personal information</strong><small>Update your details and academic information</small></span><b>›</b></a>
+        <a class="profile-menu-item" href="settings.html"><span class="profile-menu-icon">♧</span><span><strong>Notifications &amp; settings</strong><small>Manage preferences and account settings</small></span><b>›</b></a>
+        <a class="profile-menu-item" href="community-profile-settings.html"><span class="profile-menu-icon">◉</span><span><strong>Community profile &amp; privacy</strong><small>Control what other students can see</small></span><b>›</b></a>
+        <a class="profile-menu-item" href="gpa-cgpa-planner.html"><span class="profile-menu-icon">⌁</span><span><strong>GPA &amp; CGPA Planner</strong><small>Calculate and track academic performance</small></span><b>›</b></a>
+        <a class="profile-menu-item" href="leaderboard.html"><span class="profile-menu-icon">♜</span><span><strong>Achievements &amp; leaderboard</strong><small>View milestones and rankings</small></span><b>›</b></a>
+        <a class="profile-menu-item" href="settings.html"><span class="profile-menu-icon">?</span><span><strong>Help &amp; support</strong><small>Get help with PRIME CBT</small></span><b>›</b></a>
       </section>
-    </main>
+    </main>ain>
 
     <!-- Shared navigation is injected once by nav.js. -->
   </div>
@@ -943,6 +947,15 @@ main.content,
 
         authUser = data.session.user;
         uid = authUser.id;
+
+        // Staff accounts have their own profile workspace and must never see the student profile layout.
+        const roleResult = await sb.rpc('role_system_access_status');
+        if (roleResult.error) throw roleResult.error;
+        primaryRole = String(roleResult.data?.primary_role || 'student').toLowerCase();
+        if (primaryRole !== 'student') {
+          window.location.replace('staff-profile.html');
+          return;
+        }
 
         renderFromAuthOnly();
         await loadAll();
