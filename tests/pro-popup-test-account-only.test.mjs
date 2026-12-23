@@ -7,7 +7,7 @@ const source = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
 test("private plan popup requires the server-side allowlist RPC", () => {
   assert.match(source, /db\.rpc\('prime_pro_popup_status'\)/);
   assert.match(source, /access\.enabled === true && access\.allowed === true/);
-  assert.match(source, /catch \(err\) \{[\s\S]*?popupAllowed = false/);
+  assert.match(source, /\.catch\(function \(err\) \{[\s\S]*?popupAllowed = false/);
 });
 
 test("automatic and manually opened plan popups fail closed for non-test accounts", () => {
