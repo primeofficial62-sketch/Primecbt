@@ -206,7 +206,7 @@ test('Community and Connect preserve the original navy and emerald design with n
   const html = read('community.html');
   const communityCss = read('community.css');
   const connectCss = read('connect.css');
-  assert.match(html, /community-navy-emerald-fix-3/);
+  assert.match(html, /20261223-navy-emerald/);
   assert.match(html, /connect-repair-1/);
   assert.match(communityCss, /#00B98E/);
   assert.match(connectCss, /#00B98E/);
