@@ -48,7 +48,7 @@ test("Student Materials only surfaces current Cloudflare Worker R2 PDFs, not sta
 test("Materials provides a direct, accessible route to offline downloads", async () => {
   const materials = await read("materials.html");
   const downloads = await read("downloads.html");
-  assert.match(materials, /href="downloads\\.html"[^>]*aria-label="Open offline downloads"/);
+  assert.match(materials, /href="downloads\.html"[^>]*aria-label="Open offline downloads"/);
   assert.match(materials, /materials-downloads-link/);
   assert.match(downloads, /id="downloadListContainer"/);
   assert.match(downloads, /PrimeDownloads/);
