@@ -10,8 +10,13 @@ const [practice, setup, exam, results] = await Promise.all([
 ]);
 
 test('Practice restores level-first course discovery with Materials-style level cards', () => {
-  assert.match(practice, /id="levelPicker"/);
+  assert.match(practice, /<section id="levelPicker" aria-label="Choose academic level">/);
+  assert.doesNotMatch(practice, /<section id="levelPicker"[^>]*\shidden/);
   assert.match(practice, /id="levelGrid"/);
+  for (const level of [100, 200, 300, 400, 500, 600]) {
+    assert.match(practice, new RegExp('data-level="' + level + '"'));
+  }
+  assert.match(practice, /id="courseSectionHeading" hidden/);
   assert.match(practice, /const selectedLevel = \(\) => selectedLevelView/);
   assert.match(practice, /const levels = \[100,\s*200,\s*300,\s*400,\s*500,\s*600\]/);
   assert.match(practice, /courseLevel\(c\) === selectedLevelView/);
