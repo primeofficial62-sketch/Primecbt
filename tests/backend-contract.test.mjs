@@ -36,6 +36,7 @@ const aiAccessMigration = await readFile(new URL('../supabase/migrations/2026121
 const premiumCentralMigration = await readFile(new URL('../supabase/migrations/20261223150000_prime_premium_central_entitlements.sql', import.meta.url), 'utf8');
 const premiumPlanVisibilityMigration = await readFile(new URL('../supabase/migrations/20261223152000_prime_pro_status_active_plan_visibility.sql', import.meta.url), 'utf8');
 const premiumLearnBasicMigration = await readFile(new URL('../supabase/migrations/20261223153000_prime_learn_basic_lesson_entitlement.sql', import.meta.url), 'utf8');
+const premiumPlanCatalogMigration = await readFile(new URL('../supabase/migrations/20261223154000_prime_public_plan_entitlement_catalog.sql', import.meta.url), 'utf8');
 const basicLockdownMigration = await readFile(new URL('../supabase/migrations/20261216065722_prime_basic_only_launch_lockdown.sql', import.meta.url), 'utf8');
 const basicSecurityMigration = await readFile(new URL('../supabase/migrations/20261216065834_prime_basic_only_security_followup.sql', import.meta.url), 'utf8');
 const basicConcurrencyMigration = await readFile(new URL('../supabase/migrations/20261216070239_prime_basic_session_concurrency.sql', import.meta.url), 'utf8');
@@ -78,6 +79,12 @@ test('Premium Management controls OFF TEST LIVE, global features and Basic Pro E
   assert.match(adminHtml, /ai_pdf_explanations/);
 });
 
+
+test('Manage Your Plan receives the same plan matrix and global switches used by Premium Management', () => {
+  assert.match(premiumPlanCatalogMigration, /create or replace function public\.premium_plan_catalog/);
+  assert.match(premiumPlanCatalogMigration, /premium_plan_features/);
+  assert.match(premiumPlanCatalogMigration, /premium_feature_flags/);
+});
 
 test('Basic full lessons use the effective Basic feature flag without requiring paid Premium access', () => {
   assert.match(premiumLearnBasicMigration, /feature_flags.*learn_full_lessons/);
