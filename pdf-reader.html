@@ -803,6 +803,7 @@ html body > #explainSheet .ex-all-complete{
     const params = new URLSearchParams(location.search);
     const matId = params.get('id');
     const fileParam = params.get('file');
+    const offlineRequested = params.get('offline') === '1';
     const cacheKey = () => matId ? 'primecbt_mat_' + matId : (fileParam ? 'primecbt_matf_' + fileParam : null);
 
     /* ================= State ================= */
@@ -1334,7 +1335,24 @@ html body > #explainSheet .ex-all-complete{
       try {
         let row = null, fromCache = false, needsDetails = false;
 
-        if (fileParam && /^https?:\/\//i.test(fileParam)) {
+        if (offlineRequested && matId) {
+          const saved = window.PrimeDownloads && PrimeDownloads.get
+            ? await PrimeDownloads.get(String(matId)).catch(() => null) : null;
+          if (!saved || !saved.blob) {
+            showState('This PDF is not saved offline on this device.', { back: true });
+            return;
+          }
+          const cached = readCached() || {};
+          row = {
+            ...cached,
+            id: String(matId),
+            title: saved.title || cached.title || 'Downloaded PDF',
+            course: saved.course || cached.course || '',
+            category: 'Offline download',
+            file_type: 'pdf',
+            file_url: 'offline.pdf'
+          };
+        } else if (fileParam && /^https?:\/\//i.test(fileParam)) {
           // The Materials page passes both the id and the file link.
           // Keep the id so Download works, and fill in the real title/course in the background.
           row = (matId && !forceFresh && readCached()) || null;
@@ -1369,7 +1387,7 @@ html body > #explainSheet .ex-all-complete{
         else if (fromCache) revalidate(token, false);
         await opening;
         if (token !== loadToken) return;
-        idle(subscribeRealtime);
+        if (!offlineRequested) idle(subscribeRealtime);
       } catch (err) {
         if (token !== loadToken) return;
         console.error(err);
@@ -1411,7 +1429,7 @@ html body > #explainSheet .ex-all-complete{
       if (options.data) {
         source = { data: options.data };
         delete options.data;
-      } else if (material && material.id && !navigator.onLine && window.PrimeDownloads && PrimeDownloads.get) {
+      } else if (material && material.id && (!navigator.onLine || (material.file_url === 'offline.pdf')) && window.PrimeDownloads && PrimeDownloads.get) {
         // If this material was explicitly downloaded, use its IndexedDB copy when offline.
         // This avoids any network request for the PDF bytes and makes saved files truly readable offline.
         const saved = await PrimeDownloads.get(String(material.id)).catch(() => null);
