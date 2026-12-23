@@ -103,7 +103,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   async function fromHeadings(pdf) {
     const lines = [], sizes = [];
-    for (let p = 1; p <= Math.min(pdf.numPages, 250); p++) {
+    for (let p = 1; p <= Math.min(pdf.numPages, 60); p++) {
       const tc = await (await pdf.getPage(p)).getTextContent(), rows = new Map();
       tc.items.forEach((it) => { if (!it.str.trim()) return; const y = Math.round(it.transform[5]); const r = rows.get(y) || { t: '', s: 0 }; r.t += it.str + ' '; r.s = Math.max(r.s, it.height || 0); rows.set(y, r); });
       rows.forEach((r) => { lines.push(r); sizes.push(r.s); });
@@ -113,14 +113,29 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   async function extract(url) {
     await loadPdfJs();
-    const pdf = await pdfjsLib.getDocument({ url }).promise;
-    try {
+    const loadingTask = pdfjsLib.getDocument({ url, rangeChunkSize: 131072, disableAutoFetch: true });
+    let timeoutId = null, pdf = null;
+    const timeout = new Promise((_, reject) => {
+      timeoutId = setTimeout(() => {
+        try { loadingTask.destroy().catch(() => {}); } catch (_) {}
+        reject(new Error('PDF topic extraction timed out after 45 seconds.'));
+      }, 45000);
+    });
+    const work = (async () => {
+      pdf = await loadingTask.promise;
       let raw = await fromOutline(pdf);
       if (raw.map(clean).filter(ok).length < 3) raw = await fromHeadings(pdf);
-      const seen = new Set(), out = [];
-      raw.map(clean).filter(ok).forEach((t) => { const k = keyOf(t); if (k && !seen.has(k)) { seen.add(k); out.push(t); } });
-      return out.slice(0, MAX_TOPICS);
-    } finally { try { pdf.destroy(); } catch (_) {} }
+      return raw;
+    })();
+    let raw = [];
+    try { raw = await Promise.race([work, timeout]); }
+    finally {
+      clearTimeout(timeoutId);
+      try { if (pdf) await pdf.destroy(); else await loadingTask.destroy(); } catch (_) {}
+    }
+    const seen = new Set(), out = [];
+    raw.map(clean).filter(ok).forEach((t) => { const k = keyOf(t); if (k && !seen.has(k)) { seen.add(k); out.push(t); } });
+    return out.slice(0, MAX_TOPICS);
   }
 
   // Supabase returns at most 1000 rows per request, so page through.
@@ -243,25 +258,30 @@ document.addEventListener('DOMContentLoaded', async () => {
   render();
 
   /* ═════════ Extract the missing ones, save them, show them as they arrive ═════════ */
-  for (let i = 0; i < todo.length; i++) {
-    const m = todo[i];
-    workLabel = 'Finding new topics… ' + (i + 1) + ' of ' + todo.length; setWork();
-    let topics;
-    try { topics = await extract(m.file_url); }
-    catch (e) {
-      console.error('extract:', m.title, e);
-      const t = tried[m.id] || { n: 0 }; t.n++; t.ok = false; tried[m.id] = t; writeJSON(TRIED_KEY, tried);
-      continue;
+  let cursor = 0, started = 0;
+  const worker = async () => {
+    while (cursor < todo.length) {
+      const m = todo[cursor++];
+      const sequence = ++started;
+      workLabel = 'Finding new topics… ' + sequence + ' of ' + todo.length; setWork();
+      let topics;
+      try { topics = await extract(m.file_url); }
+      catch (e) {
+        console.error('extract:', m.title, e);
+        const t = tried[m.id] || { n: 0 }; t.n++; t.ok = false; tried[m.id] = t; writeJSON(TRIED_KEY, tried);
+        continue;
+      }
+      if (topics.length) {
+        const rows = topics.map((t) => ({ material_id: String(m.id), course, course_key: key, topic: t, topic_key: keyOf(t) }));
+        const { error } = await sb.from('material_topics').upsert(rows, { onConflict: 'material_id,topic_key', ignoreDuplicates: true });
+        if (error) console.warn('Topics could not be saved (they still show this visit):', error.message);
+        else { tried[m.id] = { n: 0, ok: true }; writeJSON(TRIED_KEY, tried); }
+        topics.forEach((t) => addTopic(t, 1));
+      } else { tried[m.id] = { n: 0, ok: true }; writeJSON(TRIED_KEY, tried); }
+      render();
     }
-    if (topics.length) {
-      const rows = topics.map((t) => ({ material_id: String(m.id), course, course_key: key, topic: t, topic_key: keyOf(t) }));
-      const { error } = await sb.from('material_topics').upsert(rows, { onConflict: 'material_id,topic_key', ignoreDuplicates: true });
-      if (error) console.warn('Topics could not be saved (they still show this visit):', error.message);
-      else { tried[m.id] = { n: 0, ok: true }; writeJSON(TRIED_KEY, tried); }
-      topics.forEach((t) => addTopic(t, 1));   // duplicates across PDFs merge into one entry
-    } else { tried[m.id] = { n: 0, ok: true }; writeJSON(TRIED_KEY, tried); }
-    render();
-  }
+  };
+  await Promise.all([worker(), worker()]);
   working = false; workLabel = ''; render();
 });
 </script><script src="prime-motion.js?v=1" defer></script>
