@@ -1686,7 +1686,8 @@ html body > #explainSheet .ex-all-complete{
       const slot = renderTasks[n];
       if (!slot) return;
       slot.cancelled = true;
-      if (slot.rt) { try { slot.rt.cancel(); } catch {} }\n      if (slot.tt && slot.tt.cancel) { try { slot.tt.cancel(); } catch {} }
+      if (slot.rt) { try { slot.rt.cancel(); } catch {} }
+      if (slot.tt && slot.tt.cancel) { try { slot.tt.cancel(); } catch {} }
     }
     function cancelAllRenders() {
       Object.keys(renderTasks).forEach(n => cancelRender(+n));
