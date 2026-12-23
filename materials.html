@@ -955,6 +955,35 @@ main.content > #learnLevels.section,
 /* Keep the final level card fully scrollable above the fixed bottom navigation. */
 .content { padding-bottom:calc(var(--nav-h) + 72px + env(safe-area-inset-bottom,0px)) !important; }
 
+
+
+/* FINAL LEVEL PICKER CANVAS FIX — keep the parent surface transparent; preserve level-card styling. */
+html body .app:has(#learnLevels),
+html body main.content:has(> #learnLevels),
+html body #learnLevels,
+html body #learnLevels > .section-header,
+html body #learnLevels > #learnLevelGrid,
+html body .app:has(#learnLevels)::before,
+html body .app:has(#learnLevels)::after,
+html body main.content:has(> #learnLevels)::before,
+html body main.content:has(> #learnLevels)::after,
+html body #learnLevels::before,
+html body #learnLevels::after,
+html body #learnLevels > .section-header::before,
+html body #learnLevels > .section-header::after,
+html body #learnLevels > #learnLevelGrid::before,
+html body #learnLevels > #learnLevelGrid::after {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body .app:has(#learnLevels),
+html body main.content:has(> #learnLevels),
+html body #learnLevels { border-color: transparent !important; }
+
 </style>
   <link rel="stylesheet" href="prime-motion.css?v=2">
 </head>
