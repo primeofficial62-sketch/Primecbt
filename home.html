@@ -870,12 +870,6 @@ html body .app nav.bottom-nav .nav-item span{font-size:.70rem!important;line-hei
       </section>
       <div class="online-pill span-all" id="onlinePill"><span class="online-dot"></span><span id="onlineText"></span></div>
 
-      <!-- Latest announcement -->
-      <div class="card banner span-all" id="annBanner" hidden>
-        <a href="notification.html"><span style="font-size:22px">📢</span><span class="tool-body"><b id="annTitle"></b><span id="annText"></span></span></a>
-        <button type="button" class="x-btn" id="annClose" aria-label="Dismiss">✕</button>
-      </div>
-
       <!-- Install app (Chrome only, shown when installable) -->
       <div class="card install span-all" id="installCard" hidden>
         <span class="cd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
@@ -1280,24 +1274,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const notifDot = $('notifDot'), popup = $('notifPopup');
   const popupQueue = [], seen = new Set();
   let popupBusy = false, popupTimer = null, notifs = [];
-  const dismissedAnnouncementIds = new Set();
-  let announcementDismissalsReady = false;
-  const announcementDismissalKey = (uid) => 'pcbt_ann_dismissed_' + uid;
-  function loadLocalAnnouncementDismissals(uid) {
-    try {
-      const saved = JSON.parse(localStorage.getItem(announcementDismissalKey(uid)) || '[]');
-      (Array.isArray(saved) ? saved : []).forEach((id) => dismissedAnnouncementIds.add(String(id)));
-    } catch (e) {}
-  }
-  function saveLocalAnnouncementDismissal(uid, id) {
-    try {
-      const key = announcementDismissalKey(uid);
-      const saved = JSON.parse(localStorage.getItem(key) || '[]');
-      const ids = new Set(Array.isArray(saved) ? saved.map(String) : []);
-      ids.add(String(id));
-      localStorage.setItem(key, JSON.stringify(Array.from(ids)));
-    } catch (e) {}
-  }
   const TYPE_EMOJI = { welcome:'🎉', exam:'🎓', exams:'🎓', study:'📘', community:'💬', support:'🙏', announcement:'📢' };
 
   function timeAgo(iso) {
@@ -1347,7 +1323,6 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderUpdates() {
     const latest = notifs.slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 3);
     $('updatesSection').classList.toggle('on', latest.length > 0);
-    renderAnnouncement();
     const list = $('updatesList');
     list.innerHTML = '';
     latest.forEach((n) => {
@@ -1372,9 +1347,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const cached = JSON.parse(localStorage.getItem(notificationCacheKey(uid)) || '[]');
       if (Array.isArray(cached)) notifs = cached.slice(0, 20);
     } catch (e) {}
-    dismissedAnnouncementIds.clear();
-    loadLocalAnnouncementDismissals(uid);
-    announcementDismissalsReady = true;
     renderUpdates();
 
     // These independent reads used to run sequentially. Fetch them together.
@@ -1382,11 +1354,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const notificationsTask = supabaseClient.from('notifications')
       .select('id, user_id, type, title, body, is_read, popup_shown, created_at')
       .eq('user_id', uid).order('created_at', { ascending: false }).limit(20);
-    const dismissalsTask = supabaseClient.from('notification_dismissals')
-      .select('notification_id').eq('user_id', uid);
-    const [notificationsResult, dismissalsResult] = await Promise.allSettled([
-      notificationsTask, dismissalsTask
-    ]);
+    const [notificationsResult] = await Promise.allSettled([notificationsTask]);
 
     if (notificationsResult.status === 'fulfilled' && !notificationsResult.value.error) {
       notifs = notificationsResult.value.data || [];
@@ -1396,12 +1364,6 @@ document.addEventListener('DOMContentLoaded', () => {
         .slice(0, 5).forEach(queuePopup);
     } else {
       console.warn('[home] Notifications refresh unavailable:', notificationsResult.reason || notificationsResult.value?.error);
-    }
-    if (dismissalsResult.status === 'fulfilled' && !dismissalsResult.value.error) {
-      (dismissalsResult.value.data || []).forEach((row) => {
-        dismissedAnnouncementIds.add(String(row.notification_id));
-        saveLocalAnnouncementDismissal(uid, row.notification_id);
-      });
     }
     renderUpdates();
     await unreadTask;
@@ -1718,31 +1680,6 @@ document.addEventListener('DOMContentLoaded', () => {
       console.warn('[home] weak-topic results unavailable:', error);
     }
   }
-
-  // ----- Latest announcement banner (from the notifications already loaded) -----
-  function renderAnnouncement() {
-    if (!announcementDismissalsReady) { $('annBanner').hidden = true; return; }
-    const DAY7 = 7 * 864e5;
-    const latest = notifs.filter((n) => n.type === 'announcement' && Date.now() - new Date(n.created_at).getTime() < DAY7)
-      .sort((x, y) => new Date(y.created_at) - new Date(x.created_at))[0];
-    const a = latest && !dismissedAnnouncementIds.has(String(latest.id)) ? latest : null;
-    $('annBanner').hidden = !a;
-    if (!a) return;
-    $('annTitle').textContent = a.title || 'Announcement';
-    $('annText').textContent = a.body || '';
-    $('annBanner').dataset.id = a.id;
-  }
-  $('annClose').addEventListener('click', async () => {
-    const id = $('annBanner').dataset.id || '';
-    const user = (await supabaseClient.auth.getUser()).data?.user;
-    if (!id || !user) return;
-    dismissedAnnouncementIds.add(String(id));
-    saveLocalAnnouncementDismissal(user.id, id);
-    $('annBanner').hidden = true;
-    const { error } = await supabaseClient.from('notification_dismissals')
-      .upsert({ user_id: user.id, notification_id: id }, { onConflict: 'user_id,notification_id', ignoreDuplicates: true });
-    if (error) showToast('Dismissed on this device. Sync will retry next time you open PRIME-CBT.');
-  });
 
   // ----- Fast, account-scoped dashboard cache -----
   // Render the last successful values immediately after the local auth session is restored,
