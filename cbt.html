@@ -130,7 +130,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 <body class="pn-has-bottom pn-shared-nav-ready" data-nav="bottom-only" data-nav-parent="practice.html">
 <div class="app">
   <header class="topbar">
-    <a href="practice-setup.html" class="back-btn" id="backLink" aria-label="Leave session"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <button type="button" class="back-btn" id="backLink" aria-label="Return to practice setup"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></button>
     <div class="tt"><h1 id="cbtTitle">PRIME-CBT</h1><p id="cbtSub">Loading…</p></div>
     <span class="timer" id="timer" hidden role="timer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span id="timerText">0:00</span></span>
   </header>
@@ -159,6 +159,10 @@ const CONFIG = {
   defaultSecsPerQ: 60, resumeWindowMs: 6 * 3600 * 1000
 };
 const $ = (id) => document.getElementById(id);
+$('backLink').addEventListener('click', () => {
+  if (history.length > 1) history.back();
+  else location.href = 'practice-setup.html' + location.search;
+});
 const el = { back:$('backLink'), title:$('cbtTitle'), sub:$('cbtSub'), offline:$('offline'), timer:$('timer'), timerText:$('timerText'),
   submitTop:$('submitTop'), content:$('content'), bar:$('bottomBar'), prev:$('prevBtn'), next:$('nextBtn'), progWrap:$('progWrap'), progBar:$('progBar'),
   dlg:$('dlg'), dlgBody:$('dlgBody'), dlgErr:$('dlgErr'), dlgCancel:$('dlgCancel'), dlgOk:$('dlgOk'), toast:$('toast') };
