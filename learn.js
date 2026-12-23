@@ -59,15 +59,20 @@ async function ensurePdfJs(){if(window.pdfjsLib)return;await new Promise((resolv
 async function extractMaterialTopics(url){
  await ensurePdfJs();pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
  const loadingTask=pdfjsLib.getDocument({url,rangeChunkSize:131072,disableAutoFetch:true});
- let timeoutId=null,pdf=null,raw=[];
+ let timeoutId=null,pdf=null;
  const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>{try{loadingTask.destroy();}catch(_){}reject(new Error('PDF topic extraction timed out after 45 seconds.'));},45000);});
- try{
-  pdf=await Promise.race([loadingTask.promise,timeout]);
+ const work=(async()=>{
+  pdf=await loadingTask.promise;
+  let raw=[];
   const outline=await pdf.getOutline();const walk=(items)=>{(items||[]).forEach(x=>{if(x.title)raw.push(x.title);if(x.items?.length)walk(x.items);});};walk(outline);
-  if(raw.length<3){const lines=[],sizes=[];for(let p=1;p<=Math.min(pdf.numPages,60);p++){const tc=await(await pdf.getPage(p)).getTextContent(),rows=new Map();tc.items.forEach(it=>{if(!it.str.trim())return;const y=Math.round(it.transform[5]),r=rows.get(y)||{text:'',size:0};r.text+=it.str+' ';r.size=Math.max(r.size,it.height||0);rows.set(y,r);});rows.forEach(r=>{lines.push(r);sizes.push(r.size);});}sizes.sort((a,b)=>a-b);const median=sizes[Math.floor(sizes.length/2)]||10;raw=lines.filter(x=>x.size>=median*1.25||/^(chapter|unit|module|lesson|topic|section)\s+[\w.]+/i.test(x.text.trim())).map(x=>x.text);}
- }finally{clearTimeout(timeoutId);try{if(pdf)await pdf.destroy();else await loadingTask.destroy();}catch(_){}}
- const stop=/^(contents?|table of contents|references?|bibliography|index|preface|foreword|acknowledg\w*|summary|conclusions?|objectives?|review questions?|exercises?|answers?|appendix.*|further reading|abstract|glossary)$/i,seen=new Set(),out=[];
- raw.forEach(value=>{let t=String(value||'').replace(/\s+/g,' ').replace(/^\s*((chapter|topic|unit|module|lesson|section)\s*)?([0-9]+(\.[0-9]+)*|[ivxl]+)[.):\-\s]+/i,'').replace(/[.:\s]+$/,'').trim();const k=topicKey(t);if(t.length>=4&&t.length<=100&&!stop.test(t)&&/[a-z]/i.test(t)&&k&&!seen.has(k)){seen.add(k);out.push(t);}});
+  if(raw.length<3){const lines=[],sizes=[];for(let p=1;p<=Math.min(pdf.numPages,60);p++){const tc=await(await pdf.getPage(p)).getTextContent(),rows=new Map();tc.items.forEach(it=>{if(!it.str.trim())return;const y=Math.round(it.transform[5]),r=rows.get(y)||{text:'',size:0};r.text+=it.str+' ';r.size=Math.max(r.size,it.height||0);rows.set(y,r);});rows.forEach(r=>{lines.push(r);sizes.push(r.size);});}sizes.sort((a,b)=>a-b);const median=sizes[Math.floor(sizes.length/2)]||10;raw=lines.filter(x=>x.size>=median*1.25||/^(chapter|unit|module|lesson|topic|section)\\s+[\\w.]+/i.test(x.text.trim())).map(x=>x.text);}
+  return raw;
+ })();
+ let raw=[];
+ try{raw=await Promise.race([work,timeout]);}
+ finally{clearTimeout(timeoutId);try{if(pdf)await pdf.destroy();else await loadingTask.destroy();}catch(_){}}
+ const stop=/^(contents?|table of contents|references?|bibliography|index|preface|foreword|acknowledg\\w*|summary|conclusions?|objectives?|review questions?|exercises?|answers?|appendix.*|further reading|abstract|glossary)$/i,seen=new Set(),out=[];
+ raw.forEach(value=>{let t=String(value||'').replace(/\\s+/g,' ').replace(/^\\s*((chapter|topic|unit|module|lesson|section)\\s*)?([0-9]+(\\.[0-9]+)*|[ivxl]+)[.):\\-\\s]+/i,'').replace(/[.:\\s]+$/,'').trim();const k=topicKey(t);if(t.length>=4&&t.length<=100&&!stop.test(t)&&/[a-z]/i.test(t)&&k&&!seen.has(k)){seen.add(k);out.push(t);}});
  return out.slice(0,50);
 }
 function renderCoursePdfMaterials(){
@@ -148,7 +153,7 @@ async function loadCoursePdfMaterials(){
      if(saved.error)throw saved.error;
      if(runId!==pdfExtractionRun||String(selectedCourse?.id)!==courseId)return;
      materialTopics.set(String(m.id),found);
-     await refreshMergedCourseTopics(found);
+     await refreshMergedCourseTopics(found,courseId);
     }
    }catch(e){console.warn('PDF topic extraction:',m.title,e.message);}
    finally{m._extracting=false;if(runId===pdfExtractionRun)renderCoursePdfMaterials();}
@@ -164,13 +169,16 @@ function mergeCourseTopicRows(baseRows,sourceRows,extraRows){
  (baseRows||[]).forEach(add);(sourceRows||[]).forEach(add);(extraRows||[]).forEach(title=>add({title,source:'pdf'}));
  return Array.from(merged.values());
 }
-async function refreshMergedCourseTopics(extraRows=[]){
- if(!selectedCourse)return;
+async function refreshMergedCourseTopics(extraRows=[],expectedCourseId=null){
+ const targetCourse=selectedCourse;
+ if(!targetCourse||(expectedCourseId&&String(targetCourse.id)!==String(expectedCourseId)))return;
+ const targetId=String(targetCourse.id);
  let sourceRows=[];
- try{const r=await db.rpc('get_course_topics',{p_code:selectedCourse.code||selectedCourse.title});if(r.error)throw r.error;sourceRows=(r.data||[]).map(x=>({id:x.topic_key||x.topic,title:x.topic,description:Number(x.question_count)>0?Number(x.question_count)+' practice questions · complete lesson available':(Number(x.material_count)>0?'From '+Number(x.material_count)+' PDF material(s)':'Open detailed lesson, examples and revision notes'),source:'pdf'}));}
+ try{const r=await db.rpc('get_course_topics',{p_code:targetCourse.code||targetCourse.title});if(r.error)throw r.error;sourceRows=(r.data||[]).map(x=>({id:x.topic_key||x.topic,title:x.topic,description:Number(x.question_count)>0?Number(x.question_count)+' practice questions · complete lesson available':(Number(x.material_count)>0?'From '+Number(x.material_count)+' PDF material(s)':'Open detailed lesson, examples and revision notes'),source:'pdf'}));}
  catch(e){console.warn('Merged course topics:',e.message);}
+ if(String(selectedCourse?.id)!==targetId)return;
  topics=mergeCourseTopicRows(topics,sourceRows,extraRows);
- localStorage.setItem(topicCacheKey(selectedCourse),JSON.stringify({topics,departmentCourse}));
+ localStorage.setItem(topicCacheKey(targetCourse),JSON.stringify({topics,departmentCourse}));
  renderTopics();
 }
 async function openCourse(id){pdfExtractionRun++;selectedCourse=courses.find(c=>String(c.id)===String(id));if(!selectedCourse)return;selectedTopic=null;show('learnTopics');scrollLearnToTop();loadCoursePdfMaterials();$('learnTopicHeading').textContent='Topics';$('learnTopicIntro').textContent=[selectedCourse.code,selectedCourse.title].filter(Boolean).join(' · ')+' — choose a topic to open its complete lesson.';const cached=localStorage.getItem(topicCacheKey(selectedCourse));if(cached){try{const v=JSON.parse(cached);topics=v.topics||[];departmentCourse=v.departmentCourse||null;renderTopics();}catch(_){$('learnTopicGrid').innerHTML='<div class="learn-status">Loading topics…</div>';}}else $('learnTopicGrid').innerHTML='<div class="learn-status">Loading topics…</div>';try{const [d,p]=await Promise.all([db.from('department_courses').select('id,course_id,course_code,course_title,level,department_key,department,semester').eq('course_id',selectedCourse.id),db.from('profiles').select('department').eq('id',user.id).maybeSingle()]);if(d.error)throw d.error;const rows=d.data||[],dept=String(p.data?.department||'').trim().toLowerCase();departmentCourse=rows.find(x=>String(x.department_key||x.department||'').trim().toLowerCase()===dept)||rows[0]||null;let fresh=[];if(departmentCourse){const t=await db.from('learning_topics').select('id,title,description,sort_order').eq('department_course_id',departmentCourse.id).eq('status','published').order('sort_order',{ascending:true});if(t.error)throw t.error;fresh=(t.data||[]).map(x=>({...x,source:'lesson'}));}let sourceRows=[];const merged=await db.rpc('get_course_topics',{p_code:selectedCourse.code||selectedCourse.title});if(!merged.error)sourceRows=(merged.data||[]).map(x=>({id:x.topic_key||x.topic,title:x.topic,description:Number(x.question_count)>0?Number(x.question_count)+' practice questions · complete lesson available':(Number(x.material_count)>0?'From '+Number(x.material_count)+' PDF material(s)':'Open detailed lesson, examples and revision notes'),source:'pdf'}));topics=mergeCourseTopicRows(fresh,sourceRows);localStorage.setItem(topicCacheKey(selectedCourse),JSON.stringify({topics,departmentCourse}));renderTopics();scrollLearnToTop();}catch(e){if(!cached)$('learnTopicGrid').innerHTML='<div class="learn-status">'+esc(e.message||'Could not load topics.')+'</div>';}}
