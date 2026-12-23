@@ -2203,7 +2203,10 @@ html body > #explainSheet .ex-all-complete{
         const cacheKey=ocrCacheKey(pageNo);
         ocrTextMemory.set(cacheKey,recognised);
         let persisted=true;
-        try{localStorage.setItem(cacheKey,JSON.stringify(recognised));}catch(error){persisted=false;console.warn('[PDF OCR] local cache is full; keeping recognised text for this session.',error);}
+        // Keep the shared storage helper as the canonical persistence path; it safely
+        // handles storage failures without losing the in-memory OCR result.
+        try{storeSet(ocrCacheKey(pageNo),recognised);}catch(error){persisted=false;console.warn('[PDF OCR] local cache is full; keeping recognised text for this session.',error);}
+        if(persisted){try{const saved=storeGet(cacheKey,'');persisted=typeof saved==='string'&&saved===recognised;}catch{persisted=false;}}
         if(status)status.textContent='Recognised text from page '+pageNo+'. '+(persisted?'Saved on this device for later visits.':'Available until this reader is closed because device storage is full.');
         toast(persisted?'Scanned page text recognised and saved on this device.':'Text recognised; device storage is full, so it is available for this session.');
         if(readerSearchQuery)runReaderSearch(readerSearchQuery);
