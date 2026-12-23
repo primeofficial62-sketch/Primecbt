@@ -39,7 +39,7 @@ test('Materials pushes each screen once and restores without pushing duplicates'
   assert.match(learn, /window\.addEventListener\('popstate',event=>/);
   assert.equal(count(learn, /addEventListener\('popstate'/g), 1);
   assert.match(learn, /\$\('learnBackLevels'\)\.onclick=\(\)=>\{if\(history\.state\?\.primeMaterialsRoute\)history\.back\(\)/);
-  assert.match(learn, /\$\('learnBackCourses'\)\.onclick=\(\)=>\{if\(history\.state\?\.primeMaterialsRoute\)history\.back\(\)/);
+  assert.match(learn, /\$\('learnBackCourses'\)\.onclick=\(\)=>\{pdfExtractionRun\+\+;if\(history\.state\?\.primeMaterialsRoute\)history\.back\(\)/);
   assert.match(learn, /\$\('learnBackTopics'\)\.onclick=\(\)=>\{if\(history\.state\?\.primeMaterialsRoute\)history\.back\(\)/);
   assert.match(learn, /function seedLearnHistory\(route\)/);
   assert.match(materials, /learn\.js\?v=20261223-back-navigation-1/);
