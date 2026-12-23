@@ -606,6 +606,16 @@ main.content,
 @media(min-width:640px){.profile-redesign{max-width:760px;margin-inline:auto!important;padding:24px!important}.academic-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.profile-shortcuts{gap:14px}.profile-shortcut{min-height:145px;padding:17px}}
 @media(max-width:360px){.profile-redesign{padding:12px!important}.profile-header{padding:13px!important;grid-template-columns:50px minmax(0,1fr)!important}.profile-header .avatar{width:50px!important;height:50px!important}.profile-shortcuts{gap:8px}.profile-shortcut{padding:11px;min-height:126px}}
 
+
+/* Final specificity pass: the Worker-wide theme keeps these approved cards opaque. */
+body .profile-shortcut,body .profile-menu{background:#10192B!important;background-color:#10192B!important;border-color:#273852!important;color:#F8FAFC!important}
+body .profile-shortcut .shortcut-icon,body .profile-menu-icon{background:#172B3C!important;background-color:#172B3C!important;color:#31D3A2!important}
+body .profile-shortcut strong,body .profile-menu-item strong{color:#F8FAFC!important}
+body .profile-shortcut small,body .profile-menu-item small{color:#94A3B8!important}
+body .profile-menu-item{background:#10192B!important;background-color:#10192B!important;color:#F8FAFC!important;border-color:rgba(148,163,184,.12)!important}
+body .profile-menu-item>b,body .shortcut-arrow{color:#94A3B8!important}
+body .profile-edit-link,body .section-link{color:#31D3A2!important}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=20261206r6">
 
