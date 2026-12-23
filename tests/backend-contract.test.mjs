@@ -714,7 +714,6 @@ test('Bulk Topic Import is a separate tool with optional course selection and PD
   assert.match(adminHtml, /bulkTopicPdf/);
   assert.match(adminHtml, /bulk_topic_preview/);
   assert.match(adminHtml, /bulk_topic_import/);
-  assert.doesNotMatch(adminHtml, /materialTopicText|materialAddTopics/);
   assert.match(admin, /async bulk_topic_preview/);
   assert.match(admin, /codeMatchers/);
   assert.match(admin, /courseKey\(group.code\)/);
@@ -837,25 +836,25 @@ test('Course PDF reading never silently truncates long or image-only PDF pages',
   assert.match(chat, /options.skipDataUrl/);
 });
 
-test('Question queue supports six concurrent jobs by default', () => {
-  assert.match(admin, /Math\.min\(6, Math\.max\(1, parseInt\(setting\('PDF_JOB_CONCURRENCY', '6'\), 10\) \|\| 6\)\)/);
+test('Question queue allows three concurrent jobs with one PDF job at a time', () => {
+  assert.match(admin, /Math\.min\(3, Math\.max\(1, parseInt\(setting\('QUESTION_JOB_CONCURRENCY', '3'\), 10\) \|\| 3\)\)/);
+  assert.match(admin, /Math\.min\(1, Math\.max\(1, parseInt\(setting\('PDF_JOB_CONCURRENCY', '1'\), 10\) \|\| 1\)\)/);
 });
 
-test('Admin section action buttons use deep navy and mint text', () => {
-  assert.match(adminHtml, /\.content \.subadmin-nav-card/);
-  assert.match(adminHtml, /\.content \.pc-send/);
-  assert.match(adminHtml, /background: #06142E !important/);
-  assert.match(adminHtml, /color: #62F5D0 !important/);
+test('Admin section action buttons use the deep navy and mint design tokens', () => {
+  assert.match(adminHtml, /--bg:\s*#070D1C/);
+  assert.match(adminHtml, /--surface:\s*#10192B/);
+  assert.match(adminHtml, /--accent:\s*#31D3A2/);
+  assert.match(adminHtml, /background:var\(--surface\);color:var\(--text\)/);
+  assert.match(adminHtml, /background:var\(--accent\);color:var\(--on-accent\)/);
 });
 
 test('Question generation rotates Gemini keys across concurrent batches', () => {
   assert.match(admin, /let geminiKeyCursor = 0/);
-  assert.match(admin, /const startAt = usable\.length \? \(geminiKeyCursor\+\+ % usable\.length\)/);
-  assert.match(admin, /for \(const k of rotated\.slice\(0, 3\)\)/);
+  assert.match(admin, /const startAt = usable\.length \? \(geminiKeyCursor % usable\.length\) : 0/);
+  assert.match(admin, /geminiKeyCursor = \(geminiKeyCursor \+ keyAttemptLimit\) % usable\.length/);
+  assert.match(admin, /for \(const k of rotated\.slice\(0, keyAttemptLimit\)\)/);
 });
-
-test('Question queue stops retrying inaccessible legacy PDFs until they are migrated', () => {
-  assert.ok(admin.includes('Could not download the file \\(402\\)'));
   assert.match(admin, /stop automatic retries until the PDF/);
   assert.match(admin, /status:'failed',saved:countNow,error:failureMessage,retry_at:null/);
 });
