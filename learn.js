@@ -100,7 +100,7 @@ async function ensurePdfJs(){
  await pdfJsLoadPromise;
 }
 async function extractMaterialTopics(url){
- await ensurePdfJs();pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ await ensurePdfJs(); // Keep the worker URL paired with whichever CDN script loaded successfully.
  const loadingTask=pdfjsLib.getDocument({url,rangeChunkSize:131072,disableAutoFetch:true});
  let timeoutId=null,pdf=null;
  const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>{try{loadingTask.destroy().catch(()=>{});}catch(_){}reject(new Error('PDF topic extraction timed out after 45 seconds.'));},45000);});
