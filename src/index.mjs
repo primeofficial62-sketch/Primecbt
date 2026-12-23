@@ -12,6 +12,29 @@ import { handleAdmin } from "./handlers/admin.mjs";
 import { handleR2Upload, handleR2Pdf } from "./handlers/r2-materials.mjs";
 import { runCommunityNewsSync, handleCommunityImage, startCommunityNewsSyncRun, finishCommunityNewsSyncRun } from "./handlers/community-news.mjs";
 
+function cleanInternalHtmlHref(value, baseUrl) {
+  try {
+    const target = new URL(value, baseUrl);
+    if (target.origin !== baseUrl.origin || !/\.html$/i.test(target.pathname)) return null;
+    target.pathname = target.pathname === "/index.html"
+      ? "/"
+      : target.pathname.replace(/\.html$/i, "");
+    return target.pathname + target.search + target.hash;
+  } catch (_) {
+    return null;
+  }
+}
+function rewriteInternalHtmlLinks(rewriter, baseUrl) {
+  return rewriter.on("a[href]", {
+    element(element) {
+      const current = element.getAttribute("href");
+      if (!current) return;
+      const clean = cleanInternalHtmlHref(current, baseUrl);
+      if (clean) element.setAttribute("href", clean);
+    }
+  });
+}
+
 const AI_PROTECTED_PATHS = new Set([
   "/api/assistant", "/api/lesson-image", "/api/explain", "/api/study-tools",
   "/api/learning-intelligence", "/api/ai-intelligence", "/api/ai-attachments"
@@ -235,14 +258,16 @@ export default {
     // The public marketing landing page has its own intentional black/green design.
     // Do not inject the in-app theme over it; only app routes receive the app theme.
     const isPublicLandingPage = incomingUrl.pathname === "/" || incomingUrl.pathname === "/index.html";
-    if (contentType.includes("text/html") && isPublicLandingPage) return assetResponse;
+    if (contentType.includes("text/html") && isPublicLandingPage) {
+      return rewriteInternalHtmlLinks(new HTMLRewriter(), incomingUrl).transform(assetResponse);
+    }
 
     // Keep the shared PRIME brand and route-specific theme assets current across app pages.
     if (contentType.includes("text/html")) {
       try {
         const isDedicatedAuthPage = incomingUrl.pathname === "/login.html" || incomingUrl.pathname === "/signup.html";
         const isCommunityPage = incomingUrl.pathname === "/community.html" || incomingUrl.pathname === "/community";
-        return new HTMLRewriter().on("head", {
+        return rewriteInternalHtmlLinks(new HTMLRewriter(), incomingUrl).on("head", {
           element(element) {
             // Community keeps its established deep-navy and emerald palette; all other routes keep the unified app theme.
             const themeStyles = isCommunityPage

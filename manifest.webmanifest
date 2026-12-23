@@ -1,11 +1,11 @@
 {
   "name": "PRIME CBT",
   "short_name": "PRIME CBT",
-  "start_url": "/home.html",
+  "start_url": "/home",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#050B1A",
-  "theme_color": "#050B1A",
+  "background_color": "#070D1C",
+  "theme_color": "#070D1C",
   "icons": [
     {
       "src": "/prime-cbt-app-icon.svg?v=20261215-transparent",

@@ -566,14 +566,17 @@ test('home startup tolerates removed optional More and AI card controls', () => 
   assert.doesNotMatch(home, /\$\('aiCard'\)\.href/);
 });
 
-test('service worker invalidates old static assets after dashboard recovery deploy', () => {
-  assert.match(serviceWorker, /const VERSION = 'v[0-9]+-[a-z0-9-]+'/);
+test('service worker invalidates old caches and takes control after dashboard recovery deploy', () => {
+  assert.match(serviceWorker, /const VERSION = ["']v[0-9]+-[a-z0-9-]+["']/);
   assert.doesNotMatch(serviceWorker, /v95-wem-topic-counts-catalogue-merge-20261216/);
-  assert.match(serviceWorker, /keys\.filter\(\(k\) => !keep\.includes\(k\)\)/);
+  assert.match(serviceWorker, /caches\.keys\(\)/);
+  assert.match(serviceWorker, /caches\.delete\(key\)/);
+  assert.match(serviceWorker, /self\.skipWaiting\(\)/);
+  assert.match(serviceWorker, /self\.clients\.claim\(\)/);
 });
 
 test('worker serves versioned PRIME theme assets after brand rollout', () => {
-  assert.ok(workerEntry.includes('/prime-unified-theme.css?v=9'));
+  assert.ok(workerEntry.includes('/prime-unified-theme.css?v=10'));
   assert.ok(!workerEntry.includes('prime-theme.css'));
   assert.ok(!workerEntry.includes('theme-rollout.css'));
   assert.ok(!workerEntry.includes('theme-rollout.js'));

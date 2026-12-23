@@ -4,16 +4,16 @@ import { readFileSync } from 'node:fs';
 
 const home = readFileSync(new URL('../home.html', import.meta.url), 'utf8');
 
-test('home profile dropdown keeps the plan label on its own visible compact row', () => {
-  assert.match(home, /id="dropdownPlanTag">Basic plan<\/span>/);
+test('home profile dropdown keeps the student identity in its own compact row', () => {
+  assert.match(home, /id="profileDropdown"/);
+  assert.match(home, /class="profile-dropdown-plan-row"><span class="profile-dropdown-identity"/);
   assert.match(home, /\.profile-dropdown-plan-row\{display:flex;flex-direction:column/);
   assert.match(home, /min-width:max-content;max-width:none/);
-  assert.match(home, /badge\.hidden = false/);
 });
 
-test('home plan badge paints Basic immediately and upgrades only from PrimePro status', () => {
-  assert.match(home, /syncDropdownPlan\(null\);/);
-  assert.match(home, /PrimePro\.init\(supabaseClient, \{ intro: false \}\)/);
-  assert.match(home, /syncDropdownPlan\(event && event\.detail\)/);
-  assert.match(home, /Current plan: /);
+test('home profile dropdown opens and closes from its profile trigger', () => {
+  assert.match(home, /id="topAvatar" aria-label="Open profile menu"/);
+  assert.match(home, /id="profileDropdown" hidden/);
+  assert.match(home, /profileDropdown\.hidden = !open/);
+  assert.match(home, /profileTrigger\.addEventListener\('click'/);
 });
