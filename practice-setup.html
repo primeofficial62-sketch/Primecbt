@@ -12,16 +12,16 @@
   <link rel="stylesheet" href="responsive.css">
   <style>
     :root {
-      --bg: #060b1a;
-      --surface: #0f172a;
+      --bg: #070D1C;
+      --surface: #10192B;
       --surface-2: #1e293b;
       --border: #334155;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --muted-light: #cbd5e1;
-      --emerald: #10b981;
-      --emerald-bright: #34d399;
-      --teal: #2dd4bf;
+      --emerald: #31D3A2;
+      --emerald-bright: #31D3A2;
+      --teal: #31D3A2;
       --amber: #fbbf24;
       --red: #f87171;
       --purple: #a78bfa;
@@ -274,9 +274,9 @@
     .session-preview {
       margin: 4px 0 18px;
       padding: 14px 15px;
-      border: 1px solid rgba(16,185,129,.25);
+      border: 1px solid rgba(49,211,162,.25);
       border-radius: 15px;
-      background: linear-gradient(145deg,rgba(16,185,129,.09),rgba(15,23,42,.82) 72%);
+      background: linear-gradient(145deg,rgba(49,211,162,.09),rgba(15,23,42,.82) 72%);
     }
     .session-preview-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:9px; }
     .session-preview-head strong { font-size:var(--fs-body); color:var(--emerald-bright); }
@@ -360,7 +360,7 @@
     .start-btn {
       width: 100%; min-height: 50px; padding: 0 16px;
       border: none; border-radius: 14px;
-      background: linear-gradient(135deg, #10b981, #059669);
+      background: linear-gradient(135deg, #31D3A2, #059669);
       color: #022c22;
       font-size: clamp(14px, 3.8vw, 16px); font-weight: 700;
       display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -401,16 +401,16 @@
     }
   
 /* PRIME CBT setup — same deep-navy and emerald system as the exam screen. */
-:root{color-scheme:dark;--bg:#050B1A;--surface:#0B1530;--surface-2:#142038;--border:#20304E;--text:#FFFFFF;--muted:#CBD5E1;--emerald:#00E5B0;--emerald-bright:#00E5B0;--teal:#00E5B0}
-html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme:dark!important}.topbar{background:#0B1530!important;border-bottom:1px solid #20304E!important}.back-btn{background:#0B1530!important;border:1px solid #20304E!important;color:#FFFFFF!important}.back-btn svg{stroke:currentColor!important}:focus-visible{outline-color:#00E5B0!important}
-.option-chip,.mode-card,.toggle-row,.info-card,.session-preview{background:#0B1530!important;border:1px solid #20304E!important;color:#FFFFFF!important;box-shadow:none!important}.option-chip .chip-n{color:#CBD5E1!important}
-.option-chip.active{background:#00E5B0!important;border-color:#00E5B0!important;color:#04121A!important;box-shadow:0 0 0 1px rgba(0,229,176,.2)!important}.option-chip.active .chip-n{color:#04121A!important}
-.mode-card.active{background:#142038!important;border-color:#00E5B0!important;box-shadow:0 0 0 1px rgba(0,229,176,.2)!important}.mode-icon{background:rgba(0,229,176,.12)!important;color:#00E5B0!important}.mode-card.active .mode-icon{background:rgba(0,229,176,.18)!important}
-.toggle-row[aria-checked="true"] .toggle{background:#00E5B0!important}.info-card h3,.session-preview-head strong,.section-meta b{color:#00E5B0!important}
+:root{color-scheme:dark;--bg:#070D1C;--surface:#10192B;--surface-2:#142038;--border:#20304E;--text:#FFFFFF;--muted:#CBD5E1;--emerald:#31D3A2;--emerald-bright:#31D3A2;--teal:#31D3A2}
+html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme:dark!important}.topbar{background:#10192B!important;border-bottom:1px solid #20304E!important}.back-btn{background:#10192B!important;border:1px solid #20304E!important;color:#FFFFFF!important}.back-btn svg{stroke:currentColor!important}:focus-visible{outline-color:#31D3A2!important}
+.option-chip,.mode-card,.toggle-row,.info-card,.session-preview{background:#10192B!important;border:1px solid #20304E!important;color:#FFFFFF!important;box-shadow:none!important}.option-chip .chip-n{color:#CBD5E1!important}
+.option-chip.active{background:#31D3A2!important;border-color:#31D3A2!important;color:#04121A!important;box-shadow:0 0 0 1px rgba(49,211,162,.2)!important}.option-chip.active .chip-n{color:#04121A!important}
+.mode-card.active{background:#142038!important;border-color:#31D3A2!important;box-shadow:0 0 0 1px rgba(49,211,162,.2)!important}.mode-icon{background:rgba(49,211,162,.12)!important;color:#31D3A2!important}.mode-card.active .mode-icon{background:rgba(49,211,162,.18)!important}
+.toggle-row[aria-checked="true"] .toggle{background:#31D3A2!important}.info-card h3,.session-preview-head strong,.section-meta b{color:#31D3A2!important}
 .toggle-row .toggle-info h3,.toggle-row .toggle-info p,.session-preview .session-preview-head strong,.session-preview .session-preview-head span,.session-preview .preview-item span,.session-preview .preview-item b{color:#FFFFFF!important}
-.state-btn,.start-btn,.paper-action.primary{background:#00E5B0!important;color:#04121A!important;border-color:#00E5B0!important;box-shadow:none!important}.start-btn:not(:disabled):hover{filter:brightness(1.08)}
-.live-pill{background:#142038!important;color:#00E5B0!important;border:1px solid rgba(0,229,176,.4)!important}.live-pill.on,.live-pill.sync,.live-pill.off{color:#00E5B0!important;border-color:rgba(0,229,176,.4)!important}.live-pill .live-dot,.live-pill.on .live-dot,.live-pill.sync .live-dot,.live-pill.off .live-dot{background:#00E5B0!important}
-@media(hover:hover){.option-chip:not(:disabled):hover{border-color:#00E5B0!important;color:#FFFFFF!important}.mode-card:hover,.toggle-row:hover{border-color:#00E5B0!important}}
+.state-btn,.start-btn,.paper-action.primary{background:#31D3A2!important;color:#04121A!important;border-color:#31D3A2!important;box-shadow:none!important}.start-btn:not(:disabled):hover{filter:brightness(1.08)}
+.live-pill{background:#142038!important;color:#31D3A2!important;border:1px solid rgba(49,211,162,.4)!important}.live-pill.on,.live-pill.sync,.live-pill.off{color:#31D3A2!important;border-color:rgba(49,211,162,.4)!important}.live-pill .live-dot,.live-pill.on .live-dot,.live-pill.sync .live-dot,.live-pill.off .live-dot{background:#31D3A2!important}
+@media(hover:hover){.option-chip:not(:disabled):hover{border-color:#31D3A2!important;color:#FFFFFF!important}.mode-card:hover,.toggle-row:hover{border-color:#31D3A2!important}}
 
     @media(max-width:1023.98px){html body .bottom-cta{padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}}
   </style>
