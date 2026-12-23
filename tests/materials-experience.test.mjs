@@ -92,3 +92,15 @@ test("Materials course library filters profile-selected courses per level and fa
   assert.match(learn, /tabs\.hidden=!courseScopeReady\|\|!hasSavedForLevel/);
   assert.match(learn, /courseScope='all'/);
 });
+
+test("PDF reading progress preserves the newest local checkpoint and retries cloud sync when online", async () => {
+  const reader = await read("pdf-reader.html");
+  assert.match(reader, /const progressTimestampKey = id => progressKey\(id\) \+ '_updated_at'/);
+  assert.match(reader, /storeReadingProgressCheckpoint\(materialId, page, checkpointAt\)/);
+  assert.match(reader, /remoteTimestamp >= localTimestamp/);
+  assert.match(reader, /remotePage <= totalPages/);
+  assert.match(reader, /window\.addEventListener\('online',[\s\S]*?queueProgressSync\(true\)/);
+  assert.match(reader, /window\.addEventListener\('pagehide',[\s\S]*?storeReadingProgressCheckpoint/);
+  assert.match(reader, /document\.addEventListener\('visibilitychange',[\s\S]*?storeReadingProgressCheckpoint/);
+  assert.doesNotMatch(reader, /storeSet\(progressKey\(material/);
+});
