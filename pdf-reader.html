@@ -1053,6 +1053,8 @@ html body > #explainSheet .ex-all-complete{
           await page.render({canvasContext:ctx,viewport:vp,background:'rgb(255,255,255)'}).promise;
           if(doc!==pdfDoc)return;
           thumbCache.set(n,canvas);
+          // Keep a small rolling thumbnail cache so long documents cannot retain hundreds of canvases.
+          while(thumbCache.size>48){const oldest=thumbCache.keys().next().value;if(oldest===n)break;thumbCache.delete(oldest);}
           document.querySelectorAll('.thumb-item[data-page-no="'+n+'"]').forEach(item=>{
             const ph=item.querySelector('[data-thumb-page]');
             if(ph)ph.replaceWith(cloneThumbnailCanvas(canvas));
