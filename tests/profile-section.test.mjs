@@ -24,9 +24,9 @@ test('student profile renders the compact academic summary and routes staff else
   assert.match(profile, /id="academicUniversity"/);
   assert.match(profile, /id="academicDeptLevel"/);
   assert.match(profile, /id="courseCount"/);
-  assert.match(profile, /function renderAcademicInfo\\(p\\)/);
+  assert.match(profile, /function renderAcademicInfo\(p\)/);
   assert.match(profile, /primaryRole !== 'student'/);
-  assert.match(profile, /staff-profile\\.html/);
+  assert.match(profile, /staff-profile\.html/);
   assert.match(profile, /student_department_courses/);
   assert.doesNotMatch(profile, /id="profileStats"/);
 });
