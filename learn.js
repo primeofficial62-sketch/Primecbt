@@ -118,6 +118,17 @@ async function extractMaterialTopics(url){
  raw.forEach(value=>{let t=String(value||'').replace(/\s+/g,' ').replace(/^\s*((chapter|topic|unit|module|lesson|section)\s*)?([0-9]+(\.[0-9]+)*|[ivxl]+)[.):\-\s]+/i,'').replace(/[.:\s]+$/,'').trim();const k=topicKey(t);if(t.length>=4&&t.length<=100&&!stop.test(t)&&/[a-z]/i.test(t)&&k&&!seen.has(k)){seen.add(k);out.push(t);}});
  return out.slice(0,50);
 }
+function normalizeExtractedMaterialTopics(values){
+ const seen=new Set(),valid=[];
+ (Array.isArray(values)?values:[]).forEach(value=>{
+  const topic=String(value||'').replace(/\\s+/g,' ').trim();
+  const key=topicKey(topic);
+  // Match the material_topics INSERT policy before sending any batch to Supabase.
+  if(topic.length<4||topic.length>80||!key||!isReadableLearnTopic(topic)||seen.has(key))return;
+  seen.add(key);valid.push(topic);
+ });
+ return valid.slice(0,50);
+}
 function renderCoursePdfMaterials(){
   const box=$('learnPdfMaterials');if(!box)return;box.replaceChildren();
   if(!courseMaterials.length)return;
@@ -191,7 +202,7 @@ async function loadCoursePdfMaterials(){
    const m=pending[cursor++];
    m._extracting=true;renderCoursePdfMaterials();
    try{
-    const found=await extractMaterialTopics(m.file_url);
+    const found=normalizeExtractedMaterialTopics(await extractMaterialTopics(m.file_url));
     if(runId!==pdfExtractionRun||String(selectedCourse?.id)!==courseId)return;
     if(found.length){
      const rows=found.map(topic=>({material_id:String(m.id),course:courseCode,course_key:courseKey,topic,topic_key:topicKey(topic)}));
