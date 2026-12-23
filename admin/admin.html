@@ -4759,7 +4759,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         (r && r.code === 'premium_3m'
           ? '<div class="fld"><label>Duration</label><div class="hint">3 months from the student&#39;s payment date.</div></div>'
           : '<div class="fld"><label for="pk_months">Months *</label><input id="pk_months" type="number" inputmode="numeric" min="1" max="36" value="' + (r ? r.months : 1) + '"></div>') +
-        '<div class="fld"><label for="pk_ben">Benefits (one per line, max 8)</label><textarea id="pk_ben" rows="5">' + esc(((r && r.benefits) || ['Unlimited AI explanations', 'Unlimited practice sessions']).join('\n')) + '</textarea></div>' +
+        '<div class="fld"><label for="pk_ben">Marketing notes (one per line, max 8)</label><div class="count">These notes are descriptive only. The Basic, Pro and Elite feature entitlements matrix above is the source of truth for what each plan actually unlocks.</div><textarea id="pk_ben" rows="5">' + esc(((r && r.benefits) || ['Unlimited AI explanations', 'Unlimited practice sessions']).join('\n')) + '</textarea></div>' +
         '<div class="fld"><label for="pk_order">Order (1 shows first)</label><input id="pk_order" type="number" inputmode="numeric" value="' + (r ? r.sort_order : rows.length + 1) + '"></div>' +
         '<div class="fld check"><input type="checkbox" id="pk_active"' + (!r || r.active ? ' checked' : '') + '><label for="pk_active" style="margin:0">Visible to students</label></div>' +
         '<button class="btn primary" id="pk_save">Save package</button> <button class="btn" id="pk_cancel">Cancel</button></div>';
