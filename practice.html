@@ -253,6 +253,13 @@ html body main.wrap #home > .welcome{margin-top:0!important}
 #levelGrid .learn-choice-icon{position:relative;display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border:1px solid rgba(49,211,162,.42);border-radius:14px;background:rgba(49,211,162,.14);color:var(--primary)}
 #levelGrid .learn-choice-icon svg{width:25px;height:25px;color:var(--primary)}
 #levelGrid .learn-choice-copy{display:flex!important;flex:1 1 auto;flex-direction:column!important;align-items:flex-start!important;justify-content:center;gap:5px;min-width:0;width:100%;line-height:1.35}
+/* Keep level text and course totals inside each framed card.
+   A 100%-wide flex child beside the icon was wider than the button,
+   pushing labels such as "0 courses" outside the right-hand frame. */
+#levelGrid .level-card.learn-choice-card{overflow:hidden!important;border:1px solid #405477!important;min-width:0!important}
+#levelGrid .learn-choice-copy{flex:1 1 0%!important;width:auto!important;max-width:100%!important;min-width:0!important;overflow:hidden}
+#levelGrid .learn-choice-copy strong,#levelGrid .learn-choice-copy small{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+
 #levelGrid .learn-choice-copy strong{display:block!important;width:100%;color:#F3F7FF;font-size:15px;font-weight:750;line-height:1.3}
 #levelGrid .learn-choice-copy small{display:block!important;width:100%;margin:0!important;color:#A7B8D2;font-size:12px;font-weight:500;line-height:1.45;white-space:normal}
 #levelGrid .level-card::before,#levelGrid .level-card::after{content:none!important;display:none!important}
