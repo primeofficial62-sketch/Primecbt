@@ -202,7 +202,7 @@
     .review-option.is-correct { border-color:rgba(49,211,162,.45); background:rgba(49,211,162,.08); color:var(--emerald-bright); }
     .review-option.is-correct .option-letter { background:var(--emerald); color:var(--on-em); }
     .review-option.is-selected-wrong { border-color:rgba(248,113,113,.45); background:rgba(248,113,113,.08); color:var(--red); }
-    .review-option .option-state { margin-left:auto; flex-shrink:0; font-size:.68rem; font-weight:800; text-transform:uppercase; }
+    .review-option .option-state { margin-left:auto; flex-shrink:0; font-size:.68rem; font-weight:800; text-transform:uppercase; }.review-option-body{display:flex;flex:1;min-width:0;flex-direction:column;gap:.45rem}.review-option-explanation{display:block;padding-top:.5rem;border-top:1px solid rgba(49,211,162,.28);font-size:.82rem;line-height:1.5;white-space:pre-line;color:var(--text);overflow-wrap:anywhere}.review-option-explanation b{display:block;margin-bottom:.2rem;color:var(--emerald-bright);font-size:.7rem;text-transform:uppercase;letter-spacing:.04em}
     .review-details { margin-top:.75rem; border-top:1px solid var(--border); padding-top:.65rem; }
     .review-details summary { cursor:pointer; color:var(--emerald-bright); font-size:.82rem; font-weight:700; min-height:2rem; display:flex; align-items:center; }
     .review-topic { display:inline-flex; margin-bottom:.45rem; color:var(--muted); font-size:.74rem; }
@@ -236,15 +236,15 @@
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   
 /* PRIME CBT results — consistent deep-navy and emerald theme in every mode. */
-:root{color-scheme:dark;--bg:#050B1A;--surface:#0B1530;--surface-2:#142038;--border:#20304E;--text:#FFFFFF;--muted:#CBD5E1;--emerald:#00E5B0;--emerald-bright:#00E5B0;--em-soft:rgba(0,229,176,.12);--on-em:#04121A}
-html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme:dark!important}.content,.bottom-actions{color:#FFFFFF!important}
-.card,.stat-card,.review-card,.tab,.status{background:#0B1530!important;border-color:#20304E!important;color:#FFFFFF!important}
-.btn-primary{background:#00E5B0!important;background-image:none!important;color:#04121A!important;border:1px solid #00E5B0!important;box-shadow:none!important}
+:root{color-scheme:dark;--bg:#070D1C;--surface:#10192B;--surface-2:#142038;--border:#20304E;--text:#FFFFFF;--muted:#CBD5E1;--emerald:#31D3A2;--emerald-bright:#31D3A2;--em-soft:rgba(49,211,162,.12);--on-em:#04121A}
+html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme:dark!important}.content,.bottom-actions{color:#FFFFFF!important}
+.card,.stat-card,.review-card,.tab,.status{background:#10192B!important;border-color:#20304E!important;color:#FFFFFF!important}
+.btn-primary{background:#31D3A2!important;background-image:none!important;color:#04121A!important;border:1px solid #31D3A2!important;box-shadow:none!important}
 .btn-secondary{background:#142038!important;color:#FFFFFF!important;border:1px solid #20304E!important}
-.btn-retake{background:rgba(0,229,176,.12)!important;color:#00E5B0!important;border:1px solid #00E5B0!important}
-.tab{background:#142038!important;color:#FFFFFF!important;border:1px solid #20304E!important}.tab[aria-pressed="true"]{background:#00E5B0!important;color:#04121A!important;border-color:#00E5B0!important;font-weight:700!important}
-.status button{background:#00E5B0!important;color:#04121A!important;border:1px solid #00E5B0!important}.stat-value.blue{color:#00E5B0!important}
-.btn:focus-visible,.tab:focus-visible,.status button:focus-visible{outline:2px solid #00E5B0!important;outline-offset:2px}.bottom-actions{background:linear-gradient(to top,#050B1A 75%,rgba(5,11,26,0))!important}
+.btn-retake{background:rgba(49,211,162,.12)!important;color:#31D3A2!important;border:1px solid #31D3A2!important}
+.tab{background:#142038!important;color:#FFFFFF!important;border:1px solid #20304E!important}.tab[aria-pressed="true"]{background:#31D3A2!important;color:#04121A!important;border-color:#31D3A2!important;font-weight:700!important}
+.status button{background:#31D3A2!important;color:#04121A!important;border:1px solid #31D3A2!important}.stat-value.blue{color:#31D3A2!important}
+.btn:focus-visible,.tab:focus-visible,.status button:focus-visible{outline:2px solid #31D3A2!important;outline-offset:2px}.bottom-actions{background:linear-gradient(to top,#070D1C 75%,rgba(5,11,26,0))!important}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
@@ -539,9 +539,10 @@ html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme
           const isSelectedWrong = x.answered && i === x.selectedIdx && !x.isCorrect;
           const cls = isCorrect ? 'is-correct' : isSelectedWrong ? 'is-selected-wrong' : '';
           const stateLabel = isCorrect ? '<span class="option-state">Correct</span>' : isSelectedWrong ? '<span class="option-state">Your answer</span>' : '';
-          return '<div class="review-option ' + cls + '"><span class="option-letter">' + esc(LETTERS[i] || (i + 1)) + '</span><span>' + esc(optText(option)) + '</span>' + stateLabel + '</div>';
+          const explanation = isCorrect ? '<span class="review-option-explanation"><b>Explanation</b>' + esc(x.explanation || 'Explanation not available for this question yet.') + '</span>' : '';
+          return '<div class="review-option ' + cls + '"><span class="option-letter">' + esc(LETTERS[i] || (i + 1)) + '</span><span class="review-option-body">' + esc(optText(option)) + explanation + '</span>' + stateLabel + '</div>';
         }).join('') + '</div>';
-        const exp = x.explanation ? '<div class="rev-exp"><b>Explanation:</b> ' + esc(x.explanation) + '</div>' : '<div class="rev-exp">No explanation is available for this question.</div>';
+        const exp = x.valid ? '' : '<div class="rev-exp">The correct option is not available, so an explanation cannot be attached to it.</div>';
         return '<article class="rev-item ' + (state === 'good' ? 'good' : 'bad') + '">' +
           '<div class="rev-head"><span class="rev-num">Question ' + (x.pos + 1) + '</span><span class="tag ' + state + '">' + tagText + '</span></div>' +
           topic + '<div class="rev-q">' + esc(x.question) + '</div>' + figure + youBlock + correctBlock +
