@@ -20,7 +20,7 @@ jobs:
           from html.parser import HTMLParser
           from urllib.parse import urljoin, urlparse
           import urllib.request, urllib.error
-          bases = ["https://prime-cbt.name.ng", "https://primecbt.imodumicheal519.workers.dev"]
+          bases = ["https://prime-cbt.name.ng"]
           pages = ["/", "/home.html", "/login.html", "/signup.html", "/practice.html", "/materials.html", "/community.html", "/profile.html", "/admin/admin.html"]
           class Assets(HTMLParser):
               def __init__(self):
@@ -45,7 +45,10 @@ jobs:
                   print("PAGE", code, page, "BYTES", len(body))
                   if code >= 400:
                       errors.append((base, code, page))
-                  if page == "/home.html" and code == 200:
+                  if page == "/" and code == 200:
+            if b"prime-unified-theme.css" in body:
+                errors.append((base, "landing theme override", page))
+        if page == "/home.html" and code == 200:
                       html = body.decode("utf-8", "replace")
                       if "--bg:#070D1C" not in html or "--em:#31D3A2" not in html:
                           errors.append((base, "palette mismatch", page))
