@@ -88,6 +88,7 @@ test("Materials course library filters profile-selected courses per level and fa
   assert.match(learn, /student_department_courses/);
   assert.match(learn, /department_courses/);
   assert.match(learn, /savedForLevel/);
+  assert.match(learn, /otherForLevel=allForLevel\.filter/);
   assert.match(learn, /tabs\.hidden=!courseScopeReady\|\|!hasSavedForLevel/);
   assert.match(learn, /courseScope='all'/);
 });
