@@ -1037,3 +1037,11 @@ test('Gemini region restrictions bypass model cycling and try the configured Gro
   assert.match(admin, /fallback_reason: 'gemini_region_restriction'/);
   assert.match(admin, /!groqAttempted && timeLeft\(\) > 8000/);
 });
+
+test('Premium Management clearly marks unwired catalog entries and prevents ineffective toggles', async () => {
+  const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
+  assert.match(adminHtml, /PREMIUM_UNWIRED_FEATURES = \['gpa_cgpa_planner','learn_study_resources','learn_ai_summaries','learn_ai_flashcards','learn_audio_learning'\]/);
+  assert.match(adminHtml, /Not connected yet/);
+  assert.match(adminHtml, /alwaysFree \|\| notConnected \? ' checked disabled'/);
+  assert.match(adminHtml, /alwaysFree \|\| notConnected \? ' disabled'/);
+});
