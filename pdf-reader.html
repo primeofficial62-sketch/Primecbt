@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://ibuqvaqlkpcqqreybiec.supabase.co" crossorigin>
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link rel="stylesheet" href="responsive.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf_viewer.min.css">
 
   <!-- PDF engine downloads in parallel with the page (deferred, never blocks paint) -->
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -217,6 +218,12 @@
       contain: layout paint;
     }
     .page canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+    .page .textLayer {
+      position:absolute;inset:0;overflow:hidden;line-height:1;text-align:initial;z-index:2;
+      user-select:text;-webkit-user-select:text;touch-action:pan-y;
+    }
+    .page .textLayer span,.page .textLayer br { color:transparent;cursor:text; }
+    .page .textLayer ::selection { background:rgba(49,211,162,.38); }
     .page-label {
       position: absolute; bottom: 8px; right: 10px;
       font-size: 11px; font-weight: 600;
@@ -1651,6 +1658,8 @@ html body > #explainSheet .ex-all-complete{
           delete rendered[n];
           const c = e.target.querySelector('canvas');
           if (c) { c.width = 0; c.height = 0; c.remove(); }
+          const textLayer = e.target.querySelector('.textLayer');
+          if (textLayer) textLayer.remove();
         }
       }, { root: viewer, rootMargin: '3500px 0px' });
 
@@ -1676,7 +1685,7 @@ html body > #explainSheet .ex-all-complete{
       const slot = renderTasks[n];
       if (!slot) return;
       slot.cancelled = true;
-      if (slot.rt) { try { slot.rt.cancel(); } catch {} }
+      if (slot.rt) { try { slot.rt.cancel(); } catch {} }\n      if (slot.tt && slot.tt.cancel) { try { slot.tt.cancel(); } catch {} }
     }
     function cancelAllRenders() {
       Object.keys(renderTasks).forEach(n => cancelRender(+n));
@@ -1718,9 +1727,33 @@ html body > #explainSheet .ex-all-complete{
         await slot.rt.promise;
         if (slot.cancelled || doc !== pdfDoc) return;
 
+        // Add a selectable text layer above the canvas. Use CSS-pixel viewport dimensions
+        // so text stays aligned on high-DPI phones where the canvas is rendered at 2x.
+        let textLayerDiv = null;
+        try {
+          const textContent = await page.getTextContent();
+          if (textContent && textContent.items && textContent.items.length && pdfjsLib.renderTextLayer) {
+            textLayerDiv = document.createElement('div');
+            textLayerDiv.className = 'textLayer';
+            textLayerDiv.style.width = cssW + 'px';
+            textLayerDiv.style.height = cssH + 'px';
+            textLayerDiv.style.setProperty('--scale-factor', String(cssW / base.width));
+            const textViewport = page.getViewport({ scale: cssW / base.width });
+            slot.tt = pdfjsLib.renderTextLayer({ textContentSource: textContent, container: textLayerDiv, viewport: textViewport });
+            await slot.tt.promise;
+          }
+        } catch (textError) {
+          if (!slot.cancelled) console.warn('[PDF text layer] Page ' + num + ' remains readable but text selection is unavailable.', textError);
+          textLayerDiv = null;
+        }
+        if (slot.cancelled || doc !== pdfDoc) return;
+
         const old = el.querySelector('canvas');
         if (old) { old.width = 0; old.height = 0; old.remove(); }
+        const oldText = el.querySelector('.textLayer');
+        if (oldText) oldText.remove();
         el.insertBefore(canvas, el.firstChild);
+        if (textLayerDiv && textLayerDiv.childElementCount) el.insertBefore(textLayerDiv, el.querySelector('.page-label'));
         rendered[num] = mySig;
         page.cleanup();
       } catch (err) {
@@ -1746,6 +1779,8 @@ html body > #explainSheet .ex-all-complete{
       pageEls.forEach((el, i) => {
         el.style.width = w + 'px';
         el.style.height = (w * pageAspect[i]) + 'px';   // old canvas stretches meanwhile = instant zoom feedback
+        const textLayer = el.querySelector('.textLayer');
+        if (textLayer) textLayer.remove();
       });
       if (anchor) viewer.scrollTop = anchor.offsetTop + frac * anchor.offsetHeight;
 
