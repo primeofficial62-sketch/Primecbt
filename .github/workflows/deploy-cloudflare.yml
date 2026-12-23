@@ -76,6 +76,10 @@ jobs:
               except urllib.error.HTTPError as error:
                   return error.code, error.read()
           for base in bases:
+              root_status, root = get(base, "/")
+              print("LANDING", base, root_status, len(root))
+              assert root_status == 200, "Public landing page failed"
+              assert b"prime-unified-theme.css" not in root, "App theme leaked onto the public landing page"
               status, home = get(base, "/home.html")
               print("HOME", base, status, len(home))
               assert status == 200, "Home page failed"
