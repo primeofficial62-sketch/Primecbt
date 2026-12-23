@@ -606,10 +606,7 @@ html body > #explainSheet .ex-all-complete{
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         </button>
         <button type="button" class="reader-tool-btn" id="listenBtn" aria-label="Listen to this material" title="Voice reading">🔊</button>
-        <button type="button" class="reader-tool-btn" id="findBtn" aria-label="Search inside this document" title="Find in document">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
-        </button>
-        <button type="button" class="reader-tool-btn" id="pagesBtn" aria-label="Page thumbnails, bookmarks and notes" title="Pages and saved items">
+        <button type="button" class="reader-tool-btn" id="pagesBtn" aria-label="Search, page thumbnails, bookmarks and notes" title="Search and saved items">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/><rect x="14" y="16" width="7" height="5" rx="1"/></svg>
         </button>
         <button type="button" class="reader-tool-btn" id="bookmarkBtn" aria-label="Bookmark this page" title="Bookmark page">
@@ -617,9 +614,6 @@ html body > #explainSheet .ex-all-complete{
         </button>
         <button type="button" class="reader-tool-btn" id="noteBtn" aria-label="Add note to this page" title="Add note">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
-        </button>
-        <button type="button" class="reader-tool-btn" id="copyTextBtn" aria-label="Copy text from this page" title="Copy page text">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
         </button>
         <button type="button" class="reader-tool-btn" id="highlightBtn" aria-label="Highlight this page" title="Highlight page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M2 20h20"/><path d="M5 20 3 9l6-6 8 8-6 6"/></svg>
@@ -999,11 +993,12 @@ html body > #explainSheet .ex-all-complete{
         const panel=document.createElement('div');panel.className='reader-search-panel';
         const input=document.createElement('input');input.type='search';input.id='readerSearchInput';input.placeholder='Find a word or phrase…';input.value=readerSearchQuery;input.setAttribute('aria-label','Search inside document');
         const button=document.createElement('button');button.type='button';button.textContent='Find';
+        const copyButton=document.createElement('button');copyButton.type='button';copyButton.textContent='Copy page';copyButton.setAttribute('aria-label','Copy text from current page');
         const status=document.createElement('p');status.className='reader-search-status';status.id='readerSearchStatus';status.textContent='Search all pages of this document.';
         const results=document.createElement('div');results.id='readerSearchResults';results.style.cssText='display:contents';
         const run=()=>runReaderSearch(input.value);
-        button.addEventListener('click',run);input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();run();}});
-        panel.append(input,button);box.append(panel,status,results);
+        button.addEventListener('click',run);copyButton.addEventListener('click',copyCurrentPageText);input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();run();}});
+        panel.append(input,button,copyButton);box.append(panel,status,results);
         if(readerSearchQuery)runReaderSearch(readerSearchQuery);
         else setTimeout(()=>input.focus(),40);
         return;
@@ -1945,8 +1940,7 @@ html body > #explainSheet .ex-all-complete{
     });
 
     $('pagesBtn').addEventListener('click',()=>openDrawer('pages'));
-    $('findBtn').addEventListener('click',()=>openDrawer('search'));
-    $('copyTextBtn').addEventListener('click',copyCurrentPageText);
+
     $('drawerClose').addEventListener('click',()=>{readerSearchToken++;$('readerDrawer').hidden=true;});
     document.querySelectorAll('[data-drawer-tab]').forEach(b=>b.addEventListener('click',()=>openDrawer(b.dataset.drawerTab)));
     $('bookmarkBtn').addEventListener('click',toggleBookmark);
