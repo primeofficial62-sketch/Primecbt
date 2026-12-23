@@ -1,9 +1,15 @@
-**/node_modules
+**/node_modules/**
 node_modules/
 api/
 src/
 .github/
 supabase/
+.git/
+.git/**
+**/.git/**
+.wrangler/
+.wrangler/**
+**/.wrangler/**
 package.json
 package-lock.json
 wrangler.jsonc
