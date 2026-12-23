@@ -486,11 +486,11 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /let want = Math\.min\(Math\.max\(parseInt\(b\.count, 10\) \|\| 10, 1\), 50\)/);
   assert.match(admin, /combineAbortSignals\(options && options\.signal, Math\.min\(timeoutMs \|\| 25000/);
   assert.match(admin, /for \(const candidate of candidates\.slice\(0, 2\)\)/);
-  const askStart = admin.indexOf('async function askGemini(prompt, customBody)');
-  const askEnd = admin.indexOf('\n}', askStart);
-  const askBlock = admin.slice(askStart, askEnd);
-  assert.ok(askBlock.indexOf('geminiCall(model, body, 18000)') < askBlock.indexOf('askGroq(prompt, body)'));
-  assert.match(askBlock, /Gemini Flash-Lite is the fast primary writer/);
+  const writerStart = admin.indexOf('async function askQuestionBankWriter(prompt, customBody, options)');
+  const writerEnd = admin.indexOf('\n}', writerStart);
+  const writerBlock = admin.slice(writerStart, writerEnd);
+  assert.ok(writerBlock.indexOf("['gemini', askGemini]") < writerBlock.indexOf("['groq', askGroq]"));
+  assert.match(admin, /Gemini is the primary question writer because the configured Gemini pool is larger/);
   assert.match(admin, /response\.status === 429/);
   assert.match(admin, /retry-after/);
   const start = admin.indexOf('async generate_course_questions(req, res, b)');
