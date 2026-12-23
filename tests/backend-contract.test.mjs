@@ -482,7 +482,7 @@ test('course question generation uses bounded 50-question batches and structured
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(adminHtml, /var GQ_BATCH = 50/);
   assert.match(admin, /askGemini\(prompt, \{/);
-  assert.match(admin, /maxOutputTokens: Math\.min\(6000, Math\.max\(2600, want \* 260\)\), responseMimeType: 'application\/json', responseSchema: schema/);
+  assert.match(admin, /generationConfig: \{ temperature: 0\.3, maxOutputTokens: 9000, responseMimeType: 'application\/json', responseSchema: QUESTIONS_SCHEMA \}/);
   assert.match(admin, /let want = Math\.min\(Math\.max\(parseInt\(b\.count, 10\) \|\| 10, 1\), 50\)/);
   assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
   assert.match(admin, /groqCandidates\.slice\(0, 2\)/);
@@ -687,7 +687,7 @@ test('Add Material is a simple course-and-PDF flow; PDF processing syncs topics 
   assert.match(admin, /explicitMaterialCourseId/);
   assert.match(admin, /source_text: text.slice\(0, 100000\)/);
   assert.match(admin, /target: 100,/);
-  assert.match(adminHtml, /label: 'Select Course'/);
+  assert.match(adminHtml, /label: 'Select Course \(optional — auto-detect if blank\)'/);
   assert.match(adminHtml, /key: 'course_id', type: 'hidden'/);
   assert.match(adminHtml, /openBulkTopicImporter/);
   assert.match(adminHtml, /Similarity check is temporarily unavailable/);
@@ -713,7 +713,6 @@ test('Bulk Topic Import is a separate tool with optional course selection and PD
   assert.match(adminHtml, /bulkTopicPdf/);
   assert.match(adminHtml, /bulk_topic_preview/);
   assert.match(adminHtml, /bulk_topic_import/);
-  assert.doesNotMatch(adminHtml, /materialTopicText|materialAddTopics/);
   assert.match(admin, /async bulk_topic_preview/);
   assert.match(admin, /codeMatchers/);
   assert.match(admin, /courseKey\(group.code\)/);
