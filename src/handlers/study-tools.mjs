@@ -264,8 +264,34 @@ export async function handleStudyTools(request, env) {
     if (!auth.ok || !auth.data?.id) throw new HttpError(401, "Your session has expired. Please sign in again.");
     const body = await request.json().catch(() => ({}));
     const action = body.action;
-    if (!["summary", "flashcards", "quiz", "mind_map", "mastery_test", "exam_insights", "audio_explainer", "video_recommendations", "personalised_plan", "compare_documents"].includes(action)) throw new HttpError(400, "Unknown action.");
-    // All implemented AI study tools are available to every authenticated student.
+    if (!["summary", "flashcards", "quiz", "mind_map", "mastery_test", "exam_insights", "audio_explainer", "video_recommendations", "personalised_plan", "compare_documents", "learn_summary"].includes(action)) throw new HttpError(400, "Unknown action.");
+    if (action === "learn_summary") {
+      const access = await supabase(url, publicKey, token, "/rest/v1/rpc/prime_premium_feature_allowed", {
+        method: "POST", body: { p_feature_key: "learn_ai_summaries" }
+      });
+      if (!access.ok || access.data !== true) {
+        throw new HttpError(403, "AI lesson summaries are not included in your current plan, or this feature has been switched off.");
+      }
+      const lessonText = String(body.lesson_text || "").replace(/\0/g, "").trim().slice(0, 16000);
+      if (lessonText.length < 80) throw new HttpError(400, "Open a lesson with enough content before generating a summary.");
+      const title = String(body.lesson_title || "PRIME Learn lesson").slice(0, 180);
+      const course = String(body.course_code || "").slice(0, 40);
+      const topic = String(body.topic || "").slice(0, 180);
+      const prompt = "Create a revision summary of this PRIME Learn lesson. Use only the supplied lesson text. Do not add facts that are not supported by it.\n" +
+        "LESSON: " + title + (course ? "\\nCOURSE: " + course : "") + (topic ? "\\nTOPIC: " + topic : "") + "\\n" +
+        "Return JSON: {\\"summary\\":\\"3 to 5 concise paragraphs in clear Markdown\\",\\"key_points\\":[\\"8 to 12 important points\\"] ,\\"likely_questions\\":[\\"5 to 8 revision questions based only on the lesson\\"]}.\n" +
+        "<lesson>\\n" + lessonText + "\\n</lesson>";
+      const output = await generateStudyJson(env, url, [], SYSTEM, lessonText, prompt);
+      if (!output?.summary) throw new HttpError(502, "The assistant sent an unreadable summary. Please try again.");
+      return json({
+        title, clipped: String(body.lesson_text || "").length > lessonText.length,
+        summary: String(output.summary).slice(0, 9000),
+        key_points: Array.isArray(output.key_points) ? output.key_points.map(String).slice(0, 12) : [],
+        likely_questions: Array.isArray(output.likely_questions) ? output.likely_questions.map(String).slice(0, 8) : []
+      });
+    }
+
+    // Existing document study tools remain separate from PRIME Learn feature entitlements.
     if (action === "compare_documents") {
       const ids = Array.isArray(body.material_ids) ? [...new Set(body.material_ids.map(String))].slice(0,4) : [];
       if (ids.length < 2) throw new HttpError(400, "Select at least two course materials to compare.");
