@@ -460,7 +460,7 @@ async function authorizeSubadmin(actor, b) {
 }
 
 /* ---------- helpers ---------- */
-const clean = function (s) { return String(s == null ? '' : s).replace(/[,()*%\\"']/g, ' ').trim().slice(0, 80); };
+const clean = function (s) { return String(s == null ? '' : s).replace(/[,()*%\"']/g, ' ').trim().slice(0, 80); };
 const isId = function (s) { return typeof s === 'string' && /^[0-9a-zA-Z_-]{1,64}$/.test(s); };
 // A file the question writer can read: PDF, PowerPoint (.pptx), Word (.docx) or a picture (PNG, JPG, WEBP, GIF).
 const isPdfUrl = function (u) { return /\.(pdf|pptx?|docx?|txt|png|jpe?g|webp|gif)(\?|#|$)/i.test(String(u || '')); };
@@ -782,12 +782,12 @@ async function askNvidia(prompt, customBody) {
   };
   const messages = [];
   const systemText = (body.systemInstruction && Array.isArray(body.systemInstruction.parts) ? body.systemInstruction.parts : [])
-    .map(function (part) { return part && part.text ? String(part.text) : ''; }).filter(Boolean).join('\\n');
+    .map(function (part) { return part && part.text ? String(part.text) : ''; }).filter(Boolean).join('\n');
   if (systemText) messages.push({ role: 'system', content: systemText });
   for (const item of (body.contents || [])) {
     const parts = Array.isArray(item.parts) ? item.parts : [];
     if (parts.some(function (part) { return part && part.inlineData; })) return null;
-    const content = parts.map(function (part) { return part && part.text ? String(part.text) : ''; }).filter(Boolean).join('\\n');
+    const content = parts.map(function (part) { return part && part.text ? String(part.text) : ''; }).filter(Boolean).join('\n');
     if (content) messages.push({ role: item.role === 'model' ? 'assistant' : 'user', content: content });
   }
   if (!messages.length && prompt) messages.push({ role: 'user', content: String(prompt) });
@@ -862,12 +862,12 @@ async function askXkiro(prompt, customBody) {
   };
   const messages = [];
   const systemText = (body.systemInstruction && Array.isArray(body.systemInstruction.parts) ? body.systemInstruction.parts : [])
-    .map(function (part) { return part && part.text ? String(part.text) : ''; }).filter(Boolean).join('\\n');
+    .map(function (part) { return part && part.text ? String(part.text) : ''; }).filter(Boolean).join('\n');
   if (systemText) messages.push({ role: 'system', content: systemText });
   for (const item of (body.contents || [])) {
     const parts = Array.isArray(item.parts) ? item.parts : [];
     if (parts.some(function (part) { return part && part.inlineData; })) return null;
-    const content = parts.map(function (part) { return part && part.text ? String(part.text) : ''; }).filter(Boolean).join('\\n');
+    const content = parts.map(function (part) { return part && part.text ? String(part.text) : ''; }).filter(Boolean).join('\n');
     if (content) messages.push({ role: item.role === 'model' ? 'assistant' : 'user', content: content });
   }
   if (!messages.length && prompt) messages.push({ role: 'user', content: String(prompt) });
@@ -1057,10 +1057,10 @@ async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticCont
         }));
         groqErrorMessage = String(data && data.error && data.error.message || '');
       }
-      if (response.status === 429 && /tokens per minute|\\bTPM\\b/i.test(groqErrorMessage)) {
+      if (response.status === 429 && /tokens per minute|\bTPM\b/i.test(groqErrorMessage)) {
         const retryHeader = Number(response.headers.get('retry-after') || 0);
-        const retryText = groqErrorMessage.match(/try again in\\s+(\\d+(?:\\.\\d+)?)\\s*s/i);
-        const resetText = String(response.headers.get('x-ratelimit-reset-tokens') || '').match(/([\\d.]+)s?/i);
+        const retryText = groqErrorMessage.match(/try again in\s+(\d+(?:\.\d+)?)\s*s/i);
+        const resetText = String(response.headers.get('x-ratelimit-reset-tokens') || '').match(/([\d.]+)s?/i);
         const retrySeconds = Math.max(1, retryHeader, retryText ? Number(retryText[1]) : 0, resetText ? Number(resetText[1]) : 0);
         groqCooldownUntil = Math.max(groqCooldownUntil, Date.now() + Math.min(30, retrySeconds) * 1000);
         console.warn('Groq organisation TPM limit reached; key rotation skipped.', { retry_seconds: Math.min(30, retrySeconds) });
@@ -1414,12 +1414,12 @@ async function ocrPiece(bytes, mime) {
   const body = {
     contents: [{ role: 'user', parts: [
       { inlineData: { mimeType: mime || 'application/pdf', data: data } },
-      { text: 'Transcribe all the text in this document in reading order, page by page. Write every equation and formula in LaTeX inside \\( ... \\). Do not summarise, translate or comment. Output the transcription only.' }
+      { text: 'Transcribe all the text in this document in reading order, page by page. Write every equation and formula in LaTeX inside \( ... \). Do not summarise, translate or comment. Output the transcription only.' }
     ] }],
     generationConfig: { temperature: 0, maxOutputTokens: 24000 }
   };
   const transcript = String(await askGemini('', body) || '').trim();
-  const readable = transcript.replace(/\\s+/g, '').replace(/[^\\p{L}\\p{N}]/gu, '');
+  const readable = transcript.replace(/\s+/g, '').replace(/[^\p{L}\p{N}]/gu, '');
   if (readable.length < 20) {
     throw new HttpError(502, 'Gemini vision returned no usable OCR text for this scanned PDF page group. Check the Gemini vision model quota/access or upload a clearer scan.');
   }
@@ -1552,7 +1552,7 @@ async function loadMaterialTextUncached(mat, fallback) {
   if (mat && mat.id && sourceSignature) {
     try {
       const rows = (await sb('/rest/v1/material_processing_cache?material_id=eq.' + enc(mat.id) + '&select=source_signature,extracted_text&limit=1')).data || [];
-      if (rows[0] && rows[0].source_signature === sourceSignature && String(rows[0].extracted_text || '').replace(/\\s+/g, '').length >= 80) {
+      if (rows[0] && rows[0].source_signature === sourceSignature && String(rows[0].extracted_text || '').replace(/\s+/g, '').length >= 80) {
         const durableText = String(rows[0].extracted_text).slice(0, MAX_TEXT);
         materialTextCache.set(cacheKey, { at: Date.now(), text: durableText });
         return durableText;
@@ -2370,9 +2370,9 @@ async function generateForMaterialInner(mat, courseId, opts) {
         '- "source_quote" must be copied word for word from the material (15 to 200 characters) and must support the correct answer. It must stay plain text copied from the material, never LaTeX.\n' +
         '- Do not mention "the text", "the slide" or "the material" inside a question.\n' +
         '- Target difficulty for FUNAAB course banks: about 10% easy, 55% hard, and 35% very challenging university-level items. Because the current database uses only easy/medium/hard labels, store both hard and very challenging items as "hard"; do not invent a new label.\n- Most questions should test application, calculations, interpretation, comparison, analysis, and multi-step reasoning rather than direct recall. Build unfamiliar but course-grounded scenarios. Do not use trick wording or facts outside the supplied PDF.\n- Distractors must be plausible, mutually exclusive, and based on common misconceptions. Exactly one option must be defensibly correct.\n- "explanation" should normally be 2 to 4 sentences: show the principle or essential reasoning and why the answer follows from the PDF.\n' +
-        (topicCoverage.length ? '- Every question must include a "topic" field whose value exactly matches one extracted topic above. Choose the topic best supported by the question and source_quote; never invent or rename a topic.\\n' : '') +
+        (topicCoverage.length ? '- Every question must include a "topic" field whose value exactly matches one extracted topic above. Choose the topic best supported by the question and source_quote; never invent or rename a topic.\n' : '') +
         '- "correct_index" is the position of the correct option, starting at 0.\n' +
-        '- Write all maths, formulas and chemical equations in LaTeX. Inline: \\( ... \\)  On its own line: \\[ ... \\]  Chemistry: \\(\\ce{H2SO4}\\). Never use a single dollar sign for maths. Inside the JSON every backslash must be doubled.\n' +
+        '- Write all maths, formulas and chemical equations in LaTeX. Inline: \( ... \)  On its own line: \[ ... \]  Chemistry: \(\ce{H2SO4}\). Never use a single dollar sign for maths. Inside the JSON every backslash must be doubled.\n' +
         '- Add "svg" only when a question truly needs a diagram you can draw exactly (triangles, number lines, simple angles): a small clean <svg viewBox="0 0 400 300"> with dark strokes, no scripts, no images, under 6000 characters. Otherwise leave "svg" out.\n' +
         (avoid ? '- These questions already exist. Do not repeat or reword them:\n' + avoid + '\n' : '') +
         'Return a JSON array only, in this shape:\n' +
@@ -2473,7 +2473,7 @@ async function generateForMaterialInner(mat, courseId, opts) {
 
 /* ---------- fix old questions: plain-text maths -> LaTeX ---------- */
 // Finds equations written as plain text (x^2, sqrt(3), 1/2, H2SO4 ...) in questions that have no LaTeX yet.
-const HAS_LATEX = /\\\(|\\\[|\$/;
+const HAS_LATEX = /\\(|\\[|\$/;
 const MATHY = /(\^|\u221a|\u222b|\u2211|\u03c0|\u2264|\u2265|\u2248|\u2192|\u21cc|\bsqrt\b|\bfrac\b|\b(?:sin|cos|tan|log|ln|lim)\b|[0-9a-z)]\s*[=<>]\s*[-0-9a-z(]|\d\s*\/\s*\d|\b[A-Z][a-z]?\d|\bd[xy]\s*\/\s*d[xy]\b)/;
 function needsMathFix(r) {
   if (!r || typeof r.question !== 'string' || !Array.isArray(r.options) || !r.options.every(function (o) { return typeof o === 'string'; })) return false;
@@ -2816,7 +2816,7 @@ async function runJob(req, job, t0, runState) {
               })[0];
               const cachedText = String(cached && cached.extracted_text || '');
               if (cachedText.replace(/\s+/g, '').length < 80) continue;
-              const part = 'PDF: ' + (material.title || 'Course PDF') + '\\n' + cachedText.slice(0, Math.max(0, 16000 - sharedPdfCharacters));
+              const part = 'PDF: ' + (material.title || 'Course PDF') + '\n' + cachedText.slice(0, Math.max(0, 16000 - sharedPdfCharacters));
               sharedPdfParts.push(part);
               sharedPdfCharacters += part.length;
             }
@@ -3440,7 +3440,7 @@ function validateConversionUrl(raw) {
   catch (e) { throw new HttpError(400, 'The file path is invalid.'); }
   const bucket = parts.shift() || '';
   if (bucket !== storageBucket() || !parts.length ||
-      parts.some(function (part) { return !part || part === '.' || part === '..' || /[\\/\u0000-\u001f]/.test(part); })) {
+      parts.some(function (part) { return !part || part === '.' || part === '..' || /[\/\u0000-\u001f]/.test(part); })) {
     throw new HttpError(400, 'Only files from the configured materials bucket can be converted.');
   }
   const path = parts.join('/');
@@ -4726,7 +4726,7 @@ const actions = {
     const q = clean(b.q);
     if (q) groups.push(t.search.map(function (c) { return c + '.ilike.*' + enc(q) + '*'; }).join(','));
     // A filter value may be plain text (e.g. "WMA 201"), so spaces are fine. Quotes, slashes and control characters are not.
-    const okVal = function (s) { return typeof s === 'string' && s.length > 0 && s.length <= 120 && !/[\u0000-\u001f"\\]/.test(s); };
+    const okVal = function (s) { return typeof s === 'string' && s.length > 0 && s.length <= 120 && !/[\u0000-\u001f"\]/.test(s); };
     const okOr = function (s) { return okVal(s) && !/[,()*%]/.test(s); };
     Object.keys(b.filters || {}).forEach(function (k) {
       if (!/^[a-z_]+$/.test(k)) return;
@@ -5042,7 +5042,7 @@ const actions = {
     const emails = Array.isArray(b.preview_emails) ? b.preview_emails : [];
     if (emails.length > 10) throw new HttpError(400, 'You can allow up to 10 approved test accounts.');
     const cleanEmails = Array.from(new Set(emails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean)));
-    if (cleanEmails.some(function (email) { return !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email); })) {
+    if (cleanEmails.some(function (email) { return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); })) {
       throw new HttpError(400, 'Enter valid email addresses for approved test accounts.');
     }
     const inputFlags = b.feature_flags && typeof b.feature_flags === 'object' ? b.feature_flags : {};
@@ -5565,7 +5565,7 @@ const actions = {
     const byCode={},byTitle={},codeMatchers=[];
     function courseKey(value){return String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
     function addIndex(index,key,course){if(!key)return;(index[key]||(index[key]=[])).push(course);}
-    courses.forEach(function(course){addIndex(byCode,courseKey(course.code),course);addIndex(byTitle,normText(course.title),course);const parts=String(course.code||'').trim().split(/[^A-Za-z0-9]+/).filter(Boolean);if(parts.length){const pattern=parts.join('[\\s._/-]*');codeMatchers.push({course:course,regex:new RegExp('(^|[^A-Za-z0-9])('+pattern+')(?![A-Za-z0-9])','i')});}});
+    courses.forEach(function(course){addIndex(byCode,courseKey(course.code),course);addIndex(byTitle,normText(course.title),course);const parts=String(course.code||'').trim().split(/[^A-Za-z0-9]+/).filter(Boolean);if(parts.length){const pattern=parts.join('[\s._/-]*');codeMatchers.push({course:course,regex:new RegExp('(^|[^A-Za-z0-9])('+pattern+')(?![A-Za-z0-9])','i')});}});
     const groups=[],unmatched=[];let current=null;
     function startGroup(course,code){current={code:String(code||course&&course.code||'').trim()||'Unlabelled course',topics:[],course:course||null};groups.push(current);}
     for(const raw of source.split(/\r?\n/)){
@@ -6495,7 +6495,7 @@ const actions = {
     const payload = batch.map(function (r) { return { id: String(r.id), question: r.question, options: r.options, explanation: r.explanation || '' }; });
     const prompt =
       'Below are exam questions as a JSON array. Some write mathematics, formulas or chemical equations as plain text (for example x^2, sqrt(3), 1/2, H2SO4).\n' +
-      'Rewrite ONLY those mathematical parts in LaTeX: inline \\( ... \\), on its own line \\[ ... \\], chemistry \\(\\ce{H2SO4}\\). Never use a single dollar sign.\n' +
+      'Rewrite ONLY those mathematical parts in LaTeX: inline \( ... \), on its own line \[ ... \], chemistry \(\ce{H2SO4}\). Never use a single dollar sign.\n' +
       'Rules: keep every ordinary word, the meaning, the number of options and their ORDER exactly the same. Do not solve, correct, shorten or reword anything. ' +
       'If an item needs no LaTeX, return it unchanged. Return ALL the items with the same "id". Inside the JSON every backslash must be doubled.\n\n' +
       JSON.stringify(payload);
@@ -6836,22 +6836,22 @@ const actions = {
     if (/\b(approval|approvals|pending approval)\b/.test(low)) {
       const data = await actions.pc_approvals(req);
       const pending = (data.approvals||[]).filter(function(x){return x.status==='pending';});
-      reply = pending.length ? 'There are ' + pending.length + ' pending approval(s):\\n' + pending.map(function(x){return '• '+x.title+' — '+x.description;}).join('\\n') + '\\nOpen the Approvals panel to approve or reject each request.' : 'There are no pending approvals.';
+      reply = pending.length ? 'There are ' + pending.length + ' pending approval(s):\n' + pending.map(function(x){return '• '+x.title+' — '+x.description;}).join('\n') + '\nOpen the Approvals panel to approve or reject each request.' : 'There are no pending approvals.';
       result = {pending_approvals:pending.length};
     } else if (/\b(task history|recent tasks|tasks)\b/.test(low)) {
       const data = await actions.pc_task_history(req);
-      reply = (data.tasks||[]).length ? 'Recent PRIME COMMAND activity:\\n' + data.tasks.slice(0,10).map(function(x){return '• '+x.title+' — '+x.status+' ('+new Date(x.created_at).toLocaleString()+')';}).join('\\n') : 'No task history yet.';
+      reply = (data.tasks||[]).length ? 'Recent PRIME COMMAND activity:\n' + data.tasks.slice(0,10).map(function(x){return '• '+x.title+' — '+x.status+' ('+new Date(x.created_at).toLocaleString()+')';}).join('\n') : 'No task history yet.';
       result = {tasks:(data.tasks||[]).length};
     } else if (/\b(question bank|recent questions|review questions|show questions|list questions)\b/.test(low)) {
       const data = await actions.pc_questions(req,res,{limit:12});
-      reply = data.questions.length ? 'Latest questions in the question bank:\\n' + data.questions.map(function(x,i){return (i+1)+'. ['+x.course_title+'] '+x.question+'\\n   Difficulty: '+(x.difficulty||'not set')+' · '+(Array.isArray(x.options)?x.options.length:0)+' options';}).join('\\n') : 'No questions were found in the question bank.';
+      reply = data.questions.length ? 'Latest questions in the question bank:\n' + data.questions.map(function(x,i){return (i+1)+'. ['+x.course_title+'] '+x.question+'\n   Difficulty: '+(x.difficulty||'not set')+' · '+(Array.isArray(x.options)?x.options.length:0)+' options';}).join('\n') : 'No questions were found in the question bank.';
       result = {questions:data.questions.length};
     } else if (/\b(generate|write|create|add)\b.*\bquestions?\b/.test(low)) {
       const match = message.match(/\b(?:for|in)\s+(.+?)(?:\s+(?:course|please|now))?\s*$/i);
       const term = match ? clean(match[1]) : '';
       if (!term) {
         const courses = (await sb('/rest/v1/courses?select=id,title,code&order=title.asc&limit=100')).data || [];
-        reply = 'Which course should receive new questions?\\n' + courses.slice(0,20).map(function(c){return '• '+c.title+(c.code?' ('+c.code+')':'');}).join('\\n') + '\\nYou can also use the Question Bank workflow to choose a course and request generation.';
+        reply = 'Which course should receive new questions?\n' + courses.slice(0,20).map(function(c){return '• '+c.title+(c.code?' ('+c.code+')':'');}).join('\n') + '\nYou can also use the Question Bank workflow to choose a course and request generation.';
         result = {courses:courses.length};
       } else {
         const courses = (await sb('/rest/v1/courses?select=id,title,code&or=(title.ilike.*'+enc(term)+'*,code.ilike.*'+enc(term)+'*)&limit=10')).data || [];
@@ -6860,7 +6860,7 @@ const actions = {
           reply = 'Approval requested: generate up to 25 new questions for '+courses[0].title+'. Nothing has been generated yet. Review it in the Approvals panel.';
           result = {approval_id:created.approval.id};
         } else {
-          reply = courses.length ? 'I found more than one matching course. Choose the exact course in the Question Bank workflow:\\n' + courses.map(function(c){return '• '+c.title+(c.code?' ('+c.code+')':'');}).join('\\n') : 'I could not find a course matching "'+term+'". Check the course name or choose it in the Question Bank workflow.';
+          reply = courses.length ? 'I found more than one matching course. Choose the exact course in the Question Bank workflow:\n' + courses.map(function(c){return '• '+c.title+(c.code?' ('+c.code+')':'');}).join('\n') : 'I could not find a course matching "'+term+'". Check the course name or choose it in the Question Bank workflow.';
           result = {matches:courses.length};
         }
       }
@@ -6870,11 +6870,11 @@ const actions = {
       let earned=0, possible=0; const courses={};
       rows.forEach(function(r){const s=Number(r.score),m=Number(r.total_questions);if(Number.isFinite(s)&&Number.isFinite(m)&&m>0){earned+=s;possible+=m;}const k=String(r.course_title||r.course_code||'Unlabelled course');courses[k]=(courses[k]||0)+1;});
       const avg=possible?Math.round(earned/possible*1000)/10:null;
-      reply='Examination activity\\n• Total attempts: '+total+'\\n• Attempts analysed: '+rows.length+'\\n• Weighted average score: '+(avg===null?'Unavailable':avg+'%')+'\\n• Most active courses: '+(Object.keys(courses).sort(function(a,b){return courses[b]-courses[a];}).slice(0,5).map(function(k){return k+' ('+courses[k]+')';}).join(', ')||'No course breakdown available')+(rows.length<total?'\\nNote: course and score breakdown uses the latest 500 attempts.':'');
+      reply='Examination activity\n• Total attempts: '+total+'\n• Attempts analysed: '+rows.length+'\n• Weighted average score: '+(avg===null?'Unavailable':avg+'%')+'\n• Most active courses: '+(Object.keys(courses).sort(function(a,b){return courses[b]-courses[a];}).slice(0,5).map(function(k){return k+' ('+courses[k]+')';}).join(', ')||'No course breakdown available')+(rows.length<total?'\nNote: course and score breakdown uses the latest 500 attempts.':'');
       result={total_attempts:total,attempts_analysed:rows.length,average_score_percent:avg};
     } else if (/\b(recent|new|latest)\b/.test(low) && /\b(student|students|signups?|joined)\b/.test(low)) {
       const rows=(await sb('/rest/v1/profiles?select=*&order=created_at.desc&limit=8')).data||[];
-      reply=rows.length?'Recently registered students:\\n'+rows.map(function(x){return '• '+(x.full_name||x.name||'Student')+' — '+(x.email||'No email')+' · '+(x.department||'Department unavailable')+' · '+(x.level||'Level unavailable')+' · '+(x.created_at?new Date(x.created_at).toLocaleDateString():'Date unavailable');}).join('\\n'):'No student profiles were found.';
+      reply=rows.length?'Recently registered students:\n'+rows.map(function(x){return '• '+(x.full_name||x.name||'Student')+' — '+(x.email||'No email')+' · '+(x.department||'Department unavailable')+' · '+(x.level||'Level unavailable')+' · '+(x.created_at?new Date(x.created_at).toLocaleDateString():'Date unavailable');}).join('\n'):'No student profiles were found.';
       result={recent_students:rows.length};
     } else if (/\b(student|students|learner|learners)\b/.test(low) && /\b(find|search|who|look up|named|called)\b/.test(low)) {
       const m=message.match(/\b(?:find|search|look up|who is|who are|named|called)\s+(?:student\s+)?(.+?)\s*$/i);
@@ -6883,12 +6883,12 @@ const actions = {
       else {
         const pattern=enc(term);
         const rows=(await sb('/rest/v1/profiles?select=*&or=(full_name.ilike.*'+pattern+'*,email.ilike.*'+pattern+'*,department.ilike.*'+pattern+'*,level.ilike.*'+pattern+'*)&limit=8')).data||[];
-        reply=rows.length?'Found '+rows.length+' matching student profile(s):\\n'+rows.map(function(x){return '• '+(x.full_name||x.name||'Student')+' — '+(x.email||'No email')+' · '+(x.department||'Department unavailable')+' · '+(x.level||'Level unavailable');}).join('\\n'):'No matching student profiles found.';
+        reply=rows.length?'Found '+rows.length+' matching student profile(s):\n'+rows.map(function(x){return '• '+(x.full_name||x.name||'Student')+' — '+(x.email||'No email')+' · '+(x.department||'Department unavailable')+' · '+(x.level||'Level unavailable');}).join('\n'):'No matching student profiles found.';
         result={matches:rows.length};
       }
     } else if (/\b(overview|platform|dashboard|how many|total students|registered students|student count)\b/.test(low)) {
       const s=await actions.stats(req);
-      reply='PRIME CBT live overview\\n• Registered students: '+s.students+'\\n• Online in last 5 minutes: '+s.online+'\\n• Examination attempts: '+s.tests+'\\n• Questions: '+s.questions+'\\n• Courses: '+s.courses+'\\n• Learning materials: '+s.materials+'\\n• Discussion posts: '+s.posts+'\\n• Open support tickets: '+s.tickets+'\\n• New reviews: '+s.reviews;
+      reply='PRIME CBT live overview\n• Registered students: '+s.students+'\n• Online in last 5 minutes: '+s.online+'\n• Examination attempts: '+s.tests+'\n• Questions: '+s.questions+'\n• Courses: '+s.courses+'\n• Learning materials: '+s.materials+'\n• Discussion posts: '+s.posts+'\n• Open support tickets: '+s.tickets+'\n• New reviews: '+s.reviews;
       result=s;
     } else if (/\b(help|capabilities|what can you do|how can you help)\b/.test(low)) {
       reply='I can give you a live PRIME CBT overview, report exam attempts and average scores, find recently registered students, search student profiles, review and edit questions, prepare question generation, create question drafts and manage approvals. Changes to the question bank or generation queue always wait for your approval.';
