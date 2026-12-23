@@ -18,6 +18,6 @@ test('Study resource access fails closed and blocks the materials query when dis
 });
 
 test('Study resource feature is no longer listed as an unwired Premium control', () => {
-  assert.match(admin, /PREMIUM_UNWIRED_FEATURES = \['learn_ai_summaries','learn_ai_flashcards','learn_audio_learning'\]/);
+  assert.match(admin, /PREMIUM_UNWIRED_FEATURES = \['learn_ai_flashcards','learn_audio_learning'\]/);
   assert.doesNotMatch(admin, /PREMIUM_UNWIRED_FEATURES = \['[^']*learn_study_resources/);
 });
