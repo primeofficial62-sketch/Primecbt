@@ -5,7 +5,8 @@
   var toolsPage = path.endsWith("/ai-learning-tools.html") || path === "/ai-learning-tools.html";
   var readerPage = path.endsWith("/pdf-reader.html") || path === "/pdf-reader.html";
   var materialsPage = path.endsWith("/materials.html") || path === "/materials.html";
-  var hasTutorLink = !!document.querySelector('a[href*="ai-tutor.html"]');
+  var hasTutorLink = !!document.querySelector('a[href*="ai-tutor.html"],a[href*="ai-learning-tools.html"]');
+  var activeFlags = {};
   if (!tutorPage && !toolsPage && !readerPage && !materialsPage && !hasTutorLink) return;
 
   var URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
@@ -50,14 +51,22 @@
     var back = document.createElement("a");
     back.href = "/home.html";
     back.textContent = "Back to PRIME CBT";
-    back.style.cssText = "display:inline-flex;justify-content:center;align-items:center;min-height:46px;padding:0 20px;border-radius:12px;background:#C75B12;color:#fff;text-decoration:none;font-weight:750";
+    back.style.cssText = "display:inline-flex;justify-content:center;align-items:center;min-height:46px;padding:0 20px;border-radius:12px;background:#31D3A2;color:#070D1C;text-decoration:none;font-weight:750";
     card.append(mark, heading, name, copy, back);
     document.body.appendChild(card);
   }
-  function lockNav() {
-    document.querySelectorAll('a[href*="ai-tutor.html"],a[href*="ai-learning-tools.html"]').forEach(function (link) {
-      var isTutor = link.href.indexOf("ai-tutor.html") >= 0;
-      link.textContent = isTutor ? "AI Tutor · Coming Soon" : "AI Study Tools · Coming Soon";
+  function lockNav(flags) {
+    flags = flags || activeFlags;
+    var toolsEnabled = ["ai_summaries","ai_flashcards","ai_quiz_me","ai_mind_maps","audio_explainer","ai_video_recommendations","learn_mastery_tests","learn_exam_insights","learn_personalised_learning","smart_revision_planner"].some(function (key) { return flags[key] === true; });
+    document.querySelectorAll('a[href*="ai-tutor.html"]').forEach(function (link) {
+      if (flags.ai_tutor === true) return;
+      link.textContent = "AI Tutor · Coming Soon";
+      link.setAttribute("aria-label", link.textContent);
+      link.title = "Coming Soon — available when enabled for your PRIME CBT plan";
+    });
+    document.querySelectorAll('a[href*="ai-learning-tools.html"]').forEach(function (link) {
+      if (toolsEnabled) return;
+      link.textContent = "AI Study Tools · Coming Soon";
       link.setAttribute("aria-label", link.textContent);
       link.title = "Coming Soon — available when enabled for your PRIME CBT plan";
     });
@@ -80,7 +89,7 @@
         panel.append(heading, copy);
       }
     }
-    lockNav();
+    lockNav(activeFlags);
   }
   async function check() {
     try {
@@ -94,12 +103,15 @@
       }
       var statusResult = await client.rpc("premium_access_status");
       var flags = statusResult && statusResult.data && statusResult.data.feature_flags || {};
+      activeFlags = flags;
+      var toolFeatures = ["ai_summaries","ai_flashcards","ai_quiz_me","ai_mind_maps","audio_explainer","ai_video_recommendations","learn_mastery_tests","learn_exam_insights","learn_personalised_learning","smart_revision_planner"];
       var pageFeatures = tutorPage ? ["ai_tutor"]
-        : toolsPage ? ["ai_summaries","ai_flashcards","ai_quiz_me","ai_mind_maps","audio_explainer","ai_video_recommendations"]
+        : toolsPage ? toolFeatures
         : readerPage ? ["ai_pdf_explanations"]
         : materialsPage ? ["learn_ai_tutor"]
-        : ["ai_tutor"];
+        : toolFeatures.concat(["ai_tutor"]);
       var allowed = !!statusResult && !statusResult.error && pageFeatures.some(function (key) { return flags[key] === true; });
+      lockNav(flags);
       if (!allowed) {
         if (tutorPage || toolsPage) comingSoon(tutorPage ? "PRIME AI Tutor" : "PRIME AI Study Tools");
         else lockInlineTools();
