@@ -20,7 +20,7 @@ test('Home keeps AI Tutor as a floating launcher and retains shared bottom navig
 });
 
 test('Home does not display an unfinished Campus Noticeboard placeholder', () => {
-  assert.doesNotMatch(home, /Campus Noticeboard|Campus noticeboard is being prepared/);
+  assert.doesNotMatch(home, /Campus Noticeboard|Campus noticeboard is being prepared|campus-noticeboard/);
 });
 
 test('Home retains the real notification feed and latest updates', () => {
