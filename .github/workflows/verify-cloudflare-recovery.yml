@@ -19,8 +19,17 @@ jobs:
         run: |
           set -euo pipefail
           python - <<'PY'
-          import re, urllib.request, urllib.error
+          from html.parser import HTMLParser
+          import urllib.request, urllib.error
           base = "https://prime-cbt.name.ng"
+          class Assets(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.paths = set()
+              def handle_starttag(self, tag, attrs):
+                  for key, value in attrs:
+                      if key in ("src", "href") and value and value.startswith("/") and not value.startswith("//") and not value.startswith("/#"):
+                          self.paths.add(value.split("?")[0])
           def get(url):
               req = urllib.request.Request(url, headers={"User-Agent":"PRIME-CBT-recovery-check/1.0","Cache-Control":"no-cache"})
               try:
@@ -32,19 +41,15 @@ jobs:
           print("HOME_STATUS", status, "BYTES", len(body))
           if status != 200:
               raise SystemExit("Homepage did not return HTTP 200")
-          html = body.decode("utf-8", "replace")
-          local = set()
-          for attr in ("src", "href"):
-              for value in re.findall(r'\\b'+attr+r'=["\\']([^"\\']+)["\\']', html, re.I):
-                  if value.startswith("/") and not value.startswith("//") and not value.startswith("/#"):
-                      local.add(value.split("?")[0])
+          parser = Assets()
+          parser.feed(body.decode("utf-8", "replace"))
           failures = []
-          for path in sorted(local):
+          for path in sorted(parser.paths):
               code, data = get(base + path)
               print("ASSET", code, path, "BYTES", len(data))
               if code >= 400:
                   failures.append((code, path))
-          print("LOCAL_ASSET_COUNT", len(local))
+          print("LOCAL_ASSET_COUNT", len(parser.paths))
           if failures:
               print("FAILED_ASSETS", failures)
               raise SystemExit("One or more homepage assets are missing")
