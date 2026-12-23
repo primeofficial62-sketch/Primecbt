@@ -940,7 +940,7 @@ html body > #explainSheet .ex-all-complete{
     }
     function hideState() { clearTimeout(slowTimer); $('state').hidden = true; }
 
-    let progressSyncTimer = null, progressSyncBusy = false;
+    let progressSyncTimer = null, progressSyncBusy = false, progressSyncPending = false;
     async function currentProgressUser(sb) {
       const { data, error } = await sb.auth.getSession();
       if (error) throw error;
@@ -958,30 +958,44 @@ html body > #explainSheet .ex-all-complete{
       return data || null;
     }
     async function syncReadingProgress() {
-      if (!material || !material.id || !totalPages || progressSyncBusy) return;
+      if (!material || !material.id || !totalPages) return;
+      if (progressSyncBusy) { progressSyncPending = true; return; }
       progressSyncBusy = true;
+      progressSyncPending = false;
+      const materialAtStart = material;
+      const materialId = String(materialAtStart.id);
+      const page = Math.min(Math.max(1, currentPage || 1), totalPages);
+      // Keep a durable local checkpoint even when the account/network is unavailable.
+      storeSet(progressKey(materialId), page);
       try {
         const sb = await getSb();
         const user = await currentProgressUser(sb);
-        if (!user) return;
-        const page = Math.min(Math.max(1, currentPage || 1), totalPages);
+        if (!user || !material || String(material.id) !== materialId) return;
         const percent = Math.min(100, Math.round((page / totalPages) * 10000) / 100);
         const completed = page >= totalPages;
         const now = new Date().toISOString();
         const record = {
-          user_id: user.id, material_id: String(material.id),
-          material_title: material.title || 'Untitled material', course: material.course || null,
+          user_id: user.id, material_id: materialId,
+          material_title: materialAtStart.title || 'Untitled material', course: materialAtStart.course || null,
           current_page: page, total_pages: totalPages, progress_percent: percent,
           last_opened_at: now, completed_at: completed ? now : null, updated_at: now
         };
         const { error } = await sb.from('material_reading_progress').upsert(record, { onConflict: 'user_id,material_id' });
         if (error) throw error;
-        storeSet(progressKey(material.id), page);
       } catch (error) {
         console.warn('[reading progress] sync failed; local progress retained', error);
-      } finally { progressSyncBusy = false; }
+      } finally {
+        progressSyncBusy = false;
+        if (progressSyncPending) {
+          progressSyncPending = false;
+          clearTimeout(progressSyncTimer);
+          queueProgressSync(true);
+        }
+      }
     }
     function queueProgressSync(immediate) {
+      if (material && material.id && totalPages) storeSet(progressKey(material.id), Math.min(Math.max(1, currentPage || 1), totalPages));
+      progressSyncPending = true;
       clearTimeout(progressSyncTimer);
       if (immediate) { syncReadingProgress(); return; }
       progressSyncTimer = setTimeout(syncReadingProgress, 900);
@@ -2030,7 +2044,9 @@ html body > #explainSheet .ex-all-complete{
     $('pageInput').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 
     document.addEventListener('keydown', e => {
-      if (e.target.tagName === 'INPUT') return;
+      const target = e.target;
+      const editing = target && (target.isContentEditable || target.closest?.('input, textarea, select, [contenteditable="true"], [role="textbox"]'));
+      if (editing || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goToPage(currentPage + 1); }
       if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goToPage(currentPage - 1); }
       if (e.key === '+' || e.key === '=') setZoom(zoom + 0.1);
@@ -2094,6 +2110,24 @@ html body > #explainSheet .ex-all-complete{
       } catch { /* realtime is optional */ }
     }
 
+    window.addEventListener('pagehide', () => {
+      clearTimeout(progressSyncTimer);
+      if (material && material.id && totalPages) {
+        storeSet(progressKey(material.id), Math.min(Math.max(1, currentPage || 1), totalPages));
+        progressSyncPending = true;
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        clearTimeout(progressSyncTimer);
+        if (material && material.id && totalPages) {
+          storeSet(progressKey(material.id), Math.min(Math.max(1, currentPage || 1), totalPages));
+          progressSyncPending = true;
+        }
+        return;
+      }
+      if (progressSyncPending) queueProgressSync(true);
+    });
     let lastCheck = 0;
     document.addEventListener('visibilitychange', async () => {
       if (document.hidden || !material || !material.id) return;
