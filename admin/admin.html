@@ -4561,6 +4561,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   
   /* ================= Prime Pro (switch, packages, waitlist) ================= */
   var PREMIUM_FEATURES = [["unlimited_practice","Unlimited CBT practice · Always free"],["full_mock_exams","Full-length mock examinations · Always free"],["advanced_practice_modes","Advanced practice modes · Always free"],["detailed_answer_explanations","Detailed answer explanations"],["advanced_performance_insights","Advanced performance insights"],["ai_tutor","AI Tutor"],["ai_summaries","AI Summaries"],["ai_flashcards","AI Flashcards"],["ai_quiz_me","AI Quiz Me"],["ai_mind_maps","AI Mind Maps"],["audio_explainer","Audio Explainer"],["ai_video_recommendations","AI Video Recommendations"],["ai_image_understanding","AI Image Understanding"],["ai_pdf_explanations","AI PDF page explanations"],["offline_study_downloads","Offline Study Downloads"],["reading_progress_tracker","Reading Progress Tracker"],["gpa_cgpa_planner","GPA and CGPA Planner"],["smart_revision_planner","Smart Revision Planner"],["learn_full_lessons","Learn: Complete detailed lessons"],["learn_study_resources","Learn: Full study notes and resources"],["learn_ai_tutor","Learn: Advanced Ask PRIME AI tutor"],["learn_ai_summaries","Learn: AI lesson summaries"],["learn_mastery_tests","Learn: Topic mastery tests"],["learn_ai_flashcards","Learn: AI flashcards"],["learn_audio_learning","Learn: Full audio lessons"],["learn_exam_insights","Learn: Examination insights"],["learn_personalised_learning","Learn: Personalised revision and weak-topic analysis"]];
+  // These catalog entries are reserved for modules that do not yet have a distinct live UI/API path.
+  // Keep them visible for planning, but prevent admins from enabling a switch that currently has no runtime effect.
+  var PREMIUM_UNWIRED_FEATURES = ['gpa_cgpa_planner','learn_study_resources','learn_ai_summaries','learn_ai_flashcards','learn_audio_learning'];
   var naira = function (kobo) { return '\u20a6' + (Number(kobo || 0) / 100).toLocaleString(); };
 
   async function renderPro() {
@@ -4611,13 +4614,14 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">';
     var learnFeatureHeaderShown = false;
     PREMIUM_FEATURES.forEach(function (feature) {
+      var notConnected = PREMIUM_UNWIRED_FEATURES.indexOf(feature[0]) >= 0;
       if (feature[0].indexOf('learn_') === 0 && !learnFeatureHeaderShown) {
         h += '</div><div class="h3" style="margin-top:10px">PRIME Learn premium controls</div><div class="count">These switches control Learn access independently. Leave upcoming tools OFF until their student-facing modules are ready.</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">';
         learnFeatureHeaderShown = true;
       }
       var alwaysFree = ['unlimited_practice','full_mock_exams','advanced_practice_modes'].indexOf(feature[0]) >= 0;
       h += '<label class="fld check" style="align-items:center;gap:9px"><input type="checkbox" class="premiumFeatureFlag" data-feature="' + feature[0] + '"' +
-        (alwaysFree ? ' checked disabled' : (flags[feature[0]] === true ? ' checked' : '')) + '><span>' + feature[1] + '</span></label>';
+        (alwaysFree ? ' checked disabled' : (notConnected ? ' disabled' : (flags[feature[0]] === true ? ' checked' : ''))) + '><span>' + feature[1] + (notConnected ? ' <span class="tag amber">Not connected yet</span>' : '') + '</span></label>';
     });
     h += '</div></div>';
 
@@ -4626,11 +4630,12 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:560px"><thead><tr><th style="text-align:left;padding:8px">Feature</th><th style="padding:8px">Basic</th><th style="padding:8px">Pro</th><th style="padding:8px">Elite</th></tr></thead><tbody>';
     PREMIUM_FEATURES.forEach(function (feature) {
       var alwaysFree = ['unlimited_practice','full_mock_exams','advanced_practice_modes'].indexOf(feature[0]) >= 0;
-      h += '<tr><td style="padding:8px;border-top:1px solid var(--line,#273852)">' + feature[1] + '</td>';
+      var notConnected = PREMIUM_UNWIRED_FEATURES.indexOf(feature[0]) >= 0;
+      h += '<tr><td style="padding:8px;border-top:1px solid var(--line,#273852)">' + feature[1] + (notConnected ? ' <span class="tag amber">Not connected yet</span>' : '') + '</td>';
       ['basic','pro','elite'].forEach(function (plan) {
         var enabled = planFeatures[plan] && planFeatures[plan][feature[0]] === true;
         h += '<td style="text-align:center;padding:8px;border-top:1px solid var(--line,#273852)"><input type="checkbox" class="premiumPlanFeatureFlag" data-plan="' + plan + '" data-feature="' + feature[0] + '"' +
-          (alwaysFree ? ' checked disabled' : (enabled ? ' checked' : '')) + '></td>';
+          (alwaysFree || notConnected ? ' disabled' : (enabled ? ' checked' : '')) + '></td>';
       });
       h += '</tr>';
     });
