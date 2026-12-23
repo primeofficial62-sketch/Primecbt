@@ -12,12 +12,12 @@ const [worker, themeJs, unifiedCss, serviceWorker] = await Promise.all([
 test('Worker preserves the unified app theme while letting Community use its own brand palette', () => {
   assert.ok(worker.includes('const isCommunityPage = incomingUrl.pathname === "/community.html" || incomingUrl.pathname === "/community";'));
   assert.ok(worker.includes('const themeStyles = isCommunityPage'));
-  assert.ok(worker.includes('prime-unified-theme.css?v=9'));
+  assert.ok(worker.includes('prime-unified-theme.css?v=10'));
 
   assert.ok(worker.includes('const themeStyles ='));
   assert.ok(worker.includes('meta[name="theme-color"]'));
   assert.ok(worker.includes('meta[name="color-scheme"]'));
-  assert.ok(worker.includes('setAttribute("content", isCommunityPage ? "#050B1A" : "#050B1A")'));
+  assert.ok(worker.includes('setAttribute("content", isCommunityPage ? "#070D1C" : "#070D1C")'));
 });
 
 test('all routes are locked to dark mode and cannot restore a light palette', () => {
@@ -29,7 +29,7 @@ test('all routes are locked to dark mode and cannot restore a light palette', ()
 });
 
 test('unified theme uses deep navy surfaces and emerald-teal accents only', () => {
-  for (const token of ['#050B1A','#0B1530','#10182B','#142038','#20304E','#00E5B0','#00C99B','#FFFFFF']) {
+  for (const token of ['#070D1C','#10192B','#10192B','#10192B','#273852','#31D3A2','#27B58A','#FFFFFF']) {
     assert.ok(unifiedCss.includes(token), 'missing theme token '+token);
   }
   for (const legacy of ['#C65D1E','#A94B16','#E07839','#E58A50','#0D0D0D','#000000']) {
@@ -48,7 +48,7 @@ test('Community shared navigation uses the same emerald active styling as the re
   const navCss = await readFile(new URL('../nav.css', import.meta.url), 'utf8');
   // Community intentionally inherits the shared bottom-navigation active state.
   assert.ok(navCss.includes('html body.pn-has-bottom nav.pn-bottom .pn-item.is-active'));
-  assert.ok(navCss.includes('color:#00E5B0!important'));
-  assert.ok(navCss.includes('body.community-page .pn-link.is-active{background:#142038!important;color:#00B98E!important}'));
+  assert.ok(navCss.includes('color:#31D3A2!important'));
+  assert.ok(navCss.includes('body.community-page .pn-link.is-active{background:#10192B!important;color:#31D3A2!important}'));
   assert.equal(navCss.includes('body.community-page.pn-has-bottom nav.pn-bottom .pn-item.is-active{color:#C65D1E!important}'), false);
 });

@@ -1,137 +1,268 @@
-import adminHandler from "../api/admin.js";
-import crypto from "node:crypto";
+import createAssistantHandler from "../api/assistant.js";
+import createLessonImageHandler from "../api/lesson-image.js";
+import { handleDailyNudge } from "./handlers/daily-nudge.mjs";
+import { handleEmail } from "./handlers/email.mjs";
+import { handleExplain } from "./handlers/explain.mjs";
+import { handleStudyTools } from "./handlers/study-tools.mjs";
+import { handleLearningIntelligence } from "./handlers/learning-intelligence.mjs";
+import { handleAIIntelligence } from "./handlers/ai-intelligence.mjs";
+import { handleAIAttachments } from "./handlers/ai-attachments.mjs";
+import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
+import { handleAdmin } from "./handlers/admin.mjs";
+import { handleR2Upload, handleR2Pdf } from "./handlers/r2-materials.mjs";
+import { runCommunityNewsSync, handleCommunityImage, startCommunityNewsSyncRun, finishCommunityNewsSyncRun } from "./handlers/community-news.mjs";
 
-const json = (data, status = 200, headers = {}) =>
-  Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
-
-function safeEqualHex(left, right) {
-  if (!/^[a-f0-9]+$/i.test(left) || !/^[a-f0-9]+$/i.test(right) || left.length !== right.length || left.length % 2) return false;
-  const a = Buffer.from(left, "hex");
-  const b = Buffer.from(right, "hex");
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
-
-function responseBridge() {
-  let statusCode = 200;
-  const headers = new Headers();
-  let body = null;
-  return {
-    res: {
-      setHeader(name, value) {
-        if (Array.isArray(value)) {
-          headers.delete(name);
-          for (const item of value) headers.append(name, String(item));
-        } else {
-          headers.set(name, String(value));
-        }
-      },
-      status(code) {
-        statusCode = Number(code) || 200;
-        return { json(value) { body = value; } };
-      },
-      json(value) { body = value; },
-    },
-    toResponse() {
-      headers.set("Content-Type", "application/json; charset=utf-8");
-      return new Response(JSON.stringify(body ?? null), { status: statusCode, headers });
-    },
-  };
-}
-
-async function handleAdmin(request, env, ctx, internalCron = false) {
-  let body = {};
-  try { body = await request.json(); } catch { return json({ error: "A valid JSON request body is required." }, 400); }
-  const bridge = responseBridge();
-  const req = {
-    method: request.method,
-    headers: Object.fromEntries(request.headers.entries()),
-    body,
-    internalCron,
-  };
-  await adminHandler(req, bridge.res, ctx, env);
-  return bridge.toResponse();
-}
-
-function validObjectKey(key) {
-  return /^(?:course-materials|community-media|community-documents)\/[A-Za-z0-9_-]+\.[A-Za-z0-9]+$/.test(key);
-}
-
-async function uploadToR2(request, env, url) {
-  if (request.method !== "PUT" && request.method !== "POST") return json({ error: "Method not allowed." }, 405, { Allow: "PUT, POST" });
-  const key = decodeURIComponent(url.pathname.slice("/api/r2-upload/".length));
-  const expires = url.searchParams.get("e") || "";
-  const fileHash = (url.searchParams.get("h") || "").toLowerCase();
-  const signature = url.searchParams.get("s") || "";
-  const secret = String(env.ADMIN_SESSION_SECRET || "");
-  if (!validObjectKey(key) || !/^\d{10}$/.test(expires) || !/^[a-f0-9]{64}$/.test(fileHash) || !secret) {
-    return json({ error: "Invalid or incomplete upload link." }, 400);
+const AI_PROTECTED_PATHS = new Set([
+  "/api/assistant", "/api/lesson-image", "/api/explain", "/api/study-tools",
+  "/api/learning-intelligence", "/api/ai-intelligence", "/api/ai-attachments"
+]);
+async function primeAiAccessResponse(request, env) {
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const json = (body, status) => new Response(JSON.stringify(body), {
+    status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+  });
+  if (!token) return json({ error: "Please sign in to use PRIME AI.", code: "AUTH_REQUIRED" }, 401);
+  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
+  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  try {
+    const response = await fetch(url + "/rest/v1/rpc/prime_ai_access_allowed", {
+      method: "POST",
+      headers: { apikey: key, authorization: "Bearer " + token, "content-type": "application/json" },
+      body: "{}",
+      signal: AbortSignal.timeout(7000)
+    });
+    if (!response.ok) {
+      console.error("PRIME AI access check failed:", response.status);
+      return json({ error: "PRIME AI access could not be verified. Please try again shortly.", code: "AI_ACCESS_CHECK_FAILED" }, 503);
+    }
+    const allowed = await response.json();
+    if (allowed !== true) return json({
+      error: "PRIME AI is Coming Soon. Access is currently limited to approved test accounts and users granted Unlimited access.",
+      code: "AI_ACCESS_RESTRICTED"
+    }, 403);
+    return null;
+  } catch (error) {
+    console.error("PRIME AI access check unavailable:", error?.message || String(error));
+    return json({ error: "PRIME AI access could not be verified. Please try again shortly.", code: "AI_ACCESS_CHECK_FAILED" }, 503);
   }
-  if (Number(expires) < Math.floor(Date.now() / 1000)) return json({ error: "This upload link has expired. Request a new one." }, 410);
-  const expected = crypto.createHmac("sha256", secret).update("put|" + key + "|" + expires + "|" + fileHash).digest("hex");
-  if (!safeEqualHex(signature, expected)) return json({ error: "Upload link signature is invalid." }, 403);
-  const bucket = env.PDF_BUCKET;
-  if (!bucket || typeof bucket.put !== "function") return json({ error: "Cloudflare R2 storage is not configured." }, 503);
-  const bytes = await request.arrayBuffer();
-  if (!bytes.byteLength) return json({ error: "The uploaded file is empty." }, 400);
-  if (bytes.byteLength > 100 * 1024 * 1024) return json({ error: "The file exceeds the 100 MB upload limit." }, 413);
-  const actualHash = crypto.createHash("sha256").update(Buffer.from(bytes)).digest("hex");
-  if (!safeEqualHex(actualHash, fileHash)) return json({ error: "The uploaded file fingerprint did not match." }, 422);
-  const contentType = request.headers.get("content-type") || "application/octet-stream";
-  await bucket.put(key, bytes, { httpMetadata: { contentType }, customMetadata: { sha256: actualHash } });
-  return json({ ok: true, key, size: bytes.byteLength, file_hash: actualHash }, 201);
-}
-
-async function readFromR2(request, env, url) {
-  if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Method not allowed." }, 405, { Allow: "GET, HEAD" });
-  const key = decodeURIComponent(url.pathname.slice("/api/material-pdf/".length));
-  const signature = url.searchParams.get("s") || "";
-  const secret = String(env.ADMIN_SESSION_SECRET || "");
-  if (!validObjectKey(key) || !secret) return json({ error: "Invalid file link." }, 400);
-  const expected = crypto.createHmac("sha256", secret).update("read|" + key).digest("hex");
-  if (!safeEqualHex(signature, expected)) return json({ error: "File link signature is invalid." }, 403);
-  const bucket = env.PDF_BUCKET;
-  if (!bucket || typeof bucket.get !== "function") return json({ error: "Cloudflare R2 storage is not configured." }, 503);
-  const object = await bucket.get(key);
-  if (!object) return json({ error: "File not found in Cloudflare R2." }, 404);
-  const headers = new Headers();
-  object.writeHttpMetadata(headers);
-  headers.set("ETag", object.httpEtag);
-  headers.set("Cache-Control", "private, max-age=3600");
-  headers.set("X-Content-Type-Options", "nosniff");
-  headers.set("Content-Disposition", "inline");
-  if (request.method === "HEAD") return new Response(null, { headers });
-  return new Response(object.body, { headers });
 }
 
 export default {
-  async fetch(request, env, ctx) {
-    const url = new URL(request.url);
-    try {
-      if (url.pathname === "/api/admin" || url.pathname === "/api/admin/") {
-        return handleAdmin(request, env, ctx, false);
+  async scheduled(controller, env, ctx) {
+    const secret = env.CRON_SECRET || "";
+
+    if (controller.cron === "*/5 * * * *") {
+      const startedAt = new Date().toISOString();
+      const runId = await startCommunityNewsSyncRun(env, startedAt);
+      try {
+        const result = await runCommunityNewsSync(env);
+        await finishCommunityNewsSyncRun(env, runId, result, null);
+        console.log("PRIME Community automatic news sync:", { runId, startedAt, ...result });
+      } catch (error) {
+        await finishCommunityNewsSyncRun(env, runId, null, error);
+        console.error("PRIME Community automatic news sync failed:", error?.message || String(error));
       }
-      if (url.pathname.startsWith("/api/r2-upload/")) return uploadToR2(request, env, url);
-      if (url.pathname.startsWith("/api/material-pdf/")) return readFromR2(request, env, url);
-      if (url.pathname.startsWith("/api/")) return json({ error: "API endpoint not found." }, 404);
-      if (url.pathname === "/") return env.ASSETS.fetch(new Request(new URL("/home.html", request.url), request));
-      return env.ASSETS.fetch(request);
-    } catch (error) {
-      console.error("PRIME CBT Worker request failed:", error?.stack || error);
-      return json({ error: "The request could not be completed. Please try again." }, 500);
+      return;
+    }
+
+    // This private Worker call processes queued PDF/course question jobs and saves progress between runs.
+    if (controller.cron !== "0 7 * * *") {
+      const response = await handleAdmin(new Request("https://internal/api/admin", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "run_jobs" })
+      }), env, ctx);
+      if (!response.ok) {
+        console.error("Question-job cancellation failed:", response.status, (await response.text()).slice(0, 300));
+      }
+      try {
+        const result = await processEndedChallenges(env);
+        if (result.completed || result.notifications) console.log("Quiz challenge expiry sweep:", result);
+      } catch (error) {
+        console.error("Quiz challenge expiry sweep failed:", error?.message || String(error));
+      }
+      if (secret) {
+        try {
+          const retryResponse = await handleEmail(new Request("https://internal/api/email?action=staff-application-retry", {
+            method: "POST",
+            headers: { authorization: "Bearer " + secret }
+          }), env);
+          if (!retryResponse.ok) {
+            console.error("Staff application email retry failed:", retryResponse.status, (await retryResponse.text()).slice(0, 300));
+          }
+        } catch (error) {
+          console.error("Staff application email retry failed:", error?.message || String(error));
+        }
+      }
+      return;
+    }
+
+    if (controller.cron === "0 7 * * *") {
+      // Record one private Supabase storage snapshot every day for long-term growth forecasting.
+      try {
+        const usageResponse = await handleAdmin(new Request("https://internal/api/admin", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "storage_usage_snapshot" })
+        }), env, ctx);
+        if (!usageResponse.ok) {
+          console.error("Supabase storage snapshot failed:", usageResponse.status, (await usageResponse.text()).slice(0, 300));
+        }
+      } catch (error) {
+        console.error("Supabase storage snapshot failed:", error?.message || String(error));
+      }
+
+      if (!secret) {
+        console.error("Cloudflare daily nudge skipped: CRON_SECRET is not configured.");
+        return;
+      }
+      const response = await handleDailyNudge(new Request("https://internal/api/daily-nudge", {
+        method: "POST",
+        headers: { authorization: "Bearer " + secret }
+      }), env);
+      if (!response.ok) {
+        console.error("Cloudflare daily nudge failed:", response.status, (await response.text()).slice(0, 500));
+      }
     }
   },
+  async fetch(request, env, ctx) {
+    const incomingUrl = new URL(request.url);
 
-  async scheduled(controller, env, ctx) {
-    try {
-      const request = new Request("https://prime-cbt.name.ng/api/admin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "run_jobs" }),
-      });
-      const response = await handleAdmin(request, env, ctx, true);
-      if (!response.ok) console.error("PRIME CBT scheduled jobs returned:", response.status, await response.text());
-    } catch (error) {
-      console.error("PRIME CBT scheduled jobs failed:", error?.stack || error);
+    // Public invite preview: expose only group name, description and cover image for valid invite tokens.
+    const inviteMatch = incomingUrl.pathname.match(/^\/community-invite\/([0-9a-f-]{36})\/?$/i);
+    if (inviteMatch) {
+      const token = inviteMatch[1];
+      const supabaseUrl = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
+      const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+      try {
+        const lookup = await fetch(supabaseUrl + "/rest/v1/rpc/connect_public_invite_preview", {
+          method: "POST",
+          headers: { apikey: publishableKey, "content-type": "application/json" },
+          body: JSON.stringify({ p_token: token }),
+          signal: AbortSignal.timeout(6500)
+        });
+        if (!lookup.ok) return new Response("This group invitation is unavailable.", { status: 404, headers: { "cache-control": "no-store" } });
+        const group = await lookup.json();
+        if (!group || !group.name) return new Response("This group invitation is invalid or has expired.", { status: 404, headers: { "cache-control": "no-store" } });
+        const pageUrl = new URL("/community.html?tab=connect&invite=" + token, request.url);
+        const page = await env.ASSETS.fetch(new Request(pageUrl, request));
+        if (!page.ok) return page;
+        const escapeMeta = (value) => String(value || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const title = escapeMeta(group.name + " | PRIME CBT Community");
+        const description = escapeMeta(group.description || "Join this student community on PRIME CBT.");
+        const imageUrl = /^https?:\/\//i.test(String(group.image || "")) ? String(group.image) : "";
+        const imageTag = imageUrl ? '<meta property="og:image" content="' + escapeMeta(imageUrl) + '">' : "";
+        const metadata = '<meta property="og:type" content="website"><meta property="og:title" content="' + title + '"><meta property="og:description" content="' + description + '"><meta property="og:url" content="' + escapeMeta(incomingUrl.href) + '">' + imageTag + '<meta name="twitter:card" content="' + (imageUrl ? "summary_large_image" : "summary") + '"><meta name="twitter:title" content="' + title + '"><meta name="twitter:description" content="' + description + '">';
+        return new HTMLRewriter()
+          .on("title", { element(element) { element.setInnerContent(group.name + " | PRIME CBT Community"); } })
+          .on("head", { element(element) {
+            element.append(metadata, { html: true });
+            element.append('<script>history.replaceState({}, "", location.pathname + "?tab=connect&invite=' + token + '");</script>', { html: true });
+          } })
+          .transform(page);
+      } catch (error) {
+        console.error("Connect invite preview failed:", error?.message || String(error));
+        return new Response("Group invitation preview is temporarily unavailable.", { status: 503, headers: { "cache-control": "no-store", "retry-after": "5" } });
+      }
     }
+
+    if (AI_PROTECTED_PATHS.has(incomingUrl.pathname) || incomingUrl.pathname.startsWith("/api/ai-attachments/")) {
+      const denied = await primeAiAccessResponse(request, env);
+      if (denied) return denied;
+    }
+
+    if (incomingUrl.pathname === "/api/ai-attachments" || incomingUrl.pathname.startsWith("/api/ai-attachments/")) return handleAIAttachments(request, env);
+    if (incomingUrl.pathname === "/api/assistant") {
+      return createAssistantHandler(env)(request);
+    }
+    if (incomingUrl.pathname === "/api/lesson-image") {
+      return createLessonImageHandler(env)(request);
+    }
+    if (incomingUrl.pathname === "/api/daily-nudge") return handleDailyNudge(request, env);
+    if (incomingUrl.pathname === "/api/email") return handleEmail(request, env);
+    if (incomingUrl.pathname === "/api/explain") return handleExplain(request, env);
+    if (incomingUrl.pathname === "/api/study-tools") return handleStudyTools(request, env);
+    if (incomingUrl.pathname === "/api/learning-intelligence") return handleLearningIntelligence(request, env);
+    if (incomingUrl.pathname === "/api/ai-intelligence") return handleAIIntelligence(request, env);
+    if (incomingUrl.pathname === "/api/challenges") return handleChallenges(request, env);
+    if (incomingUrl.pathname === "/api/community-news-sync") {
+      if (request.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed." }), { status: 405, headers: { "content-type": "application/json", Allow: "POST", "cache-control": "no-store" } });
+      const secret = env.COMMUNITY_SYNC_SECRET || env.CRON_SECRET || "";
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (!secret || token !== secret) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+      const startedAt = new Date().toISOString();
+      const runId = await startCommunityNewsSyncRun(env, startedAt);
+      try {
+        const result = await runCommunityNewsSync(env);
+        await finishCommunityNewsSyncRun(env, runId, result, null);
+        return new Response(JSON.stringify({ ok: true, runId, startedAt, ...result }), { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+      } catch (error) {
+        await finishCommunityNewsSyncRun(env, runId, null, error);
+        return new Response(JSON.stringify({ ok: false, runId, error: String(error?.message || error) }), { status: 500, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+      }
+    }
+    if (incomingUrl.pathname === "/api/community-image") return handleCommunityImage(request);
+    if (incomingUrl.pathname === "/api/admin") return handleAdmin(request, env, ctx);
+    if (incomingUrl.pathname.startsWith("/api/r2-upload/")) return handleR2Upload(request, env);
+    if (incomingUrl.pathname.startsWith("/api/material-pdf/")) return handleR2Pdf(request, env);
+
+    // Every application API endpoint is handled above. Unknown API paths fail locally;
+    // never forward production traffic to the retired Vercel origin.
+    if (incomingUrl.pathname.startsWith("/api/")) {
+      return new Response(JSON.stringify({ error: "API endpoint not found." }), {
+        status: 404,
+        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+      });
+    }
+    // Static delivery must survive optional HTML decoration failures. Keep the
+    // original asset response available as the safe fallback for every page.
+    let assetResponse;
+    try {
+      assetResponse = await env.ASSETS.fetch(request);
+    } catch (error) {
+      console.error("PRIME CBT static asset fetch failed:", incomingUrl.pathname, error?.stack || error?.message || String(error));
+      return new Response("PRIME CBT could not retrieve this page. Please retry shortly.", {
+        status: 503,
+        headers: {
+          "content-type": "text/plain; charset=utf-8",
+          "cache-control": "no-store",
+          "retry-after": "5"
+        }
+      });
+    }
+
+    const contentType = assetResponse.headers.get("content-type") || "";
+    // Keep the shared PRIME brand, open student lessons, WhatsApp-only support links, and route-specific theme assets current across student and public pages.
+    if (contentType.includes("text/html")) {
+      try {
+        const isDedicatedAuthPage = incomingUrl.pathname === "/login.html" || incomingUrl.pathname === "/signup.html";
+        const isCommunityPage = incomingUrl.pathname === "/community.html" || incomingUrl.pathname === "/community";
+        return new HTMLRewriter().on("head", {
+          element(element) {
+            // Community keeps its established deep-navy and emerald palette; all other routes keep the unified app theme.
+            const themeStyles = isCommunityPage
+              ? '<link rel="stylesheet" href="/nav.css?v=20261223-navy-emerald">'
+              : '<link rel="stylesheet" href="/prime-unified-theme.css?v=10"><link rel="stylesheet" href="/nav.css?v=20261223-navy-emerald">';
+            const themeScripts = (isDedicatedAuthPage || isCommunityPage) ? "" : '<script src="/prime-theme.js?v=8" defer></script>';
+            const aiGateScript = '<script src="/prime-ai-access.js?v=20261216-lock" defer></script>';
+            element.append('<script>(function(){document.documentElement.setAttribute("data-prime-theme","dark");try{localStorage.setItem("prime-cbt-theme","dark");}catch(e){}})();</script>' + themeStyles + themeScripts + aiGateScript, { html: true });
+          }
+        })
+        .on('meta[name="theme-color"]', {
+          element(element) { element.setAttribute("content", isCommunityPage ? "#070D1C" : "#070D1C"); }
+        })
+        .on('meta[name="color-scheme"]', {
+          element(element) { element.setAttribute("content", "dark"); }
+        })
+        .on('meta[name="apple-mobile-web-app-status-bar-style"]', {
+          element(element) { element.setAttribute("content", "default"); }
+        })
+        .transform(assetResponse.clone());
+      } catch (error) {
+        console.error("PRIME CBT HTML decoration failed; serving original page:", incomingUrl.pathname, error?.stack || error?.message || String(error));
+        return assetResponse;
+      }
+    }
+    return assetResponse;
   },
 };

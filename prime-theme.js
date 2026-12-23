@@ -7,7 +7,7 @@
   root.setAttribute('data-prime-theme','dark');
   try{localStorage.setItem(KEY,'dark')}catch(_){}
   var meta=document.querySelector('meta[name="theme-color"]');
-  if(meta)meta.setAttribute('content','#050B1A');
+  if(meta)meta.setAttribute('content','#070D1C');
   window.dispatchEvent(new Event('prime:theme-change'));
  }
  lockDark();

@@ -8,7 +8,7 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/*"]
   },
   "r2_buckets": [
     {
@@ -17,6 +17,6 @@
     }
   ],
   "triggers": {
-    "crons": ["*/2 * * * *"]
+    "crons": ["*/2 * * * *", "*/5 * * * *", "0 7 * * *"]
   }
 }

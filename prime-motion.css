@@ -36,7 +36,7 @@ html.pm-motion{scroll-behavior:smooth}
   .pm-motion .pm-lift:hover{transform:translateY(-3px)}
 }
 .pm-motion .pm-focus-ring:focus-visible{
-  outline:2px solid var(--mint,#00E5B0);
+  outline:2px solid var(--mint,#31D3A2);
   outline-offset:3px;
 }
 .pm-motion .pm-ripple{
@@ -81,7 +81,7 @@ html.pm-motion{scroll-behavior:smooth}
 .pm-motion .cta:hover,.pm-motion .btn-oauth:hover{
   box-shadow:0 10px 28px rgba(0,229,176,.13),0 0 0 1px rgba(0,229,176,.12);
 }
-.pm-motion .field:focus-within .field-label{color:#00E5B0;transition:color var(--pm-medium) var(--pm-ease)}
+.pm-motion .field:focus-within .field-label{color:#31D3A2;transition:color var(--pm-medium) var(--pm-ease)}
 .pm-motion .reg-step.active{animation:pm-panel-in 220ms var(--pm-ease) both}
 .pm-motion .panel.active{animation:pm-panel-in 220ms var(--pm-ease) both}
 @keyframes pm-panel-in{from{opacity:.82;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
