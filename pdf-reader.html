@@ -2131,13 +2131,26 @@ html body > #explainSheet .ex-all-complete{
       $('voiceStop').disabled=!running && !(window.speechSynthesis && window.speechSynthesis.speaking);
       $('voicePause').textContent=window.speechSynthesis && window.speechSynthesis.paused?'▶ Resume':'Ⅱ Pause';
     }
+    const ocrTextMemory = new Map();
+    function ocrDocumentFingerprint(){
+      const source=String(matId||fileParam||'document');
+      let hash=2166136261;
+      for(let i=0;i<source.length;i++){hash^=source.charCodeAt(i);hash=Math.imul(hash,16777619);}
+      return (hash>>>0).toString(36);
+    }
     function ocrCacheKey(n){
-      const documentKey=matId||((fileParam||'document').slice(-90));
-      return 'primecbt_reader_ocr_v1_'+encodeURIComponent(documentKey)+'_'+Number(n);
+      return 'primecbt_reader_ocr_v2_'+ocrDocumentFingerprint()+'_'+Number(n);
     }
     function getCachedOcrText(n){
-      const value=storeGet(ocrCacheKey(n),'');
-      return typeof value==='string'?value:'';
+      const key=ocrCacheKey(n);
+      if(ocrTextMemory.has(key))return ocrTextMemory.get(key);
+      const value=storeGet(key,'');
+      if(typeof value==='string'&&value){ocrTextMemory.set(key,value);return value;}
+      // Read the previous cache format once so existing students keep their recognised pages.
+      const legacyKey='primecbt_reader_ocr_v1_'+encodeURIComponent(matId||((fileParam||'document').slice(-90)))+'_'+Number(n);
+      const legacy=storeGet(legacyKey,'');
+      if(typeof legacy==='string'&&legacy){ocrTextMemory.set(key,legacy);try{localStorage.setItem(key,JSON.stringify(legacy));}catch{}return legacy;}
+      return '';
     }
     async function getReadablePageText(n){
       if(officeMode){
@@ -2164,11 +2177,14 @@ html body > #explainSheet .ex-all-complete{
       try{
         const page=await pdfDoc.getPage(pageNo);
         const base=page.getViewport({scale:1});
-        const scale=Math.min(1.8,1800/Math.max(base.width,base.height));
-        const viewport=page.getViewport({scale:Math.max(.8,scale)});
+        // Keep both the longest edge and total pixel count bounded. Never impose a
+        // minimum scale: very large scans must be reduced, not rejected on phones.
+        const scale=Math.min(1.8,1800/Math.max(base.width,base.height),Math.sqrt(4190000/(base.width*base.height)));
+        if(!Number.isFinite(scale)||scale<=0)throw new Error('This PDF page has invalid dimensions and cannot be processed.');
+        const viewport=page.getViewport({scale});
         canvas=document.createElement('canvas');
-        canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-        if(canvas.width*canvas.height>4200000)throw new Error('This page is too large to OCR safely on this device.');
+        canvas.width=Math.max(1,Math.ceil(viewport.width));canvas.height=Math.max(1,Math.ceil(viewport.height));
+        if(canvas.width*canvas.height>4200000)throw new Error('This page could not be resized safely for OCR. Try again or use a smaller scan.');
         const context=canvas.getContext('2d',{alpha:false});
         context.fillStyle='#FFFFFF';context.fillRect(0,0,canvas.width,canvas.height);
         await page.render({canvasContext:context,viewport}).promise;
@@ -2184,9 +2200,12 @@ html body > #explainSheet .ex-all-complete{
         if(!result.resp.ok)throw new Error(result.data?.error||'Text recognition failed. Please try again.');
         const recognised=String(result.data?.extracted_text||'').replace(/\s+/g,' ').trim().slice(0,18000);
         if(!recognised)throw new Error('No readable text was detected on this page.');
-        storeSet(ocrCacheKey(pageNo),recognised);
-        if(status)status.textContent='Recognised and saved text from page '+pageNo+'. Search or copy this page again to use the OCR text.';
-        toast('Scanned page text recognised and saved on this device.');
+        const cacheKey=ocrCacheKey(pageNo);
+        ocrTextMemory.set(cacheKey,recognised);
+        let persisted=true;
+        try{localStorage.setItem(cacheKey,JSON.stringify(recognised));}catch(error){persisted=false;console.warn('[PDF OCR] local cache is full; keeping recognised text for this session.',error);}
+        if(status)status.textContent='Recognised text from page '+pageNo+'. '+(persisted?'Saved on this device for later visits.':'Available until this reader is closed because device storage is full.');
+        toast(persisted?'Scanned page text recognised and saved on this device.':'Text recognised; device storage is full, so it is available for this session.');
         if(readerSearchQuery)runReaderSearch(readerSearchQuery);
       }catch(error){
         console.warn('[PDF OCR]',error);
