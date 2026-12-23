@@ -92,8 +92,8 @@
     .drawer-tab{flex:1;border:1px solid var(--border);border-radius:9px;padding:9px 5px;background:var(--surface-2);color:var(--muted);font:600 11px var(--font-body)}
     .drawer-tab.active{color:var(--emerald);border-color:var(--emerald)}
     .drawer-content{overflow:auto;padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
-    .reader-search-panel{display:flex;gap:8px;position:sticky;top:0;z-index:3;padding:4px 0 10px;background:var(--surface)}
-    .reader-search-panel input{flex:1;min-width:0;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;font-size:14px}
+    .reader-search-panel{grid-column:1/-1;display:flex;gap:8px;position:sticky;top:0;z-index:3;padding:4px 0 10px;background:var(--surface)}
+    .reader-search-panel input{flex:1;min-width:0;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;font-size:16px}
     .reader-search-panel button{padding:10px 14px;border:0;border-radius:10px;background:var(--emerald);color:var(--bg);font:700 13px var(--font-body)}
     .reader-search-status{grid-column:1/-1;margin:2px 0 8px;color:var(--muted);font-size:12px;line-height:1.45}
     .reader-search-result{grid-column:1/-1;width:100%;display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);text-align:left}
