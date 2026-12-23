@@ -62,10 +62,14 @@ test("scanned PDF pages can be OCRed on demand and reused by search, copy and vo
 });
 
 test("OCR is user-triggered, bounded for mobile memory and does not OCR whole documents automatically", () => {
-  assert.match(reader, /Math\.min\(1\.8,1800\/Math\.max\(base\.width,base\.height\)\)/);
+  assert.match(reader, /Math\.min\(1\.8,1800\/Math\.max\(base\.width,base\.height\),Math\.sqrt\(4190000\/\(base\.width\*base\.height\)\)\)/);
   assert.match(reader, /canvas\.width\*canvas\.height>4200000/);
   assert.match(reader, /dataUrl\.length>10800000/);
   assert.match(reader, /canvas\.width=0;canvas\.height=0/);
+  assert.match(reader, /function ocrDocumentFingerprint\(\)/);
+  assert.match(reader, /primecbt_reader_ocr_v2_/);
+  assert.match(reader, /ocrTextMemory\.set\(cacheKey,recognised\)/);
+  assert.match(reader, /device storage is full/);
   assert.doesNotMatch(reader, /for\(let\s+pageNo=1;pageNo<=totalPages;pageNo\+\+\)\s*\{[^}]*ocrCurrentPage/);
 });
 
