@@ -15,6 +15,6 @@ test("Legacy course topics extraction has a 45-second timeout and bounded page s
 test("Legacy course topics processes missing R2 PDFs with two bounded workers", async () => {
   const page = await read("course-topics.html");
   assert.match(page, /await Promise\.all\(\[worker\(\), worker\(\)\]\)/);
-  assert.match(page, /file_url','%\/api\/material-pdf\/%/);
+  assert.match(page, /like\(\s*'file_url'\s*,\s*'%\/api\/material-pdf\/%'\s*\)/);
   assert.match(page, /MAX_ATTEMPTS/);
 });
