@@ -803,15 +803,17 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       // mistake transient WebView/network failures for a missing database column.
       state.qCourseCol = await detectColumn(T.questions, [C.questionCourse, 'course_id', 'courseId', 'course']);
       if (!state.qCourseCol) throw new Error('Could not verify the questions.course_id column. Check the database connection and API response, then retry.');
-      state.qDiffCol = await detectColumn(T.questions, [C.questionDifficulty, 'difficulty', 'level']);
-      el.dSection.hidden = !state.qDiffCol;
-      if (!state.qDiffCol) state.difficulty = 'mixed';
+      // The live questions table has no difficulty/level column. Do not probe
+      // optional legacy names: a missing optional column must never block practice.
+      state.qDiffCol = null;
+      el.dSection.hidden = true;
+      state.difficulty = 'mixed';
     }
 
     async function countQuestions(difficulty) {
       let q = db.from(T.questions)
         .select('id', { count: 'exact', head: true })
-        .in(state.qCourseCol, courseIdsParam.length ? courseIdsParam : [state.course[C.courseId]]);
+        .eq(state.qCourseCol, state.course[C.courseId]);
       if (difficulty && state.qDiffCol) q = q.ilike(state.qDiffCol, difficulty);
       const { count, error } = await q;
       if (error) throw error;
