@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const migration = await readFile(new URL("../supabase/migrations/20261223110852_lockdown_sensitive_admin_and_payment_rpcs.sql", import.meta.url), "utf8");
-const normalized = migration.replace(/\\s+/g, " ");
+const normalized = migration.replace(/\s+/g, " ");
 
 test("payment activation, cross-user study analytics and bulk messaging are server-only", () => {
   for (const signature of [
