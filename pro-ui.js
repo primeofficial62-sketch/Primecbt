@@ -303,23 +303,9 @@
     closeAll();
 
     var plans = Array.isArray(st.plans) ? st.plans.slice() : [];
-    // The status RPC may intentionally withhold purchase options while sales are disabled.
-    // Read active package descriptions for display only; checkout remains controlled by pro_status().
-    if (!plans.length && db) {
-      try {
-        var packageResult = await db.from('pro_packages')
-          .select('code,name,price_kobo,original_price_kobo,months,benefits,sort_order')
-          .eq('active', true).order('sort_order', { ascending: true });
-        if (!packageResult.error && Array.isArray(packageResult.data)) {
-          plans = packageResult.data.map(function (p) {
-            return {
-              code: p.code, name: p.name, price: Number(p.price_kobo || 0) / 100,
-              original_price: Number(p.original_price_kobo || 0) > Number(p.price_kobo || 0) ? Number(p.original_price_kobo) / 100 : null,
-              months: p.months, duration: monthsTxt(p.months), benefits: Array.isArray(p.benefits) ? p.benefits : []
-            };
-          });
-        }
-      } catch (e) { /* display a safe unavailable state below */ }
+    if (!plans.length) {
+      toast('Plan details are temporarily unavailable. Please try again later.');
+      return;
     }
 
     var proPlan = plans.filter(function (p) { return p.code === 'pro_1m' || String(p.name).toLowerCase() === 'pro'; })[0];
@@ -331,17 +317,19 @@
 
     // Basic feature labels are derived from the live free-plan limits in plan_limits.
     // No one-week trial is shown: the current backend has no trial entitlement or trial RPC.
+    var basicModeNames = {
+      general: 'General practice', quick: 'Quick practice', topic: 'Topic practice',
+      timed: 'Timed practice', mock: 'Mock exams', past: 'Past questions'
+    };
+    var basicBenefits = (Array.isArray(st.basic_benefits) ? st.basic_benefits : [])
+      .map(function (item) {
+        var label = basicModeNames[item.feature];
+        if (!label) return '';
+        return label + (item.max_questions ? ' · up to ' + Number(item.max_questions) + ' questions' : '');
+      }).filter(Boolean);
     var basicPlan = {
       code: 'basic', name: 'Basic', price: 0, duration: 'Free',
-      description: 'Free plan',
-      benefits: [
-        'General practice · up to 10 questions',
-        'Quick practice · up to 10 questions',
-        'Topic practice · up to 10 questions',
-        'Timed practice · up to 10 questions',
-        'Mock exams · up to 10 questions',
-        'Past questions · up to 10 questions'
-      ]
+      description: 'Free plan', benefits: basicBenefits
     };
     var catalog = [
       basicPlan,
