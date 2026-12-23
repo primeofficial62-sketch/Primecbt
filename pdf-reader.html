@@ -1053,11 +1053,19 @@ html body > #explainSheet .ex-all-complete{
         return session && session.user && typeof session.user.id === 'string' ? session.user.id : null;
       } catch { return null; }
     }
+    function clearReaderToolsOwner() {
+      if (readerTools.local_owner_id) storeSet(readerToolsUserKey(readerTools.local_owner_id), readerTools);
+      readerTools = normalizeReaderTools({});
+      storeSet(readerToolsKey(), readerTools);
+      updateReaderToolButtons(); applyPageMarks();
+      if (!$('readerDrawer').hidden) renderDrawer();
+    }
     function loadReaderTools() {
       readerTools = normalizeReaderTools(storeGet(readerToolsKey(), {}));
       // Resolve account ownership from the cached Supabase session without waiting for the network.
       const userId = cachedReaderToolsUserId();
       if (userId) selectReaderToolsOwner(userId);
+      else if (readerTools.local_owner_id) clearReaderToolsOwner();
       updateReaderToolButtons(); applyPageMarks();
       syncReaderToolsCloud();
     }
@@ -1082,6 +1090,9 @@ html body > #explainSheet .ex-all-complete{
             if (session && session.user) {
               selectReaderToolsOwner(session.user.id);
               syncReaderToolsCloud();
+            } else {
+              // Never leave the previous account's private notes visible after sign-out.
+              clearReaderToolsOwner();
             }
           });
         }
