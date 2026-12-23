@@ -52,6 +52,20 @@ test("feature switches are enforced for premium endpoints", async () => {
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("Basic plan can use features explicitly included in Basic without Premium status", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    launch_mode: "live", is_preview: false, is_paid: false,
+    can_view_premium: true, has_premium_access: false,
+    feature_flags: { learn_full_lessons: true, ai_tutor: false, unlimited_practice: true }
+  }), { status: 200 });
+  try {
+    assert.equal(await hasPrimeProAccess({ ...args, feature: "learn_full_lessons" }), true);
+    assert.equal(await hasPrimeProAccess({ ...args, feature: "unlimited_practice" }), true);
+    assert.equal(await hasPrimeProAccess({ ...args, feature: "ai_tutor" }), false);
+    assert.equal(await hasPrimeProAccess(args), false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("access lookup errors fail closed", async () => {
   globalThis.fetch = async () => new Response("denied", { status: 403 });
   try {
