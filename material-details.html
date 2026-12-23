@@ -625,6 +625,12 @@
     $('saveBtn').addEventListener('click', toggleSave);
     $('saveBottomBtn').addEventListener('click', toggleSave);
 
+    async function premiumFeatureEnabled(featureKey) {
+      const { data, error } = await supabaseClient.rpc('prime_premium_feature_allowed', { p_feature_key: featureKey });
+      if (error) throw error;
+      return data === true;
+    }
+
     $('downloadBtn').addEventListener('click', async () => {
       if (!material || downloading) return;
       if (downloaded) {
@@ -634,6 +640,15 @@
         return;
       }
       if (!material.file_url || material.file_url === '.pdf') { toast('This file is not available to download', true); return; }
+      try {
+        if (!(await premiumFeatureEnabled('offline_study_downloads'))) {
+          toast('Offline downloads are not included in your current plan or are switched off.', true);
+          return;
+        }
+      } catch (_) {
+        toast('Could not verify offline-download access. Please try again.', true);
+        return;
+      }
       downloading = true; progress = 0; renderOffline();
       let lastPaint = 0;
       try {
