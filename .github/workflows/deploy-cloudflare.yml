@@ -61,47 +61,77 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
           wranglerVersion: "4"
-      - name: Verify deployed pages, theme injection and API routing
+
+      - name: Verify deployed pages, theme injection, service worker and API routing
         shell: bash
         run: |
           set -euo pipefail
           python - <<'PY'
           import urllib.request, urllib.error
+
           bases = ["https://prime-cbt.name.ng", "https://primecbt.imodumicheal519.workers.dev"]
+
           def get(base, path):
-              req = urllib.request.Request(base + path, headers={"User-Agent":"PRIME-CBT-post-deploy-check/1.0","Cache-Control":"no-cache"})
+              req = urllib.request.Request(
+                  base + path,
+                  headers={
+                      "User-Agent": "PRIME-CBT-post-deploy-check/1.1",
+                      "Cache-Control": "no-cache",
+                  },
+              )
               try:
                   with urllib.request.urlopen(req, timeout=25) as response:
                       return response.status, response.read()
               except urllib.error.HTTPError as error:
                   return error.code, error.read()
+
           for base in bases:
               root_status, root = get(base, "/")
               print("LANDING", base, root_status, len(root))
               assert root_status == 200, "Public landing page failed"
               assert b"prime-unified-theme.css" not in root, "App theme leaked onto the public landing page"
+
               status, home = get(base, "/home.html")
               print("HOME", base, status, len(home))
               assert status == 200, "Home page failed"
               assert b"prime-unified-theme.css?v=10" in home, "Unified app theme was not injected on Home"
-              root_status, root = get(base, "/")
-              print("LANDING", root_status, len(root))
-              assert root_status == 200 and b"prime-unified-theme.css" not in root, "Public landing page styling was overridden"
+
               status, css = get(base, "/prime-unified-theme.css")
               print("THEME_CSS", status, len(css))
               assert status == 200 and b"#070D1C" in css and b"#31D3A2" in css, "Navy/emerald theme CSS is missing or stale"
-              for path in ["/prime-auth.js", "/prime-pro-popup.css", "/prime-pro-popup.js", "/nav.css", "/community.css", "/practice.html", "/materials.html", "/community.html", "/profile.html", "/admin/admin.html"]:
+
+              for path in [
+                  "/prime-auth.js", "/prime-pro-popup.css", "/prime-pro-popup.js",
+                  "/nav.css", "/community.css", "/practice.html", "/materials.html",
+                  "/community.html", "/profile.html", "/admin/admin.html",
+              ]:
                   code, body = get(base, path)
                   print("ASSET", code, path, len(body))
                   assert code == 200, "Missing asset: " + path
+
               code, body = get(base, "/api/assistant")
               print("AI_API_GUARD", code)
               assert code == 401, "Assistant API route is not reaching the Worker access guard"
+
               code, body = get(base, "/sw.js")
               print("SERVICE_WORKER", code, len(body))
-              assert code == 200 and b"v127-navigation-waituntil-recovery-20261223" in body, "Updated mobile recovery service worker is missing"
+              assert code == 200, "Service worker is not reachable"
+              assert b"v128-network-first-navigation-20261223" in body, "Expected network-first service worker version is missing"
+              assert b"request.mode === \"navigate\"" in body, "Service worker navigation handler is missing"
+              assert b"Response.redirect(response.url)" in body, "Redirected navigation is not handed back to the browser"
+              assert b'const OFFLINE_URL = "/offline"' in body, "Offline fallback URL is not the clean /offline path"
+
+              code, body = get(base, "/offline")
+              print("OFFLINE_PAGE", code, len(body))
+              assert code == 200 and b"You are offline" in body, "Clean offline fallback page is missing"
+
+              code, body = get(base, "/manifest.webmanifest")
+              print("MANIFEST", code, len(body))
+              assert code == 200 and b'"start_url": "/home"' in body, "Manifest start_url is not /home"
+
               code, body = get(base, "/api/community-news-sync")
               print("COMMUNITY_SYNC_METHOD_GUARD", code)
               assert code == 405, "Community sync API route is not reaching its Worker handler"
+
           print("CLOUDFLARE_POST_DEPLOY_VERIFICATION_PASSED")
           PY
