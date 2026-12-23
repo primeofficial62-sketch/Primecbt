@@ -622,7 +622,7 @@ function render() {
   if (selectedId() && !course) { toast('That course is no longer available.'); history.replaceState(null, '', location.pathname + location.search); return render(); }
   const q = query;
   $('home').hidden = !!course; $('course').hidden = !course;
-  $('backBtn').classList.toggle('in-course', !!course);
+  $('backBtn').classList.toggle('in-course', !!course || !!selectedLevelView);
 
   if (!course) {
     $('title').textContent = selectedLevelView ? selectedLevelView + ' Level Courses' : 'Practice Questions';
