@@ -104,3 +104,15 @@ test("PDF reading progress preserves the newest local checkpoint and retries clo
   assert.match(reader, /document\.addEventListener\('visibilitychange',[\s\S]*?storeReadingProgressCheckpoint/);
   assert.doesNotMatch(reader, /storeSet\(progressKey\(material/);
 });
+
+test("PDF reader enforces a strict canvas pixel cap and bounded mobile rendering", async () => {
+  const reader = await read("pdf-reader.html");
+  assert.match(reader, /const MAX_ACTIVE = 2/);
+  assert.match(reader, /const MAX_CANVAS_PIXELS = 6e6/);
+  assert.match(reader, /if \(cssW \* cssH \* dpr \* dpr > MAX_CANVAS_PIXELS\) dpr = Math\.sqrt\(MAX_CANVAS_PIXELS \/ \(cssW \* cssH\)\)/);
+  assert.doesNotMatch(reader, /dpr = Math\.max\(0\.8, Math\.sqrt\(MAX_CANVAS_PIXELS/);
+  assert.match(reader, /overflow:\s*auto;[\s\S]*?-webkit-overflow-scrolling:\s*touch/);
+  assert.match(reader, /const MIN_ZOOM = 0\.5, MAX_ZOOM = 3/);
+  assert.match(reader, /const nearIO =|nearIO = new IntersectionObserver/);
+  assert.match(reader, /cancelRender\(n\);[\s\S]*?c\.width = 0; c\.height = 0/);
+});
