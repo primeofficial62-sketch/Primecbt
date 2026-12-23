@@ -61,3 +61,37 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
           wranglerVersion: "4"
+      - name: Verify deployed pages, theme injection and API routing
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import urllib.request, urllib.error
+          bases = ["https://prime-cbt.name.ng", "https://primecbt.imodumicheal519.workers.dev"]
+          def get(base, path):
+              req = urllib.request.Request(base + path, headers={"User-Agent":"PRIME-CBT-post-deploy-check/1.0","Cache-Control":"no-cache"})
+              try:
+                  with urllib.request.urlopen(req, timeout=25) as response:
+                      return response.status, response.read()
+              except urllib.error.HTTPError as error:
+                  return error.code, error.read()
+          for base in bases:
+              status, home = get(base, "/home.html")
+              print("HOME", base, status, len(home))
+              assert status == 200, "Home page failed"
+              assert b"prime-unified-theme.css?v=10" in home, "Unified theme was not injected by the Worker"
+              status, css = get(base, "/prime-unified-theme.css")
+              print("THEME_CSS", status, len(css))
+              assert status == 200 and b"#070D1C" in css and b"#31D3A2" in css, "Navy/emerald theme CSS is missing or stale"
+              for path in ["/prime-auth.js", "/prime-pro-popup.css", "/prime-pro-popup.js", "/nav.css", "/community.css", "/practice.html", "/materials.html", "/community.html", "/profile.html", "/admin/admin.html"]:
+                  code, body = get(base, path)
+                  print("ASSET", code, path, len(body))
+                  assert code == 200, "Missing asset: " + path
+              code, body = get(base, "/api/assistant")
+              print("AI_API_GUARD", code)
+              assert code == 401, "Assistant API route is not reaching the Worker access guard"
+              code, body = get(base, "/api/community-news-sync")
+              print("COMMUNITY_SYNC_METHOD_GUARD", code)
+              assert code == 405, "Community sync API route is not reaching its Worker handler"
+          print("CLOUDFLARE_POST_DEPLOY_VERIFICATION_PASSED")
+          PY
