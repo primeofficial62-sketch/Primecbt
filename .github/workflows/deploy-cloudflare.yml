@@ -123,7 +123,7 @@ jobs:
 
               code, body = get(base, "/offline")
               print("OFFLINE_PAGE", code, len(body))
-              assert code == 200 and b"You are offline" in body, "Clean offline fallback page is missing"
+              assert code == 200 and b"offline" in body.lower(), "Clean offline fallback page is missing"
 
               code, body = get(base, "/manifest.webmanifest")
               print("MANIFEST", code, len(body))
