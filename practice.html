@@ -790,7 +790,22 @@ function renderCourseDashboard(course, topicState) {
 function render() {
   if (!loaded) return;
   const course = selectedCourse();
-  if (selectedId() && !course) { toast('That course is no longer available.'); history.replaceState(null, '', location.pathname + location.search); return render(); }
+  if (selectedId() && !course) {
+    // A filtered level/My Courses view is not proof that the course was deleted.
+    // Resolve against the successfully loaded full catalogue before showing that message.
+    const stillListed = catalogueCourses.find(c => String(c.id) === String(selectedId()));
+    if (stillListed) {
+      selectedLevelView = courseLevel(stillListed);
+      applyLevelCourses(selectedLevelView);
+      return;
+    }
+    // loadCourses sets loaded only after the complete courses query succeeds.
+    if (loaded) {
+      toast('That course is no longer available.');
+      history.replaceState(null, '', location.pathname + location.search);
+      return render();
+    }
+  }
   const q = query;
   $('home').hidden = !!course; $('course').hidden = !course;
   $('backBtn').classList.toggle('in-course', !!course || !!selectedLevelView);
