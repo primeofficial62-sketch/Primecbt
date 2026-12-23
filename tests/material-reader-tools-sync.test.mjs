@@ -14,7 +14,7 @@ test("reader tools are stored per user and material with row-level ownership", (
   for (const action of ["SELECT", "INSERT", "UPDATE", "DELETE"]) {
     assert.match(migration, new RegExp("FOR " + action + " TO authenticated"));
   }
-  assert.equal((migration.match(/SELECT auth\.uid\(\)/g) || []).length, 4);
+  assert.equal((migration.match(/SELECT auth\.uid\(\)/g) || []).length, 5);
 });
 
 test("reader study tools are not gated by Premium entitlement checks", () => {
