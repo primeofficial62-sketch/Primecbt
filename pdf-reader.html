@@ -947,8 +947,15 @@ html body > #explainSheet .ex-all-complete{
       if (error) throw error;
       return data && data.session && data.session.user ? data.session.user : null;
     }
+    async function premiumFeatureEnabled(featureKey) {
+      const sb = await getSb();
+      const { data, error } = await sb.rpc('prime_premium_feature_allowed', { p_feature_key: featureKey });
+      if (error) throw error;
+      return data === true;
+    }
     async function fetchRemoteReadingProgress() {
       if (!material || !material.id) return null;
+      if (!(await premiumFeatureEnabled('reading_progress_tracker'))) return null;
       const sb = await getSb();
       const user = await currentProgressUser(sb);
       if (!user) return null;
@@ -969,6 +976,7 @@ html body > #explainSheet .ex-all-complete{
       // Keep a durable local checkpoint even when the account/network is unavailable.
       storeSet(progressKey(materialId), page);
       try {
+        if (!(await premiumFeatureEnabled('reading_progress_tracker'))) return;
         const sb = await getSb();
         const user = await currentProgressUser(sb);
         if (!user || !material || String(material.id) !== materialId) return;
@@ -2783,6 +2791,15 @@ html body > #explainSheet .ex-all-complete{
         if (await PrimeDownloads.has(String(material.id))) { toast('Already in your Downloads.'); return; }
       } catch {}
 
+      try {
+        if (!(await premiumFeatureEnabled('offline_study_downloads'))) {
+          toast('Offline downloads are not included in your current plan or are switched off.');
+          return;
+        }
+      } catch (_) {
+        toast('Could not verify offline-download access. Please try again.');
+        return;
+      }
       dlBusy = true;
       refreshDownloadBtn(0);
       toast('Downloading…');
