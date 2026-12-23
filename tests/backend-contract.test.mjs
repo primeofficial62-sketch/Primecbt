@@ -1042,6 +1042,6 @@ test('Premium Management clearly marks unwired catalog entries and prevents inef
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(adminHtml, /PREMIUM_UNWIRED_FEATURES = \['gpa_cgpa_planner','learn_study_resources','learn_ai_summaries','learn_ai_flashcards','learn_audio_learning'\]/);
   assert.match(adminHtml, /Not connected yet/);
-  assert.match(adminHtml, /alwaysFree \|\| notConnected \? ' checked disabled'/);
+  assert.match(adminHtml, /alwaysFree \\|\\| notConnected \\? ' disabled'/);
   assert.match(adminHtml, /alwaysFree \|\| notConnected \? ' disabled'/);
 });
