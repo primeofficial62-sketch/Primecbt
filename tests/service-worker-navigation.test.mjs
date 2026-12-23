@@ -47,3 +47,12 @@ test("notification destinations are same-origin, clean, and retain query and has
   assert.match(sw, /url\.pathname \+ url\.search \+ url\.hash/);
   assert.match(sw, /url\.pathname === "\/index\.html"\) url\.pathname = "\/"/);
 });
+
+test("Cloudflare HTML rewriting cleans same-origin links but preserves query and fragment", async () => {
+  const worker = await readFile(new URL("../src/index.mjs", import.meta.url), "utf8");
+  assert.match(worker, /function cleanInternalHtmlHref/);
+  assert.match(worker, /target\.pathname === "\/index\.html"[\s\S]*?target\.pathname\.replace\(\/\\\.html\$\/i, ""\)/);
+  assert.match(worker, /return target\.pathname \+ target\.search \+ target\.hash/);
+  assert.match(worker, /target\.origin !== baseUrl\.origin/);
+  assert.match(worker, /rewriteInternalHtmlLinks\(new HTMLRewriter\(\), incomingUrl\)/);
+});
