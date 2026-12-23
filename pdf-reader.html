@@ -1171,7 +1171,9 @@ html body > #explainSheet .ex-all-complete{
       if (document.visibilityState === 'hidden') return;
       syncReaderToolsCloud();
     }
-    window.addEventListener('online', refreshReaderToolsOnReturn);
+    // Preserve the established reconnect retry hook; foreground refresh is additive.
+    window.addEventListener('online', () => syncReaderToolsCloud());
+    window.addEventListener('focus', refreshReaderToolsOnReturn);
     window.addEventListener('focus', refreshReaderToolsOnReturn);
     window.addEventListener('pageshow', refreshReaderToolsOnReturn);
     document.addEventListener('visibilitychange', refreshReaderToolsOnReturn);
