@@ -10,7 +10,7 @@ test('student profile uses the approved compact profile dashboard layout',async(
 test('staff roles are routed to a distinct role-aware profile, not the student layout',async()=>{
  const page=await read('../staff-profile.html'),js=await read('../staff-profile.js');
  for(const role of ['lecturer','hoc','ahoc']) assert.ok(js.includes(role));
- assert.match(js,/roleCopy/);assert.match(js,/staff-dashboard\.html/);
+ assert.match(js,/roleCopy/);assert.match(page,/staff-dashboard\.html/);
  assert.match(js,/location\.replace\('profile\.html'\)/);
  assert.doesNotMatch(page,/pn-bottom|practice\.html|materials\.html/);
 });
