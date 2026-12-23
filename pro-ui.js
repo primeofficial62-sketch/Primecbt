@@ -298,58 +298,188 @@
   }
 
   /* ---------- 2) subscribe screen: benefits card + plan cards + subscribe button ---------- */
-  function openPlans() {
-    if (!st || !(st.plans || []).length) { toast('Pro plans are not available right now.'); return; }
+  async function openPlans() {
+    if (!st) { toast('Your plan information is not ready. Please try again.'); return; }
     closeAll();
-    var old = document.getElementById('pp-plans'); if (old) old.remove();
-    var plans = st.plans, test = st.mode === 'test';
-    var sel = (plans.filter(function (p) { return p.discount_percent; })[0] || plans[0]).code;
 
-    function planBenefitHtml(plan) {
-      return (plan && Array.isArray(plan.benefits) ? plan.benefits : []).map(function (b, i) {
-        var s = splitBenefit(String(b || ''));
-        return '<div class="pp-bc">' + benefitIcon(i) + '<b>' + esc(s.t) + '</b>' + (s.d ? '<span>' + esc(s.d) + '</span>' : '') + '</div>';
-      }).join('');
+    var plans = Array.isArray(st.plans) ? st.plans.slice() : [];
+    // The status RPC may intentionally withhold purchase options while sales are disabled.
+    // Read active package descriptions for display only; checkout remains controlled by pro_status().
+    if (!plans.length && db) {
+      try {
+        var packageResult = await db.from('pro_packages')
+          .select('code,name,price_kobo,original_price_kobo,months,benefits,sort_order')
+          .eq('active', true).order('sort_order', { ascending: true });
+        if (!packageResult.error && Array.isArray(packageResult.data)) {
+          plans = packageResult.data.map(function (p) {
+            return {
+              code: p.code, name: p.name, price: Number(p.price_kobo || 0) / 100,
+              original_price: Number(p.original_price_kobo || 0) > Number(p.price_kobo || 0) ? Number(p.original_price_kobo) / 100 : null,
+              months: p.months, duration: monthsTxt(p.months), benefits: Array.isArray(p.benefits) ? p.benefits : []
+            };
+          });
+        }
+      } catch (e) { /* display a safe unavailable state below */ }
     }
-    var opts = plans.map(function (p) {
-      var savings = p.original_price ? Math.max(0, Number(p.original_price) - Number(p.price)) : 0;
-      return '<button type="button" class="pp-opt' + (savings ? ' pp-hasbadge' : '') + (p.code === sel ? ' pp-sel' : '') + '" data-code="' + esc(p.code) + '" role="radio" aria-checked="' + (p.code === sel ? 'true' : 'false') + '">' +
-        '<span class="pp-radio" aria-hidden="true"></span><span class="pp-oname">PRIME ' + esc(p.name) + '</span>' +
-        '<span class="pp-oprice">' + naira(p.price) + '</span><span class="pp-odur">' + durationTxt(p) + ' access</span>' +
-        (p.original_price ? '<span class="pp-owas">Regular value ' + naira(p.original_price) + '</span>' : '') +
-        (savings ? '<span class="pp-obadge">Save ' + naira(savings) + '</span>' : '') + '</button>';
-    }).join('');
 
-    var o = document.createElement('div'); o.id = 'pp-plans'; o.className = 'pp-sc';
-    o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Choose a PRIME subscription');
-    o.innerHTML = '<section class="pp-plan-sheet" role="document">' +
-      '<header class="pp-plan-head"><div><h2 class="pp-sc-h">Choose your plan</h2><p>Study further. Achieve more.</p></div><button type="button" class="pp-x" id="ppSClose" aria-label="Close">&#10005;</button></header>' +
-      (test ? '<div class="pp-preview-note">Private preview · Available only to authorised accounts</div>' : '') +
-      '<div class="pp-bcard" id="ppPlanBenefits"></div>' +
-      '<div class="pp-plan-label">Select a package</div>' +
-      '<div class="pp-plans" role="radiogroup" aria-label="Choose a plan">' + opts + '</div>' +
-      '<button type="button" class="pp-subbtn" id="ppSub"></button>' +
-      '<div class="pp-note">Secure checkout with Paystack. Pay by card, bank transfer or USSD. Your subscription activates after payment is confirmed.</div></section>';
+    var proPlan = plans.filter(function (p) { return p.code === 'pro_1m' || String(p.name).toLowerCase() === 'pro'; })[0];
+    var elitePlan = plans.filter(function (p) { return p.code === 'premium_3m' || String(p.name).toLowerCase() === 'elite'; })[0];
+    if (!proPlan || !elitePlan) {
+      toast('Plan details are temporarily unavailable. Please try again later.');
+      return;
+    }
+
+    // Basic feature labels are derived from the live free-plan limits in plan_limits.
+    // No one-week trial is shown: the current backend has no trial entitlement or trial RPC.
+    var basicPlan = {
+      code: 'basic', name: 'Basic', price: 0, duration: 'Free',
+      description: 'Free plan',
+      benefits: [
+        'General practice · up to 10 questions',
+        'Quick practice · up to 10 questions',
+        'Topic practice · up to 10 questions',
+        'Timed practice · up to 10 questions',
+        'Mock exams · up to 10 questions',
+        'Past questions · up to 10 questions'
+      ]
+    };
+    var catalog = [
+      basicPlan,
+      Object.assign({}, proPlan, { id: 'pro', name: 'Pro', description: durationTxt(proPlan) + ' access' }),
+      Object.assign({}, elitePlan, { id: 'elite', name: 'Elite', description: durationTxt(elitePlan) + ' access' })
+    ];
+    catalog[0].id = 'basic';
+    catalog[1].id = 'pro';
+    catalog[2].id = 'elite';
+
+    var currentId = st.is_unlimited ? 'unlimited' :
+      (st.plan_code === 'pro_1m' ? 'pro' : st.plan_code === 'premium_3m' ? 'elite' : 'basic');
+    var currentName = st.is_unlimited ? (st.plan_name || 'Unlimited Access') :
+      (currentId === 'basic' ? 'Basic' : currentId === 'pro' ? 'Pro' : 'Elite');
+    var selectedIndex = Math.max(0, catalog.findIndex(function (p) { return p.id === currentId; }));
+    var canStartCheckout = !!st.can_subscribe;
+    var o = document.createElement('div');
+    o.id = 'pp-plans';
+    o.className = 'pp-sc pp-manage-screen';
+    o.setAttribute('role', 'dialog');
+    o.setAttribute('aria-modal', 'true');
+    o.setAttribute('aria-label', 'Manage Your Plan');
+    o.innerHTML =
+      '<style>' +
+      '#pp-plans.pp-manage-screen{position:fixed!important;inset:0!important;z-index:3050!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow-y:auto!important;overflow-x:hidden!important;padding:0!important;background:#070D1C!important;background-color:#070D1C!important;background-image:none!important;color:#F4F8FC!important;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;}' +
+      '#pp-plans .mp-shell{position:relative;box-sizing:border-box;width:100%;max-width:552px;min-height:100%;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 22px) 28px calc(env(safe-area-inset-bottom,0px) + 24px);display:flex;flex-direction:column;justify-content:flex-start;background:#070D1C;border:1px solid #123452;border-radius:0;}' +
+      '#pp-plans .mp-head{height:44px;display:flex;align-items:center;justify-content:center;position:relative;flex:none;margin-bottom:20px;}' +
+      '#pp-plans .mp-head h2{margin:0;color:#F4F8FC;font-size:1.12rem;font-weight:750;letter-spacing:-.02em;text-align:center;text-transform:none;}' +
+      '#pp-plans .mp-close{position:absolute;left:0;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:1px solid #153A58;background:#10243B;color:#F4F8FC;display:grid;place-items:center;font-size:1.25rem;cursor:pointer;}' +
+      '#pp-plans .mp-orb-wrap{height:132px;display:flex;align-items:center;justify-content:center;position:relative;flex:none;margin:0 0 10px;}' +
+      '#pp-plans .mp-orb-wrap:before{content:"";position:absolute;width:176px;height:116px;border-radius:50%;background:radial-gradient(ellipse,rgba(49,211,162,.23) 0%,rgba(49,211,162,.09) 42%,rgba(7,13,28,0) 74%);filter:blur(10px);}' +
+      '#pp-plans .mp-orb{position:relative;width:86px;height:86px;border-radius:50%;border:4px solid #31D3A2;background:radial-gradient(circle at 50% 50%,#071526 0%,#071526 62%,#0B443F 100%);box-shadow:0 0 9px #31D3A2,0 0 25px rgba(49,211,162,.68),inset 0 0 14px rgba(49,211,162,.22);}' +
+      '#pp-plans .mp-tabs{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;width:100%;height:66px;padding:5px;border-radius:999px;background:#102943;border:1px solid #123452;overflow:hidden;flex:none;margin:0 0 22px;}' +
+      '#pp-plans .mp-tab-indicator{position:absolute;z-index:-1;left:5px;top:5px;bottom:5px;width:calc((100% - 10px)/3);border-radius:999px;background:#31D3A2;box-shadow:0 0 18px rgba(49,211,162,.22);transform:translateX(calc(var(--mp-index,0)*100%));transition:transform .32s cubic-bezier(.2,.8,.2,1);}' +
+      '#pp-plans .mp-tab{position:relative;z-index:1;min-width:0;border:0;border-radius:999px;background:transparent;color:#C7D7E7;font:600 .96rem Inter,system-ui,sans-serif;cursor:pointer;transition:color .2s;}' +
+      '#pp-plans .mp-tab[aria-pressed="true"]{color:#06251E;font-weight:800;}' +
+      '#pp-plans .mp-card{box-sizing:border-box;width:100%;min-height:390px;padding:26px 28px 25px;border-radius:22px;background:#101F35;border:1px solid #183A57;color:#F4F8FC;box-shadow:0 12px 30px rgba(0,0,0,.18);transition:background .24s,color .24s,border-color .24s;flex:none;}' +
+      '#pp-plans .mp-card.mp-basic{background:#31D3A2;border-color:#31D3A2;color:#06251E;box-shadow:0 10px 30px rgba(49,211,162,.12);}' +
+      '#pp-plans .mp-price-row{display:flex;align-items:center;justify-content:space-between;gap:10px;}' +
+      '#pp-plans .mp-price{font-size:2.55rem;line-height:1.05;font-weight:850;letter-spacing:-.055em;overflow-wrap:anywhere;}' +
+      '#pp-plans .mp-price small{font-size:.95rem;letter-spacing:0;font-weight:600;}' +
+      '#pp-plans .mp-description{font-size:.98rem;margin-top:9px;opacity:.88;}' +
+      '#pp-plans .mp-current{display:inline-flex;align-items:center;white-space:nowrap;padding:6px 10px;border-radius:999px;background:#071D2D;color:#8DF2D5;font-size:.68rem;font-weight:800;letter-spacing:.02em;}' +
+      '#pp-plans .mp-basic .mp-current{background:rgba(6,37,30,.12);color:#06251E;border:1px solid rgba(6,37,30,.22);}' +
+      '#pp-plans .mp-divider{height:1px;background:currentColor;opacity:.28;margin:22px 0 20px;}' +
+      '#pp-plans .mp-features-title{font-size:1.12rem;font-weight:800;margin:0 0 14px;}' +
+      '#pp-plans .mp-features{list-style:none;margin:0;padding:0;display:grid;gap:12px;}' +
+      '#pp-plans .mp-features li{display:flex;align-items:flex-start;gap:12px;font-size:.91rem;line-height:1.35;}' +
+      '#pp-plans .mp-check{flex:none;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;background:#062B36;color:#31D3A2;font-size:.78rem;font-weight:900;}' +
+      '#pp-plans .mp-card:not(.mp-basic) .mp-check{background:#123F43;color:#67EBC4;}' +
+      '#pp-plans .mp-foot{margin-top:auto;padding-top:22px;}' +
+      '#pp-plans .mp-status{min-height:20px;text-align:center;color:#AFC3D5;font-size:.78rem;line-height:1.4;margin:0 0 12px;}' +
+      '#pp-plans .mp-continue{width:100%;min-height:72px;border:0;border-radius:999px;background:#31D3A2;color:#06251E;font:800 1.08rem Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 26px rgba(49,211,162,.14);transition:transform .18s,opacity .18s;}' +
+      '#pp-plans .mp-continue:active:not(:disabled){transform:scale(.985);}' +
+      '#pp-plans .mp-continue:disabled{opacity:.42;cursor:not-allowed;box-shadow:none;}' +
+      '#pp-plans button:focus-visible{outline:3px solid #8DF2D5;outline-offset:3px;}' +
+      '@media(min-width:600px){#pp-plans.pp-manage-screen{padding:24px!important;}#pp-plans .mp-shell{min-height:0;max-height:min(94vh,940px);overflow-y:auto;border:1px solid #123452;border-radius:28px;padding:26px 28px 28px;box-shadow:0 24px 80px rgba(0,0,0,.45);}}' +
+      '@media(max-width:390px){#pp-plans .mp-shell{padding-left:20px;padding-right:20px;}#pp-plans .mp-card{padding:22px 20px;min-height:360px;}#pp-plans .mp-price{font-size:2.25rem;}#pp-plans .mp-tabs{height:60px;}#pp-plans .mp-continue{min-height:64px;}}' +
+      '@media(max-height:760px){#pp-plans .mp-shell{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px);}#pp-plans .mp-head{margin-bottom:8px;}#pp-plans .mp-orb-wrap{height:102px;}#pp-plans .mp-orb{width:72px;height:72px;}#pp-plans .mp-tabs{margin-bottom:14px;height:58px;}#pp-plans .mp-card{min-height:0;padding-top:20px;padding-bottom:20px;}#pp-plans .mp-divider{margin:16px 0;}#pp-plans .mp-features{gap:9px;}#pp-plans .mp-foot{padding-top:14px;}#pp-plans .mp-continue{min-height:58px;}}' +
+      '@media(prefers-reduced-motion:reduce){#pp-plans .mp-tab-indicator,#pp-plans .mp-card,#pp-plans .mp-continue{transition:none!important;}}' +
+      '</style>' +
+      '<main class="mp-shell">' +
+        '<header class="mp-head"><button type="button" class="mp-close" id="mpClose" aria-label="Close">&#10005;</button><h2>Manage Your Plan</h2></header>' +
+        '<div class="mp-orb-wrap" aria-hidden="true"><div class="mp-orb"></div></div>' +
+        '<nav class="mp-tabs" role="group" aria-label="Select a plan"><span class="mp-tab-indicator" id="mpIndicator"></span>' +
+          '<button type="button" class="mp-tab" data-index="0" aria-pressed="true">Basic</button>' +
+          '<button type="button" class="mp-tab" data-index="1" aria-pressed="false">Pro</button>' +
+          '<button type="button" class="mp-tab" data-index="2" aria-pressed="false">Elite</button>' +
+        '</nav>' +
+        '<section class="mp-card mp-basic" id="mpCard" aria-live="polite"></section>' +
+        '<footer class="mp-foot"><p class="mp-status" id="mpStatus"></p><button type="button" class="mp-continue" id="mpContinue">Continue</button></footer>' +
+      '</main>';
     document.body.appendChild(o);
 
-    var subBtn = o.querySelector('#ppSub');
-    function paint() {
-      var plan = plans.filter(function (p) { return p.code === sel; })[0];
-      o.querySelectorAll('.pp-opt').forEach(function (b) {
-        var on = b.getAttribute('data-code') === sel;
-        b.classList.toggle('pp-sel', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    var card = o.querySelector('#mpCard');
+    var tabs = Array.prototype.slice.call(o.querySelectorAll('.mp-tab'));
+    var indicator = o.querySelector('#mpIndicator');
+    var continueBtn = o.querySelector('#mpContinue');
+    var statusLine = o.querySelector('#mpStatus');
+
+    function planPrice(plan) { return Number(plan.price || 0) <= 0 ? 'Free' : naira(plan.price); }
+    function render() {
+      var plan = catalog[selectedIndex];
+      var isCurrent = currentId === plan.id;
+      var isBasic = plan.id === 'basic';
+      var features = Array.isArray(plan.benefits) ? plan.benefits : [];
+      card.className = 'mp-card' + (isBasic ? ' mp-basic' : '');
+      card.innerHTML =
+        '<div class="mp-price-row"><div class="mp-price">' + esc(planPrice(plan)) + '</div>' +
+        (isCurrent ? '<span class="mp-current">CURRENT PLAN</span>' : '') + '</div>' +
+        '<div class="mp-description">' + esc(plan.description || (plan.duration || '')) + '</div>' +
+        '<div class="mp-divider"></div><h3 class="mp-features-title">Features</h3>' +
+        '<ul class="mp-features">' + features.map(function (feature) {
+          return '<li><span class="mp-check" aria-hidden="true">&#10003;</span><span>' + esc(feature) + '</span></li>';
+        }).join('') + '</ul>';
+      tabs.forEach(function (tab, index) {
+        var active = index === selectedIndex;
+        tab.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
-      // Keep the complete feature list visible on the same page, independent of plan selection.
-      o.querySelector('#ppPlanBenefits').innerHTML = benefitList().map(function (b, i) {
-        var feature = splitBenefit(b);
-        return '<div class="pp-bc">' + benefitIcon(i) + '<b>' + esc(feature.t) + '</b>' + (feature.d ? '<span>' + esc(feature.d) + '</span>' : '') + '</div>';
-      }).join('');
-      subBtn.textContent = 'Subscribe with ' + naira(plan.price) + ' for ' + durationTxt(plan);
+      indicator.style.setProperty('--mp-index', String(selectedIndex));
+      if (isCurrent) {
+        continueBtn.disabled = true;
+        continueBtn.textContent = 'Current Plan';
+        statusLine.textContent = 'You are currently on the ' + currentName + ' plan.';
+      } else if (!canStartCheckout || isBasic) {
+        continueBtn.disabled = true;
+        continueBtn.textContent = 'Continue';
+        statusLine.textContent = !canStartCheckout
+          ? 'Plan changes are not currently enabled for this account.'
+          : 'Basic is the free plan and cannot be purchased as an upgrade.';
+      } else {
+        continueBtn.disabled = false;
+        continueBtn.textContent = 'Continue';
+        statusLine.textContent = 'Selected plan: ' + plan.name + '. Your plan changes only after server confirmation.';
+      }
     }
-    o.querySelectorAll('.pp-opt').forEach(function (b) { b.onclick = function () { sel = b.getAttribute('data-code'); paint(); }; });
-    o.querySelector('#ppSClose').onclick = function () { o.remove(); };
-    subBtn.onclick = function () { buy(sel, subBtn); };
-    paint();
+
+    tabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        selectedIndex = Number(tab.getAttribute('data-index'));
+        render();
+      });
+    });
+    o.querySelector('#mpClose').onclick = function () { o.remove(); };
+    continueBtn.onclick = function () {
+      var plan = catalog[selectedIndex];
+      if (continueBtn.disabled || !canStartCheckout || !plan || plan.id === 'basic' || plan.id === currentId) return;
+      buy(plan.code, continueBtn);
+    };
+    var onKey = function (event) {
+      if (event.key === 'Escape' && document.getElementById('pp-plans') === o) {
+        o.remove();
+        document.removeEventListener('keydown', onKey);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    o.querySelector('#mpClose').focus();
+    render();
   }
 
   /* ---------- start a real Paystack payment ---------- */
