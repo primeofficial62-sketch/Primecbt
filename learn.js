@@ -78,17 +78,18 @@ function renderCourses(){
  const allForLevel=levelCourses.slice();
  const savedForLevel=allForLevel.filter(c=>savedCourseIds.has(String(c.id))||[c.code,c.title].some(value=>savedCourseKeys.has(normalCourseKey(value))));
  const hasSavedForLevel=savedForLevel.length>0;
+ const otherForLevel=allForLevel.filter(course=>!savedForLevel.some(saved=>String(saved.id)===String(course.id)));
  if(!hasSavedForLevel)courseScope='all';
  else if(!courseScopeTouched)courseScope='saved';
  const tabs=$('learnCourseScopeTabs');
  tabs.hidden=!courseScopeReady||!hasSavedForLevel;
  $('learnMyCourseCount').textContent=String(savedForLevel.length);
- $('learnAllCourseCount').textContent=String(allForLevel.length);
+ $('learnAllCourseCount').textContent=String(otherForLevel.length);
  tabs.querySelectorAll('[data-learn-course-scope]').forEach(button=>{
   const active=button.dataset.learnCourseScope===courseScope;
   button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));
  });
- const source=hasSavedForLevel&&courseScope==='saved'?savedForLevel:allForLevel;
+ const source=hasSavedForLevel&&courseScope==='saved'?savedForLevel:hasSavedForLevel?otherForLevel:allForLevel;
  const visible=source.filter(c=>[c.code,c.title,c.description].join(' ').toLowerCase().includes(q));
  $('learnCourseHeading').textContent=currentLevel+' Level Courses';
  $('learnCourseCount').textContent=visible.length+' courses';
@@ -97,7 +98,7 @@ function renderCourses(){
   const title=String(c.title||'').trim();
   const subtitle=title&&title.toLowerCase()!==code.toLowerCase()?title:'';
   return '<article class="learn-choice-card course-card" data-open-course="'+esc(c.id)+'" role="button" tabindex="0" aria-label="Open '+esc(code)+' topics"><span class="learn-choice-icon course-thumb" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5V21M8 7h8M8 11h7"/></svg></span><span class="learn-choice-copy"><strong>'+esc(code)+'</strong>'+(subtitle?'<small>'+esc(subtitle)+'</small>':'')+'</span></article>';
- }).join(''):'<div class="learn-status">'+(hasSavedForLevel&&courseScope==='saved'?'No selected courses match your search.':'No courses found for this level.')+'</div>';
+ }).join(''):'<div class="learn-status">'+(hasSavedForLevel&&courseScope==='saved'?'No selected courses match your search.':hasSavedForLevel&&courseScope==='all'?'No other courses are available in this level.':'No courses found for this level.')+'</div>';
  document.querySelectorAll('[data-open-course]').forEach(card=>{
   const open=()=>openCourse(card.dataset.openCourse);
   card.onclick=open;
