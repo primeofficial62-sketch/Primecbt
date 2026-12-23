@@ -900,7 +900,7 @@
 <section class="section" id="learnCourses" hidden><div class="section-header"><div class="head-left"><button class="clear-btn learn-nav-button" id="learnBackLevels" type="button">← Levels</button><h2 id="learnCourseHeading">Courses</h2></div><span class="count" id="learnCourseCount"></span></div><div class="grid" id="learnCourseGrid"></div></section>
 <section class="section" id="learnTopics" hidden><div class="section-header"><div class="head-left"><button class="clear-btn learn-nav-button" id="learnBackCourses" type="button">← Courses</button><h2 id="learnTopicHeading">Topics</h2></div><span class="count" id="learnTopicCount"></span></div><p class="course-library-intro" id="learnTopicIntro"></p><div id="learnPdfMaterials" class="learn-pdf-materials"></div><div class="grid" id="learnTopicGrid"></div></section>
 <section class="section" id="learnReaderSection" hidden><div class="section-header"><div class="head-left"><button class="clear-btn learn-nav-button" id="learnBackTopics" type="button">← Topics</button><h2 id="learnReaderHeading">Lesson</h2></div><span class="count" id="learnReaderMeta"></span></div>
-<div class="learn-reader-tools"><button class="course-library-tab" id="learnListen">▶ Listen to lesson</button><button class="course-library-tab" id="learnPause">Ⅱ Pause</button><button class="course-library-tab" id="learnStop">■ Stop</button><button class="course-library-tab" id="learnBookmark">☆ Bookmark</button><button class="course-library-tab" id="learnDone">Mark complete</button></div>
+<div class="learn-reader-tools"><button class="course-library-tab" id="learnListen" hidden>▶ Listen to lesson</button><button class="course-library-tab" id="learnPause" hidden>Ⅱ Pause</button><button class="course-library-tab" id="learnStop" hidden>■ Stop</button><button class="course-library-tab" id="learnBookmark">☆ Bookmark</button><button class="course-library-tab" id="learnDone">Mark complete</button></div>
 <p class="course-library-intro" id="learnSummary"></p><div class="learn-generation-status" id="learnGenerationStatus" role="status" aria-live="polite" hidden><span class="learn-generation-orbit" aria-hidden="true"><span></span><span></span><span></span></span><span><span class="learn-generation-label">PRIME AI is building your detailed lesson</span><small class="learn-generation-caption">Preparing your lesson sections. This can take a little while.</small></span></div><article class="learn-reader" id="learnReader"><div class="state">Choose a topic to begin learning.</div></article>
 <div class="learn-progress-line"><span id="learnProgressLabel">Your reading progress is saved as you study.</span><span id="learnProgressPercent">0%</span></div>
 <section class="learn-ai-panel" id="learnSummaryToolPanel" hidden>
@@ -916,7 +916,7 @@
   <div id="learnFlashcardToolOutput" class="learn-flashcard-grid" hidden></div>
 </section>
 <section class="learn-ai-panel"><div class="section-header"><div><h2>Ask PRIME AI</h2><p class="course-library-intro">Ask follow-up questions, request simpler explanations, examples or step-by-step guidance. PRIME AI uses your selected lesson as context.</p></div></div>
-<div class="learn-chat" id="learnChat"><p class="course-library-intro">Your tutor is ready.</p></div><form class="learn-ask-form" id="learnAskForm"><textarea id="learnQuestion" rows="2" placeholder="Ask PRIME AI to explain a concept, solve an example, or clarify something…" required></textarea><button class="more-btn" id="learnAskButton" type="submit">Ask PRIME AI</button></form><div class="learn-ai-actions"><button class="course-library-tab" id="learnSpeakAnswer">▶ Listen to answer</button><button class="course-library-tab" id="learnClearChat">Clear conversation</button></div></section></section>
+<div class="learn-chat" id="learnChat"><p class="course-library-intro">Your tutor is ready.</p></div><form class="learn-ask-form" id="learnAskForm"><textarea id="learnQuestion" rows="2" placeholder="Ask PRIME AI to explain a concept, solve an example, or clarify something…" required></textarea><button class="more-btn" id="learnAskButton" type="submit">Ask PRIME AI</button></form><div class="learn-ai-actions"><button class="course-library-tab" id="learnSpeakAnswer" hidden>▶ Listen to answer</button><button class="course-library-tab" id="learnClearChat">Clear conversation</button></div></section></section>
 <div class="state" id="learnState" hidden></div></main>
 
     <div class="sheet-backdrop" id="moreSheet">
@@ -937,7 +937,7 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js" defer></script>
   <!-- PDF.js is loaded on demand by learn.js?v=20261215-natural-pdf-order-2 only when PDF topic extraction is used. -->
-  <script src="learn.js?v=20261223-learn-ai-flashcards-premium-1" defer></script>
+  <script src="learn.js?v=20261223-learn-audio-premium-1" defer></script>
   <!-- Page prefetch is handled by shared nav.js with connection-aware throttling. -->
   <script src="sidebar.js?v=20261206r4"></script>
 <script src="prime-motion.js?v=1" defer></script>
