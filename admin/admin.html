@@ -4582,11 +4582,11 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var h = '';
 
     h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Subscription Sales Access</div>' +
-      '<div class="count">Current sales mode: <b>' + esc(salesMode.toUpperCase()) + '</b>. This controls who can see and buy Pro or Elite. It is separate from Premium feature visibility.</div>';
+      '<div class="count">Current sales mode: <b>' + esc(salesMode.toUpperCase()) + '</b>. This controls checkout. Students can buy Pro or Elite only when this switch AND Premium Access Control above are both LIVE. The Premium master switch controls feature access; this switch controls sales.</div>';
     [
       ['off', 'OFF — subscriptions hidden', 'No one can start a new subscription. Existing paid access continues until expiry.'],
       ['coming_soon', 'COMING SOON — waitlist only', 'Students can join the waitlist but cannot check out.'],
-      ['test', 'PRIVATE TEST — authorised accounts only', 'Only approved private preview accounts can see checkout. Paystack transactions are real charges.'],
+      ['test', 'TEST — approved accounts only', 'Only approved test accounts can see checkout. Paystack transactions are real charges.'],
       ['live', 'LIVE — subscriptions open to all', 'All logged-in students can see Pro and Elite and pay through Paystack.']
     ].forEach(function (m) {
       h += '<label class="fld check" style="align-items:flex-start;gap:10px"><input type="radio" name="proSalesMode" value="' + m[0] + '"' + (salesMode === m[0] ? ' checked' : '') + '>' +
