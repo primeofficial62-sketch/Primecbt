@@ -803,7 +803,40 @@ html body > #explainSheet .ex-all-complete{
     ];
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-    pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+    if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+    let pdfEnginePromise = null;
+    async function ensurePdfEngine() {
+      if (window.pdfjsLib) { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; return; }
+      if (!pdfEnginePromise) {
+        pdfEnginePromise = new Promise((resolve, reject) => {
+          const el = document.createElement('script');
+          el.src = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js';
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            el.remove();
+            reject(new Error('PDF engine could not load. Check your connection and try again.'));
+          }, 15000);
+          el.onload = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+            resolve();
+          };
+          el.onerror = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            el.remove();
+            reject(new Error('PDF engine could not load. Check your connection and try again.'));
+          };
+          document.head.appendChild(el);
+        }).catch(error => { pdfEnginePromise = null; throw error; });
+      }
+      await pdfEnginePromise;
+    }
 
     /* ================= Elements & storage keys ================= */
     const $ = id => document.getElementById(id);
@@ -1541,6 +1574,7 @@ html body > #explainSheet .ex-all-complete{
     }
 
     async function openPdf(url, token) {
+      await ensurePdfEngine();
       resetViewer();
 
       let doc;
