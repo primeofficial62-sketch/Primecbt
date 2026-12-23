@@ -171,6 +171,8 @@ const LETTERS = 'ABCDEFGHIJ';
 /* ---- URL params (sent by practice-setup.html, or by results.html for a retake) ---- */
 const P = new URLSearchParams(location.search);
 let courseParam = (P.get('courseId') || P.get('course') || '').trim();
+// Keep the active Practice route on this CBT history entry; the Back arrow and device Back both pop it.
+history.replaceState({ ...(history.state || {}), primePracticeRoute: { section: 'practice', level: Number(P.get('level')) || 0, courseId: courseParam || null, screen: 'questions' } }, '', location.href);
 const topicParam = (P.get('topic') || '').trim();
 const courseIds = (P.get('courseIds') || '').split(',').map(s => s.trim()).filter(Boolean);
 const idsParam = (P.get('ids') || '').split(',').map(s => s.trim()).filter(Boolean);   // exact question list (topic / weak practice)
