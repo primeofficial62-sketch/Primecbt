@@ -465,17 +465,19 @@
         render();
       });
     });
-    o.querySelector('#mpClose').onclick = function () { o.remove(); };
+    var onKey = null;
+    function closeScreen() {
+      o.remove();
+      if (onKey) document.removeEventListener('keydown', onKey);
+    }
+    o.querySelector('#mpClose').onclick = closeScreen;
     continueBtn.onclick = function () {
       var plan = catalog[selectedIndex];
       if (continueBtn.disabled || !canStartCheckout || !plan || plan.id === 'basic' || plan.id === currentId) return;
       buy(plan.code, continueBtn);
     };
-    var onKey = function (event) {
-      if (event.key === 'Escape' && document.getElementById('pp-plans') === o) {
-        o.remove();
-        document.removeEventListener('keydown', onKey);
-      }
+    onKey = function (event) {
+      if (event.key === 'Escape' && document.getElementById('pp-plans') === o) closeScreen();
     };
     document.addEventListener('keydown', onKey);
     o.querySelector('#mpClose').focus();
@@ -487,7 +489,7 @@
     if (!db) return;
     var plan = (st.plans || []).filter(function (p) { return p.code === code; })[0];
     if (!plan) return;
-    var all = document.querySelectorAll('#pp-plans .pp-opt, #pp-plans .pp-subbtn');
+    var all = document.querySelectorAll('#pp-plans .pp-opt, #pp-plans .pp-subbtn, #pp-plans .mp-continue');
     var label = btn.textContent;
     all.forEach(function (x) { x.disabled = true; });
     btn.textContent = 'Opening payment…';
