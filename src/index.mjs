@@ -39,34 +39,77 @@ const AI_PROTECTED_PATHS = new Set([
   "/api/assistant", "/api/lesson-image", "/api/explain", "/api/study-tools",
   "/api/learning-intelligence", "/api/ai-intelligence", "/api/ai-attachments"
 ]);
+async function premiumFeatureForRequest(request) {
+  const path = new URL(request.url).pathname;
+  let body = {};
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    try { body = await request.clone().json(); } catch (_) { body = {}; }
+  }
+  const action = String(body.action || "").toLowerCase();
+  if (path === "/api/assistant") return body.learning_mode === true ? "learn_ai_tutor" : "ai_tutor";
+  if (path === "/api/lesson-image") return "ai_image_understanding";
+  if (path === "/api/explain") return "ai_pdf_explanations";
+  if (path === "/api/study-tools") {
+    const map = {
+      summary: "ai_summaries", flashcards: "ai_flashcards", quiz: "ai_quiz_me",
+      mind_map: "ai_mind_maps", mastery_test: "learn_mastery_tests",
+      exam_insights: "learn_exam_insights", audio_explainer: "audio_explainer",
+      video_recommendations: "ai_video_recommendations",
+      personalised_plan: "learn_personalised_learning",
+      compare_documents: "ai_summaries"
+    };
+    return map[action] || "ai_tutor";
+  }
+  if (path === "/api/learning-intelligence") {
+    if (action === "record_practice" || action === "record_exam_outcome" || action === "review_card") return null;
+    if (action === "dashboard") return "advanced_performance_insights";
+    if (action === "generate_plan") return "learn_personalised_learning";
+    return "learn_ai_tutor";
+  }
+  if (path === "/api/ai-intelligence") {
+    if (action === "calculate") return null;
+    if (action === "extract_visual") return "ai_image_understanding";
+    if (action === "run_task") {
+      if (body.task_type === "study_plan" || body.task_type === "revision_pack") return "smart_revision_planner";
+      if (body.task_type === "academic_review") return "advanced_performance_insights";
+    }
+    return "ai_tutor";
+  }
+  if (path.startsWith("/api/ai-attachments")) return "ai_tutor";
+  return "ai_tutor";
+}
+
 async function primeAiAccessResponse(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const featureKey = await premiumFeatureForRequest(request);
   const json = (body, status) => new Response(JSON.stringify(body), {
     status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
   });
   if (!token) return json({ error: "Please sign in to use PRIME AI.", code: "AUTH_REQUIRED" }, 401);
-  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
+  if (!featureKey) return null;
+  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\\/$/, "");
   const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
   try {
-    const response = await fetch(url + "/rest/v1/rpc/prime_ai_access_allowed", {
+    const response = await fetch(url + "/rest/v1/rpc/prime_premium_feature_allowed", {
       method: "POST",
       headers: { apikey: key, authorization: "Bearer " + token, "content-type": "application/json" },
-      body: "{}",
+      body: JSON.stringify({ p_feature_key: featureKey }),
       signal: AbortSignal.timeout(7000)
     });
     if (!response.ok) {
-      console.error("PRIME AI access check failed:", response.status);
-      return json({ error: "PRIME AI access could not be verified. Please try again shortly.", code: "AI_ACCESS_CHECK_FAILED" }, 503);
+      console.error("PRIME Premium feature check failed:", featureKey, response.status);
+      return json({ error: "Premium access could not be verified. Please try again shortly.", code: "PREMIUM_ACCESS_CHECK_FAILED" }, 503);
     }
     const allowed = await response.json();
     if (allowed !== true) return json({
-      error: "PRIME AI is Coming Soon. Access is currently limited to approved test accounts and users granted Unlimited access.",
-      code: "AI_ACCESS_RESTRICTED"
+      error: "This feature is not included in your current plan or is switched off in PRIME CBT Premium Management.",
+      code: "PREMIUM_FEATURE_RESTRICTED",
+      feature: featureKey
     }, 403);
     return null;
   } catch (error) {
-    console.error("PRIME AI access check unavailable:", error?.message || String(error));
-    return json({ error: "PRIME AI access could not be verified. Please try again shortly.", code: "AI_ACCESS_CHECK_FAILED" }, 503);
+    console.error("PRIME Premium feature check unavailable:", error?.message || String(error));
+    return json({ error: "Premium access could not be verified. Please try again shortly.", code: "PREMIUM_ACCESS_CHECK_FAILED" }, 503);
   }
 }
 
