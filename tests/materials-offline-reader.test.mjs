@@ -19,7 +19,7 @@ test("PDF topic extraction has a timeout and bounded two-worker processing", asy
   assert.match(learn, /PDF topic extraction timed out after 45 seconds/);
   assert.match(learn, /Promise\.all\(\[extractWorker\(\),extractWorker\(\)\]\)/);
   assert.match(learn, /pdfExtractionRun/);
-  assert.match(learn, /String\(selectedCourse\?\.id\)===courseId/);
+  assert.match(learn, /String\\(selectedCourse\\?\\.id\\)!==courseId/);
 });
 
 test("Leaving a course cancels its pending PDF topic extraction run", async () => {
