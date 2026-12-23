@@ -14,3 +14,13 @@ test('staff roles are routed to a distinct role-aware profile, not the student l
  assert.match(js,/location\.replace\('profile\.html'\)/);
  assert.doesNotMatch(page,/pn-bottom|practice\.html|materials\.html/);
 });
+
+test('profile page has valid main markup, the approved brand bar, and an interactive plan card', async()=>{
+ const html=await read('../profile.html');
+ assert.doesNotMatch(html,/<\\/main>ain>/);
+ assert.match(html,/class="profile-brandbar"/);
+ assert.match(html,/class="profile-settings-button"/);
+ assert.match(html,/id="planShortcut"/);
+ assert.match(html,/PrimePro\\.openPlans\\(\\)/);
+ assert.match(html,/id="planSummary"/);
+});
