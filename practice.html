@@ -795,8 +795,14 @@ function render() {
     // Resolve against the successfully loaded full catalogue before showing that message.
     const stillListed = catalogueCourses.find(c => String(c.id) === String(selectedId()));
     if (stillListed) {
-      selectedLevelView = courseLevel(stillListed);
-      applyLevelCourses(selectedLevelView);
+      const actualLevel = courseLevel(stillListed);
+      if (actualLevel && actualLevel !== selectedLevelView) {
+        selectedLevelView = actualLevel;
+        applyLevelCourses(selectedLevelView);
+      } else {
+        courses = groupByCode([stillListed]);
+        render();
+      }
       return;
     }
     // loadCourses sets loaded only after the complete courses query succeeds.
