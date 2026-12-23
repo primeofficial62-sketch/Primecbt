@@ -159,9 +159,9 @@ const CONFIG = {
   defaultSecsPerQ: 60, resumeWindowMs: 6 * 3600 * 1000
 };
 const $ = (id) => document.getElementById(id);
-$('backLink').addEventListener('click', () => {
-  if (history.length > 1) history.back();
-  else location.href = 'practice-setup.html' + location.search;
+$('backLink').addEventListener('click', event => {
+  event.preventDefault();
+  location.replace($('backLink').href);
 });
 const el = { back:$('backLink'), title:$('cbtTitle'), sub:$('cbtSub'), offline:$('offline'), timer:$('timer'), timerText:$('timerText'),
   submitTop:$('submitTop'), content:$('content'), bar:$('bottomBar'), prev:$('prevBtn'), next:$('nextBtn'), progWrap:$('progWrap'), progBar:$('progBar'),
@@ -191,7 +191,7 @@ const secsPerQ = parseInt(P.get('secsPerQ'), 10) || CONFIG.defaultSecsPerQ;
 // Back goes to the setup page of the SAME course / topic (not a blank setup page)
 (() => {
   const b = new URLSearchParams();
-  ['courseId','courseIds','course','topicKey','topicName'].forEach(k => { if (P.get(k)) b.set(k, P.get(k)); });
+  ['courseId','courseIds','course','topicKey','topicName','level'].forEach(k => { if (P.get(k)) b.set(k, P.get(k)); });
   if (!b.has('course') && courseParam) b.set('course', courseParam);
   b.set('mode', P.get('source') || (kind === 'topic' ? 'Topic Practice' : 'Practice'));
   el.back.href = CONFIG.setupPage + '?' + b.toString();
@@ -298,7 +298,7 @@ async function fetchQuestions(saved) {
   // Use the direct secure RPC when the optimized function errors or returns too few rows.
   if (fastResult.error || rows.length < Math.min(wantCount, limit)) {
     const directResult = await callDirect(difficulty);
-    if (directResult.error) console.warn('[cbt] direct question lookup failed:', directResult.error);
+    if (directResult.error) { console.warn('[cbt] direct question lookup failed:', directResult.error); if (!rows.length) throw directResult.error; }
     else {
       const byId = new Map(rows.map(q => [String(q.id), q]));
       (directResult.data || []).filter(valid).forEach(q => {
@@ -625,7 +625,7 @@ async function init() {
     if (kind === 'weak') {
       const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
       if (premiumError) throw premiumError;
-      if (premium?.can_view_premium !== true || premium?.feature_flags?.advanced_practice_modes !== true) {
+      if (premium?.feature_flags?.advanced_practice_modes !== true) {
         return showMessage('Advanced Practice Modes are in Premium preview',
           'Weak Topics practice is currently available only to the approved PRIME-CBT Premium test account. Your regular practice remains available.',
           'Back to Practice', null, 'practice.html');
@@ -635,16 +635,11 @@ async function init() {
     if (kind === 'mock' || P.get('exam') === '1') {
       const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
       if (premiumError) throw premiumError;
-      if (premium?.can_view_premium !== true || premium?.feature_flags?.full_mock_exams !== true) {
+      if (premium?.feature_flags?.full_mock_exams !== true) {
         return showMessage('Mock Exams are in Premium preview',
           'This full-length exam is available only to the approved PRIME-CBT Premium test account. Your regular practice sessions remain available.',
           'Back to Practice', null, 'practice.html');
       }
-    }
-    if (qMode && !retakeId && window.PrimeQuota) {
-      const usage = await PrimeQuota.usage(db, true);
-      const cap = usage && usage.limits && usage.limits[qMode] && usage.limits[qMode].max_questions;
-      if (Number.isFinite(Number(cap)) && Number(cap) > 0) wantCount = Math.min(wantCount, Number(cap));
     }
     db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') redirectToLogin(); });
     // RETAKE: take the course from the finished session itself, so the link never needs to carry it
@@ -662,11 +657,6 @@ async function init() {
     S.attemptId = (saved && saved.attemptId) || newId();   // one id per attempt: refresh / resume never counts twice
     S.qid = (saved && saved.qid) || null;
     S.qs = await fetchQuestions(saved);
-    if (qMode && !saved && window.PrimeQuota) {   // Basic-plan question cap applies to every practice mode
-      const u = await PrimeQuota.usage(db);
-      const cap = u && u.limits && u.limits[qMode] && u.limits[qMode].max_questions;
-      if (cap && S.qs.length > cap) S.qs = S.qs.slice(0, cap);
-    }
     if (!S.qs.length) { el.title.textContent = S.course.title || 'Practice session'; el.sub.textContent = 'No questions available'; return showMessage('No questions available', 'There aren’t any questions for these settings. Go back and adjust them.', 'Back to setup', null, el.back.href); }
     if (saved) {
       const ids = new Set(S.qs.map(q => q.id));
@@ -681,7 +671,7 @@ async function init() {
     renderHeader(); startTimer(); render(false); save();
   } catch (err) {
     console.error('[cbt] init failed:', err); el.sub.textContent = 'Connection problem';
-    showMessage('Couldn’t load your questions', 'Check your connection and try again.', 'Retry', () => location.reload());
+    showMessage('Couldn’t load your questions', (err && err.message ? err.message + ' ' : '') + 'Check your connection and try again.', 'Retry', () => location.reload());
   }
 }
 init();
