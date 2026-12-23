@@ -1,0 +1,50 @@
+name: Backend checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "fix/**", "security/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  syntax-and-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install backend dependencies
+        run: npm install --ignore-scripts
+      - name: Check backend JavaScript syntax
+        run: |
+          node --check api/admin.js
+          node --check api/assistant.js
+          node --check src/index.mjs
+          node --check community.js
+          node --check src/handlers/daily-nudge.mjs
+          node --check src/handlers/email.mjs
+          node --check src/handlers/explain.mjs
+          node --check src/handlers/study-tools.mjs
+          node --check src/handlers/learning-intelligence.mjs
+          node --check src/lib/ai-provider.mjs
+          node --input-type=module -e "import('./src/index.mjs')"
+          node --check src/handlers/challenges.mjs
+          node --check challenges-widget.js
+          node --check src/handlers/admin.mjs
+          node --test tests/daily-nudge.test.mjs tests/email.test.mjs tests/explain.test.mjs tests/study-tools.test.mjs tests/challenges.test.mjs tests/admin-adapter.test.mjs
+      - name: Validate Cloudflare Worker bundle
+        run: npx --yes wrangler@4 deploy --dry-run
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check PDF conversion Edge Function
+        run: deno check supabase/functions/convert-to-pdf/index.ts
+      - name: Run backend and security regression tests
+        run: node --test tests/*.test.mjs

@@ -6,7 +6,7 @@
   <link rel="icon" type="image/svg+xml" href="/prime-cbt-mark.svg">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#0D0D0D">
+  <meta name="theme-color" content="#070D1C">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -49,13 +49,13 @@
   </script>
   <style>
     :root {
-      --bg: #0D0D0D; --surface: #1A1715; --surface-2: #1A1715; --line: #38312B; --line-2: #38312B;
-      --text: #F5F1EA; --muted: #A8A29E; --faint: #A8A29E;
-      --accent: #C65D1E; --accent-2: #C65D1E; --accent-soft: rgba(198,93,30,.16); --on-accent: #0D0D0D;
-      --live: #C65D1E; --live-soft: rgba(198,93,30,.16);
+      --bg: #070D1C; --surface: #10192B; --surface-2: #10192B; --line: #273852; --line-2: #273852;
+      --text: #F1F5FF; --muted: #97A6CF; --faint: #97A6CF;
+      --accent: #31D3A2; --accent-2: #31D3A2; --accent-soft: rgba(49,211,162,.16); --on-accent: #070D1C;
+      --live: #31D3A2; --live-soft: rgba(49,211,162,.16);
       --warn: #D99A45; --warn-soft: rgba(217,154,69,.15);
       --danger: #D99A45; --danger-soft: rgba(217,154,69,.12);
-      --side: #0D0D0D; --side-2: #1A1715; --side-text: #F5F1EA; --side-faint: #A8A29E;
+      --side: #070D1C; --side-2: #10192B; --side-text: #F1F5FF; --side-faint: #97A6CF;
       --shadow-lg: 0 24px 60px -20px rgba(0,0,0,.68);
       --r: 14px;
       --side-w: 268px;
@@ -63,13 +63,13 @@
       --display: 'Bricolage Grotesque', 'Manrope', system-ui, sans-serif;
     }
     [data-theme="dark"] {
-      --bg: #0D0D0D; --surface: #1A1715; --surface-2: #1A1715; --line: #38312B; --line-2: #38312B;
-      --text: #F5F1EA; --muted: #A8A29E; --faint: #A8A29E;
-      --accent: #C65D1E; --accent-2: #C65D1E; --accent-soft: rgba(198,93,30,.16); --on-accent: #0D0D0D;
-      --live: #C65D1E; --live-soft: rgba(198,93,30,.16);
+      --bg: #070D1C; --surface: #10192B; --surface-2: #10192B; --line: #273852; --line-2: #273852;
+      --text: #F1F5FF; --muted: #97A6CF; --faint: #97A6CF;
+      --accent: #31D3A2; --accent-2: #31D3A2; --accent-soft: rgba(49,211,162,.16); --on-accent: #070D1C;
+      --live: #31D3A2; --live-soft: rgba(49,211,162,.16);
       --warn: #D99A45; --warn-soft: rgba(217,154,69,.15);
       --danger: #D99A45; --danger-soft: rgba(217,154,69,.12);
-      --side: #0D0D0D; --side-2: #1A1715; --side-text: #F5F1EA; --side-faint: #A8A29E;
+      --side: #070D1C; --side-2: #10192B; --side-text: #F1F5FF; --side-faint: #97A6CF;
       --shadow-lg: 0 24px 60px -20px rgba(0,0,0,.8);
     }
 
@@ -84,22 +84,22 @@
     h1, h2, h3 { font-family: var(--display); letter-spacing: -.01em; }
 
     /* ---------- PIN screen ---------- */
-    .lock { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--side); color: #F5F1EA; overflow-y: auto; }
+    .lock { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--side); color: #F1F5FF; overflow-y: auto; }
     .lock-in { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; max-width: 340px; }
     .mark { width: 54px; height: 54px; border-radius: 16px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 1.3rem; margin-bottom: 8px; }
     .lock h1 { font-size: 1.45rem; font-weight: 700; text-align: center; }
-    .lock .sub { color: #A8A29E; font-size: .92rem; text-align: center; min-height: 1.4em; max-width: 280px; }
+    .lock .sub { color: #97A6CF; font-size: .92rem; text-align: center; min-height: 1.4em; max-width: 280px; }
     .lock .sub.err { color: #D99A45; }
     .dots { display: flex; gap: 16px; margin: 22px 0 20px; }
     .dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); transition: background .12s, border-color .12s; }
-    .dot.on { background: #F5F1EA; border-color: #F5F1EA; }
+    .dot.on { background: #F1F5FF; border-color: #F1F5FF; }
     .dots.shake { animation: shake .35s; }
     @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
     .pad { --k: clamp(58px, 19vw, 76px); display: grid; grid-template-columns: repeat(3, var(--k)); gap: clamp(10px, 2.2vh, 16px); }
-    .pad button { width: var(--k); height: var(--k); border-radius: 50%; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: #F5F1EA; font-size: 1.5rem; font-weight: 500; transition: background .12s, transform .08s; }
+    .pad button { width: var(--k); height: var(--k); border-radius: 50%; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: #F1F5FF; font-size: 1.5rem; font-weight: 500; transition: background .12s, transform .08s; }
     .pad button:hover { background: rgba(255,255,255,.14); }
     .pad button:active { background: rgba(255,255,255,.22); transform: scale(.94); }
-    .pad .ghost { background: none; border-color: transparent; font-size: 1.15rem; color: #A8A29E; }
+    .pad .ghost { background: none; border-color: transparent; font-size: 1.15rem; color: #97A6CF; }
     .pad button:disabled { opacity: .4; }
     @media (max-height: 600px) { .lock { place-items: start center; } .mark { width: 42px; height: 42px; } .dots { margin: 12px 0; } .pad { --k: 52px; gap: 8px; } }
     @media (prefers-reduced-motion: reduce) { .dots.shake { animation: none; } }
@@ -112,23 +112,23 @@
     .boot button { margin-top: 14px; padding: 10px 18px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
     .pinwrap { position: relative; display: block; margin: 20px 0 8px; padding: 22px 34px; border-radius: 18px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07); cursor: text; }
-    .pinwrap:focus-within { border-color: #F5F1EA; }
+    .pinwrap:focus-within { border-color: #F1F5FF; }
     .pinwrap .dots { margin: 0; }
     .pinwrap input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 18px; opacity: 0; background: transparent; color: transparent; caret-color: transparent; font-size: 16px; }
     .pinwrap input:focus { outline: none; }
-    .lock .hint { color: #A8A29E; font-size: .85rem; }
+    .lock .hint { color: #97A6CF; font-size: .85rem; }
 
     /* ---------- shell ---------- */
     .shell { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 100dvh; }
     .side { position: sticky; top: 0; height: 100dvh; background: var(--side); color: var(--side-text); overflow-y: auto; display: flex; flex-direction: column; padding: 18px 12px calc(18px + env(safe-area-inset-bottom)); z-index: 50; }
-    .brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px 16px; color: #F5F1EA; }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px 16px; color: #F1F5FF; }
     .brand .mark { width: 38px; height: 38px; border-radius: 11px; font-size: 1rem; margin: 0; }
     .brand b { display: block; font-family: var(--display); font-size: 1.05rem; line-height: 1.15; }
     .brand small { color: var(--side-faint); font-size: .76rem; }
     .nav-group { color: var(--side-faint); font-size: .76rem; font-weight: 600; padding: 16px 10px 6px; }
     .nav { position: relative; display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 10px 10px; border-radius: 10px; font-size: .93rem; font-weight: 500; color: var(--side-text); }
-    .nav:hover { background: var(--side-2); color: #F5F1EA; }
-    .nav.active { background: var(--side-2); color: #F5F1EA; font-weight: 600; }
+    .nav:hover { background: var(--side-2); color: #F1F5FF; }
+    .nav.active { background: var(--side-2); color: #F1F5FF; font-weight: 600; }
     .nav.active::before { content: ""; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
     .side-foot { margin-top: auto; padding-top: 14px; }
     .scrim { position: fixed; inset: 0; background: rgba(13,13,13,.55); z-index: 45; opacity: 0; pointer-events: none; transition: opacity .2s; }
@@ -200,7 +200,7 @@
     .btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
     .btn.primary:hover { background: var(--accent-2); }
     .btn.danger { color: var(--danger); }
-    .btn.danger-solid { background: var(--danger); color: #F5F1EA; border-color: transparent; }
+    .btn.danger-solid { background: var(--danger); color: #F1F5FF; border-color: transparent; }
     .btn.small { min-height: 32px; padding: 5px 10px; font-size: .82rem; border-radius: 8px; }
     .btn:disabled { opacity: .5; pointer-events: none; }
     .btn svg.i { width: 17px; height: 17px; }
@@ -247,20 +247,20 @@
     /* PRIME-CBT deep-navy admin palette with soft mint-green accents. */
     :root { color-scheme: dark; }
     html, body, .shell, .main { background: var(--bg); }
-    .side { background: #0D0D0D; }
+    .side { background: #070D1C; }
     .topbar { background: rgba(13,13,13,.92); }
     /* ---------- dashboard ---------- */
     .dash-top { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
     @media (min-width: 900px) { .dash-top { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); } }
-    .hero { background: var(--side); border-color: transparent; color: #F5F1EA; display: flex; flex-direction: column; gap: 6px; }
+    .hero { background: var(--side); border-color: transparent; color: #F1F5FF; display: flex; flex-direction: column; gap: 6px; }
     [data-theme="dark"] .hero { background: var(--side-2); }
-    .hero-head { display: flex; align-items: center; gap: 10px; font-weight: 600; color: #F5F1EA; }
+    .hero-head { display: flex; align-items: center; gap: 10px; font-weight: 600; color: #F1F5FF; }
     .hero .big { font-family: var(--display); font-weight: 800; font-size: clamp(3.4rem, 9vw, 5.2rem); line-height: 1; letter-spacing: -.03em; margin-top: 6px; font-variant-numeric: tabular-nums; }
-    .hero p { color: #A8A29E; font-size: .88rem; }
+    .hero p { color: #97A6CF; font-size: .88rem; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .chip { display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px 5px 5px; border-radius: 99px; background: rgba(255,255,255,.1); color: #F5F1EA; font-size: .82rem; font-weight: 600; max-width: 100%; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px 5px 5px; border-radius: 99px; background: rgba(255,255,255,.1); color: #F1F5FF; font-size: .82rem; font-weight: 600; max-width: 100%; }
     .chip:hover { background: rgba(255,255,255,.18); }
-    .chip .av { width: 26px; height: 26px; font-size: .68rem; background: rgba(255,255,255,.18); color: #F5F1EA; }
+    .chip .av { width: 26px; height: 26px; font-size: .68rem; background: rgba(255,255,255,.18); color: #F1F5FF; }
     .chip span.nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
     .stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
     .stat { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; min-width: 0; transition: border-color .15s; }
@@ -276,7 +276,7 @@
     #chart .activity-bar-track { flex:1 1 auto; width:100%; min-height:0; display:flex; align-items:flex-end; justify-content:center; }
     #chart .activity-bar-fill { display:block; width:min(100%,34px); min-height:9px; border-radius:7px 7px 2px 2px; background:#62F5D0; box-shadow:0 0 10px rgba(98,245,208,.18); }
     #chart .activity-bar-fill.is-zero { min-height:8px; background:#20365E; box-shadow:none; }
-    #chart .activity-bar-value { min-height:12px; color:#F5F1EA; font-size:.7rem; line-height:1; font-weight:800; font-variant-numeric:tabular-nums; }
+    #chart .activity-bar-value { min-height:12px; color:#F1F5FF; font-size:.7rem; line-height:1; font-weight:800; font-variant-numeric:tabular-nums; }
     #chart .activity-bar-label { display:block; height:1em; color:#A8B4C8; font-size:.68rem; line-height:1; white-space:nowrap; font-style:normal; }
     #chart .activity-bar-item.is-today .activity-bar-label { color:#62F5D0; font-weight:800; }
     @media(max-width:480px){#chart.activity-chart{gap:2px;height:176px;min-height:176px}#chart .activity-bar-label{font-size:.62rem}}
@@ -349,7 +349,7 @@
     .pal-item small { margin-left: auto; color: var(--faint); }
     .pal-item.sel, .pal-item:hover { background: var(--accent-soft); color: var(--accent); }
 
-    .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); background: var(--side); color: #F5F1EA; padding: 11px 16px; border-radius: 12px; font-size: .9rem; font-weight: 500; z-index: 100; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: min(92vw, 460px); box-shadow: var(--shadow-lg); }
+    .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); background: var(--side); color: #F1F5FF; padding: 11px 16px; border-radius: 12px; font-size: .9rem; font-weight: 500; z-index: 100; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: min(92vw, 460px); box-shadow: var(--shadow-lg); }
     .toast.show { opacity: 1; transform: translateX(-50%); }
     .toast.err { background: var(--danger); }
     .genchip { position: fixed; left: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 99; display: flex; align-items: center; gap: 9px; max-width: min(88vw, 380px); padding: 9px 14px; border-radius: 999px; background: var(--surface); color: var(--text); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); font-size: .84rem; font-weight: 600; }
@@ -399,7 +399,7 @@
       position:fixed; inset:0 auto 0 0; width:min(360px,88vw); height:100vh; height:100dvh;
       transform:translateX(-105%); transition:transform .24s ease;
       display:flex; flex-direction:column; overflow:hidden; overscroll-behavior:contain;
-      background:linear-gradient(180deg,#0D0D0D 0%,#0D0D0D 100%); color:#F5F1EA;
+      background:linear-gradient(180deg,#070D1C 0%,#070D1C 100%); color:#F1F5FF;
       border-right:1px solid rgba(168,162,158,.16); padding:18px 14px calc(18px + env(safe-area-inset-bottom));
       z-index:70; box-shadow:0 24px 80px rgba(0,0,0,.36);
     }
@@ -415,29 +415,29 @@
     body.menu-open .side { transform:translateX(0); }
     .drawer-brand { display:flex; align-items:center; gap:12px; padding:4px 6px 20px; border-bottom:1px solid rgba(168,162,158,.15); }
     .drawer-brand .mark { width:42px; height:42px; margin:0; border-radius:12px; object-fit:contain; background:transparent; }
-    .drawer-brand b { display:block; color:#F5F1EA; font-family:var(--display); font-size:1.04rem; letter-spacing:.02em; }
-    .drawer-brand small { display:block; color:#A8A29E; font-size:.74rem; margin-top:2px; }
-    .drawer-close { margin-left:auto; width:36px; height:36px; display:grid; place-items:center; border-radius:10px; color:#A8A29E; background:rgba(255,255,255,.06); }
-    .drawer-caption { padding:19px 9px 8px; color:#A8A29E; font-size:.67rem; font-weight:800; letter-spacing:.14em; }
+    .drawer-brand b { display:block; color:#F1F5FF; font-family:var(--display); font-size:1.04rem; letter-spacing:.02em; }
+    .drawer-brand small { display:block; color:#97A6CF; font-size:.74rem; margin-top:2px; }
+    .drawer-close { margin-left:auto; width:36px; height:36px; display:grid; place-items:center; border-radius:10px; color:#97A6CF; background:rgba(255,255,255,.06); }
+    .drawer-caption { padding:19px 9px 8px; color:#97A6CF; font-size:.67rem; font-weight:800; letter-spacing:.14em; }
     .drawer-department { margin:4px 0; border:1px solid transparent; border-radius:13px; overflow:hidden; }
     .drawer-department.expanded { background:rgba(255,255,255,.035); border-color:rgba(168,162,158,.10); }
-    .department-trigger { width:100%; display:flex; align-items:center; gap:10px; padding:11px 10px; color:#F5F1EA; text-align:left; border-radius:11px; font-size:.85rem; font-weight:700; }
-    .department-trigger:hover { background:rgba(255,255,255,.06); color:#F5F1EA; }
-    .department-icon { width:30px; height:30px; display:grid; place-items:center; border-radius:9px; background:rgba(198,93,30,.10); color:#C65D1E; flex:none; }
+    .department-trigger { width:100%; display:flex; align-items:center; gap:10px; padding:11px 10px; color:#F1F5FF; text-align:left; border-radius:11px; font-size:.85rem; font-weight:700; }
+    .department-trigger:hover { background:rgba(255,255,255,.06); color:#F1F5FF; }
+    .department-icon { width:30px; height:30px; display:grid; place-items:center; border-radius:9px; background:rgba(49,211,162,.10); color:#31D3A2; flex:none; }
     .department-icon svg { width:17px; height:17px; }
     .department-label { flex:1; min-width:0; }
-    .department-count { color:#A8A29E; font-size:.7rem; font-weight:700; background:rgba(168,162,158,.10); border-radius:20px; padding:2px 7px; }
-    .department-chevron { color:#A8A29E; font-size:1.05rem; transition:transform .18s; }
+    .department-count { color:#97A6CF; font-size:.7rem; font-weight:700; background:rgba(168,162,158,.10); border-radius:20px; padding:2px 7px; }
+    .department-chevron { color:#97A6CF; font-size:1.05rem; transition:transform .18s; }
     .drawer-department.expanded .department-chevron { transform:rotate(180deg); }
     .department-items { display:none; padding:2px 8px 9px 48px; }
     .drawer-department.expanded .department-items { display:grid; gap:3px; }
-    .nav { display:flex; align-items:center; gap:9px; width:100%; padding:9px 10px; border-radius:9px; color:#A8A29E; text-align:left; font-size:.81rem; font-weight:550; }
+    .nav { display:flex; align-items:center; gap:9px; width:100%; padding:9px 10px; border-radius:9px; color:#97A6CF; text-align:left; font-size:.81rem; font-weight:550; }
     .nav svg { width:16px; height:16px; opacity:.85; }
-    .nav:hover { color:#F5F1EA; background:rgba(255,255,255,.07); }
-    .nav.active { color:#C65D1E; background:rgba(198,93,30,.13); font-weight:750; }
+    .nav:hover { color:#F1F5FF; background:rgba(255,255,255,.07); }
+    .nav.active { color:#31D3A2; background:rgba(49,211,162,.13); font-weight:750; }
     .nav.active::before { content:none; }
     .side-foot { margin-top:18px; padding-top:13px; border-top:1px solid rgba(168,162,158,.14); }
-    .lock-nav { color:#A8A29E; }
+    .lock-nav { color:#97A6CF; }
     .scrim { z-index:65; background:rgba(3,8,18,.68); backdrop-filter:blur(3px); }
     body.menu-open .scrim { opacity:1; pointer-events:auto; }
     #menuBtn { display:inline-grid; }
@@ -446,7 +446,7 @@
     .main { width:100%; min-height:100dvh; }
     .content { max-width:1480px; width:100%; padding:clamp(18px,3.2vw,42px); gap:20px; }
     .card { border-radius:18px; box-shadow:0 8px 26px rgba(2,8,23,.035); }
-    .hero { border:1px solid rgba(198,93,30,.18); }
+    .hero { border:1px solid rgba(49,211,162,.18); }
     .stats { gap:12px; }
     .stat { border-radius:16px; min-height:132px; }
     .panels { gap:16px; }
@@ -690,7 +690,7 @@ async function sendReviewRequest() {
     var dark = document.documentElement.getAttribute('data-theme') === 'dark';
     $('themeBtn').innerHTML = icon(dark ? 'sun' : 'moon');
     var m = document.querySelector('meta[name=theme-color]');
-    if (m) m.setAttribute('content', dark ? '#0D0D0D' : '#0D0D0D');
+    if (m) m.setAttribute('content', dark ? '#070D1C' : '#070D1C');
   }
   function toggleTheme() {
     var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
@@ -873,7 +873,7 @@ async function sendReviewRequest() {
   var materialProgressTimer = null;
   async function renderAddMaterialOnly() {
     var sec = SECTIONS.filter(function (s) { return s.id === 'materials'; })[0];
-    $('view').innerHTML = '<style>@keyframes primeProgressPulse{0%,100%{opacity:.55;filter:saturate(.8)}50%{opacity:1;filter:saturate(1.4)}}.prime-mat-progress{border:1px solid var(--border);border-radius:13px;padding:13px;margin:10px 0;background:var(--card,var(--panel,transparent))}.prime-mat-track{height:7px;background:rgba(127,127,127,.2);border-radius:99px;overflow:hidden}.prime-mat-fill{height:100%;border-radius:99px;background:#C65D1E;transition:width .5s ease}</style>' +
+    $('view').innerHTML = '<style>@keyframes primeProgressPulse{0%,100%{opacity:.55;filter:saturate(.8)}50%{opacity:1;filter:saturate(1.4)}}.prime-mat-progress{border:1px solid var(--border);border-radius:13px;padding:13px;margin:10px 0;background:var(--card,var(--panel,transparent))}.prime-mat-track{height:7px;background:rgba(127,127,127,.2);border-radius:99px;overflow:hidden}.prime-mat-fill{height:100%;border-radius:99px;background:#31D3A2;transition:width .5s ease}</style>' +
       '<div class="panel"><h2>Add course material</h2><p class="muted">Upload a course outline, past-question paper or study PDF. PRIME CBT can detect the document type and course code(s), then process each course independently.</p><button class="btn primary" id="subAddMaterial">Add Material</button></div>' +
       '<div class="panel" style="margin-top:14px"><div class="row" style="align-items:center;justify-content:space-between;gap:10px"><div><h3 style="margin:0">Background processing</h3><p class="muted" style="margin:5px 0 0">Watch topic extraction, indexing and question generation continue in the background. Refreshing or leaving this page will not stop the work.</p></div><span class="tag amber" id="matProgressLive">Connecting…</span></div><div id="matProgressSummary" class="row-sub" style="margin:12px 0">Loading your recent materials…</div><div id="matProgressRows" class="rows"></div>' +
       ((actorRole!=='subadmin'||actorPermissions.indexOf('materials_retry_failed_index')>=0)?'<button class="btn" id="matRetryAll" style="margin-top:12px">Retry all failed questions and indexes</button>':'') +
@@ -1070,7 +1070,7 @@ async function sendReviewRequest() {
     .seg button,
     .btn {
       background-color: #0B1530 !important;
-      color: #F5F1EA !important;
+      color: #F1F5FF !important;
       border-color: #20365E !important;
     }
     button:hover,
@@ -1087,7 +1087,7 @@ async function sendReviewRequest() {
     button.btn.primary,
     .seg button[aria-pressed="true"] {
       background-color: #0B1530 !important;
-      color: #F5F1EA !important;
+      color: #F1F5FF !important;
       border-color: #20365E !important;
     }
     .row-actions .btn.primary,
@@ -1100,7 +1100,7 @@ async function sendReviewRequest() {
     }
     .btn.danger-solid {
       background-color: #0B1530 !important;
-      color: #F5F1EA !important;
+      color: #F1F5FF !important;
       border-color: #20365E !important;
     }
 `+'</style>'+
@@ -1561,7 +1561,7 @@ async function compressPdf(file, onProgress) {
       var cv = document.createElement('canvas');
       cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
       var ctx = cv.getContext('2d');
-      ctx.fillStyle = '#F5F1EA'; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = '#F1F5FF'; ctx.fillRect(0, 0, cv.width, cv.height);
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
       var blob = await new Promise(function (r) { cv.toBlob(r, 'image/jpeg', L.q); });
       var img = await out.embedJpg(new Uint8Array(await blob.arrayBuffer()));
@@ -1730,7 +1730,7 @@ async function compressPdf(file, onProgress) {
         var cv = document.createElement('canvas');
         cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
         var ctx = cv.getContext('2d');
-        ctx.fillStyle = '#F5F1EA'; ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.fillStyle = '#F1F5FF'; ctx.fillRect(0, 0, cv.width, cv.height);
         await page.render({ canvasContext: ctx, viewport: vp }).promise;
         var r = await worker.recognize(cv);
         var t = (r.data.text || '').replace(/\s+/g, ' ').trim();
@@ -1993,8 +1993,8 @@ async function openDriveImporter(done) {
     openSheet('Document Processing Queue',
       `<style>@keyframes primeProgressPulse{0%,100%{opacity:.55}50%{opacity:1}}
     #sheetBody [data-pq-filter]{border-color:var(--border);background:var(--panel);color:var(--text)}
-    #sheetBody [data-pq-filter].primary{background:#C65D1E;color:#fff;border-color:#C65D1E}
-    #sheetBody .input:focus{border-color:#C65D1E;outline-color:#C65D1E}
+    #sheetBody [data-pq-filter].primary{background:#31D3A2;color:#fff;border-color:#31D3A2}
+    #sheetBody .input:focus{border-color:#31D3A2;outline-color:#31D3A2}
   </style><div id="pqSummary" class="row-sub">Loading processing jobs…</div><div id="pqMaterialSummary" class="rows"></div><h3 style="margin:14px 0 6px">Material progress · latest 50</h3><div id="pqMaterials" class="rows"></div><h3 style="margin:14px 0 6px">Question jobs</h3><div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn small primary" data-pq-filter="active">Active</button><button class="btn small" data-pq-filter="failed">Failed</button><button class="btn small" data-pq-filter="history">History</button><button class="btn small" data-pq-filter="all">All</button></div><input id="pqSearch" class="input" type="search" placeholder="Search course or job error…" style="width:100%;margin:6px 0 10px"><div id="pqRows" class="rows"></div><h3 style="margin:16px 0 6px">Generation performance · recent batches</h3><div id="pqProviderSummary" class="rows"></div><div id="pqMetrics" class="rows"></div><h3 style="margin:16px 0 6px">Provider and shard diagnostics</h3><div id="pqShardMetrics" class="rows"></div>`,
       '<button class="btn" id="pqClose">Close</button><button class="btn" id="pqRetryIndex">Retry all failed work</button><button class="btn primary" id="pqRefresh">Refresh</button>');
     if(actorRole==='subadmin'&&actorPermissions.indexOf('materials_retry_failed_index')<0) $('pqRetryIndex').hidden=true;
@@ -2011,7 +2011,7 @@ async function openDriveImporter(done) {
         var progressSaved=j.saved_verified==null?(Number(j.saved)||0):(Number(j.saved_verified)||0);
         var pct=Math.min(100,Math.round(progressSaved/Math.max(1,Number(j.target)||100)*100));
         var ids=Array.isArray(j.material_ids)?j.material_ids.length:0;
-        return '<div class="row has-acts"><div class="row-main"><div class="row-title">'+esc(j.course_title||'Course material')+' <span class="tag '+(j.status==='done'?'green':j.status==='failed'?'red':'amber')+'">'+esc(j.status)+'</span></div><div class="row-sub">'+Number(j.saved_verified==null?j.saved:j.saved_verified)+' / '+Number(j.target||100)+' verified questions · '+ids+' document(s) · '+pct+'%</div>'+(j.progress_mismatch?'<div class="row-sub" style="color:var(--danger,#C65D1E)">Progress mismatch: job reports '+Number(j.saved_reported||0)+', but '+Number(j.saved_verified||0)+' linked questions are verified.</div>':'')+(j.progress_verification==='legacy_unlinked'?'<div class="row-sub">Legacy job: saved questions are not individually linked, so the historical count cannot be reconciled.</div>':j.progress_verification==='not_checked'?'<div class="row-sub">Detailed count verification is available for the 80 most recent jobs.</div>':'')+'<div style="height:6px;background:rgba(127,127,127,.2);border-radius:6px;margin-top:7px"><div style="height:100%;width:'+pct+'%;background:var(--emerald,#00E5B0);border-radius:6px"></div></div>'+(j.error?'<div class="row-sub">'+esc(j.error)+'</div>':'')+'</div>'+(j.status==='failed'?'<button class="btn small" data-pq-retry="'+esc(j.id)+'">Retry</button>':'')+'</div>';
+        return '<div class="row has-acts"><div class="row-main"><div class="row-title">'+esc(j.course_title||'Course material')+' <span class="tag '+(j.status==='done'?'green':j.status==='failed'?'red':'amber')+'">'+esc(j.status)+'</span></div><div class="row-sub">'+Number(j.saved_verified==null?j.saved:j.saved_verified)+' / '+Number(j.target||100)+' verified questions · '+ids+' document(s) · '+pct+'%</div>'+(j.progress_mismatch?'<div class="row-sub" style="color:var(--danger,#31D3A2)">Progress mismatch: job reports '+Number(j.saved_reported||0)+', but '+Number(j.saved_verified||0)+' linked questions are verified.</div>':'')+(j.progress_verification==='legacy_unlinked'?'<div class="row-sub">Legacy job: saved questions are not individually linked, so the historical count cannot be reconciled.</div>':j.progress_verification==='not_checked'?'<div class="row-sub">Detailed count verification is available for the 80 most recent jobs.</div>':'')+'<div style="height:6px;background:rgba(127,127,127,.2);border-radius:6px;margin-top:7px"><div style="height:100%;width:'+pct+'%;background:var(--emerald,#00E5B0);border-radius:6px"></div></div>'+(j.error?'<div class="row-sub">'+esc(j.error)+'</div>':'')+'</div>'+(j.status==='failed'?'<button class="btn small" data-pq-retry="'+esc(j.id)+'">Retry</button>':'')+'</div>';
       }).join(''):'<div class="row-sub">'+(pqFilter==='active'?'No active question jobs.':pqFilter==='failed'?'No failed question jobs.':pqFilter==='history'?'No completed or cancelled jobs.':'No question jobs found.')+'</div>';
     }
     async function pull(){
@@ -2023,14 +2023,14 @@ async function openDriveImporter(done) {
         var q=Math.max(Number(m.questions)||0,Number(m.qgen_count)||0), target=Math.max(1,Number(m.target)||100), pct=Math.min(100,Math.round(q/target*100));
         var done=m.qgen_status==='done'||pct>=100, failed=m.qgen_status==='failed';
         var state=done?'Complete':failed?'Failed':m.qgen_status==='skipped'?'Skipped':String(m.qgen_status||'Pending');
-        return '<div class="row" style="display:block;padding:11px;border:1px solid var(--border);border-radius:11px;margin:8px 0"><div class="row" style="justify-content:space-between;gap:8px"><div class="row-main"><div class="row-title">'+esc(m.title)+'</div><div class="row-sub">'+esc(m.course)+' · '+esc(m.category||'Unclassified')+' · '+Number(m.topics||0)+' topics</div></div><span class="tag '+(done?'green':failed?'red':'amber')+'">'+esc(state)+'</span></div><div class="row-sub" style="margin-top:7px">'+q+' / '+target+' questions · '+pct+'% · Index '+esc(m.index_status)+'</div><div style="height:7px;background:rgba(127,127,127,.2);border-radius:99px;overflow:hidden;margin-top:6px"><div style="height:100%;width:'+pct+'%;background:#C65D1E;border-radius:99px;transition:width .5s ease"></div></div>'+(m.index_error?'<div class="row-sub" style="margin-top:6px">Index: '+esc(m.index_error)+'</div>':'')+(m.qgen_error?'<div class="row-sub" style="margin-top:6px">Generation: '+esc(m.qgen_error)+'</div>':'')+'</div>';
+        return '<div class="row" style="display:block;padding:11px;border:1px solid var(--border);border-radius:11px;margin:8px 0"><div class="row" style="justify-content:space-between;gap:8px"><div class="row-main"><div class="row-title">'+esc(m.title)+'</div><div class="row-sub">'+esc(m.course)+' · '+esc(m.category||'Unclassified')+' · '+Number(m.topics||0)+' topics</div></div><span class="tag '+(done?'green':failed?'red':'amber')+'">'+esc(state)+'</span></div><div class="row-sub" style="margin-top:7px">'+q+' / '+target+' questions · '+pct+'% · Index '+esc(m.index_status)+'</div><div style="height:7px;background:rgba(127,127,127,.2);border-radius:99px;overflow:hidden;margin-top:6px"><div style="height:100%;width:'+pct+'%;background:#31D3A2;border-radius:99px;transition:width .5s ease"></div></div>'+(m.index_error?'<div class="row-sub" style="margin-top:6px">Index: '+esc(m.index_error)+'</div>':'')+(m.qgen_error?'<div class="row-sub" style="margin-top:6px">Generation: '+esc(m.qgen_error)+'</div>':'')+'</div>';
       }).join(''):'<div class="row-sub">No materials have been uploaded yet.</div>';
       renderPqJobs();
       function sec(v){return v==null?'—':(Number(v)/1000).toFixed(1)+'s';}
       var metrics=data.batch_metrics||[];
       $('pqMetrics').innerHTML=metrics.length?metrics.slice(0,30).map(function(m){
         var total=Number(m.elapsed_ms)||0, saved=Number(m.saved)||0, rate=total>0?(saved*60000/total):0;
-        return '<div class="row" style="display:block;padding:10px;border:1px solid var(--border);border-radius:10px;margin:7px 0"><div class="row" style="justify-content:space-between;gap:8px"><div class="row-main"><div class="row-title">'+esc(m.course_title||'Course generation')+' · batch '+(Number(m.batch_no)+1)+'</div><div class="row-sub">'+esc(new Date(m.created_at).toLocaleString())+' · '+saved+'/'+Number(m.requested||0)+' saved · '+sec(total)+' total · '+rate.toFixed(1)+' questions/min</div></div><span class="tag '+(Number(m.shard_failures)>0?'amber':'green')+'">'+Number(m.shard_failures||0)+' shard failures</span></div><div class="row-sub" style="margin-top:6px">Source '+sec(m.source_max_ms)+' · AI '+sec(m.provider_max_ms)+' · Validation '+sec(m.validation_max_ms)+' · Database '+sec(m.insert_ms)+' · '+Number(m.shard_count||0)+' parallel shards'+(Number(m.shortfall)>0?' · '+Number(m.shortfall)+' short':'')+'</div>'+(m.error_summary?'<div class="row-sub" style="margin-top:5px;color:var(--danger,#C65D1E)">'+esc(m.error_summary)+'</div>':'')+'</div>';
+        return '<div class="row" style="display:block;padding:10px;border:1px solid var(--border);border-radius:10px;margin:7px 0"><div class="row" style="justify-content:space-between;gap:8px"><div class="row-main"><div class="row-title">'+esc(m.course_title||'Course generation')+' · batch '+(Number(m.batch_no)+1)+'</div><div class="row-sub">'+esc(new Date(m.created_at).toLocaleString())+' · '+saved+'/'+Number(m.requested||0)+' saved · '+sec(total)+' total · '+rate.toFixed(1)+' questions/min</div></div><span class="tag '+(Number(m.shard_failures)>0?'amber':'green')+'">'+Number(m.shard_failures||0)+' shard failures</span></div><div class="row-sub" style="margin-top:6px">Source '+sec(m.source_max_ms)+' · AI '+sec(m.provider_max_ms)+' · Validation '+sec(m.validation_max_ms)+' · Database '+sec(m.insert_ms)+' · '+Number(m.shard_count||0)+' parallel shards'+(Number(m.shortfall)>0?' · '+Number(m.shortfall)+' short':'')+'</div>'+(m.error_summary?'<div class="row-sub" style="margin-top:5px;color:var(--danger,#31D3A2)">'+esc(m.error_summary)+'</div>':'')+'</div>';
       }).join(''):'<div class="row-sub">No performance batches recorded yet. New background batches will appear here automatically.</div>';
       var providers=data.provider_summary||{}, providerNames=Object.keys(providers);
       $('pqProviderSummary').innerHTML=providerNames.length?providerNames.map(function(name){
@@ -2041,7 +2041,7 @@ async function openDriveImporter(done) {
       $('pqShardMetrics').innerHTML=shards.length?shards.slice(0,40).map(function(m){
         var ok=m.stage==='provider_attempt_success', failed=m.stage==='provider_attempt_failed';
         var label=ok?'Success':failed?'Failed':m.stage==='provider_attempt_empty'?'Empty':String(m.stage||'Stage');
-        return '<div class="row" style="justify-content:space-between;padding:9px;border:1px solid var(--border);border-radius:9px;margin:5px 0"><div class="row-main"><div class="row-title">'+esc(m.provider||'Worker')+' · '+esc(m.model||'')+' · batch '+(Number(m.batch_no)+1)+' / shard '+Number(m.shard_no||0)+'</div><div class="row-sub">'+esc(label)+' · HTTP '+(m.http_status==null?'—':Number(m.http_status))+' · '+sec(m.elapsed_ms)+' · '+Number(m.valid_rows||0)+' valid rows</div>'+(m.error?'<div class="row-sub" style="color:var(--danger,#C65D1E)">'+esc(m.error)+'</div>':'')+'</div><span class="tag '+(ok?'green':failed?'red':'amber')+'">'+esc(label)+'</span></div>';
+        return '<div class="row" style="justify-content:space-between;padding:9px;border:1px solid var(--border);border-radius:9px;margin:5px 0"><div class="row-main"><div class="row-title">'+esc(m.provider||'Worker')+' · '+esc(m.model||'')+' · batch '+(Number(m.batch_no)+1)+' / shard '+Number(m.shard_no||0)+'</div><div class="row-sub">'+esc(label)+' · HTTP '+(m.http_status==null?'—':Number(m.http_status))+' · '+sec(m.elapsed_ms)+' · '+Number(m.valid_rows||0)+' valid rows</div>'+(m.error?'<div class="row-sub" style="color:var(--danger,#31D3A2)">'+esc(m.error)+'</div>':'')+'</div><span class="tag '+(ok?'green':failed?'red':'amber')+'">'+esc(label)+'</span></div>';
       }).join(''):'<div class="row-sub">No shard diagnostics recorded yet.</div>';
     }
     $('pqRefresh').onclick=function(){pull().catch(function(e){toast(e.message,true);});};
@@ -2443,7 +2443,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   async function renderLearningStudio() {
     freshView();
     $('pageTitle').textContent = 'Admin Content Studio';
-    $('view').innerHTML = '<div class="bar"><div class="grow"><div class="row-title">Course topics and native lessons</div><div class="row-sub">Create and manage student learning content inside this admin panel. AI-created lessons and questions publish automatically.</div></div><button class="btn" id="lsRefresh">Refresh</button></div><div class="panel" style="margin-top:14px;border:1px solid rgba(198,93,30,.35)"><div class="row-title">Global course outline import</div><div class="row-sub">Imports the seven courses with topic lists from the Agric non-major first-semester outline. Department and course selection are not used for this operation.</div><div class="bar" style="margin-top:10px"><button class="btn primary" id="lsImportOutline">Import 7 course outlines</button><span id="lsImportState" class="row-sub">Ready to import 76 topics across 7 courses.</span></div></div><div class="panel" style="margin-top:14px"><div class="row-title">Duplicate topic checker</div><div class="row-sub">Scan all course topics for repeated titles within the same course. Cleanup keeps the copy with the most lessons and moves lessons from duplicate topics before deleting them.</div><div class="bar" style="margin-top:10px"><button class="btn" id="lsScanDuplicates">Find duplicate topics</button><button class="btn" id="lsRemoveDuplicates" disabled>Remove duplicates</button><span id="lsDuplicateState" class="row-sub">Not scanned yet.</span></div><div id="lsDuplicateResults" class="rows" style="margin-top:10px"></div></div><div class="panel" style="margin-top:14px"><div class="row-title">All courses</div><div class="row-sub">Courses are arranged alphabetically. Select a course to view and manage its topics.</div><div id="lsCourseList" class="rows" style="margin-top:10px"><div class="loading">Loading courses…</div></div></div><div class="panel" id="lsCourseWorkspace" hidden><div class="bar"><div class="grow"><div class="row-title" id="lsSelectedCourse">Course topics</div><div class="row-sub" id="lsSelectedCourseMeta"></div></div><button class="btn" id="lsBackCourses">All courses</button></div><div id="lsMapping" class="row-sub"></div><div class="bar"><input id="lsTopicName" class="grow" placeholder="New topic / chapter title"><button class="btn primary" id="lsAddTopic">Add topic</button></div><div id="lsTopics" class="rows"><div class="loading">Loading…</div></div></div><div id="lsLessonsPanel" class="panel" hidden><div class="bar"><h3 class="grow" id="lsLessonHeading">Lessons</h3><button class="btn primary" id="lsNewLesson">New lesson</button></div><div id="lsLessons" class="rows"></div></div><div id="lsEditor" class="panel" hidden><div class="bar"><h3 class="grow">Lesson editor</h3><span class="tag green" id="lsStatus"></span></div><div class="fld"><label>Lesson title</label><input id="lsTitle"></div><div class="fld"><label>Summary</label><textarea id="lsSummary" rows="2"></textarea></div><div class="fld"><label>Lesson content · Markdown supported</label><textarea id="lsBody" rows="16"></textarea></div><div class="bar"><button class="btn" id="lsSave">Save lesson</button><button class="btn" id="lsStructure">Structure with AI</button><button class="btn" id="lsGenerate">Generate topic questions</button><button class="btn primary" id="lsPublish">Publish lesson</button></div><div class="fld"><label>Ask AI to review this lesson</label><div class="bar"><input id="lsPrompt" class="grow" placeholder="Ask about gaps, clarity or explanations"><button class="btn" id="lsAsk">Ask</button></div><div id="lsReply" class="row-sub"></div></div><div id="lsMessage" class="row-sub"></div><h3 style="margin-top:14px">Generated questions (automatically approved)</h3><div id="lsQuestions" class="rows"></div></div>';
+    $('view').innerHTML = '<div class="bar"><div class="grow"><div class="row-title">Course topics and native lessons</div><div class="row-sub">Create and manage student learning content inside this admin panel. AI-created lessons and questions publish automatically.</div></div><button class="btn" id="lsRefresh">Refresh</button></div><div class="panel" style="margin-top:14px;border:1px solid rgba(49,211,162,.35)"><div class="row-title">Global course outline import</div><div class="row-sub">Imports the seven courses with topic lists from the Agric non-major first-semester outline. Department and course selection are not used for this operation.</div><div class="bar" style="margin-top:10px"><button class="btn primary" id="lsImportOutline">Import 7 course outlines</button><span id="lsImportState" class="row-sub">Ready to import 76 topics across 7 courses.</span></div></div><div class="panel" style="margin-top:14px"><div class="row-title">Duplicate topic checker</div><div class="row-sub">Scan all course topics for repeated titles within the same course. Cleanup keeps the copy with the most lessons and moves lessons from duplicate topics before deleting them.</div><div class="bar" style="margin-top:10px"><button class="btn" id="lsScanDuplicates">Find duplicate topics</button><button class="btn" id="lsRemoveDuplicates" disabled>Remove duplicates</button><span id="lsDuplicateState" class="row-sub">Not scanned yet.</span></div><div id="lsDuplicateResults" class="rows" style="margin-top:10px"></div></div><div class="panel" style="margin-top:14px"><div class="row-title">All courses</div><div class="row-sub">Courses are arranged alphabetically. Select a course to view and manage its topics.</div><div id="lsCourseList" class="rows" style="margin-top:10px"><div class="loading">Loading courses…</div></div></div><div class="panel" id="lsCourseWorkspace" hidden><div class="bar"><div class="grow"><div class="row-title" id="lsSelectedCourse">Course topics</div><div class="row-sub" id="lsSelectedCourseMeta"></div></div><button class="btn" id="lsBackCourses">All courses</button></div><div id="lsMapping" class="row-sub"></div><div class="bar"><input id="lsTopicName" class="grow" placeholder="New topic / chapter title"><button class="btn primary" id="lsAddTopic">Add topic</button></div><div id="lsTopics" class="rows"><div class="loading">Loading…</div></div></div><div id="lsLessonsPanel" class="panel" hidden><div class="bar"><h3 class="grow" id="lsLessonHeading">Lessons</h3><button class="btn primary" id="lsNewLesson">New lesson</button></div><div id="lsLessons" class="rows"></div></div><div id="lsEditor" class="panel" hidden><div class="bar"><h3 class="grow">Lesson editor</h3><span class="tag green" id="lsStatus"></span></div><div class="fld"><label>Lesson title</label><input id="lsTitle"></div><div class="fld"><label>Summary</label><textarea id="lsSummary" rows="2"></textarea></div><div class="fld"><label>Lesson content · Markdown supported</label><textarea id="lsBody" rows="16"></textarea></div><div class="bar"><button class="btn" id="lsSave">Save lesson</button><button class="btn" id="lsStructure">Structure with AI</button><button class="btn" id="lsGenerate">Generate topic questions</button><button class="btn primary" id="lsPublish">Publish lesson</button></div><div class="fld"><label>Ask AI to review this lesson</label><div class="bar"><input id="lsPrompt" class="grow" placeholder="Ask about gaps, clarity or explanations"><button class="btn" id="lsAsk">Ask</button></div><div id="lsReply" class="row-sub"></div></div><div id="lsMessage" class="row-sub"></div><h3 style="margin-top:14px">Generated questions (automatically approved)</h3><div id="lsQuestions" class="rows"></div></div>';
     var courses=[], topics=[], lessons=[], courseId='', topicId='', lesson=null, bankCourses=[];
     var say=function(s){if($('lsMessage'))$('lsMessage').textContent=s;};
     async function loadLibrary(){
@@ -4181,7 +4181,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var label = (course.code ? course.code + ' — ' : '') + course.title;
     if (!autoContinue) {
       openSheet('Background generation · ' + label,
-        '<div class="count" id="gqMessage">Saving your generation job…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">' + existingCount.toLocaleString() + '</span> / ' + target.toLocaleString() + '</div><div class="row-sub" style="margin-top:4px"><span id="gqAdded">0</span> confirmed questions added</div><div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:' + Math.min(100, Math.round(existingCount / Math.max(1,target) * 100)) + '%;background:var(--emerald,#C65D1E);transition:width .3s"></div></div><div class="row-sub" id="gqLog">This job continues on the server if you refresh or leave this page.</div>',
+        '<div class="count" id="gqMessage">Saving your generation job…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">' + existingCount.toLocaleString() + '</span> / ' + target.toLocaleString() + '</div><div class="row-sub" style="margin-top:4px"><span id="gqAdded">0</span> confirmed questions added</div><div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:' + Math.min(100, Math.round(existingCount / Math.max(1,target) * 100)) + '%;background:var(--emerald,#31D3A2);transition:width .3s"></div></div><div class="row-sub" id="gqLog">This job continues on the server if you refresh or leave this page.</div>',
         '<button class="btn" id="gqClose">Close panel — keep running</button>');
       $('gqClose').onclick = function(){ closeSheet(); };
     }
@@ -4260,7 +4260,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       if ($('sheetRoot').innerHTML) return;
       var job = active[0], targetTotal = (Number(job.total_before)||0) + (Number(job.target)||0);
       openSheet(job.job_kind === 'pdf' ? 'Resuming document question generation' : 'Resuming background generation',
-        '<div class="count" id="gqMessage">Reconnecting to the server job…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">0</span> / ' + targetTotal.toLocaleString() + '</div><div class="row-sub"><span id="gqAdded">0</span> confirmed questions added</div><div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:0;background:var(--emerald,#C65D1E);transition:width .3s"></div></div><div class="row-sub" id="gqLog">The server is continuing this job. You can close this panel safely.</div>',
+        '<div class="count" id="gqMessage">Reconnecting to the server job…</div><div style="font-size:1.35em;font-weight:800;margin-top:7px"><span id="gqCount">0</span> / ' + targetTotal.toLocaleString() + '</div><div class="row-sub"><span id="gqAdded">0</span> confirmed questions added</div><div style="height:9px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden;margin:12px 0"><div id="gqBar" style="height:100%;width:0;background:var(--emerald,#31D3A2);transition:width .3s"></div></div><div class="row-sub" id="gqLog">The server is continuing this job. You can close this panel safely.</div>',
         '<button class="btn" id="gqClose">Close panel — keep running</button>');
       $('gqClose').onclick = function(){closeSheet();};
       var finished = false;
@@ -4605,7 +4605,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     });
     h += '<div class="fld"><label for="premiumPreviewEmails">Private preview accounts (one email per line)</label><textarea id="premiumPreviewEmails" rows="3">' +
       esc((premium.preview_emails || []).join('\n')) + '</textarea><div class="count">Authorised: ' + esc((premium.preview_emails || []).join(', ') || 'none') + '</div></div>' +
-      '<div class="fld" style="margin:12px 0;padding:12px;border:1px solid var(--line,#38312B);border-radius:12px"><label class="fld check" style="align-items:center;gap:10px"><input type="checkbox" id="premiumPopupEnabled"' + (premium.popup_enabled === true ? ' checked' : '') + '><span><b>PRIME CBT Pro welcome popup — TEST ACCOUNTS ONLY</b><br><span class="count">When ON, only emails in Private preview accounts can see the half-screen welcome popup and Profile Go Pro entry. Does not change plan entitlements or public sales settings.</span></span></label></div>' +
+      '<div class="fld" style="margin:12px 0;padding:12px;border:1px solid var(--line,#273852);border-radius:12px"><label class="fld check" style="align-items:center;gap:10px"><input type="checkbox" id="premiumPopupEnabled"' + (premium.popup_enabled === true ? ' checked' : '') + '><span><b>PRIME CBT Pro welcome popup — TEST ACCOUNTS ONLY</b><br><span class="count">When ON, only emails in Private preview accounts can see the half-screen welcome popup and Profile Go Pro entry. Does not change plan entitlements or public sales settings.</span></span></label></div>' +
       '<div class="h3">Premium feature controls</div><div class="count">Enable a feature only after it is implemented and tested.</div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">';
     var learnFeatureHeaderShown = false;
@@ -4638,7 +4638,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     rows.forEach(function (r) {
       var disc = r.original_price_kobo && r.original_price_kobo > r.price_kobo ? ' (was ' + naira(r.original_price_kobo) + ', save ' + naira(r.original_price_kobo - r.price_kobo) + ')' : '';
       var packageDuration = r.months + (r.months === 1 ? ' month' : ' months');
-      h += '<div class="fld" style="border-top:1px solid var(--line,#38312B);padding-top:10px"><b>' + esc(r.name) + '</b> ' + (r.active ? '' : '<span class="count">(hidden)</span>') +
+      h += '<div class="fld" style="border-top:1px solid var(--line,#273852);padding-top:10px"><b>' + esc(r.name) + '</b> ' + (r.active ? '' : '<span class="count">(hidden)</span>') +
         '<div class="count">' + naira(r.price_kobo) + ' · ' + packageDuration + esc(disc) + '</div>' +
         '<div class="count">' + esc((r.benefits || []).join(' · ')) + '</div>' +
         '<button class="btn small" data-pedit="' + esc(r.id) + '">Edit</button> <button class="btn small" data-pdel="' + esc(r.id) + '">Delete</button></div>';
@@ -4729,7 +4729,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
 
     function proForm(r) {
       var f = $('proForm');
-      f.innerHTML = '<div class="stack" style="margin-top:12px;border-top:1px solid var(--line,#38312B);padding-top:12px"><div class="h3">' + (r ? 'Edit package' : 'New package') + '</div>' +
+      f.innerHTML = '<div class="stack" style="margin-top:12px;border-top:1px solid var(--line,#273852);padding-top:12px"><div class="h3">' + (r ? 'Edit package' : 'New package') + '</div>' +
         '<div class="fld"><label for="pk_name">Name *</label><input id="pk_name" type="text" value="' + esc(r ? r.name : '') + '" placeholder="e.g. Premium"></div>' +
         '<div class="fld"><label for="pk_price">Price in naira *</label><input id="pk_price" type="number" inputmode="numeric" value="' + (r ? r.price_kobo / 100 : '') + '" placeholder="e.g. 5000"></div>' +
         '<div class="fld"><label for="pk_old">Old price in naira (optional, shows a discount)</label><input id="pk_old" type="number" inputmode="numeric" value="' + (r && r.original_price_kobo ? r.original_price_kobo / 100 : '') + '" placeholder="e.g. 7500"><div class="hint">Checkout shows the exact naira amount saved against the regular price.</div></div>' +

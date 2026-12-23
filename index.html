@@ -1,0 +1,3331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+<title>PRIME CBT | University Learning Platform</title>
+<meta name="description" content="PRIME CBT helps university students learn, practise, access academic resources and improve their academic performance.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://prime-cbt.name.ng/">
+<meta name="theme-color" content="#050B1A">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PRIME CBT">
+<meta property="og:title" content="PRIME CBT | Prepare. Practise. Pass.">
+<meta property="og:description" content="A smarter digital learning space for university students.">
+<meta property="og:url" content="https://prime-cbt.name.ng/">
+<meta property="og:image" content="https://prime-cbt.name.ng/prime-cbt-app-icon.svg">
+<meta property="og:locale" content="en_NG">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PRIME CBT | Prepare. Practise. Pass.">
+<meta name="twitter:description" content="University learning, CBT practice and academic resources in one place.">
+<meta name="twitter:image" content="https://prime-cbt.name.ng/prime-cbt-app-icon.svg">
+
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/prime-cbt-app-icon.svg?v=20261215-transparent">
+<link rel="apple-touch-icon" href="/prime-cbt-app-icon.svg?v=20261215-transparent">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://prime-cbt.name.ng/#organization",
+      "name": "PRIME CBT",
+      "alternateName": "PRIME-CBT",
+      "url": "https://prime-cbt.name.ng/",
+      "logo": "https://prime-cbt.name.ng/prime-cbt-app-icon.svg",
+      "slogan": "Prepare. Practise. Pass.",
+      "description": "A digital learning platform supporting university students with academic resources and CBT practice.",
+      "founder": {
+        "@type": "Person",
+        "name": "Micheal Aliu",
+        "url": "https://prime-cbt.name.ng/founder/micheal-aliu"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://prime-cbt.name.ng/#website",
+      "url": "https://prime-cbt.name.ng/",
+      "name": "PRIME CBT",
+      "inLanguage": "en-NG"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://prime-cbt.name.ng/#webpage",
+      "url": "https://prime-cbt.name.ng/",
+      "name": "PRIME CBT - University Learning Platform",
+      "description": "University learning, CBT practice and academic resources.",
+      "inLanguage": "en-NG"
+    }
+  ]
+}
+</script>
+
+<script>
+// University authentication redirects are handled by auth.html.
+</script>
+
+<style>
+:root {
+  --bg: #000000;
+  --surface: #101010;
+  --surface2: #171717;
+  --border: #303030;
+  --text: #FFFFFF;
+  --muted: #B8B8B8;
+  --green: #00E5B0;
+  --green-hover: #00C99B;
+  --container: 1200px;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 90px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  line-height: 1.6;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+}
+
+img {
+  max-width: 100%;
+}
+
+.container {
+  width: min(var(--container), calc(100% - 64px));
+  margin-inline: auto;
+}
+
+.serif {
+  font-family: 'Playfair Display', serif;
+}
+
+.green {
+  color: var(--green);
+}
+
+/* BUTTONS */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-height: 52px;
+  padding: 0 24px;
+  background: var(--green);
+  color: #FFFFFF;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  transition: .2s ease;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--green-hover);
+  transform: translateY(-2px);
+}
+
+.btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.btn-outline:hover {
+  background: rgba(0,229,176,.06);
+  color: var(--green);
+  border-color: var(--green);
+}
+
+/* GLASSMORPHISM — landing page surfaces */
+body {
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(0,229,176,.10), transparent 34%),
+    radial-gradient(ellipse at 88% 34%, rgba(54,104,164,.12), transparent 32%),
+    radial-gradient(ellipse at 48% 82%, rgba(0,229,176,.055), transparent 38%),
+    var(--bg);
+  background-attachment: fixed;
+}
+.header {
+  background: rgba(7,13,28,.68);
+  border-bottom-color: rgba(255,255,255,.10);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+}
+.eyebrow,
+.stat,
+.dash-panel,
+.audience-card,
+.feature,
+.step,
+.about-box,
+.cta-box,
+.dashboard {
+  background: rgba(18,30,48,.48);
+  border: 1px solid rgba(220,245,255,.13);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 14px 38px rgba(0,0,0,.16);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+.dashboard {
+  background: rgba(11,20,37,.66);
+  border-color: rgba(0,229,176,.25);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 30px 80px rgba(0,0,0,.30);
+}
+.stat,
+.dash-panel {
+  background: rgba(19,32,51,.62);
+  border-color: rgba(220,245,255,.10);
+}
+.audience-card:hover,
+.feature:hover {
+  background: rgba(25,48,62,.66);
+  border-color: rgba(0,229,176,.42);
+}
+.feature {
+  background: rgba(18,30,48,.48);
+}
+.how {
+  background: rgba(10,18,33,.46);
+  border-block-color: rgba(255,255,255,.08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.about-box {
+  background: linear-gradient(120deg,rgba(16,43,42,.56),rgba(16,25,43,.52) 65%,rgba(16,43,43,.58));
+}
+.cta-box {
+  background: linear-gradient(105deg,rgba(16,43,42,.64),rgba(16,25,43,.58) 70%);
+}
+.footer {
+  background: rgba(5,10,20,.72);
+  border-top-color: rgba(220,245,255,.12);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.dash-top {
+  background: rgba(255,255,255,.025);
+  border-bottom-color: rgba(255,255,255,.10);
+}
+@media (max-width:700px) {
+  .header {
+    background: rgba(7,13,28,.78);
+  }
+  .dashboard,
+  .audience-card,
+  .feature,
+  .step,
+  .about-box,
+  .cta-box {
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .header, .dashboard, .stat, .dash-panel, .audience-card, .feature, .step,
+  .about-box, .cta-box, .footer, .how {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: #101010;
+  }
+}
+
+/* HEADER */
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(7,13,28,.96);
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  backdrop-filter: blur(15px);
+}
+
+.nav {
+  min-height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.brand img {
+  width: 41px;
+  height: 41px;
+  object-fit: contain;
+}
+
+.brand-name {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -.8px;
+}
+
+.brand-name span {
+  color: var(--green);
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+.nav-links a {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  transition: color .2s;
+}
+
+.nav-links a:hover {
+  color: var(--green);
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 19px;
+}
+
+.login-link {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* HERO */
+
+.hero {
+  position: relative;
+  padding: 85px 0 90px;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  width: 650px;
+  height: 650px;
+  right: -250px;
+  top: -250px;
+  background: radial-gradient(circle, rgba(0,229,176,.11), transparent 70%);
+  pointer-events: none;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  align-items: center;
+  gap: 65px;
+  position: relative;
+  z-index: 1;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 13px;
+  border: 1px solid rgba(0,229,176,.25);
+  background: rgba(0,229,176,.07);
+  border-radius: 5px;
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(45px,5.2vw,70px);
+  line-height: 1.12;
+  letter-spacing: -2px;
+  margin: 24px 0 20px;
+}
+
+.hero-description {
+  max-width: 490px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.9;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 30px;
+}
+
+.hero-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 27px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.hero-note svg {
+  width: 17px;
+  color: var(--green);
+}
+
+.text-link {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.text-link:hover {
+  color: var(--green);
+}
+
+/* HERO PREVIEW */
+
+.preview-area {
+  position: relative;
+}
+
+.preview-glow {
+  position: absolute;
+  inset: 10%;
+  background: radial-gradient(ellipse,rgba(0,229,176,.13),transparent 70%);
+  filter: blur(25px);
+}
+
+.dashboard {
+  position: relative;
+  z-index: 1;
+  background: #111111;
+  border: 1px solid rgba(0,229,176,.23);
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 30px 80px rgba(0,0,0,.35);
+  transform: perspective(1200px) rotateY(-3deg);
+}
+
+.dash-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 17px 20px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+
+.dash-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.dash-brand img {
+  width: 27px;
+  height: 27px;
+}
+
+.dash-status {
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.dash-content {
+  padding: 23px;
+}
+
+.dash-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.dash-welcome h3 {
+  font-size: 20px;
+}
+
+.dash-welcome p {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.dash-avatar {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(0,229,176,.12);
+  border: 1px solid rgba(0,229,176,.3);
+  color: var(--green);
+  font-weight: 800;
+}
+
+.dash-stats {
+  display: grid;
+  grid-template-columns: repeat(2,1fr);
+  gap: 12px;
+  margin-bottom: 17px;
+}
+
+.stat {
+  padding: 15px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.stat-label {
+  color: var(--muted);
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.stat-value span {
+  color: var(--green);
+}
+
+.stat-sub {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.dash-panel {
+  padding: 17px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.panel-heading {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 15px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.panel-heading span:last-child {
+  color: var(--green);
+}
+
+.course-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 13px;
+}
+
+.course-row:last-child {
+  margin-bottom: 0;
+}
+
+.course-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.course-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: rgba(0,229,176,.1);
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.course-info strong {
+  display: block;
+  font-size: 11px;
+}
+
+.course-info small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.course-percent {
+  color: var(--green);
+  font-size: 13px;
+}
+
+/* SHARED SECTION */
+
+.section {
+  padding: 85px 0;
+}
+
+.section-heading {
+  max-width: 680px;
+  text-align: center;
+  margin: 0 auto 42px;
+}
+
+.section-label {
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.section-heading h2 {
+  font-family: 'Playfair Display',serif;
+  font-size: clamp(30px,4vw,45px);
+  line-height: 1.2;
+  margin: 13px 0;
+}
+
+.section-heading p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* UNIVERSITY SECTION */
+
+.university {
+  padding: 90px 0;
+}
+
+.audience-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 25px;
+  margin-bottom: 35px;
+}
+
+.audience-header h2 {
+  font-family: 'Playfair Display',serif;
+  font-size: clamp(30px,4vw,42px);
+  line-height: 1.2;
+  margin-top: 10px;
+}
+
+.audience-header p {
+  max-width: 450px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.audience-grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 17px;
+}
+
+.audience-card {
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  transition: .2s;
+}
+
+.audience-card:hover {
+  border-color: rgba(0,229,176,.45);
+}
+
+.audience-card .mini-icon {
+  color: var(--green);
+  font-size: 24px;
+  margin-bottom: 15px;
+}
+
+.audience-card h3 {
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+
+.audience-card p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* FEATURES */
+
+.features {
+  padding: 90px 0;
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 16px;
+}
+
+.feature {
+  padding: 24px 20px;
+  min-height: 190px;
+  background: linear-gradient(145deg,#171717,#101010);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  transition: .2s;
+}
+
+.feature:hover {
+  border-color: rgba(0,229,176,.5);
+  transform: translateY(-4px);
+}
+
+.feature-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: rgba(0,229,176,.09);
+  border-radius: 9px;
+  color: var(--green);
+  margin-bottom: 18px;
+}
+
+.feature-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.feature h3 {
+  font-size: 14px;
+  margin-bottom: 7px;
+}
+
+.feature p {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* HOW IT WORKS */
+
+.how {
+  padding: 90px 0;
+  background: #101010;
+  border-block: 1px solid rgba(255,255,255,.04);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 22px;
+  margin-top: 55px;
+}
+
+.step {
+  padding: 27px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.step-number {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  margin: -48px auto 24px;
+  border: 5px solid #101010;
+  border-radius: 50%;
+  box-sizing: content-box;
+  background: var(--green);
+  color: #FFFFFF;
+  font-weight: 800;
+}
+
+.step-icon {
+  width: 39px;
+  height: 39px;
+  color: var(--green);
+  margin-bottom: 15px;
+}
+
+.step h3 {
+  font-size: 16px;
+  margin-bottom: 7px;
+}
+
+.step p {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ABOUT */
+
+.about {
+  padding: 90px 0;
+}
+
+.about-box {
+  display: grid;
+  grid-template-columns: .8fr 1.2fr;
+  align-items: center;
+  gap: 55px;
+  padding: 45px;
+  background: linear-gradient(120deg,#101010,#101010 65%,#101010);
+  border: 1px solid rgba(0,229,176,.23);
+  border-radius: 15px;
+}
+
+.about-visual {
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+}
+
+.book-art {
+  width: 180px;
+  height: 130px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  filter: none;
+}
+
+.book-page {
+  width: 90px;
+  height: 105px;
+  background: var(--green);
+  border-radius: 7px 3px 3px 7px;
+  transform: skewY(-8deg);
+}
+
+.book-page:last-child {
+  background: #FDE8D7;
+  border-radius: 3px 7px 7px 3px;
+  transform: skewY(8deg);
+}
+
+.about-copy h2 {
+  font-family: 'Playfair Display',serif;
+  font-size: clamp(29px,3.5vw,42px);
+  line-height: 1.2;
+  margin: 13px 0 17px;
+}
+
+.about-copy p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.9;
+  margin-bottom: 23px;
+}
+
+/* CTA */
+
+.final-cta {
+  padding: 0 0 90px;
+}
+
+.cta-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  padding: 38px 42px;
+  background: linear-gradient(105deg,#101010,#101010 70%);
+  border: 1px solid rgba(0,229,176,.24);
+  border-radius: 13px;
+}
+
+.cta-box h2 {
+  font-family: 'Playfair Display',serif;
+  font-size: 29px;
+  margin-bottom: 6px;
+}
+
+.cta-box p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* FOOTER */
+
+.footer {
+  background: #000000;
+  border-top: 1px solid var(--border);
+  padding-top: 60px;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1.3fr 1fr 1fr;
+  gap: 28px;
+  padding-bottom: 48px;
+}
+
+.footer-brand p {
+  max-width: 250px;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 14px;
+  line-height: 1.8;
+}
+
+.footer-col h4 {
+  font-size: 13px;
+  margin-bottom: 17px;
+}
+
+.footer-col a {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-bottom: 11px;
+}
+
+.footer-col a:hover {
+  color: var(--green);
+}
+
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 21px 0;
+  border-top: 1px solid rgba(255,255,255,.07);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.footer-bottom a {
+  color: var(--green);
+}
+
+/* TABLET */
+
+@media(max-width:1000px) {
+  .hero-grid {
+    gap: 35px;
+  }
+
+  .hero h1 {
+    font-size: 53px;
+  }
+
+  .feature-grid {
+    grid-template-columns: repeat(2,1fr);
+  }
+
+  .footer-grid {
+    grid-template-columns: repeat(3,1fr);
+  }
+
+  .footer-brand {
+    grid-column: 1/-1;
+  }
+}
+
+/* MOBILE */
+
+@media(max-width:700px) {
+  .container {
+    width: calc(100% - 40px);
+  }
+
+  .nav {
+    min-height: 70px;
+  }
+
+  .brand img {
+    width: 35px;
+    height: 35px;
+  }
+
+  .brand-name {
+    font-size: 20px;
+  }
+
+  .nav-links,
+  .nav-actions {
+    display: none;
+  }
+
+  .hero {
+    padding: 48px 0 60px;
+  }
+
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 35px;
+  }
+
+  .hero h1 {
+    font-size: clamp(43px,11vw,57px);
+    letter-spacing: -1.5px;
+    margin: 20px 0 15px;
+  }
+
+  .hero-description {
+    font-size: 14px;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .hero-actions .btn {
+    width: 100%;
+    min-height: 54px;
+  }
+
+  .hero-actions .text-link {
+    display: none;
+  }
+
+  .hero-note {
+    font-size: 11px;
+    margin-top: 20px;
+  }
+
+  .dashboard {
+    transform: none;
+  }
+
+  .dash-content {
+    padding: 16px;
+  }
+
+  .dash-top {
+    padding: 13px 15px;
+  }
+
+  .university,
+  .features,
+  .how,
+  .about {
+    padding: 70px 0;
+  }
+
+  .section-heading {
+    margin-bottom: 30px;
+  }
+
+  .section-heading h2 {
+    font-size: 32px;
+  }
+
+  .section-heading p {
+    font-size: 12px;
+  }
+
+
+  .path-card {
+    padding: 25px;
+  }
+
+  .path-card h3 {
+    font-size: 21px;
+  }
+
+  .audience-header {
+    display: block;
+  }
+
+  .audience-header h2 {
+    font-size: 32px;
+    margin-bottom: 12px;
+  }
+
+  .audience-grid {
+    grid-template-columns: repeat(2,1fr);
+    gap: 12px;
+  }
+
+  .audience-card {
+    padding: 17px 14px;
+  }
+
+  .audience-card h3 {
+    font-size: 13px;
+  }
+
+  .audience-card p {
+    font-size: 10px;
+  }
+
+  .exam-grid {
+    grid-template-columns: repeat(2,1fr);
+    gap: 12px;
+  }
+
+  .exam-card {
+    padding: 17px 14px;
+  }
+
+  .exam-card h3 {
+    font-size: 14px;
+  }
+
+  .exam-card p {
+    font-size: 10px;
+  }
+
+  .exam-card a {
+    font-size: 11px;
+  }
+
+  .feature-grid {
+    grid-template-columns: repeat(2,1fr);
+    gap: 11px;
+  }
+
+  .feature {
+    min-height: 175px;
+    padding: 18px 14px;
+  }
+
+  .feature h3 {
+    font-size: 12px;
+  }
+
+  .feature p {
+    font-size: 10px;
+  }
+
+  .feature-icon {
+    width: 39px;
+    height: 39px;
+    margin-bottom: 15px;
+  }
+
+  .steps {
+    grid-template-columns: 1fr;
+    gap: 38px;
+  }
+
+  .step {
+    padding: 24px;
+  }
+
+  .about-box {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 23px 20px;
+  }
+
+  .about-visual {
+    min-height: 145px;
+  }
+
+  .book-art {
+    transform: scale(.8);
+  }
+
+  .about-copy h2 {
+    font-size: 30px;
+  }
+
+  .about-copy p {
+    font-size: 12px;
+  }
+
+  .about-copy .btn {
+    width: 100%;
+  }
+
+  .final-cta {
+    padding-bottom: 65px;
+  }
+
+  .cta-box {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 27px 22px;
+  }
+
+  .cta-box h2 {
+    font-size: 25px;
+  }
+
+  .cta-box .btn {
+    width: 100%;
+  }
+
+  .footer {
+    padding-top: 42px;
+  }
+
+  .footer-grid {
+    grid-template-columns: repeat(2,1fr);
+    gap: 30px 17px;
+  }
+
+  .footer-brand {
+    grid-column: 1/-1;
+  }
+
+  .footer-bottom {
+    flex-direction: column;
+    text-align: center;
+    gap: 8px;
+  }
+}
+
+/* SMALL PHONES */
+
+@media(max-width:380px) {
+  .container {
+    width: calc(100% - 32px);
+  }
+
+  .hero h1 {
+    font-size: 41px;
+  }
+
+  .audience-grid,
+  .exam-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .feature {
+    padding: 15px 11px;
+  }
+
+  .dash-content {
+    padding: 12px;
+  }
+
+  .stat-value {
+    font-size: 20px;
+  }
+}
+
+/* ACCESSIBILITY */
+
+:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 4px;
+}
+
+@media(prefers-reduced-motion:reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+/* Consistent soft glassmorphism across the full landing page */
+:root{--glass-surface:rgba(17,29,47,.58);--glass-edge:rgba(220,240,255,.13)}
+body{background:radial-gradient(ellipse at 8% 8%,rgba(0,229,176,.10),transparent 34%),radial-gradient(ellipse at 90% 30%,rgba(0,229,176,.10),transparent 34%),radial-gradient(ellipse at 48% 92%,rgba(0,229,176,.055),transparent 38%),#000000;background-attachment:fixed}
+.header{background:rgba(7,13,28,.60);border-bottom:1px solid var(--glass-edge);backdrop-filter:blur(26px) saturate(145%);-webkit-backdrop-filter:blur(26px) saturate(145%)}
+.dashboard,.stat,.dash-panel,.audience-card,.feature,.step,.about-box,.cta-box,.eyebrow,.path-card,.exam-card{background:var(--glass-surface);border:1px solid var(--glass-edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.065),0 16px 46px rgba(0,0,0,.17);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%)}
+.dashboard{background:rgba(12,22,39,.68);border-color:rgba(0,229,176,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 28px 75px rgba(0,0,0,.25)}
+.stat,.dash-panel{background:rgba(22,35,54,.58)}
+.audience-card:hover,.feature:hover,.step:hover,.exam-card:hover{background:rgba(26,48,62,.68);border-color:rgba(0,229,176,.35);transform:translateY(-3px)}
+.how,.university,.features,.about,.final-cta{background:rgba(8,15,28,.22);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.btn{border-radius:12px;box-shadow:0 8px 24px rgba(0,229,176,.10)}
+.btn-outline{background:rgba(255,255,255,.035);border-color:var(--glass-edge);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.footer{background:rgba(5,10,20,.68);border-top:1px solid var(--glass-edge);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.dash-top{background:rgba(255,255,255,.025);border-bottom:1px solid var(--glass-edge)}
+.course-row{background:rgba(255,255,255,.025);border:1px solid rgba(220,240,255,.06);border-radius:12px}
+@media(max-width:700px){.container{width:min(var(--container),calc(100% - 36px))}.header{background:rgba(7,13,28,.72)}.dashboard,.stat,.dash-panel,.audience-card,.feature,.step,.about-box,.cta-box,.path-card,.exam-card{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}}
+@media(prefers-reduced-transparency:reduce){.header,.dashboard,.stat,.dash-panel,.audience-card,.feature,.step,.about-box,.cta-box,.path-card,.exam-card,.footer{backdrop-filter:none;-webkit-backdrop-filter:none;background:#101010}}
+
+
+/* PHASE 1 — immersive PRIME CBT welcome foundation */
+:root{--prime-welcome-orange:#00E5B0}
+.prime-welcome{
+  position:relative;isolation:isolate;width:100%;height:100svh;min-height:620px;
+  overflow:hidden;background:#080808;color:#fff;
+}
+.prime-welcome-slides,.prime-welcome-overlay{position:absolute;inset:0;z-index:-2}
+.prime-welcome-slide{position:absolute;inset:0;opacity:0;transition:opacity 1.25s ease}
+.prime-welcome-slide.is-active{opacity:1}
+.prime-welcome-slide img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;transform:scale(1.035);transition:transform 7s ease}
+.prime-welcome-slide.is-active img{transform:scale(1)}
+.prime-welcome-overlay{
+  z-index:-1;
+  background:linear-gradient(90deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.48) 48%,rgba(0,0,0,.13) 100%),
+             linear-gradient(0deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.08) 68%,rgba(0,0,0,.35) 100%);
+}
+.prime-welcome-topbar{
+  position:absolute;z-index:3;top:max(24px,env(safe-area-inset-top));
+  left:clamp(22px,5vw,76px);right:clamp(22px,5vw,76px);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.prime-welcome-logo{display:flex;width:clamp(62px,6.5vw,82px);height:clamp(62px,6.5vw,82px);align-items:center;justify-content:center}
+.prime-welcome-logo img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 18px rgba(0,0,0,.4))}
+.prime-welcome-menu{
+  width:52px;height:52px;border:1px solid rgba(0,229,176,.9);border-radius:50%;
+  background:rgba(8,8,8,.38);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;
+}
+.prime-welcome-menu span{display:block;width:19px;height:2px;border-radius:2px;background:#fff}
+.prime-welcome-content{
+  position:relative;z-index:1;display:flex;align-items:flex-end;width:100%;height:100%;
+  padding:clamp(150px,19vh,220px) clamp(25px,8vw,116px) clamp(66px,9vh,100px);
+}
+.prime-welcome-copy{max-width:850px;animation:primeWelcomeEntrance .85s cubic-bezier(.2,.75,.25,1) both}
+.prime-welcome-eyebrow{margin-bottom:18px;color:#F0A071;font-size:11px;font-weight:800;letter-spacing:.25em}
+.prime-welcome h1{
+  margin:0;color:#fff;font-family:'DM Sans',sans-serif;font-size:clamp(48px,8vw,100px);
+  font-weight:900;line-height:.98;letter-spacing:-.065em;text-shadow:0 5px 28px rgba(0,0,0,.3);
+}
+.prime-welcome h1 span{color:#fff}
+.prime-welcome-description{
+  max-width:570px;margin-top:21px;color:rgba(255,255,255,.9);
+  font-size:clamp(15px,1.65vw,19px);line-height:1.65;text-shadow:0 2px 14px rgba(0,0,0,.5);
+}
+.prime-welcome-actions{display:flex;flex-direction:column;align-items:flex-start;gap:17px;margin-top:30px}
+.prime-welcome-start{
+  min-width:205px;min-height:58px;padding:0 27px;display:inline-flex;align-items:center;justify-content:center;gap:18px;
+  border:1px solid var(--prime-welcome-orange);border-radius:10px;background:var(--prime-welcome-orange);
+  color:#090909;font-size:15px;font-weight:850;text-decoration:none;transition:transform .2s,filter .2s;
+  box-shadow:0 12px 35px rgba(0,229,176,.24);
+}
+.prime-welcome-start:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.prime-welcome-start span{font-size:21px}
+.prime-welcome-choice[hidden]{display:none!important}
+.prime-welcome-choice{width:100%;max-width:570px;animation:primeWelcomeEntrance .42s cubic-bezier(.2,.75,.25,1) both}
+.prime-welcome-choice h1{margin:0;color:#fff;font-family:'DM Sans',sans-serif;font-size:clamp(42px,7vw,78px);font-weight:900;line-height:.98;letter-spacing:-.06em;text-shadow:0 5px 28px rgba(0,0,0,.3)}
+.prime-welcome-choice-actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:28px}
+.prime-welcome-choice-link{min-width:190px;min-height:56px;padding:0 24px;display:inline-flex;align-items:center;justify-content:center;gap:14px;border:1px solid rgba(255,255,255,.35);border-radius:12px;text-decoration:none;font-size:15px;font-weight:800;transition:transform .2s,background .2s,border-color .2s}
+.prime-welcome-choice-link:hover{transform:translateY(-2px)}
+.prime-welcome-choice-link.is-primary{background:#00E5B0;border-color:#00E5B0;color:#fff}
+.prime-welcome-choice-link.is-secondary{background:rgba(12,12,12,.42);color:#fff;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.prime-welcome-choice-link:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.prime-welcome.is-choice-stage .prime-welcome-menu{display:none!important}
+.prime-welcome.is-choice-stage .prime-welcome-copy{animation:none}
+.prime-welcome.is-choice-stage .prime-welcome-intro{display:none!important}
+.prime-welcome-actions p{color:rgba(255,255,255,.88);font-size:14px}
+.prime-welcome-actions p a{margin-left:5px;color:#F28A4B;font-weight:800;text-decoration:none}
+.prime-welcome-actions p a:hover{text-decoration:underline}
+.prime-welcome-indicators{position:absolute;z-index:2;left:50%;bottom:25px;transform:translateX(-50%);display:flex;gap:9px;align-items:center}
+.prime-welcome-indicators span{width:7px;height:7px;border-radius:20px;background:rgba(255,255,255,.5);transition:width .35s,background .35s}
+.prime-welcome-indicators span.is-active{width:25px;background:#00E5B0}
+@keyframes primeWelcomeEntrance{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px){
+  .prime-welcome{height:auto;min-height:100svh}
+  .prime-welcome-slide img{object-position:center center}
+  .prime-welcome-overlay{
+    background:linear-gradient(0deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,.58) 43%,rgba(0,0,0,.12) 100%),
+               linear-gradient(180deg,rgba(0,0,0,.34),transparent 34%);
+  }
+  .prime-welcome-topbar{top:max(16px,env(safe-area-inset-top));left:20px;right:20px}
+  .prime-welcome-logo{width:64px;height:64px}
+  .prime-welcome-menu{width:46px;height:46px;flex:0 0 46px}
+  .prime-welcome-content{
+    box-sizing:border-box;width:100%;height:auto;min-height:100svh;
+    padding:clamp(126px,22svh,160px) 22px max(48px,calc(env(safe-area-inset-bottom) + 32px));
+  }
+  .prime-welcome-copy{width:100%;max-width:100%}
+  .prime-welcome-eyebrow{font-size:10px;margin-bottom:14px}
+  .prime-welcome h1{font-size:clamp(40px,11.5vw,64px);line-height:1;letter-spacing:-.055em}
+  .prime-welcome-description{max-width:100%;font-size:15px;line-height:1.55;margin-top:15px}
+  .prime-welcome-actions{width:100%;margin-top:24px;gap:15px}
+  .prime-welcome-start{box-sizing:border-box;width:100%;min-height:56px}
+  .prime-welcome-choice{max-width:100%}
+  .prime-welcome-choice h1{font-size:clamp(40px,11.5vw,64px)}
+  .prime-welcome-choice-actions{flex-direction:column;align-items:stretch;margin-top:22px}
+  .prime-welcome-choice-link{box-sizing:border-box;width:100%;min-height:56px}
+}
+@media(max-width:380px){
+  .prime-welcome-topbar{left:16px;right:16px}
+  .prime-welcome-logo{width:58px;height:58px}
+  .prime-welcome-menu{width:44px;height:44px;flex-basis:44px}
+  .prime-welcome-content{padding-left:20px;padding-right:20px}
+  .prime-welcome h1{font-size:clamp(36px,11vw,42px)}
+  .prime-welcome-description{font-size:14px}
+  .prime-welcome-choice h1{font-size:clamp(36px,11vw,42px)}
+  .prime-welcome-choice-actions{margin-top:18px}
+  .prime-welcome-actions{margin-top:20px}
+}
+@media(max-width:700px) and (max-height:560px){
+  .prime-welcome-content{padding-top:116px;padding-bottom:max(30px,calc(env(safe-area-inset-bottom) + 20px))}
+  .prime-welcome h1{font-size:clamp(36px,10vw,48px)}
+  .prime-welcome-description{margin-top:11px}
+  .prime-welcome-actions{margin-top:17px;gap:12px}
+}
+@media(min-width:701px) and (max-height:650px){
+  .prime-welcome-content{padding-top:125px;padding-bottom:55px}
+  .prime-welcome h1{font-size:clamp(45px,6vw,72px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .prime-welcome-slide,.prime-welcome-slide img{transition:none;transform:none}
+  .prime-welcome-copy{animation:none}
+}
+
+
+/* Phase 1 refinements: dark editorial photography, glass controls and menu. */
+.prime-welcome{background:#080808}
+.prime-welcome-slide img{filter:brightness(.48) saturate(.78) contrast(1.12);object-position:center 44%}
+.prime-welcome-overlay{
+  background:linear-gradient(90deg,rgba(0,0,0,.88) 0%,rgba(0,0,0,.68) 42%,rgba(0,0,0,.34) 100%),
+             linear-gradient(0deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.12) 68%,rgba(0,0,0,.52) 100%);
+}
+.prime-welcome h1 span{display:inline-block}
+/* Welcome message refresh: fill the open space with a clear study-focused message. */
+.prime-welcome h1 .prime-welcome-highlight{color:#00E5B0}
+.prime-welcome-proof-points{
+  display:flex;flex-wrap:wrap;align-items:center;gap:clamp(16px,3vw,28px);
+  margin-top:24px;color:rgba(255,255,255,.9);
+  font-size:11px;font-weight:800;letter-spacing:.16em;
+}
+.prime-welcome-proof-points span{display:inline-flex;align-items:center;gap:8px}
+.prime-welcome-proof-points i{
+  display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:#00E5B0;box-shadow:0 0 12px rgba(0,229,176,.45);
+}
+@media(max-width:700px){
+  .prime-welcome-eyebrow{margin-bottom:15px}
+  .prime-welcome-proof-points{gap:15px;margin-top:21px;font-size:10px;letter-spacing:.12em}
+}
+@media(max-width:380px){
+  .prime-welcome-proof-points{gap:12px;font-size:9px}
+}
+
+.prime-welcome-start{
+  border:1px solid rgba(255,255,255,.38);
+  border-radius:18px;
+  background:linear-gradient(135deg,rgba(0,229,176,.92),rgba(139,58,20,.82));
+  color:#fff;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:0 12px 36px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.28);
+}
+.prime-welcome-start:hover{background:linear-gradient(135deg,rgba(218,112,52,.96),rgba(160,69,27,.9))}
+/* Sign In is plain text + an inline link; explicitly cancel any global button styling. */
+.prime-welcome .prime-welcome-actions > .prime-welcome-signin-text{
+  display:block!important;width:auto!important;min-height:0!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  color:rgba(255,255,255,.88);font-size:14px;font-weight:400;
+  text-align:left;appearance:none;-webkit-appearance:none;
+}
+.prime-welcome .prime-welcome-actions > .prime-welcome-signin-text .prime-welcome-signin-link{
+  display:inline!important;width:auto!important;min-height:0!important;
+  margin:0 0 0 5px!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  color:#F2A071!important;font:inherit;font-weight:800!important;
+  text-decoration:underline!important;text-underline-offset:4px;
+  appearance:none;-webkit-appearance:none;cursor:pointer;
+}
+.prime-welcome .prime-welcome-actions > .prime-welcome-signin-text .prime-welcome-signin-link:hover{
+  color:#ffb27f!important;background:transparent!important;box-shadow:none!important;
+}
+.prime-welcome .prime-welcome-actions > .prime-welcome-signin-text .prime-welcome-signin-link:focus-visible{
+  outline:2px solid #F2A071;outline-offset:4px;border-radius:2px;
+}
+.prime-welcome-menu{
+  border:1px solid rgba(255,255,255,.38);border-radius:17px;
+  background:rgba(12,12,12,.38);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 26px rgba(0,0,0,.24);
+}
+/* Compact menu anchored to the hamburger — never a full-height drawer. */
+.prime-welcome-menu-backdrop{display:none!important}
+.prime-welcome-menu{position:relative;z-index:11;transition:background .22s ease,border-color .22s ease,transform .22s ease}
+.prime-welcome-menu:hover{background:rgba(0,229,176,.24);border-color:rgba(242,160,113,.8);transform:translateY(-1px)}
+.prime-welcome-menu span{transition:transform .22s ease,opacity .18s ease}
+/* Keep the three hamburger lines unchanged while the menu is open. */
+.prime-welcome-drawer{
+  position:absolute;z-index:10;top:calc(max(24px,env(safe-area-inset-top)) + 64px);
+  right:clamp(22px,5vw,76px);width:min(320px,calc(100vw - 40px));
+  max-height:calc(100svh - 120px);overflow-x:hidden;overflow-y:auto;
+  scrollbar-width:none;-ms-overflow-style:none;
+  padding:18px 20px 16px;background:rgba(13,15,19,.91);
+  border:1px solid rgba(255,255,255,.17);border-radius:20px;
+  backdrop-filter:blur(26px) saturate(145%);-webkit-backdrop-filter:blur(26px) saturate(145%);
+  box-shadow:0 22px 65px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12);
+  display:flex;flex-direction:column;gap:2px;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translateY(-9px) scale(.98);transform-origin:top right;
+  transition:opacity .2s ease,transform .24s cubic-bezier(.2,.75,.25,1),visibility .24s;
+}
+.prime-welcome-drawer.is-open{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0) scale(1)}
+.prime-welcome-drawer::-webkit-scrollbar{display:none;width:0;height:0}
+.prime-welcome-drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.12);color:#fff;font-weight:900;letter-spacing:.12em}
+.prime-welcome-drawer-link{display:flex;justify-content:space-between;align-items:center;padding:13px 10px;border:0;border-radius:10px;color:#f7f7f7;font-size:14px;font-weight:700;transition:background .2s ease,color .2s ease,padding .2s ease}
+.prime-welcome-drawer-link:hover{padding-left:15px;background:rgba(0,229,176,.14);color:#F2A071}
+.prime-welcome-drawer-link span{color:#E78A56}
+.prime-welcome-drawer-foot{margin-top:12px;padding:12px 10px 2px;border-top:1px solid rgba(255,255,255,.1);color:#E78A56;font-size:9px;font-weight:800;letter-spacing:.18em}
+/* Phase 1B: refined Get Started button interaction. */
+.prime-welcome-start{
+  position:relative;isolation:isolate;overflow:hidden;
+  transform:translateY(0);
+  transition:transform .28s cubic-bezier(.2,.75,.25,1),
+             box-shadow .28s ease,filter .28s ease,border-color .28s ease;
+  box-shadow:0 10px 28px rgba(0,229,176,.22),
+             0 3px 10px rgba(0,0,0,.22),
+             inset 0 1px 0 rgba(255,255,255,.28);
+  -webkit-tap-highlight-color:transparent;
+}
+.prime-welcome-start::before{
+  content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+  background:linear-gradient(112deg,transparent 18%,rgba(255,255,255,.25) 48%,transparent 72%);
+  transform:translateX(-125%);
+  transition:transform .7s cubic-bezier(.2,.7,.2,1);
+}
+.prime-welcome-start:hover{
+  transform:translateY(-3px);
+  filter:brightness(1.08) saturate(1.06);
+  border-color:rgba(255,255,255,.58);
+  box-shadow:0 16px 38px rgba(0,229,176,.32),
+             0 6px 16px rgba(0,0,0,.25),
+             inset 0 1px 0 rgba(255,255,255,.34);
+}
+.prime-welcome-start:hover::before{transform:translateX(125%)}
+.prime-welcome-start:active{
+  transform:translateY(0) scale(.975);
+  filter:brightness(.98);
+  box-shadow:0 5px 14px rgba(0,229,176,.22),
+             inset 0 2px 5px rgba(0,0,0,.16);
+}
+.prime-welcome-start:focus-visible{
+  outline:3px solid rgba(255,255,255,.92);
+  outline-offset:4px;
+}
+.prime-welcome-start span{
+  display:inline-block;transition:transform .25s cubic-bezier(.2,.75,.25,1);
+}
+.prime-welcome-start:hover span{transform:translateX(4px)}
+@media(prefers-reduced-motion:reduce){
+  .prime-welcome-start,.prime-welcome-start::before,.prime-welcome-start span{
+    transition:none!important;transform:none!important
+  }
+}
+
+@media(max-width:700px){
+  .prime-welcome-slide img{filter:brightness(.43) saturate(.75) contrast(1.14)}
+  .prime-welcome-overlay{background:linear-gradient(0deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,.67) 48%,rgba(0,0,0,.4) 100%)}
+  .prime-welcome-actions{align-items:stretch}
+  .prime-welcome-start{width:100%}
+  .prime-welcome-drawer{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 58px);right:20px;width:min(320px,calc(100vw - 40px));max-height:calc(100svh - 95px);overflow-x:hidden;overflow-y:auto}
+}
+
+
+
+/* Full-screen, three-layer PRIME CBT welcome composition. */
+html,body{min-height:100%;height:auto;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch}
+body{min-height:100dvh}
+.prime-welcome{
+  position:relative!important;isolation:isolate!important;
+  width:100%!important;height:100dvh!important;min-height:0!important;
+  overflow:hidden!important;background:#080808!important;
+}
+.prime-welcome-slides{position:absolute!important;inset:0!important;z-index:1!important}
+.prime-welcome-slide{position:absolute!important;inset:0!important}
+.prime-welcome-slide img{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  max-width:none!important;object-fit:cover!important;object-position:center 44%!important;
+}
+.prime-welcome-overlay{position:absolute!important;inset:0!important;z-index:1!important;pointer-events:none}
+.prime-welcome-topbar{
+  position:absolute!important;z-index:5!important;top:max(16px,env(safe-area-inset-top))!important;
+  left:clamp(18px,4vw,48px)!important;right:clamp(18px,4vw,48px)!important;
+}
+.prime-welcome-content{
+  position:absolute!important;z-index:2!important;top:32%!important;left:50%!important;
+  transform:translate(-50%,-50%)!important;width:90%!important;height:auto!important;
+  display:block!important;padding:0!important;margin:0!important;text-align:center!important;
+}
+.prime-welcome-copy{max-width:none!important;width:100%!important;animation:none!important}
+.prime-welcome-center{width:100%;text-align:center}
+.prime-welcome-center-eyebrow{
+  margin:0 0 12px!important;color:#E9864C!important;font-size:clamp(9px,1.5vw,12px)!important;
+  font-weight:900!important;letter-spacing:.24em!important;text-transform:uppercase!important;
+}
+.prime-welcome-center h1{
+  margin:0!important;font-family:'DM Sans',sans-serif!important;
+  font-size:clamp(35px,6.2vw,76px)!important;font-weight:900!important;
+  line-height:1.02!important;letter-spacing:-.055em!important;text-shadow:0 3px 22px rgba(0,0,0,.52)!important;
+}
+.prime-welcome-center-white{color:#fff!important}
+.prime-welcome-center-orange{color:#E4773B!important}
+.prime-welcome-center-description{
+  max-width:560px!important;margin:13px auto 0!important;color:rgba(255,255,255,.94)!important;
+  font-size:clamp(12px,1.6vw,17px)!important;line-height:1.5!important;
+  text-shadow:0 2px 12px rgba(0,0,0,.65)!important;
+}
+.prime-welcome-sheet{
+  position:absolute!important;z-index:3!important;left:0!important;right:0!important;bottom:0!important;
+  width:100%!important;margin:0!important;padding:clamp(18px,3vh,28px) clamp(22px,5vw,64px) calc(15px + env(safe-area-inset-bottom))!important;
+  background:#000000!important;border-radius:32px 32px 0 0!important;
+  box-shadow:0 -12px 38px rgba(0,0,0,.2)!important;
+}
+.prime-welcome-intro{display:block!important;width:100%!important;max-width:900px!important;margin:0 auto!important}
+.prime-welcome-sheet-eyebrow{
+  margin:0 0 8px!important;color:#E4773B!important;font-size:10px!important;
+  font-weight:900!important;letter-spacing:.2em!important;text-transform:uppercase!important;
+}
+.prime-welcome-sheet h2,.prime-welcome-choice h2{
+  margin:0!important;color:#fff!important;font-family:'DM Sans',sans-serif!important;
+  font-size:clamp(23px,3.4vw,36px)!important;font-weight:900!important;
+  line-height:1.08!important;letter-spacing:-.045em!important;
+}
+.prime-welcome-sheet-description{
+  max-width:760px!important;margin:8px 0 0!important;color:#A5A5A5!important;
+  font-size:clamp(11px,1.35vw,14px)!important;line-height:1.5!important;
+}
+.prime-welcome-categories{
+  margin:12px 0 0!important;color:#B7B7B7!important;font-size:9px!important;
+  font-weight:800!important;letter-spacing:.13em!important;line-height:1.6!important;
+}
+.prime-welcome-categories span{color:#E4773B!important;padding:0 4px}
+.prime-welcome-sheet .prime-welcome-actions{
+  width:100%!important;display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;gap:9px!important;margin:14px 0 0!important;
+}
+.prime-welcome-sheet .prime-welcome-start{
+  width:100%!important;min-width:0!important;min-height:54px!important;
+  justify-content:center!important;border:0!important;border-radius:12px!important;
+  background:linear-gradient(105deg,#E4773B 0%,#00E5B0 55%,#00E5B0 100%)!important;
+  color:#fff!important;font-size:15px!important;font-weight:900!important;
+  box-shadow:0 8px 24px rgba(0,229,176,.24)!important;
+}
+.prime-welcome-sheet .prime-welcome-signin-text{
+  display:block!important;width:100%!important;margin:0!important;padding:0!important;
+  color:#888!important;text-align:center!important;font-size:10px!important;
+  font-weight:500!important;line-height:1.4!important;
+}
+.prime-welcome-sheet .prime-welcome-signin-link{
+  display:inline!important;margin-left:4px!important;padding:0!important;
+  color:#E4773B!important;font-size:inherit!important;font-weight:800!important;
+  text-decoration:underline!important;text-underline-offset:2px!important;
+}
+.prime-welcome-choice[hidden]{display:none!important}
+.prime-welcome-choice{width:100%!important;max-width:900px!important;margin:0 auto!important;animation:primeWelcomeEntrance .35s ease both}
+.prime-welcome-choice-actions{display:flex!important;flex-wrap:wrap!important;gap:12px!important;margin-top:16px!important}
+.prime-welcome-choice-link{flex:1 1 190px;min-height:50px!important}
+.prime-welcome.is-choice-stage .prime-welcome-topbar{display:none!important}
+.prime-welcome.is-choice-stage .prime-welcome-intro{display:none!important}
+.prime-welcome.is-choice-stage .prime-welcome-choice{display:block!important}
+@media(max-width:700px){
+  .prime-welcome{height:100dvh!important;min-height:0!important}
+  .prime-welcome-topbar{left:18px!important;right:18px!important}
+  .prime-welcome-content{top:32%!important;width:90%!important}
+  .prime-welcome-center-eyebrow{margin-bottom:10px!important;font-size:9px!important;letter-spacing:.2em!important}
+  .prime-welcome-center h1{font-size:clamp(34px,9.2vw,48px)!important;line-height:1.04!important}
+  .prime-welcome-center-description{max-width:330px!important;margin-top:10px!important;font-size:12px!important}
+  .prime-welcome-sheet{
+    padding:18px 24px calc(12px + env(safe-area-inset-bottom))!important;
+    border-radius:32px 32px 0 0!important;
+  }
+  .prime-welcome-sheet-eyebrow{font-size:9px!important;margin-bottom:7px!important}
+  .prime-welcome-sheet h2,.prime-welcome-choice h2{font-size:clamp(22px,6.4vw,29px)!important}
+  .prime-welcome-sheet-description{font-size:11px!important;line-height:1.42!important;margin-top:7px!important}
+  .prime-welcome-categories{font-size:8px!important;letter-spacing:.09em!important;margin-top:9px!important}
+  .prime-welcome-sheet .prime-welcome-actions{margin-top:11px!important;gap:8px!important}
+  .prime-welcome-sheet .prime-welcome-start{min-height:50px!important}
+  .prime-welcome-choice-actions{flex-direction:column!important;gap:9px!important;margin-top:13px!important}
+  .prime-welcome-choice-link{width:100%!important;min-height:48px!important;flex:auto!important}
+}
+@media(max-height:700px) and (max-width:700px){
+  .prime-welcome-content{top:29%!important}
+  .prime-welcome-center h1{font-size:clamp(30px,8vw,40px)!important}
+  .prime-welcome-center-description{font-size:11px!important;margin-top:7px!important}
+  .prime-welcome-sheet{padding-top:14px!important}
+  .prime-welcome-sheet-description{font-size:10px!important}
+  .prime-welcome-categories{margin-top:7px!important}
+  .prime-welcome-sheet .prime-welcome-actions{margin-top:8px!important}
+  .prime-welcome-sheet .prime-welcome-start{min-height:46px!important}
+}
+
+
+/* Visibility and breathing-room correction for the layered welcome screen. */
+.prime-welcome-content{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  top:31%!important;z-index:4!important;pointer-events:none!important;
+}
+.prime-welcome-center{display:block!important;visibility:visible!important;opacity:1!important}
+.prime-welcome-center-eyebrow,.prime-welcome-center h1,.prime-welcome-center-description{
+  display:block!important;visibility:visible!important;opacity:1!important;
+}
+.prime-welcome-center h1{font-size:clamp(40px,6.5vw,78px)!important}
+.prime-welcome-center-description{font-size:clamp(14px,1.7vw,18px)!important}
+.prime-welcome-sheet{
+  box-sizing:border-box!important;min-height:36dvh!important;
+  display:flex!important;align-items:center!important;
+  padding-top:26px!important;padding-bottom:calc(20px + env(safe-area-inset-bottom))!important;
+}
+.prime-welcome-intro,.prime-welcome-choice{width:100%!important;flex:0 0 auto!important}
+.prime-welcome-sheet-eyebrow{font-size:11px!important;margin-bottom:10px!important}
+.prime-welcome-sheet h2,.prime-welcome-choice h2{
+  font-size:clamp(25px,3.8vw,39px)!important;line-height:1.12!important;
+}
+.prime-welcome-sheet-description{
+  font-size:clamp(13px,1.5vw,16px)!important;line-height:1.55!important;margin-top:10px!important;
+}
+.prime-welcome-categories{font-size:10px!important;line-height:1.7!important;margin-top:14px!important}
+.prime-welcome-sheet .prime-welcome-actions{margin-top:18px!important;gap:11px!important}
+.prime-welcome-sheet .prime-welcome-start{min-height:58px!important;font-size:16px!important}
+.prime-welcome-sheet .prime-welcome-signin-text{font-size:12px!important}
+@media(max-width:700px){
+  .prime-welcome-content{top:30%!important;width:92%!important}
+  .prime-welcome-center-eyebrow{font-size:10px!important;margin-bottom:12px!important}
+  .prime-welcome-center h1{font-size:clamp(38px,10vw,52px)!important;line-height:1.06!important}
+  .prime-welcome-center-description{font-size:14px!important;line-height:1.5!important;margin-top:12px!important}
+  .prime-welcome-sheet{
+    min-height:43dvh!important;height:auto!important;
+    padding:24px 24px calc(18px + env(safe-area-inset-bottom))!important;
+    align-items:center!important;
+  }
+  .prime-welcome-sheet-eyebrow{font-size:10px!important;margin-bottom:9px!important}
+  .prime-welcome-sheet h2,.prime-welcome-choice h2{font-size:clamp(25px,7vw,32px)!important;line-height:1.12!important}
+  .prime-welcome-sheet-description{font-size:13px!important;line-height:1.5!important;margin-top:9px!important}
+  .prime-welcome-categories{font-size:9px!important;letter-spacing:.08em!important;line-height:1.7!important;margin-top:12px!important}
+  .prime-welcome-sheet .prime-welcome-actions{margin-top:15px!important;gap:10px!important}
+  .prime-welcome-sheet .prime-welcome-start{min-height:56px!important;font-size:15px!important}
+  .prime-welcome-sheet .prime-welcome-signin-text{font-size:11px!important}
+}
+@media(max-height:700px) and (max-width:700px){
+  .prime-welcome-content{top:27%!important}
+  .prime-welcome-center h1{font-size:clamp(34px,8.8vw,44px)!important}
+  .prime-welcome-center-description{font-size:12px!important;margin-top:8px!important}
+  .prime-welcome-sheet{min-height:47dvh!important;padding-top:18px!important}
+  .prime-welcome-sheet-description{font-size:12px!important}
+  .prime-welcome-sheet .prime-welcome-actions{margin-top:11px!important}
+  .prime-welcome-sheet .prime-welcome-start{min-height:50px!important}
+}
+
+
+/* Increase the bottom welcome panel's visual height and breathing room. */
+.prime-welcome-sheet{
+  min-height:42dvh!important;
+  padding:30px clamp(24px,5vw,56px) calc(24px + env(safe-area-inset-bottom))!important;
+}
+.prime-welcome-sheet h2,.prime-welcome-choice h2{
+  font-size:clamp(29px,4.2vw,43px)!important;
+  line-height:1.14!important;
+}
+.prime-welcome-sheet-description{
+  font-size:clamp(14px,1.7vw,17px)!important;
+  line-height:1.6!important;
+}
+.prime-welcome-categories{font-size:11px!important;margin-top:16px!important}
+.prime-welcome-sheet .prime-welcome-start{min-height:60px!important}
+@media(max-width:700px){
+  .prime-welcome-sheet{
+    min-height:54dvh!important;
+    padding:28px 24px calc(24px + env(safe-area-inset-bottom))!important;
+  }
+  .prime-welcome-sheet-eyebrow{font-size:11px!important;margin-bottom:12px!important}
+  .prime-welcome-sheet h2,.prime-welcome-choice h2{
+    font-size:clamp(28px,8vw,36px)!important;line-height:1.15!important;
+  }
+  .prime-welcome-sheet-description{font-size:14px!important;line-height:1.55!important;margin-top:11px!important}
+  .prime-welcome-categories{font-size:10px!important;line-height:1.8!important;margin-top:14px!important}
+  .prime-welcome-sheet .prime-welcome-actions{margin-top:18px!important;gap:12px!important}
+  .prime-welcome-sheet .prime-welcome-start{min-height:58px!important;font-size:16px!important}
+  .prime-welcome-sheet .prime-welcome-signin-text{font-size:12px!important}
+}
+@media(max-height:700px) and (max-width:700px){
+  .prime-welcome-sheet{min-height:56dvh!important;padding-top:24px!important}
+}
+
+
+/* Keep the centre message clearly above the raised bottom panel. */
+.prime-welcome-content{
+  top:27%!important;z-index:6!important;width:min(92%,1100px)!important;
+}
+.prime-welcome-center{position:relative;z-index:6!important}
+.prime-welcome-center h1{
+  font-size:clamp(48px,7.2vw,86px)!important;
+  line-height:1.04!important;
+}
+.prime-welcome-center-description{
+  max-width:760px!important;
+  margin:18px auto 0!important;
+  font-size:clamp(18px,2vw,22px)!important;
+  line-height:1.5!important;
+  font-weight:600!important;
+}
+@media(max-width:700px){
+  .prime-welcome-content{top:24%!important;width:94%!important}
+  .prime-welcome-center-eyebrow{font-size:11px!important;margin-bottom:14px!important}
+  .prime-welcome-center h1{font-size:clamp(44px,12vw,60px)!important;line-height:1.08!important}
+  .prime-welcome-center-description{
+    max-width:440px!important;margin:16px auto 0!important;
+    font-size:clamp(17px,4.8vw,20px)!important;line-height:1.5!important;
+    font-weight:700!important;
+  }
+}
+@media(max-height:700px) and (max-width:700px){
+  .prime-welcome-content{top:21%!important}
+  .prime-welcome-center h1{font-size:clamp(40px,10vw,52px)!important}
+  .prime-welcome-center-description{font-size:16px!important;margin-top:12px!important}
+}
+
+
+/* Remove the bottom panel treatment while keeping every word and the CTA intact. */
+.prime-welcome-sheet{
+  min-height:0!important;height:auto!important;
+  background:transparent!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  padding:24px clamp(24px,5vw,56px) calc(22px + env(safe-area-inset-bottom))!important;
+  display:block!important;
+}
+@media(max-width:700px){
+  .prime-welcome-sheet{
+    min-height:0!important;height:auto!important;
+    background:transparent!important;border-radius:0!important;box-shadow:none!important;
+    padding:22px 24px calc(24px + env(safe-area-inset-bottom))!important;
+  }
+}
+
+
+/* Welcome brand name beneath the mark */
+.prime-welcome-topbar .prime-welcome-logo{
+  width:auto;height:auto;min-width:64px;flex-direction:column;gap:5px;
+  justify-content:flex-start;text-decoration:none;
+}
+.prime-welcome-topbar .prime-welcome-logo img{
+  display:block;width:clamp(48px,5vw,62px);height:clamp(48px,5vw,62px);
+  flex:0 0 auto;
+}
+.prime-welcome-logo-name{
+  display:block;color:#fff;text-align:center;font-size:12px;font-weight:800;
+  line-height:1.05;letter-spacing:.16em;text-shadow:0 2px 8px rgba(0,0,0,.65);
+}
+@media(max-width:767px){
+  .prime-welcome-topbar .prime-welcome-logo{min-width:58px;gap:4px}
+  .prime-welcome-topbar .prime-welcome-logo img{width:48px;height:48px}
+  .prime-welcome-logo-name{font-size:10px;letter-spacing:.15em}
+}
+
+
+/* Compact welcome screen: keep the complete first view inside one viewport. */
+@media(max-width:700px){
+  .prime-welcome{
+    height:100dvh!important;height:100svh!important;min-height:0!important;
+    overflow:hidden!important;
+  }
+  .prime-welcome-content{
+    position:absolute!important;top:22%!important;left:50%!important;
+    width:92%!important;height:auto!important;min-height:0!important;
+    transform:translateX(-50%)!important;padding:0!important;
+  }
+  .prime-welcome-center-eyebrow{font-size:9px!important;margin-bottom:8px!important}
+  .prime-welcome-center h1{
+    font-size:clamp(34px,9vw,46px)!important;line-height:1.02!important;
+  }
+  .prime-welcome-sheet{
+    position:absolute!important;left:0!important;right:0!important;bottom:0!important;
+    width:100%!important;box-sizing:border-box!important;
+    min-height:0!important;height:auto!important;
+    padding:14px 20px calc(12px + env(safe-area-inset-bottom))!important;
+    margin:0!important;
+  }
+  .prime-welcome-sheet-eyebrow{font-size:9px!important;margin:0 0 6px!important}
+  .prime-welcome-sheet h2,.prime-welcome-choice h2{
+    font-size:clamp(22px,6vw,27px)!important;line-height:1.08!important;margin:0!important;
+  }
+  .prime-welcome-sheet-description{
+    font-size:11px!important;line-height:1.35!important;margin-top:6px!important;
+  }
+  .prime-welcome-categories{
+    font-size:8px!important;line-height:1.35!important;letter-spacing:.04em!important;
+    margin-top:7px!important;
+  }
+  .prime-welcome-sheet .prime-welcome-actions{
+    margin-top:10px!important;gap:7px!important;
+  }
+  .prime-welcome-sheet .prime-welcome-start{
+    width:100%!important;min-height:46px!important;height:46px!important;font-size:14px!important;
+  }
+  .prime-welcome-sheet .prime-welcome-signin-text{
+    font-size:10px!important;line-height:1.2!important;margin:0!important;text-align:center!important;
+  }
+}
+@media(max-width:700px) and (max-height:650px){
+  .prime-welcome-content{top:19%!important}
+  .prime-welcome-center h1{font-size:clamp(30px,8vw,40px)!important}
+  .prime-welcome-sheet{padding-top:10px!important;padding-bottom:calc(8px + env(safe-area-inset-bottom))!important}
+  .prime-welcome-sheet-description{font-size:10px!important}
+  .prime-welcome-sheet .prime-welcome-start{min-height:42px!important;height:42px!important}
+}
+
+
+
+/* Welcome copy spacing and upward positioning refinement.
+   Presentation only — preserves the existing welcome and button behaviour. */
+.prime-welcome-sheet{
+  padding-top:22px!important;
+  padding-bottom:calc(28px + env(safe-area-inset-bottom))!important;
+}
+.prime-welcome-sheet-eyebrow{margin-bottom:10px!important}
+.prime-welcome-sheet h2{margin-bottom:0!important}
+.prime-welcome-sheet-description{margin-top:11px!important;line-height:1.55!important}
+.prime-welcome-categories{margin-top:13px!important;line-height:1.6!important}
+.prime-welcome-sheet .prime-welcome-actions{
+  margin-top:16px!important;gap:10px!important;
+}
+.prime-welcome-sheet .prime-welcome-start{min-height:52px!important}
+.prime-welcome-sheet .prime-welcome-signin-text{margin-top:1px!important}
+@media(max-width:700px){
+  .prime-welcome-sheet{
+    padding:18px 20px calc(26px + env(safe-area-inset-bottom))!important;
+  }
+  .prime-welcome-sheet-eyebrow{margin-bottom:9px!important}
+  .prime-welcome-sheet h2,.prime-welcome-choice h2{line-height:1.14!important}
+  .prime-welcome-sheet-description{
+    margin-top:9px!important;line-height:1.48!important;
+  }
+  .prime-welcome-categories{
+    margin-top:11px!important;line-height:1.55!important;
+  }
+  .prime-welcome-sheet .prime-welcome-actions{
+    margin-top:14px!important;gap:9px!important;
+  }
+  .prime-welcome-sheet .prime-welcome-start{
+    min-height:50px!important;height:50px!important;
+  }
+  .prime-welcome-sheet .prime-welcome-signin-text{
+    margin-top:1px!important;line-height:1.4!important;
+  }
+}
+@media(max-width:700px) and (max-height:650px){
+  .prime-welcome-sheet{
+    padding-top:14px!important;
+    padding-bottom:calc(18px + env(safe-area-inset-bottom))!important;
+  }
+  .prime-welcome-sheet .prime-welcome-actions{margin-top:11px!important}
+}
+
+
+/* Welcome refinement: larger lower copy, raised content, no centre headline. */
+.prime-welcome-sheet{
+  padding-bottom:calc(38px + env(safe-area-inset-bottom))!important;
+}
+.prime-welcome-sheet-eyebrow{
+  font-size:12px!important;
+  margin-bottom:11px!important;
+}
+.prime-welcome-sheet h2{
+  font-size:clamp(27px,3.8vw,40px)!important;
+}
+.prime-welcome-sheet-description{
+  font-size:clamp(13px,1.55vw,16px)!important;
+  line-height:1.5!important;
+}
+.prime-welcome-categories{
+  font-size:clamp(9px,1.1vw,11px)!important;
+}
+.prime-welcome-sheet .prime-welcome-start{
+  min-height:58px!important;
+  font-size:17px!important;
+}
+@media(max-width:700px){
+  .prime-welcome-sheet{
+    padding:18px 20px calc(32px + env(safe-area-inset-bottom))!important;
+  }
+  .prime-welcome-sheet-eyebrow{font-size:10px!important}
+  .prime-welcome-sheet h2,.prime-welcome-choice h2{
+    font-size:clamp(24px,6.5vw,30px)!important;
+  }
+  .prime-welcome-sheet-description{
+    font-size:12.5px!important;line-height:1.45!important;
+  }
+  .prime-welcome-categories{
+    font-size:9px!important;line-height:1.5!important;
+  }
+  .prime-welcome-sheet .prime-welcome-start{
+    min-height:54px!important;height:54px!important;font-size:16px!important;
+  }
+}
+
+/* Lift the welcome copy and action group slightly from the bottom edge. */
+.prime-welcome-intro,
+.prime-welcome-choice{
+  transform:translateY(-14px)!important;
+}
+@media(max-width:700px){
+  .prime-welcome-intro,
+  .prime-welcome-choice{
+    transform:translateY(-12px)!important;
+  }
+}
+
+/* Keep the welcome-page “Already have an account? Sign In” link
+   identical to the mint-teal action button colour. */
+.prime-welcome .prime-welcome-actions .prime-welcome-signin-link,
+.prime-welcome .prime-welcome-sheet .prime-welcome-signin-link,
+.prime-welcome .prime-welcome-signin-link {
+  color: #00E5B0 !important;
+}
+.prime-welcome .prime-welcome-actions .prime-welcome-signin-link:hover,
+.prime-welcome .prime-welcome-sheet .prime-welcome-signin-link:hover,
+.prime-welcome .prime-welcome-signin-link:hover {
+  color: #00E5B0 !important;
+}
+
+</style>
+<link rel="stylesheet" href="prime-motion.css?v=1">
+
+<style id="prime-deep-navy-mint-palette">
+/* PRIME CBT — Deep Navy + Mint Teal welcome/auth palette */
+:root{
+  color-scheme:dark;
+  --bg:#050B1A;--bg-secondary:#060C1C;--surface:#10182B;--surface2:#142038;
+  --field:#0F1B2E;--border:#1E2A44;--line:#1E2A44;
+  --text:#FFFFFF;--muted:#CBD5E1;--soft:#94A3B8;
+  --green:#00E5B0;--green-hover:#00F0C0;--mint:#00E5B0;--mint2:#00BFA6;
+  --primary:#00E5B0;--cyan:#00D4FF;--ring:rgba(0,229,176,.24);
+  --text-on-primary:#04121A;
+}
+html,body{background-color:#050B1A!important;color:#FFFFFF}
+body{
+ background:
+ radial-gradient(ellipse at 12% 10%,rgba(0,212,255,.10),transparent 34%),
+ radial-gradient(ellipse at 88% 76%,rgba(0,229,176,.09),transparent 36%),
+ linear-gradient(145deg,#050B1A 0%,#060C1C 56%,#050B1A 100%)!important;
+}
+body:before{background-image:linear-gradient(rgba(203,213,225,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(203,213,225,.025) 1px,transparent 1px)!important}
+:focus-visible{outline-color:#00E5B0!important}
+a:hover{color:#00E5B0}
+button,.btn,.btn-primary,.btn-solid,.primary-btn,[type=submit]{
+ background:#00E5B0!important;border-color:#00E5B0!important;color:#04121A!important;
+}
+button:hover,.btn:hover,.btn-primary:hover,.btn-solid:hover,.primary-btn:hover,[type=submit]:hover{background:#00F0C0!important;border-color:#00F0C0!important;color:#04121A!important}
+.btn-outline,.secondary-btn,.btn-secondary{background:rgba(15,27,46,.82)!important;color:#CBD5E1!important;border-color:#1E2A44!important}
+.header,.topbar,.top-bar,.nav,.site-header{
+ background:rgba(6,12,28,.78)!important;border-color:rgba(203,213,225,.10)!important;
+ backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);
+}
+.card,.panel,.surface,.glass-card,.dashboard,.stat,.dash-panel,.audience-card,.feature,.step,.about-box,.cta-box,.auth-card,.auth-panel,.auth-box,.form-card,.login-card,.signup-card,.auth-form,.form-panel{
+ background:rgba(16,24,43,.78)!important;border-color:#1E2A44!important;color:#FFFFFF!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 16px 42px rgba(0,0,0,.22)!important;
+ backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
+}
+input,select,textarea,.form-control{
+ background:#0F1B2E!important;border-color:#1E2A44!important;color:#FFFFFF!important;accent-color:#00E5B0!important;
+}
+input::placeholder,textarea::placeholder{color:#94A3B8!important}
+.green,.mint,.eyebrow,.section-label,.brand-name span,.nav-links a:hover,.text-link:hover,.dash-status,.stat-value span,.panel-heading span:last-child,.course-percent,.feature-icon,.step-icon,.hero-note svg,.audience-card .mini-icon{
+ color:#00E5B0!important;
+}
+.eyebrow,.feature-icon,.course-icon,.dash-avatar,.icon-btn{
+ background-color:rgba(0,229,176,.10)!important;border-color:rgba(0,229,176,.30)!important;
+}
+.dashboard{background:rgba(16,24,43,.82)!important;border-color:rgba(0,229,176,.22)!important}
+.preview-glow,.hero:before{background:radial-gradient(circle,rgba(0,229,176,.13),transparent 70%)!important}
+.about-box,.cta-box{background:linear-gradient(120deg,rgba(20,32,56,.88),rgba(16,24,43,.76))!important}
+.how{background:rgba(6,12,28,.62)!important;border-color:rgba(203,213,225,.08)!important}
+.footer{background:rgba(5,11,26,.82)!important;border-color:rgba(203,213,225,.10)!important}
+.step-number{background:#00E5B0!important;color:#04121A!important;border-color:#060C1C!important}
+.progress-fill,.progress-bar>span,.progress-indicator{background:linear-gradient(90deg,#00D4FF,#00E5B0)!important}
+@media(prefers-reduced-transparency:reduce){.header,.dashboard,.stat,.dash-panel,.audience-card,.feature,.step,.about-box,.cta-box,.footer,.how,.auth-card,.auth-panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:#10182B!important}}
+
+
+/* Final welcome-page accent sweep: no legacy burnt-orange remains on this page. */
+.prime-welcome{--prime-welcome-orange:#00E5B0!important}
+.prime-welcome :is(.prime-welcome-highlight,.prime-welcome-sheet-eyebrow,.prime-welcome-categories span,.prime-welcome-proof-points i,.prime-welcome-drawer-link span,.prime-welcome-drawer-foot){color:#00E5B0!important}
+.prime-welcome .prime-welcome-start,
+.prime-welcome .prime-welcome-choice-link.is-primary{
+  background:#00E5B0!important;background-image:none!important;
+  border-color:#00E5B0!important;color:#04121A!important;
+  box-shadow:0 10px 28px rgba(0,229,176,.20)!important;
+}
+.prime-welcome .prime-welcome-start:hover,
+.prime-welcome .prime-welcome-choice-link.is-primary:hover{
+  background:#00F0C0!important;border-color:#00F0C0!important;color:#04121A!important;
+}
+.prime-welcome .prime-welcome-signin-link,
+.prime-welcome .prime-welcome-drawer-link:hover{color:#00E5B0!important}
+.prime-welcome .prime-welcome-menu{border-color:rgba(0,229,176,.65)!important}
+.prime-welcome .prime-welcome-menu:hover{background:rgba(0,229,176,.14)!important;border-color:#00E5B0!important}
+.prime-welcome .prime-welcome-drawer-link:hover{background:rgba(0,229,176,.12)!important}
+.prime-welcome .prime-welcome-indicators span.is-active{background:#00E5B0!important}
+.prime-welcome .prime-welcome-signin-link:focus-visible{outline-color:#00E5B0!important}
+.prime-welcome .prime-welcome-signin-text{color:#00E5B0!important}
+.prime-welcome .prime-welcome-signin-link:hover{color:#00F0C0!important}
+.prime-welcome .prime-welcome-drawer-link span{color:#00E5B0!important}
+
+
+/* Balanced Deep Navy + Mint Teal palette — welcome page */
+.prime-welcome{
+  --p-bg:#050B1A;--p-black:#060C1C;--p-card:#10182B;--p-slate:#142038;
+  --p-field:#0F1B2E;--p-mint:#00E5B0;--p-cyan:#00D4FF;--p-deep:#00BFA6;
+}
+.prime-welcome .prime-welcome-overlay{
+  background:linear-gradient(180deg,rgba(5,11,26,.56) 0%,rgba(5,11,26,.38) 36%,rgba(5,11,26,.94) 100%)!important;
+}
+.prime-welcome-sheet,.prime-welcome-choice{
+  color:#FFFFFF!important;
+}
+.prime-welcome-sheet-eyebrow,.prime-welcome-categories span,
+.prime-welcome-signin-link,.prime-welcome-drawer-link:hover,
+.prime-welcome-drawer-link span,.prime-welcome-drawer-foot{
+  color:#00E5B0!important;
+}
+.prime-welcome-sheet h2,.prime-welcome-choice h2{color:#FFFFFF!important}
+.prime-welcome-sheet-description,.prime-welcome-signin-text{color:#CBD5E1!important}
+.prime-welcome-start,.prime-welcome-choice-link.is-primary{
+  background:linear-gradient(110deg,#00D4FF 0%,#00E5B0 100%)!important;
+  background-image:linear-gradient(110deg,#00D4FF 0%,#00E5B0 100%)!important;
+  border:1px solid rgba(0,229,176,.75)!important;color:#04121A!important;
+  box-shadow:0 10px 28px rgba(0,212,255,.16),0 8px 22px rgba(0,229,176,.13)!important;
+}
+.prime-welcome-start:hover,.prime-welcome-choice-link.is-primary:hover{
+  background:linear-gradient(110deg,#00DFFF 0%,#00F0C0 100%)!important;color:#04121A!important;
+}
+.prime-welcome-choice-link.is-secondary{
+  background:rgba(20,32,56,.94)!important;border:1px solid #1E2A44!important;color:#FFFFFF!important;
+}
+.prime-welcome-choice-link.is-secondary:hover{background:#10182B!important;border-color:#00E5B0!important}
+.prime-welcome-menu{
+  background:rgba(16,24,43,.88)!important;border:1px solid #1E2A44!important;
+}
+.prime-welcome-menu span{background:#CBD5E1!important}
+.prime-welcome-menu:hover{background:#142038!important;border-color:#00E5B0!important}
+.prime-welcome-drawer{
+  background:rgba(6,12,28,.97)!important;border:1px solid #1E2A44!important;
+}
+.prime-welcome-drawer-head{color:#FFFFFF!important;border-bottom:1px solid #1A2740!important}
+.prime-welcome-drawer-link{color:#CBD5E1!important;border-bottom-color:#1A2740!important}
+.prime-welcome-drawer-link:hover{background:rgba(0,229,176,.08)!important}
+.prime-welcome-logo-name{color:#FFFFFF!important}
+
+
+/* Match the menu tagline's actual mint-teal accent; flat buttons, no shadow */
+.prime-welcome .prime-welcome-start,
+.prime-welcome .prime-welcome-choice-link,
+.prime-welcome .prime-welcome-choice-link.is-primary,
+.prime-welcome .prime-welcome-choice-link.is-secondary{
+  background:#00E5B0!important;background-image:none!important;
+  border:1px solid #00E5B0!important;color:#04121A!important;
+  box-shadow:none!important;
+}
+.prime-welcome .prime-welcome-start:hover,
+.prime-welcome .prime-welcome-choice-link:hover{
+  background:#00C99B!important;border-color:#00C99B!important;color:#04121A!important;
+}
+.prime-welcome .prime-welcome-menu{
+  background:#060C1C!important;background-image:none!important;
+  border:1px solid #1E2A44!important;color:#FFFFFF!important;
+  box-shadow:0 6px 18px rgba(0,0,0,.24)!important;
+}
+.prime-welcome .prime-welcome-menu span,
+.prime-welcome .prime-welcome-menu svg{color:#FFFFFF!important;stroke:#FFFFFF!important;background-color:#FFFFFF!important}
+.prime-welcome .prime-welcome-menu:hover{
+  background:#10182B!important;border-color:#1E2A44!important;
+}
+.prime-welcome .prime-welcome-sheet-eyebrow{color:#00E5B0!important}
+.prime-welcome .prime-welcome-signin-text{color:#CBD5E1!important}
+.prime-welcome .prime-welcome-signin-link{
+  color:#00E5B0!important;text-decoration:none!important;font-weight:750!important;
+}
+.prime-welcome .prime-welcome-signin-link:hover{color:#00F0C0!important}
+
+
+/* PRIME CBT WELCOME — consistent frosted-glass language. */
+.prime-welcome-topbar,.prime-welcome-menu,.prime-welcome-menu-panel,
+.prime-welcome-choice,.prime-welcome-choice-actions,.prime-welcome-copy,
+.prime-welcome-sheet,.prime-welcome-info,.prime-welcome-content{
+  backdrop-filter:blur(22px) saturate(145%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(145%)!important;
+}
+.prime-welcome-choice{
+  padding:clamp(22px,4vw,38px)!important;
+  border:1px solid rgba(255,255,255,.22)!important;border-radius:24px!important;
+  background:linear-gradient(145deg,rgba(10,22,40,.46),rgba(7,15,29,.34))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 24px 70px rgba(0,0,0,.24)!important;
+}
+.prime-welcome-menu{background:rgba(9,22,40,.34)!important;border-color:rgba(255,255,255,.34)!important}
+.prime-welcome-choice-link{border-color:rgba(255,255,255,.30)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important}
+.prime-welcome-choice-link.is-primary{background:rgba(0,229,176,.88)!important;border-color:rgba(255,255,255,.25)!important;backdrop-filter:blur(12px)!important}
+.prime-welcome-choice-link.is-secondary{background:rgba(8,20,37,.48)!important}
+@media(prefers-reduced-transparency:reduce){.prime-welcome-choice,.prime-welcome-menu,.prime-welcome-choice-link{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#10182B!important}}
+
+/* FINAL WELCOME COLOUR CLEANUP: remove legacy black/burnt-orange styling. */
+.prime-welcome{--prime-welcome-orange:#00E5B0!important;--p-bg:#050B1A!important;--p-black:#060C1C!important;--p-card:#10182B!important;--p-slate:#142038!important;--p-field:#0F1B2E!important;--p-mint:#00E5B0!important;background:#050B1A!important;color:#FFFFFF!important}
+.prime-welcome :is(.prime-welcome-highlight,.prime-welcome-eyebrow,.prime-welcome-sheet-eyebrow,.prime-welcome-categories span,.prime-welcome-proof-points i,.prime-welcome-drawer-link span,.prime-welcome-drawer-foot){color:#00E5B0!important}
+.prime-welcome .prime-welcome-proof-points i{background:#00E5B0!important;box-shadow:0 0 12px rgba(0,229,176,.3)!important}
+.prime-welcome .prime-welcome-start,.prime-welcome .prime-welcome-choice-link,.prime-welcome .prime-welcome-choice-link.is-primary,.prime-welcome .prime-welcome-sheet .prime-welcome-start{background:#142038!important;background-color:#142038!important;background-image:none!important;border:1px solid #263957!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;box-shadow:none!important}
+.prime-welcome .prime-welcome-start:hover,.prime-welcome .prime-welcome-choice-link:hover,.prime-welcome .prime-welcome-choice-link.is-primary:hover{background:#1B2B49!important;background-color:#1B2B49!important;border-color:#344B6D!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+.prime-welcome .prime-welcome-menu{background:rgba(9,22,40,.88)!important;border-color:#263957!important}
+.prime-welcome .prime-welcome-menu:hover{background:#142038!important;border-color:#344B6D!important}
+.prime-welcome .prime-welcome-drawer{background:rgba(6,12,28,.97)!important;border-color:#263957!important}
+.prime-welcome .prime-welcome-drawer-link:hover{background:rgba(0,229,176,.10)!important;color:#00E5B0!important}
+.prime-welcome .prime-welcome-indicators span.is-active,.prime-welcome .prime-welcome-signin-link{color:#00E5B0!important;background-color:#00E5B0!important}
+.prime-welcome .prime-welcome-signin-link:focus-visible{outline-color:#00E5B0!important}
+.prime-welcome .prime-welcome-sheet,.prime-welcome .prime-welcome-info,.prime-welcome .prime-welcome-choice{background-color:rgba(10,22,40,.78)!important;border-color:rgba(220,235,255,.18)!important}
+
+</style>
+
+<style id="prime-liquid-glass-buttons-v1">
+/* PRIME CBT — deep emerald liquid-glass button system */
+:root{--prime-liquid-green-1:#063D2E;--prime-liquid-green-2:#07543D;--prime-liquid-green-3:#0A6348;--prime-liquid-blue-1:#101D35;--prime-liquid-blue-2:#1A3150}
+.btn:not(.btn-outline),
+.prime-welcome .prime-welcome-start,
+.prime-welcome .prime-welcome-choice-link.is-primary{
+  color:#F4FFF9!important;
+  background:linear-gradient(155deg,rgba(10,91,64,.98) 0%,rgba(5,61,45,.99) 48%,rgba(3,43,34,1) 100%)!important;
+  background-color:#063D2E!important;
+  border:1px solid rgba(91,180,142,.48)!important;
+  border-top-color:rgba(214,255,235,.42)!important;
+  border-radius:13px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -7px 15px rgba(0,0,0,.22),0 8px 22px rgba(0,0,0,.24),0 0 18px rgba(0,93,65,.15)!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.24)!important;
+  backdrop-filter:blur(16px) saturate(155%)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(155%)!important;
+  transition:background .22s ease,border-color .22s ease,box-shadow .22s ease,transform .22s ease!important;
+}
+.btn:not(.btn-outline):hover,
+.prime-welcome .prime-welcome-start:hover,
+.prime-welcome .prime-welcome-choice-link.is-primary:hover{
+  background:linear-gradient(155deg,#0B694B 0%,#07543D 52%,#043C30 100%)!important;
+  border-color:rgba(119,213,169,.62)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.27),inset 0 -7px 15px rgba(0,0,0,.20),0 11px 25px rgba(0,0,0,.28),0 0 22px rgba(0,110,76,.22)!important;
+  transform:translateY(-1px);
+}
+.btn-outline,
+.prime-welcome .prime-welcome-choice-link.is-secondary,
+.prime-welcome .prime-welcome-menu{
+  color:#F3F8FF!important;
+  background:linear-gradient(145deg,rgba(26,49,80,.78),rgba(10,24,45,.88))!important;
+  border:1px solid rgba(177,207,238,.28)!important;
+  border-top-color:rgba(235,246,255,.34)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -5px 12px rgba(0,0,0,.18),0 7px 18px rgba(0,0,0,.20)!important;
+  backdrop-filter:blur(16px) saturate(150%)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(150%)!important;
+}
+.btn-outline:hover,.prime-welcome .prime-welcome-choice-link.is-secondary:hover,.prime-welcome .prime-welcome-menu:hover{
+  background:linear-gradient(145deg,rgba(34,64,101,.88),rgba(13,31,55,.94))!important;
+  border-color:rgba(0,229,176,.38)!important;
+}
+@media(prefers-reduced-motion:reduce){
+ .btn,.prime-welcome .prime-welcome-start,.prime-welcome .prime-welcome-choice-link{transition:none!important}
+}
+@media(prefers-reduced-transparency:reduce){
+ .btn:not(.btn-outline),.prime-welcome .prime-welcome-start,.prime-welcome .prime-welcome-choice-link.is-primary{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#063D2E!important}
+}
+</style>
+<style id="prime-welcome-photo-first-final-v2">
+/* Let the original slideshow remain visible behind all welcome content. */
+html body .prime-welcome-topbar{
+ background:transparent!important;background-color:transparent!important;background-image:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ box-shadow:none!important;border:0!important;
+}
+html body .prime-welcome-content,
+html body .prime-welcome-copy,
+html body .prime-welcome-intro,
+html body .prime-welcome-choice,
+html body .prime-welcome-choice-actions,
+html body .prime-welcome-sheet,
+html body .prime-welcome-info{
+ background:transparent!important;background-color:transparent!important;background-image:none!important;
+ border-color:transparent!important;box-shadow:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html body .prime-welcome-choice{padding:0!important;border-radius:0!important}
+html body .prime-welcome-sheet{border-radius:0!important}
+html body .prime-welcome-menu{
+ background:rgba(7,20,34,.22)!important;
+ border:1px solid rgba(225,244,255,.52)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 5px 18px rgba(0,0,0,.22)!important;
+ backdrop-filter:blur(12px) saturate(165%)!important;-webkit-backdrop-filter:blur(12px) saturate(165%)!important;
+}
+/* Strong, visibly glossy deep-emerald liquid glass primary actions. */
+html body .prime-welcome .prime-welcome-start,
+html body .prime-welcome .prime-welcome-choice-link.is-primary{
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ color:#F4FFF9!important;-webkit-text-fill-color:#F4FFF9!important;
+ background:linear-gradient(160deg,#08734F 0%,#07543D 34%,#043B2E 72%,#02291F 100%)!important;
+ background-color:#063D2E!important;background-image:linear-gradient(160deg,#08734F 0%,#07543D 34%,#043B2E 72%,#02291F 100%)!important;
+ border:1px solid rgba(133,225,180,.72)!important;border-top-color:rgba(235,255,245,.88)!important;
+ border-radius:14px!important;
+ box-shadow:inset 0 2px 0 rgba(255,255,255,.34),inset 0 -9px 18px rgba(0,0,0,.34),0 12px 28px rgba(0,0,0,.34),0 0 24px rgba(0,104,70,.30)!important;
+ text-shadow:0 1px 2px rgba(0,0,0,.32)!important;
+ backdrop-filter:blur(18px) saturate(175%)!important;-webkit-backdrop-filter:blur(18px) saturate(175%)!important;
+}
+html body .prime-welcome .prime-welcome-start::before,
+html body .prime-welcome .prime-welcome-choice-link.is-primary::before{
+ content:""!important;position:absolute!important;z-index:0!important;pointer-events:none!important;
+ left:3px!important;right:3px!important;top:2px!important;height:48%!important;border-radius:11px 11px 55% 55%!important;
+ background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.12) 38%,rgba(255,255,255,0) 100%)!important;
+ opacity:.92!important;transform:none!important;
+}
+html body .prime-welcome .prime-welcome-start::after,
+html body .prime-welcome .prime-welcome-choice-link.is-primary::after{
+ content:""!important;position:absolute!important;z-index:0!important;pointer-events:none!important;
+ width:44%!important;height:180%!important;left:-65%!important;top:-40%!important;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.24),transparent)!important;
+ transform:skewX(-22deg)!important;transition:left .65s ease!important;
+}
+html body .prime-welcome .prime-welcome-start:hover::after,
+html body .prime-welcome .prime-welcome-choice-link.is-primary:hover::after{left:125%!important}
+html body .prime-welcome .prime-welcome-start > *,
+html body .prime-welcome .prime-welcome-choice-link.is-primary > *{position:relative!important;z-index:1!important}
+html body .prime-welcome .prime-welcome-start:hover,
+html body .prime-welcome .prime-welcome-choice-link.is-primary:hover{
+ background:linear-gradient(160deg,#00C99B 0%,#00C99B 42%,#00C99B 100%)!important;
+ border-color:rgba(174,245,207,.9)!important;
+ box-shadow:inset 0 2px 0 rgba(255,255,255,.42),inset 0 -9px 18px rgba(0,0,0,.30),0 15px 32px rgba(0,0,0,.38),0 0 30px rgba(0,130,84,.38)!important;
+ transform:translateY(-2px)!important;
+}
+html body .prime-welcome .prime-welcome-choice-link.is-secondary{
+ background:linear-gradient(145deg,rgba(19,39,63,.58),rgba(5,17,33,.68))!important;
+ border:1px solid rgba(225,241,255,.42)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 22px rgba(0,0,0,.25)!important;
+ backdrop-filter:blur(14px) saturate(150%)!important;-webkit-backdrop-filter:blur(14px) saturate(150%)!important;
+}
+@media(prefers-reduced-motion:reduce){
+ html body .prime-welcome .prime-welcome-start::after,html body .prime-welcome .prime-welcome-choice-link.is-primary::after{display:none!important}
+}
+</style>
+
+<style id="prime-welcome-bottom-clear-emerald-v3">
+<!-- PRIME-WELCOME-BOTTOM-CLEAR-EMERALD-OVERRIDE -->
+/* Remove the lower welcome panel/scrim, including decorative pseudo layers. */
+html body #primeWelcome .prime-welcome-sheet,
+html body #primeWelcome .prime-welcome-intro,
+html body #primeWelcome .prime-welcome-actions,
+html body #primeWelcome .prime-welcome-sheet::before,
+html body #primeWelcome .prime-welcome-sheet::after,
+html body #primeWelcome .prime-welcome-intro::before,
+html body #primeWelcome .prime-welcome-intro::after,
+html body #primeWelcome .prime-welcome-actions::before,
+html body #primeWelcome .prime-welcome-actions::after{
+ background:transparent!important;
+ background-color:transparent!important;
+ background-image:none!important;
+ box-shadow:none!important;
+ border-color:transparent!important;
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+}
+/* Keep text directly over the slideshow; only the action itself gets a surface. */
+html body #primeWelcome .prime-welcome-sheet{
+ padding:0!important;
+}
+html body #primeWelcome .prime-welcome-intro,
+html body #primeWelcome .prime-welcome-actions{
+ isolation:auto!important;
+}
+html body #primeWelcome .prime-welcome-start,
+html body #primeWelcome .prime-welcome-choice-link.is-primary{
+ background:linear-gradient(145deg,#00E5B0 0%,#00E5B0 38%,#00E5B0 72%,#00E5B0 100%)!important;
+ background-color:#00E5B0!important;
+ border:1px solid rgba(190,255,222,.88)!important;
+ border-top:2px solid rgba(245,255,249,.96)!important;
+ color:#F5FFF9!important;
+ -webkit-text-fill-color:#F5FFF9!important;
+ box-shadow:inset 0 2px 0 rgba(255,255,255,.48),inset 0 -8px 16px rgba(0,0,0,.38),0 9px 25px rgba(0,0,0,.34),0 0 22px rgba(0,110,70,.42)!important;
+ backdrop-filter:blur(20px) saturate(190%)!important;
+ -webkit-backdrop-filter:blur(20px) saturate(190%)!important;
+}
+html body #primeWelcome .prime-welcome-start::before,
+html body #primeWelcome .prime-welcome-choice-link.is-primary::before{
+ content:""!important;
+ position:absolute!important;
+ inset:1px 1px 54% 1px!important;
+ border-radius:inherit!important;
+ background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.08) 55%,transparent)!important;
+ pointer-events:none!important;
+}
+</style>
+
+<style id="prime-welcome-sheet-lift-clear-v2">
+/* Keep the welcome copy directly over the photo and lift it away from the screen edge. */
+html body section#primeWelcome.prime-welcome > section.prime-welcome-sheet,
+html body #primeWelcome .prime-welcome-sheet{
+  background:none!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  border:0!important;
+  border-radius:0!important;
+  bottom:clamp(30px,6vh,58px)!important;
+  top:auto!important;
+  min-height:0!important;
+  height:auto!important;
+  padding:0!important;
+  margin:0!important;
+  display:block!important;
+}
+html body #primeWelcome .prime-welcome-sheet::before,
+html body #primeWelcome .prime-welcome-sheet::after,
+html body #primeWelcome .prime-welcome-intro::before,
+html body #primeWelcome .prime-welcome-intro::after,
+html body #primeWelcome .prime-welcome-actions::before,
+html body #primeWelcome .prime-welcome-actions::after{
+  content:none!important;
+  display:none!important;
+  background:none!important;
+  box-shadow:none!important;
+  border:0!important;
+}
+html body #primeWelcome .prime-welcome-intro,
+html body #primeWelcome .prime-welcome-choice,
+html body #primeWelcome .prime-welcome-actions{
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  border:0!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+html body #primeWelcome .prime-welcome-intro{padding:0!important;margin:0 auto!important}
+html body #primeWelcome .prime-welcome-actions{margin-top:16px!important}
+@media(max-width:700px){
+ html body #primeWelcome .prime-welcome-sheet{
+  bottom:clamp(34px,6.5vh,52px)!important;
+  padding:0 22px!important;
+ }
+ html body #primeWelcome .prime-welcome-actions{margin-top:13px!important}
+}
+</style>
+
+<style id="prime-welcome-choice-buttons-moderate-v1">
+/* Account-choice stage: no panel surface, compact buttons, and safe bottom spacing. */
+html body #primeWelcome.is-choice-stage > .prime-welcome-sheet,
+html body #primeWelcome.is-choice-stage .prime-welcome-sheet{
+ background:transparent!important;
+ background-color:transparent!important;
+ background-image:none!important;
+ box-shadow:none!important;
+ border:0!important;
+ border-radius:0!important;
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+ bottom:clamp(58px,9vh,88px)!important;
+ min-height:0!important;
+ height:auto!important;
+ padding:0 22px!important;
+}
+html body #primeWelcome.is-choice-stage .prime-welcome-choice,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions{
+ background:transparent!important;
+ background-color:transparent!important;
+ background-image:none!important;
+ box-shadow:none!important;
+ border:0!important;
+}
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions{
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:center!important;
+ justify-content:center!important;
+ gap:12px!important;
+ width:100%!important;
+ margin:18px auto 0!important;
+}
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-link,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-link.is-primary,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-link.is-secondary{
+ display:inline-flex!important;
+ flex:0 0 auto!important;
+ margin:0 auto!important;
+ box-sizing:border-box!important;
+ justify-content:center!important;
+ border-radius:12px!important;
+}
+html body #primeWelcome.is-choice-stage .prime-welcome-choice::before,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice::after,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions::before,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions::after,
+html body #primeWelcome.is-choice-stage .prime-welcome-sheet::before,
+html body #primeWelcome.is-choice-stage .prime-welcome-sheet::after{
+ content:none!important;
+ display:none!important;
+ background:none!important;
+ box-shadow:none!important;
+}
+@media(max-width:700px){
+ html body #primeWelcome.is-choice-stage .prime-welcome-sheet{
+  bottom:clamp(62px,10vh,82px)!important;
+  padding-left:20px!important;
+  padding-right:20px!important;
+ }
+ html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions{
+  margin-top:14px!important;
+  gap:10px!important;
+ }
+ html body #primeWelcome.is-choice-stage .prime-welcome-choice-link{
+  width:min(210px,76vw)!important;
+  max-width:210px!important;
+  min-height:48px!important;
+  height:48px!important;
+ }
+}
+</style>
+
+<style id="prime-choice-stage-hard-override-v2">
+/* Hard override for the SECOND welcome screen (Let's get you started). */
+html body #primeWelcome.is-choice-stage .prime-welcome-sheet,
+html body #primeWelcome.is-choice-stage section.prime-welcome-sheet{
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  min-height:0!important;
+  height:auto!important;
+  padding:0 20px!important;
+  transform:translateY(-38px)!important;
+}
+html body #primeWelcome.is-choice-stage .prime-welcome-choice{
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  border-color:transparent!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  padding:0!important;
+  margin:0 auto!important;
+  max-width:620px!important;
+  transform:none!important;
+}
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:10px!important;
+  width:100%!important;
+  margin:16px auto 0!important;
+  padding:0!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-link,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-link.is-primary,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-link.is-secondary{
+  display:inline-flex!important;
+  flex:0 0 48px!important;
+  width:210px!important;
+  min-width:0!important;
+  max-width:78vw!important;
+  min-height:48px!important;
+  height:48px!important;
+  padding:0 18px!important;
+  margin:0 auto!important;
+  box-sizing:border-box!important;
+  justify-content:center!important;
+}
+html body #primeWelcome.is-choice-stage .prime-welcome-sheet::before,
+html body #primeWelcome.is-choice-stage .prime-welcome-sheet::after,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice::before,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice::after,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions::before,
+html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions::after{
+  content:none!important;
+  display:none!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+@media(max-width:700px){
+ html body #primeWelcome.is-choice-stage .prime-welcome-sheet{
+  transform:translateY(-42px)!important;
+  padding-left:18px!important;
+  padding-right:18px!important;
+ }
+ html body #primeWelcome.is-choice-stage .prime-welcome-choice-actions{
+  margin-top:13px!important;
+  gap:9px!important;
+ }
+ html body #primeWelcome.is-choice-stage .prime-welcome-choice-link,
+ html body #primeWelcome.is-choice-stage .prime-welcome-choice-link.is-primary,
+ html body #primeWelcome.is-choice-stage .prime-welcome-choice-link.is-secondary{
+  width:200px!important;
+  max-width:76vw!important;
+  min-height:46px!important;
+  height:46px!important;
+  flex-basis:46px!important;
+ }
+}
+</style>
+
+<style id="prime-welcome-layout-safe-area-v3">
+/* Final layout correction: constrain all welcome copy and lift both stages. */
+html body #primeWelcome{
+  position:relative!important;
+  width:100%!important;
+  max-width:100vw!important;
+  overflow:hidden!important;
+}
+html body #primeWelcome .prime-welcome-content{
+  left:50%!important;
+  width:min(92vw,760px)!important;
+  max-width:calc(100vw - 48px)!important;
+  box-sizing:border-box!important;
+  padding:0!important;
+  transform:translateX(-50%)!important;
+  text-align:center!important;
+}
+html body #primeWelcome .prime-welcome-center h1{
+  max-width:100%!important;
+  font-size:clamp(32px,8.5vw,54px)!important;
+  line-height:1.08!important;
+  letter-spacing:-.035em!important;
+  overflow-wrap:break-word!important;
+  word-break:normal!important;
+  text-wrap:balance!important;
+}
+html body #primeWelcome .prime-welcome-center-description{
+  width:100%!important;
+  max-width: min(100%,520px)!important;
+  margin-inline:auto!important;
+  padding-inline:2px!important;
+  font-size:clamp(14px,3.9vw,18px)!important;
+  line-height:1.45!important;
+  overflow-wrap:break-word!important;
+}
+html body #primeWelcome .prime-welcome-sheet{
+  position:absolute!important;
+  left:0!important;
+  right:0!important;
+  bottom:clamp(112px,17vh,168px)!important;
+  width:100%!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+  padding:0 24px!important;
+  margin:0!important;
+  transform:none!important;
+  text-align:center!important;
+}
+html body #primeWelcome .prime-welcome-intro,
+html body #primeWelcome .prime-welcome-choice{
+  width:100%!important;
+  max-width:520px!important;
+  box-sizing:border-box!important;
+  margin:0 auto!important;
+  padding:0!important;
+  transform:none!important;
+  text-align:center!important;
+}
+html body #primeWelcome .prime-welcome-sheet-eyebrow{
+  font-size:10px!important;
+  line-height:1.35!important;
+  margin:0 0 8px!important;
+  letter-spacing:.12em!important;
+  overflow-wrap:break-word!important;
+}
+html body #primeWelcome .prime-welcome-sheet h2,
+html body #primeWelcome .prime-welcome-choice h2{
+  width:100%!important;
+  max-width:100%!important;
+  margin:0 auto!important;
+  font-size:clamp(22px,5.7vw,31px)!important;
+  line-height:1.12!important;
+  letter-spacing:-.025em!important;
+  overflow-wrap:break-word!important;
+  word-break:normal!important;
+  text-wrap:balance!important;
+}
+html body #primeWelcome .prime-welcome-sheet-description{
+  width:100%!important;
+  max-width:470px!important;
+  margin:9px auto 0!important;
+  padding:0!important;
+  font-size:clamp(12px,3.35vw,14px)!important;
+  line-height:1.45!important;
+  overflow-wrap:break-word!important;
+  word-break:normal!important;
+  text-wrap:pretty!important;
+}
+html body #primeWelcome .prime-welcome-categories{
+  width:100%!important;
+  max-width:470px!important;
+  margin:10px auto 0!important;
+  padding:0!important;
+  font-size:clamp(8px,2.5vw,10px)!important;
+  line-height:1.5!important;
+  letter-spacing:.025em!important;
+  overflow-wrap:break-word!important;
+  text-wrap:balance!important;
+}
+html body #primeWelcome .prime-welcome-actions,
+html body #primeWelcome .prime-welcome-choice-actions{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  max-width:100%!important;
+  gap:9px!important;
+  margin:13px auto 0!important;
+  padding:0!important;
+}
+html body #primeWelcome .prime-welcome-start,
+html body #primeWelcome .prime-welcome-choice-link,
+html body #primeWelcome .prime-welcome-choice-link.is-primary,
+html body #primeWelcome .prime-welcome-choice-link.is-secondary{
+  display:inline-flex!important;
+  flex:0 0 46px!important;
+  width:min(190px,72vw)!important;
+  min-width:0!important;
+  max-width:190px!important;
+  min-height:46px!important;
+  height:46px!important;
+  margin:0 auto!important;
+  padding:0 16px!important;
+  box-sizing:border-box!important;
+  justify-content:center!important;
+  font-size:13px!important;
+  line-height:1.2!important;
+}
+html body #primeWelcome .prime-welcome-sheet,
+html body #primeWelcome .prime-welcome-intro,
+html body #primeWelcome .prime-welcome-choice,
+html body #primeWelcome .prime-welcome-actions,
+html body #primeWelcome .prime-welcome-choice-actions{
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  border:0!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+@media(max-width:700px){
+  html body #primeWelcome .prime-welcome-content{
+    top:20%!important;
+    width:calc(100% - 48px)!important;
+    max-width:calc(100% - 48px)!important;
+  }
+  html body #primeWelcome .prime-welcome-center h1{
+    font-size:clamp(30px,8.5vw,42px)!important;
+  }
+  html body #primeWelcome .prime-welcome-center-description{
+    font-size:clamp(13px,3.8vw,16px)!important;
+    line-height:1.42!important;
+  }
+  html body #primeWelcome .prime-welcome-sheet{
+    bottom:clamp(116px,17vh,154px)!important;
+    padding-left:24px!important;
+    padding-right:24px!important;
+  }
+  html body #primeWelcome .prime-welcome-intro,
+  html body #primeWelcome .prime-welcome-choice{
+    max-width:460px!important;
+  }
+  html body #primeWelcome .prime-welcome-sheet h2,
+  html body #primeWelcome .prime-welcome-choice h2{
+    font-size:clamp(21px,5.8vw,27px)!important;
+  }
+  html body #primeWelcome .prime-welcome-sheet-description{
+    font-size:12px!important;
+    line-height:1.4!important;
+  }
+  html body #primeWelcome .prime-welcome-categories{
+    font-size:8px!important;
+    line-height:1.4!important;
+    margin-top:8px!important;
+  }
+  html body #primeWelcome .prime-welcome-actions,
+  html body #primeWelcome .prime-welcome-choice-actions{
+    margin-top:11px!important;
+    gap:8px!important;
+  }
+  html body #primeWelcome .prime-welcome-start,
+  html body #primeWelcome .prime-welcome-choice-link,
+  html body #primeWelcome .prime-welcome-choice-link.is-primary,
+  html body #primeWelcome .prime-welcome-choice-link.is-secondary{
+    width:min(184px,70vw)!important;
+    max-width:184px!important;
+    flex-basis:44px!important;
+    min-height:44px!important;
+    height:44px!important;
+    font-size:12px!important;
+  }
+}
+@media(max-width:700px) and (max-height:700px){
+  html body #primeWelcome .prime-welcome-content{top:16%!important}
+  html body #primeWelcome .prime-welcome-sheet{bottom:clamp(88px,13vh,112px)!important}
+  html body #primeWelcome .prime-welcome-sheet h2,
+  html body #primeWelcome .prime-welcome-choice h2{font-size:21px!important}
+  html body #primeWelcome .prime-welcome-sheet-description{font-size:11px!important}
+}
+</style>
+
+
+<style id="prime-welcome-left-copy-and-fuller-intro-v2">
+/* Left-aligned welcome copy with comfortable screen insets and clear vertical rhythm.
+   Preserve the already-approved sheet position and button dimensions. */
+html body #primeWelcome .prime-welcome-sheet{
+  padding-left:clamp(28px,7vw,84px)!important;
+  padding-right:clamp(28px,7vw,84px)!important;
+}
+html body #primeWelcome .prime-welcome-intro,
+html body #primeWelcome .prime-welcome-choice{
+  width:100%!important;
+  max-width:640px!important;
+  margin:0 auto!important;
+  padding:0!important;
+  text-align:left!important;
+}
+html body #primeWelcome .prime-welcome-sheet-eyebrow{
+  display:block!important;
+  width:100%!important;
+  margin:0 0 14px!important;
+  text-align:left!important;
+  line-height:1.5!important;
+}
+html body #primeWelcome .prime-welcome-sheet h2,
+html body #primeWelcome .prime-welcome-choice h2{
+  width:100%!important;
+  margin:0 0 14px!important;
+  text-align:left!important;
+  line-height:1.2!important;
+  letter-spacing:-.025em!important;
+}
+html body #primeWelcome .prime-welcome-sheet-description{
+  width:100%!important;
+  max-width:560px!important;
+  margin:0!important;
+  padding:0!important;
+  text-align:left!important;
+  font-size:clamp(12px,1.25vw,14px)!important;
+  line-height:1.75!important;
+  overflow-wrap:break-word!important;
+  word-break:normal!important;
+  text-wrap:pretty!important;
+}
+html body #primeWelcome .prime-welcome-categories{
+  width:100%!important;
+  max-width:560px!important;
+  margin:17px 0 0!important;
+  padding:0!important;
+  text-align:left!important;
+  font-size:9px!important;
+  line-height:1.8!important;
+  letter-spacing:.04em!important;
+  overflow-wrap:break-word!important;
+}
+html body #primeWelcome .prime-welcome-actions,
+html body #primeWelcome .prime-welcome-choice-actions{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:10px!important;
+  margin:20px auto 0!important;
+  padding:0!important;
+}
+@media(max-width:700px){
+  html body #primeWelcome .prime-welcome-sheet{
+    padding-left:28px!important;
+    padding-right:28px!important;
+  }
+  html body #primeWelcome .prime-welcome-intro,
+  html body #primeWelcome .prime-welcome-choice{
+    max-width:520px!important;
+  }
+  html body #primeWelcome .prime-welcome-sheet-eyebrow{
+    margin-bottom:12px!important;
+    font-size:10px!important;
+  }
+  html body #primeWelcome .prime-welcome-sheet h2,
+  html body #primeWelcome .prime-welcome-choice h2{
+    margin-bottom:13px!important;
+    font-size:clamp(21px,5.8vw,27px)!important;
+    line-height:1.22!important;
+  }
+  html body #primeWelcome .prime-welcome-sheet-description{
+    font-size:12px!important;
+    line-height:1.72!important;
+  }
+  html body #primeWelcome .prime-welcome-categories{
+    margin-top:15px!important;
+    font-size:8px!important;
+    line-height:1.75!important;
+  }
+  html body #primeWelcome .prime-welcome-actions,
+  html body #primeWelcome .prime-welcome-choice-actions{
+    margin-top:18px!important;
+    gap:9px!important;
+  }
+}
+@media(max-width:360px){
+  html body #primeWelcome .prime-welcome-sheet{
+    padding-left:24px!important;
+    padding-right:24px!important;
+  }
+}
+</style>
+
+
+
+<style id="prime-welcome-inset-and-rhythm-final-v3">
+/* Higher-specificity mobile fix: the earlier zero-padding rule was winning.
+   Use a centred, narrow text column with safe side gutters and clear rhythm. */
+html body section#primeWelcome.prime-welcome > section.prime-welcome-sheet{
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:100vw!important;
+  padding:0!important;
+}
+html body section#primeWelcome.prime-welcome > section.prime-welcome-sheet > .prime-welcome-intro,
+html body section#primeWelcome.prime-welcome > section.prime-welcome-sheet > .prime-welcome-choice{
+  box-sizing:border-box!important;
+  width:min(520px, calc(100vw - 56px))!important;
+  max-width:520px!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+  padding:0!important;
+  text-align:left!important;
+}
+html body section#primeWelcome.prime-welcome .prime-welcome-sheet-eyebrow{
+  margin:0 0 14px!important;
+  text-align:left!important;
+  line-height:1.5!important;
+}
+html body section#primeWelcome.prime-welcome .prime-welcome-intro h2,
+html body section#primeWelcome.prime-welcome .prime-welcome-choice h2{
+  margin:0 0 16px!important;
+  text-align:left!important;
+  line-height:1.22!important;
+}
+html body section#primeWelcome.prime-welcome .prime-welcome-sheet-description{
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin:0!important;
+  text-align:left!important;
+  font-size:clamp(13px,1.5vw,15px)!important;
+  line-height:1.72!important;
+  letter-spacing:normal!important;
+  overflow-wrap:break-word!important;
+}
+html body section#primeWelcome.prime-welcome .prime-welcome-categories{
+  width:100%!important;
+  max-width:100%!important;
+  margin:18px 0 0!important;
+  text-align:left!important;
+  line-height:1.85!important;
+  letter-spacing:.07em!important;
+  overflow-wrap:break-word!important;
+}
+html body section#primeWelcome.prime-welcome .prime-welcome-actions,
+html body section#primeWelcome.prime-welcome .prime-welcome-choice-actions{
+  margin:22px auto 0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:12px!important;
+}
+@media(max-width:700px){
+  html body section#primeWelcome.prime-welcome > section.prime-welcome-sheet > .prime-welcome-intro,
+  html body section#primeWelcome.prime-welcome > section.prime-welcome-sheet > .prime-welcome-choice{
+    width:calc(100vw - 56px)!important;
+    max-width:520px!important;
+  }
+  html body section#primeWelcome.prime-welcome .prime-welcome-sheet-eyebrow{
+    margin-bottom:13px!important;
+  }
+  html body section#primeWelcome.prime-welcome .prime-welcome-intro h2,
+  html body section#primeWelcome.prime-welcome .prime-welcome-choice h2{
+    margin-bottom:15px!important;
+    font-size:clamp(22px,5.8vw,28px)!important;
+    line-height:1.23!important;
+  }
+  html body section#primeWelcome.prime-welcome .prime-welcome-sheet-description{
+    font-size:13px!important;
+    line-height:1.7!important;
+  }
+  html body section#primeWelcome.prime-welcome .prime-welcome-categories{
+    margin-top:16px!important;
+    font-size:9px!important;
+    line-height:1.8!important;
+  }
+  html body section#primeWelcome.prime-welcome .prime-welcome-actions,
+  html body section#primeWelcome.prime-welcome .prime-welcome-choice-actions{
+    margin-top:20px!important;
+    gap:11px!important;
+  }
+}
+</style>
+<style id="prime-welcome-final-fix-v1">
+/* 1. Two stages only: intro (Get Started) OR account choices, never both */
+html body section#primeWelcome.prime-welcome:not(.is-choice-stage) #primeWelcomeChoices,
+html body section#primeWelcome.prime-welcome #primeWelcomeChoices[hidden],
+html body section#primeWelcome.prime-welcome #primeWelcomeIntroActions[hidden]{display:none!important}
+html body section#primeWelcome.prime-welcome.is-choice-stage #primeWelcomeIntro{display:none!important}
+html body section#primeWelcome.prime-welcome.is-choice-stage #primeWelcomeChoices:not([hidden]){display:block!important}
+
+/* 2. Logo + wordmark: one clean row, left aligned */
+html body .prime-welcome-topbar .prime-welcome-logo{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;width:auto!important;height:auto!important;min-width:0!important}
+html body .prime-welcome-topbar .prime-welcome-logo img{width:48px!important;height:48px!important;flex:none!important}
+html body .prime-welcome-logo-name{display:block!important;text-align:left!important;line-height:1.15!important;letter-spacing:.18em!important;font-size:12px!important;font-weight:800!important;color:#FFFFFF!important;white-space:nowrap!important}
+
+/* 3. Text column and buttons share one width and left edge */
+html body section#primeWelcome.prime-welcome .prime-welcome-sheet-eyebrow{margin:0 0 12px!important;text-align:left!important}
+html body section#primeWelcome.prime-welcome .prime-welcome-actions,
+html body section#primeWelcome.prime-welcome .prime-welcome-choice-actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;width:100%!important;margin:24px 0 0!important}
+html body section#primeWelcome.prime-welcome .prime-welcome-start,
+html body section#primeWelcome.prime-welcome .prime-welcome-choice-link{box-sizing:border-box!important;width:100%!important;max-width:none!important;min-height:52px!important;margin:0!important;justify-content:center!important}
+html body section#primeWelcome.prime-welcome .prime-welcome-sheet{padding-bottom:max(28px,env(safe-area-inset-bottom))!important}
+
+/* "Let's get you started" stage */
+html body section#primeWelcome.prime-welcome #primeWelcomeChoices h2{margin:0 0 14px!important;text-transform:none!important}
+html body section#primeWelcome.prime-welcome #primeWelcomeChoices .prime-welcome-sheet-description{margin:0!important}
+html body section#primeWelcome.prime-welcome #primeWelcomeChoices .prime-welcome-choice-actions{margin-top:24px!important;gap:12px!important}
+
+/* 4. ARROW FIX: label + arrow as one centred group, identical spacing on every button */
+html body section#primeWelcome.prime-welcome .prime-welcome-start,
+html body section#primeWelcome.prime-welcome .prime-welcome-choice-link{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:10px!important;
+  text-align:center!important;
+  white-space:nowrap!important;
+}
+html body section#primeWelcome.prime-welcome .prime-welcome-start span,
+html body section#primeWelcome.prime-welcome .prime-welcome-choice-link span{
+  margin:0!important;
+  display:inline-block!important;
+  line-height:1!important;
+  transform:none!important;
+}
+</style>
+<style id="prime-welcome-fast-emerald-v1">
+/* Match the live app emerald and keep the welcome screen light on mobile GPUs. */
+#primeWelcome :is(.prime-welcome-start,.prime-welcome-choice-link.is-primary){
+  background:#00E5B0!important;background-color:#00E5B0!important;
+  border-color:#00E5B0!important;color:#04121A!important;
+}
+#primeWelcome :is(.prime-welcome-start,.prime-welcome-choice-link.is-primary):hover{
+  background:#00C99B!important;background-color:#00C99B!important;border-color:#00C99B!important;
+}
+@media (hover:none) and (pointer:coarse), (max-width:767px){
+  #primeWelcome :is(.prime-welcome-topbar,.prime-welcome-sheet,.prime-welcome-drawer,.prime-welcome-drawer-head){
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+  #primeWelcome :is(.prime-welcome-topbar,.prime-welcome-sheet){box-shadow:none!important}
+  #primeWelcome :is(.prime-welcome-start,.prime-welcome-choice-link,.prime-welcome-menu,.prime-welcome-drawer-link){
+    transition:none!important;animation:none!important;
+  }
+  #primeWelcome .prime-welcome-slide img{will-change:auto!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #primeWelcome *,#primeWelcome *::before,#primeWelcome *::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+
+<body>
+
+<main>
+
+<!-- PHASE 1: SINGLE-SCREEN PRIME CBT WELCOME EXPERIENCE -->
+<section class="prime-welcome" id="primeWelcome" aria-label="Welcome to PRIME CBT">
+  <div class="prime-welcome-slides" aria-hidden="true">
+    <div class="prime-welcome-slide is-active" data-kicker="PREPARE. PRACTISE. PASS." data-line-one="WELCOME TO" data-line-two="PRIME CBT" data-description="Your journey to better academic performance starts here.">
+      <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="" fetchpriority="high">
+    </div>
+    <div class="prime-welcome-slide" data-kicker="PRACTISE WITH PURPOSE." data-line-one="PRACTISE WITH" data-line-two="CONFIDENCE" data-description="Build exam confidence through focused practice and consistent preparation.">
+      <img data-src="https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="">
+    </div>
+    <div class="prime-welcome-slide" data-kicker="YOUR LEARNING SPACE." data-line-one="LEARN. PRACTISE." data-line-two="ACHIEVE." data-description="Bring your learning resources and exam preparation together in one place.">
+      <img data-src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="">
+    </div>
+    <div class="prime-welcome-slide" data-kicker="STAY CONSISTENT." data-line-one="MAKE EVERY" data-line-two="STUDY SESSION COUNT" data-description="Turn the time you spend studying into measurable academic progress.">
+      <img data-src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="">
+    </div>
+    <div class="prime-welcome-slide" data-kicker="YOUR NEXT STEP." data-line-one="PREPARE FOR" data-line-two="WHAT'S NEXT" data-description="Strengthen your understanding with practice that keeps you moving forward.">
+      <img data-src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="">
+    </div>
+    <div class="prime-welcome-slide" data-kicker="A FUTURE WORTH WORKING FOR." data-line-one="YOUR HARD WORK" data-line-two="CAN PAY OFF" data-description="Stay committed to your goals and celebrate every academic milestone.">
+      <img data-src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="">
+    </div>
+    <div class="prime-welcome-slide" data-kicker="LEARN TOGETHER. GROW EVERY DAY." data-line-one="GROW THROUGH" data-line-two="EVERY QUESTION" data-description="Learn from each attempt, recognise your gaps and keep improving.">
+      <img data-src="https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="">
+    </div>
+    <div class="prime-welcome-slide" data-kicker="SMALL STEPS. REAL PROGRESS." data-line-one="TURN PREPARATION" data-line-two="INTO PROGRESS" data-description="Build better study habits and approach every examination with confidence.">
+      <img data-src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="">
+    </div>
+    <div class="prime-welcome-slide" data-kicker="PREPARE. PRACTISE. PASS." data-line-one="READY TO" data-line-two="MAKE YOUR MARK?" data-description="Start preparing with purpose and take your next step with PRIME CBT.">
+      <img data-src="https://images.unsplash.com/photo-1529390079861-591de354faf5?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="">
+    </div>
+  </div>
+  <div class="prime-welcome-overlay" aria-hidden="true"></div>
+  <div class="prime-welcome-topbar">
+    <a class="prime-welcome-logo" href="/" aria-label="PRIME CBT home">
+      <img src="/prime-cbt-app-icon.svg" alt="">
+      <span class="prime-welcome-logo-name">PRIME<br>CBT</span>
+    </a>
+    <button class="prime-welcome-menu" id="primeWelcomeMenuButton" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="primeWelcomeDrawer">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+  <div class="prime-welcome-menu-backdrop" id="primeWelcomeBackdrop" hidden></div>
+  <nav class="prime-welcome-drawer" id="primeWelcomeDrawer" aria-label="Main menu" aria-hidden="true" inert>
+    <div class="prime-welcome-drawer-head">
+      <span>PRIME CBT</span>
+    </div>
+    <a href="/" class="prime-welcome-drawer-link">Home <span>↗</span></a>
+    <a href="/about" class="prime-welcome-drawer-link">About <span>↗</span></a>
+    <a href="/founder/micheal-aliu" class="prime-welcome-drawer-link">Founder <span>↗</span></a>
+    <a href="https://wa.me/2349059538257?text=Hello%20PRIME%20CBT%20Support%2C%20I%20need%20assistance%20with%20the%20app." target="_blank" rel="noopener noreferrer" class="prime-welcome-drawer-link">Contact Support <span>↗</span></a>
+    <p class="prime-welcome-drawer-foot">PREPARE. PRACTISE. PASS.</p>
+  </nav>
+  <section class="prime-welcome-sheet" aria-label="Get started with PRIME CBT">
+    <div class="prime-welcome-intro" id="primeWelcomeIntro">
+      <p class="prime-welcome-sheet-eyebrow">WELCOME TO PRIME CBT</p>
+      <h2>Make every study session count.</h2>
+      <p class="prime-welcome-sheet-description">Your preparation deserves more than ordinary practice. PRIME CBT brings your course-based CBT practice, study materials and learning progress together in one convenient space. Practise at your own pace, revisit topics that need more attention, learn from every attempt and build the confidence to perform at your best. Whether you are preparing for a test or strengthening what you learn in class, take each session one step closer to your academic goals.</p>
+      <p class="prime-welcome-categories">COURSE-BASED CBT PRACTICE <span>•</span> STUDY MATERIALS <span>•</span> TOPIC REVISION <span>•</span> PERFORMANCE TRACKING</p>
+      <div class="prime-welcome-actions" id="primeWelcomeIntroActions">
+        <button class="prime-welcome-start" id="primeWelcomeGetStarted" type="button">Get Started <span aria-hidden="true">→</span></button>
+        
+      </div>
+    </div>
+    <div class="prime-welcome-choice" id="primeWelcomeChoices" hidden aria-live="polite">
+    <p class="prime-welcome-sheet-eyebrow">GET STARTED</p>
+      <h2>Let’s get you started.</h2>
+      <p class="prime-welcome-sheet-description">Join PRIME CBT to practise with your courses, explore helpful study materials and keep your preparation organised. If you already have an account, sign in to pick up where you left off and continue building your confidence, one practice session at a time.</p>
+      <div class="prime-welcome-choice-actions">
+        <a class="prime-welcome-choice-link is-primary" href="/signup.html">Create Account <span aria-hidden="true">→</span></a>
+        <a class="prime-welcome-choice-link is-secondary" href="/login.html">Sign In <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+</section>
+
+</main>
+
+<!-- SERVICE WORKER -->
+
+<script>
+if ("serviceWorker" in navigator) {
+  // Let the versioned service worker replace old caches during activation.
+  // Never clear every cache or reload the welcome page: that doubles the
+  // first visit after an update and discards useful offline assets.
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" })
+      .catch(function (error) {
+        console.error("Service worker registration failed:", error);
+      });
+  }, { once: true });
+}
+</script>
+
+<script src="/analytics.js" defer></script>
+
+
+<script>
+(function(){
+  const root=document.getElementById('primeWelcome');
+  if(!root)return;
+  const slides=Array.from(root.querySelectorAll('.prime-welcome-slide'));
+  const menuButton=document.getElementById('primeWelcomeMenuButton');
+  const drawer=document.getElementById('primeWelcomeDrawer');
+  const backdrop=document.getElementById('primeWelcomeBackdrop');
+  const getStartedButton=document.getElementById('primeWelcomeGetStarted');
+  const introActions=document.getElementById('primeWelcomeIntroActions');
+  const choices=document.getElementById('primeWelcomeChoices');
+  let active=0, timer=null;
+  const interval=8000;
+
+  // Prepare slideshow images before switching, preventing a blank frame.
+  const imageEls=Array.from(root.querySelectorAll('.prime-welcome-slide img'));
+  const preparedImages=new WeakMap();
+  imageEls.forEach(function(img){
+    img.decoding='async';
+    img.addEventListener('error',function(){
+      if(img.dataset.fallbackTried!=='true'){
+        img.dataset.fallbackTried='true';
+        img.src='https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=72';
+      }else{
+        img.style.display='none';
+        img.parentElement.style.background='linear-gradient(135deg,#171717,#080808)';
+      }
+    });
+  });
+  function prepareImage(img){
+    if(!img)return Promise.resolve();
+    if(preparedImages.has(img))return preparedImages.get(img);
+    // Fetch only the current and next slide image; do not request all nine
+    // full-screen photos during the initial welcome-page load.
+    if(!img.getAttribute('src') && img.dataset.src) img.src=img.dataset.src;
+    const ready=new Promise(function(resolve){
+      function finish(){
+        if(typeof img.decode==='function'){
+          img.decode().catch(function(){}).then(resolve);
+        }else resolve();
+      }
+      if(img.complete){
+        finish();
+      }else{
+        img.addEventListener('load',finish,{once:true});
+        img.addEventListener('error',resolve,{once:true});
+      }
+    });
+    preparedImages.set(img,ready);
+    return ready;
+  }
+  function preloadNextImage(index){
+    const next=(index+1)%imageEls.length;
+    if(imageEls[next]){
+      imageEls[next].loading='eager';
+      prepareImage(imageEls[next]);
+    }
+  }
+
+  function showSlide(next){
+    if(!slides.length)return;
+    next=(next+slides.length)%slides.length;
+    if(next===active)return;
+    const targetImage=imageEls[next];
+    function activate(){
+      slides[active].classList.remove('is-active');
+      active=next;
+      slides[active].classList.add('is-active');
+      preloadNextImage(active);
+    }
+    prepareImage(targetImage).then(activate);
+  }
+  function startSlideshow(){
+    if(timer)window.clearInterval(timer);
+    timer=window.setInterval(function(){showSlide(active+1)},interval);
+  }
+  // Warm the next slide before the first automatic transition.
+  preloadNextImage(active);
+  startSlideshow();
+
+  function setMenu(open,restoreFocus){
+    drawer.classList.toggle('is-open',open);
+    drawer.setAttribute('aria-hidden',String(!open));
+    drawer.toggleAttribute('inert',!open);
+    backdrop.hidden=true;
+    menuButton.setAttribute('aria-expanded',String(open));
+    menuButton.setAttribute('aria-label',open?'Close menu':'Open menu');
+    if(open){
+      const firstLink=drawer.querySelector('a[href]');
+      if(firstLink)firstLink.focus({preventScroll:true});
+    }else if(restoreFocus!==false){
+      menuButton.focus({preventScroll:true});
+    }
+  }
+  function showAccountChoices(shouldFocus){
+    setMenu(false,false);
+    root.classList.add('is-choice-stage');
+    introActions.hidden=true;
+    choices.hidden=false;
+    if(shouldFocus){
+      const firstChoice=choices.querySelector('a');
+      if(firstChoice)firstChoice.focus({preventScroll:true});
+    }
+  }
+
+  // Restore the selected welcome stage after refresh using the URL state.
+  try {
+    const initialParams = new URLSearchParams(window.location.search);
+    if (initialParams.get('auth') === 'choices') {
+      showAccountChoices(false);
+    }
+  } catch(e) {}
+
+  getStartedButton.addEventListener('click',function(){
+    showAccountChoices(true);
+    try{
+      const url=new URL(window.location.href);
+      url.searchParams.set('auth','choices');
+      window.history.replaceState(null,'',url.toString());
+    }catch(e){}
+  });
+  
+  menuButton.addEventListener('click',function(){setMenu(menuButton.getAttribute('aria-expanded')!=='true')});
+  document.addEventListener('pointerdown',function(event){
+    if(menuButton.getAttribute('aria-expanded')==='true'&&!drawer.contains(event.target)&&!menuButton.contains(event.target)){
+      setMenu(false,false);
+    }
+  });
+  document.addEventListener('keydown',function(event){
+    if(menuButton.getAttribute('aria-expanded')!=='true')return;
+    if(event.key==='Escape'){
+      event.preventDefault();
+      setMenu(false);
+      return;
+    }
+    if(event.key==='Tab'){
+      const items=Array.from(drawer.querySelectorAll('a[href],button:not([disabled])'));
+      if(!items.length)return;
+      const first=items[0],last=items[items.length-1];
+      if(event.shiftKey&&document.activeElement===first){
+        event.preventDefault();last.focus();
+      }else if(!event.shiftKey&&document.activeElement===last){
+        event.preventDefault();first.focus();
+      }
+    }
+  });
+  drawer.querySelectorAll('a').forEach(function(link){link.addEventListener('click',function(){setMenu(false)})});
+})();
+</script>
+
+
+
+
+
+<script src="prime-motion.js?v=1" defer></script>
+</body>
+</html>

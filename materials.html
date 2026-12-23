@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0D0D0D">
+  <title>PRIME-CBT — Materials</title>
+<link rel="icon" type="image/png" href="/prime-cbt-app-icon.svg?v=20261130">
+<link rel="apple-touch-icon" href="/prime-cbt-app-icon.svg?v=20261130">
+  <!-- Open connections early -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Inter for body text, Lora for headings (same as the home page) -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- Warm up the page people open next -->
+  
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  
+  <link rel="stylesheet" href="nav.css?v=20261217-five-tab-nav">
+  <link rel="stylesheet" href="responsive.css?v=20261215-deep-navy">
+
+  <style>
+    :root {
+      --bg: #0D0D0D;
+      --surface: #10182B;
+      --surface-2: #1A2540;
+      --border: #273852;
+      --text: #F1F5FF;
+      --muted: #97A6CF;
+      --muted-light: #C3CEEA;
+      --emerald: #00E5B0;
+      --emerald-bright: #00E5B0;
+      --teal: #00E5B0;
+      --red: #f87171;
+      --blue: #60a5fa;
+      --amber: #fbbf24;
+      --em-soft: rgba(0, 229, 176, .14);
+      --on-em: #06101A;
+      --nav-h: 72px;
+      --pad: clamp(14px, 4vw, 32px);
+      --serif: 'Lora', Georgia, serif;
+      --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --glass: radial-gradient(120% 90% at 0% 0%, rgba(255,255,255,.055), transparent 55%), linear-gradient(160deg, #121C32, #0F1729);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Soft ambient glow behind the page (fixed, so scrolling stays cheap) */
+    body::before {
+      content: "";
+      position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background:
+        radial-gradient(120% 40% at 100% 0%, rgba(70,110,210,.18), transparent 60%),
+        radial-gradient(80% 35% at 0% 45%, rgba(0,229,176,.09), transparent 70%);
+    }
+
+    :focus-visible { outline: 2px solid var(--emerald); outline-offset: 2px; }
+
+    .app {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    /* ---------- Top bar ---------- */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px var(--pad);
+      padding-top: max(12px, env(safe-area-inset-top));
+      /* Solid background instead of backdrop-filter blur: blur is very slow on mid/low-end phones */
+      background: rgba(7, 13, 29, 0.95);
+      border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+
+    .back-btn, .icon-btn {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      text-decoration: none;
+      transition: background-color .2s, color .2s, transform .15s;
+    }
+    .back-btn:hover, .icon-btn:hover { background: var(--em-soft); }
+    .back-btn:active, .icon-btn:active { transform: scale(0.94); }
+    .back-btn svg, .icon-btn svg { width: 20px; height: 20px; }
+
+    .topbar-text { flex: 1; min-width: 0; text-align: left; }
+    .topbar-text h1 { font-family: var(--serif); font-size: 1.4rem; font-weight: 600; line-height: 1.15; }
+    .topbar-text p {
+      font-size: 12px; color: var(--muted); margin-top: 2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* ---------- Search + categories ---------- */
+    .search-wrap { padding: 14px var(--pad) 8px; }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 48px;
+      padding: 0 16px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .search-box:focus-within { border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(0,229,176,.14); }
+    .search-box svg { width: 18px; height: 18px; color: var(--muted); flex-shrink: 0; }
+    .search-box input {
+      flex: 1; min-width: 0;
+      background: none; border: none; outline: none;
+      color: var(--text);
+      font: inherit;
+      font-size: 16px; /* prevents iOS zoom on focus */
+    }
+    .search-box input::placeholder { color: #7F8CAC; }
+    .discovery-wrap{display:grid;grid-template-columns:1.2fr 1fr .8fr;gap:8px;padding:4px var(--pad) 12px}
+    .discovery-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+    .discovery-field span{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+    .discovery-field select{width:100%;min-width:0;height:40px;padding:0 10px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:500 12px Inter,system-ui,sans-serif;outline:none}
+    .discovery-field select:focus{border-color:var(--emerald);box-shadow:0 0 0 2px rgba(0,229,176,.12)}
+    @media(max-width:360px){.discovery-wrap{grid-template-columns:1fr 1fr}.discovery-field:last-child{grid-column:1/-1}}
+
+    /* Category chips are intentionally hidden: course and semester navigation is the primary library structure. */
+    .categories {
+      display: none !important;
+      display: flex;
+      gap: 8px;
+      padding: 6px var(--pad) 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .categories::-webkit-scrollbar { display: none; }
+
+    .cat-chip {
+      flex-shrink: 0;
+      min-height: 38px;
+      padding: 8px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color .2s, border-color .2s, color .2s;
+    }
+    .cat-chip.active {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: var(--on-em);
+      font-weight: 600;
+    }
+
+    /* ---------- Content ---------- */
+    .content {
+      padding: 8px var(--pad) calc(var(--nav-h) + 44px + env(safe-area-inset-bottom));
+    }
+
+    .section { margin-bottom: 26px; }
+    .section[hidden] { display: none; }
+
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px; gap: 12px;
+    }
+    .section-header h2 { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; color: var(--text); }
+    .count { font-size: 12px; color: var(--muted); }
+    .clear-btn {
+      background: none; border: none; color: var(--emerald);
+      font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 0;
+    }
+    .clear-btn[hidden] { display: none; }
+    .head-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 640px)  { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+    @media (min-width: 1000px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } }
+
+    .material-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      padding: 14px 16px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 12px 26px -16px rgba(0,0,0,.7);
+      color: var(--text);
+      text-decoration: none;
+      transition: transform .2s, border-color .2s;
+      /* Browser skips layout/paint for cards that are off-screen */
+      content-visibility: auto;
+      contain-intrinsic-size: auto 76px;
+    }
+    .material-card:hover { border-color: rgba(0, 229, 176, .4); }
+    .material-card:active { transform: scale(0.99); }
+
+    /* Course card is a button, so reset the button look */
+    .course-card { width: 100%; text-align: left; font: inherit; cursor: pointer; }
+    .discovery-wrap[hidden], .icon-btn[hidden] { display:none !important; }
+
+    .file-icon {
+      width: 46px; height: 46px; flex-shrink: 0;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--em-soft);
+      border: 1px solid rgba(0,229,176,.28);
+      color: var(--emerald);
+    }
+    .file-icon svg { width: 22px; height: 22px; }
+    /* One accent for every file type so the list stays calm */
+    .file-icon.pdf, .file-icon.note, .file-icon.guide, .file-icon.doc, .file-icon.pq { background: var(--em-soft); color: var(--emerald); }
+
+    .material-body { flex: 1; min-width: 0; }
+    .material-title {
+      font-size: 14.5px; font-weight: 600; line-height: 1.35; margin-bottom: 4px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      word-break: break-word;
+    }
+    .material-meta {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px;
+      font-size: 12px; color: var(--muted);
+    }
+    .material-meta span + span::before { content: "\2022"; margin-right: 8px; opacity: .5; }
+    .material-arrow { color: var(--muted); display: flex; flex-shrink: 0; }
+    .material-arrow svg { width: 18px; height: 18px; }
+
+    /* Level rows: same markup as before (b / em / span), styled as list rows like the other cards */
+    .level-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 640px)  { .level-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+    @media (min-width: 1000px) { .level-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } }
+    .level-card {
+      display: grid;
+      grid-template-columns: 46px 1fr auto;
+      grid-template-areas: "ico title chev" "ico sub chev";
+      column-gap: 14px; row-gap: 2px; align-items: center;
+      width: 100%; text-align: left; padding: 14px 16px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 12px 26px -16px rgba(0,0,0,.7);
+      color: var(--text); font: inherit; cursor: pointer;
+      transition: transform .2s, border-color .2s;
+    }
+    .level-card:hover { border-color: rgba(0, 229, 176, .4); }
+    .level-card:active { transform: scale(0.98); }
+    .level-card b {
+      grid-area: ico; width: 46px; height: 46px; border-radius: 14px; font-size: 0;
+      background: var(--em-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C65D1E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z'/%3E%3Cpath d='M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z'/%3E%3C/svg%3E") center / 22px no-repeat;
+      border: 1px solid rgba(0,229,176,.28);
+    }
+    .level-card::before { content: attr(data-level) " Level"; grid-area: title; font-size: 14.5px; font-weight: 600; align-self: end; }
+    .level-card em { display: none; }
+    .level-card span { grid-area: sub; font-size: 12px; color: var(--muted); align-self: start; }
+    .level-card::after { content: "\203A"; grid-area: chev; font-size: 24px; line-height: 1; color: var(--muted); }
+
+    /* Personalised course library */
+    .course-library-controls{display:flex;flex-direction:column;gap:12px;margin:0 0 16px}
+    /* The HTML hidden attribute must win over the component's flex layout. */
+    .course-library-controls[hidden]{display:none!important}
+    .course-library-intro{color:var(--muted);font-size:13px;line-height:1.5}
+    .semester-group{margin:18px 0 24px}
+    .semester-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;font:600 15px Inter,system-ui,sans-serif;color:var(--text)}
+    .semester-status{font:600 10px Inter,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:5px 9px;border-radius:999px;background:var(--em-soft);color:var(--emerald)}
+    .semester-status.locked{background:rgba(251,191,36,.12);color:var(--amber)}
+    .course-card.is-locked{opacity:.62;cursor:not-allowed;border-color:rgba(251,191,36,.2)}
+    .course-card.is-locked .course-thumb{filter:grayscale(.45)}
+    .course-lock{display:flex;align-items:center;gap:5px;color:var(--amber);font-size:11px;font-weight:600;white-space:nowrap}
+    .course-lock svg{width:14px;height:14px}
+    .course-library-tab{min-height:42px;padding:9px 12px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:var(--muted);font:600 12px Inter,system-ui,sans-serif;cursor:pointer}
+    .course-library-tab.active{border-color:rgba(0,229,176,.5);background:var(--em-soft);color:var(--emerald)}
+    .course-card{min-height:0;text-align:left;cursor:pointer}
+    .course-thumb{width:46px;height:46px;flex:0 0 46px;overflow:hidden;display:grid;place-items:center;border:1px solid rgba(0,229,176,.2);border-radius:14px;background:linear-gradient(145deg,#172640,#0B1425);color:var(--emerald)}
+    .course-thumb svg{width:26px;height:26px}
+    .course-thumb canvas{display:block;width:100%;height:100%;object-fit:cover}
+    .course-card .material-body{min-width:0}
+    .course-card .material-title{font-weight:700}
+    .course-empty-action{display:inline-flex;margin-top:12px;padding:10px 14px;border:1px solid rgba(0,229,176,.35);border-radius:11px;background:var(--em-soft);color:var(--emerald);font:600 12px Inter,system-ui,sans-serif;cursor:pointer}
+    @media(max-width:420px){.course-library-tab{font-size:11px;padding:8px 6px}}
+    /* "Can't find a material?" card */
+    .help-card { margin-top: 4px; border-color: rgba(0,229,176,.3); background: radial-gradient(90% 120% at 100% 0%, rgba(0,229,176,.12), transparent 60%), var(--glass); }
+
+    /* ---------- States ---------- */
+    .state {
+      text-align: center; color: var(--muted); font-size: 14px;
+      padding: 36px 16px;
+    }
+    .state button, .more-btn {
+      margin-top: 12px; padding: 10px 18px;
+      background: var(--emerald); color: var(--on-em); border: none; border-radius: 12px;
+      font: inherit; font-weight: 600; cursor: pointer;
+    }
+    .more-wrap { text-align: center; padding: 8px 0 0; }
+    .more-wrap[hidden] { display: none; }
+
+    .skeleton {
+      height: 76px; border-radius: 18px;
+      background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+    }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    .live-dot {
+      display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+      background: #7F8CAC; margin-right: 6px; vertical-align: middle;
+    }
+    .live-dot.on { background: var(--emerald); box-shadow: 0 0 0 3px rgba(0, 229, 176, .2); }
+
+    /* ---------- Floating bottom navigation (same as the home page) ---------- */
+.bottom-nav {
+  position: fixed;
+  left: 0; right: 0; margin: 0 auto;      /* centers without transform */
+  width: calc(100% - 28px); max-width: 692px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  z-index: 40;
+  height: var(--nav-h);
+  display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
+  padding: 6px; border-radius: 26px;
+  /* solid background: no live blur over scrolling content */
+  background: linear-gradient(180deg, #121C32, #0C1426);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.07);
+  transform: translateZ(0);               /* own GPU layer, stays put while scrolling */
+}
+    .nav-item {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      height: 100%; min-width: 0; background: none; border: none; color: #7F8CAC;
+      font: inherit; font-size: .68rem; font-weight: 500; border-radius: 20px; position: relative; text-decoration: none;
+    }
+    .nav-item svg { width: 24px; height: 24px; }
+    .nav-item.active { color: var(--emerald); font-weight: 600; background: radial-gradient(70% 90% at 50% 0%, rgba(0,229,176,.16), rgba(0,229,176,.03)); }
+    .nav-item.active::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 2px; border-radius: 0 0 4px 4px; background: var(--emerald); box-shadow: 0 0 12px rgba(0,229,176,.5); }
+.nav-item.active svg { filter: none; }
+
+    .sheet-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(3,7,16,.82); display: none; align-items: flex-end; justify-content: center; }
+    .sheet-backdrop.open { display: flex; }
+    .sheet { width: 100%; max-width: 720px; background: var(--surface); border: 1px solid var(--border); border-radius: 24px 24px 0 0; padding: 20px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .sheet-head b { font-family: var(--serif); font-size: 1.1rem; }
+    .more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .more-tile { display: flex; align-items: center; gap: 10px; padding: 14px; background: #0D1424; border: 1px solid var(--border); border-radius: 16px; color: var(--text); text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .more-tile svg { width: 22px; height: 22px; color: var(--emerald); flex-shrink: 0; }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+/* ===== Laptop fix ===== */
+@media (min-width: 1024px){
+  .bottom-nav{display:none!important}
+  .app{max-width:none}
+  .content{padding-bottom:40px}
+  .grid,.level-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+}
+    
+  
+.learn-reader-tools,.learn-ai-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.learn-reader{background:var(--glass);border:1px solid var(--border);border-radius:18px;padding:clamp(16px,3vw,28px);line-height:1.8;font-size:15px;overflow-wrap:anywhere;min-height:220px}
+.learn-reader h1,.learn-reader h2,.learn-reader h3{font-family:var(--serif);line-height:1.35;margin:1.35em 0 .55em;color:var(--text)}
+.learn-reader h1{font-size:1.65rem}.learn-reader h2{font-size:1.3rem}.learn-reader h3{font-size:1.08rem}
+.learn-reader p{margin:.75em 0}.learn-reader ul,.learn-reader ol{padding-left:24px;margin:.7em 0}.learn-reader li{margin:.35em 0}
+.learn-reader pre{overflow:auto;padding:12px;background:#080f1d;border-radius:10px}
+.learn-reader table{width:100%;border-collapse:collapse;display:block;overflow-x:auto;margin:14px 0}.learn-reader th,.learn-reader td{border:1px solid var(--border);padding:9px 11px;text-align:left;min-width:110px}
+.learn-reader th{background:var(--em-soft);color:var(--emerald)}
+.learn-progress-line{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px;margin:9px 2px 18px}
+.learn-ai-panel{border:1px solid rgba(0,229,176,.25);border-radius:18px;padding:16px;background:radial-gradient(100% 100% at 100% 0%,rgba(0,229,176,.08),transparent 65%),var(--glass)}
+.learn-chat{display:grid;gap:12px;margin:14px 0}.learn-chat-message{padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:rgba(255,255,255,.035);line-height:1.7}
+.learn-chat-message.user{border-color:rgba(0,229,176,.3);background:var(--em-soft)}.learn-chat-message b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--emerald);margin-bottom:5px}
+.learn-ai-answer-card{display:block;min-width:0;padding:15px;border:1px solid rgba(0,229,176,.38);border-radius:16px;background:linear-gradient(145deg,rgba(0,229,176,.09),rgba(9,18,34,.96) 52%);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.learn-ai-answer-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid rgba(0,229,176,.18)}
+.learn-ai-answer-heading b{font-size:11px;letter-spacing:.09em;color:var(--emerald)}
+.learn-ai-live-dot{font-size:11px;color:var(--emerald);animation:learnAiPulse 1s infinite}
+.learn-ai-answer-content{line-height:1.75;overflow-wrap:anywhere}
+.learn-ai-answer-content h1,.learn-ai-answer-content h2,.learn-ai-answer-content h3{font-family:var(--serif);line-height:1.35;margin:1em 0 .5em;color:var(--text)}
+.learn-ai-answer-content p{margin:.65em 0}.learn-ai-answer-content ul,.learn-ai-answer-content ol{padding-left:22px;margin:.65em 0}
+.learn-ai-answer-content table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse}
+.learn-ai-answer-content td{border:1px solid var(--border);padding:8px 10px;min-width:90px}
+.learn-ai-answer-card:not(.is-error) .learn-ai-live-dot{display:none}
+.learn-ai-answer-card.is-error{border-color:rgba(248,113,113,.4);background:rgba(127,29,29,.12)}
+@keyframes learnAiPulse{50%{opacity:.25}}
+.learn-ask-form{display:flex;gap:9px;align-items:flex-end}.learn-ask-form textarea{flex:1;min-width:0;resize:vertical;min-height:48px;padding:12px;border-radius:12px;border:1px solid var(--border);background:#0b1424;color:var(--text);font:inherit}
+.learn-ask-form button{margin:0;white-space:nowrap}.learn-topic-card{align-items:flex-start}.learn-topic-card .material-meta{line-height:1.5}
+.learn-status{padding:13px 15px;border:1px dashed var(--border);border-radius:13px;color:var(--muted);font-size:13px}
+.learn-generation-status{display:flex;align-items:center;gap:12px;margin:12px 0;padding:14px 16px;border:1px solid rgba(0,229,176,.28);border-radius:14px;background:linear-gradient(110deg,rgba(0,229,176,.09),rgba(0,229,176,.025));color:var(--text);font-size:13px}
+.learn-generation-orbit{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.learn-generation-orbit span{width:7px;height:7px;border-radius:50%;background:var(--emerald);opacity:.35;animation:learnGenerationDot 1.05s infinite ease-in-out}
+.learn-generation-orbit span:nth-child(2){animation-delay:.16s}
+.learn-generation-orbit span:nth-child(3){animation-delay:.32s}
+.learn-generation-label{font-weight:650;letter-spacing:.01em}
+.learn-generation-caption{display:block;margin-top:3px;color:var(--muted);font-size:11px}
+@keyframes learnGenerationDot{0%,60%,100%{transform:translateY(0);opacity:.3}30%{transform:translateY(-5px);opacity:1}}
+
+@media(max-width:520px){.learn-ask-form{flex-direction:column;align-items:stretch}.learn-ask-form button{width:100%}.learn-reader-tools .course-library-tab{flex:1}.learn-reader{font-size:14px}}
+
+.learn-reader table{width:100%;border-collapse:separate;border-spacing:0;margin:16px 0 20px;display:block;max-width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:12px;font-size:13px}
+.learn-reader th,.learn-reader td{padding:11px 12px;text-align:left;vertical-align:top;border-right:1px solid var(--border);border-bottom:1px solid var(--border);min-width:110px;line-height:1.55}
+.learn-reader th{background:rgba(0,229,176,.12);color:var(--text);font-weight:700}
+.learn-reader tr:last-child td{border-bottom:0}.learn-reader td:last-child,.learn-reader th:last-child{border-right:0}
+.learn-reader .katex-display{overflow-x:auto;overflow-y:hidden;padding:10px 2px;margin:14px 0;color:var(--text)}
+.learn-reader .katex{font-size:1.05em}.learn-generated-figure{margin:18px 0;padding:10px;border:1px solid var(--border);border-radius:14px;background:rgba(255,255,255,.025)}
+.learn-generated-image{display:block;width:100%;height:auto;max-height:520px;object-fit:contain;border-radius:9px}.prime-image-slot{display:block;margin:14px 0;padding:18px;border:1px dashed var(--border);border-radius:12px;color:var(--muted);font-size:13px;text-align:center}.prime-image-slot.is-unavailable{opacity:.75}
+
+/* PRIME MOTION SYSTEM — immersive learning surfaces and deliberate interaction feedback */
+.learn-reader-tools{position:relative;isolation:isolate;padding:10px;border:1px solid rgba(0,229,176,.13);border-radius:18px;background:linear-gradient(135deg,rgba(17,38,43,.78),rgba(10,19,34,.76));box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 14px 34px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%)}
+.learn-reader-tools .course-library-tab{position:relative;isolation:isolate;overflow:hidden;min-height:42px;padding:10px 14px;border:1px solid rgba(0,229,176,.16);border-radius:12px;background:rgba(255,255,255,.035);color:var(--text);font-weight:650;letter-spacing:-.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.045);transition:transform .42s cubic-bezier(.2,.85,.2,1),background .32s ease,border-color .32s ease,color .32s ease,box-shadow .32s ease}
+.learn-reader-tools .course-library-tab::after{content:"";position:absolute;inset:0;z-index:-1;opacity:0;background:linear-gradient(115deg,transparent 12%,rgba(255,255,255,.12) 48%,transparent 82%);transform:translateX(-115%);transition:transform .7s cubic-bezier(.2,.75,.2,1),opacity .3s ease}
+.learn-reader-tools .course-library-tab:hover{transform:translateY(-2px);border-color:rgba(0,229,176,.42);box-shadow:0 9px 24px rgba(0,0,0,.2),0 0 20px rgba(0,229,176,.07)}
+.learn-reader-tools .course-library-tab:hover::after{opacity:1;transform:translateX(115%)}
+.learn-reader-tools .course-library-tab:active{transform:scale(.96);transition-duration:.12s}
+.learn-reader-tools .course-library-tab.is-active{color:#041711;background:linear-gradient(135deg,#00E5B0,#00E5B0 58%,#00C99B);border-color:rgba(0,229,176,.8);box-shadow:0 0 0 1px rgba(0,229,176,.16),0 7px 22px rgba(0,229,176,.2),inset 0 1px 0 rgba(255,255,255,.42)}
+.learn-reader-tools .course-library-tab[aria-pressed="true"]{font-weight:800}
+.learn-reader{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 94% 0%,rgba(0,229,176,.10),transparent 34%),linear-gradient(155deg,rgba(16,31,43,.96),rgba(7,15,29,.98) 64%);border-color:rgba(0,229,176,.17);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 20px 48px rgba(0,0,0,.22);transition:border-color .4s ease,box-shadow .4s ease}
+.learn-reader:focus-within{border-color:rgba(0,229,176,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 22px 52px rgba(0,0,0,.24),0 0 28px rgba(0,229,176,.045)}
+.learn-reader h1,.learn-reader h2,.learn-reader h3{letter-spacing:-.025em;text-wrap:pretty}
+.learn-reader h2{padding-bottom:9px;border-bottom:1px solid rgba(0,229,176,.15)}
+.learn-reader blockquote{margin:16px 0;padding:12px 16px;border-left:3px solid var(--emerald);border-radius:0 12px 12px 0;background:rgba(0,229,176,.055)}
+.learn-reader img,.learn-generated-figure{transition:transform .55s cubic-bezier(.2,.8,.2,1),border-color .35s ease,box-shadow .35s ease}
+@media(hover:hover) and (pointer:fine){.learn-reader img:hover{transform:scale(1.012)}.learn-generated-figure:hover{border-color:rgba(0,229,176,.32);box-shadow:0 14px 34px rgba(0,0,0,.2)}}
+.learn-ai-panel{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 100% 0%,rgba(0,229,176,.12),transparent 48%),linear-gradient(145deg,rgba(16,31,43,.94),rgba(8,16,30,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 18px 42px rgba(0,0,0,.2)}
+.learn-ai-answer-card{transition:border-color .35s ease,box-shadow .35s ease,transform .35s cubic-bezier(.2,.8,.2,1)}
+.learn-ai-answer-card:focus-within{border-color:rgba(0,229,176,.62);box-shadow:0 16px 34px rgba(0,0,0,.22),0 0 24px rgba(0,229,176,.07)}
+.learn-progress-line{align-items:center;padding:10px 12px;border:1px solid rgba(0,229,176,.12);border-radius:12px;background:rgba(255,255,255,.025);font-variant-numeric:tabular-nums}
+.material-card,.level-card{transform:translateZ(0);transform-origin:center;transition:transform .48s cubic-bezier(.2,.85,.2,1),border-color .35s ease,box-shadow .35s ease,background .35s ease}
+@media(hover:hover) and (pointer:fine){.material-card:hover,.level-card:hover{transform:perspective(900px) translateY(-5px) rotateX(.7deg);border-color:rgba(0,229,176,.38);box-shadow:0 20px 42px rgba(0,0,0,.26),0 0 24px rgba(0,229,176,.055)}}
+.material-card:active,.level-card:active{transform:scale(.975);transition-duration:.12s}
+.learn-reader-tools .course-library-tab:focus-visible{outline:2px solid rgba(0,229,176,.85);outline-offset:3px}
+@media(max-width:520px){.learn-reader-tools{gap:7px;padding:8px}.learn-reader-tools .course-library-tab{min-height:44px;padding:9px 10px;font-size:12px}.learn-reader{border-radius:16px}}
+@media(prefers-reduced-motion:reduce){.learn-reader-tools .course-library-tab,.learn-reader-tools .course-library-tab::after,.learn-reader,.learn-reader img,.learn-generated-figure,.learn-ai-answer-card,.material-card,.level-card{transition:none!important;transform:none!important}}
+
+
+/* PRIME Learn motion — active study controls and lesson transitions */
+.learn-control,.learn-action,.learn-tab,.course-library-tab{transition:transform .32s cubic-bezier(.2,.8,.2,1),background .3s ease,border-color .3s ease,color .3s ease,box-shadow .3s ease}
+.learn-control:active,.learn-action:active,.learn-tab:active{transform:scale(.94)}
+.learn-control.is-active,.learn-control.active,.learn-action.is-active{border-color:rgba(0,229,176,.65)!important;background:rgba(0,229,176,.16)!important;color:#00E5B0!important;box-shadow:0 0 0 3px rgba(0,229,176,.07),0 0 18px rgba(0,229,176,.12)}
+.learn-ai-live-dot{animation:learnLivePulse 1.35s ease-in-out infinite}
+@keyframes learnLivePulse{0%,100%{opacity:.45;transform:scale(.82)}50%{opacity:1;transform:scale(1.18)}}
+.learn-ai-answer-card{animation:learnAnswerEnter .48s cubic-bezier(.2,.8,.2,1) both}
+@keyframes learnAnswerEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.material-card,.level-card,.course-card{will-change:transform}
+@media(prefers-reduced-motion:reduce){.learn-ai-live-dot{animation:none!important}.learn-ai-answer-card{animation:none!important}}
+
+
+.learn-pdf-materials{display:grid;gap:10px;margin:12px 0 18px}.learn-pdf-card{padding:14px;border:1px solid rgba(0,229,176,.2);border-radius:15px;background:linear-gradient(145deg,rgba(16,31,43,.96),rgba(7,15,29,.98))}.learn-pdf-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.learn-pdf-title{font-size:13px;font-weight:750;overflow-wrap:anywhere}.learn-pdf-open{flex-shrink:0;padding:8px 11px;border-radius:9px;background:rgba(0,229,176,.12);color:#00E5B0;text-decoration:none;font-size:11px;font-weight:800}.learn-pdf-meta{display:block;margin-top:7px;color:var(--muted);font-size:11px}.learn-pdf-topics{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.learn-pdf-topic{padding:5px 8px;border:1px solid rgba(0,229,176,.14);border-radius:8px;background:rgba(0,229,176,.06);font-size:11px;color:var(--text)}
+
+
+    /* Materials level selector: emerald labels and emerald book icons. */
+    .level-card::before {
+      color: #00E5B0 !important;
+    }
+    .level-card b {
+      color: #00E5B0 !important;
+      background-color: rgba(0,229,176,.12) !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300E5B0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z'/%3E%3Cpath d='M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z'/%3E%3C/svg%3E") !important;
+      border-color: rgba(0,229,176,.42) !important;
+    }
+
+    /* Strong, visible course tiles across every Materials step.
+       Keep these borders above the global theme's generic card reset. */
+    /* Apply frames to every rendered card, including nested/dynamically
+       generated course tiles and PDF cards (not just direct children). */
+    #learnLevelGrid .level-card,
+    #learnCourseGrid .course-card,
+    #learnTopicGrid .material-card,
+    #learnPdfMaterials .learn-pdf-card,
+    #learnCourseGrid .material-card,
+    #learnTopicGrid .course-card {
+      border: 1px solid #405477 !important;
+      border-color: #405477 !important;
+      background: #0B1530 !important;
+      border-radius: 16px !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 8px 20px rgba(0,0,0,.22) !important;
+      outline: none;
+    }
+    #learnLevelGrid .level-card:hover,
+    #learnCourseGrid .course-card:hover,
+    #learnTopicGrid .material-card:hover,
+    #learnPdfMaterials .learn-pdf-card:hover {
+      border-color: #60799F !important;
+    }
+    #learnLevelGrid .level-card:focus-visible,
+    #learnCourseGrid .course-card:focus-visible,
+    #learnTopicGrid .material-card:focus-visible,
+    #learnPdfMaterials .learn-pdf-card:focus-visible {
+      outline: 2px solid #00E5B0 !important;
+      outline-offset: 2px;
+    }
+    /* Avoid creating a separate compositor layer for every course tile. */
+    .material-card, .level-card, .course-card { will-change: auto; }
+
+
+    /* PRIME CBT Materials: consistent framed, fully clickable cards. */
+    #learnLevelGrid .level-card,
+    #learnCourseGrid .course-card,
+    #learnTopicGrid .learn-topic-card,
+    #learnPdfMaterials .learn-pdf-card {
+      box-sizing: border-box !important;
+      width: 100%;
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px !important;
+      border: 1px solid #405477 !important;
+      border-radius: 16px !important;
+      background: #0B1530 !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 7px 18px rgba(0,0,0,.2) !important;
+      cursor: pointer;
+      transition: border-color .18s ease, background .18s ease, transform .18s ease;
+    }
+    #learnLevelGrid .level-card:hover,
+    #learnCourseGrid .course-card:hover,
+    #learnTopicGrid .learn-topic-card:hover {
+      border-color: #C65D1E !important;
+      background: #101D3A !important;
+    }
+    #learnLevelGrid .level-card:active,
+    #learnCourseGrid .course-card:active,
+    #learnTopicGrid .learn-topic-card:active { transform: scale(.99); }
+    #learnLevelGrid .level-card:focus-visible,
+    #learnCourseGrid .course-card:focus-visible,
+    #learnTopicGrid .learn-topic-card:focus-visible {
+      outline: 2px solid #C65D1E !important;
+      outline-offset: 3px;
+    }
+    #learnLevelGrid .learn-choice-copy,
+    #learnCourseGrid .learn-choice-copy,
+    #learnTopicGrid .learn-choice-copy { flex: 1; min-width: 0; }
+    #learnLevelGrid .learn-arrow-button,
+    #learnCourseGrid .learn-arrow-button,
+    #learnTopicGrid .learn-arrow-button { display: none !important; }
+  
+    /* PRIME Materials card restoration: the current renderer uses learn-choice-* markup. */
+    :root {
+      --bg: #071329;
+      --surface: #10213D;
+      --surface-2: #172D4E;
+      --border: #294466;
+      --text: #F1F7FF;
+      --muted: #A7B8D2;
+      --emerald: #00E5B0;
+      --emerald-bright: #00E5B0;
+      --teal: #00E5B0;
+      --em-soft: rgba(0,229,176,.14);
+      --on-em: #06101A;
+      --glass: linear-gradient(145deg,rgba(17,36,65,.98),rgba(9,24,46,.98));
+    }
+    body { background: var(--bg); }
+    body::before {
+      background:
+        radial-gradient(100% 48% at 100% 0%,rgba(55,112,190,.20),transparent 65%),
+        radial-gradient(85% 45% at 0% 48%,rgba(0,229,176,.11),transparent 70%);
+    }
+    .learn-choice-card {
+      box-sizing: border-box !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 14px !important;
+      width: 100%;
+      min-width: 0;
+      min-height: 88px;
+      padding: 16px !important;
+      border: 1px solid #365578 !important;
+      border-radius: 17px !important;
+      background: linear-gradient(145deg,#122746,#0C1D37) !important;
+      color: var(--text) !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.07),0 8px 20px rgba(0,0,0,.22) !important;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color .18s ease,background .18s ease,transform .18s ease;
+    }
+    .learn-choice-card:hover {
+      border-color: var(--emerald) !important;
+      background: linear-gradient(145deg,#173453,#102644) !important;
+    }
+    .learn-choice-card:active { transform: scale(.99); }
+    .learn-choice-card:focus-visible {
+      outline: 2px solid var(--emerald) !important;
+      outline-offset: 3px;
+    }
+    .learn-choice-icon {
+      position: relative;
+      display: grid;
+      place-items: center;
+      flex: 0 0 48px;
+      width: 48px;
+      height: 48px;
+      border: 1px solid rgba(0,229,176,.38);
+      border-radius: 14px;
+      background: rgba(0,229,176,.12);
+      color: var(--emerald);
+    }
+    .learn-choice-icon svg { width: 25px; height: 25px; color: var(--emerald); }
+    .learn-choice-copy {
+      display: flex !important;
+      flex: 1 1 auto;
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      justify-content: center;
+      gap: 5px;
+      min-width: 0;
+      width: 100%;
+      line-height: 1.35;
+    }
+    .learn-choice-copy strong {
+      display: block !important;
+      width: 100%;
+      color: #F3F7FF;
+      font-size: 15px;
+      font-weight: 750;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+    .learn-choice-copy small {
+      display: block !important;
+      width: 100%;
+      margin: 0 !important;
+      color: #A7B8D2;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.45;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    #learnLevelGrid .level-card::before,
+    #learnLevelGrid .level-card::after { content: none !important; display: none !important; }
+    #learnLevelGrid .level-card { display:flex !important; grid-template-columns:none !important; }
+    #learnLevelGrid .level-card .learn-choice-icon {
+      background: rgba(0,229,176,.14);
+      border-color: rgba(0,229,176,.42);
+    }
+    #learnLevelGrid .level-card .learn-choice-icon svg { color: var(--emerald); }
+    #learnCourseGrid .course-card { display:flex !important; }
+    #learnCourseGrid .course-thumb {
+      display:grid !important;
+      flex:0 0 48px;
+      width:48px;
+      height:48px;
+      padding:0;
+      color:var(--emerald);
+      background:rgba(0,229,176,.12);
+      border:1px solid rgba(0,229,176,.35);
+      border-radius:14px;
+    }
+    #learnCourseGrid .course-thumb svg { width:25px;height:25px; }
+    #learnTopicGrid .learn-topic-card { display:flex !important; align-items:center !important; }
+    #learnTopicGrid .topic-number {
+      display:grid !important;
+      grid-template-rows:1fr auto;
+      gap:0;
+      flex:0 0 48px;
+      width:48px;
+      height:48px;
+      padding:5px;
+      border:1px solid rgba(0,229,176,.42);
+      border-radius:14px;
+      background:rgba(0,229,176,.12);
+      color:var(--emerald);
+    }
+    #learnTopicGrid .topic-number svg {
+      position:absolute;
+      top:4px;
+      right:4px;
+      width:12px;
+      height:12px;
+      opacity:.85;
+    }
+    #learnTopicGrid .topic-number b {
+      display:block;
+      align-self:center;
+      justify-self:center;
+      color:var(--emerald);
+      font-size:19px;
+      font-weight:850;
+      line-height:1;
+      letter-spacing:-.04em;
+    }
+    #learnCourseGrid .course-card,
+    #learnTopicGrid .learn-topic-card,
+    #learnLevelGrid .level-card { border-color:#365578 !important; }
+    #learnPdfMaterials .learn-pdf-card {
+      box-sizing:border-box;
+      width:100%;
+      padding:14px 15px;
+      border:1px solid #365578 !important;
+      border-radius:16px;
+      background:linear-gradient(145deg,#122746,#0C1D37) !important;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 7px 18px rgba(0,0,0,.2);
+    }
+    #learnPdfMaterials .learn-pdf-head {
+      display:flex;
+      align-items:center;
+      width:100%;
+      min-width:0;
+      gap:12px;
+    }
+    #learnPdfMaterials .learn-pdf-title {
+      display:block;
+      flex:1 1 auto;
+      min-width:0;
+      color:#F3F7FF;
+      line-height:1.45;
+      overflow-wrap:anywhere;
+    }
+    #learnPdfMaterials .learn-pdf-open {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      flex:0 0 auto;
+      margin-left:auto;
+      min-height:38px;
+      padding:8px 13px;
+      border:1px solid rgba(0,229,176,.42);
+      border-radius:10px;
+      background:rgba(0,229,176,.13);
+      color:var(--emerald);
+      white-space:nowrap;
+      font-size:12px;
+      font-weight:800;
+    }
+    #learnPdfMaterials .learn-pdf-open:hover {
+      background:rgba(0,229,176,.22);
+      border-color:var(--emerald);
+    }
+    .learn-load-error {
+      display:flex;
+      flex-direction:column;
+      align-items:flex-start;
+      gap:9px;
+      padding:18px;
+      border:1px solid rgba(0,229,176,.32);
+      border-radius:16px;
+      background:#10213D;
+      color:var(--text);
+    }
+    .learn-load-error p { color:var(--muted);font-size:13px;line-height:1.5; }
+    .learn-load-error button {
+      min-height:40px;
+      padding:9px 16px;
+      border:0;
+      border-radius:10px;
+      background:var(--emerald);
+      color:#06101A;
+      font:700 13px Inter,system-ui,sans-serif;
+    }
+    .learn-load-error-icon {
+      display:grid;
+      place-items:center;
+      width:30px;
+      height:30px;
+      border-radius:50%;
+      background:rgba(0,229,176,.14);
+      color:var(--emerald);
+      font-weight:800;
+    }
+    @media(max-width:380px) {
+      .learn-choice-card { gap:11px !important;padding:13px !important; }
+      .learn-choice-icon { flex-basis:44px;width:44px;height:44px; }
+      #learnPdfMaterials .learn-pdf-head { gap:8px; }
+      #learnPdfMaterials .learn-pdf-open { padding:7px 9px;font-size:11px; }
+    }
+
+
+    /* Restore the visible frame around every course tile in the Materials flow. */
+    #learnCourseGrid > .learn-choice-card.course-card,
+    #learnCourseGrid .learn-choice-card.course-card {
+      box-sizing: border-box !important;
+      display: flex !important;
+      align-items: center !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      min-height: 88px !important;
+      padding: 16px !important;
+      border: 1px solid #365578 !important;
+      border-radius: 17px !important;
+      background: linear-gradient(145deg, #122746, #0C1D37) !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 20px rgba(0,0,0,.22) !important;
+      color: #F1F7FF !important;
+      text-align: left !important;
+    }
+    #learnCourseGrid .learn-choice-card.course-card:hover {
+      border-color: #00E5B0 !important;
+      background: linear-gradient(145deg, #173453, #102644) !important;
+    }
+    #learnCourseGrid .learn-choice-card.course-card:focus-visible {
+      outline: 2px solid #00E5B0 !important;
+      outline-offset: 3px !important;
+    }
+
+
+    /* Enforce a clear, consistent frame on every course card rendered for every level. */
+    #learnCourseGrid > .course-card,
+    #learnCourseGrid .course-card,
+    #learnCourseGrid article.learn-choice-card.course-card {
+      box-sizing: border-box !important;
+      display: flex !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      min-height: 88px !important;
+      padding: 16px !important;
+      border: 1.5px solid #365578 !important;
+      border-radius: 17px !important;
+      background: linear-gradient(145deg, #122746, #0C1D37) !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 8px 20px rgba(0,0,0,.24) !important;
+      overflow: visible;
+    }
+    #learnCourseGrid > .course-card:hover,
+    #learnCourseGrid .course-card:hover {
+      border-color: #00E5B0 !important;
+    }
+    #learnCourseGrid > .course-card:focus-visible,
+    #learnCourseGrid .course-card:focus-visible {
+      outline: 2px solid #00E5B0 !important;
+      outline-offset: 3px !important;
+    }
+    #learnCourseGrid > .course-card:active,
+    #learnCourseGrid .course-card:active {
+      transform: scale(.99);
+    }
+
+  </style>
+  <link rel="stylesheet" href="prime-motion.css?v=2">
+</head>
+<body class="pn-has-bottom pn-shared-nav-ready" data-nav="bottom-only">
+  <div class="app">
+    <header class="topbar">
+      <a href="home.html" class="back-btn" aria-label="Back to Home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </a>
+      <div class="topbar-text">
+        <h1>Materials</h1>
+        <p><span class="live-dot" id="liveDot"></span><span id="liveText">Connecting…</span></p>
+      </div>
+ </header>
+
+    <div class="search-wrap">
+      <label class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="search" id="searchInput" placeholder="Search levels, courses or topics..." autocomplete="off" aria-label="Search materials">
+      </label>
+    </div>
+    <div class="discovery-wrap" aria-label="Material discovery filters" hidden>
+      <label class="discovery-field"><span>Course</span><select id="courseFilter"><option value="">All courses</option></select></label>
+      <label class="discovery-field"><span>Semester</span><select id="semesterFilter"><option value="">All semesters</option><option value="first">First semester</option><option value="second">Second semester</option></select></label>
+      <label class="discovery-field"><span>Sort</span><select id="sortFilter"><option value="az">A–Z</option><option value="newest">Newest</option><option value="oldest">Oldest</option></select></label>
+    </div>
+
+    <!-- The All / PDF / Past questions tabs are drawn here by the script below (they show even before any data loads) -->
+    <nav class="categories" id="categories" aria-label="Categories">
+      <button type="button" class="cat-chip active" data-category="all">All</button>
+      <button type="button" class="cat-chip" data-category="PDF">PDF</button>
+      <button type="button" class="cat-chip" data-category="Past questions">Past questions</button>
+    </nav>
+
+    <main class="content">
+<section class="section" id="learnLevels"><div class="section-header"><h2>Choose your level</h2><span class="count">100L – 600L</span></div><div class="level-grid" id="learnLevelGrid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div></section>
+<section class="section" id="learnCourses" hidden><div class="section-header"><div class="head-left"><button class="clear-btn learn-nav-button" id="learnBackLevels" type="button">← Levels</button><h2 id="learnCourseHeading">Courses</h2></div><span class="count" id="learnCourseCount"></span></div><div class="grid" id="learnCourseGrid"></div></section>
+<section class="section" id="learnTopics" hidden><div class="section-header"><div class="head-left"><button class="clear-btn learn-nav-button" id="learnBackCourses" type="button">← Courses</button><h2 id="learnTopicHeading">Topics</h2></div><span class="count" id="learnTopicCount"></span></div><p class="course-library-intro" id="learnTopicIntro"></p><div id="learnPdfMaterials" class="learn-pdf-materials"></div><div class="grid" id="learnTopicGrid"></div></section>
+<section class="section" id="learnReaderSection" hidden><div class="section-header"><div class="head-left"><button class="clear-btn learn-nav-button" id="learnBackTopics" type="button">← Topics</button><h2 id="learnReaderHeading">Lesson</h2></div><span class="count" id="learnReaderMeta"></span></div>
+<div class="learn-reader-tools"><button class="course-library-tab" id="learnListen">▶ Listen to lesson</button><button class="course-library-tab" id="learnPause">Ⅱ Pause</button><button class="course-library-tab" id="learnStop">■ Stop</button><button class="course-library-tab" id="learnBookmark">☆ Bookmark</button><button class="course-library-tab" id="learnDone">Mark complete</button></div>
+<p class="course-library-intro" id="learnSummary"></p><div class="learn-generation-status" id="learnGenerationStatus" role="status" aria-live="polite" hidden><span class="learn-generation-orbit" aria-hidden="true"><span></span><span></span><span></span></span><span><span class="learn-generation-label">PRIME AI is building your detailed lesson</span><small class="learn-generation-caption">Preparing your lesson sections. This can take a little while.</small></span></div><article class="learn-reader" id="learnReader"><div class="state">Choose a topic to begin learning.</div></article>
+<div class="learn-progress-line"><span id="learnProgressLabel">Your reading progress is saved as you study.</span><span id="learnProgressPercent">0%</span></div>
+<section class="learn-ai-panel"><div class="section-header"><div><h2>Ask PRIME AI</h2><p class="course-library-intro">Ask follow-up questions, request simpler explanations, examples or step-by-step guidance. PRIME AI uses your selected lesson as context.</p></div></div>
+<div class="learn-chat" id="learnChat"><p class="course-library-intro">Your tutor is ready.</p></div><form class="learn-ask-form" id="learnAskForm"><textarea id="learnQuestion" rows="2" placeholder="Ask PRIME AI to explain a concept, solve an example, or clarify something…" required></textarea><button class="more-btn" id="learnAskButton" type="submit">Ask PRIME AI</button></form><div class="learn-ai-actions"><button class="course-library-tab" id="learnSpeakAnswer">▶ Listen to answer</button><button class="course-library-tab" id="learnClearChat">Clear conversation</button></div></section></section>
+<div class="state" id="learnState" hidden></div></main>
+
+    <div class="sheet-backdrop" id="moreSheet">
+      <div class="sheet" role="dialog" aria-modal="true" aria-label="More">
+        <div class="sheet-head"><b>More</b><button type="button" class="clear-btn" id="moreClose">Close</button></div>
+        <div class="more-grid">
+          <a href="profile.html" class="more-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>Profile</a>
+          <a href="home.html#support" class="more-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>Support</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>window.SUPABASE_URL="https://ibuqvaqlkpcqqreybiec.supabase.co";window.SUPABASE_ANON_KEY="sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";</script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js" defer></script>
+  <!-- PDF.js is loaded on demand by learn.js?v=20261215-natural-pdf-order-2 only when PDF topic extraction is used. -->
+  <script src="learn.js?v=20261216-materials-restored-1" defer></script>
+  <!-- Page prefetch is handled by shared nav.js with connection-aware throttling. -->
+  <script src="sidebar.js?v=20261206r4"></script>
+<script src="prime-motion.js?v=1" defer></script>
+
+
+  
+<nav class="pn-bottom" aria-label="Main navigation">
+  <a href="home.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+  <a href="practice.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 14l2 2 4-4"/></svg><span>Practice</span></a>
+  <a href="materials.html" class="pn-item is-active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14M12 7c-1.2-2-3.1-3-6-3H3v13h4c2.2 0 3.8.7 5 2M12 7c1.2-2 3.1-3 6-3h3v13h-4c-2.2 0-3.8.7-5 2"/></svg><span>Materials</span></a>
+  <a href="community.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Community</span></a>
+  <a href="profile.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></a>
+</nav>
+
+<script src="nav.js?v=20261217-connect-repair-1" defer></script>
+</body>
+</html>

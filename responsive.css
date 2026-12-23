@@ -1,0 +1,378 @@
+/* PRIME-CBT: fill the screen on laptops/desktops */
+html, body {
+  width: 100%;
+  max-width: none !important;
+  margin: 0;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+/* remove width caps on page wrappers (modals and popups are left alone) */
+main,
+[class*="container"]:not([class*="modal"]):not([class*="toast"]),
+[class*="wrapper"]:not([class*="modal"]):not([class*="toast"]),
+[class*="shell"],
+[class*="layout"],
+[class*="page"]:not([class*="modal"]) {
+  max-width: none !important;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* laptop and larger: comfortable side padding that scales with the screen */
+@media (min-width: 1024px) {
+  main,
+  [class*="content"]:not([class*="modal"]) {
+    padding-left: clamp(24px, 4vw, 64px);
+    padding-right: clamp(24px, 4vw, 64px);
+  }
+
+  /* any card grid fills the row and reflows */
+  [class*="grid"],
+  [class*="cards"] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+  }
+}
+
+/* big screens: keep text readable but still use the space */
+@media (min-width: 1600px) {
+  main, [class*="content"]:not([class*="modal"]) {
+    padding-left: 6vw;
+    padding-right: 6vw;
+  }
+}
+
+img, video, canvas, table { max-width: 100%; }
+
+/* ===== Shared bottom nav: same size on every page ===== */
+html:root { --nav-h: 84px; }              /* bigger frame; page padding follows it */
+
+html body .bottom-nav {
+  position: fixed;
+  left: 0; right: 0; margin: 0 auto;
+  width: calc(100% - 24px);
+  max-width: 760px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  z-index: 40;
+  height: var(--nav-h);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 30px;
+  background: linear-gradient(180deg, #121C32, #0C1426);
+  border: 1px solid var(--border, #273852);
+  box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.07);
+  transform: translateZ(0);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html body .bottom-nav .nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 100%;
+  min-width: 0;
+  border-radius: 22px;
+  font-size: .76rem;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+}
+
+html body .bottom-nav .nav-item svg {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+html body .bottom-nav .nav-item.active svg { filter: none; }
+
+/* Keep page content clear of the taller nav */
+html body .content {
+  padding-bottom: calc(var(--nav-h) + 44px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Small phones: slightly tighter so 5 buttons never crowd */
+@media (max-width: 360px) {
+  html:root { --nav-h: 78px; }
+  html body .bottom-nav .nav-item { font-size: .7rem; }
+  html body .bottom-nav .nav-item svg { width: 25px; height: 25px; }
+}
+
+/* ===== FINAL: one nav size on every page (keep this LAST) ===== */
+@media (max-width: 1023.98px) {
+  html:root { --pn-h: 72px !important; --nav-h: 72px !important; }
+
+  html body nav.pn-bottom,
+  html body nav.bottom-nav {
+    box-sizing: border-box !important;
+    position: fixed !important;
+    left: 0 !important; right: 0 !important;
+    margin: 0 auto !important;
+    transform: none !important;
+    width: calc(100% - 24px) !important;
+    max-width: 760px !important;
+    height: 72px !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 10px) !important;
+    padding: 6px !important;
+    gap: 4px !important;
+    border-radius: 24px !important;
+    max-width: 520px !important;
+    display: grid !important;
+    align-items: center !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  html body nav.bottom-nav { grid-template-columns: repeat(5, minmax(0,1fr)) !important; }
+  html body nav.pn-bottom { grid-template-columns: repeat(4, minmax(0,1fr)) !important; grid-auto-flow: row !important; }
+
+  html body nav.pn-bottom .pn-item,
+  html body nav.bottom-nav .nav-item {
+    box-sizing: border-box !important;
+    height: 100% !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+    font-size: .76rem !important;
+    line-height: 1 !important;
+    border-radius: 22px !important;
+  }
+
+  html body nav.pn-bottom .pn-item svg,
+  html body nav.bottom-nav .nav-item svg {
+    width: 28px !important;
+    height: 28px !important;
+    filter: none !important;
+  }
+
+  html body main,
+  html body .content {
+    padding-bottom: calc(84px + 44px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+@media (max-width: 360px) {
+  html:root { --pn-h: 78px !important; --nav-h: 78px !important; }
+  html body nav.pn-bottom,
+  html body nav.bottom-nav { height: 78px !important; }
+  html body nav.pn-bottom .pn-item,
+  html body nav.bottom-nav .nav-item { font-size: .7rem !important; }
+  html body nav.pn-bottom .pn-item svg,
+  html body nav.bottom-nav .nav-item svg { width: 25px !important; height: 25px !important; }
+}
+
+
+/* Desktop navigation starts at the same 1024px breakpoint as the shared drawer. */
+@media (min-width: 1024px) {
+  html body nav.bottom-nav,
+  html body:not([data-nav="bottom-only"]) nav.pn-bottom { display: none !important; }
+}
+@media (min-width: 1024px) {
+  html body .app { width: 100% !important; max-width: none !important; }
+  html body #topAvatar { display: none !important; }
+  html body .content { min-width: 0; }
+}
+
+/* PRIME CBT — site-wide soft glass visual pass; CSS-only, no structure or behaviour changes. */
+:root{--pc-glass:rgba(16,31,39,.62);--pc-glass-strong:rgba(13,27,35,.88);--pc-glass-border:rgba(166,235,211,.14);--pc-glass-shadow:0 16px 42px rgba(0,0,0,.22);--pc-ease:cubic-bezier(.22,.8,.24,1)}
+html body{background-image:radial-gradient(ellipse at 8% 4%,rgba(16,185,129,.075),transparent 34%),radial-gradient(ellipse at 92% 32%,rgba(45,212,191,.045),transparent 32%);background-attachment:fixed}
+html body :is(.card,.welcome,.hero,.course-banner,.course-stat,.panel,.stat-card,.feature-card,.action-card,.material-card,.topic-card,.sheet,.modal,.dialog,.more-tile){background-color:var(--pc-glass);border-color:var(--pc-glass-border);box-shadow:inset 0 1px 0 rgba(255,255,255,.055),var(--pc-glass-shadow);-webkit-backdrop-filter:blur(18px) saturate(135%);backdrop-filter:blur(18px) saturate(135%);transition:background-color .28s var(--pc-ease),border-color .28s var(--pc-ease),box-shadow .28s var(--pc-ease),transform .28s var(--pc-ease)}
+html body :is(.card,.feature-card,.action-card,.material-card,.topic-card,.more-tile):hover{background-color:rgba(22,48,48,.76);border-color:rgba(52,211,153,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.075),0 18px 42px rgba(0,0,0,.27),0 0 24px rgba(16,185,129,.045);transform:translateY(-2px)}
+html body :is(.card,.feature-card,.action-card,.material-card,.topic-card,.more-tile):active{transform:scale(.985);transition-duration:.12s}
+html body :is(button,.btn,[role="button"],input,select,textarea){transition:background-color .22s var(--pc-ease),border-color .22s var(--pc-ease),box-shadow .22s var(--pc-ease),color .22s var(--pc-ease),transform .22s var(--pc-ease)}
+html body :is(button,.btn,[role="button"]):focus-visible{outline:2px solid rgba(52,211,153,.78);outline-offset:3px;box-shadow:0 0 0 5px rgba(16,185,129,.10)}
+html body :is(input,select,textarea){border-color:rgba(166,235,211,.16)}
+html body :is(input,select,textarea):focus{border-color:rgba(52,211,153,.58);box-shadow:0 0 0 3px rgba(16,185,129,.10)}
+html body :is(.modal,.dialog,.sheet,.dropdown,.popover){background:var(--pc-glass-strong);border-color:var(--pc-glass-border);box-shadow:0 24px 70px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.06);-webkit-backdrop-filter:blur(24px) saturate(145%);backdrop-filter:blur(24px) saturate(145%)}
+html body :is(.skeleton,.sk,.shimmer){background:linear-gradient(100deg,rgba(255,255,255,.035) 20%,rgba(52,211,153,.10) 38%,rgba(255,255,255,.035) 56%);background-size:220% 100%;animation:pcSoftShimmer 2.2s ease-in-out infinite}
+@keyframes pcSoftShimmer{to{background-position-x:-220%}}
+@media(hover:none){html body :is(.card,.feature-card,.action-card,.material-card,.topic-card,.more-tile):hover{transform:none}}
+@media(prefers-reduced-motion:reduce){html body *,html body *::before,html body *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(prefers-reduced-transparency:reduce){html body :is(.card,.welcome,.hero,.course-banner,.course-stat,.panel,.stat-card,.feature-card,.action-card,.material-card,.topic-card,.sheet,.modal,.dialog,.more-tile){-webkit-backdrop-filter:none;backdrop-filter:none;background-color:#101c27}}
+
+
+/* PRIME MOTION SYSTEM — shared spatial feedback across the university app.
+   No page-entry reveal is used: content stays visible together on first paint. */
+:root{--prime-motion-ease:cubic-bezier(.2,.82,.2,1);--prime-motion-spring:cubic-bezier(.18,.92,.22,1)}
+@media(hover:hover) and (pointer:fine){
+ html body :is(.card,.feature-card,.action-card,.material-card,.topic-card,.course-card,.level-card,.more-tile){transform:translateZ(0);transform-origin:center;transition:transform .46s var(--prime-motion-spring),background-color .32s ease,border-color .32s ease,box-shadow .38s ease}
+ html body :is(.card,.feature-card,.action-card,.material-card,.topic-card,.course-card,.level-card,.more-tile):hover{transform:perspective(1000px) translateY(-4px) rotateX(.55deg);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 22px 46px rgba(0,0,0,.27),0 0 25px rgba(16,185,129,.055)}
+}
+html body :is(button,.btn,.icon-btn,.nav-item,.pn-item){transition:transform .32s var(--prime-motion-spring),background-color .25s ease,border-color .25s ease,color .25s ease,box-shadow .3s ease}
+html body :is(button,.btn,.icon-btn,.nav-item,.pn-item):active{transform:scale(.955);transition-duration:.11s}
+html body nav :is(.nav-item.active,.pn-item.is-active){text-shadow:0 0 18px rgba(16,185,129,.16)}
+html body nav.bottom-nav .nav-item.active::before{transform:scaleX(1);transform-origin:center;transition:transform .42s var(--prime-motion-spring),opacity .3s ease}
+html body :is(.welcome-card,.hero,.course-banner,.learn-ai-panel){box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 20px 48px rgba(0,0,0,.22)}
+@media(hover:none){html body :is(.card,.feature-card,.action-card,.material-card,.topic-card,.course-card,.level-card,.more-tile):hover{transform:none}}
+@media(prefers-reduced-motion:reduce){html body :is(.card,.feature-card,.action-card,.material-card,.topic-card,.course-card,.level-card,.more-tile,button,.btn,.icon-btn,.nav-item,.pn-item){transform:none!important;transition:none!important}}
+
+
+/* PRIME Motion System — visible, restrained motion across student pages.
+   The page layout itself remains immediate; only ambient light and interaction states move. */
+.prime-motion-orb{position:fixed;inset:-18vh -18vw;z-index:0;pointer-events:none;overflow:hidden;contain:strict}
+.prime-motion-orb::before,.prime-motion-orb::after{content:"";position:absolute;width:62vw;height:62vw;min-width:360px;min-height:360px;border-radius:50%;filter:blur(72px);opacity:.15;will-change:transform}
+.prime-motion-orb::before{left:-12%;top:5%;background:radial-gradient(circle,rgba(49,211,162,.8),transparent 68%);animation:primeOrbOne 19s ease-in-out infinite alternate}
+.prime-motion-orb::after{right:-8%;bottom:-12%;background:radial-gradient(circle,rgba(67,117,220,.7),transparent 68%);animation:primeOrbTwo 24s ease-in-out infinite alternate}
+@keyframes primeOrbOne{0%{transform:translate3d(0,0,0) scale(.88)}50%{transform:translate3d(13vw,8vh,0) scale(1.08)}100%{transform:translate3d(3vw,17vh,0) scale(.96)}}
+@keyframes primeOrbTwo{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-12vw,-8vh,0) scale(.86)}100%{transform:translate3d(-3vw,-16vh,0) scale(1.12)}}
+body.prime-motion-ready>*:not(.prime-motion-orb){position:relative}
+body.prime-motion-ready .prime-motion-orb{z-index:0}
+body.prime-motion-ready main,body.prime-motion-ready .shell,body.prime-motion-ready .app,body.prime-motion-ready header{position:relative}
+/* Shared navigation is a viewport overlay, never part of the page's layout flow. */
+body.prime-motion-ready nav.pn-bottom,body.prime-motion-ready nav.pn-drawer,body.prime-motion-ready .pn-backdrop--drawer{position:fixed!important}
+:is(.card,.feature-card,.action-card,.material-card,.topic-card,.more-tile,.level-card,.course-card,.connect-card,.group-card,.resource-card,.hero,.welcome-card){transition:transform .42s cubic-bezier(.2,.8,.2,1),border-color .35s ease,box-shadow .42s ease,background-color .35s ease}
+@media(hover:hover) and (pointer:fine){
+ :is(.card,.feature-card,.action-card,.material-card,.topic-card,.more-tile,.level-card,.course-card,.connect-card,.group-card,.resource-card):hover{transform:translateY(-4px);border-color:rgba(49,211,162,.42);box-shadow:0 18px 38px rgba(0,0,0,.24),0 0 0 1px rgba(49,211,162,.045)}
+}
+:is(.card,.feature-card,.action-card,.material-card,.topic-card,.more-tile,.level-card,.course-card,.connect-card,.group-card,.resource-card):active{transform:scale(.985)}
+:is(button,a,[role="button"]).prime-motion-press{transition:transform .28s cubic-bezier(.2,.8,.2,1),filter .28s ease}
+.prime-motion-press:active{transform:scale(.965);filter:brightness(1.12)}
+/* Progress indicators have a slow, continuous sweep rather than a static glow. */
+.progress-ring,.progress-circle,.ring-progress{filter:drop-shadow(0 0 7px rgba(49,211,162,.18))}
+.progress-ring circle:last-child,.progress-circle circle:last-child,.ring-progress circle:last-child{transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
+/* Respect the device's accessibility preference. */
+@media(prefers-reduced-motion:reduce){.prime-motion-orb::before,.prime-motion-orb::after{animation:none!important} :is(.card,.feature-card,.action-card,.material-card,.topic-card,.more-tile,.level-card,.course-card,.connect-card,.group-card,.resource-card){transition:none!important}}
+
+
+/* ===== MOBILE PERFORMANCE PASS (Dec 2026) =====
+   Keep the visual system, but avoid expensive paint/compositing while scrolling
+   on touch devices. No layout, content, navigation or app logic is changed. */
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  html, html body {
+    background-attachment: scroll !important;
+    scroll-behavior: auto;
+  }
+
+  /* The full-screen, continuously animated blurred orb was creating large
+     composited layers behind every page. It is decorative, so omit on touch. */
+  html body .prime-motion-orb {
+    display: none !important;
+    animation: none !important;
+  }
+
+  /* Flat, opaque surfaces are much cheaper to paint than many stacked blurs. */
+  html body :is(
+    .card,.welcome,.welcome-card,.hero,.course-banner,.course-stat,.panel,
+    .stat-card,.feature-card,.action-card,.material-card,.topic-card,.sheet,
+    .modal,.dialog,.more-tile,.course-card,.level-card,.announcement-card,
+    .activity-card,.rank-card,.profile-card,.dashboard-card,.section-card,
+    .exam-card,.message-card,.chat-panel,.settings-card,.feature,.step,
+    .about-box,.cta-box,.stat,.dash-panel,.audience-card,.dashboard
+  ) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: 0 4px 14px rgba(0,0,0,.16) !important;
+    transition: none !important;
+  }
+
+  html body :is(
+    .card,.feature-card,.action-card,.material-card,.topic-card,.more-tile,
+    .course-card,.level-card,.connect-card,.group-card,.resource-card
+  ):hover,
+  html body :is(
+    .card,.feature-card,.action-card,.material-card,.topic-card,.more-tile,
+    .course-card,.level-card,.connect-card,.group-card,.resource-card
+  ):active {
+    transform: none !important;
+  }
+
+  /* Stop decorative shimmer/ambient motion from repainting during scroll. */
+  html body :is(.skeleton,.sk,.shimmer) {
+    animation: none !important;
+    background-image: none !important;
+  }
+  html body .prime-motion-orb::before,
+  html body .prime-motion-orb::after {
+    animation: none !important;
+    filter: none !important;
+  }
+}
+
+
+/* === PRIME CBT: canonical bottom navigation, shared across every mobile page === */
+:root{--pn-h:72px!important;--nav-h:72px!important}
+@media(max-width:1023.98px){
+  html body nav.pn-bottom,
+  html body nav.bottom-nav{
+    box-sizing:border-box!important;
+    position:fixed!important;
+    left:50%!important;right:auto!important;
+    top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)!important;
+    transform:translateX(-50%)!important;
+    width:max-content!important;max-width:calc(100% - 24px)!important;
+    min-width:0!important;height:72px!important;min-height:72px!important;max-height:72px!important;
+    margin:0!important;padding:6px!important;gap:3px!important;
+    display:flex!important;flex-flow:row nowrap!important;
+    align-items:stretch!important;justify-content:center!important;
+    overflow-x:auto!important;overflow-y:hidden!important;
+    scrollbar-width:none!important;
+    border:1px solid rgba(0,229,176,.28)!important;border-radius:26px!important;
+    background:linear-gradient(145deg,rgba(20,39,68,.78),rgba(5,15,35,.84))!important;
+    -webkit-backdrop-filter:blur(24px) saturate(175%)!important;
+    backdrop-filter:blur(24px) saturate(175%)!important;
+    box-shadow:0 16px 38px rgba(0,0,0,.36),0 0 22px rgba(0,229,176,.11),inset 0 1px 0 rgba(255,255,255,.15)!important;
+    isolation:isolate;z-index:9999!important;
+  }
+  html body nav.pn-bottom::-webkit-scrollbar,
+  html body nav.bottom-nav::-webkit-scrollbar{display:none!important}
+  html body nav.pn-bottom .pn-item,
+  html body nav.bottom-nav .nav-item{
+    box-sizing:border-box!important;
+    flex:0 0 clamp(54px,15vw,76px)!important;
+    width:clamp(54px,15vw,76px)!important;
+    min-width:54px!important;max-width:76px!important;
+    height:100%!important;min-height:0!important;
+    margin:0!important;padding:4px 2px!important;
+    display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:center!important;
+    gap:4px!important;border:1px solid transparent!important;border-radius:19px!important;
+    background:transparent!important;color:#AAB7CC!important;
+    font:500 .68rem/1 Inter,system-ui,sans-serif!important;
+    text-decoration:none!important;white-space:nowrap!important;
+    -webkit-tap-highlight-color:transparent!important;
+    transition:color .22s ease,background .22s ease,border-color .22s ease,box-shadow .22s ease,transform .22s ease!important;
+  }
+  html body nav.pn-bottom .pn-item svg,
+  html body nav.bottom-nav .nav-item svg{
+    display:block!important;width:24px!important;height:24px!important;
+    min-width:24px!important;max-width:24px!important;
+    flex:0 0 24px!important;fill:none!important;stroke:currentColor!important;
+    stroke-width:1.8!important;
+  }
+  html body nav.pn-bottom .pn-item.is-active,
+  html body nav.pn-bottom .pn-item[aria-current="page"],
+  html body nav.bottom-nav .nav-item.active,
+  html body nav.bottom-nav .nav-item[aria-current="page"]{
+    color:#00E5B0!important;
+    border-color:rgba(0,229,176,.28)!important;
+    background:linear-gradient(145deg,rgba(0,229,176,.20),rgba(0,201,155,.07))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 16px rgba(0,229,176,.13)!important;
+  }
+  html body nav.pn-bottom .pn-item:active,
+  html body nav.bottom-nav .nav-item:active{
+    color:#00E5B0!important;
+    background:linear-gradient(145deg,rgba(0,229,176,.25),rgba(0,201,155,.10))!important;
+    border-color:rgba(0,229,176,.34)!important;
+    transform:scale(.94)!important;
+  }
+  html body.pn-has-bottom main,
+  html body .content{
+    padding-bottom:calc(72px + 44px + env(safe-area-inset-bottom,0px))!important;
+  }
+}
+@media(min-width:1024px){
+  html body:not([data-nav="bottom-only"]) nav.pn-bottom,html body nav.bottom-nav{display:none!important}
+}
+html body nav.pn-bottom::after,html body nav.bottom-nav::after{
+  pointer-events:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+  html body nav.pn-bottom .pn-item,html body nav.bottom-nav .nav-item{transition:none!important}
+}

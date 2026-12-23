@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>PRIME-CBT — Practice Setup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Inter:wght@400;500;600;700&display=swap"></noscript>
+  <link rel="stylesheet" href="responsive.css">
+  <style>
+    :root {
+      --bg: #060b1a;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --muted-light: #cbd5e1;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --teal: #2dd4bf;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --purple: #a78bfa;
+      --font-display: 'Lora', Georgia, serif;
+      --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+      --pad: clamp(14px, 4.5vw, 28px);
+      --fs-title: clamp(16px, 4.2vw, 21px);
+      --fs-sub: clamp(11.5px, 3.2vw, 13px);
+      --fs-body: clamp(13px, 3.6vw, 14.5px);
+      --fs-small: clamp(11px, 3vw, 12.5px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html { height: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+    /* The page is exactly as tall as the visible screen. The Start button lives in a bar that never scrolls,
+       so it always stays on screen. (A small script near the bottom sets the exact height on phones.) */
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      -webkit-font-smoothing: antialiased;
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    button { font-family: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--emerald-bright); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+
+    /* ---------- App shell ---------- */
+    .app {
+      width: 100%;
+      max-width: 680px;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      border-left: 1px solid rgba(51, 65, 85, 0.6);
+      border-right: 1px solid rgba(51, 65, 85, 0.6);
+      overflow: hidden;
+    }
+
+    @media (min-width: 720px) and (min-height: 640px) {
+      body { align-items: center; padding-block: 24px; }
+      .app {
+        height: min(calc(100dvh - 48px), 860px);
+        border: 1px solid rgba(51, 65, 85, 0.8);
+        border-radius: 24px;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+      }
+    }
+
+    /* ---------- Top bar ---------- */
+    .topbar {
+      display: flex; align-items: center;
+      gap: clamp(10px, 3vw, 16px);
+      padding: 14px var(--pad) 12px;
+      padding-top: max(14px, env(safe-area-inset-top));
+      flex-shrink: 0;
+      background: rgba(6, 11, 26, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      z-index: 30;
+    }
+
+    .back-btn {
+      width: 40px; height: 40px; flex-shrink: 0;
+      border-radius: 11px;
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--muted-light);
+      cursor: pointer;
+      transition: background .2s, color .2s, transform .2s;
+    }
+    .back-btn:active { transform: scale(0.94); }
+    .back-btn svg { width: 18px; height: 18px; }
+
+    .topbar-title { min-width: 0; flex: 1; }
+    .topbar-title h1 {
+      font-family: var(--font-display);
+      font-size: var(--fs-title); font-weight: 700; line-height: 1.2;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .topbar-title p {
+      font-size: var(--fs-sub); color: var(--muted); margin-top: 2px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; flex-shrink: 0;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.8);
+      font-size: 11.5px; font-weight: 600; color: var(--muted);
+    }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .live-pill.on { color: var(--emerald-bright); border-color: rgba(16, 185, 129, 0.35); }
+    .live-pill.on .live-dot { background: var(--emerald); animation: pulse 2s ease-in-out infinite; }
+    .live-pill.sync { color: var(--teal); border-color: rgba(45, 212, 191, 0.3); }
+    .live-pill.sync .live-dot { background: var(--teal); }
+    .live-pill.off { color: var(--amber); border-color: rgba(251, 191, 36, 0.35); }
+    .live-pill.off .live-dot { background: var(--amber); }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+      50%      { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
+    }
+
+    /* ---------- Content ---------- */
+    .content {
+      flex: 1; min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: clamp(14px, 3.5vw, 24px) var(--pad);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.15) transparent;
+    }
+
+    .setup-section { margin-bottom: clamp(18px, 4vw, 26px); }
+
+    .section-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 10px; margin-bottom: 10px;
+    }
+    .section-label {
+      font-size: var(--fs-small); font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .section-meta { font-size: var(--fs-small); color: var(--muted); text-align: right; }
+    .section-meta b { color: var(--emerald-bright); font-weight: 600; }
+
+    /* ---------- Option chips ---------- */
+    .options-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(clamp(72px, 20vw, 104px), 1fr));
+      gap: clamp(8px, 2.2vw, 12px);
+    }
+
+    .option-chip {
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      color: var(--muted-light);
+      font-size: var(--fs-body); font-weight: 600;
+      cursor: pointer; user-select: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 1px; line-height: 1.2;
+      transition: border-color .2s, background .2s, color .2s, opacity .2s;
+    }
+    .option-chip .chip-n { font-size: 11px; font-weight: 500; color: var(--muted); }
+    .option-chip.active {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(45, 212, 191, 0.12));
+      border-color: var(--emerald);
+      color: var(--emerald-bright);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.2);
+    }
+    .option-chip.active .chip-n { color: rgba(52, 211, 153, 0.8); }
+    .option-chip:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ---------- Mode cards ---------- */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(8px, 2.2vw, 14px);
+    }
+    @media (max-width: 339px) { .mode-grid { grid-template-columns: 1fr; } }
+
+    .mode-card {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: clamp(12px, 3.5vw, 18px) 12px;
+      text-align: center; cursor: pointer; min-width: 0;
+      transition: border-color .25s, background .25s, box-shadow .25s;
+    }
+    .mode-card.active {
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.12), rgba(15, 23, 42, 0.8));
+      border-color: var(--emerald);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.15);
+    }
+    .mode-icon {
+      width: 42px; height: 42px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--emerald-bright);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 10px;
+      transition: transform .3s ease, background .3s;
+    }
+    .mode-card.active .mode-icon { background: rgba(16, 185, 129, 0.22); transform: scale(1.08); }
+    .mode-icon svg { width: 21px; height: 21px; }
+    .mode-title { font-size: var(--fs-body); font-weight: 600; margin-bottom: 3px; }
+    .mode-desc { font-size: var(--fs-small); color: var(--muted); line-height: 1.35; }
+
+    /* ---------- Toggle ---------- */
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      width: 100%;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px clamp(14px, 4vw, 20px);
+      text-align: left; cursor: pointer;
+    }
+    .toggle-info { min-width: 0; }
+    .toggle-info h3 { font-size: var(--fs-body); font-weight: 600; margin-bottom: 2px; }
+    .toggle-info p { font-size: var(--fs-small); color: var(--muted); }
+    .toggle {
+      position: relative; width: 48px; height: 26px; flex-shrink: 0;
+      background: var(--border); border-radius: 999px; transition: background .25s;
+    }
+    .toggle-row[aria-checked="true"] .toggle { background: var(--emerald); }
+    .toggle-thumb {
+      position: absolute; top: 3px; left: 3px;
+      width: 20px; height: 20px;
+      background: #fff; border-radius: 50%;
+      transition: transform .25s cubic-bezier(.4, 0, .2, 1);
+      box-shadow: 0 2px 5px rgba(0,0,0,.25);
+    }
+    .toggle-row[aria-checked="true"] .toggle-thumb { transform: translateX(22px); }
+
+    /* ---------- Per-mode info card ---------- */
+    .info-card {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      border-radius: 16px;
+      padding: 14px clamp(14px, 4vw, 20px);
+      margin-bottom: 18px;
+    }
+    .info-card h3 { font-size: var(--fs-body); font-weight: 700; color: var(--emerald-bright); margin-bottom: 4px; }
+    .info-card p { font-size: var(--fs-small); color: var(--muted-light); line-height: 1.5; }
+    .info-card ul { margin: 10px 0 0; padding-left: 18px; font-size: var(--fs-small); color: var(--muted-light); line-height: 1.7; }
+
+
+    /* Session preview: a live, plain-language summary of the choices before starting. */
+    .session-preview {
+      margin: 4px 0 18px;
+      padding: 14px 15px;
+      border: 1px solid rgba(16,185,129,.25);
+      border-radius: 15px;
+      background: linear-gradient(145deg,rgba(16,185,129,.09),rgba(15,23,42,.82) 72%);
+    }
+    .session-preview-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:9px; }
+    .session-preview-head strong { font-size:var(--fs-body); color:var(--emerald-bright); }
+    .session-preview-head span { font-size:11px; color:var(--muted); }
+    .session-preview-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px 12px; }
+    .preview-item { min-width:0; }
+    .preview-item span { display:block; color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:.045em; margin-bottom:3px; }
+    .preview-item b { display:block; color:var(--text); font-size:12px; font-weight:600; overflow-wrap:anywhere; }
+
+    /* ---------- Past question papers ---------- */
+    .paper-list { display: grid; gap: 10px; }
+    .paper-card {
+      display: flex; align-items: center; gap: 12px;
+      min-width: 0;
+      padding: 12px 14px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: inherit; text-decoration: none;
+      transition: border-color .2s, background .2s, transform .15s;
+    }
+    .paper-card:active { transform: scale(0.99); }
+    .paper-icon {
+      width: 42px; height: 42px; flex-shrink: 0;
+      border-radius: 11px;
+      background: rgba(167, 139, 250, 0.15);
+      border: 1px solid rgba(167, 139, 250, 0.3);
+      color: var(--purple);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .paper-icon svg { width: 20px; height: 20px; }
+    .paper-body { flex: 1; min-width: 0; }
+    .paper-title {
+      font-size: var(--fs-body); font-weight: 600; line-height: 1.35;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      word-break: break-word;
+    }
+    .paper-meta { font-size: var(--fs-small); color: var(--muted); margin-top: 2px; }
+    .paper-arrow { color: var(--muted); display: flex; flex-shrink: 0; }
+    .paper-arrow svg { width: 18px; height: 18px; }
+    .paper-actions { display:flex; flex-direction:column; align-items:stretch; gap:6px; flex-shrink:0; }
+    .paper-action { display:inline-flex; align-items:center; justify-content:center; min-height:34px; padding:0 11px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap; text-decoration:none; }
+    .paper-action.primary { color:#04251a; background:linear-gradient(135deg,var(--emerald),var(--teal)); }
+    .paper-action.secondary { color:var(--muted-light); background:rgba(30,41,59,.8); border:1px solid var(--border); }
+    .paper-action.disabled { color:var(--muted); border:1px dashed var(--border); }
+    @media(max-width:420px){.paper-card{align-items:flex-start}.paper-actions{max-width:112px}.paper-action{white-space:normal;text-align:center;padding:5px 8px;}}
+    @media (hover: hover) { .paper-card:hover { border-color: rgba(167, 139, 250, 0.5); background: rgba(30, 41, 59, 0.8); } }
+
+    /* ---------- Status panels ---------- */
+    .state-panel {
+      min-height: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 10px; padding: 32px 12px;
+    }
+    .state-panel h2 { font-family: var(--font-display); font-size: var(--fs-title); }
+    .state-panel p { color: var(--muted); font-size: var(--fs-body); max-width: 36ch; line-height: 1.5; }
+    .state-btn {
+      margin-top: 8px; padding: 11px 20px; min-height: 44px;
+      border-radius: 12px;
+      border: 1.5px solid var(--emerald);
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--emerald-bright);
+      font-weight: 600; font-size: var(--fs-body); cursor: pointer;
+    }
+    .spinner {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 3px solid var(--border); border-top-color: var(--emerald);
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---------- Bottom CTA (never scrolls away, never sits under the phone's bottom edge) ---------- */
+    .bottom-cta {
+      flex-shrink: 0;
+      padding: 12px var(--pad);
+      padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 12px) + 10px);
+      background: var(--bg);
+      border-top: 1px solid rgba(51, 65, 85, 0.4);
+      z-index: 40;
+    }
+    .start-btn {
+      width: 100%; min-height: 50px; padding: 0 16px;
+      border: none; border-radius: 14px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #022c22;
+      font-size: clamp(14px, 3.8vw, 16px); font-weight: 700;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(16, 185, 129, 0.3);
+      transition: transform .2s, box-shadow .2s, opacity .2s;
+    }
+    .start-btn:active { transform: scale(0.98); }
+    .start-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    .start-btn svg { width: 17px; height: 17px; flex-shrink: 0; transition: transform .25s; }
+
+    @media (hover: hover) {
+      .back-btn:hover { background: rgba(30, 41, 59, 0.95); color: var(--text); transform: translateX(-2px); }
+      .option-chip:not(:disabled):hover { border-color: rgba(16, 185, 129, 0.4); color: var(--text); }
+      .mode-card:hover { border-color: rgba(16, 185, 129, 0.35); }
+      .toggle-row:hover { border-color: rgba(16, 185, 129, 0.35); }
+      .start-btn:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(16, 185, 129, 0.4); }
+      .start-btn:not(:disabled):hover svg { transform: translateX(4px); }
+    }
+
+    /* Short screens (landscape phones, or with the keyboard open) */
+    @media (max-height: 480px) {
+      .topbar { padding-block: 8px; }
+      .content { padding-block: 10px; }
+      .setup-section { margin-bottom: 14px; }
+      .mode-icon { display: none; }
+      .bottom-cta { padding-block: 8px; padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 8px) + 6px); }
+      .start-btn { min-height: 44px; }
+    }
+
+    @media (min-width: 720px) {
+      .mode-icon { width: 48px; height: 48px; }
+      .mode-icon svg { width: 24px; height: 24px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  
+/* PRIME CBT setup — same deep-navy and emerald system as the exam screen. */
+:root{color-scheme:dark;--bg:#050B1A;--surface:#0B1530;--surface-2:#142038;--border:#20304E;--text:#FFFFFF;--muted:#CBD5E1;--emerald:#00E5B0;--emerald-bright:#00E5B0;--teal:#00E5B0}
+html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme:dark!important}.topbar{background:#0B1530!important;border-bottom:1px solid #20304E!important}.back-btn{background:#0B1530!important;border:1px solid #20304E!important;color:#FFFFFF!important}.back-btn svg{stroke:currentColor!important}:focus-visible{outline-color:#00E5B0!important}
+.option-chip,.mode-card,.toggle-row,.info-card,.session-preview{background:#0B1530!important;border:1px solid #20304E!important;color:#FFFFFF!important;box-shadow:none!important}.option-chip .chip-n{color:#CBD5E1!important}
+.option-chip.active{background:#00E5B0!important;border-color:#00E5B0!important;color:#04121A!important;box-shadow:0 0 0 1px rgba(0,229,176,.2)!important}.option-chip.active .chip-n{color:#04121A!important}
+.mode-card.active{background:#142038!important;border-color:#00E5B0!important;box-shadow:0 0 0 1px rgba(0,229,176,.2)!important}.mode-icon{background:rgba(0,229,176,.12)!important;color:#00E5B0!important}.mode-card.active .mode-icon{background:rgba(0,229,176,.18)!important}
+.toggle-row[aria-checked="true"] .toggle{background:#00E5B0!important}.info-card h3,.session-preview-head strong,.section-meta b{color:#00E5B0!important}
+.toggle-row .toggle-info h3,.toggle-row .toggle-info p,.session-preview .session-preview-head strong,.session-preview .session-preview-head span,.session-preview .preview-item span,.session-preview .preview-item b{color:#FFFFFF!important}
+.state-btn,.start-btn,.paper-action.primary{background:#00E5B0!important;color:#04121A!important;border-color:#00E5B0!important;box-shadow:none!important}.start-btn:not(:disabled):hover{filter:brightness(1.08)}
+.live-pill{background:#142038!important;color:#00E5B0!important;border:1px solid rgba(0,229,176,.4)!important}.live-pill.on,.live-pill.sync,.live-pill.off{color:#00E5B0!important;border-color:rgba(0,229,176,.4)!important}.live-pill .live-dot,.live-pill.on .live-dot,.live-pill.sync .live-dot,.live-pill.off .live-dot{background:#00E5B0!important}
+@media(hover:hover){.option-chip:not(:disabled):hover{border-color:#00E5B0!important;color:#FFFFFF!important}.mode-card:hover,.toggle-row:hover{border-color:#00E5B0!important}}
+
+    @media(max-width:1023.98px){html body .bottom-cta{padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}}
+  </style>
+<link rel="stylesheet" href="prime-motion.css?v=1">
+<link rel="stylesheet" href="nav.css?v=20261215-setup-persistent-nav">
+</head>
+<body class="pn-has-bottom pn-shared-nav-ready" data-nav="bottom-only" data-nav-parent="practice.html">
+  <div class="app">
+    <header class="topbar">
+      <button type="button" class="back-btn" id="backBtn" aria-label="Go back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <div class="topbar-title">
+        <h1 id="courseTitle">Set up practice</h1>
+        <p id="courseSub">Loading course…</p>
+      </div>
+      <div class="live-pill" id="livePill" role="status" aria-live="polite">
+        <span class="live-dot"></span><span id="liveText">Connecting</span>
+      </div>
+    </header>
+
+    <main class="content" id="content">
+      <div class="state-panel" id="loadingPanel">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Loading available questions…</p>
+      </div>
+
+      <div class="state-panel" id="messagePanel" hidden>
+        <h2 id="msgTitle"></h2>
+        <p id="msgBody"></p>
+        <button type="button" class="state-btn" id="msgBtn"></button>
+      </div>
+
+      <!-- Past Questions: the past question papers uploaded for this course -->
+      <div id="pastPanel" hidden>
+        <div class="info-card">
+          <h3>Past Questions</h3>
+          <p>Attempt extracted past questions in CBT, or open the original paper for reference.</p>
+        </div>
+        <div class="section-head">
+          <div class="section-label">Past question papers</div>
+          <div class="section-meta" id="pastCount"></div>
+        </div>
+        <div class="paper-list" id="pastList"></div>
+      </div>
+
+      <div id="setupForm" hidden>
+        <div class="info-card" id="infoCard" hidden></div>
+
+        <section class="setup-section" id="countSection">
+          <div class="section-head">
+            <div class="section-label" id="qLabel">Number of Questions</div>
+            <div class="section-meta" id="availableText"></div>
+          </div>
+          <input id="practiceQuestionCount" type="number" inputmode="numeric" min="1" max="500" value="10" aria-label="Number of practice questions" style="width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 16px var(--font-body)">
+        </section>
+
+        <section class="setup-section" id="difficultySection">
+          <div class="section-head">
+            <div class="section-label" id="dLabel">Difficulty</div>
+          </div>
+          <div class="options-row" id="difficulty" role="radiogroup" aria-labelledby="dLabel">
+            <button type="button" class="option-chip" data-value="easy"   role="radio">Easy<span class="chip-n"></span></button>
+            <button type="button" class="option-chip" data-value="medium" role="radio">Medium<span class="chip-n"></span></button>
+            <button type="button" class="option-chip" data-value="hard"   role="radio">Hard<span class="chip-n"></span></button>
+            <button type="button" class="option-chip" data-value="mixed"  role="radio">Mixed<span class="chip-n"></span></button>
+          </div>
+        </section>
+
+        <section class="setup-section" id="timeSection" hidden>
+          <div class="section-head">
+            <div class="section-label" id="tLabel">Time limit (minutes)</div>
+            <div class="section-meta" id="timeTotal"></div>
+          </div>
+          <input id="practiceMinutes" type="number" inputmode="numeric" min="1" max="300" value="10" aria-label="Practice time limit in minutes" style="width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 16px var(--font-body)">
+        </section>
+
+        <section class="setup-section" id="modeSection">
+          <div class="section-head">
+            <div class="section-label" id="mLabel">Mode</div>
+          </div>
+          <div class="mode-grid" id="modeSelect" role="radiogroup" aria-labelledby="mLabel">
+            <div class="mode-card" data-value="practice" role="radio" tabindex="0">
+              <div class="mode-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                </svg>
+              </div>
+              <div class="mode-title">Practice</div>
+              <div class="mode-desc">See answers instantly</div>
+            </div>
+            <div class="mode-card" data-value="timed" role="radio" tabindex="0">
+              <div class="mode-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+                </svg>
+              </div>
+              <div class="mode-title">Timed</div>
+              <div class="mode-desc">Race against time</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="setup-section" id="randSection">
+          <button type="button" class="toggle-row" id="randomizeToggle" role="switch" aria-checked="true">
+            <span class="toggle-info">
+              <h3>Randomize Questions</h3>
+              <p>Shuffle the order of questions</p>
+            </span>
+            <span class="toggle" aria-hidden="true"><span class="toggle-thumb"></span></span>
+          </button>
+        </section>
+
+        <section class="session-preview" id="sessionPreview" aria-live="polite" aria-label="Session preview">
+          <div class="session-preview-head"><strong>Your session</strong><span>Updates as you make changes</span></div>
+          <div class="session-preview-grid">
+            <div class="preview-item"><span>Question set</span><b id="previewCount">—</b></div>
+            <div class="preview-item"><span>Difficulty</span><b id="previewDifficulty">—</b></div>
+            <div class="preview-item"><span>Answer feedback</span><b id="previewFeedback">—</b></div>
+            <div class="preview-item"><span>Question order</span><b id="previewOrder">—</b></div>
+            <div class="preview-item" id="previewDurationWrap"><span>Estimated duration</span><b id="previewDuration">—</b></div>
+            <div class="preview-item"><span>Available pool</span><b id="previewPool">—</b></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="bottom-cta" id="bottomCta">
+      <p id="quotaLine" style="font-size:12px;color:var(--muted);text-align:center;margin-bottom:8px" hidden></p>
+      <button type="button" class="start-btn" id="startBtn" disabled>
+        <span id="startLabel">Start Practice</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Sizes the page to the real visible screen on phones, so the Start button is never cut off -->
+  <script>
+  (function () {
+    var app = document.querySelector('.app');
+    var vv = window.visualViewport;
+    var card = window.matchMedia('(min-width: 720px) and (min-height: 640px)');
+    function fit() {
+      if (card.matches) { app.style.height = ''; document.body.style.height = ''; return; }
+      if (vv && vv.scale > 1.01) return;                 // ignore while pinch-zoomed
+      var h = (vv ? vv.height : window.innerHeight) + 'px';
+      document.body.style.height = h;
+      app.style.height = h;
+    }
+    if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+    window.addEventListener('resize', fit);
+    window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+    window.addEventListener('pageshow', fit);
+    fit();
+  })();
+  </script>
+
+  <script src="quota.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    /* ============================================================
+       CONFIG — everything shown is read live from your database.
+       Column names below are the preferred ones; the page also tries
+       common alternatives automatically if a column doesn't exist.
+       ============================================================ */
+    const CONFIG = {
+      SUPABASE_URL: 'https://ibuqvaqlkpcqqreybiec.supabase.co',
+      SUPABASE_ANON_KEY: 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV',
+      tables: { courses: 'courses', questions: 'questions', materials: 'materials' },
+      cols: {
+        courseId: 'id',
+        courseTitle: 'title',
+        courseCode: 'code',
+        questionCourse: 'course_id',
+        questionDifficulty: 'difficulty'
+      },
+      countSteps: [10, 20, 30, 50, 100], // selectable sizes; only sizes the course can fill are shown
+      nextPage: 'cbt.html',
+      readerPage: 'pdf-reader.html',
+      fallbackPage: 'practice.html',
+      pollMs: 20000                      // refresh interval used only when realtime isn't connected
+    };
+
+    const DIFFICULTIES = ['easy', 'medium', 'hard'];
+    const PREF_KEY = 'primecbt:practice-setup';
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    const $ = (id) => document.getElementById(id);
+    const el = {
+      title: $('courseTitle'), sub: $('courseSub'),
+      pill: $('livePill'), pillText: $('liveText'),
+      loading: $('loadingPanel'), msg: $('messagePanel'),
+      msgTitle: $('msgTitle'), msgBody: $('msgBody'), msgBtn: $('msgBtn'),
+      form: $('setupForm'),
+      past: $('pastPanel'), pastList: $('pastList'), pastCount: $('pastCount'),
+      qRow: $('questionCount'), dRow: $('difficulty'), dSection: $('difficultySection'),
+      modeGrid: $('modeSelect'), toggle: $('randomizeToggle'),
+      avail: $('availableText'),
+      cta: $('bottomCta'),
+      start: $('startBtn'), startLabel: $('startLabel')
+    };
+
+    const state = {
+      course: null,
+      group: null,              // every course that shares this course's code
+      qCourseCol: null,
+      qDiffCol: null,
+      counts: { easy: 0, medium: 0, hard: 0, total: 0 },
+      count: 10,
+      practiceMinutes: 10,
+      difficulty: 'medium',
+      mode: 'practice',
+      randomize: true,
+      wantMax: false,
+      kind: 'generic',          // quick | weak | past | timed | mock | generic
+      pace: 60,                 // seconds per question (timed)
+      maxQ: null,               // General Practice question cap (from plan_limits, only when limits are on)
+      weakIds: [], weakTable: null, weakChecked: false
+    };
+
+    let realtimeOn = false;
+    let lastRefreshOk = false;
+
+    /* ---------- Saved choices (the user's own selections) ---------- */
+    try {
+      const saved = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+      if (['easy', 'medium', 'hard', 'mixed'].includes(saved.difficulty)) state.difficulty = saved.difficulty;
+      if (['practice', 'timed'].includes(saved.mode)) state.mode = saved.mode;
+      state.mode = 'timed'; // Practice Questions use the student's chosen time limit.
+      if (typeof saved.randomize === 'boolean') state.randomize = saved.randomize;
+      if (Number.isInteger(saved.count)) state.count = saved.count;
+      if (Number.isInteger(saved.practiceMinutes)) state.practiceMinutes = Math.max(1, Math.min(300, saved.practiceMinutes));
+      if ([30, 45, 60, 90].includes(saved.pace)) state.pace = saved.pace;
+    } catch (_) {}
+    const savePrefs = () => {
+      if (state.kind !== 'generic' && state.kind !== 'timed') return;   // other modes have fixed settings
+      try {
+        localStorage.setItem(PREF_KEY, JSON.stringify({
+          difficulty: state.difficulty, mode: state.mode,
+          randomize: state.randomize, count: state.count, pace: state.pace, practiceMinutes: state.practiceMinutes
+        }));
+      } catch (_) {}
+    };
+
+    /* ---------- URL params (from practice.html) ---------- */
+    const params = new URLSearchParams(location.search);
+    const courseIdParam = (params.get('courseId') || '').trim();
+    const courseIdsParam = (params.get('courseIds') || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const topicParam = (params.get('course') || params.get('topic') || '').trim();
+    const topicKeyParam = (params.get('topicKey') || '').trim();
+    const topicNameParam = (params.get('topicName') || '').trim();
+    const sourceMode = (params.get('mode') || '').trim();   // e.g. "Quick Practice", "Mock Exam"
+
+    // The entry mode chosen on the previous page decides how this page behaves
+    (function applyIncomingMode() {
+      const m = sourceMode.toLowerCase();
+      if (m.includes('mock')) state.kind = 'mock';
+      else if (m.includes('quick')) state.kind = 'quick';
+      else if (m.includes('weak')) state.kind = 'weak';
+      else if (m.includes('past')) state.kind = 'past';
+      else if (m.includes('timed')) state.kind = 'timed';
+      else if (m.includes('topic') && topicKeyParam) state.kind = 'topic';
+      if (state.kind === 'generic') return;
+      state.mode = (state.kind === 'timed' || state.kind === 'mock') ? 'timed' : 'practice';
+      if (state.kind !== 'timed') state.difficulty = 'mixed';
+      if (state.kind === 'quick') { state.count = 10; state.randomize = true; }
+      if (state.kind === 'mock') state.randomize = true;
+      if (state.kind === 'weak') state.randomize = true;
+      if (state.kind === 'topic') state.randomize = true;
+    })();
+
+    // Past Questions shows papers to open, so there is no Start button on that screen
+    el.cta.hidden = state.kind === 'past';
+
+    /* ---------- UI helpers ---------- */
+    function show(panel) {
+      el.loading.hidden = panel !== 'loading';
+      el.msg.hidden = panel !== 'message';
+      el.form.hidden = panel !== 'form';
+      el.past.hidden = panel !== 'past';
+    }
+
+    function showMessage(title, body, btnText, btnAction) {
+      el.msgTitle.textContent = title;
+      el.msgBody.textContent = body;
+      el.msgBtn.textContent = btnText;
+      el.msgBtn.onclick = btnAction;
+      el.start.disabled = true;
+      show('message');
+    }
+
+    function setLive(status) {
+      el.pill.classList.remove('on', 'off', 'sync');
+      if (status === 'live') { el.pill.classList.add('on'); el.pillText.textContent = 'Live'; }
+      else if (status === 'sync') { el.pill.classList.add('sync'); el.pillText.textContent = 'Synced'; }
+      else if (status === 'offline') { el.pill.classList.add('off'); el.pillText.textContent = 'Offline'; }
+      else { el.pillText.textContent = 'Connecting'; }
+    }
+    const settledStatus = () => !navigator.onLine ? 'offline' : realtimeOn ? 'live' : (lastRefreshOk ? 'sync' : 'offline');
+
+    const goBack = () => {
+      if (history.length > 1) history.back();
+      else location.href = CONFIG.fallbackPage;
+    };
+    $('backBtn').addEventListener('click', goBack);
+
+    /* ---------- Pre-flight checks ---------- */
+    if (!window.supabase) {
+      el.sub.textContent = 'Not connected';
+      setLive('offline');
+      showMessage('Database not connected', 'The database library failed to load. Check your internet connection and reload.', 'Reload', () => location.reload());
+      return;
+    }
+    if (!courseIdParam && !topicParam) {
+      el.sub.textContent = 'No course selected';
+      setLive('offline');
+      showMessage('No course selected', 'Choose a course first, then set up your practice session.', 'Choose a course', () => { location.href = CONFIG.fallbackPage; });
+      return;
+    }
+
+    const db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+    const { tables: T, cols: C } = CONFIG;
+
+    /* ---------- Data helpers ---------- */
+    const pick = (row, keys) => {
+      for (const k of keys) if (row && row[k] != null && String(row[k]).trim() !== '') return row[k];
+      return '';
+    };
+    const courseTitleOf = (c) => pick(c, [C.courseTitle, 'title', 'name', 'course_name', 'course_title', 'subject']);
+    const courseCodeOf = (c) => pick(c, [C.courseCode, 'code', 'course_code']);
+    const uniq = (arr) => [...new Set(arr)];
+
+    async function resolveCourse() {
+      // 1) By id (what practice.html sends)
+      const idCandidate = courseIdParam || (UUID_RE.test(topicParam) || /^\d+$/.test(topicParam) ? topicParam : '');
+      if (idCandidate) {
+        const { data, error } = await db.from(T.courses).select('*').eq(C.courseId, idCandidate).limit(1);
+        if (error) throw error;
+        if (data && data[0]) return data[0];
+      }
+      // 2) By title / code (older links), matched client-side so it works with any column names
+      if (topicParam) {
+        const { data, error } = await db.from(T.courses).select('*');
+        if (error) throw error;
+        const t = topicParam.toLowerCase();
+        return (data || []).find((c) =>
+          String(courseTitleOf(c)).toLowerCase() === t || String(courseCodeOf(c)).toLowerCase() === t) || null;
+      }
+      return null;
+    }
+
+    // Courses that share one code are shown as a single course, so past questions of all of them belong together
+    async function loadGroup() {
+      if (state.group) return state.group;
+      let list = [state.course];
+      if (courseIdsParam.length > 1) {
+        const { data, error } = await db.from(T.courses).select('*').in(C.courseId, courseIdsParam);
+        if (!error && data && data.length) list = data;
+      }
+      state.group = list;
+      return list;
+    }
+
+    // Find which column actually exists (works with enum/text; errors mean "no such column")
+    async function detectColumn(table, candidates) {
+      let lastError = null;
+      for (const col of uniq(candidates)) {
+        const { error } = await db.from(table).select(col).limit(1);
+        if (!error) return col;
+        lastError = error;
+        const code = String(error.code || '');
+        const message = String(error.message || '').toLowerCase();
+        const missingColumn = code === '42703' || code === 'PGRST204' ||
+          (message.includes('column') && (message.includes('does not exist') || message.includes('schema cache') || message.includes('not found')));
+        if (!missingColumn) throw error;
+      }
+      if (lastError) throw lastError;
+      return null;
+    }
+
+    async function detectQuestionColumns() {
+      // The production questions schema uses course_id. Probe it first; do not
+      // mistake transient WebView/network failures for a missing database column.
+      state.qCourseCol = await detectColumn(T.questions, [C.questionCourse, 'course_id', 'courseId', 'course']);
+      if (!state.qCourseCol) throw new Error('Could not verify the questions.course_id column. Check the database connection and API response, then retry.');
+      state.qDiffCol = await detectColumn(T.questions, [C.questionDifficulty, 'difficulty', 'level']);
+      el.dSection.hidden = !state.qDiffCol;
+      if (!state.qDiffCol) state.difficulty = 'mixed';
+    }
+
+    async function countQuestions(difficulty) {
+      let q = db.from(T.questions)
+        .select('id', { count: 'exact', head: true })
+        .in(state.qCourseCol, courseIdsParam.length ? courseIdsParam : [state.course[C.courseId]]);
+      if (difficulty && state.qDiffCol) q = q.ilike(state.qDiffCol, difficulty);
+      const { count, error } = await q;
+      if (error) throw error;
+      return count || 0;
+    }
+
+    let loadToken = 0;
+    async function loadCounts() {
+      const token = ++loadToken;
+      if (state.kind === 'topic') {
+        const { data, error } = await db.rpc('get_topic_questions', { p_code: courseCodeOf(state.course) || '', p_topic_key: topicKeyParam });
+        if (error) throw error;
+        if (token !== loadToken) return false;
+        state.topicRows = data || [];
+        const n = (d) => state.topicRows.filter((r) => String(r.difficulty).toLowerCase() === d).length;
+        state.counts = { total: state.topicRows.length, easy: n('easy'), medium: n('medium'), hard: n('hard') };
+        return true;
+      }
+      const [total, ...byDiff] = await Promise.all([
+        countQuestions(null),
+        ...(state.qDiffCol ? DIFFICULTIES.map(countQuestions) : [0, 0, 0])
+      ]);
+      if (token !== loadToken) return false;
+      state.counts = { total, easy: byDiff[0] || 0, medium: byDiff[1] || 0, hard: byDiff[2] || 0 };
+      if (state.kind === 'weak') await loadWeak();
+      return token === loadToken;
+    }
+
+    // Weak Topics: questions this student answered wrongly before (needs an answers table)
+    const WEAK_TABLES = ['question_attempts', 'user_answers', 'answers', 'test_answers', 'attempts'];
+    async function loadWeak() {
+      state.weakIds = [];
+      let uid = null;
+      try { const r = await db.auth.getSession(); uid = r.data && r.data.session && r.data.session.user.id; } catch (_) {}
+      if (!uid) return;
+      if (!state.weakChecked) {
+        state.weakChecked = true;
+        for (const t of WEAK_TABLES) {
+          const { error } = await db.from(t).select('question_id,is_correct,user_id').limit(1);
+          if (!error) { state.weakTable = t; break; }
+        }
+      }
+      if (!state.weakTable) return;
+      const { data, error } = await db.from(state.weakTable).select('question_id')
+        .eq('user_id', uid).eq('is_correct', false).limit(500);
+      if (error) throw error;
+      const ids = uniq((data || []).map((r) => r.question_id).filter(Boolean));
+      const keep = [];
+      for (let i = 0; i < ids.length; i += 100) {
+        const { data: qs, error: e2 } = await db.from(T.questions).select('id')
+          .eq(state.qCourseCol, state.course[C.courseId]).in('id', ids.slice(i, i + 100));
+        if (e2) throw e2;
+        keep.push(...(qs || []).map((x) => x.id));
+      }
+      state.weakIds = keep;
+    }
+
+    /* ---------- Past Questions: papers uploaded in Materials with Type "Past questions" ---------- */
+    const norm = (s) => String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+    // The RPC returns papers for this course group and the IDs of questions
+    // extracted from each paper. Answer keys remain protected on the server.
+    async function fetchPastMaterials() {
+      const group = await loadGroup();
+      const ids = uniq(group.map((c) => String(c[C.courseId] || '')).filter(Boolean));
+      if (!ids.length) return [];
+      const { data, error } = await db.rpc('get_past_question_papers', { p_course_ids: ids });
+      if (error) throw error;
+      return Array.isArray(data) ? data : [];
+    }
+
+    async function loadPastMaterials() {
+      return fetchPastMaterials();
+    }
+
+    const PAPER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>';
+    const ARROW_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
+
+    function formatSize(bytes) {
+      if (!bytes) return '';
+      const mb = bytes / 1048576;
+      return mb >= 1 ? mb.toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+    }
+
+    async function renderPast(items) {
+      const courseGroup = await loadGroup();
+      const courseGroupIds = courseGroup.map((course) => String(course[C.courseId])).filter(Boolean);
+      el.pastList.replaceChildren(...items.map((m) => {
+        const url = String(m.file_url || '');
+        const isPdf = /\.pdf(\?|#|$)/i.test(url);
+        const ids = Array.isArray(m.question_ids) ? m.question_ids : [];
+        const card = document.createElement('div');
+        card.className = 'paper-card';
+
+        const icon = document.createElement('div');
+        icon.className = 'paper-icon';
+        icon.innerHTML = PAPER_ICON;
+
+        const body = document.createElement('div');
+        body.className = 'paper-body';
+        const title = document.createElement('div');
+        title.className = 'paper-title';
+        title.textContent = m.title || 'Past question paper';
+        const meta = document.createElement('div');
+        meta.className = 'paper-meta';
+        const bits = [];
+        if (Number(m.question_count) > 0) bits.push(m.question_count + ' CBT questions');
+        if (m.pages) bits.push(m.pages + (m.pages === 1 ? ' page' : ' pages'));
+        const size = formatSize(m.size_bytes);
+        if (size) bits.push(size);
+        meta.textContent = bits.join(' · ') || (isPdf ? 'PDF' : 'Past question paper');
+        body.append(title, meta);
+
+        const actions = document.createElement('div');
+        actions.className = 'paper-actions';
+        if (ids.length) {
+          const take = document.createElement('a');
+          take.className = 'paper-action primary';
+          take.textContent = 'Take CBT';
+          const params = new URLSearchParams({
+            courseId: String(state.course[C.courseId]),
+            courseIds: courseGroupIds.join(','),
+            course: String(courseTitleOf(state.course) || ''),
+            ids: ids.join(','),
+            count: String(ids.length),
+            difficulty: 'mixed',
+            mode: 'timed',
+            kind: 'timed',
+            randomize: 'true',
+            feedback: 'end',
+            source: 'Past Questions',
+            secsPerQ: '60',
+            s: Date.now().toString(36)
+          });
+          take.href = CONFIG.nextPage + '?' + params.toString();
+          actions.append(take);
+        } else {
+          const unavailable = document.createElement('span');
+          unavailable.className = 'paper-action disabled';
+          unavailable.textContent = 'CBT not available yet';
+          actions.append(unavailable);
+        }
+        if (url) {
+          const open = document.createElement('a');
+          open.className = 'paper-action secondary';
+          open.textContent = isPdf ? 'Open PDF' : 'Open paper';
+          open.href = isPdf
+            ? CONFIG.readerPage + '?id=' + encodeURIComponent(m.material_id) + '&file=' + encodeURIComponent(url)
+            : url;
+          if (!isPdf) { open.target = '_blank'; open.rel = 'noopener'; }
+          actions.append(open);
+        }
+
+        card.append(icon, body, actions);
+        return card;
+      }));
+      const questionTotal = items.reduce((sum, item) => sum + (Number(item.question_count) || 0), 0);
+      el.pastCount.textContent = items.length + (items.length === 1 ? ' paper' : ' papers') +
+        ' · ' + questionTotal.toLocaleString() + ' CBT questions';
+    }
+
+    const toQuick = () => {
+      const q = new URLSearchParams(location.search);
+      q.set('mode', 'Quick Practice');
+      location.search = q.toString();
+    };
+
+    async function refreshPast() {
+      const items = await loadPastMaterials();
+      lastRefreshOk = true;
+      setLive(settledStatus());
+      if (!items.length) {
+        showMessage('No past questions yet',
+          'Past questions for this course haven’t been added yet. This page updates automatically when they are.',
+          'Try Quick Practice', toQuick);
+        return;
+      }
+      await renderPast(items);
+      show('past');
+    }
+
+    const availableFor = (diff) => diff === 'mixed' ? state.counts.total : state.counts[diff] || 0;
+
+    /* ---------- Per-mode behaviour ---------- */
+    const KIND_INFO = {
+      quick: ['Quick Practice', 'A short random set with answers shown instantly. No timer, no pressure. Good for a fast warm-up.'],
+      weak:  ['Weak Topics', 'Only the questions you got wrong before, so you can fix your gaps. Answers are shown instantly.'],
+      timed: ['Timed Practice', 'Race the clock. Answers are shown at the end, and the test submits itself when time runs out.'],
+      mock:  ['Mock Exam', 'A full simulation of the real examination.']
+    };
+    KIND_INFO.topic = ['Topic: ' + (topicNameParam || 'Topic Practice'), 'Questions from the study materials where this topic is covered. Questions written directly on the topic come first. Answers are shown instantly.'];
+    const PACES = [{ s: 30, name: 'Fast' }, { s: 45, name: 'Steady' }, { s: 60, name: 'Standard' }, { s: 90, name: 'Relaxed' }];
+    const MOCK_SECS = 20; // 30 questions in 10 minutes.
+    const STEPS = { quick: [5, 10, 15, 20], weak: [10, 20, 30, 50] };
+    const stepsFor = () => STEPS[state.kind] || CONFIG.countSteps;
+    const isTimed = () => state.kind === 'mock' || state.kind === 'generic';
+    const usesDifficulty = () => !!state.qDiffCol && (state.kind === 'timed' || state.kind === 'generic');
+    const secsPerQ = () => state.kind === 'mock' ? MOCK_SECS : state.pace;
+    const totalMinutes = () => state.kind === 'mock' ? 10 : Math.max(1, Math.min(300, Number(state.practiceMinutes) || 10));
+    function poolSize() {
+      if (state.kind === 'weak') return state.weakIds.length;
+      if (state.kind === 'quick' || state.kind === 'mock') return state.counts.total;
+      return availableFor(state.difficulty);
+    }
+
+    /* ---------- Render ---------- */
+    // General Practice question cap (only set while the Free Plan limits are switched on)
+    const capQ = () => state.maxQ ? state.maxQ : Infinity;
+    function countOptions() {
+      const avail = Math.min(poolSize(), capQ());
+      if (avail <= 0) return [];
+      const steps = stepsFor();
+      const sizes = steps.filter((n) => n <= avail);
+      const top = steps[steps.length - 1];
+      if (!sizes.includes(avail) && avail <= top) sizes.push(avail);
+      return sizes;
+    }
+
+    function reconcile() {
+      if (usesDifficulty() && availableFor(state.difficulty) === 0) {
+        const next = ['medium', 'easy', 'hard'].find((d) => availableFor(d) > 0);
+        state.difficulty = next || 'mixed';
+      }
+      if (state.kind === 'mock') { state.count = 30; return; }
+      if (state.kind === 'generic') {
+        const available = Math.max(0, Math.min(poolSize(), capQ()));
+        if (!Number.isFinite(Number(state.count)) || Number(state.count) < 1) state.count = Math.min(10, available) || null;
+        else state.count = Math.min(Number(state.count), available) || null;
+        return;
+      }
+      const sizes = countOptions();
+      if (state.wantMax && sizes.length) {
+        state.count = sizes[sizes.length - 1];
+        state.wantMax = false;
+      }
+      if (!sizes.includes(state.count)) {
+        state.count = sizes.includes(10) ? 10 : (sizes[0] ?? null);
+      }
+    }
+
+    function renderInfo() {
+      const box = $('infoCard');
+      if (state.kind === 'generic') { box.hidden = true; return; }
+      const [title, text] = KIND_INFO[state.kind];
+      box.replaceChildren();
+      const h = document.createElement('h3'); h.textContent = title;
+      const p = document.createElement('p'); p.textContent = text;
+      box.append(h, p);
+      if (state.kind === 'mock') {
+        const ul = document.createElement('ul');
+        [
+          (state.count || 0) + ' questions, all difficulties, shuffled',
+          totalMinutes() + ' minutes (' + MOCK_SECS + ' seconds per question)',
+          'The timer cannot be paused',
+          'No answers shown until you submit',
+          'Submits automatically when time is up'
+        ].forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.append(li); });
+        box.append(ul);
+      }
+      box.hidden = false;
+    }
+
+    function renderSessionPreview(avail) {
+      const text = (id, value) => { const node = $(id); if (node) node.textContent = value; };
+      const n = Number(state.count) || 0;
+      const isMock = state.kind === 'mock';
+      const timed = isTimed();
+      const difficulty = (state.kind === 'quick' || state.kind === 'weak' || state.kind === 'mock' || state.kind === 'topic')
+        ? 'Mixed'
+        : (state.difficulty || 'mixed').replace(/^./, (c) => c.toUpperCase());
+      const modeLabel = state.kind === 'mock' ? 'Mock Exam' : 'Practice Questions';
+      text('previewCount', isMock ? '30 questions · fixed mock exam' : (n ? n + ' questions' : 'Choose a question count'));
+      text('previewDifficulty', difficulty);
+      text('previewFeedback', 'At the end');
+      text('previewOrder', (state.kind === 'quick' || isMock || state.kind === 'weak' || state.kind === 'topic' || state.randomize) ? 'Shuffled' : 'Course order');
+      text('previewDuration', timed ? (totalMinutes() + ' minutes') : 'No timer');
+      text('previewPool', (Number(avail) || 0).toLocaleString() + ' questions');
+      const wrap = $('previewDurationWrap');
+      if (wrap) wrap.hidden = !timed;
+      const head = document.querySelector('.session-preview-head strong');
+      if (head) head.textContent = modeLabel + ' preview';
+    }
+
+    function render() {
+      reconcile();
+
+      $('modeSection').hidden = true; // Practice Questions is untimed; Mock Exam is the only timed option.
+      $('countSection').hidden = state.kind === 'mock';
+      el.dSection.hidden = !usesDifficulty();
+      $('timeSection').hidden = state.kind === 'mock';
+      $('randSection').hidden = state.kind === 'quick' || state.kind === 'mock';
+      $('qLabel').textContent = state.kind === 'weak' ? 'How many weak questions' : 'Number of Questions';
+
+      el.dRow.querySelectorAll('.option-chip').forEach((chip) => {
+        const d = chip.dataset.value;
+        const n = availableFor(d);
+        chip.querySelector('.chip-n').textContent = n.toLocaleString() + (n === 1 ? ' question' : ' questions');
+        chip.disabled = n === 0;
+        const on = d === state.difficulty;
+        chip.classList.toggle('active', on);
+        chip.setAttribute('aria-checked', String(on));
+      });
+
+      const avail = poolSize();
+      const countInput = $('practiceQuestionCount');
+      const minutesInput = $('practiceMinutes');
+      if (countInput) { countInput.max = String(Math.max(1, avail)); countInput.value = String(state.count || 10); }
+      if (minutesInput) minutesInput.value = String(state.practiceMinutes || 10);
+      $('timeTotal').replaceChildren();
+      if (isTimed() && state.count) {
+        const b = document.createElement('b'); b.textContent = totalMinutes() + ' min';
+        $('timeTotal').append('Total ', b);
+      }
+
+      el.avail.replaceChildren();
+      const strong = document.createElement('b');
+      strong.textContent = avail.toLocaleString();
+      el.avail.append(strong, ' available');
+
+      el.modeGrid.querySelectorAll('.mode-card').forEach((c) => {
+        const on = c.dataset.value === state.mode;
+        c.classList.toggle('active', on);
+        c.setAttribute('aria-checked', String(on));
+      });
+
+      el.toggle.setAttribute('aria-checked', String(state.randomize));
+      renderInfo();
+      renderSessionPreview(avail);
+
+      const mins = totalMinutes();
+      const labels = {
+        quick: 'Start Quick Practice',
+        weak: 'Practise Weak Topics',
+        timed: 'Start Timed Test · ' + mins + ' min',
+        mock: 'Start Mock Exam · ' + mins + ' min'
+      };
+      el.startLabel.textContent = state.kind === 'mock' ? 'Start Mock Exam · 10 min' : 'Start Practice Questions';
+      el.start.disabled = !(state.count > 0) || (state.kind === 'mock' && avail < 30);
+    }
+
+    function renderCourseHeader() {
+      const title = courseTitleOf(state.course) || 'Practice';
+      const code = courseCodeOf(state.course);
+      document.title = `${title} — PRIME-CBT Practice`;
+      el.title.textContent = title;
+      el.sub.textContent = [code, topicNameParam || sourceMode].filter(Boolean).join(' · ') || 'Customize your session';
+    }
+
+    async function refresh() {
+      try {
+        if (state.kind === 'past') { await refreshPast(); return; }
+
+        const ok = await loadCounts();
+        if (!ok) return;
+        lastRefreshOk = true;
+        setLive(settledStatus());
+        if (state.counts.total === 0) {
+          showMessage(
+            'No questions yet',
+            `${courseTitleOf(state.course) || 'This course'} doesn’t have any questions yet. This page updates automatically when they are added.`,
+            'Choose another course', () => { location.href = CONFIG.fallbackPage; }
+          );
+          return;
+        }
+        if (state.kind === 'weak' && state.weakIds.length === 0) {
+          showMessage('No weak topics yet',
+            'Answer some questions first. The ones you miss will show up here so you can practise them.',
+            'Try Quick Practice', toQuick);
+          return;
+        }
+        show('form');
+        render();
+      } catch (err) {
+        console.error('[practice-setup] refresh failed:', err);
+        lastRefreshOk = false;
+        setLive(settledStatus());
+        if (el.form.hidden && el.past.hidden) {
+          showMessage('Couldn’t load questions', (err && err.message ? err.message + ' ' : '') + 'Check your connection and try again.', 'Retry', init);
+        }
+      }
+    }
+
+    /* ---------- Realtime (+ polling fallback) ---------- */
+    let channel = null;
+    let debounce = null;
+    const scheduleRefresh = () => { clearTimeout(debounce); debounce = setTimeout(refresh, 400); };
+
+    function subscribe() {
+      if (channel) db.removeChannel(channel);
+      const id = state.course[C.courseId];
+      let ch = db.channel('practice-setup-' + id);
+      if (state.kind === 'past') {
+        // new or removed past question papers show up without a reload
+        ch = ch.on('postgres_changes', { event: '*', schema: 'public', table: T.materials }, scheduleRefresh);
+      } else {
+        ch = ch.on('postgres_changes',
+          { event: '*', schema: 'public', table: T.questions, filter: `${state.qCourseCol}=eq.${id}` },
+          scheduleRefresh);
+      }
+      channel = ch
+        .on('postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: T.courses, filter: `${C.courseId}=eq.${id}` },
+          (payload) => { state.course = { ...state.course, ...payload.new }; renderCourseHeader(); })
+        .on('postgres_changes',
+          { event: 'DELETE', schema: 'public', table: T.courses, filter: `${C.courseId}=eq.${id}` },
+          () => showMessage('Course removed', 'This course is no longer available.', 'Choose a course', () => { location.href = CONFIG.fallbackPage; }))
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') { realtimeOn = true; }
+          else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) { realtimeOn = false; }
+          setLive(settledStatus());
+        });
+    }
+
+    setInterval(() => { if (state.course && !realtimeOn && !document.hidden) refresh(); }, CONFIG.pollMs);
+
+    window.addEventListener('online', () => { setLive(settledStatus()); scheduleRefresh(); });
+    window.addEventListener('offline', () => setLive('offline'));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && state.course) scheduleRefresh(); });
+    window.addEventListener('pageshow', (e) => { if (e.persisted && state.course) scheduleRefresh(); });
+
+    /* ---------- Interactions ---------- */
+    $('practiceQuestionCount').addEventListener('input', (e) => {
+      const max = Math.max(1, Math.min(poolSize(), capQ()));
+      const value = Math.max(1, Math.min(max, Number(e.target.value) || 1));
+      state.count = value;
+      savePrefs();
+      renderSessionPreview(poolSize());
+      el.start.disabled = !(state.count > 0);
+    });
+    $('practiceMinutes').addEventListener('input', (e) => {
+      state.practiceMinutes = Math.max(1, Math.min(300, Number(e.target.value) || 1));
+      savePrefs();
+      renderSessionPreview(poolSize());
+      const total = $('timeTotal');
+      if (total) total.textContent = 'Time limit: ' + state.practiceMinutes + ' minutes';
+    });
+
+    el.dRow.addEventListener('click', (e) => {
+      const chip = e.target.closest('.option-chip');
+      if (!chip || chip.disabled) return;
+      state.difficulty = chip.dataset.value;
+      savePrefs(); render();
+    });
+
+
+
+    const pickMode = (card) => { state.kind = card.dataset.value === 'mock' ? 'mock' : 'generic'; state.mode = 'timed'; if (state.kind === 'mock') state.randomize = true; savePrefs(); render(); };
+    el.modeGrid.addEventListener('click', (e) => {
+      const card = e.target.closest('.mode-card');
+      if (card) pickMode(card);
+    });
+    el.modeGrid.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const card = e.target.closest('.mode-card');
+      if (card) { e.preventDefault(); pickMode(card); }
+    });
+
+    el.toggle.addEventListener('click', () => {
+      state.randomize = !state.randomize;
+      savePrefs(); render();
+    });
+
+    el.start.addEventListener('click', async () => {
+      if (!state.course || !(state.count > 0) || (state.kind === 'mock' && poolSize() < 30)) return;
+      // Advanced Practice Modes are available only to the private preview account until Premium goes live.
+      if (state.kind === 'weak') {
+        el.start.disabled = true;
+        el.startLabel.textContent = 'Checking Premium access…';
+        try {
+          const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
+          if (premiumError) throw premiumError;
+          if (premium?.can_view_premium !== true || premium?.feature_flags?.advanced_practice_modes !== true) {
+            showMessage('Advanced Practice Modes are in Premium preview',
+              'Weak Topics practice is currently available only to the approved PRIME-CBT Premium test account. Your regular practice remains unchanged.',
+              'Back to Practice', () => { location.href = CONFIG.fallbackPage; });
+            return;
+          }
+        } catch (_) {
+          showMessage('Could not verify Premium access',
+            'Please check your connection and try again. No practice session has been started.',
+            'Try again', () => location.reload());
+          return;
+        } finally {
+          el.start.disabled = false;
+          render();
+        }
+      }
+
+      // Full Mock Exams are private-preview Premium functionality.
+      // The server-side entitlement RPC is checked before building a session URL.
+      if (state.kind === 'mock') {
+        el.start.disabled = true;
+        el.startLabel.textContent = 'Checking Premium access…';
+        try {
+          const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
+          if (premiumError) throw premiumError;
+          if (premium?.can_view_premium !== true || premium?.feature_flags?.full_mock_exams !== true) {
+            showMessage('Mock Exams are in Premium preview',
+              'Full-length Mock Exams are currently available only to the approved PRIME-CBT Premium test account. Your normal practice is unchanged.',
+              'Back to Practice', () => { location.href = CONFIG.fallbackPage; });
+            return;
+          }
+        } catch (premiumError) {
+          showMessage('Could not verify Premium access',
+            'Please check your connection and try again. No exam has been started.',
+            'Try again', () => location.reload());
+          return;
+        } finally {
+          el.start.disabled = false;
+          render();
+        }
+      }
+
+      // Free Plan check (nothing is consumed here; the session is counted when the first answer is given)
+      const qm = window.PrimeQuota && PrimeQuota.modeFor(state.kind);
+      if (qm) {
+        const u = await PrimeQuota.usage(db, true);
+        if (u && PrimeQuota.left(u, qm) === 0) { PrimeQuota.showLimit(qm, u.limits[qm].limit); return; }
+        if (state.maxQ) state.count = Math.min(state.count, state.maxQ);
+      }
+
+      const id = String(state.course[C.courseId]);
+      const timed = isTimed();
+      const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const out = new URLSearchParams({
+        course: id,
+        courseId: id,
+        courseIds: (courseIdsParam.length ? courseIdsParam : [id]).join(','),
+        topic: String(courseTitleOf(state.course) || topicParam),
+        count: String(state.count),
+        difficulty: usesDifficulty() ? state.difficulty : 'mixed',
+        mode: timed ? 'timed' : 'practice',
+        kind: state.kind,
+        randomize: String(state.kind === 'quick' || state.kind === 'mock' ? true : state.randomize),
+        feedback: timed ? 'end' : 'instant',   // timed tests show answers at the end
+        s: Date.now().toString(36)
+      });
+      if (timed) {
+        out.set('timer', '1');
+        out.set('minutes', String(totalMinutes()));
+        out.set('secsPerQ', String(secsPerQ()));
+      }
+      if (state.kind === 'mock') { out.set('exam', '1'); out.set('count', '30'); out.set('minutes', '10'); }
+      if (state.kind === 'weak') {
+        const ids = (state.randomize ? shuffle(state.weakIds) : state.weakIds).slice(0, state.count);
+        out.set('weak', '1');
+        out.set('ids', ids.join(','));
+      }
+      if (state.kind === 'topic') {
+        // questions written on the topic first, then the rest of the same study materials
+        const hit = state.topicRows.filter((r) => r.matched).map((r) => r.id);
+        const rest = state.topicRows.filter((r) => !r.matched).map((r) => r.id);
+        out.set('ids', [...shuffle(hit), ...shuffle(rest)].slice(0, state.count).join(','));
+        out.set('byIds', '1');
+        out.set('topicKey', topicKeyParam);
+        out.set('topicName', topicNameParam);
+      }
+      if (sourceMode) out.set('source', sourceMode);
+      location.href = `${CONFIG.nextPage}?${out.toString()}`;
+    });
+
+    /* ---------- Boot ---------- */
+    async function init() {
+      show('loading');
+      setLive('connecting');
+      try {
+        state.course = await resolveCourse();
+        if (!state.course) {
+          el.sub.textContent = 'Course not found';
+          lastRefreshOk = true;
+          setLive(settledStatus());
+          showMessage('Course not found', 'We couldn’t find that course. Go back and pick one from the list.', 'Choose a course', () => { location.href = CONFIG.fallbackPage; });
+          return;
+        }
+        renderCourseHeader();
+
+        // Free Plan: read this mode's limits (empty while limits are switched off) and show sessions left
+        const qm0 = window.PrimeQuota && PrimeQuota.modeFor(state.kind);
+        if (qm0) PrimeQuota.usage(db).then((u) => {
+          if (!u || !u.limits || !u.limits[qm0]) return;
+          const cap = u.limits[qm0] && u.limits[qm0].max_questions; state.maxQ = Number.isFinite(Number(cap)) && Number(cap) > 0 ? Number(cap) : null; if (!el.form.hidden) render();
+          const n = PrimeQuota.left(u, qm0), ql = $('quotaLine');
+          const qcap = u.limits[qm0].max_questions; ql.textContent = (qcap ? 'Basic plan: up to ' + qcap + ' questions per session · ' : '') + n + ' of ' + u.limits[qm0].limit + (n === 1 ? ' session' : ' sessions') + ' left today';
+          ql.hidden = false;
+        });
+
+        if (state.kind !== 'past') await detectQuestionColumns();
+        await refresh();
+        subscribe();
+      } catch (err) {
+        console.error('[practice-setup] init failed:', err);
+        el.sub.textContent = 'Connection problem';
+        lastRefreshOk = false;
+        setLive('offline');
+        showMessage('Couldn’t load course', (err && err.message ? err.message + ' ' : '') + 'Check your connection and try again.', 'Retry', init);
+      }
+    }
+
+    init();
+  })();
+  </script>
+<script src="prime-motion.js?v=1" defer></script>
+<nav class="pn-bottom" aria-label="Main navigation"><a href="home.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.8 12 3l9 7.8V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a href="practice.html" class="pn-item is-active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 14l2 2 4-4"/></svg><span>Practice</span></a><a href="materials.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 7v14M12 7c-1.2-2-3.1-3-6-3H3v13h4c2.2 0 3.8.7 5 2M12 7c1.2-2 3.1-3 6-3h3v13h-4c-2.2 0-3.8.7-5 2"/></svg><span>Materials</span></a><a href="ai-tutor.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4H8M2 14h2M20 14h2M9 13v2M15 13v2"/></svg><span>AI Tutor</span></a><a href="profile.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></a></nav>
+<script defer src="nav.js?v=20261215-setup-persistent-nav"></script>
+</body>
+</html>

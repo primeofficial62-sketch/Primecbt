@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#000000">
+  <title>My Account — PRIME-CBT</title>
+  <link rel="icon" type="image/png" href="/prime-cbt-app-icon.svg">
+  <link rel="apple-touch-icon" href="/prime-cbt-app-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="responsive.css">
+  <style>
+    :root {
+      --bg:#000000; --surface:#10192B; --surface-2:#17233A; --field:#0B1324; --border:#2A3850; --inactive:#344256;
+      --text:#F4F6FC; --muted:#9BA8BE; --placeholder:#6F7F99;
+      --emerald:#C65D1E; --emerald-hover:#E27632; --emerald-press:#A94B16; --on-emerald:#000000;
+      --red:#F87171; --amber:#E3A84A; --ring:rgba(198,93,30,.2);
+      --card:linear-gradient(160deg,#15233C 0%,#0D1627 100%); --line:rgba(198,93,30,.22);
+    }
+    *,*::before,*::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html { -webkit-text-size-adjust:100%; }
+    [hidden] { display:none !important; }
+    body {
+      font-family:'Inter',system-ui,sans-serif; color:var(--text); -webkit-font-smoothing:antialiased; line-height:1.5;
+      background:radial-gradient(760px 420px at 50% -90px, rgba(198,93,30,.13), transparent 70%), var(--bg);
+      min-height:100vh; min-height:100dvh; display:flex; justify-content:center;
+      padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right);
+    }
+    :focus-visible { outline:2px solid var(--emerald); outline-offset:2px; }
+    .stage { width:100%; max-width:760px; min-height:100dvh; display:flex; flex-direction:column; }
+    @media (min-width:640px){ .stage { border-left:1px solid rgba(42,56,80,.6); border-right:1px solid rgba(42,56,80,.6); } }
+
+    /* header */
+    .top { position:sticky; top:0; z-index:40; background:rgba(7,13,28,.88); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border-bottom:1px solid var(--border); padding:env(safe-area-inset-top) 16px 0; }
+    .top-row { height:60px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .left { display:flex; align-items:center; gap:10px; min-width:0; }
+    .icon-btn { width:44px; height:44px; flex-shrink:0; border-radius:50%; background:var(--surface); border:1px solid var(--border); color:var(--muted); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:color .2s,border-color .2s; }
+    .icon-btn:hover { color:var(--text); border-color:var(--inactive); }
+    h1.title { font-family:'Lora',serif; font-size:20px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .right { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+    .live { display:none; align-items:center; gap:6px; padding:5px 11px; border-radius:999px; border:1px solid var(--border); background:var(--surface); font-size:11px; font-weight:500; color:var(--muted); }
+    @media (min-width:400px){ .live { display:inline-flex; } }
+    .live-dot { width:7px; height:7px; border-radius:50%; background:#64748b; }
+    .live-dot.on { background:var(--emerald); animation:pulse 2s ease-in-out infinite; }
+    .live-dot.off { background:var(--amber); }
+    @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(198,93,30,.5);} 50%{box-shadow:0 0 0 5px rgba(198,93,30,0);} }
+    .pill-btn { min-height:44px; padding:0 18px; border-radius:999px; font-family:inherit; font-size:13px; font-weight:600; color:var(--emerald); background:rgba(198,93,30,.1); border:1px solid var(--line); cursor:pointer; transition:background .2s,transform .1s; }
+    .pill-btn:hover:not(:disabled) { background:rgba(198,93,30,.18); }
+    .pill-btn:active:not(:disabled) { transform:scale(.96); }
+    .pill-btn:disabled { opacity:.4; cursor:not-allowed; }
+
+    main { flex:1; min-width:0; padding:20px 16px max(48px,env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:20px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:24px; padding:20px; transition:border-color .25s; }
+    @media (hover:hover){ .card:hover { border-color:rgba(198,93,30,.45); } }
+    .eyebrow { font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+
+    .banner { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; border-radius:16px; border:1px solid rgba(248,113,113,.3); background:rgba(248,113,113,.1); color:#FCA5A5; font-size:13px; }
+    .banner button { background:none; border:none; color:#FECACA; font:inherit; font-weight:600; text-decoration:underline; text-underline-offset:2px; min-height:44px; padding:0 8px; cursor:pointer; }
+
+    /* profile */
+    .profile { display:flex; flex-direction:column; align-items:center; text-align:center; }
+    .avatar-wrap { position:relative; margin-bottom:14px; }
+    .avatar { width:92px; height:92px; border-radius:50%; background:var(--surface-2); border:2px solid rgba(198,93,30,.5); box-shadow:0 0 0 5px rgba(198,93,30,.08); display:flex; align-items:center; justify-content:center; font-family:'Lora',serif; font-size:28px; font-weight:700; overflow:hidden; }
+    .avatar img { width:100%; height:100%; object-fit:cover; }
+    .avatar-edit { position:absolute; right:-2px; bottom:-2px; width:36px; height:36px; border-radius:50%; background:var(--emerald); color:var(--on-emerald); border:3px solid #0F1A2E; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .1s,background .2s; }
+    .avatar-edit:hover:not(:disabled) { background:var(--emerald-hover); }
+    .avatar-edit:active:not(:disabled) { transform:scale(.9); }
+    .avatar-edit:disabled { opacity:.5; cursor:not-allowed; }
+    .name { font-family:'Lora',serif; font-size:24px; font-weight:700; max-width:100%; overflow-wrap:anywhere; }
+    .sub { font-size:14px; color:var(--muted); margin-top:2px; max-width:100%; overflow-wrap:anywhere; }
+    .role-chip { display:inline-flex; margin-top:10px; padding:5px 12px; border:1px solid #FFFFFF; border-radius:999px; background:#FFFFFF; color:#000000; font-size:12px; font-weight:800; text-transform:capitalize; }
+    .plan { margin-top:12px; display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:999px; background:rgba(198,93,30,.12); border:1px solid var(--line); color:var(--emerald); font-size:12px; font-weight:600; }
+    .plan::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--emerald); }
+    .sk { color:transparent !important; background:linear-gradient(90deg,#17233A 25%,#223250 50%,#17233A 75%); background-size:200% 100%; animation:shimmer 1.4s linear infinite; border-radius:8px; min-width:140px; }
+    @keyframes shimmer { to { background-position:-200% 0; } }
+
+    /* stats */
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    .stat { min-width:0; text-align:center; padding:14px 8px; border-radius:20px; }
+    .stat p:first-child { font-size:12px; color:var(--muted); font-weight:500; }
+    .stat p:last-child { font-size:clamp(16px,5vw,21px); font-weight:700; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+    /* form */
+    form.stack { display:flex; flex-direction:column; gap:16px; margin-top:16px; }
+    .field label { display:block; font-size:14px; font-weight:500; margin-bottom:8px; }
+    .field input,.field select { width:100%; min-width:0; height:54px; padding:0 16px; border-radius:16px; background:var(--field); border:1px solid var(--border); color:var(--text); font-family:inherit; font-size:16px; outline:none; transition:border-color .2s,box-shadow .2s; }
+    .field input::placeholder { color:var(--placeholder); }
+    .field input:focus,.field select:focus { border-color:var(--emerald); box-shadow:0 0 0 3px var(--ring); }
+    .field input:disabled,.field select:disabled { opacity:.7; cursor:not-allowed; }
+    .field select option { background:var(--surface); color:var(--text); }
+    .field-grid { display:grid; grid-template-columns:1fr; gap:16px; }
+    @media (min-width:380px){ .field-grid { grid-template-columns:1fr 1fr; } }
+    .msg { font-size:13px; } .msg.err { color:var(--red); } .msg.ok { color:var(--emerald); }
+    .actions { display:flex; gap:10px; padding-top:4px; }
+    .cta { flex:1; min-height:54px; border:none; border-radius:999px; background:var(--emerald); color:var(--on-emerald); font-family:inherit; font-size:16px; font-weight:700; cursor:pointer; box-shadow:0 10px 26px rgba(198,93,30,.2); transition:background .2s,transform .1s; }
+    .cta:hover:not(:disabled) { background:var(--emerald-hover); }
+    .cta:active:not(:disabled) { background:var(--emerald-press); transform:translateY(1px); }
+    .cta:disabled { opacity:.6; cursor:not-allowed; }
+    .ghost { min-height:54px; padding:0 22px; border-radius:999px; background:var(--surface); border:1px solid var(--border); color:var(--muted); font-family:inherit; font-size:15px; font-weight:500; cursor:pointer; transition:color .2s,border-color .2s; }
+    .ghost:hover { color:var(--text); border-color:var(--inactive); }
+    .pw-wrap { position:relative; }
+    .pw-wrap input { padding-right:52px; }
+    .pw-toggle { position:absolute; right:4px; top:50%; transform:translateY(-50%); width:44px; height:44px; display:flex; align-items:center; justify-content:center; background:none; border:none; border-radius:12px; color:var(--muted); cursor:pointer; }
+    .pw-toggle:hover,.pw-toggle.showing { color:var(--text); }
+    .pw-toggle .slash { display:none; } .pw-toggle.showing .slash { display:block; }
+
+    /* recent */
+    .section { display:flex; flex-direction:column; gap:12px; }
+    .section > .eyebrow { padding:0 4px; }
+    .empty { font-size:14px; color:var(--placeholder); padding:0 4px; }
+    .rrow { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; border-radius:20px; }
+    .rleft { display:flex; align-items:center; gap:12px; min-width:0; }
+    .rbadge { width:46px; height:46px; flex-shrink:0; border-radius:14px; border:1px solid; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; }
+    .rbadge.good { background:rgba(198,93,30,.13); border-color:var(--line); color:var(--emerald); }
+    .rbadge.warn { background:rgba(227,168,74,.13); border-color:rgba(227,168,74,.3); color:var(--amber); }
+    .rtitle { font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .rmeta { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .rxp { font-size:13px; font-weight:600; color:var(--emerald); flex-shrink:0; }
+
+    /* security */
+    .row-btn { width:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px; background:none; border:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+    .row-ico { width:40px; height:40px; flex-shrink:0; border-radius:12px; background:rgba(255,255,255,.05); display:flex; align-items:center; justify-content:center; color:var(--muted); }
+    .row-ico.red { background:rgba(248,113,113,.14); color:var(--red); }
+    .row-main { display:flex; align-items:center; gap:12px; min-width:0; }
+    .row-t { font-size:14px; font-weight:600; display:block; } .row-s { font-size:12px; color:var(--muted); display:block; }
+    .chev { color:var(--placeholder); transition:transform .15s; flex-shrink:0; }
+    .pw-form { padding:16px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:14px; }
+    .card.flush { padding:0; overflow:hidden; }
+    .legal { text-align:center; font-size:13px; color:var(--placeholder); }
+    .legal a { color:var(--muted); text-decoration:none; padding:10px 8px; display:inline-block; }
+    .legal a:hover { color:var(--emerald); }
+
+    /* dialog + toast */
+    dialog { margin:auto; width:min(88vw,360px); border:1px solid var(--line); border-radius:24px; background:var(--card); color:var(--text); padding:24px; }
+    dialog::backdrop { background:rgba(3,7,16,.7); backdrop-filter:blur(3px); }
+    dialog h2 { font-family:'Lora',serif; font-size:20px; margin-bottom:6px; }
+    dialog p { font-size:14px; color:var(--muted); }
+    .dlg-actions { display:flex; gap:10px; margin-top:20px; }
+    .danger { background:var(--red); color:#2A0A0A; box-shadow:0 10px 26px rgba(248,113,113,.2); }
+    .danger:hover:not(:disabled) { background:#FB8A8A; }
+    .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:max(20px,env(safe-area-inset-bottom)); z-index:50; max-width:90vw; padding:12px 18px; border-radius:16px; background:var(--card); border:1px solid var(--emerald); font-size:14px; box-shadow:0 10px 30px rgba(0,0,0,.4); }
+    @media (prefers-reduced-motion:reduce){ *,*::before,*::after{ animation:none !important; transition:none !important; } }
+  </style>
+  <link rel="stylesheet" href="nav.css">
+<link rel="stylesheet" href="prime-motion.css?v=1">
+</head>
+<body>
+<div class="stage">
+
+  <header class="top">
+    <div class="top-row">
+      <div class="left">
+        <button id="backBtn" type="button" class="icon-btn" aria-label="Go back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <h1 class="title">My Account</h1>
+      </div>
+      <div class="right">
+        <span id="livePill" class="live" role="status" aria-live="polite"><span id="liveDot" class="live-dot"></span><span id="liveText">Connecting</span></span>
+        <button id="editToggleBtn" type="button" class="pill-btn" disabled>Edit Profile</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="errorBanner" class="banner" hidden>
+      <span id="errorText">Couldn’t load your account.</span>
+      <button id="retryBtn" type="button">Retry</button>
+    </div>
+
+    <section class="card profile">
+      <div class="avatar-wrap">
+        <div id="avatar" class="avatar">
+          <span id="avatarInitials">&nbsp;</span>
+          <img id="avatarImg" alt="" hidden>
+        </div>
+        <button id="avatarBtn" type="button" class="avatar-edit" aria-label="Change photo" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </button>
+        <input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      </div>
+      <h2 id="displayName" class="name sk">&nbsp;</h2>
+      <p id="displaySub" class="sub sk" style="margin-top:6px">&nbsp;</p>
+      <span id="roleBadge" class="role-chip">Student</span>
+      <div id="planBadge" class="plan" hidden><span id="planText"></span></div>
+    </section>
+
+    <section class="card">
+      <h3 class="eyebrow">Personal &amp; Academic Details</h3>
+      <form id="accountForm" class="stack" novalidate>
+        <div class="field"><label for="fullName">Full name</label><input type="text" id="fullName" autocomplete="name" maxlength="120" disabled></div>
+        <div class="field"><label for="email">Email address</label><input type="email" id="email" autocomplete="email" disabled readonly></div>
+        <div class="field" id="institutionField"><label for="institution">Institution</label><input type="text" id="institution" maxlength="160" disabled></div>
+        <div class="field" id="schoolSelectField" hidden><label for="schoolSelect">Choose your institution</label><select id="schoolSelect" disabled><option value="">Choose your institution</option></select><small style="display:block;margin-top:7px;color:var(--muted-2);font-size:12px;line-height:1.45">Your institution will be locked after this first assignment. Contact PRIME CBT support if a correction is needed.</small></div>
+        <div class="field"><label for="college">Faculty / College</label><input type="text" id="college" maxlength="160" disabled></div>
+        <div class="field-grid">
+          <div class="field"><label for="department">Department</label><input type="text" id="department" maxlength="120" disabled></div>
+          <div class="field"><label for="level">Level</label><input type="text" id="level" maxlength="40" disabled></div>
+        </div>
+        <p id="formMsg" class="msg err" role="alert" hidden></p>
+        <div id="formActions" class="actions" hidden>
+          <button type="submit" id="saveBtn" class="cta">Save changes</button>
+          <button type="button" id="cancelEditBtn" class="ghost">Cancel</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  'use strict';
+
+  const CONFIG = {
+    SUPABASE_URL: 'https://ibuqvaqlkpcqqreybiec.supabase.co',
+    SUPABASE_ANON_KEY: 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV',
+    loginPage: 'auth.html',   // your sign-up / log-in page
+    tables: { profiles: 'profiles' },
+    avatarBucket: 'avatars',
+    maxAvatarBytes: 2 * 1024 * 1024
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    back: $('backBtn'), edit: $('editToggleBtn'),
+    dot: $('liveDot'), liveText: $('liveText'),
+    err: $('errorBanner'), errText: $('errorText'), retry: $('retryBtn'),
+    avatarInitials: $('avatarInitials'), avatarImg: $('avatarImg'), avatarBtn: $('avatarBtn'), avatarFile: $('avatarFile'),
+    name: $('displayName'), sub: $('displaySub'), plan: $('planBadge'), planText: $('planText'),
+    role: $('roleBadge'), institution: $('institution'), institutionField: $('institutionField'),
+    schoolSelect: $('schoolSelect'), schoolSelectField: $('schoolSelectField'), college: $('college'),
+    form: $('accountForm'), fullName: $('fullName'), email: $('email'), dept: $('department'), level: $('level'),
+    formMsg: $('formMsg'), actions: $('formActions'), save: $('saveBtn'), cancel: $('cancelEditBtn'),
+    toast: $('toast')
+  };
+
+  const goBack = () => {
+    if (history.length > 1) history.back();
+    else location.href = document.referrer || 'home.html';
+  };
+  el.back.addEventListener('click', goBack);
+
+  if (!window.supabase) {
+    el.errText.textContent = 'Couldn’t load the app. Check your connection and refresh.';
+    el.retry.hidden = true; el.err.hidden = false;
+    return;
+  }
+
+  const db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+  const T = CONFIG.tables;
+  const state = { user: null, profile: null, schools: [], editing: false, loggingOut: false };
+
+  /* ---------- helpers ---------- */
+  let toastTimer;
+  function toast(msg) {
+    el.toast.textContent = msg; el.toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.toast.hidden = true; }, 3200);
+  }
+  function setLive(status) {
+    el.dot.classList.remove('on', 'off');
+    if (status === 'live') { el.dot.classList.add('on'); el.liveText.textContent = 'Live'; }
+    else if (status === 'offline') { el.dot.classList.add('off'); el.liveText.textContent = 'Offline'; }
+    else el.liveText.textContent = 'Connecting';
+  }
+  function showError(msg) { el.errText.textContent = msg; el.err.hidden = false; }
+  function clearError() { el.err.hidden = true; }
+  function redirectToLogin() {
+    // After logging in, auth.html sends the person back to this page
+    const next = location.pathname.split('/').pop() + location.search;
+    location.replace(`${CONFIG.loginPage}?mode=login&next=${encodeURIComponent(next)}`);
+  }
+  const initials = (name) => {
+    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '';
+    return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+  };
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+  /* ---------- render ---------- */
+  function currentName() {
+    const p = state.profile, u = state.user;
+    return (p && p.full_name) || (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || (u.email ? u.email.split('@')[0] : '');
+  }
+  function showInitials() {
+    el.avatarImg.hidden = true; el.avatarInitials.hidden = false;
+    el.avatarInitials.textContent = initials(currentName()) || '?';
+  }
+  function resolveAvatarUrl(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    if (/^(https?:|data:|blob:)/i.test(raw)) return raw;
+    const result = db.storage.from(CONFIG.avatarBucket).getPublicUrl(raw);
+    return result && result.data ? result.data.publicUrl : '';
+  }
+  el.avatarImg.addEventListener('error', showInitials); // broken photo link -> initials
+
+  function renderProfile() {
+    const p = state.profile || {}, u = state.user;
+    el.name.classList.remove('sk'); el.sub.classList.remove('sk'); el.sub.style.marginTop = '2px';
+    el.name.textContent = currentName() || 'Add your name';
+    el.sub.textContent = [p.institution, p.college, p.department, p.level || p.study_level].filter(Boolean).join(' · ') || 'Complete your academic details';
+
+    const avatarUrl = resolveAvatarUrl(p.avatar_url || p.avatar);
+    if (avatarUrl) { el.avatarImg.src = avatarUrl; el.avatarImg.hidden = false; el.avatarInitials.hidden = true; }
+    else showInitials();
+
+    if (p.plan) { el.planText.textContent = p.plan; el.plan.hidden = false; } else { el.plan.hidden = true; }
+
+    el.email.value = u.email || '';
+    if (!state.editing) fillForm();
+  }
+  function fillForm() {
+    const p = state.profile || {};
+    el.fullName.value = p.full_name || (state.user.user_metadata && (state.user.user_metadata.full_name || state.user.user_metadata.name)) || '';
+    const hasSchool = !!p.school_id;
+    el.institutionField.hidden = !hasSchool;
+    el.schoolSelectField.hidden = hasSchool;
+    el.institution.value = p.institution || '';
+    const matched = state.schools.find((school) => String(school.name).trim().toLowerCase() === String(p.institution || '').trim().toLowerCase());
+    el.schoolSelect.replaceChildren(new Option('Choose your institution', ''));
+    state.schools.forEach((school) => el.schoolSelect.add(new Option(school.name, school.id)));
+    el.schoolSelect.value = p.school_id || (matched ? matched.id : '');
+    el.college.value = p.college || '';
+    el.dept.value = p.department || '';
+    el.level.value = p.level || '';
+  }
+
+  /* ---------- data ---------- */
+  async function loadSchools() {
+    const { data, error } = await db.from('schools').select('id,name,is_active,sort_order').eq('is_active', true).order('sort_order').order('name');
+    if (error) throw error;
+    state.schools = data || [];
+  }
+  async function loadProfile() {
+    const { data, error } = await db.from(T.profiles).select('*').eq('id', state.user.id).maybeSingle();
+    if (error) throw error;
+    state.profile = data; renderProfile();
+  }
+  async function refresh() {
+    const settled = await Promise.allSettled([loadProfile()]);
+    const failed = settled.filter((s) => s.status === 'rejected');
+    if (failed.length) {
+      console.error('[account] load errors:', failed.map((f) => f.reason));
+      showError('Some of your data couldn’t be loaded. Check your connection and try again.');
+    } else clearError();
+  }
+  el.retry.addEventListener('click', refresh);
+
+  /* ---------- realtime ---------- */
+  let channel = null, debounce = null;
+  const scheduleRefresh = () => { clearTimeout(debounce); debounce = setTimeout(refresh, 400); };
+  function subscribe() {
+    if (channel) db.removeChannel(channel);
+    const uid = state.user.id;
+    channel = db.channel('account-' + uid)
+      .on('postgres_changes', { event: '*', schema: 'public', table: T.profiles, filter: `id=eq.${uid}` }, scheduleRefresh)
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') setLive(navigator.onLine ? 'live' : 'offline');
+        else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) setLive('offline');
+      });
+  }
+  window.addEventListener('online', () => { setLive('live'); scheduleRefresh(); });
+  window.addEventListener('offline', () => setLive('offline'));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && state.user) scheduleRefresh(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted && state.user) scheduleRefresh(); });
+
+  /* ---------- edit profile ---------- */
+  function setEditing(on) {
+    state.editing = on;
+    const hasSchool = !!(state.profile && state.profile.school_id);
+    [el.fullName, el.college, el.dept, el.level].forEach((i) => { i.disabled = !on; });
+    el.institution.disabled = true;
+    el.schoolSelect.disabled = !on || hasSchool;
+    el.actions.hidden = !on; el.formMsg.hidden = true;
+    el.edit.textContent = on ? 'Cancel' : 'Edit Profile';
+    if (on) (hasSchool ? el.fullName : el.schoolSelect).focus(); else fillForm();
+  }
+  el.edit.addEventListener('click', () => setEditing(!state.editing));
+  el.cancel.addEventListener('click', () => setEditing(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.editing) setEditing(false); });
+
+  el.form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const full_name = el.fullName.value.trim();
+    if (!full_name) { el.formMsg.textContent = 'Enter your full name.'; el.formMsg.hidden = false; el.fullName.focus(); return; }
+    const existingSchoolId = state.profile && state.profile.school_id;
+    const selectedSchool = existingSchoolId ? null : state.schools.find((school) => school.id === el.schoolSelect.value);
+    if (!existingSchoolId && !selectedSchool) {
+      el.formMsg.textContent = 'Choose your institution before saving.'; el.formMsg.hidden = false; el.schoolSelect.focus(); return;
+    }
+    el.save.disabled = true; el.save.textContent = 'Saving…';
+    const { data, error } = await db.from(T.profiles).upsert({
+      id: state.user.id, full_name,
+      institution: existingSchoolId ? (state.profile.institution || null) : selectedSchool.name,
+      school_id: existingSchoolId || selectedSchool.id,
+      college: el.college.value.trim() || null,
+      department: el.dept.value.trim() || null, level: el.level.value.trim() || null,
+      updated_at: new Date().toISOString()
+    }).select().single();
+    el.save.disabled = false; el.save.textContent = 'Save changes';
+    if (error) {
+      console.error('[account] save failed:', error);
+      el.formMsg.textContent = 'Couldn’t save your changes. Try again.'; el.formMsg.hidden = false;
+      return;
+    }
+    state.profile = data; setEditing(false); renderProfile(); toast('Profile updated');
+  });
+
+  /* ---------- avatar ---------- */
+  el.avatarBtn.addEventListener('click', () => el.avatarFile.click());
+  el.avatarFile.addEventListener('change', async () => {
+    const file = el.avatarFile.files[0];
+    el.avatarFile.value = '';
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { toast('Choose a PNG, JPG or WebP image.'); return; }
+    if (file.size > CONFIG.maxAvatarBytes) { toast('Image must be under 2 MB.'); return; }
+    el.avatarBtn.disabled = true;
+    try {
+      const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+      const path = `${state.user.id}/avatar-${Date.now()}.${ext}`;
+      const up = await db.storage.from(CONFIG.avatarBucket).upload(path, file, { upsert: true, contentType: file.type });
+      if (up.error) throw up.error;
+      const { data: pub } = db.storage.from(CONFIG.avatarBucket).getPublicUrl(path);
+      if (!pub?.publicUrl) throw new Error('The uploaded photo URL could not be created.');
+      const avatarUrl = pub.publicUrl + (pub.publicUrl.includes('?') ? '&' : '?') + 'v=' + Date.now();
+      const updatedAt = new Date().toISOString();
+      const { data, error } = await db.from(T.profiles).upsert({ id: state.user.id, avatar_url: avatarUrl, updated_at: updatedAt }).select().single();
+      if (error) throw error;
+      // Keep the Community directory/chat profile projection in sync immediately.
+      const communitySync = await db.from('community_student_profiles').update({ avatar_url: avatarUrl }).eq('profile_id', state.user.id);
+      if (communitySync.error) console.warn('[account] Community avatar sync deferred to profile trigger:', communitySync.error);
+      state.profile = data; renderProfile(); toast('Photo updated');
+    } catch (err) {
+      console.error('[account] avatar failed:', err);
+      toast('Couldn’t upload your photo. Try again.');
+    } finally { el.avatarBtn.disabled = false; }
+  });
+  // signed out elsewhere (another tab, expired session) -> back to log in, then return here
+  db.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT' && !state.loggingOut) redirectToLogin(); });
+
+  /* ---------- boot ---------- */
+  (async function init() {
+    setLive('connecting');
+    try {
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) return redirectToLogin();
+      const { data: { user }, error } = await db.auth.getUser();
+      if (error || !user) return redirectToLogin();
+      state.user = user;
+      try { await loadSchools(); } catch (schoolError) { console.warn('[account] school list unavailable:', schoolError); }
+      db.rpc('role_system_access_status').then(({ data, error }) => {
+        if (!error && data && data.primary_role) el.role.textContent = String(data.primary_role).replace(/_/g, ' ');
+      }).catch((err) => console.warn('[account] role status unavailable:', err));
+      el.edit.disabled = false; el.avatarBtn.disabled = false;
+      renderProfile();
+      await refresh();
+      subscribe();
+    } catch (err) {
+      console.error('[account] init failed:', err);
+      setLive('offline');
+      showError('Couldn’t connect. Check your connection and try again.');
+    }
+  })();
+})();
+</script>
+<script src="nav.js" defer></script>
+<script src="prime-motion.js?v=1" defer></script>
+</body>
+</html>

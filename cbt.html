@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#060b1a">
+<title>PRIME-CBT — Session</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://ibuqvaqlkpcqqreybiec.supabase.co" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="responsive.css">
+<link rel="stylesheet" href="nav.css?v=20261215-cbt-persistent-nav">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/mhchem.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script>
+(function(){var r=document.documentElement;function s(){var v=window.visualViewport,h=Math.round(Math.min(v?v.height:Infinity,window.innerHeight||Infinity));if(isFinite(h)&&h>0)r.style.setProperty('--app-h',h+'px')}
+s();addEventListener('resize',s);addEventListener('orientationchange',function(){setTimeout(s,150)});addEventListener('pageshow',s);if(window.visualViewport)visualViewport.addEventListener('resize',s)})();
+</script>
+<style>
+:root{--bg:#060b1a;--surface:#0f172a;--surface-2:#1e293b;--border:#334155;--text:#f1f5f9;--muted:#94a3b8;--emerald:#10b981;--em2:#34d399;--teal:#2dd4bf;--red:#f87171;--amber:#fbbf24;--pad:clamp(14px,4.5vw,28px);--fs-title:clamp(15px,4vw,18px);--fs-sub:clamp(11px,3vw,12.5px);--fs-q:clamp(16px,4.4vw,19px);--fs-body:clamp(13.5px,3.7vw,15.5px);--fs-small:clamp(11.5px,3.1vw,13px)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{background:radial-gradient(110% 50% at 100% 0,rgba(52,211,153,.10),transparent 60%),var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:var(--app-h,100dvh);overflow:hidden;display:flex;justify-content:center;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+button,a{touch-action:manipulation}button{font-family:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--em2);outline-offset:2px}
+.app{width:100%;max-width:760px;height:var(--app-h,100dvh);display:flex;flex-direction:column;overflow:hidden}
+@media(min-width:780px) and (min-height:640px){body{align-items:center;padding-block:24px}.app{height:min(calc(var(--app-h,100dvh) - 48px),900px);border:1px solid rgba(51,65,85,.8);border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.5);background:var(--bg)}}
+.topbar{display:flex;align-items:center;gap:12px;padding:12px var(--pad) 10px;padding-top:max(12px,env(safe-area-inset-top));flex-shrink:0}
+.back-btn{width:40px;height:40px;flex-shrink:0;border-radius:12px;background:rgba(30,41,59,.7);border:1px solid var(--border);display:grid;place-items:center;color:var(--text);text-decoration:none}
+.tt{min-width:0;flex:1}.tt h1{font-size:var(--fs-title);font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt p{font-size:var(--fs-sub);color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;border:1px solid rgba(52,211,153,.4);background:rgba(16,185,129,.1);color:var(--em2);font-weight:700;font-size:var(--fs-small);font-variant-numeric:tabular-nums;flex-shrink:0}
+.timer.warn{color:var(--amber);border-color:rgba(251,191,36,.5);background:rgba(251,191,36,.08)}
+.timer.danger{color:var(--red);border-color:rgba(248,113,113,.6);background:rgba(248,113,113,.08);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+.submit-top{min-height:44px;padding:0 18px;border-radius:14px;border:1px solid var(--emerald);background:rgba(16,185,129,.12);color:var(--em2);font-weight:700;font-size:var(--fs-small);cursor:pointer;flex-shrink:0;white-space:nowrap}
+.prog{height:4px;margin:0 var(--pad);border-radius:4px;background:rgba(51,65,85,.6);overflow:hidden;flex-shrink:0}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--emerald),var(--teal));transition:width .3s}
+.offline{flex-shrink:0;text-align:center;padding:7px var(--pad);font-size:var(--fs-small);font-weight:600;color:var(--amber);background:rgba(251,191,36,.1);border-bottom:1px solid rgba(251,191,36,.35)}
+.content{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:clamp(14px,4vw,22px) var(--pad)}
+.card{background:linear-gradient(150deg,rgba(52,211,153,.07),var(--surface) 45%);border:1px solid rgba(52,211,153,.16);border-radius:20px;padding:clamp(14px,4vw,22px);box-shadow:0 12px 30px -8px rgba(0,0,0,.45);animation:in .3s ease both}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.qm{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.qc{font-size:var(--fs-small);font-weight:700;color:var(--em2);background:rgba(16,185,129,.12);padding:5px 11px;border-radius:999px}
+.flag{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:rgba(30,41,59,.7);color:var(--muted);font-size:var(--fs-small);font-weight:600;cursor:pointer}
+.flag svg{width:14px;height:14px}.flag[aria-pressed=true]{color:var(--amber);border-color:rgba(251,191,36,.5);background:rgba(251,191,36,.1)}
+.qt{font-size:var(--fs-q);font-weight:600;line-height:1.5;margin-bottom:clamp(14px,3.5vw,20px);overflow-wrap:anywhere;white-space:pre-line}
+.katex{overflow-wrap:normal;font-size:1.08em}.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:.6em 0}
+.fig{margin:0 0 clamp(14px,3.5vw,20px);padding:10px;border-radius:14px;background:#f8fafc;display:flex;justify-content:center;overflow:auto}
+.fig img,.fig svg{max-width:100%;height:auto;max-height:340px;display:block}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:flex-start;gap:12px;width:100%;min-height:52px;padding:12px 14px;text-align:left;border:1.5px solid var(--border);background:rgba(30,41,59,.65);border-radius:14px;cursor:pointer;font-size:var(--fs-body);font-weight:500;line-height:1.4;transition:.15s}
+.opt .l{flex-shrink:0;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:rgba(148,163,184,.14);color:var(--muted);font-size:12px;font-weight:700}
+.opt .t{flex:1;min-width:0;overflow-wrap:anywhere;padding-top:3px}
+.opt:active:not(:disabled){transform:scale(.99)}
+.opt.sel{border-color:var(--em2);background:rgba(52,211,153,.1)}.opt.sel .l{background:var(--em2);color:#060b1a}
+.opt.right{border-color:var(--emerald);background:rgba(16,185,129,.16);color:var(--em2)}.opt.right .l{background:var(--emerald);color:#022c22}
+.opt.wrong{border-color:var(--red);background:rgba(248,113,113,.14);color:var(--red)}.opt.wrong .l{background:var(--red);color:#2a0a0a}
+.opt:disabled{cursor:default}
+.fb{margin-top:16px;padding:14px 16px;border-radius:14px;font-size:var(--fs-body);line-height:1.55;overflow-wrap:anywhere;white-space:pre-line;animation:in .3s ease both}
+.fb.ok{background:rgba(16,185,129,.12);border:1px solid var(--emerald);color:var(--em2)}.fb.bad{background:rgba(248,113,113,.12);border:1px solid var(--red);color:var(--red)}
+.fb strong{display:block;margin-bottom:4px}
+
+/* Compact live answer status and collapsible question palette. */
+.session-status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.session-status .status-cell{min-width:0;padding:9px 10px;border:1px solid rgba(148,163,184,.16);border-radius:12px;background:rgba(15,23,42,.66)}
+.session-status b{display:block;font-size:16px;line-height:1.2;color:var(--text);font-variant-numeric:tabular-nums}
+.session-status span{display:block;margin-top:3px;color:var(--muted);font-size:10px;line-height:1.3}
+.session-status .answered-count b{color:var(--em2)}
+.session-status .flagged-count b{color:var(--amber)}
+.tracker-head{align-items:center}
+.tracker-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tracker-toggle,.jump-unanswered{min-height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--border);background:rgba(30,41,59,.7);color:var(--text);font-size:11px;font-weight:650;cursor:pointer}
+.tracker-toggle[aria-expanded=true]{border-color:var(--em2);color:var(--em2);background:rgba(16,185,129,.08)}
+.jump-unanswered{color:var(--amber);border-color:rgba(251,191,36,.35)}
+.tracker[hidden]{display:none}
+@media(max-width:360px){.session-status{gap:5px}.session-status .status-cell{padding:8px 6px}.session-status b{font-size:14px}.session-status span{font-size:9px}}
+
+.tracker-wrap{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}.tracker-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}.tracker-title{font-size:var(--fs-small);font-weight:700;color:var(--text)}.tracker-legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:11px}.tracker-legend span{display:inline-flex;align-items:center;gap:4px}.tracker-legend i{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--border)}.tracker-legend .lg-a{background:var(--emerald)}.tracker-legend .lg-f{background:var(--amber)}.tracker{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:8px}
+.tb{height:40px;border-radius:12px;border:1.5px solid var(--border);background:rgba(30,41,59,.65);color:var(--muted);font-weight:600;font-size:.9rem;cursor:pointer;position:relative}
+.tb.a{border-color:var(--emerald);color:var(--em2);background:rgba(16,185,129,.1)}.tb.w{border-color:var(--red);color:var(--red);background:rgba(248,113,113,.1)}
+.tb.f::after{content:'';position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--amber)}
+.tb.on{background:var(--em2);border-color:var(--em2);color:#060b1a;box-shadow:0 0 12px rgba(52,211,153,.4)}
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px var(--pad);padding-bottom:calc(82px + env(safe-area-inset-bottom));border-top:1px solid rgba(51,65,85,.7);background:rgba(15,23,42,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);flex-shrink:0}
+.btn{min-height:48px;padding:0 clamp(16px,4vw,24px);border-radius:14px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-weight:600;font-size:var(--fs-body);cursor:pointer}
+.btn:active:not(:disabled){transform:scale(.97)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{flex:1;max-width:280px;background:linear-gradient(135deg,var(--emerald),var(--teal));color:#022c22;border-color:transparent;font-weight:700}
+@media(hover:hover){.opt:hover:not(:disabled):not(.right):not(.wrong){border-color:var(--em2);background:rgba(52,211,153,.06)}.btn:hover:not(:disabled):not(.primary){background:#334155}}
+.state{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:32px 12px}
+.state h2{font-size:var(--fs-title)}.state p{color:var(--muted);font-size:var(--fs-body);max-width:40ch;line-height:1.5}
+.sbtn{margin-top:8px;min-height:44px;padding:0 20px;border-radius:14px;border:1.5px solid var(--emerald);background:rgba(16,185,129,.12);color:var(--em2);font-weight:600;font-size:var(--fs-body);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--emerald);animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+dialog#dlg{margin:auto;width:min(92vw,420px);background:#0B1530!important;background-color:#0B1530!important;color:#FFFFFF!important;border:1px solid #20304E!important;box-shadow:0 24px 70px rgba(0,0,0,.65)!important;max-height:calc(100dvh - 32px);overflow-y:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:20px;padding:22px}
+dialog#dlg::backdrop{background:rgba(0,0,0,.78)!important;backdrop-filter:blur(4px)}dialog h2{font-size:1.05rem;margin-bottom:8px}dialog p{color:var(--muted);font-size:var(--fs-body);line-height:1.55}
+dialog .row{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}dialog .row .btn{flex:1 1 120px;max-width:none}
+#dlgErr{color:var(--red);margin-top:10px;font-size:var(--fs-small)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(82px + env(safe-area-inset-bottom));z-index:1000;max-width:90vw;padding:10px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--border);font-size:var(--fs-small);font-weight:600;box-shadow:0 10px 25px rgba(0,0,0,.4)}
+@media(max-width:420px){.timer svg{display:none}.back-btn{width:36px;height:36px}}
+@media(max-height:480px){.topbar{padding-block:6px}.bar{padding-block:6px}.btn{min-height:40px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+
+/* PRIME CBT unified deep-navy and emerald theme. */
+:root{color-scheme:dark;--bg:#050B1A;--surface:#0B1530;--surface-2:#142038;--border:#20304E;--text:#FFFFFF;--muted:#CBD5E1;--emerald:#00E5B0;--em2:#00E5B0;--teal:#00E5B0;--accent:#00E5B0;--accent-fill:#00E5B0;--container:#050B1A;--card:#0B1530;--option-card:#0B1530;--bottom-bar:#0B1530;--card-border:#20304E;--option-border:#20304E;--button-grey:#142038;--button-grey-border:#20304E;--progress-track:#20304E;--text-secondary:#CBD5E1;--text-on-accent:#04121A;--text-accent:#00E5B0}
+html,body,.app{background:#050B1A!important;color:#FFFFFF!important;color-scheme:dark!important}body{background-image:none!important}.topbar,.content{color:#FFFFFF!important}
+.back-btn,.card,.session-status .status-cell,dialog{background:#0B1530!important;border:1px solid #20304E!important;color:#FFFFFF!important}.back-btn svg{stroke:currentColor!important}
+.prog{background:#20304E!important}.prog i{background:#00E5B0!important}
+.qc,.tracker-toggle[aria-expanded=true]{color:#00E5B0!important;background:rgba(0,229,176,.10)!important;border-color:rgba(0,229,176,.35)!important}
+.opt{background:#0B1530!important;border:1.5px solid #20304E!important;color:#FFFFFF!important}.opt .l{background:#142038!important;color:#CBD5E1!important}
+.opt.sel,.opt.right{background:rgba(0,229,176,.12)!important;border-color:#00E5B0!important;color:#FFFFFF!important}.opt.sel .l,.opt.right .l{background:#00E5B0!important;color:#04121A!important}
+.opt.wrong{border-color:#F87171!important;background:rgba(248,113,113,.12)!important;color:#FFFFFF!important}.opt.wrong .l{background:#F87171!important;color:#FFFFFF!important}
+.fb.ok{background:rgba(0,229,176,.12)!important;border:1px solid #00E5B0!important;color:#00E5B0!important}.fb.bad{background:rgba(248,113,113,.12)!important;border-color:#F87171!important;color:#F87171!important}
+.timer{border:1px solid rgba(0,229,176,.35)!important;background:rgba(0,229,176,.10)!important;color:#00E5B0!important}
+.submit-top,.sbtn{background:#0B1530!important;border:1px solid #00E5B0!important;color:#00E5B0!important}.btn.primary,#dlgOk{background:#00E5B0!important;border:1px solid #00E5B0!important;color:#04121A!important;box-shadow:none!important}
+.btn:not(.primary),#prevBtn,#dlgCancel,.tracker-toggle,.flag,.jump-unanswered{background:#142038!important;border:1px solid #20304E!important;color:#FFFFFF!important}
+.tb{background:#0B1530!important;border-color:#20304E!important;color:#CBD5E1!important}.tb.a,.tb.on{background:#00E5B0!important;border-color:#00E5B0!important;color:#04121A!important;box-shadow:none!important}
+.tracker-legend .lg-a{background:#00E5B0!important}.bar{background:#0B1530!important;border-top:1px solid #20304E!important;backdrop-filter:blur(18px)!important}dialog::backdrop{background:rgba(0,0,0,.7)!important}.spin{border-top-color:#00E5B0!important}:focus-visible{outline-color:#00E5B0!important}
+@media(hover:hover){.opt:hover:not(:disabled):not(.right):not(.wrong){border-color:#00E5B0!important;background:rgba(0,229,176,.08)!important}.btn.primary:hover:not(:disabled),.submit-top:hover:not(:disabled),#dlgOk:hover:not(:disabled){filter:brightness(1.08)}}
+</style>
+<script src="prime-theme.js"></script>
+<link rel="stylesheet" href="prime-motion.css?v=1">
+</head>
+<body class="pn-has-bottom pn-shared-nav-ready" data-nav="bottom-only" data-nav-parent="practice.html">
+<div class="app">
+  <header class="topbar">
+    <a href="practice-setup.html" class="back-btn" id="backLink" aria-label="Leave session"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <div class="tt"><h1 id="cbtTitle">PRIME-CBT</h1><p id="cbtSub">Loading…</p></div>
+    <span class="timer" id="timer" hidden role="timer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span id="timerText">0:00</span></span>
+  </header>
+  <div class="prog" id="progWrap" hidden><i id="progBar"></i></div>
+  <div class="offline" id="offline" role="status" hidden>You’re offline. Your answers are kept on this device — reconnect to submit.</div>
+  <main class="content" id="content"><div class="state"><div class="spin"></div><p>Loading your questions…</p></div></main>
+  <footer class="bar" id="bottomBar" hidden>
+    <button type="button" class="btn" id="prevBtn">Previous</button>
+    <button type="button" class="btn primary" id="nextBtn">Next Question</button>
+    <button type="button" class="submit-top" id="submitTop" hidden>Submit exam</button>
+  </footer>
+</div>
+<dialog id="dlg"><h2>Submit session?</h2><p id="dlgBody"></p><p id="dlgErr" role="alert" hidden></p>
+  <div class="row"><button type="button" class="btn" id="dlgCancel">Keep going</button><button type="button" class="btn primary" id="dlgOk">Submit</button></div></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="quota.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+<script>
+(() => {
+'use strict';
+const CONFIG = {
+  SUPABASE_URL: 'https://ibuqvaqlkpcqqreybiec.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV',
+  loginPage: 'auth.html', setupPage: 'practice-setup.html', resultsPage: 'results.html',
+  defaultSecsPerQ: 60, resumeWindowMs: 6 * 3600 * 1000
+};
+const $ = (id) => document.getElementById(id);
+const el = { back:$('backLink'), title:$('cbtTitle'), sub:$('cbtSub'), offline:$('offline'), timer:$('timer'), timerText:$('timerText'),
+  submitTop:$('submitTop'), content:$('content'), bar:$('bottomBar'), prev:$('prevBtn'), next:$('nextBtn'), progWrap:$('progWrap'), progBar:$('progBar'),
+  dlg:$('dlg'), dlgBody:$('dlgBody'), dlgErr:$('dlgErr'), dlgCancel:$('dlgCancel'), dlgOk:$('dlgOk'), toast:$('toast') };
+const LETTERS = 'ABCDEFGHIJ';
+
+/* ---- URL params (sent by practice-setup.html, or by results.html for a retake) ---- */
+const P = new URLSearchParams(location.search);
+let courseParam = (P.get('courseId') || P.get('course') || '').trim();
+const topicParam = (P.get('topic') || '').trim();
+const courseIds = (P.get('courseIds') || '').split(',').map(s => s.trim()).filter(Boolean);
+const idsParam = (P.get('ids') || '').split(',').map(s => s.trim()).filter(Boolean);   // exact question list (topic / weak practice)
+const topicName = (P.get('topicName') || '').trim();
+const kind = P.get('kind') || '';
+let wantCount = Math.max(1, parseInt(P.get('count'), 10) || 10);
+const difficulty = ['easy','medium','hard','mixed'].includes(P.get('difficulty')) ? P.get('difficulty') : 'mixed';
+const mode = P.get('mode') === 'timed' ? 'timed' : 'practice';
+const instant = true; // Show green correct / red incorrect feedback immediately in both Practice and Mock CBT.
+const randomize = P.get('randomize') !== 'false';
+const nonce = P.get('s') || '';
+const retakeId = (P.get('retake') || '').trim();   // id of the finished session to retake (same questions, new order)
+const minutesParam = parseInt(P.get('minutes'), 10) || 0;
+const secsPerQ = parseInt(P.get('secsPerQ'), 10) || CONFIG.defaultSecsPerQ;
+
+// Back goes to the setup page of the SAME course / topic (not a blank setup page)
+(() => {
+  const b = new URLSearchParams();
+  ['courseId','courseIds','course','topicKey','topicName'].forEach(k => { if (P.get(k)) b.set(k, P.get(k)); });
+  if (!b.has('course') && courseParam) b.set('course', courseParam);
+  b.set('mode', P.get('source') || (kind === 'topic' ? 'Topic Practice' : 'Practice'));
+  el.back.href = CONFIG.setupPage + '?' + b.toString();
+})();
+
+// Free Plan: which daily allowance this session counts against (null = not limited, e.g. retakes)
+const qMode = (window.PrimeQuota && !retakeId) ? PrimeQuota.modeFor(kind) : null;
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+
+const S = { attemptId:null, qid:null, qp:null, user:null, course:null, qs:[], answers:{}, flags:new Set(), index:0, endAt:null, startedAt:Date.now(), submitting:false, checking:false, done:false, retry:null };
+let paletteOpen = false;
+
+let tT; const toast = (m) => { el.toast.textContent = m; el.toast.hidden = false; clearTimeout(tT); tT = setTimeout(() => { el.toast.hidden = true; }, 3500); };
+function showMessage(title, body, btnText, action, href) {
+  const w = document.createElement('div'); w.className = 'state';
+  const h = document.createElement('h2'); h.textContent = title;
+  const p = document.createElement('p'); p.textContent = body; w.append(h, p);
+  if (btnText) { const b = document.createElement(href ? 'a' : 'button'); b.className = 'sbtn'; b.textContent = btnText; if (href) b.href = href; else { b.type = 'button'; b.addEventListener('click', action); } w.append(b); }
+  el.content.replaceChildren(w); el.bar.hidden = el.submitTop.hidden = el.timer.hidden = el.progWrap.hidden = true;
+}
+const redirectToLogin = () => location.replace(`${CONFIG.loginPage}?next=${encodeURIComponent(location.pathname.split('/').pop() + location.search)}`);
+const shuffle = (a) => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+const optText = (o) => (o && typeof o === 'object') ? (o.text ?? o.label ?? '') : String(o ?? '');
+const answered = (q) => S.answers[q.id] !== undefined;
+
+if (!window.supabase) { el.sub.textContent = 'Not connected'; showMessage('Couldn’t load the app', 'Check your connection and refresh the page.', 'Refresh', () => location.reload()); return; }
+const db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+
+/* ---- resume (per tab) ---- */
+const storeKey = () => `primecbt:session:${S.user.id}:${courseParam || topicParam}:${mode}:${difficulty}:${wantCount}:${randomize}:${idsParam.length}:${idsParam[0] || ''}:${nonce}:${retakeId}`;
+function save() { if (S.done || !S.qs.length) return; try { sessionStorage.setItem(storeKey(), JSON.stringify({ ids:S.qs.map(q => q.id), answers:S.answers, flags:[...S.flags], index:S.index, startedAt:S.startedAt, endAt:S.endAt, attemptId:S.attemptId, qid:S.qid })); } catch (_) {} }
+function loadSaved() { try { const d = JSON.parse(sessionStorage.getItem(storeKey()) || 'null'); if (!d || !Array.isArray(d.ids) || !d.ids.length || Date.now() - (d.startedAt || 0) > CONFIG.resumeWindowMs) return null; return d; } catch (_) { return null; } }
+const clearSaved = () => { try { sessionStorage.removeItem(storeKey()); } catch (_) {} };
+
+/* ---- data ---- */
+async function resolveCourse() {
+  const isId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(courseParam) || /^\d+$/.test(courseParam);
+  if (courseParam && isId) { const { data, error } = await db.from('courses').select('id,title,code').eq('id', courseParam).limit(1); if (error) throw error; return data && data[0] || null; }
+  const t = (courseParam || topicParam).trim(); if (!t) return null;
+  const pat = t.replace(/[\\%_]/g, '\\$&').replace(/\*/g, '');
+  for (const col of ['title', 'code']) { const { data, error } = await db.from('courses').select('id,title,code').ilike(col, pat).limit(1); if (error) throw error; if (data && data[0]) return data[0]; }
+  return null;
+}
+const valid = (r) => Array.isArray(r.options) && r.options.length >= 2;
+
+// Normal question reads never contain correct_index or explanation. Answer feedback is fetched
+// separately for every CBT mode so Practice and Mock sessions share the same immediate feedback.
+async function fetchByIds(ids) {
+  const rows = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await db.rpc('get_practice_questions', {
+      p_ids: ids.slice(i, i + 100), p_course_ids: null, p_difficulty: 'mixed', p_limit: 100
+    });
+    if (error) throw error;
+    rows.push(...(data || []));
+  }
+  const byId = new Map(rows.map(q => [q.id, q]));
+  return ids.map(id => byId.get(id)).filter(q => q && valid(q));
+}
+
+async function fetchQuestions(saved) {
+  // Resume saved questions when they still exist. If the saved IDs are stale,
+  // continue into a fresh course lookup instead of leaving the student with zero.
+  if (saved) {
+    const restored = await fetchByIds(saved.ids || []);
+    if (restored.length) return restored;
+    console.warn('[cbt] saved session had no retrievable questions; starting a fresh lookup');
+  }
+
+  // A retake is available only from a completed session owned by this signed-in student.
+  if (retakeId) {
+    const { data, error } = await db.rpc('get_retake_questions', { p_session_id: retakeId });
+    if (error) throw error;
+    const items = (data && Array.isArray(data.items)) ? data.items : [];
+    const restored = items.map(it => ({
+      id: it.question_id, question: it.question, options: it.options,
+      correct_index: it.correct_index, explanation: it.explanation,
+      difficulty: it.difficulty, image_url: it.image_url, svg: it.svg
+    })).filter(valid);
+    if (restored.length) return restored;
+  }
+
+  if (idsParam.length) {
+    const list = await fetchByIds(idsParam.slice(0, wantCount));
+    if (list.length) return randomize ? shuffle(list) : list;
+    console.warn('[cbt] requested question IDs returned no rows; falling back to course bank');
+  }
+
+  const cids = courseIds.length ? courseIds : [S.course.id];
+  const limit = Math.min(200, wantCount);
+  const callFast = async diff => db.rpc('get_fast_practice_questions', {
+    p_course_ids: cids, p_difficulty: diff, p_limit: limit
+  });
+  const callDirect = async diff => db.rpc('get_practice_questions', {
+    p_ids: null, p_course_ids: cids, p_difficulty: diff, p_limit: limit
+  });
+
+  let fastResult = await callFast(difficulty);
+  let rows = (fastResult.data || []).filter(valid);
+  if (fastResult.error) console.warn('[cbt] optimized question lookup failed:', fastResult.error);
+
+  // Use the direct secure RPC when the optimized function errors or returns too few rows.
+  if (fastResult.error || rows.length < Math.min(wantCount, limit)) {
+    const directResult = await callDirect(difficulty);
+    if (directResult.error) console.warn('[cbt] direct question lookup failed:', directResult.error);
+    else {
+      const byId = new Map(rows.map(q => [String(q.id), q]));
+      (directResult.data || []).filter(valid).forEach(q => {
+        if (!byId.has(String(q.id))) byId.set(String(q.id), { ...q, seen_at: null });
+      });
+      rows = [...byId.values()];
+    }
+  }
+
+  // A remembered difficulty can be unavailable for a course. Never show an empty
+  // session when the course has valid questions in another difficulty.
+  if (!rows.length && difficulty !== 'mixed') {
+    const mixedFast = await callFast('mixed');
+    rows = (mixedFast.data || []).filter(valid);
+    if (mixedFast.error || !rows.length) {
+      const mixedDirect = await callDirect('mixed');
+      if (mixedDirect.error) throw mixedDirect.error;
+      rows = (mixedDirect.data || []).filter(valid).map(q => ({ ...q, seen_at: null }));
+    }
+  }
+  const fresh = rows.filter(r => !r.seen_at);
+  const seen = rows.filter(r => !!r.seen_at);
+  let picked = (randomize ? shuffle(fresh) : fresh).slice(0, wantCount);
+  if (picked.length < wantCount) {
+    seen.sort((a, b) => Date.parse(a.seen_at) - Date.parse(b.seen_at));
+    picked = picked.concat(seen.slice(0, wantCount - picked.length));
+  }
+  return randomize ? shuffle(picked) : picked;
+}
+
+async function restorePracticeFeedback() {
+  // Retake payloads already contain the answer key for this student's own completed session.
+  // Do not request feedback again: retakes are intentionally not new quota sessions.
+  const pending = S.qs.filter(q => (q.correct_index === undefined || q.correct_index === null)
+    && Object.prototype.hasOwnProperty.call(S.answers, q.id));
+  await Promise.all(pending.map(async q => {
+    const { data, error } = await db.rpc('check_practice_answer_feedback', {
+      p_attempt_id: S.attemptId, p_question_id: q.id, p_selected_index: S.answers[q.id]
+    });
+    if (error) throw error;
+    if (data && typeof data === 'object') { q.correct_index = Number(data.correct_index); q.explanation = data.explanation || ''; }
+  }));
+}
+
+function renderMath(root) {
+  if (window.renderMathInElement) { try { window.renderMathInElement(root, { delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}], throwOnError:false }); } catch (_) {} }
+  else addEventListener('load', () => renderMath(root), { once:true });
+}
+function buildFigure(q) {
+  const url = typeof q.image_url === 'string' ? q.image_url.trim() : '', svg = typeof q.svg === 'string' ? q.svg.trim() : '';
+  let f = null;
+  if (/^https:\/\//i.test(url)) { f = document.createElement('div'); f.className = 'fig'; const im = document.createElement('img'); im.src = url; im.alt = 'Diagram for this question'; im.loading = 'lazy'; im.addEventListener('error', () => f.remove()); f.append(im); }
+  else if (svg && /^<svg[\s>]/i.test(svg) && window.DOMPurify) { const safe = window.DOMPurify.sanitize(svg, { USE_PROFILES:{ svg:true, svgFilters:true } }); if (safe) { f = document.createElement('div'); f.className = 'fig'; f.innerHTML = safe; } }
+  return f;
+}
+
+/* ---- render ---- */
+function renderHeader() {
+  el.title.textContent = topicName || S.course.title || 'Practice session';
+  const n = S.qs.length, label = kind === 'retake' ? 'RETAKE' : kind === 'mock' ? 'MOCK EXAM' : kind === 'topic' ? 'TOPIC' : mode === 'timed' ? 'TIMED' : 'PRACTICE';
+  el.sub.textContent = [topicName ? S.course.title : '', `${n} ${n === 1 ? 'Question' : 'Questions'}`, label].filter(Boolean).join(' • ');
+  document.title = `${topicName || S.course.title || 'Session'} — PRIME-CBT`;
+}
+function render(animate = true) {
+  const q = S.qs[S.index], locked = instant && answered(q) && Number.isInteger(q.correct_index), chosen = S.answers[q.id];
+  const card = document.createElement('section'); card.className = 'card'; if (!animate) card.style.animation = 'none';
+  const status = document.createElement('div'); status.className = 'session-status'; status.setAttribute('aria-label','Session answer summary');
+  const answeredTotal = S.qs.filter(answered).length, remainingTotal = S.qs.length - answeredTotal;
+  [
+    ['answered-count', answeredTotal, 'Answered'],
+    ['remaining-count', remainingTotal, 'Remaining'],
+    ['flagged-count', S.flags.size, 'Flagged']
+  ].forEach(([cls, value, label]) => {
+    const cell = document.createElement('div'); cell.className = 'status-cell ' + cls;
+    const number = document.createElement('b'); number.textContent = String(value);
+    const caption = document.createElement('span'); caption.textContent = label;
+    cell.append(number, caption); status.append(cell);
+  });
+  const meta = document.createElement('div'); meta.className = 'qm';
+  const count = document.createElement('span'); count.className = 'qc'; count.textContent = `Question ${S.index + 1} of ${S.qs.length}`;
+  const flag = document.createElement('button'); flag.type = 'button'; flag.className = 'flag'; flag.setAttribute('aria-pressed', String(S.flags.has(q.id)));
+  flag.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg>';
+  flag.append(S.flags.has(q.id) ? 'Flagged' : 'Flag'); flag.addEventListener('click', toggleFlag);
+  const hint = document.createElement('button'); hint.type = 'button'; hint.className = 'flag'; hint.textContent = 'Hint';
+  hint.addEventListener('click', async () => {
+    hint.disabled = true;
+    try {
+      const { data, error } = await db.rpc('get_practice_question_hint', { p_question_id: q.id });
+      if (error) throw error;
+      const clue = typeof data === 'string' ? data : (data && data.hint) || '';
+      if (!clue.trim()) { toast('No hint is available for this question yet.'); return; }
+      const existing = card.querySelector('.fb.hint');
+      if (existing) existing.remove();
+      const box = document.createElement('div'); box.className = 'fb hint'; box.textContent = 'Hint: ' + clue; card.append(box);
+    } catch (err) { toast('Could not load a hint right now.'); }
+    finally { hint.disabled = false; }
+  });
+  meta.append(count, flag, hint);
+  const text = document.createElement('div'); text.className = 'qt'; text.textContent = q.question;
+  const list = document.createElement('div'); list.className = 'opts'; list.setAttribute('role', 'radiogroup');
+  q.options.forEach((opt, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(chosen === i));
+    const l = document.createElement('span'); l.className = 'l'; l.textContent = LETTERS[i] || String(i + 1);
+    const t = document.createElement('span'); t.className = 't'; t.textContent = optText(opt); b.append(l, t);
+    if (locked) { b.disabled = true; if (i === q.correct_index) b.classList.add('right'); else if (i === chosen) b.classList.add('wrong'); }
+    else if (chosen === i) b.classList.add('sel');
+    b.addEventListener('click', () => choose(i)); list.append(b);
+  });
+  const fig = buildFigure(q); fig ? card.append(status, meta, fig, text, list) : card.append(status, meta, text, list);
+  if (locked) {
+    const ok = chosen === q.correct_index, fb = document.createElement('div'); fb.className = 'fb ' + (ok ? 'ok' : 'bad');
+    const s = document.createElement('strong'); s.textContent = ok ? 'Correct!' : `Incorrect. The correct answer is ${LETTERS[q.correct_index]}. ${optText(q.options[q.correct_index])}`; fb.append(s);
+    if (q.explanation && q.explanation.trim()) fb.append(q.explanation); card.append(fb);
+  }
+  const trackerWrap = document.createElement('section'); trackerWrap.className = 'tracker-wrap'; trackerWrap.setAttribute('aria-label', 'Question navigation');
+  const trackerHead = document.createElement('div'); trackerHead.className = 'tracker-head';
+  const trackerTitle = document.createElement('span'); trackerTitle.className = 'tracker-title'; trackerTitle.textContent = 'Question navigation';
+  const actions = document.createElement('div'); actions.className = 'tracker-actions';
+  const nextUnanswered = document.createElement('button'); nextUnanswered.type = 'button'; nextUnanswered.className = 'jump-unanswered'; nextUnanswered.textContent = 'Next unanswered';
+  nextUnanswered.addEventListener('click', () => {
+    for (let step = 1; step < S.qs.length; step++) {
+      const target = (S.index + step) % S.qs.length;
+      if (!answered(S.qs[target])) { go(target); return; }
+    }
+    toast(S.qs.every(answered) ? 'You have answered every question.' : 'This is the only unanswered question.');
+  });
+  const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'tracker-toggle';
+  toggle.setAttribute('aria-expanded', String(paletteOpen));
+  toggle.textContent = paletteOpen ? 'Hide question list' : 'View question list';
+  toggle.addEventListener('click', () => { paletteOpen = !paletteOpen; render(false); });
+  actions.append(nextUnanswered, toggle); trackerHead.append(trackerTitle, actions); trackerWrap.append(trackerHead);
+  const legend = document.createElement('div'); legend.className = 'tracker-legend';
+  legend.style.marginBottom = '10px';
+  legend.innerHTML = '<span><i class="lg-a"></i>Answered</span><span><i></i>Unanswered</span><span><i class="lg-f"></i>Flagged</span>';
+  trackerWrap.append(legend);
+  const tr = document.createElement('div'); tr.className = 'tracker'; tr.hidden = !paletteOpen;
+  S.qs.forEach((x, i) => {
+    const t = document.createElement('button'); t.type = 'button'; t.textContent = String(i + 1); t.setAttribute('aria-label', `Go to question ${i + 1}`); t.className = 'tb';
+    if (answered(x)) t.classList.add(instant && S.answers[x.id] !== x.correct_index ? 'w' : 'a');
+    if (S.flags.has(x.id)) t.classList.add('f'); if (i === S.index) t.classList.add('on');
+    t.addEventListener('click', () => go(i)); tr.append(t);
+  });
+  trackerWrap.append(tr); card.append(trackerWrap); el.content.replaceChildren(card); renderMath(card);
+  el.prev.disabled = S.index === 0; el.next.hidden = S.index === S.qs.length - 1; el.next.textContent = 'Next Question';
+  el.progBar.style.width = (S.qs.filter(answered).length / S.qs.length * 100) + '%';
+  el.bar.hidden = el.submitTop.hidden = el.progWrap.hidden = false;
+}
+
+/* ---- actions ---- */
+
+// Free Plan: the session is counted on the FIRST answer, by the server. The attempt id makes
+// refreshes, resumes and double taps safe (the same attempt is never counted twice).
+async function ensureSession() {
+  if (!qMode || S.qid) return true;
+  if (!S.qp) S.qp = (async () => {
+    const { data, error } = await db.rpc('start_practice_session', { p_mode: qMode, p_attempt: S.attemptId });
+    S.qp = null;
+    if (error || !data) { toast('Couldn’t start the session. Check your connection and try again.'); return false; }
+    if (data.ok === false) {
+      if (data.reason === 'limit') {
+        PrimeQuota.showLimit(qMode, data.limit);
+        showMessage('Daily limit reached', 'You’ve used today’s allowance for this practice mode. It resets at midnight (Lagos time). Your materials are still open.', 'Back to practice', null, 'practice.html');
+      } else toast('Couldn’t start the session. Please try again.');
+      return false;
+    }
+    S.qid = data.session_id; save(); return true;
+  })();
+  return S.qp;
+}
+
+async function choose(i) {
+  const q = S.qs[S.index];
+  if (S.checking || (instant && answered(q))) return;
+
+  // Record and paint the selection synchronously. Never wait for Supabase
+  // before giving the student visible tap feedback.
+  if (instant) {
+    S.answers[q.id] = i;
+    save();
+    render(false);
+
+    // A retake already carries feedback from the student's own completed session.
+    if (q.correct_index !== undefined && q.correct_index !== null) return;
+
+    // Quota/session bookkeeping and answer checking happen after the UI update.
+    (async () => {
+      try {
+        if (qMode && !S.qid && !(await ensureSession())) {
+          delete S.answers[q.id];
+          save();
+          render(false);
+          return;
+        }
+        const { data, error } = await db.rpc('check_practice_answer_feedback', {
+          p_attempt_id: S.attemptId, p_question_id: q.id, p_selected_index: i
+        });
+        if (error) throw error;
+        const feedback = data && typeof data === 'object' ? data : null;
+        if (!feedback) throw new Error('No feedback was returned.');
+        q.correct_index = Number(feedback.correct_index);
+        q.explanation = feedback.explanation || '';
+        save();
+        // Add correctness/explanation without delaying the original selection.
+        if (S.qs[S.index]?.id === q.id) render(false);
+      } catch (err) {
+        console.error('[cbt] practice feedback failed:', err);
+        toast('Your answer is selected. Feedback could not load yet.');
+      }
+    })();
+    return;
+  }
+
+  if (qMode && !S.qid && !(await ensureSession())) return;
+  if (S.answers[q.id] === i) delete S.answers[q.id];
+  else S.answers[q.id] = i;
+  save();
+  render(false);
+}
+function toggleFlag() { const q = S.qs[S.index]; S.flags.has(q.id) ? S.flags.delete(q.id) : S.flags.add(q.id); save(); render(false); }
+function go(i) { if (i < 0 || i >= S.qs.length) return; S.index = i; save(); render(true); el.content.scrollTop = 0; }
+el.prev.addEventListener('click', () => go(S.index - 1));
+el.next.addEventListener('click', () => S.index < S.qs.length - 1 ? go(S.index + 1) : openSubmit());
+el.submitTop.addEventListener('click', openSubmit);
+document.addEventListener('keydown', (e) => {
+  if (!S.qs.length || el.dlg.open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'ArrowRight') go(S.index + 1); else if (e.key === 'ArrowLeft') go(S.index - 1);
+  else { const k = e.key.toUpperCase(); let i = LETTERS.indexOf(k); if (i < 0 && /^[1-9]$/.test(e.key)) i = Number(e.key) - 1; if (k.length === 1 && i >= 0 && i < S.qs[S.index].options.length) choose(i); }
+});
+
+/* ---- timer ---- */
+let tick = null, refreshTimer = () => {};
+const totalSecs = () => minutesParam ? minutesParam * 60 : S.qs.length * secsPerQ;   // uses the time chosen on the setup page
+function startTimer() {
+  if (mode !== 'timed') return;
+  if (!S.endAt) S.endAt = Date.now() + totalSecs() * 1000;
+  el.timer.hidden = false;
+  const update = () => {
+    const left = Math.max(0, Math.round((S.endAt - Date.now()) / 1000));
+    el.timerText.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    el.timer.classList.toggle('warn', left <= 120 && left > 60); el.timer.classList.toggle('danger', left <= 60);
+    if (left <= 0 && !S.submitting && !S.done) { clearInterval(tick); toast('Time’s up — submitting your answers.'); submit(true); }
+  };
+  refreshTimer = update; update(); tick = setInterval(update, 500);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshTimer(); });
+
+/* ---- submit ---- */
+function openSubmit() {
+  if (S.submitting) return;
+  const un = S.qs.filter(q => !answered(q)).length, fl = S.flags.size, parts = [];
+  parts.push(un > 0 ? `You have ${un} unanswered ${un === 1 ? 'question' : 'questions'}.` : 'You’ve answered every question.');
+  if (fl > 0) parts.push(`${fl} ${fl === 1 ? 'question is' : 'questions are'} flagged.`);
+  parts.push('You can’t change your answers after submitting.');
+  el.dlgBody.textContent = parts.join(' '); el.dlgErr.hidden = true; el.dlgOk.disabled = false; el.dlgOk.textContent = 'Submit'; el.dlgCancel.hidden = false;
+  if (!el.dlg.open) el.dlg.showModal();
+}
+el.dlgCancel.addEventListener('click', () => { S.retry = null; el.dlg.close(); });
+el.dlgOk.addEventListener('click', () => submit(false));
+async function submit(auto) {
+  if (S.submitting || S.done) return;
+  S.submitting = true; S.retry = null; el.dlgOk.disabled = true; el.dlgOk.textContent = 'Submitting…';
+  if (auto && !el.dlg.open) { el.dlgBody.textContent = 'Saving your answers…'; el.dlgErr.hidden = true; el.dlg.showModal(); }
+  const payload = S.qs.map((q, i) => ({ question_id:q.id, position:i, selected_index:S.answers[q.id] ?? null, flagged:S.flags.has(q.id) }));
+  const { data, error } = await db.rpc('submit_practice_session', { p_course_id:S.course.id, p_mode:mode, p_answers:payload, p_duration_seconds:Math.max(0, Math.round((Date.now() - S.startedAt) / 1000)) });
+  S.submitting = false;
+  if (error || !data) {
+    console.error('[cbt] submit failed:', error); S.retry = { auto:!!auto };
+    el.dlgErr.textContent = navigator.onLine ? 'Couldn’t save your session. Your answers are still here — try again.' : 'You’re offline. Your answers are still here and will be submitted when you reconnect.';
+    el.dlgErr.hidden = false; el.dlgOk.disabled = false; el.dlgOk.textContent = 'Try again'; if (auto) el.dlgCancel.hidden = true; return;
+  }
+  S.done = true; clearInterval(tick); clearSaved();
+  if (S.qid) { try { await db.rpc('complete_practice_session', { p_session: S.qid }); } catch (_) {} }
+  location.href = `${CONFIG.resultsPage}?result=${encodeURIComponent(data)}`;
+}
+
+/* ---- connectivity ---- */
+const syncOnline = () => { el.offline.hidden = navigator.onLine; };
+addEventListener('online', () => { syncOnline(); if (S.retry && !S.submitting && !S.done) { toast('Back online — submitting your answers…'); submit(S.retry.auto); } });
+addEventListener('offline', syncOnline); syncOnline();
+
+/* ---- boot ---- */
+async function init() {
+  try {
+    const { data: { session }, error: sessionError } = await db.auth.getSession();
+    if (sessionError) throw sessionError; // a network error is not a sign-out
+    if (!session || !session.user) return redirectToLogin();
+    // The session already contains the authenticated user. Avoid an extra
+    // network-dependent getUser() call that could wrongly kick out an offline student.
+    S.user = session.user;
+    // Enforce Premium preview access on direct links as well as the setup page.
+    if (kind === 'weak') {
+      const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
+      if (premiumError) throw premiumError;
+      if (premium?.can_view_premium !== true || premium?.feature_flags?.advanced_practice_modes !== true) {
+        return showMessage('Advanced Practice Modes are in Premium preview',
+          'Weak Topics practice is currently available only to the approved PRIME-CBT Premium test account. Your regular practice remains available.',
+          'Back to Practice', null, 'practice.html');
+      }
+    }
+    // Block direct-link bypasses for private-preview full mock exams.
+    if (kind === 'mock' || P.get('exam') === '1') {
+      const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
+      if (premiumError) throw premiumError;
+      if (premium?.can_view_premium !== true || premium?.feature_flags?.full_mock_exams !== true) {
+        return showMessage('Mock Exams are in Premium preview',
+          'This full-length exam is available only to the approved PRIME-CBT Premium test account. Your regular practice sessions remain available.',
+          'Back to Practice', null, 'practice.html');
+      }
+    }
+    if (qMode && !retakeId && window.PrimeQuota) {
+      const usage = await PrimeQuota.usage(db, true);
+      const cap = usage && usage.limits && usage.limits[qMode] && usage.limits[qMode].max_questions;
+      if (Number.isFinite(Number(cap)) && Number(cap) > 0) wantCount = Math.min(wantCount, Number(cap));
+    }
+    db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') redirectToLogin(); });
+    // RETAKE: take the course from the finished session itself, so the link never needs to carry it
+    if (retakeId && !courseParam) {
+      const { data: rt } = await db.rpc('get_retake_questions', { p_session_id: retakeId });
+      if (rt && rt.course_id) {
+        courseParam = String(rt.course_id);
+        el.back.href = CONFIG.setupPage + '?course=' + encodeURIComponent(courseParam) + '&mode=Practice';
+      }
+    }
+    if (!courseParam && !topicParam) { el.sub.textContent = 'No course selected'; return showMessage('No course selected', 'Choose a course and set up your session first.', 'Set up a session', null, CONFIG.setupPage); }
+    S.course = await resolveCourse();
+    if (!S.course) { el.sub.textContent = 'Course not found'; return showMessage('Course not found', 'We couldn’t find that course.', 'Set up a session', null, CONFIG.setupPage); }
+    const saved = loadSaved();
+    S.attemptId = (saved && saved.attemptId) || newId();   // one id per attempt: refresh / resume never counts twice
+    S.qid = (saved && saved.qid) || null;
+    S.qs = await fetchQuestions(saved);
+    if (qMode && !saved && window.PrimeQuota) {   // Basic-plan question cap applies to every practice mode
+      const u = await PrimeQuota.usage(db);
+      const cap = u && u.limits && u.limits[qMode] && u.limits[qMode].max_questions;
+      if (cap && S.qs.length > cap) S.qs = S.qs.slice(0, cap);
+    }
+    if (!S.qs.length) { el.title.textContent = S.course.title || 'Practice session'; el.sub.textContent = 'No questions available'; return showMessage('No questions available', 'There aren’t any questions for these settings. Go back and adjust them.', 'Back to setup', null, el.back.href); }
+    if (saved) {
+      const ids = new Set(S.qs.map(q => q.id));
+      Object.keys(saved.answers || {}).forEach(k => { if (ids.has(k)) S.answers[k] = saved.answers[k]; });
+      (saved.flags || []).forEach(k => { if (ids.has(k)) S.flags.add(k); });
+      S.index = Math.min(Math.max(0, saved.index || 0), S.qs.length - 1);
+      S.startedAt = saved.startedAt || Date.now();
+      S.endAt = saved.endAt ? Math.min(saved.endAt, S.startedAt + totalSecs() * 1000 + 60000) : null;   // a resumed test never gets extra time
+      toast('Resumed your session');
+    }
+    if (instant && Object.keys(S.answers).length) await restorePracticeFeedback();
+    renderHeader(); startTimer(); render(false); save();
+  } catch (err) {
+    console.error('[cbt] init failed:', err); el.sub.textContent = 'Connection problem';
+    showMessage('Couldn’t load your questions', 'Check your connection and try again.', 'Retry', () => location.reload());
+  }
+}
+init();
+})();
+</script>
+<script src="prime-motion.js?v=1" defer></script>
+<nav class="pn-bottom" aria-label="Main navigation"><a href="home.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.8 12 3l9 7.8V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a href="practice.html" class="pn-item is-active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 14l2 2 4-4"/></svg><span>Practice</span></a><a href="materials.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 7v14M12 7c-1.2-2-3.1-3-6-3H3v13h4c2.2 0 3.8.7 5 2M12 7c1.2-2 3.1-3 6-3h3v13h-4c-2.2 0-3.8.7-5 2"/></svg><span>Materials</span></a><a href="ai-tutor.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4H8M2 14h2M20 14h2M9 13v2M15 13v2"/></svg><span>AI Tutor</span></a><a href="profile.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></a></nav>
+<script defer src="nav.js?v=20261215-cbt-persistent-nav"></script>
+</body>
+</html>

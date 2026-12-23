@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>PRIME-CBT — Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="nav.css?v=20261217-five-tab-nav">
+<link rel="stylesheet" href="responsive.css?v=20261215-home-nav-match">
+
+<style>
+:root{--bg:#060b1a;--card:#0f172a;--card-hover:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--submuted:#64748b;--primary:#00E5B0;--teal:#00E5B0;--blue:#60a5fa;--purple:#a78bfa;--amber:#fbbf24;--red:#f87171;--border:#334155;--radius:16px;--pad:clamp(14px,4vw,32px)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(120% 60% at 100% 0,rgba(0,229,176,.10),transparent 60%),var(--bg);color:var(--text);min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}button{cursor:pointer;color:inherit;background:none;border:0}
+svg{width:20px;height:20px;flex:none}
+.wrap{max-width:720px;margin:0 auto;padding:0 var(--pad) calc(72px + 44px + env(safe-area-inset-bottom,0px))}
+.top{position:sticky;top:0;z-index:5;padding:calc(env(safe-area-inset-top,0px) + 14px) var(--pad) 12px;background:linear-gradient(var(--bg) 70%,transparent);max-width:720px;margin:0 auto}
+.row{display:flex;align-items:center;gap:12px}
+.ib{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(15,23,42,.8);border:1px solid var(--border)}
+.ttl{flex:1;min-width:0}.ttl h1{font-size:22px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl p{font-size:13px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--submuted)}.dot.on{background:var(--primary);box-shadow:0 0 8px var(--primary)}
+.search{display:none;margin-top:12px}.search.open{display:block}
+.search input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:15px;outline:none}
+.search input:focus{border-color:var(--primary)}
+.sec{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:22px 2px 10px;display:flex;justify-content:space-between}
+.list{display:grid;gap:10px}
+.course-scope-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px;padding:5px;border:1px solid rgba(148,163,184,.16);border-radius:15px;background:rgba(15,23,42,.78)}
+.course-scope-tabs[hidden]{display:none!important}
+.course-scope-tab{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 10px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--muted);font-size:12px;font-weight:700}
+.course-scope-tab span{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:rgba(148,163,184,.12);font-size:10px}
+.course-scope-tab.active{border-color:rgba(0,229,176,.32);background:rgba(0,229,176,.10);color:var(--primary)}
+.course-scope-tab.active span{background:rgba(0,229,176,.18);color:var(--primary)}
+@media(max-width:360px){.course-scope-tab{font-size:11px;gap:5px;padding-inline:6px}}
+
+.card{display:flex;align-items:center;gap:14px;padding:14px;border-radius:var(--radius);background:linear-gradient(145deg,rgba(0,229,176,.07),var(--card) 55%);border:1px solid rgba(0,229,176,.16);transition:.15s}
+.card:active,.card:hover{background:var(--card-hover);border-color:rgba(0,229,176,.4)}
+.ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(0,229,176,.12);color:var(--primary);flex:none}
+.ico.blue{background:rgba(96,165,250,.12);color:var(--blue)}.ico.purple{background:rgba(167,139,250,.12);color:var(--purple)}.ico.teal{background:rgba(0,229,176,.12);color:var(--teal)}.ico.red{background:rgba(248,113,113,.12);color:var(--red)}.ico.amber{background:rgba(251,191,36,.12);color:var(--amber)}
+.bd{flex:1;min-width:0}.bd b{display:block;font-size:15px;font-weight:600;line-height:1.3}
+.bd span{display:block;font-size:12.5px;color:var(--muted);margin-top:3px}
+.ar{color:var(--submuted)}
+.hero{padding:18px;border-radius:20px;background:linear-gradient(135deg,rgba(0,229,176,.18),rgba(15,23,42,.9) 70%);border:1px solid rgba(0,229,176,.3)}
+.hero h2{font-size:18px}.hero p{font-size:13px;color:var(--muted);margin:4px 0 14px}
+.welcome{padding:20px;margin-bottom:16px;background:radial-gradient(100% 120% at 100% 0,rgba(0,229,176,.17),transparent 65%),linear-gradient(145deg,#13243a,#0d1729 72%);border:1px solid rgba(0,229,176,.22);border-radius:20px}
+.welcome-kicker{font-size:11px;color:var(--primary);font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.welcome h2{font-size:23px;letter-spacing:-.6px;margin:7px 0 5px}
+.welcome p{font-size:13px;line-height:1.55;color:var(--muted)}
+.welcome-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.meta-chip{padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);font-size:11px;color:#cbd5e1}
+.section-note{font-size:12px;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0}
+.course-banner{padding:20px;margin-bottom:14px;border-radius:20px;background:radial-gradient(90% 130% at 100% 0,rgba(0,229,176,.16),transparent 65%),linear-gradient(145deg,#15263c,#0d1729 72%);border:1px solid rgba(0,229,176,.24)}
+.course-kicker{font-size:10px;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--primary)}
+.course-banner h2{font-size:23px;letter-spacing:-.55px;margin:7px 0 5px;overflow-wrap:anywhere}
+.course-banner p{font-size:13px;line-height:1.55;color:var(--muted)}
+.course-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 16px}
+.course-stat{min-width:0;padding:12px 10px;border:1px solid rgba(148,163,184,.16);border-radius:14px;background:rgba(15,23,42,.72)}
+.course-stat strong{display:block;font-size:19px;line-height:1.2;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.course-stat span{display:block;margin-top:4px;font-size:10px;line-height:1.35;color:var(--muted)}
+.course-start{margin-bottom:18px}
+.course-start .hero{padding:17px}
+.course-start .hero h3{font-size:16px}
+.course-start .hero p{margin-bottom:12px}
+.mode-card .bd span{line-height:1.45}
+@media(max-width:360px){.course-stats{gap:6px}.course-stat{padding:10px 7px}.course-stat strong{font-size:17px}.course-stat span{font-size:9.5px}}
+
+
+.btn{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;padding:14px;border-radius:14px;font-weight:700;font-size:15px;color:#04130d;background:linear-gradient(135deg,var(--primary),var(--teal))}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modes .card{flex-direction:column;align-items:flex-start;gap:10px}
+.num{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--primary);color:var(--primary);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.play{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(0,229,176,.15);color:var(--primary);flex:none}
+.star{color:var(--amber)}
+.state{text-align:center;color:var(--muted);padding:34px 10px;font-size:14px}
+.state button{margin-top:12px;padding:10px 18px;border-radius:12px;border:1px solid var(--primary);color:var(--primary);font-weight:600}
+.sk{height:72px;border-radius:var(--radius);background:linear-gradient(90deg,var(--card),var(--card-hover),var(--card));background-size:200% 100%;animation:sh 1.3s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.toast{position:fixed;left:50%;bottom:calc(72px + 28px + env(safe-area-inset-bottom,0px));z-index:120;transform:translate(-50%,30px);opacity:0;background:var(--card-hover);padding:12px 18px;border-radius:12px;font-size:14px;transition:.25s;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}
+[hidden]{display:none!important}
+
+/* Laptop / desktop: fill the screen */
+@media (min-width:1024px){
+  .top{max-width:none;margin:0;padding-left:max(32px,calc((100% - 1400px)/2));padding-right:max(32px,calc((100% - 1400px)/2))}
+  .wrap{max-width:none;padding-left:max(32px,calc((100% - 1400px)/2));padding-right:max(32px,calc((100% - 1400px)/2))}
+  .list{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+  .modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #backBtn:not(.in-course){display:none}
+}
+  html{-webkit-text-size-adjust:100%}
+
+/* ---------- Floating bottom navigation (identical to Materials / Home) ---------- */
+.bottom-nav{
+  position:fixed;left:50%;transform:translateX(-50%);
+  width:calc(100% - 28px);max-width:692px;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:40;
+  height:72px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;
+  padding:6px;border-radius:26px;
+  background:linear-gradient(180deg,rgba(18,28,50,.78),rgba(10,16,32,.86));
+  border:1px solid #273852;
+  backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);
+  box-shadow:0 14px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07);
+}
+.nav-item{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  height:100%;min-width:0;background:none;border:none;color:#7F8CAC;
+  font-size:.68rem;font-weight:500;border-radius:20px;position:relative;text-decoration:none;
+}
+.nav-item svg{width:24px;height:24px}
+.nav-item.active{color:#00E5B0;font-weight:600;background:radial-gradient(70% 90% at 50% 0%,rgba(0,229,176,.16),rgba(0,229,176,.03))}
+.nav-item.active::before{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;border-radius:0 0 4px 4px;background:#00E5B0;box-shadow:0 0 12px rgba(0,229,176,.5)}
+.nav-item.active svg{filter:drop-shadow(0 0 6px rgba(0,229,176,.5))}
+
+/* "More" sheet */
+.sheet-backdrop{position:fixed;inset:0;z-index:100;background:rgba(3,7,16,.82);display:none;align-items:flex-end;justify-content:center}
+.sheet-backdrop.open{display:flex}
+.sheet{width:100%;max-width:720px;background:#10182B;border:1px solid #273852;border-radius:24px 24px 0 0;padding:20px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sheet-head b{font-size:1.1rem}
+.sheet-close{color:#00E5B0;font-size:13px;font-weight:600;padding:4px 0}
+.more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.more-tile{display:flex;align-items:center;gap:10px;padding:14px;background:#0D1424;border:1px solid #273852;border-radius:16px;color:var(--text);font-size:.9rem;font-weight:600}
+.more-tile svg{width:22px;height:22px;color:#00E5B0}
+
+  /* ===== Laptop fix ===== */
+@media (min-width: 1024px){
+  .bottom-nav{display:none!important}
+  .toast{bottom:24px}
+  .top{max-width:none;margin:0;padding-left:clamp(24px,3vw,48px);padding-right:clamp(24px,3vw,48px)}
+  .wrap{max-width:none;padding-bottom:40px;padding-left:clamp(24px,3vw,48px);padding-right:clamp(24px,3vw,48px)}
+  .list{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+  .modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:1280px){.modes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  
+
+
+/* PRIME CBT Practice — deep navy and emerald liquid-glass polish. */
+.card{position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(16,32,56,.58),rgba(10,23,34,.74) 72%)!important;border:1px solid rgba(0,229,176,.15)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.065),0 12px 30px rgba(0,0,0,.19)!important;-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);transition:transform .28s cubic-bezier(.22,.8,.24,1),border-color .28s ease,background .28s ease,box-shadow .28s ease!important}
+.card:hover{transform:translateY(-2px);border-color:rgba(0,229,176,.34)!important;background:linear-gradient(145deg,rgba(16,32,56,.7),rgba(12,28,38,.82) 72%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.085),0 18px 38px rgba(0,0,0,.26),0 0 22px rgba(0,229,176,.055)!important}
+.card:active{transform:scale(.985)}
+.hero,.welcome,.course-banner{background:linear-gradient(135deg,rgba(16,32,56,.62),rgba(10,24,36,.82) 72%)!important;border-color:rgba(0,229,176,.24)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.075),0 20px 44px rgba(0,0,0,.22)!important;-webkit-backdrop-filter:blur(22px) saturate(145%);backdrop-filter:blur(22px) saturate(145%)}
+.course-stat,.course-scope-tabs,.ib{background:rgba(14,30,39,.72)!important;border-color:rgba(0,229,176,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 10px 24px rgba(0,0,0,.16);-webkit-backdrop-filter:blur(16px) saturate(135%);backdrop-filter:blur(16px) saturate(135%)}
+.ico{box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.search input{background:rgba(11,25,34,.78)!important;border-color:rgba(0,229,176,.17)!important}
+.course-scope-tab{transition:background .22s ease,color .22s ease,border-color .22s ease,transform .22s ease}
+.course-scope-tab:active{transform:scale(.97)}
+@media(hover:none){.card:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.card,.course-scope-tab{transition:none!important}}
+
+  .syllabus-topic-card { align-items:flex-start; }
+  .syllabus-subtopics { margin:8px 0 0; padding-left:18px; display:grid; gap:6px; color:var(--muted); font-size:13px; line-height:1.55; }
+  .syllabus-subtopics li { padding-left:2px; }
+
+/* Approved Practice page hero and controls colour corrections. */
+/* Keep the Practice landing hero deep navy in every theme. */
+html body main.wrap #home > .welcome{
+  background:#0B1530!important;
+  background-color:#0B1530!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  border:1px solid #263A58!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 18px 38px rgba(0,0,0,.28)!important;
+}
+html body main.wrap #home > .welcome::before,
+html body main.wrap #home > .welcome::after{content:none!important;display:none!important}
+html body main.wrap #home > .welcome .welcome-kicker{color:#00E5B0!important}
+html body main.wrap #home > .welcome h2,
+html body main.wrap #home > .welcome p,
+html body main.wrap #home > .welcome .meta-chip{color:#FFFFFF!important}
+
+/* Global Practice theme: every hero uses deep navy in both light and dark mode. */
+html body main.wrap .hero,
+html body main.wrap .welcome,
+html body main.wrap .course-banner{
+  background:#0B1530!important;
+  background-color:#0B1530!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  border:1px solid #263A58!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 18px 38px rgba(0,0,0,.28)!important;
+}
+html body main.wrap .hero::before,
+html body main.wrap .hero::after,
+html body main.wrap .welcome::before,
+html body main.wrap .welcome::after,
+html body main.wrap .course-banner::before,
+html body main.wrap .course-banner::after{content:none!important;display:none!important}
+html body main.wrap .hero h2,
+html body main.wrap .hero h3,
+html body main.wrap .hero p,
+html body main.wrap .welcome h2,
+html body main.wrap .welcome p,
+html body main.wrap .welcome .meta-chip,
+html body main.wrap .course-banner h2,
+html body main.wrap .course-banner p{color:#FFFFFF!important}
+html body main.wrap .welcome .welcome-kicker,
+html body main.wrap .course-banner .course-kicker{color:#00E5B0!important}
+
+/* Question and topic summary cards use the same dark treatment. */
+html body main.wrap #course > .course-stats .course-stat{
+  background:#0B1530!important;
+  background-color:#0B1530!important;
+  background-image:none!important;
+  border:1px solid #263A58!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 12px 26px rgba(0,0,0,.22)!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+html body main.wrap #course > .course-stats .course-stat strong,
+html body main.wrap #course > .course-stats .course-stat span{color:#FFFFFF!important}
+
+/* The two overview labels on the level-selection hero use emerald. */
+html body main.wrap #home > .welcome #courseScopeLabel,
+html body main.wrap #home > .welcome #courseTotalLabel{color:#00E5B0!important}
+
+/* PRIME palette correction: search/back controls use navy with white icons and emerald focus. */
+html body .top .ib{
+  background:#0B1530!important;color:#FFFFFF!important;
+  border:1px solid #00E5B0!important;box-shadow:none!important;
+}
+html body .top .ib svg{color:#FFFFFF!important;stroke:#FFFFFF!important}
+html body .top .ib:active{background:#10213B!important;border-color:#00E5B0!important}
+/* Keep the Practice landing and course heroes navy with clear white copy. */
+html body main.wrap .hero,html body main.wrap .welcome,html body main.wrap .course-banner{
+  background:#0B1530!important;background-image:none!important;color:#FFFFFF!important;
+  border:1px solid #263A58!important;box-shadow:none!important;
+}
+html body main.wrap .hero h2,html body main.wrap .hero h3,html body main.wrap .hero p,
+html body main.wrap .welcome h2,html body main.wrap .welcome p,
+html body main.wrap .course-banner h2,html body main.wrap .course-banner p{color:#FFFFFF!important}
+html body main.wrap .hero .btn,html body main.wrap .btn{
+  background:#00E5B0!important;color:#FFFFFF!important;border:1px solid #00E5B0!important;
+}
+
+/* Add a small, consistent gap between the Practice page title bar and its hero block. */
+html body main.wrap #home > .welcome{margin-top:10px!important}
+
+/* Practice landing: keep the Ready to practise card visibly separated from the top header block. */
+html body main.wrap > #home{padding-top:12px!important}
+html body main.wrap #home > .welcome{margin-top:0!important}
+</style>
+<link rel="stylesheet" href="prime-motion.css?v=2">
+</head>
+<body class="pn-has-bottom pn-shared-nav-ready" data-nav="bottom-only">
+<header class="top">
+  <div class="row">
+    <a href="home.html" class="ib" id="backBtn" data-keep-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <div class="ttl"><h1 id="title">Practice Questions</h1><p><span class="dot" id="dot"></span><span id="sub">Connecting…</span></p></div>
+    <button class="ib" id="searchBtn" type="button" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>
+  </div>
+  <div class="search" id="searchWrap"><input type="search" id="q" placeholder="Search..." autocomplete="off"></div>
+</header>
+
+<main class="wrap">
+  <section id="home">
+    <div class="welcome">
+      <div class="welcome-kicker">Your learning space</div>
+      <h2>Ready to practise?</h2>
+      <p>Build confidence one question at a time. Choose a course and start practising at your own pace.</p>
+      <div class="welcome-meta"><span class="meta-chip" id="courseScopeLabel">Loading your courses…</span><span class="meta-chip" id="courseTotalLabel">— courses</span></div>
+    </div>
+
+    <section class="pc-challenge-section" aria-label="Official Quiz Challenges">
+      <div class="pc-challenge-heading"><div><h3>Quiz Challenges</h3><p>Join an official group CBT challenge hosted by PRIME-CBT</p></div></div>
+      <div class="pc-challenge-list" id="practiceChallenges" data-prime-challenges>
+        <div class="pc-challenge-empty">Loading official challenges…</div>
+      </div>
+    </section>
+
+    
+    <div class="sec"><span id="courseHeading">Choose Your Level</span><span class="section-note" id="courseHeadingNote">Select your academic level</span></div>
+    <div class="list" id="levels"></div><div class="course-scope-tabs" id="courseScopeTabs" role="tablist" aria-label="Course list" hidden><button type="button" class="course-scope-tab active" data-course-scope="saved" role="tab" aria-selected="true">My Courses <span id="myCourseCount">0</span></button><button type="button" class="course-scope-tab" data-course-scope="all" role="tab" aria-selected="false">Other Courses <span id="allCourseCount">0</span></button></div><div class="list" id="courses" hidden></div>
+    <div class="state" id="homeState" hidden></div>
+
+  </section>
+
+  <section id="course" hidden>
+    <div class="course-banner">
+      <div class="course-kicker">Course practice dashboard</div>
+      <h2 id="courseIntroTitle">Course</h2>
+      <p id="courseIntroDesc">Choose a practice mode or focus on a specific topic.</p>
+    </div>
+    <div class="course-stats" aria-label="Course practice overview">
+      <div class="course-stat"><strong id="courseQuestionStat">—</strong><span>Questions available</span></div>
+      <div class="course-stat"><strong id="courseTopicStat">—</strong><span>Topics covered</span></div>
+      
+    </div>
+    <div class="sec"><span>Choose how to practise</span><span class="section-note">Two simple ways to prepare</span></div>
+    <div class="modes" id="modes"></div>
+    <div class="sec"><span>Practice Questions · Course Topics</span><span id="topicCount" class="section-note"></span></div>
+    <div class="list" id="topics"></div>
+    <div class="state" id="topicState" hidden></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+<script>
+const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc = encodeURIComponent;
+const ARROW = '<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>';
+const BOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 016.5 2H20v20H6.5a2.5 2.5 0 010-5H20"/></svg>';
+const MODES = [
+  { name:'Practice Questions', route:'General Practice', desc:'Learn at your own pace with course and topic questions', color:'', icon:'<path d="M4 19.5v-15A2.5 2.5 0 016.5 2H20v20H6.5a2.5 2.5 0 01-2.5-2.5z"/><path d="M8 7h8M8 11h8M8 15h5"/>' },
+  { name:'Mock Exam', route:'Mock Exam', desc:'Take a timed examination and review your result', color:'red', icon:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>' }
+];
+
+let courses = [], catalogueCourses = [], loaded = false, query = '', selectedLevelView = 0, courseLoadPromise = null, courseCountById = new Map();
+let currentUser = null, savedCourseKeys = new Set(), savedCourseIds = new Set(), savedDepartmentCourses = [], courseScope = 'saved';
+let studentLevel = 0, courseScopeError = false;
+let premiumFeatureFlags = {}; // private preview and live feature visibility
+const topicCache = {};   // course code -> {state:'loading'|'ready'|'error', rows:[]}
+
+const codeKey = c => String(c.code || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const selectedId = () => { const m = location.hash.match(/course=([^&]+)/); return m ? decodeURIComponent(m[1]) : null; };
+const selectedLevel = () => { const m = location.hash.match(/level=(100|200|300|400|500)/); return m ? Number(m[1]) : 0; };
+const selectedCourse = () => courses.find(c => (c.ids || []).some(x => String(x) === selectedId())) || null;
+let tt; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3500); };
+
+// Courses that share one code are shown as ONE course, questions added together
+function groupByCode(list) {
+  const map = new Map();
+  list.forEach(c => { const k = codeKey(c) || 'id:' + c.id; if (!map.has(k)) map.set(k, []); map.get(k).push(c); });
+  return [...map.values()].map(m => {
+    m.sort((a, b) => (b.count || 0) - (a.count || 0));
+    const f = m[0];
+    if (m.length === 1) return { ...f, ids: [f.id], members: m };
+    const known = m.every(x => x.count != null);
+    return { ...f, ids: m.map(x => x.id), members: m, title: String(f.code).trim(), description: '', count: known ? m.reduce((n, x) => n + x.count, 0) : null };
+  });
+}
+
+function normalCourseKey(value) {
+  return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+function parseStudentLevel(value) {
+  const match = String(value || '').match(/(?:^|\D)(100|200|300|400|500|600)(?:\D|$)/);
+  return match ? Number(match[1]) : 0;
+}
+function courseLevel(course) {
+  const match = String(course.code || course.title || '').match(/(?:^|\D)([1-6])\d{2}(?:\D|$)/);
+  return match ? Number(match[1]) * 100 : 0;
+}
+async function loadStudentCourseScope() {
+  const { data: authData, error: authError } = await sb.auth.getSession();
+  currentUser = authData && authData.session && authData.session.user;
+  if (authError || !currentUser) throw new Error('Please sign in again to load your practice courses.');
+  // Premium flags are independent of course discovery; never block the course list on them.
+  sb.rpc('premium_access_status').then(({ data: premium, error }) => {
+    premiumFeatureFlags = !error && premium && premium.can_view_premium === true ? (premium.feature_flags || {}) : {};
+    if (loaded && selectedId()) render();
+  }).catch(() => { premiumFeatureFlags = {}; });
+  const [profileResult, selectionResult] = await Promise.all([
+    sb.from('profiles').select('level,study_level,institution,department,first_semester_courses_completed_at,second_semester_courses_completed_at').eq('id', currentUser.id).maybeSingle(),
+    // Saved-course discovery is helpful, but it must never prevent the standard
+    // course catalogue from loading when this optional lookup is unavailable.
+    sb.from('student_department_courses').select('course_id').eq('user_id', currentUser.id)
+  ]);
+  const profile = profileResult && profileResult.data || {};
+  const metadata = currentUser.user_metadata || {};
+  let selectedRows = selectionResult.error ? [] : (selectionResult.data || []);
+  if (selectionResult.error) {
+    courseScopeError = true;
+    console.warn('Saved course selection lookup failed; falling back to level catalogue.', selectionResult.error);
+  }
+  const departmentCourseIds = [...new Set(selectedRows.map(row => row.course_id).filter(Boolean))];
+  let departmentRows = [];
+  if (departmentCourseIds.length) {
+    const departmentResult = await sb.from('department_courses')
+      .select('id,course_id,course_title,course_code,course_code_key,level,level_key,semester,institution_key,department_key')
+      .in('id', departmentCourseIds);
+    if (departmentResult.error) {
+      courseScopeError = true;
+      selectedRows = [];
+      console.warn('Saved department-course lookup failed; falling back to level catalogue.', departmentResult.error);
+    } else {
+      departmentRows = departmentResult.data || [];
+    }
+  }
+  const departmentById = new Map(departmentRows.map(row => [String(row.id), row]));
+  const selections = selectedRows
+    .map(row => ({ ...row, department_courses: departmentById.get(String(row.course_id)) || null }))
+    .filter(row => row.department_courses);
+  studentLevel = parseStudentLevel(profile.level || profile.study_level || metadata.level || metadata.study_level);
+  if (!studentLevel && selections.length) studentLevel = parseStudentLevel(selections[0].department_courses.level);
+  savedCourseKeys = new Set();
+  savedCourseIds = new Set();
+  savedDepartmentCourses = selections.map(row => row.department_courses);
+  selections.forEach(row => {
+    const c = row.department_courses;
+    if (c.course_id) savedCourseIds.add(String(c.course_id));
+    [c.course_code_key, c.course_code, c.course_title].forEach(value => {
+      const key = normalCourseKey(value);
+      if (key) savedCourseKeys.add(key);
+    });
+  });
+  courseScope = selections.length ? 'saved' : 'level';
+  window.__primeCourseSelectionState = {
+    hasSavedCourses: selections.length > 0,
+    firstSemesterComplete: !!profile.first_semester_courses_completed_at,
+    secondSemesterComplete: !!profile.second_semester_courses_completed_at,
+    selectionLookupFailed: !!selectionResult.error,
+    departmentLookupFailed: !!(departmentCourseIds.length && !departmentRows.length && courseScopeError)
+  };
+}
+async function loadCourses() {
+  courseScopeError = false;
+  const activeLevelAtStart = selectedLevel();
+
+  // Paint the level/course catalogue as soon as the primary catalogue arrives.
+  // Student saved-course lookups and question totals are secondary requests and
+  // must never hold the first useful screen hostage.
+  const scopePromise = loadStudentCourseScope().catch(error => {
+    courseScopeError = true;
+    console.warn('Student course scope unavailable; showing level catalogue.', error);
+    return null;
+  });
+  // Question totals are secondary, but never silently turn a slow response
+  // into permanent zero counts. Retry transient network/timeout failures.
+  const countsPromise = (async () => {
+    let lastError = null;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const result = await sb.rpc('question_counts');
+        if (result && !result.error && Array.isArray(result.data)) return result.data;
+        lastError = result && result.error ? result.error : new Error('Question counts returned no data');
+      } catch (error) {
+        lastError = error;
+      }
+      if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 900));
+    }
+    console.error('[practice] question_counts failed after retries:', lastError);
+    return null;
+  })();
+  let catalogueResult;
+  try {
+    catalogueResult = await sb.from('courses')
+      .select('id,title,code,description')
+      .order('code', { ascending: true });
+  } catch (error) {
+    loaded = true; courses = []; render();
+    showHomeError(error && error.message ? error.message : 'Could not load the course catalogue.');
+    return;
+  }
+  if (catalogueResult.error) {
+    loaded = true; courses = []; render();
+    showHomeError(catalogueResult.error.message || 'Could not load the course catalogue.');
+    return;
+  }
+
+  const pick = (r, ks) => { for (const k of ks) if (r[k] != null && r[k] !== '') return r[k]; return ''; };
+  catalogueCourses = (catalogueResult.data || []).map(c => ({
+    ...c,
+    title: pick(c, ['title','name','course_name','course_title','subject']) || 'Untitled course',
+    code: pick(c, ['code','course_code']),
+    description: pick(c, ['description','desc','details','summary']),
+    count: 0
+  }));
+  loaded = true;
+  applyLevelCourses(activeLevelAtStart);
+
+  // Hydrate question totals without delaying navigation or the course list.
+  countsPromise.then(rows => {
+    // null means the RPC failed; keep the current catalogue visible and retry
+    // when the page is revisited instead of painting incorrect zero totals.
+    if (!Array.isArray(rows)) return;
+    const countByCourse = new Map(rows.map(row => [String(row.course_id), Number(row.n)]));
+    courseCountById = countByCourse;
+    catalogueCourses = catalogueCourses.map(c => ({ ...c, count: countByCourse.get(String(c.id)) || 0 }));
+    applyLevelCourses(selectedLevel());
+  });
+
+  // When saved selections arrive, refine the already-visible catalogue.
+  // A slow profile/selection request no longer delays opening any level.
+  await scopePromise;
+  if (loaded) applyLevelCourses(selectedLevel());
+}
+function applyLevelCourses(activeLevel) {
+  const levelChanged = selectedLevelView !== activeLevel;
+  selectedLevelView = activeLevel;
+  const all = activeLevel ? catalogueCourses.filter(c => courseLevel(c) === activeLevel) : [];
+  const saved = all.filter(c => {
+    const idMatch = savedCourseIds.has(String(c.id));
+    const keys = [c.code, c.title].map(normalCourseKey).filter(Boolean);
+    return idMatch || keys.some(key => savedCourseKeys.has(key));
+  });
+  const hasSavedAtLevel = saved.length > 0;
+  // Entering a level defaults to the student's saved courses. Students with
+  // no saved courses in that level see the full catalogue immediately.
+  if (!activeLevel) courseScope = 'levels';
+  else if (!hasSavedAtLevel) courseScope = 'all';
+  else if (levelChanged || !['saved', 'all'].includes(courseScope)) courseScope = 'saved';
+
+  const visible = hasSavedAtLevel && courseScope === 'saved' ? saved : all;
+  const groupedAll = groupByCode(all);
+  const groupedSaved = groupByCode(saved);
+  const tabs = $('courseScopeTabs');
+  tabs.hidden = !activeLevel || !hasSavedAtLevel;
+  $('myCourseCount').textContent = String(groupedSaved.length);
+  $('allCourseCount').textContent = String(groupedAll.length);
+  tabs.querySelectorAll('[data-course-scope]').forEach(button => {
+    const active = button.dataset.courseScope === courseScope;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+  });
+
+  courses = groupByCode(visible);
+  courses.sort((a, b) => String(a.code || a.title || '').localeCompare(String(b.code || b.title || ''), undefined, { numeric: true, sensitivity: 'base' }));
+  render();
+}
+function showHomeError(msg) {
+  const s = $('homeState'); s.hidden = false;
+  s.innerHTML = 'Could not load courses. ' + esc(msg || '') + '<br><button type="button" id="retry">Try again</button>';
+  $('retry').onclick = () => { s.hidden = true; // Paint the level picker immediately; data is filled in as the parallel requests finish.
+(function renderPracticeFirstPaint(){
+  $('levels').innerHTML = [100,200,300,400,500].map(n => '<a class="card level-card" href="#level=' + n + '"><div class="num">' + (n/100) + '</div><div class="bd"><b>' + n + ' Level</b><span>View courses and practice questions</span></div>' + ARROW + '</a>').join('');
+  if (selectedLevel()) {
+    $('levels').hidden = true; $('courses').hidden = false;
+    $('courses').innerHTML = '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+    $('courseHeading').textContent = selectedLevel() + ' Level Courses';
+    $('courseHeadingNote').textContent = 'Loading course list…';
+  }
+})();
+loadCourses(); };
+}
+
+async function loadTopics(course) {
+  const code = String(course.code || '').trim();
+  const cacheKey = code || String((course.ids || []).join(','));
+  if (topicCache[cacheKey] && topicCache[cacheKey].state !== 'error') return;
+  topicCache[cacheKey] = { state: 'loading', rows: [] }; render();
+  const rows = [], seen = {};
+  const add = function (row, source) {
+    const title = String(row.topic || row.title || '').trim();
+    const key = String(row.topic_key || row.id || title);
+    const normalized = title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (!title || !normalized) return;
+    const incomingSource = source || row.source || 'syllabus';
+    if (seen[normalized]) {
+      const existing = rows.find(x => String(x.topic || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() === normalized);
+      if (existing) {
+        existing.question_count = Math.max(Number(existing.question_count) || 0, Number(row.question_count) || 0);
+        existing.focused_count = Math.max(Number(existing.focused_count) || 0, Number(row.focused_count) || 0);
+        if (incomingSource === 'pdf') {
+          existing.pdf_topic_key = key;
+          if (existing.source !== 'lessons') {
+            existing.topic_key = key;
+            existing.source = 'pdf';
+          }
+        } else if (incomingSource === 'lessons' && existing.source === 'syllabus') {
+          existing.lesson_topic_id = row.lesson_topic_id;
+          existing.department_course_id = row.department_course_id;
+          existing.department_course = row.department_course;
+          existing.topic_key = key;
+          existing.source = 'lessons';
+        }
+      }
+      return;
+    }
+    seen[normalized] = 1;
+    rows.push(Object.assign({}, row, { topic: title, topic_key: key, source: incomingSource }));
+  };
+  const ids = (course.ids || []).filter(Boolean);
+
+  // Fetch independent topic sources together. Previously syllabus, department
+  // courses and PDF topics were requested one after another, multiplying delay
+  // on mobile data. Each source is bounded and optional.
+  const jobs = [];
+  if (ids.length) {
+    jobs.push(sb.from('course_syllabus_topics')
+      .select('id,course_id,title,description,sort_order').in('course_id', ids)
+      .eq('status', 'published').order('sort_order', { ascending: true })
+      .then(result => {
+        if (result.error) throw result.error;
+        (result.data || []).forEach(t => add({ topic:t.title, description:t.description||'', topic_key:t.id, question_count:0, focused_count:0, syllabus_topic_id:t.id }, 'syllabus'));
+      }).catch(e => console.warn('Could not load course syllabus topics.', e)));
+
+    jobs.push(sb.from('department_courses')
+      .select('id,course_id,course_code,course_title').in('course_id', ids)
+      .then(async result => {
+        if (result.error) throw result.error;
+        const departments = result.data || [];
+        if (!departments.length) return;
+        const topicResult = await sb.from('learning_topics')
+          .select('id,department_course_id,title,description,sort_order')
+          .in('department_course_id', departments.map(x=>x.id))
+          .eq('status','published').order('sort_order',{ascending:true});
+        if (topicResult.error) throw topicResult.error;
+        const dcById = new Map(departments.map(x=>[String(x.id),x]));
+        (topicResult.data||[]).forEach(t=>add({topic:t.title,description:t.description||'',topic_key:t.id,question_count:0,focused_count:0,lesson_topic_id:t.id,department_course_id:t.department_course_id,department_course:dcById.get(String(t.department_course_id))},'lessons'));
+      }).catch(e => console.warn('Could not load native learning topics.', e)));
+  }
+  if (code) {
+    jobs.push(sb.rpc('get_course_topics', { p_code: code })
+      .then(({ data, error }) => {
+        if (error) throw error;
+        (data || []).forEach(t => add(t, 'pdf'));
+      }).catch(e => console.warn('Could not load PDF-derived course topics.', e)));
+  }
+  await Promise.allSettled(jobs);
+  topicCache[cacheKey] = { state: rows.length ? 'ready' : 'error', rows: rows, source: rows.map(x=>x.source).filter((x,i,a)=>a.indexOf(x)===i).join('+') || 'none', error: rows.length ? '' : 'No topics or readable course PDF topics are available yet.' };
+  render();
+}
+
+const link = (c, mode, extra) => 'practice-setup.html?courseId=' + enc(c.id) + '&courseIds=' + enc(c.ids.join(',')) +
+  '&course=' + enc(c.title) + '&mode=' + enc(mode) + (extra || '');
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+
+function renderCourseDashboard(course, topicState) {
+  $('courseIntroTitle').textContent = course.title || course.code || 'Course practice';
+  const hasFullMockAccess = premiumFeatureFlags.full_mock_exams === true;
+  const practiceIntro = hasFullMockAccess
+    ? 'Choose Practice Questions for learning or Mock Exam for a timed test.'
+    : 'Choose Practice Questions to practise course topics and build confidence.';
+  $('courseIntroDesc').textContent = course.description || (course.code ? course.code + ' · ' + practiceIntro : practiceIntro);
+  $('courseQuestionStat').textContent = course.count == null ? '—' : Number(course.count).toLocaleString();
+  $('courseTopicStat').textContent = topicState && topicState.state === 'ready' ? Number(topicState.rows.length).toLocaleString() : (topicState && topicState.state === 'error' ? '—' : '…');
+  const courseIds = new Set(course.ids.map(String));
+
+}
+
+function render() {
+  if (!loaded) return;
+  const course = selectedCourse();
+  if (selectedId() && !course) { toast('That course is no longer available.'); history.replaceState(null, '', location.pathname + location.search + (selectedLevel() ? '#level=' + selectedLevel() : '')); return render(); }
+  const q = query;
+  $('home').hidden = !!course; $('course').hidden = !course;
+  $('backBtn').classList.toggle('in-course', !!course || !!selectedLevel());
+
+  if (!course) {
+    const level = selectedLevel();
+    $('title').textContent = level ? level + ' Level Practice' : 'Practice Questions';
+    $('sub').textContent = level ? (courses.length ? plural(courses.length, 'course') + ' available' : 'Courses for this level') : 'Choose your academic level';
+    $('q').placeholder = level ? 'Search courses...' : 'Choose a level first';
+    $('courseScopeLabel').textContent = level ? (courseScope === 'saved' ? 'Your saved courses' : 'All courses in ' + level + ' Level') : '100 Level to 500 Level';
+    $('courseTotalLabel').textContent = level ? plural(courses.length, 'course') : '5 levels';
+    $('courseHeading').textContent = level ? (courseScope === 'saved' ? 'Your Saved Courses' : 'All ' + level + ' Level Courses') : 'Choose Your Level';
+    $('courseHeadingNote').textContent = level ? (courseScope === 'saved' ? 'Courses you selected' : 'General course catalogue') : 'Select your academic level';
+    $('levels').hidden = !!level;
+    $('courses').hidden = !level;
+    if (!level) {
+      $('levels').innerHTML = [100,200,300,400,500].map(n => '<a class="card" href="#level=' + n + '"><div class="num">' + (n/100) + '</div><div class="bd"><b>' + n + ' Level</b><span>View courses and practice questions</span></div>' + ARROW + '</a>').join('');
+      $('homeState').hidden = true;
+      return;
+    }
+    const list = courses.filter(c => !q || [c.title, c.code, c.description, ...(c.members || []).map(m => m.title)].join(' ').toLowerCase().includes(q));
+    $('courses').innerHTML = list.map(c => {
+      const head = c.members && c.members.length > 1 ? c.code : [c.code, c.description].filter(Boolean).join(' — ');
+      if (c.unavailable) return '<div class="card" aria-disabled="true" style="opacity:.68"><div class="ico">' + BOOK + '</div><div class="bd"><b>' + esc(c.title) +
+        '</b><span>' + esc(head && head !== c.title ? head + ' · ' : '') + '0 questions · Not available for practice yet</span></div></div>';
+      return '<a class="card" href="#level=' + level + '&course=' + enc(c.id) + '"><div class="ico">' + BOOK + '</div><div class="bd"><b>' + esc(c.title) +
+        '</b><span>' + esc(head && head !== c.title ? head + ' · ' : '') + (c.count != null ? plural(c.count, 'question') : 'Questions') + '</span></div>' + ARROW + '</a>';
+    }).join('');
+    const s = $('homeState');
+    s.hidden = list.length > 0;
+    if (!list.length) s.textContent = q ? 'No courses match your search.' : 'No courses have been added for this level yet.';
+    return;
+  }
+
+  const initialTopics = topicCache[String(course.code || '').trim() || String((course.ids || []).join(','))] || { state: 'loading', rows: [] };
+  renderCourseDashboard(course, initialTopics);
+  $('title').textContent = course.title;
+  $('sub').textContent = course.count != null ? plural(course.count, 'question') + ' · choose how to practice' : 'Choose how to practice';
+  $('q').placeholder = 'Search topics...';
+  const availableModes = MODES.filter(m => m.route !== 'Mock Exam' || premiumFeatureFlags.full_mock_exams === true);
+  $('modes').innerHTML = availableModes.map(m => '<a class="card" href="' + link(course, m.route) + '"><div class="ico ' + m.color + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' + m.icon +
+    '</svg></div><div class="bd"><b>' + m.name + '</b><span>' + m.desc + '</span></div></a>').join('');
+
+  const tc = topicCache[String(course.code || '').trim() || String((course.ids || []).join(','))] || { state: 'loading', rows: [] };
+  const rows = tc.rows.filter(t => !q || t.topic.toLowerCase().includes(q));
+  $('topicCount').textContent = tc.rows.length ? plural(tc.rows.length, 'topic') : '';
+  $('topics').innerHTML = tc.state === 'loading' ? '<div class="sk"></div><div class="sk"></div><div class="sk"></div>' :
+    rows.map((t, i) => tc.source === 'syllabus'
+      ? '<div class="card syllabus-topic-card" aria-label="Course syllabus topic"><div class="num">' + (i + 1) + '</div><div class="bd"><b>' + esc(t.topic) + '</b><ul class="syllabus-subtopics">' + String(t.description || 'Published course syllabus topic').split('•').map(function(part){return part.trim();}).filter(Boolean).map(function(part){return '<li>' + esc(part) + '</li>';}).join('') + '</ul></div><span class="tag" style="color:var(--primary);font-size:11px;white-space:nowrap">Outline</span></div>'
+      : '<a class="card" href="' + (tc.source === 'lessons' ? 'lessons.html?courseId=' + enc(t.department_course_id) + '&topicId=' + enc(t.lesson_topic_id) : link(course, 'Topic Practice', '&topicKey=' + enc(t.topic_key) + '&topicName=' + enc(t.topic))) + '">' +
+      '<div class="num">' + (i + 1) + '</div><div class="bd"><b>' + esc(t.topic) + '</b><span>' + (tc.source === 'lessons' ? 'Open topic lessons' : plural(t.question_count, 'question')) +
+      (t.focused_count > 0 ? ' · <i class="star">★</i> ' + t.focused_count + ' directly on this topic' : '') + '</span></div>' +
+      '<div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div></a>').join('');
+  const st = $('topicState');
+  st.hidden = tc.state === 'loading' || rows.length > 0;
+  if (!st.hidden) {
+    if (tc.state === 'error') { st.innerHTML = 'Could not load topics.<br><button type="button" id="rt">Try again</button>'; $('rt').onclick = () => loadTopics(course); }
+    else st.textContent = tc.rows.length ? 'No topics match your search.' : 'No topics yet for this course. Use General Practice for now.';
+  }
+  loadTopics(course);
+}
+
+
+$('courseScopeTabs').addEventListener('click', event => {
+  const button = event.target.closest('[data-course-scope]');
+  if (!button || button.dataset.courseScope === courseScope) return;
+  courseScope = button.dataset.courseScope;
+  resetSearch();
+  applyLevelCourses(selectedLevel());
+});
+$('searchBtn').onclick = () => { const w = $('searchWrap'); w.classList.toggle('open'); if (w.classList.contains('open')) $('q').focus(); else resetSearch(); };
+function resetSearch() { query = ''; $('q').value = ''; }
+$('q').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); render(); });
+$('backBtn').addEventListener('click', e => { if (selectedId()) { e.preventDefault(); resetSearch(); history.pushState(null, '', location.pathname + location.search); render(); } });
+window.addEventListener('hashchange', () => {
+  resetSearch();
+  // Changing levels must reload the level-scoped course list from Supabase.
+  // Course-to-dashboard navigation within the same level only needs a render.
+  if (selectedLevel() !== selectedLevelView) {
+    if (loaded) applyLevelCourses(selectedLevel());
+    else {
+      const level = selectedLevel();
+      $('levels').hidden = !!level; $('courses').hidden = !level;
+      if (level) {
+        $('courseHeading').textContent = level + ' Level Courses';
+        $('courseHeadingNote').textContent = 'Loading course list…';
+        $('courses').innerHTML = '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+      }
+    }
+  } else render();
+  window.scrollTo(0, 0);
+});
+window.addEventListener('popstate', render);
+
+let rt; const refetch = () => { clearTimeout(rt); rt = setTimeout(loadCourses, 1500); };
+sb.channel('practice-live')
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, refetch)
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'student_department_courses', filter: currentUser ? 'user_id=eq.' + currentUser.id : undefined }, refetch)
+  .subscribe(s => $('dot').classList.toggle('on', s === 'SUBSCRIBED'));
+loadCourses();
+</script>
+
+
+<div class="sheet-backdrop" id="moreSheet">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="More">
+    <div class="sheet-head"><b>More</b><button type="button" class="sheet-close" id="moreClose">Close</button></div>
+    <div class="more-grid">
+      <a href="profile.html" class="more-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>Profile</a>
+      <a href="home.html#support" class="more-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>Support</a>
+    </div>
+  </div>
+</div>
+<script src="challenges-widget.js"></script>
+<script src="sidebar.js?v=20261206r4"></script>
+<script src="prime-motion.js?v=1" defer></script>
+  
+<nav class="pn-bottom" aria-label="Main navigation">
+  <a href="home.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+  <a href="practice.html" class="pn-item is-active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 14l2 2 4-4"/></svg><span>Practice</span></a>
+  <a href="materials.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14M12 7c-1.2-2-3.1-3-6-3H3v13h4c2.2 0 3.8.7 5 2M12 7c1.2-2 3.1-3 6-3h3v13h-4c-2.2 0-3.8.7-5 2"/></svg><span>Materials</span></a>
+  <a href="community.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Community</span></a>
+  <a href="profile.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></a>
+</nav>
+
+<script src="nav.js?v=20261216-static-nav" defer></script>
+</body>
+</html>

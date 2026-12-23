@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="123" viewBox="0 0 156 123" fill="none">
+  <defs>
+    <linearGradient id="cap" x1="28" y1="30" x2="125" y2="83" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#DCEBFF"/>
+      <stop offset="1" stop-color="#31D3A2"/>
+    </linearGradient>
+    <linearGradient id="tassel" x1="118" y1="54" x2="130" y2="101" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#31D3A2"/>
+      <stop offset="1" stop-color="#5D9CFF"/>
+    </linearGradient>
+  </defs>
+  <path d="M12 43.5 77.5 15 144 43.5 77.5 72 12 43.5Z" fill="url(#cap)" stroke="#F4F6FC" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M39 56v27.5c21 16 55 16 77 0V56" fill="#152B49" stroke="#DCEBFF" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M144 44v31" stroke="#31D3A2" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="144" cy="78" r="4.5" fill="#31D3A2"/>
+  <path d="M144 82.5v12.5" stroke="url(#tassel)" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M137 96h14l-7 12-7-12Z" fill="#31D3A2"/>
+  <path d="M55 85c13 7 32 7 45 0" stroke="#31D3A2" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+</svg>

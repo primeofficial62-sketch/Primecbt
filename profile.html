@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>PRIME-CBT — Profile</title>
+  <link rel="icon" type="image/png" href="/prime-cbt-app-icon.svg?v=20261215-transparent">
+<link rel="apple-touch-icon" href="/prime-cbt-app-icon.svg?v=20261215-transparent">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="responsive.css?v=20261215-deep-navy">
+  <link rel="stylesheet" href="nav.css?v=20261217-five-tab-nav">
+<style>
+  :root {
+    /* PRIME-CBT palette (same as the home page) */
+    --bg: #050B1A;
+    --surface: #0B1530;
+    --surface-2: #0B1530;
+    --surface-muted: #0B1530;
+    --border: #20304E;
+
+    --text: #FFFFFF;
+    --muted-1: #C3CEEA;
+    --muted-2: #B8B8B8;
+    --muted-3: #858585;
+    --muted-4: #303030;
+
+    --emerald: #00E5B0;
+    --emerald-bright: #00E5B0;
+    --em-soft: rgba(0,229,176,.10);
+    --on-em: #06101A;
+    --red: #f87171;
+    --amber: #fbbf24;
+    --radius: 1.1rem;
+    --pad: clamp(1rem, 4vw, 2rem);
+    --nav-h: 72px;
+    --serif: 'Lora', Georgia, serif;
+    --glass: #0B1530;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Everything below is in rem, so the whole page scales fluidly with the screen */
+  html {
+    font-size: clamp(16px, 15px + 0.35vw, 18px);
+    -webkit-text-size-adjust: 100%;
+    background: var(--bg);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    overflow-x: hidden;
+  }
+
+  /* Soft ambient glow behind the page (fixed, so scrolling stays cheap) */
+  body::before {
+    content: "";
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(120% 40% at 100% 0%, rgba(0,229,176,.08), transparent 60%),
+      radial-gradient(80% 35% at 0% 45%, rgba(0,229,176,.05), transparent 70%);
+  }
+
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; }
+
+  .app {
+    width: 100%;
+    max-width: 70rem;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (min-width: 70rem) {
+    .app { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: max(1rem, env(safe-area-inset-top)) var(--pad) 1rem;
+    padding-left: max(var(--pad), env(safe-area-inset-left));
+    padding-right: max(var(--pad), env(safe-area-inset-right));
+    border-bottom: 1px solid rgba(255,255,255,.07);
+    /* Solid background instead of blur: blur is slow on mid/low-end phones */
+    background: rgba(7, 13, 29, 0.95);
+  }
+
+  .back-btn, .icon-btn {
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 44px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(255,255,255,.04);
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,.08);
+    text-decoration: none;
+    flex-shrink: 0;
+    transition: background 0.2s ease, transform 0.15s ease;
+  }
+
+  .back-btn:hover, .icon-btn:hover { background: var(--em-soft); }
+  .back-btn:active, .icon-btn:active { transform: scale(0.94); }
+  .back-btn svg, .icon-btn svg { width: 1.25rem; height: 1.25rem; }
+
+  .topbar-text { flex: 1; min-width: 0; }
+  .topbar-text h1 { font-family: var(--serif); font-size: 1.45rem; font-weight: 600; line-height: 1.15; }
+  .topbar-text p {
+    font-size: 0.8rem; color: var(--muted-2); margin-top: 0.1rem;
+    white-space: normal; overflow: visible; text-overflow: clip;
+    overflow-wrap: break-word; min-width: 0;
+  }
+
+  /* ---------- Content (fluid grid, no fixed breakpoints needed) ---------- */
+  .content {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    gap: clamp(1rem, 3vw, 1.5rem);
+    padding: var(--pad);
+    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
+    padding-left: max(var(--pad), env(safe-area-inset-left));
+    padding-right: max(var(--pad), env(safe-area-inset-right));
+  }
+
+  .academic-card {
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--glass);
+  }
+  .academic-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+  .academic-head h3 { font-size:.9rem; font-weight:700; letter-spacing:.02em; }
+  .academic-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; min-width:0; }
+  .academic-field { min-width:0; padding:11px 12px; border:1px solid rgba(255,255,255,.07); border-radius:12px; background:rgba(5,10,22,.32); }
+  .academic-field small { display:block; color:var(--muted-3); font-size:.68rem; font-weight:600; margin-bottom:4px; }
+  .academic-field strong { display:block; color:var(--text); font-size:.82rem; font-weight:600; overflow-wrap:break-word; word-break:normal; min-width:0; }
+  .academic-empty { color:var(--muted-2); font-size:.82rem; line-height:1.5; }
+  .account-link { margin:0!important; width:100%; min-width:0; }
+  @media(min-width:640px){ .academic-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media(min-width:900px){
+    .app { max-width:72rem; }
+    .profile-header.full,.academic-card.full,.account-link.full,#proBanner.full,.status.full { grid-column:1/-1; }
+  }
+
+  /* Stable responsive profile canvas: one column on phones, two balanced
+     columns on wider screens, with full-width sections spanning both columns. */
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 72rem;
+    min-width: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin-inline: auto;
+  }
+  @media (max-width: 1023.98px) {
+    body { width:100%; margin:0; padding-left:0 !important; }
+    .app { width:100%; max-width:100%; margin:0; }
+  }
+  .content {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  .content > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .content > .full,
+  .full { grid-column: 1 / -1; }
+  @media (min-width: 900px) {
+    .content { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  /* ---------- Status banner (shows real errors instead of failing silently) ---------- */
+  .status {
+    background: rgba(248, 113, 113, 0.12);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    color: var(--muted-1);
+    border-radius: 0.75rem;
+    padding: 0.75rem 1rem;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+
+  .status[hidden] { display: none; }
+  .status strong { color: var(--red); }
+
+  .status button {
+    flex-shrink: 0;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    padding: 0.35rem 0.7rem;
+    min-height: 2.25rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* ---------- Profile header ---------- */
+  .profile-header {
+    background: radial-gradient(90% 120% at 100% 0%, rgba(0,229,176,.08), transparent 60%), var(--glass);
+    border: 1px solid #2A4058;
+    border-radius: var(--radius);
+    padding: clamp(1.1rem, 4vw, 1.6rem);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "av info";
+    align-items: center;
+    column-gap: 1.1rem;
+    row-gap: 1.1rem;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 18px 40px -22px rgba(0,0,0,.24);
+    transition: opacity 0.3s ease;
+  }
+
+  .profile-header.is-loading { opacity: 0.55; }
+
+  .avatar-wrap { grid-area: av; position: relative; }
+
+  .avatar {
+    width: 4.9rem;
+    height: 4.9rem;
+    border-radius: 50%;
+    background: rgba(0,229,176,.10);
+    color: var(--emerald);
+    border: 2px solid rgba(255,255,255,.12);
+    box-shadow: 0 0 0 5px rgba(0,0,0,.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 1.6rem;
+    overflow: hidden;
+  }
+
+  .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .level-badge {
+    position: absolute;
+    bottom: -0.15rem;
+    right: -0.35rem;
+    background: var(--emerald);
+    color: var(--on-em);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.12rem 0.5rem;
+    border-radius: 0.8rem;
+    border: 2px solid var(--surface);
+  }
+  .level-badge::before { content: "Lv "; }
+
+  .profile-info { grid-area: info; min-width: 0; }
+
+  .profile-name {
+    min-width:0;
+    word-break:normal;
+    font-family: var(--serif);
+    font-size: 1.45rem;
+    font-weight: 600;
+    line-height: 1.2;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .role-chip { display:inline-flex; margin-top:.55rem; padding:.28rem .7rem; border:1px solid rgba(255,255,255,.5); border-radius:999px; background:#FFFFFF; color:#000000; font-size:.72rem; font-weight:800; text-transform:capitalize; }
+  .student-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-width:0}
+  .student-tag{display:inline-flex;align-items:center;max-width:100%;padding:5px 9px;border:1px solid rgba(0,229,176,.28);border-radius:999px;background:rgba(0,229,176,.09);color:#D7FFF5;font-size:.68rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+  .student-tag.academic{border-color:#30415F;background:#14213A;color:#DCE6FA}
+  .profile-meta {
+    font-size: 0.9rem;
+    color: var(--muted-2);
+    margin-top: 0.2rem;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+    min-width:0;
+    min-height: 1.2em;
+  }
+
+  .profile-stats {
+    grid-area: stats;
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background: rgba(5, 10, 22, .45);
+    border: 1px solid var(--border);
+    border-radius: 0.9rem;
+    padding: 0.9rem 0.5rem;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .stat-num {
+    font-family: var(--serif);
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .stat-num.emerald { color: var(--emerald-bright); }
+
+  .stat-label {
+    font-size: 0.74rem;
+    color: var(--muted-2);
+    font-weight: 500;
+    text-align: center;
+  }
+
+  .stat-divider { width: 1px; height: 2rem; background: var(--border); flex-shrink: 0; }
+
+  /* ---------- Menus ---------- */
+  .menu-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 12px 26px -16px rgba(0,0,0,.7);
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 3.6rem;
+    padding: 0.7rem 1rem;
+    text-decoration: none;
+    color: var(--text);
+    background: none;
+    border: none;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+
+  .menu-card .menu-item:last-child { border-bottom: none; }
+  .menu-item:hover { background: rgba(255,255,255,.03); }
+  .menu-item:active { background: var(--em-soft); }
+
+  .menu-item:focus-visible,
+  .back-btn:focus-visible,
+  .status button:focus-visible {
+    outline: 2px solid var(--emerald-bright);
+    outline-offset: -2px;
+  }
+
+  .menu-left {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    font-size: 1rem;
+    font-weight: 500;
+    min-width: 0;
+  }
+
+  /* Icons sit in small mint tiles */
+  .menu-left svg {
+    width: 2.35rem; height: 2.35rem; padding: 0.55rem;
+    border-radius: 0.75rem;
+    background: var(--em-soft);
+    border: 1px solid rgba(255,255,255,.10);
+    color: var(--emerald);
+    flex-shrink: 0;
+  }
+  .menu-left span { min-width: 0; overflow-wrap: anywhere; }
+
+  .menu-right { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+
+  .chevron { width: 1rem; height: 1rem; color: var(--muted-3); flex-shrink: 0; }
+
+  .menu-item.danger { color: var(--red); }
+  .menu-item.danger .menu-left svg { background: rgba(248,113,113,.12); border-color: rgba(248,113,113,.3); color: var(--red); }
+
+  /* ---------- Responsive profile layout ---------- */
+  .app{width:100%;max-width:100%;min-width:0}
+  .content{width:100%;max-width:100%;min-width:0;grid-template-columns:minmax(0,1fr);gap:14px;padding-bottom:calc(7rem + env(safe-area-inset-bottom))}
+  .content > *{min-width:0;max-width:100%}
+  .profile-header{grid-template-columns:auto minmax(0,1fr)}
+  .profile-name,.profile-meta,.menu-left span{min-width:0;overflow-wrap:break-word;word-break:normal}
+  .menu-card{width:100%;min-width:0}
+  .menu-item{min-width:0}
+  @media (min-width:1024px){.content{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}.content > .full{grid-column:1/-1}}
+  @media (min-width:1024px){.academic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:420px){
+    .content{padding-left:16px;padding-right:16px;padding-bottom:calc(7rem + env(safe-area-inset-bottom));gap:12px}
+    .profile-header{column-gap:12px;padding:14px;grid-template-columns:auto minmax(0,1fr)}
+    .avatar{width:4rem;height:4rem;font-size:1.3rem}
+    .profile-name{font-size:1.2rem}
+    .profile-meta{font-size:.78rem;overflow-wrap:break-word;word-break:normal}
+    .menu-item{padding:12px;gap:8px}
+    .menu-left{gap:10px;font-size:.92rem}
+    .menu-left svg{width:2.1rem;height:2.1rem;padding:.48rem}
+  }
+  @media (max-width:340px){
+    .profile-header{grid-template-columns:1fr;justify-items:start}
+  }
+
+  /* ---------- Entrance animation ---------- */
+  .animate-fade-up { animation: fadeUp 0.4s ease both; }
+  .delay-1 { animation-delay: 0.05s; }
+  .delay-2 { animation-delay: 0.1s; }
+  .delay-3 { animation-delay: 0.15s; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ---------- Edge cases ---------- */
+
+  /* Tiny screens: keep the three metrics in one row, just tighter */
+  @media (max-width: 340px) {
+    .profile-stats { padding: 0.65rem 0.25rem; }
+    .stat-num { font-size: 1.15rem; }
+    .stat-label { font-size: 0.62rem; }
+    .avatar { width: 4rem; height: 4rem; font-size: 1.3rem; }
+  }
+
+  /* Short landscape screens (phones turned sideways) */
+  @media (max-height: 480px) and (orientation: landscape) {
+    .topbar { position: static; }
+  }
+
+  /* Big TVs / ultrawide: keep content comfortably centred */
+  @media (min-width: 1800px) {
+    html { font-size: 20px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-fade-up { animation: none; }
+    * { transition: none !important; }
+  }
+
+
+
+/* FINAL MOBILE WIDTH GUARD: profile must never inherit a desktop split layout below 1024px. */
+@media (max-width:1023.98px){
+  html,body{width:100%!important;max-width:100%!important;margin:0!important;overflow-x:hidden!important}
+  body{display:block!important;padding:0!important}
+  body>.app,.app{display:flex!important;flex-direction:column!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important}
+  .content{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:100%!important;min-width:0!important;padding-left:16px!important;padding-right:16px!important}
+  .content>* ,.content>.full,.full{grid-column:1/-1!important;width:100%!important;max-width:100%!important;min-width:0!important}
+  .academic-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+@media (min-width:1024px){
+  .content{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .academic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* AUTHORITATIVE PROFILE SHELL
+   The profile page deliberately uses a single full-width content column at
+   every viewport size. This prevents old desktop breakpoints or shared
+   navigation styles from shrinking the page during section changes. */
+html, body {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  overflow-x: hidden !important;
+}
+body {
+  display: block !important;
+  padding: 0 !important;
+}
+body > .app,
+.app {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  align-self: stretch !important;
+  width: 100% !important;
+  max-width: 72rem !important;
+  min-width: 0 !important;
+  margin: 0 auto !important;
+}
+main.content,
+.content {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  align-self: stretch !important;
+}
+.content > *,
+.content > .full,
+.content .full {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+.academic-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+@media (min-width: 640px) {
+  .academic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 420px) {
+  .content { padding-left: 16px !important; padding-right: 16px !important; }
+}
+
+/* PROFILE: deep-navy dashboard surfaces and a compact two-column academic grid. */
+  .profile-name,.profile-meta,.academic-head h3,.academic-field small,.academic-field strong{color:#FFFFFF!important}
+  .academic-card{background:#0B1530!important;background-image:none!important;border-color:#20304E!important}
+  .academic-field{background:#0B1530!important;border-color:#20304E!important}
+  .account-link{background:#0B1530!important;background-image:none!important;border-color:#20304E!important;color:#FFFFFF!important}
+  .account-link .menu-left strong,.account-link .menu-left small{color:#FFFFFF!important}
+  .role-chip{background:#142038!important;color:#FFFFFF!important;border-color:#20304E!important}
+  .academic-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .academic-field{padding:10px!important;overflow-wrap:anywhere}
+  @media(max-width:360px){.academic-grid{gap:7px!important}.academic-field{padding:8px!important}.academic-field strong{font-size:.76rem!important}}
+
+  .academic-field:has(.copy-id-btn){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}
+  .academic-field:has(.copy-id-btn) small{grid-column:1/-1}
+  .academic-field:has(.copy-id-btn) strong{min-width:0;overflow-wrap:anywhere}
+  .copy-id-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:7px 11px;border:1px solid #00E5B0;border-radius:10px;background:#00E5B0;color:#04121A;font:600 .76rem Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+\n</style>
+<link rel="stylesheet" href="prime-motion.css?v=20261206r6">
+
+</head>
+<body class="pn-has-bottom pn-shared-nav-ready" data-nav="bottom-only">
+  <div class="app">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <a href="home.html" class="back-btn" aria-label="Back to Home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </a>
+
+      <div class="topbar-text">
+        <h1>Profile</h1>
+        <p>Your account &amp; preferences</p>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <main class="content">
+      <!-- Error / status banner -->
+      <div class="status full" id="statusBanner" role="alert" hidden>
+        <span id="statusText"></span>
+        <button type="button" id="statusRetry">Retry</button>
+      </div>
+
+      <!-- Profile Header (filled from live data) -->
+      <section class="profile-header full animate-fade-up delay-1 is-loading" id="profileHeader">
+        <div class="avatar-wrap">
+          <div class="avatar" id="avatar">–</div>
+        </div>
+        <div class="profile-info">
+          <h2 class="profile-name" id="profileName">Loading…</h2>
+          <p class="profile-meta" id="profileMeta">&nbsp;</p>
+          <span class="role-chip" id="roleChip">Student</span>
+          <div class="student-tags" id="studentTags" aria-label="Student tags"></div>
+        </div>
+
+      </section>
+
+      <a href="community-profile-settings.html" class="menu-item full animate-fade-up account-link" style="margin:0 0 14px;background:#0B1530!important;border:1px solid #20304E;border-radius:16px;padding:16px;text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:space-between;gap:12px"><div class="menu-left"><span><strong>Community Profile &amp; Privacy</strong><small style="display:block;color:var(--muted-2);font-size:.78rem;margin-top:3px">Choose what other students can see on your public profile</small></span></div><span aria-hidden="true">›</span></a>
+      <section class="academic-card full animate-fade-up" id="academicCard" aria-labelledby="academicHeading">
+        <div class="academic-head"><h3 id="academicHeading">Academic Information</h3></div>
+        <div class="academic-grid" id="academicDetails"></div>
+        <p class="academic-empty" id="academicEmpty" hidden>Your academic details have not been added yet. Use Personal &amp; Academic Details below to complete them.</p>
+      </section>
+
+      <a href="account.html" class="menu-item full animate-fade-up account-link" style="margin:0 0 14px;background:#0B1530!important;background-image:none!important;border:1px solid #20304E;border-radius:16px;padding:16px;text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div class="menu-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h17M8 15l4-4 3 2 5-7"/></svg><span><strong>Personal &amp; Academic Details</strong><small style="display:block;color:var(--muted-2);font-size:.78rem;margin-top:3px">Manage your profile, institution and account information</small></span></div><span aria-hidden="true">›</span>
+      </a>
+
+      <div class="full" id="proBanner" hidden></div>
+
+      <!-- Main Menu -->
+      <section class="menu-card animate-fade-up delay-2">
+        <a href="achievements.html" class="menu-item">
+          <div class="menu-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="6"/>
+              <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
+            </svg>
+            <span>Achievements</span>
+          </div>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 18l6-6-6-6"/>
+          </svg>
+        </a>
+
+        <a href="leaderboard.html" class="menu-item">
+          <div class="menu-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <span>Leaderboard</span>
+          </div>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 18l6-6-6-6"/>
+          </svg>
+        </a>
+
+      </section>
+
+      <!-- Settings -->
+      <section class="menu-card animate-fade-up delay-3">
+        <a href="settings.html" class="menu-item">
+          <div class="menu-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <span>Settings</span>
+          </div>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 18l6-6-6-6"/>
+          </svg>
+        </a>
+      </section>
+    </main>
+
+    <!-- Shared navigation is injected once by nav.js. -->
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="pro-ui.js?v=20261215-static-plans-3"></script>
+  <script>
+    /* ====== CONFIG: use the SAME URL and anon key as auth.html ====== */
+    const SUPABASE_URL = 'https://ibuqvaqlkpcqqreybiec.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
+
+    const T = { profiles: 'profiles' };
+
+    // If the photo is saved as a file path in Supabase Storage, this is the bucket it lives in.
+    const AVATAR_BUCKET = 'avatars';
+
+    /* ================================================================ */
+
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => Number(n || 0).toLocaleString();
+    const initials = (name) =>
+      (name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+
+    let sb = null;
+    let uid = null;
+    let authUser = null;
+    let channel = null;
+    let refreshTimer = null;
+    let primaryRole = 'student';
+    let refreshInFlight = false;
+    let refreshQueued = false;
+
+    function showStatus(message) {
+      $('statusText').innerHTML = '<strong>Problem:</strong> ' +
+        String(message).replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
+      $('statusBanner').hidden = false;
+      $('profileHeader').classList.remove('is-loading');
+    }
+
+    function clearStatus() { $('statusBanner').hidden = true; }
+
+    /* ---------- Photo: works with a full link, an uploaded image, or a Storage file path ---------- */
+    function pickAvatar(p, meta) {
+      const v = p.avatar_url || p.avatar || p.photo_url || p.image_url || p.profile_image || p.picture ||
+                meta.avatar_url || meta.avatar || meta.picture || '';
+      if (!v) return '';
+      const raw = String(v).trim();
+      let url = raw;
+      if (!/^(https?:|data:|blob:)/i.test(raw)) {
+        try { url = sb.storage.from(AVATAR_BUCKET).getPublicUrl(raw).data.publicUrl; } catch (e) { return ''; }
+      }
+      // Cache-bust when the profile changes, so a new photo shows right away
+      const ver = p.updated_at || '';
+      return ver && /^https?:/i.test(url) ? url + (url.indexOf('?') > -1 ? '&' : '?') + 'v=' + encodeURIComponent(ver) : url;
+    }
+
+    function setAvatar(name, url) {
+      const box = $('avatar');
+      box.textContent = initials(name);
+      if (!url) return;
+      const img = new Image();
+      img.alt = '';
+      img.onload = () => { box.textContent = ''; box.appendChild(img); };
+      img.onerror = () => { box.textContent = initials(name) || '?'; };
+      img.src = url;
+    }
+
+    function renderStudentTags(p) {
+      const node = $('studentTags');
+      if (!node) return;
+      const meta = (authUser && authUser.user_metadata) || {};
+      const institutionRaw = String(p.institution || p.institution_name || p.school || meta.institution || meta.institution_name || meta.school || '').trim();
+      const institution = /federal university of agriculture(?:,?\s*abeokuta)?|\bfunaab\b/i.test(institutionRaw) ? 'FUNAAB' : institutionRaw;
+      const collegeRaw = String(p.college_acronym || p.college_code || p.college || p.college_name || p.faculty || meta.college_acronym || meta.college_code || meta.college || meta.college_name || meta.faculty || '').trim();
+      const collegeMatch = collegeRaw.match(/\(([A-Z][A-Z0-9&-]{1,11})\)/);
+      const college = collegeMatch ? collegeMatch[1] : (/^college of environmental resources management$/i.test(collegeRaw) ? 'COLERM' : collegeRaw);
+      const departmentRaw = String(p.department || p.department_name || meta.department || meta.department_name || '').trim();
+      const department = /^wildlife and ecotourism management$/i.test(departmentRaw) ? 'WEM' : departmentRaw;
+      const levelRaw = String(p.level || p.study_level || p.academic_level || meta.level || meta.study_level || meta.academic_level || '').trim();
+      const level = levelRaw && /\blevel\b/i.test(levelRaw) ? levelRaw : (levelRaw ? levelRaw.replace(/\s*L$/i, '') + ' Level' : '');
+      const isFunaab = /funaab|federal university of agriculture|abeokuta/i.test(institution);
+      const semester = String(p.semester || p.current_semester || meta.semester || meta.current_semester || (isFunaab ? 'First Semester' : '')).trim();
+      const values = [institution, college, department, level, semester].filter(Boolean);
+      node.replaceChildren();
+      values.forEach((value, index) => {
+        const tag = document.createElement('span');
+        tag.className = 'student-tag' + (index >= 3 ? ' academic' : '');
+        tag.textContent = value;
+        node.appendChild(tag);
+      });
+      node.hidden = values.length === 0;
+    }
+
+    function renderAcademicInfo(p) {
+      const node = $('academicDetails');
+      const empty = $('academicEmpty');
+      const appMeta = (authUser && authUser.app_metadata) || {};
+      const staffRole = primaryRole && primaryRole !== 'student';
+      const identifier = staffRole
+        ? (p.staff_id || appMeta.staff_id || '')
+        : (p.student_id || appMeta.student_id || '');
+      const meta = (authUser && authUser.user_metadata) || {};
+      // Registration stores academic details in Supabase auth metadata first;
+      // profiles may be populated later. Fall back to the original saved values.
+      const fields = [
+        ['Institution', p.institution || p.institution_name || p.school || meta.institution || meta.institution_name || meta.school],
+        ['Faculty / College', p.college || p.college_name || p.faculty || meta.college || meta.college_name || meta.faculty],
+        ['Department', p.department || p.department_name || meta.department || meta.department_name],
+        ['Level', p.level || p.study_level || p.academic_level || meta.level || meta.study_level || meta.academic_level],
+        ['Semester', p.semester || p.current_semester || meta.semester || meta.current_semester],
+        [staffRole ? 'Staff ID' : 'Student ID', identifier]
+      ].filter((item) => item[1] != null && String(item[1]).trim() !== '');
+      node.replaceChildren();
+      fields.forEach(([label, value]) => {
+        const item = document.createElement('div');
+        item.className = 'academic-field';
+        const caption = document.createElement('small');
+        caption.textContent = label;
+        const content = document.createElement('strong');
+        content.textContent = String(value);
+        item.append(caption, content);
+        if (label === 'Student ID' || label === 'Staff ID') {
+          const copy = document.createElement('button');
+          copy.type = 'button';
+          copy.className = 'copy-id-btn';
+          copy.setAttribute('aria-label', 'Copy ' + label);
+          copy.innerHTML = '<span>Copy ID</span>';
+          copy.addEventListener('click', async () => {
+            const textToCopy = String(value);
+            let copied = false;
+            try {
+              if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(textToCopy);
+                copied = true;
+              } else {
+                const field = document.createElement('textarea');
+                field.value = textToCopy;
+                field.setAttribute('readonly', '');
+                field.style.position = 'fixed';
+                field.style.opacity = '0';
+                document.body.appendChild(field);
+                field.select();
+                copied = document.execCommand('copy');
+                field.remove();
+              }
+            } catch (error) {
+              console.warn('[profile] ID copy failed:', error);
+            }
+            const labelNode = copy.querySelector('span');
+            labelNode.textContent = copied ? 'Copied' : 'Try again';
+            if (copied) setTimeout(() => { labelNode.textContent = 'Copy ID'; }, 1800);
+          });
+          item.appendChild(copy);
+        }
+        node.appendChild(item);
+      });
+      empty.hidden = fields.length > 0;
+    }
+
+    function renderFromAuthOnly() {
+      const meta = (authUser && authUser.user_metadata) || {};
+      const name = meta.full_name || meta.name || ((authUser && authUser.email) || '').split('@')[0] || 'Student';
+      setAvatar(name, pickAvatar({}, meta));
+      $('profileName').textContent = name;
+      $('profileMeta').textContent = (authUser && authUser.email) || '';
+      renderAcademicInfo({});
+      renderStudentTags({});
+    }
+
+    async function loadAll() {
+      if (!sb || !uid) return;
+      if (refreshInFlight) { refreshQueued = true; return; }
+      refreshInFlight = true;
+      try {
+        // getSession() already supplied the authenticated user during init.
+        // Avoid a second auth network round-trip on every profile refresh.
+        const { data: pData, error: profileError } = await sb.from(T.profiles)
+          .select('*')
+          .eq('id', uid).maybeSingle()
+          .abortSignal(AbortSignal.timeout(8000));
+        if (profileError) {
+          console.error('[profile] profile query failed:', profileError);
+          showStatus('Your profile details could not be loaded. Please retry.');
+          return;
+        }
+        const p = pData || {};
+        const meta = (authUser && authUser.user_metadata) || {};
+        const name = p.full_name || p.name || p.display_name || meta.full_name || meta.name ||
+          ((authUser && authUser.email) || '').split('@')[0] || 'Student';
+
+        // Paint the profile as soon as its own record arrives. Role status is
+        // supplementary and must never delay the visible profile.
+        $('roleChip').textContent = primaryRole.replace(/_/g, ' ');
+        setAvatar(name, pickAvatar(p, meta));
+        $('profileName').textContent = name;
+        $('profileMeta').textContent = (authUser && authUser.email) || '';
+        renderAcademicInfo(p);
+      renderStudentTags(p);
+        $('profileHeader').classList.remove('is-loading');
+        clearStatus();
+
+        sb.rpc('role_system_access_status')
+          .then(({ data: roleData, error: roleError }) => {
+            if (!roleError && roleData && roleData.primary_role) {
+              primaryRole = String(roleData.primary_role).toLowerCase();
+              $('roleChip').textContent = primaryRole.replace(/_/g, ' ');
+              renderAcademicInfo(p);
+            }
+          })
+          .catch(roleErr => console.warn('[profile] role status unavailable:', roleErr));
+      } catch (err) {
+        console.error('[profile] load failed:', err);
+        showStatus('Your profile could not be refreshed. Please try again.');
+      } finally {
+        refreshInFlight = false;
+        if (refreshQueued) {
+          refreshQueued = false;
+          scheduleRefresh();
+        }
+      }
+    }
+
+    // Debounce so bursts of realtime events cause a single refresh
+    function scheduleRefresh() {
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(loadAll, 150);
+    }
+
+    function subscribeRealtime() {
+      try {
+        channel = sb.channel('profile-' + uid)
+          .on('postgres_changes',
+            { event: '*', schema: 'public', table: T.profiles, filter: `id=eq.${uid}` }, scheduleRefresh)
+          .subscribe((status, err) => {
+            if (status === 'CHANNEL_ERROR') console.error('[profile] realtime error:', err);
+          });
+      } catch (e) {
+        console.error('[profile] realtime failed to start:', e);
+      }
+    }
+
+    async function init() {
+      // 1. Config and library checks, so a bad setup shows a clear message instead of a dead page
+      if (!window.supabase || !window.supabase.createClient) {
+        showStatus('The Supabase library did not load. Check your internet connection and reload.');
+        return;
+      }
+      if (!/^https?:\/\//.test(SUPABASE_URL) || SUPABASE_ANON_KEY.indexOf('YOUR_') === 0) {
+        showStatus('Supabase is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY in the script (same values as auth.html).');
+        return;
+      }
+
+      try {
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // 2. Auth guard: no session means no access
+        const { data, error } = await sb.auth.getSession();
+        if (error) throw error;
+        if (!data.session) { window.location.href = 'auth.html'; return; }
+
+        authUser = data.session.user;
+        uid = authUser.id;
+
+        renderFromAuthOnly();
+        await loadAll();
+        subscribeRealtime();
+
+        // Render the same database-driven PRIME Pro/Elite subscription card used on Home.
+        // Keep the intro sheet disabled here so the profile page never opens a surprise modal.
+        if (window.PrimePro) {
+          PrimePro.init(sb, { intro: false }).then(function () {
+            PrimePro.mount($('proBanner'), { compact: true });
+          });
+          document.addEventListener('prime:pro-changed', function () {
+            PrimePro.mount($('proBanner'), { compact: true });
+          });
+        }
+
+        sb.auth.onAuthStateChange((event) => {
+          if (event === 'SIGNED_OUT') window.location.href = 'auth.html';
+          if (event === 'USER_UPDATED') loadAll();
+        });
+      } catch (e) {
+        console.error('[profile] init error:', e);
+        showStatus((e && e.message) || 'Something went wrong while loading your profile.');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      $('statusRetry').addEventListener('click', () => {
+        if (sb && uid) { scheduleRefresh(); } else { window.location.reload(); }
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) loadAll();
+      });
+      // Coming back from the account page (back button / bfcache): refresh so the edit shows
+      window.addEventListener('pageshow', (e) => { if (e.persisted) loadAll(); });
+
+      init();
+    });
+  </script>
+  
+<nav class="pn-bottom" aria-label="Main navigation">
+  <a href="home.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+  <a href="practice.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 14l2 2 4-4"/></svg><span>Practice</span></a>
+  <a href="materials.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14M12 7c-1.2-2-3.1-3-6-3H3v13h4c2.2 0 3.8.7 5 2M12 7c1.2-2 3.1-3 6-3h3v13h-4c-2.2 0-3.8.7-5 2"/></svg><span>Materials</span></a>
+  <a href="community.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Community</span></a><a href="profile.html" class="pn-item is-active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></a>
+</nav>
+
+<script src="nav.js?v=20261216-static-nav" defer></script>
+<script src="prime-motion.js?v=20261206r6" defer></script>
+<!-- Motion enhancement is loaded once above. -->
+
+
+
+
+</body>
+</html>

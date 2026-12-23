@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#050B1A">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Community | PRIME CBT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/prime-motion.css?v=1">
+  <link rel="stylesheet" href="/nav.css?v=20261217-community-navy-emerald-fix-3">
+  <link rel="stylesheet" href="/community.css?v=20261218-community-navy-emerald-fix-3">
+  <link rel="stylesheet" href="/connect.css?v=20261218-group-member-pagination-2">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
+  <script src="/prime-motion.js?v=1" defer></script>
+  <script src="/community.js?v=20261218-tech-category-1&header=logo-only&phase5=1&phase6=3" defer></script>
+  <script src="/connect.js?v=20261218-group-member-pagination-2" defer></script>
+  <script src="/nav.js?v=20261217-connect-repair-1" defer></script>
+<style id="prime-community-phase5-search">
+.community-modal:has(.community-search-controls){max-height:min(88vh,900px);overflow-y:auto}
+.community-search-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.community-search-controls label{display:grid;gap:5px;color:#9eacc6;font-size:12px}
+.community-search-controls select,.community-search-controls input[type=search]{width:100%;min-width:0;border:1px solid rgba(148,163,184,.2);border-radius:11px;background:#0b1530;color:#f5f7fb;padding:11px;font:inherit}
+.community-search-controls .community-search-school{display:flex;align-items:center;gap:8px;grid-column:1/-1}
+.community-search-controls .community-search-school input{accent-color:#00b98e}
+#communitySearchClear,.community-search-more{border:1px solid rgba(0,185,142,.35);border-radius:10px;background:rgba(0,185,142,.1);color:#70e0c0;padding:10px 12px;font:inherit}
+.community-search-discovery{display:grid;gap:13px;margin:12px 0 16px}
+.community-search-discovery>div>span{display:block;color:#9eacc6;font-size:12px;font-weight:700;margin-bottom:7px}
+.community-discovery-chips{display:flex;flex-wrap:wrap;gap:7px}
+.community-discovery-chip{border:1px solid rgba(148,163,184,.2);border-radius:999px;background:#101e3b;color:#e8f3f5;padding:7px 11px;font-size:12px}
+.community-search-count{font-size:13px;color:#a9b8ce;margin:12px 0}
+.community-search-loading,.community-search-empty{color:#a9b8ce;text-align:center;padding:18px 10px;font-size:13px}
+.community-search-results{display:grid;gap:12px}
+.community-search-results .community-post-card{margin:0}
+.community-search-more{width:100%;margin:14px 0}
+@media(max-width:420px){.community-search-controls{grid-template-columns:1fr}.community-search-controls .community-search-school{grid-column:auto}}
+</style></head>
+<body class="community-page pn-has-bottom pn-shared-nav-ready">
+  <main class="community-main" id="communityMain">
+    <header class="community-header">
+      <div class="community-brand-row">
+        <div class="community-brand-mark"><img src="/prime-cbt-app-icon.svg?v=20261217-community-avatar-2" alt="PRIME CBT"></div>
+        
+        <div class="community-header-actions">
+          <button class="community-icon-btn" id="openSearch" type="button" aria-label="Search community" title="Search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="community-top-switch" aria-label="Community spaces" role="tablist">
+      <button type="button" class="community-space-tab is-active" id="announcementsSpaceTab" role="tab" aria-selected="true">Announcements</button>
+      <button type="button" class="community-space-tab" id="connectSpaceTab" role="tab" aria-selected="false">Connect</button>
+      <button type="button" class="community-space-search" id="connectTopSearch" aria-label="Search students" title="Search students" hidden>⌕</button>
+    </nav>
+
+    <div class="community-filter-backdrop" id="communityFilterBackdrop" hidden></div>
+    <aside class="community-filter-panel" id="communityFilterPanel" aria-label="Community feed filters" hidden>
+      <div class="community-filter-panel-head">
+        <div><span class="community-section-label">PERSONALISE YOUR FEED</span><h2>Filters</h2></div>
+        <button class="community-filter-close" id="communityFilterClose" type="button" aria-label="Close filters">×</button>
+      </div>
+      <section class="community-filter-group" aria-labelledby="communitySectionFilterTitle">
+        <h3 id="communitySectionFilterTitle">Community section</h3>
+        <nav class="community-filter-sections" aria-label="Community sections" role="tablist">
+          <button class="community-tab is-active" type="button" role="tab" aria-selected="true" data-tab="all"><span>All Updates</span></button>
+          <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="school"><span>My School</span></button>
+          <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="network"><span>Network</span></button>
+          <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="opportunities"><span>Opportunities</span></button>
+          <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="events"><span>Events</span></button>
+          <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="saved"><span>Saved</span></button>
+        </nav>
+      </section>
+      <section class="community-filter-group" aria-labelledby="communityCategoryFilterTitle">
+        <h3 id="communityCategoryFilterTitle">Category</h3>
+        <label class="community-filter-field"><span>Show category</span><select id="communityCategoryFilter" aria-label="Filter by category"><option value="">All categories</option></select></label>
+      </section>
+      <section class="community-filter-group" aria-labelledby="communityTagFilterTitle">
+        <h3 id="communityTagFilterTitle">Tags</h3>
+        <label class="community-filter-field"><span>Show posts tagged</span><select id="communityTagFilter" aria-label="Filter by tag"><option value="">All tags</option></select></label>
+      </section>
+      <div class="community-filter-panel-actions">
+        <button type="button" id="clearCommunityFilters" hidden>Clear filters</button>
+        <button type="button" id="communityFilterDone">Done</button>
+      </div>
+    </aside>
+
+    <section class="community-content" aria-live="polite">
+      <div class="community-feed-heading">
+        <div class="community-feed-heading-copy">
+          <p class="community-section-label" id="sectionEyebrow">YOUR COMMUNITY FEED</p>
+          <h2 id="sectionTitle">All Updates</h2>
+          <p id="sectionDescription">School updates, education news, opportunities and student information in one feed.</p>
+        </div>
+        <button class="community-filter-trigger" id="communityFilterTrigger" type="button" aria-expanded="false" aria-controls="communityFilterPanel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+          <span>Filter</span>
+          <span class="community-filter-count" id="communityFilterCount" hidden>0</span>
+          <svg class="community-filter-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+
+
+
+      <div class="community-loading" id="feedLoading" aria-label="Loading community">
+        <div class="skeleton-card"><span></span><span></span><span></span></div>
+        <div class="skeleton-card"><span></span><span></span><span></span></div>
+      </div>
+
+      <div class="community-feed-list" id="feedList" aria-live="polite"></div>
+      <div class="community-feed-more" id="feedLoadMore" hidden>Scroll for more</div>
+
+      <div class="community-empty-card" id="feedEmpty" hidden>
+        <div class="empty-illustration" aria-hidden="true">
+          <div class="empty-orbit orbit-one"></div><div class="empty-orbit orbit-two"></div>
+          <div class="empty-icon">
+            <svg viewBox="0 0 48 48"><path d="M8 12h32v25H8zM14 7h20M14 19h20M14 25h13M14 31h16"/><circle cx="36" cy="31" r="6"/></svg>
+          </div>
+        </div>
+        <span class="empty-label" id="emptyLabel">YOUR FEED STARTS HERE</span>
+        <h3 id="emptyTitle">Your community is taking shape</h3>
+        <p id="emptyDescription">New school announcements, education news, NELFUND updates, scholarships, opportunities and campus events will appear here as they are published.</p>
+        <div class="empty-topic-row" aria-label="Upcoming information categories">
+          <span>School updates</span><span>Education news</span><span>Opportunities</span><span>Campus events</span>
+        </div>
+      </div>
+
+      <div class="community-bottom-note">
+        <span class="community-note-mark"><img src="/prime-cbt-app-icon.svg?v=20261217-community-avatar-2" alt="" aria-hidden="true"></span>
+        <p>Built for students, across institutions.<br><strong>PRIME CBT Community</strong></p>
+      </div>
+    </section>
+  <section class="connect-root" id="connectRoot" hidden aria-label="PRIME CBT Connect">
+    <div class="connect-home" id="connectHome">
+
+      <section class="connect-people-section" aria-label="Find students"><div class="connect-people-heading"><label class="connect-user-search" for="connectUserSearch"><span aria-hidden="true">⌕</span><input id="connectUserSearch" type="search" placeholder="Search students by name, school or department" autocomplete="off"></label></div></section>
+      <section class="connect-directory-panel" id="connectDirectoryPanel" hidden aria-label="All PRIME CBT students">
+        <header class="connect-directory-header">
+          <button type="button" class="connect-directory-back" id="connectDirectoryBack" aria-label="Back to Connect">←</button>
+          <div><strong>New message</strong><span>Everyone on PRIME CBT</span></div>
+        </header>
+        <label class="connect-directory-search" for="connectDirectorySearch"><span aria-hidden="true">⌕</span><input id="connectDirectorySearch" type="search" placeholder="Search by name, institution or department" autocomplete="off" aria-label="Search all students"></label>
+        <div class="connect-directory-list" id="connectDirectoryList"></div>
+        <div class="connect-directory-state" id="connectDirectoryState">Loading students…</div>
+        <button type="button" class="connect-directory-more" id="connectDirectoryMore" hidden>Load more students</button>
+      </section>
+      <nav class="connect-inbox-tabs" aria-label="Connect conversations" role="tablist">
+        <button type="button" class="connect-inbox-tab is-active" id="connectGroupsTab" role="tab" aria-selected="true">Groups</button>
+        <button type="button" class="connect-inbox-tab" id="connectMessagesTab" role="tab" aria-selected="false">Messages</button>
+      </nav>
+      <section class="connect-groups-section" id="connectGroupsSection">
+        
+        <div class="connect-list" id="connectGroupsList"></div>
+        <div class="connect-state" id="connectGroupsState">Loading groups…</div>
+      </section>
+      <section class="connect-dms-section" id="connectDmsSection" hidden>
+        
+        <div class="connect-list" id="connectDmsList"></div>
+        <div class="connect-state" id="connectDmsState">Your private conversations will appear here.</div>
+      </section>
+    </div>
+    <section class="connect-chat-view" id="connectChatView" hidden>
+      <header class="connect-chat-header">
+        <button class="connect-back" id="connectBack" type="button" aria-label="Back to Connect">←</button>
+        <button type="button" class="connect-chat-info-trigger" id="connectGroupInfoTrigger" aria-label="Open group information"><span class="connect-chat-avatar" id="connectChatAvatar"></span><span class="connect-chat-heading"><strong id="connectChatTitle">Conversation</strong><span id="connectChatSubtitle"></span></span></button>
+        <button class="connect-chat-tool" id="connectChatSearchToggle" type="button" aria-label="Search this conversation">⌕</button>
+        <button class="connect-chat-tool" id="connectChatMore" type="button" aria-label="Conversation options">⋯</button>
+      </header>
+      <div class="connect-chat-searchbar" id="connectChatSearchbar" hidden><input id="connectChatSearchInput" type="search" placeholder="Search messages…" autocomplete="off"><button type="button" id="connectChatSearchClear" aria-label="Clear search">×</button></div>
+      <div class="connect-chat-description" id="connectChatDescription" hidden></div><button type="button" class="connect-pinned-banner" id="connectPinnedBanner" hidden></button><div class="connect-typing-indicator" id="connectTypingIndicator" hidden></div>
+      <section class="connect-group-details" id="connectGroupDetails" hidden aria-label="Group details">
+<header class="connect-details-top"><button type="button" id="connectDetailsBack" aria-label="Back to chat">←</button><strong>Group details</strong></header>
+<div class="connect-details-profile"><label class="connect-cover-picker" for="connectGroupCoverInput"><img id="connectGroupCoverPreview" alt="Group picture"><span>Change picture</span></label><input id="connectGroupCoverInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+<label>Group name<input id="connectGroupNameInput" maxlength="80"></label><label>Description<textarea id="connectGroupDescriptionInput" maxlength="500" rows="3"></textarea></label><button type="button" id="connectSaveGroupDetails" class="connect-details-primary" hidden>Save changes</button></div>
+<section class="connect-details-section"><strong>Search messages</strong><input id="connectGroupSearchInput" type="search" placeholder="Search messages, course codes, files, names or dates"><div id="connectGroupSearchResults" class="connect-group-search-results"></div></section><section class="connect-details-section"><div class="connect-details-section-head"><strong>Members</strong><span id="connectDetailsMemberCount"></span></div><small id="connectGroupCreatedAt"></small><div id="connectMembersList" class="connect-members-list"></div></section>
+<section class="connect-details-section" id="connectAddMembersSection" hidden><strong>Add students</strong><input id="connectAddMembersSearch" type="search" placeholder="Search students by name, school or department"><div class="connect-add-member-results" id="connectAddMembersResults"></div><button type="button" id="connectAddMembersMore" hidden>Load more students</button><small id="connectSelectedCount">0 selected</small><div class="connect-add-member-actions"><button type="button" id="connectAddSelected">Add selected</button><button type="button" id="connectAddAll">Add all students</button></div><small id="connectAddMembersStatus"></small></section>
+<section class="connect-details-section"><label class="connect-setting-toggle"><input type="checkbox" id="connectMuteGroup"><span>Mute notifications for this group</span></label><label class="connect-setting-toggle"><input type="checkbox" id="connectPresenceVisibility"><span>Show my online status to chat members</span></label></section><section class="connect-details-section" id="connectGroupSettings"><strong>Group settings</strong><label>Group visibility<select id="connectGroupVisibility"><option value="public">Public — students can find and join</option><option value="private">Private — invite link required</option></select></label><label>Who can send messages<select id="connectSendMessagesMode"><option value="everyone">Everyone</option><option value="admins">Admins only</option></select></label><label>Who can send attachments<select id="connectAttachmentsMode"><option value="everyone">Everyone</option><option value="admins">Admins only</option></select></label><label>Who can create polls<select id="connectPollsMode"><option value="everyone">Everyone</option><option value="admins">Admins only</option></select></label><label class="connect-setting-toggle"><input type="checkbox" id="connectAllowMemberInvites"><span>Allow members to invite students</span></label><label class="connect-setting-toggle"><input type="checkbox" id="connectMentionsAllAllowed"><span>Allow admins to use @all</span></label><label>Disappearing messages<select id="connectDisappearing"><option value="0">Off</option><option value="86400">24 hours</option><option value="604800">7 days</option><option value="2592000">30 days</option></select></label></section><section class="connect-details-section"><strong>Shared content</strong><div class="connect-shared-tabs"><button type="button" data-shared-kind="media">Media</button><button type="button" data-shared-kind="documents">Documents</button><button type="button" data-shared-kind="links">Links</button></div><div id="connectSharedItems" class="connect-shared-items"><small>Choose a category to browse group content.</small></div></section><section class="connect-details-section"><strong>Invite link</strong><label class="connect-invite-expiry">Link expiry<select id="connectInviteExpiry"><option value="">No expiry</option><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option></select></label><div class="connect-invite-actions"><button type="button" id="connectInviteCopy">Generate &amp; copy</button><button type="button" id="connectInviteRegenerate" hidden>Regenerate link</button><button type="button" id="connectInviteRevoke">Revoke link</button></div><small id="connectInviteStatus">Create or share a group invitation.</small></section>
+<button type="button" id="connectLeaveGroup" class="connect-details-danger">Leave group</button></section>
+      <div class="connect-messages" id="connectMessages"><div class="connect-state">Loading conversation…</div></div>
+      <div class="connect-reply-preview" id="connectReplyPreview" hidden><span id="connectReplyText"></span><button type="button" id="connectReplyCancel" aria-label="Cancel reply">×</button></div>
+      <div class="connect-attachment-preview" id="connectAttachmentPreview" hidden><img id="connectAttachmentPreviewImage" alt="Attachment preview" hidden><video id="connectAttachmentPreviewVideo" controls playsinline hidden></video><span id="connectAttachmentName"></span><button type="button" id="connectAttachmentCancel" aria-label="Remove attachment">×</button></div>
+      <div class="connect-attachment-sheet" id="connectAttachmentSheet" hidden>
+        <button type="button" id="connectChooseMedia"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="9" r="1.6" fill="currentColor"/><path d="m4 17 5-5 3.5 3 2.5-2 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Photos &amp; videos</span></button>
+        <button type="button" id="connectChooseDocument"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.8h8l4.5 4.5v13.9H6zM14 2.8v5h4.5M9 13h6M9 16.5h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Document</span></button>
+        <button type="button" id="connectCreatePoll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Poll</span></button>
+      </div><div class="connect-mention-suggestions" id="connectMentionSuggestions" hidden></div>
+      <form class="connect-composer" id="connectComposer">
+        <div class="connect-composer-emoji-picker" id="connectComposerEmojiPicker" hidden><button type="button" data-emoji="😀">😀</button><button type="button" data-emoji="😂">😂</button><button type="button" data-emoji="🥰">🥰</button><button type="button" data-emoji="😍">😍</button><button type="button" data-emoji="😊">😊</button><button type="button" data-emoji="😉">😉</button><button type="button" data-emoji="😭">😭</button><button type="button" data-emoji="🙏">🙏</button><button type="button" data-emoji="❤️">❤️</button><button type="button" data-emoji="👍">👍</button><button type="button" data-emoji="🔥">🔥</button><button type="button" data-emoji="🎉">🎉</button><button type="button" data-emoji="👏">👏</button><button type="button" data-emoji="🤔">🤔</button></div>
+        <input id="connectAttachmentInput" type="file" accept="image/*,video/mp4,video/webm,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" hidden>
+        <button type="button" class="connect-composer-tool" id="connectAttachButton" aria-label="Attach photos, videos or documents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 12.5 7.1-7.1a4 4 0 0 1 5.7 5.7l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" class="connect-composer-tool" id="connectEmojiButton" aria-label="Choose emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 14s1.5 2.5 4 2.5 4-2.5 4-2.5M9 9h.01M15 9h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <div class="connect-voice-recording" id="connectVoiceRecording" hidden><span class="connect-voice-live-dot"></span><span class="connect-voice-record-status" id="connectVoiceRecordStatus">Recording voice note…</span><strong id="connectVoiceRecordTimer">0:00</strong><span class="connect-voice-live-wave" id="connectVoiceWaveLive" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><button type="button" id="connectVoicePause">Pause</button><button type="button" id="connectVoiceFinish" hidden>Done</button><button type="button" id="connectVoiceCancel" aria-label="Delete recording">×</button></div>
+        <div class="connect-voice-preview" id="connectVoicePreview" hidden><span class="connect-waveform" id="connectVoiceWaveform" aria-hidden="true"></span><span id="connectVoiceDuration">0:00</span><audio id="connectVoicePreviewAudio" controls></audio><button type="button" id="connectVoicePreviewSpeed">1×</button><button type="button" id="connectVoiceDiscard" aria-label="Delete voice note">×</button></div>
+        <textarea id="connectMessageInput" rows="1" maxlength="2000" placeholder="Message" aria-label="Write a message" inputmode="text" enterkeyhint="send" autocomplete="off" autocapitalize="sentences"></textarea>
+        <button type="submit" id="connectSendButton" data-mode="mic" aria-label="Record voice note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </form>
+    </section>
+  </section>
+  </main>
+
+
+
+  <div class="community-modal-backdrop" id="searchDialog" hidden>
+    <section class="community-modal" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
+      <div class="community-modal-head">
+        <div><span class="community-section-label">DISCOVER</span><h2 id="searchTitle">Search Community</h2></div>
+        <button class="community-close" type="button" data-close-dialog aria-label="Close search">×</button>
+      </div>
+      <label class="community-search-box" for="communitySearchInput">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+        <input id="communitySearchInput" type="search" placeholder="Search NELFUND, scholarships, your school…" autocomplete="off">
+      </label>
+      <p class="community-dialog-hint" id="searchHint">Search all published school updates, opportunities and events.</p>
+      <div class="community-search-controls">
+        <label><span>Content type</span><select id="communitySearchKind"><option value="all">All information</option><option value="opportunities">Opportunities</option><option value="events">Events</option><option value="posts">School updates &amp; posts</option><option value="students">Students</option></select></label>
+        <label id="communitySearchCategoryControl"><span>Category</span><select id="communitySearchCategory"><option value="">All categories</option></select></label>
+        <label id="communitySearchTagControl"><span>Tag</span><input id="communitySearchTag" type="search" placeholder="Filter by tag"></label>
+        <label id="communitySearchSchoolControl" class="community-search-school"><input id="communitySearchSchool" type="checkbox"><span>Prioritise my school</span></label>
+        <button type="button" id="communitySearchClear">Clear filters</button>
+      </div>
+      <div class="community-search-discovery"><div><span id="communitySearchSuggestionsTitle">Explore topics</span><div id="communitySearchSuggestions" class="community-discovery-chips"></div></div><div><span>Trending topics</span><div id="communitySearchTrending" class="community-discovery-chips"></div></div></div>
+      <p class="community-search-count" id="communitySearchCount" hidden>0 results</p>
+      <p class="community-search-loading" id="communitySearchLoading" hidden>Searching published information…</p>
+      <div id="communitySearchResults" class="community-search-results" hidden></div>
+      <p class="community-search-empty" id="communitySearchEmpty" hidden>No matching published information.</p>
+      <button type="button" class="community-search-more" id="communitySearchMore" hidden>Load more results</button>
+    </section>
+  </div>
+
+  <div class="community-live-notification" id="communityLiveNotification" hidden role="status" aria-live="polite">
+    <div class="community-live-notification-icon">🔔</div>
+    <div class="community-live-notification-copy"><strong id="communityLiveNotificationTitle">PRIME CBT notification</strong><span id="communityLiveNotificationBody"></span></div>
+    <button type="button" id="communityLiveNotificationClose" aria-label="Dismiss notification">×</button>
+  </div>
+
+  <div class="community-toast" id="communityToast" role="status" aria-live="polite"></div>
+  <nav class="pn-bottom" aria-label="Main navigation">
+    <a href="home.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+    <a href="practice.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 14l2 2 4-4"/></svg><span>Practice</span></a>
+    <a href="materials.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14M12 7c-1.2-2-3.1-3-6-3H3v13h4c2.2 0 3.8.7 5 2M12 7c1.2-2 3.1-3 6-3h3v13h-4c-2.2 0-3.8.7-5 2"/></svg><span>Materials</span></a>
+    <a href="community.html" class="pn-item is-active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Community</span></a>
+    <a href="profile.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></a>
+  </nav>
+</body>
+</html>

@@ -3,17 +3,6 @@ name: Deploy PRIME CBT Worker
 on:
   push:
     branches: [main]
-    paths:
-      - "home.html"
-      - "admin/**"
-      - "api/**"
-      - "src/**"
-      - "prime-pro-popup.css"
-      - "prime-pro-popup.js"
-      - "wrangler.jsonc"
-      - ".assetsignore"
-      - "package.json"
-      - ".github/workflows/deploy-cloudflare.yml"
   workflow_dispatch:
 
 permissions:

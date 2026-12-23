@@ -1,0 +1,465 @@
+import { groqText } from "../lib/ai-provider.mjs";
+// Cloudflare Worker implementation of /api/study-tools.
+// PDF files are passed directly to Gemini's document input; DOCX/PPTX text is
+// extracted from their ZIP/XML structure. No Node Buffer, pdf-parse or Vercel runtime.
+import JSZip from "jszip";
+
+const MAX_FILE_BYTES = 14 * 1024 * 1024;
+const MAX_CHARS = 60000;
+const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+let geminiKeyCache = null;
+let geminiKeyCacheUntil = 0;
+let geminiKeyCachePromise = null;
+const GEMINI_KEY_CACHE_MS = 30000;
+const SYSTEM = "You help university students revise. Use ONLY the material provided. Never use outside knowledge and never invent facts. Write maths in LaTeX with $...$ for inline maths. Reply with one JSON object only, no other text.";
+const json = (body, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+});
+class HttpError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+const isId = (value) => typeof value === "string" && /^[0-9a-zA-Z_-]{1,64}$/.test(value);
+
+function decodeXml(value) {
+  return value.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'").replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&amp;/g, "&");
+}
+function xmlText(xml) {
+  return decodeXml(xml.replace(/<\/a:p>|<\/w:p>/g, "\n")
+    .replace(/<a:br\s*\/>|<w:br\s*\/>/g, "\n")
+    .replace(/<w:tab\s*\/>/g, " ").replace(/<[^>]+>/g, ""))
+    .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function fileNumber(name) {
+  const match = name.match(/(\d+)\.xml$/);
+  return match ? Number(match[1]) : 0;
+}
+export async function extractOfficeText(bytes) {
+  const zip = await JSZip.loadAsync(bytes);
+  const names = Object.keys(zip.files);
+  const slides = names.filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name))
+    .sort((a, b) => fileNumber(a) - fileNumber(b));
+  if (slides.length) {
+    let output = "";
+    for (const slide of slides) {
+      const index = fileNumber(slide);
+      output += "\n" + xmlText(await zip.file(slide).async("string")) + "\n";
+      const notes = zip.file("ppt/notesSlides/notesSlide" + index + ".xml");
+      if (notes) output += xmlText(await notes.async("string")) + "\n";
+    }
+    return output;
+  }
+  const document = zip.file("word/document.xml");
+  if (document) return xmlText(await document.async("string"));
+  throw new HttpError(400, "This file could not be read. Use a PDF, PowerPoint (.pptx) or Word (.docx) file.");
+}
+function parseJson(value) {
+  const clean = String(value || "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
+  const start = clean.indexOf("{"), end = clean.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try { return JSON.parse(clean.slice(start, end + 1)); } catch { return null; }
+}
+async function supabase(url, publicKey, token, path, init = {}) {
+  const response = await fetch(url + path, {
+    method: init.method || "GET",
+    headers: {
+      apikey: publicKey,
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json",
+      ...(init.headers || {})
+    },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body)
+  });
+  const raw = await response.text();
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+  return { ok: response.ok, status: response.status, data };
+}
+async function loadGeminiKeys(env, url) {
+  if (geminiKeyCache && Date.now() < geminiKeyCacheUntil) return geminiKeyCache;
+  if (geminiKeyCachePromise) return geminiKeyCachePromise;
+  geminiKeyCachePromise = (async () => {
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const keys = [];
+  const databaseKeyValues = new Set();
+  if (serviceKey) {
+    const path = "/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until,last_error,priority&enabled=eq.true&order=priority.asc,last_used.asc.nullsfirst";
+    const attempts = [
+      { apikey: serviceKey },
+      { apikey: serviceKey, Authorization: "Bearer " + serviceKey }
+    ];
+    for (const headers of attempts) {
+      try {
+        const response = await fetch(url + path, {
+          headers,
+          signal: AbortSignal.timeout(7000)
+        });
+        if (!response.ok) {
+          console.error("Gemini key pool lookup failed:", response.status);
+          continue;
+        }
+        for (const item of await response.json()) {
+          if (item.key) databaseKeyValues.add(item.key);
+          if ((!item.provider || item.provider === "gemini") && item.key &&
+              (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now())) keys.push(item);
+        }
+        if (keys.length) break;
+      } catch (error) {
+        console.error("Gemini key pool lookup failed:", error?.message || String(error));
+      }
+    }
+  }
+  const fallback = env.GEMINI_API_KEY || env.GOOGLE_API_KEY || "";
+  // A DB key in cooldown must not be reintroduced through the environment fallback.
+  if (fallback && !databaseKeyValues.has(fallback)) {
+    keys.push({ id: null, label: "environment fallback", key: fallback, uses: 0 });
+  }
+  geminiKeyCache = keys;
+  geminiKeyCacheUntil = Date.now() + GEMINI_KEY_CACHE_MS;
+  return keys;
+  })();
+  try { return await geminiKeyCachePromise; }
+  finally { geminiKeyCachePromise = null; }
+}
+function nextPacificMidnight() {
+  const now = new Date();
+  const la = new Date(now.toLocaleString("en-US", { timeZone: "America/Los_Angeles" }));
+  const next = new Date(la); next.setHours(24, 0, 0, 0);
+  return now.getTime() + (next.getTime() - la.getTime());
+}
+async function markGeminiKeyLimited(env, url, key, model, detail) {
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (!serviceKey || !key?.id) return;
+  const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded|current quota/i.test(String(detail || ""));
+  const retry = String(detail || "").match(/retry in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i);
+  const seconds = retry ? (+retry[1] || 0) * 3600 + (+retry[2] || 0) * 60 + (+retry[3] || 0) : 60;
+  const until = daily ? nextPacificMidnight() : Date.now() + Math.max(30, seconds) * 1000;
+  key.exhausted_until = new Date(until).toISOString();
+  key.last_error = "[" + model + "]" + (daily ? "[DAILY_QUOTA]" : "") + " " + String(detail || "Gemini rate limited this key").slice(0, 180);
+  geminiKeyCacheUntil = 0;
+  try {
+    await fetch(url + "/rest/v1/api_keys?id=eq." + encodeURIComponent(key.id), {
+      method: "PATCH",
+      headers: { apikey: serviceKey, ...(serviceKey.startsWith("eyJ") ? { Authorization: "Bearer " + serviceKey } : {}), "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ exhausted_until: new Date(until).toISOString(), last_error: "[" + model + "]" + (daily ? "[DAILY_QUOTA]" : "") + " " + String(detail || "Gemini rate limited this key").slice(0, 180) })
+    });
+  } catch { /* cooldown persistence must not break the student response */ }
+}
+async function markGeminiKeyUsed(env, url, key) {
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (!serviceKey || !key?.id) return;
+  try {
+    await fetch(url + "/rest/v1/api_keys?id=eq." + encodeURIComponent(key.id), {
+      method: "PATCH",
+      headers: {
+        apikey: serviceKey,
+        ...(serviceKey.startsWith("eyJ") ? { Authorization: "Bearer " + serviceKey } : {}),
+        "Content-Type": "application/json", Prefer: "return=minimal"
+      },
+      body: JSON.stringify({
+        last_used: new Date().toISOString(),
+        uses: (key.uses || 0) + 1,
+        last_error: null
+      })
+    });
+  } catch { /* bookkeeping must not interrupt a successful response */ }
+}
+async function callGemini(env, url, keys, parts, system, prompt) {
+  if (!keys.length) throw new HttpError(500, "The assistant is not set up yet. No active Gemini keys are available.");
+  const models = [...new Set([env.GEMINI_MODEL, ...DEFAULT_MODELS].filter(Boolean))];
+  let lastStatus = 0;
+  for (const model of models.slice(0, 2)) {
+    for (const key of keys.slice(0, 2)) {
+      const response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+        {
+          method: "POST",
+          headers: { "x-goog-api-key": key.key, "content-type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{ role: "user", parts: [...parts, { text: prompt }] }],
+            generationConfig: {
+              temperature: 0.3,
+              maxOutputTokens: 3000,
+              responseMimeType: "application/json"
+            }
+          }),
+          signal: AbortSignal.timeout(45000)
+        }
+      );
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        const answer = (data.candidates?.[0]?.content?.parts || []).map((part) => part.text || "").join("");
+        if (answer) {
+          await markGeminiKeyUsed(env, url, key);
+          return answer;
+        }
+        throw new HttpError(502, "The assistant sent an unreadable answer. Please try again.");
+      }
+      lastStatus = response.status;
+      console.error("Gemini key/model failed:", key.label || "pool-key", model, response.status);
+      if (response.status === 429) {
+        await markGeminiKeyLimited(env, url, key, model, data?.error?.message || "");
+        continue;
+      }
+      if (response.status === 503 || response.status === 403) continue;
+      if (response.status === 404) break;
+      break;
+    }
+  }
+  if (lastStatus === 429) throw new HttpError(429, "The assistant is busy right now. Please try again in a moment.");
+  throw new HttpError(502, "The AI service had a problem (" + lastStatus + "). Please try again.");
+}
+
+async function generateStudyJson(env, url, parts, system, materialText, prompt) {
+  // Extracted DOCX/PPTX text can use the configured providers before Gemini.
+  // PDFs remain on Gemini's native document input so embedded figures/layout are preserved.
+  if (materialText) {
+    const groqAnswer = await groqText(env, url, system, prompt, { maxTokens: 3000, timeoutMs: 35000, responseFormat: { type: "json_object" } });
+    const groqParsed = parseJson(groqAnswer);
+    if (groqParsed) return groqParsed;
+    if (env.OPENAI_API_KEY) {
+      try {
+        const response = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST", headers: { Authorization: "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: env.OPENAI_STUDY_MODEL || env.OPENAI_ASSISTANT_MODEL || "gpt-4o-mini", messages: [{ role: "system", content: system }, { role: "user", content: prompt }], response_format: { type: "json_object" }, max_tokens: 3000, temperature: 0.3 }),
+          signal: AbortSignal.timeout(30000)
+        });
+        if (response.ok) { const data = await response.json(); const parsed = parseJson(data.choices?.[0]?.message?.content); if (parsed) return parsed; }
+        else console.error("OpenAI study tool fallback:", response.status);
+      } catch (error) { console.error("OpenAI study tool request failed:", error?.message || String(error)); }
+    }
+    const token = env.CLOUDFLARE_API_TOKEN, account = env.CLOUDFLARE_ACCOUNT_ID;
+    if (token && account) {
+      try {
+        const model = env.CLOUDFLARE_ASSISTANT_MODEL || "@cf/meta/llama-3.1-8b-instruct";
+        const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(account) + "/ai/run/" + encodeURIComponent(model), {
+          method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: [{ role: "system", content: system }, { role: "user", content: prompt }], max_tokens: 3000 }),
+          signal: AbortSignal.timeout(30000)
+        });
+        if (response.ok) { const data = await response.json(); const parsed = parseJson(data?.result?.response || data?.result?.output_text || data?.result?.output || ""); if (parsed) return parsed; }
+        else console.error("Cloudflare study tool fallback:", response.status);
+      } catch (error) { console.error("Cloudflare study tool request failed:", error?.message || String(error)); }
+    }
+  }
+  const keys = await loadGeminiKeys(env, url);
+  if (!keys.length) throw new HttpError(503, "Gemini's daily quota is exhausted and the other AI providers are unavailable. Please try again after 9:00 AM Nigeria time.");
+  const parsed = parseJson(await callGemini(env, url, keys, parts, system, prompt));
+  if (!parsed) throw new HttpError(502, "The AI sent an unreadable answer. Please try again.");
+  return parsed;
+}
+
+export async function handleStudyTools(request, env) {
+  try {
+    if (request.method !== "POST") throw new HttpError(405, "Method not allowed.");
+    const url = (env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
+    const publicKey = env.SUPABASE_PUBLISHABLE_KEY || "";
+    if (!url || !publicKey) throw new HttpError(500, "The assistant is not configured yet.");
+    const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!token) throw new HttpError(401, "Please sign in to use study tools.");
+    const auth = await supabase(url, publicKey, token, "/auth/v1/user");
+    if (!auth.ok || !auth.data?.id) throw new HttpError(401, "Your session has expired. Please sign in again.");
+    const body = await request.json().catch(() => ({}));
+    const action = body.action;
+    if (!["summary", "flashcards", "quiz", "mind_map", "mastery_test", "exam_insights", "audio_explainer", "video_recommendations", "personalised_plan", "compare_documents"].includes(action)) throw new HttpError(400, "Unknown action.");
+    // All implemented AI study tools are available to every authenticated student.
+    if (action === "compare_documents") {
+      const ids = Array.isArray(body.material_ids) ? [...new Set(body.material_ids.map(String))].slice(0,4) : [];
+      if (ids.length < 2) throw new HttpError(400, "Select at least two course materials to compare.");
+      const records = await Promise.all(ids.map(id => supabase(url,publicKey,token,"/rest/v1/materials?select=id,title,course,topic,file_url&id=eq."+encodeURIComponent(id)+"&limit=1")));
+      const materials = records.map(r => r.ok ? r.data?.[0] : null);
+      if (materials.some(m => !m)) throw new HttpError(404, "One or more selected materials could not be found.");
+      const parts = [], textSections = [];
+      let totalBytes = 0, hasPdf = false;
+      for (const mat of materials) {
+        if (!/\.(pdf|pptx|docx|txt)(\?|#|$)/i.test(mat.file_url || "")) throw new HttpError(400, "Every selected file must be PDF, PowerPoint, Word or TXT.");
+        const download = await fetch(mat.file_url,{signal:AbortSignal.timeout(20000)});
+        if (!download.ok) throw new HttpError(502,"Could not open "+(mat.title||"a selected material")+".");
+        const bytes = new Uint8Array(await download.arrayBuffer()); totalBytes += bytes.byteLength;
+        if (bytes.byteLength > MAX_FILE_BYTES || totalBytes > 24*1024*1024) throw new HttpError(400,"The selected documents exceed the 24 MB comparison limit.");
+        const fileUrl = new URL(mat.file_url), ext=(fileUrl.pathname.match(/\.([^.]+)$/)?.[1]||"").toLowerCase();
+        const label = (mat.course ? mat.course+" — " : "")+(mat.title||"Untitled material")+(mat.topic?" ("+mat.topic+")":"");
+        if (ext === "pdf") {
+          if (bytes[0]!==0x25||bytes[1]!==0x50||bytes[2]!==0x44||bytes[3]!==0x46) throw new HttpError(400,label+" is not a valid PDF.");
+          let binary=""; for(let offset=0;offset<bytes.length;offset+=0x8000) binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
+          parts.push({inlineData:{mimeType:"application/pdf",data:btoa(binary)}});
+          textSections.push("DOCUMENT: "+label+"\n[Original PDF attached in this comparison.]");
+          hasPdf=true;
+        } else {
+          let extracted = ext==="txt" ? new TextDecoder().decode(bytes).replace(/^\uFEFF/,"").trim() : await extractOfficeText(bytes);
+          extracted=String(extracted||"").replace(/\r/g,"").replace(/[ \t]+/g," ").trim();
+          if(extracted.replace(/\s+/g,"").length<80) throw new HttpError(400,"Could not extract enough readable text from "+label+".");
+          textSections.push("DOCUMENT: "+label+"\n"+extracted.slice(0,18000));
+        }
+      }
+      const materialText=textSections.join("\n\n--- NEXT DOCUMENT ---\n\n");
+      const prompt="Compare the following "+materials.length+" university course documents. Use only their contents. Do not assume two documents refer to the same concept unless their definitions support that. Distinguish genuine contradictions from differences in scope, terminology, examples or level of detail. If a claim is unclear, say so. Return JSON: {\"overall_summary\":\"\",\"agreements\":[{\"topic\":\"\",\"details\":\"\",\"documents\":[\"\"]}],\"differences\":[{\"topic\":\"\",\"document_a\":\"\",\"document_b\":\"\",\"explanation\":\"\"}],\"unique_points\":[{\"document\":\"\",\"points\":[\"\"]}],\"possible_conflicts\":[{\"claim_a\":\"\",\"claim_b\":\"\",\"documents\":[\"\"],\"assessment\":\"\"}],\"revision_recommendations\":[\"\"]}. Keep every finding traceable to a document title.";
+      let output;
+      if(hasPdf) {
+        const keys=await loadGeminiKeys(env,url);
+        if(!keys.length) throw new HttpError(503,"PDF comparison needs an available document-capable AI key. Please try again later.");
+        output=parseJson(await callGemini(env,url,keys,parts,SYSTEM,materialText+"\n\n"+prompt));
+      } else {
+        output=await generateStudyJson(env,url,[],SYSTEM,materialText,prompt);
+      }
+      if(!output?.overall_summary) throw new HttpError(502,"The AI could not produce a reliable comparison. Please try again.");
+      return json({comparison:output,documents:materials.map(m=>({id:m.id,title:m.title,course:m.course,topic:m.topic})),clipped:textSections.some(x=>x.length>=18000)});
+    }
+
+    const materialId = String(body.material_id || "");
+    if (!isId(materialId)) throw new HttpError(400, "Choose a material first.");
+
+    // Premium study tools are on-demand and have no daily student cap.
+
+    const material = await supabase(url, publicKey, token,
+      "/rest/v1/materials?select=id,title,course,topic,file_url&id=eq." +
+      encodeURIComponent(materialId) + "&limit=1");
+    const mat = material.ok && material.data?.[0];
+    if (!mat) throw new HttpError(404, "Material not found.");
+    if (!/\.(pdf|pptx|docx|txt)(\?|#|$)/i.test(mat.file_url || "")) {
+      throw new HttpError(400, "Only PDF, PowerPoint (.pptx) or Word (.docx) and TXT materials can be used here.");
+    }
+
+    const download = await fetch(mat.file_url, { signal: AbortSignal.timeout(20000) });
+    if (!download.ok) throw new HttpError(502, "Could not open this file (" + download.status + ").");
+    const bytes = new Uint8Array(await download.arrayBuffer());
+    if (bytes.byteLength > MAX_FILE_BYTES) throw new HttpError(400, "This file is too large for study tools (over 14 MB).");
+
+    const fileUrl = new URL(mat.file_url);
+    const extension = (fileUrl.pathname.match(/\.([^.]+)$/)?.[1] || "").toLowerCase();
+    let materialText = "";
+    const parts = [];
+    if (extension === "txt") { materialText = new TextDecoder().decode(bytes).replace(/^\\uFEFF/, "").trim().slice(0, MAX_CHARS); }
+    else if (extension === "pdf") {
+      if (bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46) {
+        throw new HttpError(400, "This file does not appear to be a valid PDF.");
+      }
+      // Always send the original PDF to Gemini's document-capable endpoint.
+      // This preserves scanned pages, selectable text, diagrams, tables and mixed PDFs
+      // instead of silently summarising only the text layer.
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+      }
+      parts.push({ inlineData: { mimeType: "application/pdf", data: btoa(binary) } });
+      materialText = "";
+    } else {
+      materialText = (await extractOfficeText(bytes)).replace(/\r/g, "").replace(/[ \t]+/g, " ").trim();
+      if (materialText.replace(/\s+/g, "").length < 200) {
+        throw new HttpError(400, "No readable text found in this file. Scanned PDFs and image-only slides cannot be used.");
+      }
+      materialText = materialText.slice(0, MAX_CHARS);
+    }
+
+    const head = "Material: " + (mat.title || "Study material") +
+      (mat.course ? " (" + mat.course + ")" : "") + (mat.topic ? " — " + mat.topic : "") + "\n\n";
+    const tail = materialText ? "\n\n<material>\n" + materialText + "\n</material>" : "";
+    let output;
+    if (action === "summary") {
+      output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
+        head + "Write a revision summary of the attached PDF/material. Use only the supplied material.\n" +
+        "Return JSON in this shape: {\"summary\":\"3 to 5 short paragraphs in plain markdown\",\"key_points\":[\"8 to 12 short bullet points\"],\"likely_questions\":[\"5 to 8 questions a lecturer could ask in an exam\"]}" + tail);
+      if (!output?.summary) throw new HttpError(502, "The assistant sent an unreadable answer. Please try again.");
+      return json({
+        title: mat.title || "Material",
+        clipped: materialText.length >= MAX_CHARS,
+        summary: String(output.summary),
+        key_points: Array.isArray(output.key_points) ? output.key_points.map(String).slice(0, 15) : [],
+        likely_questions: Array.isArray(output.likely_questions) ? output.likely_questions.map(String).slice(0, 10) : []
+      });
+    }
+
+    if (action === "quiz") {
+      output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
+        head + "Create 10 challenging but fair multiple-choice revision questions using ONLY the supplied material. Each question must have exactly four distinct options and one unambiguous correct answer. Vary the correct answer position. Include a concise explanation grounded in the material. Return JSON: {\"questions\":[{\"question\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"answer_index\":0,\"explanation\":\"\"}]}" + tail);
+      const questions = Array.isArray(output?.questions)
+        ? output.questions.filter((q) => q && q.question && Array.isArray(q.options) && q.options.length === 4 &&
+            typeof q.answer_index === "number" && Number.isInteger(q.answer_index) && q.answer_index >= 0 && q.answer_index <= 3)
+          .map((q) => ({
+            question: String(q.question).slice(0, 1000),
+            options: q.options.map((v) => String(v).slice(0, 500)),
+            answer_index: Number(q.answer_index),
+            explanation: String(q.explanation || "").slice(0, 1500)
+          })).slice(0, 12)
+        : [];
+      if (questions.length < 5) throw new HttpError(502, "The assistant could not create a reliable quiz from this material. Please try another material.");
+      return json({ title: mat.title || "Material", clipped: materialText.length >= MAX_CHARS, questions });
+    }
+
+    if (action === "mind_map") {
+      output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
+        head + "Build a clear hierarchical study mind map using ONLY the supplied material. Give one central topic and 4 to 7 main branches. Each branch must contain 2 to 5 short child concepts. Keep labels concise and preserve important relationships. Return JSON: {\"central_topic\":\"\",\"branches\":[{\"title\":\"\",\"children\":[\"\"]}]}" + tail);
+      const branches = Array.isArray(output?.branches)
+        ? output.branches.filter((b) => b && b.title && Array.isArray(b.children) && b.children.length)
+          .map((b) => ({ title: String(b.title).slice(0, 160), children: b.children.map((v) => String(v).slice(0, 220)).slice(0, 6) }))
+          .slice(0, 8)
+        : [];
+      if (!output?.central_topic || branches.length < 3) throw new HttpError(502, "The assistant could not create a clear mind map from this material. Please try again.");
+      return json({ title: mat.title || "Material", clipped: materialText.length >= MAX_CHARS, central_topic: String(output.central_topic).slice(0, 180), branches });
+    }
+
+    if (action === "mastery_test") {
+      output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
+        head + "Create a 10-question university-level mastery assessment based strictly on the supplied material. Mix recall, understanding, application and analysis. Four distinct options per question, exactly one correct answer, vary answer positions, and provide a useful explanation. Return JSON: {\"questions\":[{\"question\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"answer_index\":0,\"explanation\":\"\",\"difficulty\":\"understanding\"}]}" + tail);
+      const questions = Array.isArray(output?.questions) ? output.questions.filter((q) => q && q.question && Array.isArray(q.options) && q.options.length === 4 && Number.isInteger(q.answer_index) && q.answer_index >= 0 && q.answer_index <= 3).map((q) => ({ question:String(q.question).slice(0,1000), options:q.options.map((v)=>String(v).slice(0,500)), answer_index:q.answer_index, explanation:String(q.explanation||"").slice(0,1500), difficulty:String(q.difficulty||"application").slice(0,40) })).slice(0,10) : [];
+      if (questions.length < 8) throw new HttpError(502, "A complete mastery test could not be created from this material. Please try again.");
+      return json({ title:mat.title||"Mastery test", questions });
+    }
+
+    if (action === "exam_insights") {
+      output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
+        head + "Analyse the supplied study material to create responsible exam-preparation insights. Do not claim to predict an actual paper or know a lecturer's questions. Identify core themes, concepts that depend on each other, commonly confused ideas, and a practical revision order. Give 5 to 8 topic areas with evidence-based reasons and confidence labels. Return JSON: {\"overview\":\"\",\"priority_topics\":[{\"topic\":\"\",\"reason\":\"\",\"priority\":\"high\"}],\"key_connections\":[\"\",\"\"],\"common_confusions\":[\"\",\"\"],\"revision_steps\":[\"\"]}" + tail);
+      const topics = Array.isArray(output?.priority_topics) ? output.priority_topics.filter(x=>x&&x.topic&&x.reason).map(x=>({topic:String(x.topic).slice(0,160),reason:String(x.reason).slice(0,500),priority:["high","medium","low"].includes(String(x.priority).toLowerCase())?String(x.priority).toLowerCase():"medium"})).slice(0,8) : [];
+      if (!output?.overview || topics.length < 3) throw new HttpError(502, "Exam insights could not be prepared from this material.");
+      return json({title:mat.title||"Exam insights",overview:String(output.overview).slice(0,1200),priority_topics:topics,key_connections:Array.isArray(output.key_connections)?output.key_connections.map(String).slice(0,8):[],common_confusions:Array.isArray(output.common_confusions)?output.common_confusions.map(String).slice(0,8):[],revision_steps:Array.isArray(output.revision_steps)?output.revision_steps.map(String).slice(0,8):[]});
+    }
+
+    if (action === "audio_explainer") {
+      output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
+        head + "Write a clear spoken teaching script of about 3 to 5 minutes that explains the material naturally to a university student. Start with a brief orientation, explain the main ideas in a logical sequence, use simple analogies only when supported, and finish with a short recap. Avoid markdown tables, citations not present in the material, stage directions and claims beyond the source. Return JSON: {\"title\":\"\",\"script\":\"\",\"key_takeaways\":[\"\"]}" + tail);
+      if (!output?.script || String(output.script).length < 250) throw new HttpError(502, "The audio explanation could not be prepared. Please try again.");
+      return json({title:String(output.title||mat.title||"Audio explainer").slice(0,180),script:String(output.script).slice(0,14000),key_takeaways:Array.isArray(output.key_takeaways)?output.key_takeaways.map(String).slice(0,8):[]});
+    }
+
+    if (action === "video_recommendations") {
+      output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
+        head + "Suggest 4 to 6 precise educational video search topics that would help a student understand this material. Do not invent video titles, channels, creators, URLs or claim that a particular video exists. Provide search phrases only, plus what each search should teach. Return JSON: {\"recommendations\":[{\"search_query\":\"\",\"learning_goal\":\"\"}]}" + tail);
+      const recommendations = Array.isArray(output?.recommendations) ? output.recommendations.filter(x=>x&&x.search_query&&x.learning_goal).map(x=>({search_query:String(x.search_query).slice(0,180),learning_goal:String(x.learning_goal).slice(0,350)})).slice(0,6) : [];
+      if (recommendations.length < 3) throw new HttpError(502, "Video search suggestions could not be prepared.");
+      return json({title:mat.title||"Video recommendations",recommendations});
+    }
+
+    if (action === "personalised_plan") {
+      const [lessonProgress, materialProgress] = await Promise.all([
+        supabase(url, publicKey, token, "/rest/v1/learning_progress?select=lesson_id,last_position,completed,updated_at&user_id=eq."+encodeURIComponent(auth.data.id)+"&order=updated_at.desc&limit=40"),
+        supabase(url, publicKey, token, "/rest/v1/material_reading_progress?select=material_id,material_title,course,progress_percent,total_pages,completed_at,updated_at&user_id=eq."+encodeURIComponent(auth.data.id)+"&order=updated_at.desc&limit=40")
+      ]);
+      const progressContext = JSON.stringify({
+        lesson_progress: lessonProgress.ok && Array.isArray(lessonProgress.data) ? lessonProgress.data : [],
+        material_reading_progress: materialProgress.ok && Array.isArray(materialProgress.data) ? materialProgress.data : []
+      }).slice(0,12000);
+      output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
+        head + "Create a practical personalised 7-day study plan for this course material, using the student's saved learning progress below. If progress is missing, explicitly describe this as a starter plan rather than pretending to know their weaknesses. Balance reading, active recall, practice, spaced revision and rest. Keep daily tasks realistic. Return JSON: {\"student_context\":\"\",\"days\":[{\"day\":1,\"focus\":\"\",\"tasks\":[\"\",\"\"],\"time_minutes\":45}],\"study_advice\":[\"\"]}\nSTUDENT SAVED PROGRESS: "+progressContext+tail);
+      const days = Array.isArray(output?.days) ? output.days.filter(x=>x&&x.focus&&Array.isArray(x.tasks)).map(x=>({day:Math.max(1,Math.min(7,Number(x.day)||1)),focus:String(x.focus).slice(0,180),tasks:x.tasks.map(String).slice(0,5),time_minutes:Math.max(10,Math.min(180,Number(x.time_minutes)||45))})).slice(0,7) : [];
+      if (days.length < 5) throw new HttpError(502, "A complete study plan could not be created. Please try again.");
+      return json({title:mat.title||"Your personalised study plan",student_context:String(output.student_context||"Starter plan based on the selected material.").slice(0,500),days,study_advice:Array.isArray(output.study_advice)?output.study_advice.map(String).slice(0,8):[]});
+    }
+
+    output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
+      head + "Make 15 flashcards from the attached PDF/material. Cover different facts. Keep front to a short question or term and back to a short, clear answer (1 to 3 sentences).\n" +
+      "Return JSON in this shape: {\"cards\":[{\"front\":\"\",\"back\":\"\"}]}" + tail);
+    const cards = Array.isArray(output?.cards)
+      ? output.cards.filter((card) => card && card.front && card.back)
+        .map((card) => ({ front: String(card.front), back: String(card.back) })).slice(0, 30)
+      : [];
+    if (!cards.length) throw new HttpError(502, "The assistant sent an unreadable answer. Please try again.");
+    return json({ title: mat.title || "Material", clipped: materialText.length >= MAX_CHARS, cards });
+  } catch (error) {
+    if (error instanceof HttpError) return json({ error: error.message }, error.status);
+    console.error("study-tools handler failed:", error?.message || String(error));
+    return json({ error: "Something went wrong on the server." }, 500);
+  }
+}
