@@ -37,6 +37,7 @@ test("Materials course PDF navigation continues to open the dedicated PDF reader
 
 test("Student Materials only surfaces current Cloudflare Worker R2 PDFs, not stale storage URLs", async () => {
   const learn = await read("learn.js");
+  const topics = await read("course-topics.html");
   assert.match(learn, /like\('file_url','%\/api\/material-pdf\/%'\)/);
   assert.match(learn, /m\.file_url\s*&&\s*\/\\\.pdf/);
   assert.match(topics, /like\('file_url','%\/api\/material-pdf\/%'\)/);
