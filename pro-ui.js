@@ -649,7 +649,11 @@
         try { var r = await db.rpc('join_pro_waitlist'); if (r && r.data && r.data.ok) { toast('You are on the waitlist!'); await load(true); mount(el, opts); } else { b.disabled = false; toast('Could not join. Try again.'); } }
         catch (e) { b.disabled = false; toast('Could not join. Try again.'); }
       };
-    } else return;
+    } else {
+      title = 'Manage Your PRIME CBT plan';
+      sub = 'View Basic, Pro and Elite plan details';
+      btn = 'Manage Your Plan'; act = openPlans;
+    }
     el.innerHTML = '<div class="pp-card' + (opts.compact ? ' pp-compact' : '') + '"><span class="pp-ico">' + ICON + '</span><span class="pp-body"><b>' + esc(title) + '</b><span class="pp-sub">' + esc(sub) + '</span></span>' +
       '<button type="button" class="pp-btn' + (act ? '' : ' pp-ghost') + '"' + (act ? '' : ' disabled') + '>' + esc(btn) + '</button>' +
       (s.is_pro ? '<button type="button" class="pp-btn pp-ghost" id="ppReceiptBtn">View receipt</button>' : '') + '</div>';
