@@ -203,13 +203,16 @@
   function loadPopupAccess(force) {
     if (!db) { popupAllowed = false; return Promise.resolve(false); }
     if (popupAccessLoading && !force) return popupAccessLoading;
-    popupAccessLoading = db.rpc('prime_pro_popup_status').then(function (r) {
-      var access = r && r.data;
-      popupAllowed = !!(access && access.enabled === true && access.allowed === true);
+    popupAccessLoading = load(!!force).then(function (status) {
+      var access = status || st;
+      popupAllowed = !!(access && (
+        access.can_manage === true || access.can_subscribe === true ||
+        access.is_pro === true || access.is_unlimited === true
+      ));
       return popupAllowed;
     }).catch(function (err) {
       popupAllowed = false;
-      console.warn('[prime-pro] private preview access check failed; keeping popup hidden', err);
+      console.warn('[prime-pro] plan access check failed; keeping Manage Your Plan hidden', err);
       return false;
     });
     return popupAccessLoading;
@@ -217,7 +220,7 @@
   function init(client, opts) {
     db = client; css();
     introOn = !(opts && opts.intro === false);
-    return Promise.all([load(true), loadPopupAccess(true)]).then(function (results) {
+    return Promise.all([load(true), loadPopupAccess(false)]).then(function (results) {
       resume(); autoIntro(); return results[0];
     });
   }
@@ -304,7 +307,7 @@
 
   /* show the intro once per browser session, only when Pro is live for this student */
   function autoIntro() {
-    if (!popupAllowed || !introOn || !st || !st.can_subscribe || st.is_pro) return;
+    if (!popupAllowed || !introOn || !st || !st.can_subscribe || st.is_pro || !(st.is_preview || st.is_tester)) return;
     try { if (sessionStorage.getItem(INTRO_KEY)) return; } catch (e) { /* storage blocked: show it */ }
     setTimeout(function () {
       if (document.querySelector('.pp-ov, .pp-sc')) return;   // payment check or another sheet is open
@@ -694,7 +697,7 @@
     if (!mounts.some(function (m) { return m.el === el; })) mounts.push({ el: el, opts: opts });
     var s = st;
     el.hidden = true; el.innerHTML = '';
-    if (!s || !popupAllowed) return;   // private preview: no plan card or popup entry point for public accounts
+    if (!s || !popupAllowed) return;   // show only when plans are available or this account has an active entitlement
     var title, sub, btn = '', act = null;
     if (s.is_pro) {
       title = 'Prime ' + (s.plan_name || 'CBT Pro') + ' is active';
