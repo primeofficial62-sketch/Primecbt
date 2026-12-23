@@ -13,7 +13,7 @@ test('Practice restores level-first course discovery with Materials-style level 
   assert.match(practice, /id="levelPicker"/);
   assert.match(practice, /id="levelGrid"/);
   assert.match(practice, /const selectedLevel = \(\) => selectedLevelView/);
-  assert.match(practice, /const levels = \[100, 200, 300, 400, 500, 600\]/);
+  assert.match(practice, /const levels = \[100,\s*200,\s*300,\s*400,\s*500,\s*600\]/);
   assert.match(practice, /courseLevel\(c\) === selectedLevelView/);
   assert.match(practice, /learn-choice-card/);
   assert.match(practice, /learn-choice-icon/);
