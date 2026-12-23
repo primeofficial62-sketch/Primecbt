@@ -35,6 +35,7 @@ const aiAccessScript = await readFile(new URL('../prime-ai-access.js', import.me
 const aiAccessMigration = await readFile(new URL('../supabase/migrations/20261216110000_prime_ai_access_lock.sql', import.meta.url), 'utf8');
 const premiumCentralMigration = await readFile(new URL('../supabase/migrations/20261223150000_prime_premium_central_entitlements.sql', import.meta.url), 'utf8');
 const premiumPlanVisibilityMigration = await readFile(new URL('../supabase/migrations/20261223152000_prime_pro_status_active_plan_visibility.sql', import.meta.url), 'utf8');
+const premiumLearnBasicMigration = await readFile(new URL('../supabase/migrations/20261223153000_prime_learn_basic_lesson_entitlement.sql', import.meta.url), 'utf8');
 const basicLockdownMigration = await readFile(new URL('../supabase/migrations/20261216065722_prime_basic_only_launch_lockdown.sql', import.meta.url), 'utf8');
 const basicSecurityMigration = await readFile(new URL('../supabase/migrations/20261216065834_prime_basic_only_security_followup.sql', import.meta.url), 'utf8');
 const basicConcurrencyMigration = await readFile(new URL('../supabase/migrations/20261216070239_prime_basic_session_concurrency.sql', import.meta.url), 'utf8');
@@ -77,6 +78,12 @@ test('Premium Management controls OFF TEST LIVE, global features and Basic Pro E
   assert.match(adminHtml, /ai_pdf_explanations/);
 });
 
+
+test('Basic full lessons use the effective Basic feature flag without requiring paid Premium access', () => {
+  assert.match(premiumLearnBasicMigration, /feature_flags.*learn_full_lessons/);
+  assert.doesNotMatch(premiumLearnBasicMigration, /has_premium_access/);
+  assert.match(premiumCentralMigration, /learn_full_lessons/);
+});
 
 test('PRIME AI web search and deep research use Groq browser search', () => {
   assert.ok(assistant.includes('async function groqSearchStream'));
