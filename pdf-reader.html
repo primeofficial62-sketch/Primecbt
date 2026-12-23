@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#060b1a">
+  <meta name="theme-color" content="#070D1C">
   <title>PRIME-CBT — PDF Reader</title>
 
   <!-- Start network connections immediately -->
@@ -22,13 +22,13 @@
 
   <style>
     :root {
-      --bg: #060b1a;
-      --surface: #0f172a;
-      --surface-2: #1e293b;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --emerald: #173B70;
+      --bg: #070D1C;
+      --surface: #10192B;
+      --surface-2: #17233A;
+      --border: #2A3850;
+      --text: #F4F6FC;
+      --muted: #9BA8BE;
+      --emerald: #31D3A2;
       --amber: #fbbf24;
       --pad: clamp(10px, 3vw, 24px);
       --bar-h: 64px;
@@ -257,15 +257,15 @@
     .toast.show { display: block; }
 
     /* ---------- Light mode ---------- */
-    .app.light-mode, .app.light-mode .viewer, .app.light-mode .state { background: #f1f5f9; }
+    .app.light-mode, .app.light-mode .viewer, .app.light-mode .state { background: #F4F6FC; }
     .app.light-mode .topbar, .app.light-mode .bottom-bar { background: rgba(248, 250, 252, .96); border-color: #cbd5e1; }
-    .app.light-mode .doc-title { color: #0f172a; }
+    .app.light-mode .doc-title { color: #10192B; }
     .app.light-mode .doc-sub, .app.light-mode .page-info, .app.light-mode .zoom-label { color: #64748b; }
     .app.light-mode .icon-btn, .app.light-mode .nav-btn, .app.light-mode .zoom-controls,
     .app.light-mode .page-info input { background: #fff; border-color: #cbd5e1; color: #475569; }
-    .app.light-mode .icon-btn:hover, .app.light-mode .nav-btn:hover { background: #f1f5f9; color: #0f172a; }
+    .app.light-mode .icon-btn:hover, .app.light-mode .nav-btn:hover { background: #F4F6FC; color: #10192B; }
     .app.light-mode .icon-btn.done { color: #059669; background: rgba(16,185,129,.12); border-color: rgba(5,150,105,.4); }
-    .app.light-mode .page-info input { color: #0f172a; }
+    .app.light-mode .page-info input { color: #10192B; }
     .app.light-mode .page { box-shadow: 0 6px 20px rgba(0, 0, 0, .12); }
     .app.light-mode .state, .app.light-mode .state-hint { color: #64748b; }
     .app.light-mode .progress { background: #e2e8f0; }
@@ -337,11 +337,11 @@
       .explain-sheet { left: auto; right: 18px; bottom: 18px; width: min(460px, calc(100vw - 36px)); max-height: min(76vh, 760px); border-radius: 16px; }
       .explain-fab { right: 20px; top: 50%; bottom: auto; }
     }
-    .app.light-mode .explain-sheet { background: #fff; border-color: #cbd5e1; color: #0f172a; }
+    .app.light-mode .explain-sheet { background: #fff; border-color: #cbd5e1; color: #10192B; }
     .app.light-mode .explain-actions { border-color: #e2e8f0; }
-    .app.light-mode .explain-actions button { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
+    .app.light-mode .explain-actions button { background: #F4F6FC; color: #10192B; border-color: #cbd5e1; }
     .app.light-mode .explain-actions button.primary { background: #059669; color: #fff; border-color: #059669; }
-    .app.light-mode .explain-body code { background: #f1f5f9; }
+    .app.light-mode .explain-body code { background: #F4F6FC; }
     .app.light-mode .explain-body .ex-table { border-color: #cbd5e1; }
     .app.light-mode .explain-body td { border-color: #e2e8f0; }
     .app.light-mode .explain-body tbody tr:nth-child(even) { background: #f8fafc; }
@@ -371,8 +371,8 @@
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   
     /* PRIME CBT PDF reader: deep-navy controls and usable mobile toolbars. */
-    :root { --emerald:#173B70; --surface:#0B1530; --surface-2:#14264A; --border:#31496F; }
-    .app, .topbar, .bottom-bar, .voice-panel, .reader-drawer, .explain-sheet, .note-card { background:#071329 !important; }
+    :root { --bg:#070D1C; --surface:#10192B; --surface-2:#17233A; --border:#2A3850; --text:#F4F6FC; --muted:#9BA8BE; --emerald:#31D3A2; }
+    .app, .topbar, .bottom-bar, .voice-panel, .reader-drawer, .explain-sheet, .note-card { background:#070D1C !important; }
     .topbar { gap:8px; min-width:0; }
     .top-left { flex:1 1 120px; min-width:0; }
     .top-actions { flex:0 1 auto; min-width:0; max-width:62vw; overflow-x:auto; overflow-y:hidden; white-space:nowrap; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
@@ -380,28 +380,28 @@
     .icon-btn,.nav-btn,.reader-tool-btn,.zoom-controls,.zoom-btn,.drawer-tab,.thumb-item,
     .note-actions button,.state button,.state a.btn,.explain-actions button,.voice-panel button,
     .voice-panel select {
-      background:#12315E !important; background-color:#12315E !important;
-      color:#F5F8FF !important; border:1px solid #315486 !important;
+      background:#10192B !important; background-color:#10192B !important;
+      color:#F5F8FF !important; border:1px solid #2A3850 !important;
       box-shadow:0 2px 8px rgba(0,0,0,.18);
     }
     .icon-btn:hover,.nav-btn:hover,.reader-tool-btn:hover,.zoom-btn:hover,
     .drawer-tab:hover,.thumb-item:hover,.explain-actions button:hover,.voice-panel button:hover {
-      background:#1A427A !important; border-color:#5276A8 !important;
+      background:#17233A !important; border-color:#31D3A2 !important;
     }
     .icon-btn.done,.reader-tool-btn.saved,.reader-tool-btn.active,.thumb-item.active,
     .drawer-tab.active,.explain-actions button.active {
-      background:#1B477F !important; color:#FFFFFF !important; border-color:#6D91C2 !important;
-      outline-color:#6D91C2 !important;
+      background:rgba(49,211,162,.14) !important; color:#070D1C !important; border-color:#31D3A2 !important;
+      outline-color:#31D3A2 !important;
     }
     .explain-fab,.explain-actions button.primary,.voice-panel button.primary,.note-actions .primary,
     .state button {
-      background:#173B70 !important; background-image:none !important; color:#FFFFFF !important;
-      border:1px solid #5276A8 !important; box-shadow:0 4px 14px rgba(0,0,0,.24) !important;
+      background:#31D3A2 !important; background-image:none !important; color:#070D1C !important;
+      border:1px solid #31D3A2 !important; box-shadow:0 4px 14px rgba(0,0,0,.24) !important;
     }
     .explain-title,.explain-body .ex-h,.voice-status,.drawer-empty,.doc-title { color:#F1F5FF; }
-    .explain-body th { background:#173B70 !important; }
+    .explain-body th { background:#31D3A2 !important; }
     .explain-body .ex-error { color:#FCA5A5 !important; }
-    .page-info input,.zoom-label,.note-card textarea { background:#0B1530 !important; color:#F5F8FF !important; border-color:#315486 !important; }
+    .page-info input,.zoom-label,.note-card textarea { background:#10192B !important; color:#F5F8FF !important; border-color:#2A3850 !important; }
     .voice-panel {
       flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; max-width:100%;
       min-height:58px; gap:8px; scrollbar-width:none; -webkit-overflow-scrolling:touch;
@@ -411,10 +411,10 @@
     .thumb-item { min-height:145px; display:flex; flex-direction:column; justify-content:flex-start; gap:7px; }
     .thumb-item canvas { width:100%; max-height:150px; object-fit:contain; background:#FFFFFF !important; opacity:1 !important; }
     .thumb-item [data-thumb-page] { width:100%; height:120px; background:#FFFFFF !important; border:1px solid #D5DCE8; }
-    .drawer-content { background:#071329; }
+    .drawer-content { background:#070D1C; }
     .explain-actions { flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; justify-content:flex-start; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
     .explain-actions button { flex:0 0 auto; min-height:40px; white-space:nowrap; }
-    .explain-sheet { background:#071329 !important; color:#F5F8FF !important; }
+    .explain-sheet { background:#070D1C !important; color:#F5F8FF !important; }
     .explain-body { color:#EAF0FA; }
     .topbar .icon-btn,.topbar .reader-tool-btn { flex:0 0 38px; width:38px; height:38px; }
     .bottom-bar { flex-wrap:nowrap; gap:8px; }
@@ -989,17 +989,31 @@ html body > #explainSheet .ex-all-complete{
           b.dataset.pageNo=String(n);
           b.addEventListener('click',()=>{goToPage(n);$('readerDrawer').hidden=true;});box.appendChild(b);
         }
-        // Render every page preview, not only thumbnails that happen to enter the scroll viewport.
-        // Two workers keep memory and CPU use controlled on long PDFs while filling the entire list.
+        // Render thumbnails only as their cards approach the visible drawer area.
+        // This avoids decoding every page of a large PDF just because the drawer was opened.
         const thumbButtons=Array.from(box.querySelectorAll('.thumb-item'));
-        let thumbCursor=0;
-        const renderThumbBatch=async()=>{
-          while(thumbCursor<thumbButtons.length){
-            const button=thumbButtons[thumbCursor++];
-            await renderThumbnail(Number(button.dataset.pageNo),button);
-          }
-        };
-        Promise.all([renderThumbBatch(),renderThumbBatch()]).catch(error=>console.warn('[PDF thumbnails] preview rendering stopped',error));
+        if('IntersectionObserver' in window){
+          thumbIO=new IntersectionObserver(entries=>{
+            entries.forEach(entry=>{
+              if(!entry.isIntersecting)return;
+              thumbIO.unobserve(entry.target);
+              renderThumbnail(Number(entry.target.dataset.pageNo),entry.target)
+                .catch(error=>console.warn('[PDF thumbnail] preview rendering stopped',error));
+            });
+          },{root:box,rootMargin:'220px 0px'});
+          thumbButtons.forEach(button=>thumbIO.observe(button));
+        }else{
+          let thumbCursor=0;
+          const renderThumbBatch=async()=>{
+            const end=Math.min(thumbCursor+6,thumbButtons.length);
+            while(thumbCursor<end){
+              const button=thumbButtons[thumbCursor++];
+              await renderThumbnail(Number(button.dataset.pageNo),button);
+            }
+            if(thumbCursor<thumbButtons.length)setTimeout(renderThumbBatch,80);
+          };
+          renderThumbBatch().catch(error=>console.warn('[PDF thumbnails] preview rendering stopped',error));
+        }
       }else{
         const list=drawerTab==='bookmarks'?readerTools.bookmarks:drawerTab==='notes'?Object.keys(readerTools.notes).map(Number).sort((a,b)=>a-b):readerTools.highlights;
         if(!list.length){box.innerHTML='<div class="drawer-empty">'+(drawerTab==='bookmarks'?'No bookmarks yet. Tap the bookmark icon on a page.':drawerTab==='notes'?'No notes yet. Add a note while reading.':'No highlighted pages yet. Tap the highlight icon while reading.')+'</div>';return;}
@@ -1039,6 +1053,8 @@ html body > #explainSheet .ex-all-complete{
           await page.render({canvasContext:ctx,viewport:vp,background:'rgb(255,255,255)'}).promise;
           if(doc!==pdfDoc)return;
           thumbCache.set(n,canvas);
+          // Keep a small rolling thumbnail cache so long documents cannot retain hundreds of canvases.
+          while(thumbCache.size>48){const oldest=thumbCache.keys().next().value;if(oldest===n)break;thumbCache.delete(oldest);}
           document.querySelectorAll('.thumb-item[data-page-no="'+n+'"]').forEach(item=>{
             const ph=item.querySelector('[data-thumb-page]');
             if(ph)ph.replaceWith(cloneThumbnailCanvas(canvas));

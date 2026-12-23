@@ -6,7 +6,7 @@
 <script src="profile-gate.js"></script>
 <link rel="stylesheet" href="responsive.css">
 <style>
-:root{--bg:#060b1a;--s:#0f172a;--s2:#1e293b;--bd:#334155;--tx:#f1f5f9;--mu:#94a3b8;--em:#34d399}
+:root{--bg:#070D1C;--s:#10192B;--s2:#17233A;--bd:#2A3850;--tx:#F4F6FC;--mu:#9BA8BE;--em:#31D3A2}
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 body{background:var(--bg);color:var(--tx);min-height:100dvh}
 a{color:inherit;text-decoration:none}[hidden]{display:none!important}
@@ -18,7 +18,7 @@ h1{font-size:1.35rem;line-height:1.25;overflow-wrap:anywhere}.meta{font-size:.82
 .work{font-size:.76rem;color:var(--em);margin-top:3px;display:flex;align-items:center;gap:6px}
 .work i{width:10px;height:10px;border-radius:50%;border:2px solid rgba(52,211,153,.3);border-top-color:var(--em);animation:spin .8s linear infinite;flex-shrink:0}
 @keyframes spin{to{transform:rotate(360deg)}}
-.all{display:flex;align-items:center;justify-content:center;gap:8px;height:54px;border-radius:16px;background:linear-gradient(135deg,#10b981,#059669);color:#022c22;font-weight:700;margin-bottom:8px;box-shadow:0 6px 20px rgba(16,185,129,.25)}
+.all{display:flex;align-items:center;justify-content:center;gap:8px;height:54px;border-radius:16px;background:linear-gradient(135deg,#31D3A2,#059669);color:#022c22;font-weight:700;margin-bottom:8px;box-shadow:0 6px 20px rgba(16,185,129,.25)}
 .hint{font-size:.78rem;color:var(--mu);text-align:center;margin-bottom:20px}
 .search{width:100%;height:46px;border-radius:14px;background:var(--s);border:1px solid var(--bd);padding:0 14px;color:var(--tx);font-size:16px;margin-bottom:14px;outline:none}
 .search:focus{border-color:var(--em)}
@@ -36,7 +36,7 @@ h1{font-size:1.35rem;line-height:1.25;overflow-wrap:anywhere}.meta{font-size:.82
   .pdf-material-card{padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
   .pdf-material-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px;width:100%}
   .pdf-material-heading b{min-width:0;overflow-wrap:anywhere;font-size:13px}
-  .pdf-open{appearance:none;-webkit-appearance:none;flex:0 0 auto;margin-left:auto;align-self:center;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 13px;border:1px solid rgba(0,229,176,.42);border-radius:10px;background:#00E5B0;color:#071426;font:inherit;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 3px 10px rgba(0,229,176,.16)}.pdf-open:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  .pdf-open{appearance:none;-webkit-appearance:none;flex:0 0 auto;margin-left:auto;align-self:center;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 13px;border:1px solid rgba(49,211,162,.42);border-radius:10px;background:#31D3A2;color:#071426;font:inherit;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 3px 10px rgba(49,211,162,.16)}.pdf-open:focus-visible{outline:2px solid #fff;outline-offset:3px}
   .pdf-material-card small{color:var(--muted);font-size:11px}
   .pdf-topic-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
   .pdf-topic-list span{display:inline-flex;align-items:center;padding:7px 10px;border-radius:10px;background:var(--surface);border:1px solid #405477;font-size:11px;color:var(--text);line-height:1.4;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
@@ -222,11 +222,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     const [t, m] = await Promise.all([
       sb.from('course_topics').select('topic, material_count').eq('course_key', key),
-      sb.from('materials').select('id, title, file_url').eq('course', course).order('created_at')
+      sb.from('materials').select('id, title, file_url').eq('course', course).like('file_url', '%/api/material-pdf/%').order('created_at')
     ]);
     if (t.error || m.error) throw (t.error || m.error);
     (t.data || []).forEach((x) => addTopic(x.topic, x.material_count || 1));
-    mats = (m.data || []).slice().sort(comparePdfTitles); pdfs = mats.length;
+    mats = (m.data || []).filter((m) => m.file_url && /\\.pdf(\\?|#|$)/i.test(m.file_url)).slice().sort(comparePdfTitles); pdfs = mats.length;
     const have = await fetchAll(() => sb.from('material_topics').select('material_id,topic').eq('course_key', key));
     done = new Set(have.map((r) => String(r.material_id)));
     have.forEach((r) => { const id = String(r.material_id); if (!materialTopics.has(id)) materialTopics.set(id, []); if (r.topic && !materialTopics.get(id).includes(r.topic)) materialTopics.get(id).push(r.topic); });
