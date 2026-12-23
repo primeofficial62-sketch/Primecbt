@@ -72,7 +72,7 @@
   const $=id=>document.getElementById(id);
   const KEY='prime-gpa-cgpa-v1:';
   let db=null,user=null,rows=[],scale=5;
-  const pointsFor=(value)=>{const v=Number(value);return scale===4?(v===5?4:v===4?3:v===3?2:v===2?1:0):v;};
+  const gradePoints=(grade)=>({A:scale===4?4:5,B:scale===4?3:4,C:scale===4?2:3,D:scale===4?1:2,E:scale===4?0:1,F:0}[grade]??0);
   const fmt=n=>Number(n||0).toFixed(2);
   const key=()=>KEY+user.id;
   function save(){try{localStorage.setItem(key(),JSON.stringify({version:1,scale,rows}));}catch(e){throw new Error('Could not save your planner on this device. Check available storage.');}}
@@ -107,11 +107,12 @@
       $('scale').value=String(scale);$('planner').hidden=false;render();
     }catch(e){$('loading').textContent=e.message||'Could not load the GPA planner. Please retry.';$('loading').classList.add('error');}
   }
-  $('scale').addEventListener('change',()=>{scale=Number($('scale').value)===4?4:5;$('grade').innerHTML=scale===4?'<option value="5">A — 4 points</option><option value="4">B — 3 points</option><option value="3">C — 2 points</option><option value="2">D — 1 point</option><option value="0">F — 0 points</option>':'<option value="5">A — 5 points</option><option value="4">B — 4 points</option><option value="3">C — 3 points</option><option value="2">D — 2 points</option><option value="1">E — 1 point</option><option value="0">F — 0 points</option>';});
+  function refreshGradeOptions(){const grades=scale===4?['A','B','C','D','F']:['A','B','C','D','E','F'];$('grade').innerHTML=grades.map(g=>'<option value="'+g+'">'+g+' — '+gradePoints(g)+' point'+(gradePoints(g)===1?'':'s')+'</option>').join('');}
+  $('scale').addEventListener('change',()=>{scale=Number($('scale').value)===4?4:5;refreshGradeOptions();rows=rows.map(r=>({...r,points:gradePoints(r.grade)}));try{save();render();}catch(err){alert(err.message);}});
   $('courseForm').addEventListener('submit',e=>{
     e.preventDefault();const semester=$('semester').value.trim(),name=$('courseName').value.trim(),units=Number($('units').value),grade=$('grade').selectedOptions[0].text.split(' — ')[0],raw=Number($('grade').value);
     if(!semester||!name||!Number.isInteger(units)||units<1||units>30)return;
-    const points=scale===4?(raw===5?4:raw===4?3:raw===3?2:raw===2?1:0):raw;
+    const points=gradePoints(grade);
     rows.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),semester,name,units,grade,points});
     try{save();$('courseForm').reset();$('units').value='3';$('scale').value=String(scale);render();}catch(err){rows.pop();alert(err.message);}
   });
