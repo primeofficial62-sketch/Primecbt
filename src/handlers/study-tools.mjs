@@ -278,9 +278,9 @@ export async function handleStudyTools(request, env) {
       const course = String(body.course_code || "").slice(0, 40);
       const topic = String(body.topic || "").slice(0, 180);
       const prompt = "Create a revision summary of this PRIME Learn lesson. Use only the supplied lesson text. Do not add facts that are not supported by it.\n" +
-        "LESSON: " + title + (course ? "\\nCOURSE: " + course : "") + (topic ? "\\nTOPIC: " + topic : "") + "\\n" +
-        "Return JSON: {\\"summary\\":\\"3 to 5 concise paragraphs in clear Markdown\\",\\"key_points\\":[\\"8 to 12 important points\\"] ,\\"likely_questions\\":[\\"5 to 8 revision questions based only on the lesson\\"]}.\n" +
-        "<lesson>\\n" + lessonText + "\\n</lesson>";
+        "LESSON: " + title + (course ? "\nCOURSE: " + course : "") + (topic ? "\nTOPIC: " + topic : "") + "\n" +
+        "Return JSON: {\"summary\":\"3 to 5 concise paragraphs in clear Markdown\",\"key_points\":[\"8 to 12 important points\"],\"likely_questions\":[\"5 to 8 revision questions based only on the lesson\"]}.\n" +
+        "<lesson>\n" + lessonText + "\n</lesson>";
       const output = await generateStudyJson(env, url, [], SYSTEM, lessonText, prompt);
       if (!output?.summary) throw new HttpError(502, "The assistant sent an unreadable summary. Please try again.");
       return json({
