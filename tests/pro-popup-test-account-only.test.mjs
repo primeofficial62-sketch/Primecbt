@@ -24,5 +24,5 @@ test("public users receive Manage Your Plan when both Premium and subscription s
   assert.match(source, /if \(!s \|\| !popupAllowed\) return/);
   assert.match(source, /if \(s\.is_pro\)/);
   assert.match(source, /else if \(s\.can_subscribe\)/);
-  assert.match(source, /premium_mode/);
+  assert.match(source, /access\.is_unlimited === true/);
 });
