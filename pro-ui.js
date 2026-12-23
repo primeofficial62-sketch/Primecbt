@@ -633,7 +633,7 @@
     if (s.is_pro) {
       title = 'Prime ' + (s.plan_name || 'CBT Pro') + ' is active';
       sub = s.expires_at ? 'Valid until ' + dateTxt(s.expires_at) : 'Premium AI study tools are unlocked';
-      btn = 'View receipt'; act = viewLatestReceipt;
+      btn = 'Manage Your Plan'; act = openPlans;
     } else if (s.can_subscribe) {
       title = 'Go Prime CBT Pro';
       sub = 'AI PDF explanations, summaries, flashcards and image understanding';
@@ -649,9 +649,12 @@
       };
     } else return;
     el.innerHTML = '<div class="pp-card' + (opts.compact ? ' pp-compact' : '') + '"><span class="pp-ico">' + ICON + '</span><span class="pp-body"><b>' + esc(title) + '</b><span class="pp-sub">' + esc(sub) + '</span></span>' +
-      '<button type="button" class="pp-btn' + (act ? '' : ' pp-ghost') + '"' + (act ? '' : ' disabled') + '>' + esc(btn) + '</button></div>';
-    var b = el.querySelector('button');
+      '<button type="button" class="pp-btn' + (act ? '' : ' pp-ghost') + '"' + (act ? '' : ' disabled') + '>' + esc(btn) + '</button>' +
+      (s.is_pro ? '<button type="button" class="pp-btn pp-ghost" id="ppReceiptBtn">View receipt</button>' : '') + '</div>';
+    var b = el.querySelector('.pp-card > .pp-btn');
     if (act) b.onclick = function () { act(b); };
+    var receiptButton = el.querySelector('#ppReceiptBtn');
+    if (receiptButton) receiptButton.onclick = function () { viewLatestReceipt(); };
     el.hidden = false;
   }
 
