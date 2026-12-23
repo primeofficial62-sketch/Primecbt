@@ -18,7 +18,7 @@ test('GPA planner requires the central Premium entitlement before showing tools'
 });
 
 test('GPA calculations are credit-unit weighted and CGPA covers all saved semesters', () => {
-  assert.match(page, /points:list\.reduce\(\(n,r\)=>n\+r\.units\*r\.points,0\)/);
+  assert.match(page, /const points=list\.reduce\(\(n,r\)=>n\+r\.units\*r\.points,0\)/);
   assert.match(page, /const current=weighted\(selected\),overall=weighted\(rows\)/);
   assert.match(page, /const gradePoints=\(grade\)/);
 });
