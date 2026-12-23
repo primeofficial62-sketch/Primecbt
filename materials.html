@@ -309,6 +309,10 @@
     .course-lock svg{width:14px;height:14px}
     .course-library-tab{min-height:42px;padding:9px 12px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:var(--muted);font:600 12px Inter,system-ui,sans-serif;cursor:pointer}
     .course-library-tab.active{border-color:rgba(49,211,162,.5);background:var(--em-soft);color:var(--emerald)}
+    .course-scope-tabs{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+    .course-scope-tabs[hidden]{display:none!important}
+    .course-scope-tabs .course-library-tab{flex:1 1 130px;display:flex;align-items:center;justify-content:center;gap:7px}
+    .course-scope-tabs .course-library-tab span{font-variant-numeric:tabular-nums;opacity:.8}
     .course-card{min-height:0;text-align:left;cursor:pointer}
     .course-thumb{width:46px;height:46px;flex:0 0 46px;overflow:hidden;display:grid;place-items:center;border:1px solid rgba(49,211,162,.2);border-radius:14px;background:linear-gradient(145deg,#172640,#0B1425);color:var(--emerald)}
     .course-thumb svg{width:26px;height:26px}
@@ -1023,7 +1027,7 @@ html body #learnLevels { border-color: transparent !important; }
 
     <main class="content">
 <section class="section" id="learnLevels"><div class="section-header"><h2>Choose your level</h2><span class="count">100L – 600L</span></div><div class="level-grid" id="learnLevelGrid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div></section>
-<section class="section" id="learnCourses" hidden><div class="section-header"><div class="head-left"><button class="clear-btn learn-nav-button" id="learnBackLevels" type="button">← Levels</button><h2 id="learnCourseHeading">Courses</h2></div><span class="count" id="learnCourseCount"></span></div><div class="grid" id="learnCourseGrid"></div></section>
+<section class="section" id="learnCourses" hidden><div class="section-header"><div class="head-left"><button class="clear-btn learn-nav-button" id="learnBackLevels" type="button">← Levels</button><h2 id="learnCourseHeading">Courses</h2></div><span class="count" id="learnCourseCount"></span></div><div class="course-scope-tabs" id="learnCourseScopeTabs" role="tablist" aria-label="Course list" hidden><button type="button" class="course-library-tab active" data-learn-course-scope="saved" role="tab" aria-selected="true">My Courses <span id="learnMyCourseCount">0</span></button><button type="button" class="course-library-tab" data-learn-course-scope="all" role="tab" aria-selected="false">Other Courses <span id="learnAllCourseCount">0</span></button></div><div class="grid" id="learnCourseGrid"></div></section>
 <section class="section" id="learnTopics" hidden><div class="section-header"><div class="head-left"><button class="clear-btn learn-nav-button" id="learnBackCourses" type="button">← Courses</button><h2 id="learnTopicHeading">Topics</h2></div><span class="count" id="learnTopicCount"></span></div><p class="course-library-intro" id="learnTopicIntro"></p><div id="learnPdfMaterials" class="learn-pdf-materials"></div><div class="grid" id="learnTopicGrid"></div></section>
 <section class="section" id="learnReaderSection" hidden><div class="section-header"><div class="head-left"><button class="clear-btn learn-nav-button" id="learnBackTopics" type="button">← Topics</button><h2 id="learnReaderHeading">Lesson</h2></div><span class="count" id="learnReaderMeta"></span></div>
 <div class="learn-reader-tools"><button class="course-library-tab" id="learnListen" hidden>▶ Listen to lesson</button><button class="course-library-tab" id="learnPause" hidden>Ⅱ Pause</button><button class="course-library-tab" id="learnStop" hidden>■ Stop</button><button class="course-library-tab" id="learnBookmark">☆ Bookmark</button><button class="course-library-tab" id="learnDone">Mark complete</button></div>

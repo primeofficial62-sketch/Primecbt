@@ -78,3 +78,17 @@ test("PDF topic extraction validates candidates against the material_topics inse
   assert.match(learn, /topic_key:topicKey\(topic\)/);
   assert.match(supabase, /PDF topic extraction validates candidates/);
 });
+
+test("Materials course library filters profile-selected courses per level and falls back to the full catalogue", async () => {
+  const materials = await read("materials.html");
+  const learn = await read("learn.js");
+  assert.match(materials, /id="learnCourseScopeTabs"/);
+  assert.match(materials, /data-learn-course-scope="saved"[^>]*>My Courses/);
+  assert.match(materials, /data-learn-course-scope="all"[^>]*>Other Courses/);
+  assert.match(learn, /student_department_courses/);
+  assert.match(learn, /department_courses/);
+  assert.match(learn, /savedForLevel/);
+  assert.match(learn, /otherForLevel=allForLevel\.filter/);
+  assert.match(learn, /tabs\.hidden=!courseScopeReady\|\|!hasSavedForLevel/);
+  assert.match(learn, /courseScope='all'/);
+});
