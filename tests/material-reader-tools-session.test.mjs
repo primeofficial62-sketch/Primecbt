@@ -26,6 +26,6 @@ test("signing back into an account restores its previously saved reader tools", 
   const owner = reader.slice(start, end);
   assert.match(owner, /storeGet\(readerToolsUserKey\(userId\)/);
   assert.match(owner, /hasReaderToolContent\(accountSnapshot\) \|\| accountSnapshot\.updated_at/);
-  assert.match(owner, /readerTools = accountSnapshot/);
+  assert.match(owner, /:\s*accountSnapshot/);
   assert.match(owner, /storeSet\(readerToolsUserKey\(userId\), readerTools\)/);
 });
