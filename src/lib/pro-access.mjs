@@ -25,7 +25,6 @@ export async function getPrimePremiumAccess({ url, publicKey, token }) {
 export async function hasPrimeProAccess({ url, publicKey, token, user, feature }) {
   if (!user?.id) return false;
   const status = await getPrimePremiumAccess({ url, publicKey, token });
-  if (status?.has_premium_access !== true) return false;
-  if (feature && status?.feature_flags?.[feature] !== true) return false;
-  return true;
+  if (feature) return status?.feature_flags?.[feature] === true;
+  return status?.has_premium_access === true;
 }
