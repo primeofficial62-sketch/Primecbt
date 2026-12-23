@@ -232,7 +232,12 @@ export default {
     }
 
     const contentType = assetResponse.headers.get("content-type") || "";
-    // Keep the shared PRIME brand, open student lessons, WhatsApp-only support links, and route-specific theme assets current across student and public pages.
+    // The public marketing landing page has its own intentional black/green design.
+    // Do not inject the in-app theme over it; only app routes receive the app theme.
+    const isPublicLandingPage = incomingUrl.pathname === "/" || incomingUrl.pathname === "/index.html";
+    if (contentType.includes("text/html") && isPublicLandingPage) return assetResponse;
+
+    // Keep the shared PRIME brand and route-specific theme assets current across app pages.
     if (contentType.includes("text/html")) {
       try {
         const isDedicatedAuthPage = incomingUrl.pathname === "/login.html" || incomingUrl.pathname === "/signup.html";
