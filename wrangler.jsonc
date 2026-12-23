@@ -33,5 +33,6 @@
       "pattern": "prime-cbt.name.ng",
       "custom_domain": true
     }
-  ]
+  ],
+  "workers_dev": true
 }
