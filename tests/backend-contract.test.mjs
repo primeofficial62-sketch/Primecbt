@@ -33,11 +33,11 @@ const aiMessageFeedbackMigration = await readFile(new URL('../supabase/migration
 
 const aiAccessScript = await readFile(new URL('../prime-ai-access.js', import.meta.url), 'utf8');
 const aiAccessMigration = await readFile(new URL('../supabase/migrations/20261216110000_prime_ai_access_lock.sql', import.meta.url), 'utf8');
-const premiumCentralMigration = await readFile(new URL('../supabase/migrations/20261223150000_prime_premium_central_entitlements.sql', import.meta.url), 'utf8');
-const premiumPlanVisibilityMigration = await readFile(new URL('../supabase/migrations/20261223152000_prime_pro_status_active_plan_visibility.sql', import.meta.url), 'utf8');
-const premiumLearnBasicMigration = await readFile(new URL('../supabase/migrations/20261223153000_prime_learn_basic_lesson_entitlement.sql', import.meta.url), 'utf8');
-const premiumPlanCatalogMigration = await readFile(new URL('../supabase/migrations/20261223154000_prime_public_plan_entitlement_catalog.sql', import.meta.url), 'utf8');
-const premiumPlanSalesMigration = await readFile(new URL('../supabase/migrations/20261223155000_prime_plan_sales_require_premium_live.sql', import.meta.url), 'utf8');
+const premiumCentralMigration = await readFile(new URL('../supabase/migrations/20261223083949_prime_premium_central_entitlements.sql', import.meta.url), 'utf8');
+const premiumPlanVisibilityMigration = await readFile(new URL('../supabase/migrations/20261223084238_prime_pro_status_active_plan_visibility.sql', import.meta.url), 'utf8');
+const premiumLearnBasicMigration = await readFile(new URL('../supabase/migrations/20261223084349_prime_learn_basic_lesson_entitlement.sql', import.meta.url), 'utf8');
+const premiumPlanCatalogMigration = await readFile(new URL('../supabase/migrations/20261223084944_prime_public_plan_entitlement_catalog.sql', import.meta.url), 'utf8');
+const premiumPlanSalesMigration = await readFile(new URL('../supabase/migrations/20261223085145_prime_plan_sales_require_premium_live.sql', import.meta.url), 'utf8');
 const basicLockdownMigration = await readFile(new URL('../supabase/migrations/20261216065722_prime_basic_only_launch_lockdown.sql', import.meta.url), 'utf8');
 const basicSecurityMigration = await readFile(new URL('../supabase/migrations/20261216065834_prime_basic_only_security_followup.sql', import.meta.url), 'utf8');
 const basicConcurrencyMigration = await readFile(new URL('../supabase/migrations/20261216070239_prime_basic_session_concurrency.sql', import.meta.url), 'utf8');
