@@ -67,3 +67,14 @@ test("Materials library cards use the shared navy-and-mint design without inline
   assert.doesNotMatch(renderer, /css\.setProperty/);
   assert.match(renderer, /class="learn-choice-card course-card"/);
 });
+
+
+test("PDF topic extraction validates candidates against the material_topics insert policy", async () => {
+  const learn = await read("learn.js");
+  const supabase = await read("tests/materials-experience.test.mjs");
+  assert.match(learn, /function normalizeExtractedMaterialTopics\(values\)/);
+  assert.match(learn, /topic\.length<4\|\|topic\.length>80\|\|!key\|\|!isReadableLearnTopic\(topic\)\|\|seen\.has\(key\)/);
+  assert.match(learn, /normalizeExtractedMaterialTopics\(await extractMaterialTopics\(m\.file_url\)\)/);
+  assert.match(learn, /topic_key:topicKey\(topic\)/);
+  assert.match(supabase, /PDF topic extraction validates candidates/);
+});
