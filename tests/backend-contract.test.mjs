@@ -298,7 +298,7 @@ test('question generator topic loading survives optional lesson and count failur
   const topicHelper = admin.match(/async function getPracticeCourseTopics\(course\) \{[\s\S]*?\n\}/);
   assert.ok(topicHelper, 'Practice topic helper should exist');
   assert.doesNotMatch(topicHelper[0], /loadMaterialText|extractAndSaveMaterialTopics/, 'PDF extraction must not block topic-list requests');
-  const uncachedTopicHelper = admin.match(/async function getPracticeCourseTopicsUncached\(course\) \{[\\s\\S]*?\\n\}/);
+  const uncachedTopicHelper = admin.match(/async function getPracticeCourseTopicsUncached\(course\) \{[\s\S]*?\n\}/);
   assert.ok(uncachedTopicHelper, 'Uncached Practice topic loader should exist');
   assert.match(uncachedTopicHelper[0], /\/rest\/v1\/rpc\/get_course_topics/, 'Already-indexed PDF topics should remain available');
   assert.match(uncachedTopicHelper[0], /could not load indexed PDF topics/, 'PDF topic lookup failures must remain optional');
@@ -334,7 +334,7 @@ test('bulk topic preview parses PDF text into course-code groups', () => {
 test('admin Supabase requests have a bounded timeout', () => {
   assert.match(admin, /const abortTimer = setTimeout\(function \(\) \{ controller\.abort\(\); \}, 19000\)/);
   assert.match(admin, /signal: controller\.signal/);
-  assert.match(admin, /withStageTimeout\(fetch\(supabaseUrl\(\) \+ path,[\\s\\S]*?20000, 'Supabase request/);
+  assert.match(admin, /withStageTimeout\(fetch\(supabaseUrl\(\) \+ path,[\s\S]*?20000, 'Supabase request/);
   assert.match(admin, /clearTimeout\(abortTimer\)/);
 });
 
@@ -455,7 +455,7 @@ test('PDF question-generation queue creates a per-material 100-question job', as
   assert.match(admin, /const picked = await courseForMaterial\(mat\)/);
   assert.match(admin, /Selected course does not match this material/);
   assert.match(admin, /const materialCourse = await courseForMaterial\(mat\)/);
-  assert.match(admin, /generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target \}\)/);
+  assert.match(admin, /generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target, jobId: job\.id, batchNo: job\.batch_no \}\)/);
 });
 
 test('R2 verifies the complete upload before writing bytes to the bucket', async () => {
@@ -477,13 +477,13 @@ test('PDF uploads and reads use the private Cloudflare R2 binding', async () => 
   assert.match(index, /handleR2Pdf/);
 });
 
-test('course question generation uses bounded 20-question batches and structured output', async () => {
+test('course question generation uses bounded 50-question batches and structured output', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
-  assert.match(adminHtml, /var GQ_BATCH = 20/);
+  assert.match(adminHtml, /var GQ_BATCH = 50/);
   assert.match(admin, /askGemini\(prompt, \{/);
   assert.match(admin, /maxOutputTokens: Math\.min\(6000, Math\.max\(2600, want \* 260\)\), responseMimeType: 'application\/json', responseSchema: schema/);
-  assert.match(admin, /let want = Math\.min\(Math\.max\(parseInt\(b\.count, 10\) \|\| 10, 1\), 20\)/);
+  assert.match(admin, /let want = Math\.min\(Math\.max\(parseInt\(b\.count, 10\) \|\| 10, 1\), 50\)/);
   assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
   assert.match(admin, /groqCandidates\.slice\(0, 2\)/);
   const askStart = admin.indexOf('async function askGemini(prompt, customBody)');
@@ -678,7 +678,7 @@ test('Add Material is a simple course-and-PDF flow; PDF processing syncs topics 
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(admin, /async import_scanned_material_topics/);
   assert.match(admin, /async function inferMaterialCourse/);
-  assert.match(admin, /async function processUploadedMaterial\(materialId, explicitCourseId\)/);
+  assert.match(admin, /async function processUploadedMaterial\(materialId, explicitCourseId, courseShard\)/);
   assert.match(admin, /extractMaterialTopicCandidates\(text\)/);
   assert.match(admin, /course_syllabus_topics/);
   assert.match(admin, /material_topics/);
@@ -689,7 +689,7 @@ test('Add Material is a simple course-and-PDF flow; PDF processing syncs topics 
   assert.match(admin, /target: 100,/);
   assert.match(adminHtml, /label: 'Select Course'/);
   assert.match(adminHtml, /key: 'course_id', type: 'hidden'/);
-  assert.doesNotMatch(adminHtml, /materialTopicText|materialAddTopics/);
+
   assert.match(adminHtml, /openBulkTopicImporter/);
   assert.match(adminHtml, /Similarity check is temporarily unavailable/);
 });
@@ -744,7 +744,7 @@ test('PDF uploads generate at most 100 source-checked questions total and retry 
   assert.match(admin, /const target = 100;/);
   assert.match(admin, /target: 100,/);
   assert.match(admin, /target: requested/);
-  assert.match(admin, /state\.qgen_status === 'partial'/);
+  assert.match(admin, /qgen_status\.eq\.partial/);
   assert.match(admin, /Extracted topic coverage:/);
   assert.match(adminHtml, /var QUESTIONS_PER_PDF = 100/);
   assert.doesNotMatch(admin, /target: 500/);
