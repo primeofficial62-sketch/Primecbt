@@ -74,6 +74,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   /* ═════════ Topic extraction (runs by itself in the background) ═════════ */
   const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
   const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const PDFJS_FALLBACK = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js';
+  const PDFJS_WORKER_FALLBACK = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
   const TRIED_KEY = 'primecbt_topics_tried_v1';
   const MAX_ATTEMPTS = 3, MAX_TOPICS = 60;
   const STOP = /^(contents?|table of contents|references?|bibliography|index|preface|foreword|acknowledg\w*|introduction|summary|conclusions?|objectives?|review questions?|exercises?|answers?|appendix.*|further reading|abstract|glossary)$/i;
@@ -88,12 +90,23 @@ document.addEventListener('DOMContentLoaded', async () => {
   function loadPdfJs() {
     if (window.pdfjsLib) { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; return Promise.resolve(); }
     if (pdfReady) return pdfReady;
-    pdfReady = new Promise((res, rej) => {
-      const el = document.createElement('script'); el.src = PDFJS;
-      el.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; res(); };
-      el.onerror = () => rej(new Error('PDF reader failed to load'));
-      document.head.appendChild(el);
-    });
+    pdfReady = (async () => {
+      let lastError = null;
+      for (const source of [{ script: PDFJS, worker: PDFJS_WORKER }, { script: PDFJS_FALLBACK, worker: PDFJS_WORKER_FALLBACK }]) {
+        try {
+          await new Promise((resolve, reject) => {
+            const el = document.createElement('script'); el.src = source.script; el.async = true;
+            let settled = false;
+            const timer = setTimeout(() => { if (settled) return; settled = true; el.remove(); reject(new Error('PDF reader CDN timed out')); }, 15000);
+            el.onload = () => { if (settled) return; settled = true; clearTimeout(timer); pdfjsLib.GlobalWorkerOptions.workerSrc = source.worker; resolve(); };
+            el.onerror = () => { if (settled) return; settled = true; clearTimeout(timer); el.remove(); reject(new Error('PDF reader CDN failed')); };
+            document.head.appendChild(el);
+          });
+          return;
+        } catch (error) { lastError = error; }
+      }
+      throw lastError || new Error('PDF reader failed to load');
+    })().catch(error => { pdfReady = null; throw error; });
     return pdfReady;
   }
   async function fromOutline(pdf) {
