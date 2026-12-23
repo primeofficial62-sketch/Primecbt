@@ -275,7 +275,7 @@ async function fetchQuestions(saved) {
   }
 
   const cids = courseIds.length ? courseIds : [S.course.id];
-  const limit = Math.min(200, wantCount);
+  const limit = Math.min(500, wantCount);
   const callFast = async diff => db.rpc('get_fast_practice_questions', {
     p_course_ids: cids, p_difficulty: diff, p_limit: limit
   });
