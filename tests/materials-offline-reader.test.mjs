@@ -71,3 +71,18 @@ test("PDF reader isolates private bookmarks, notes and highlights when an accoun
   assert.match(reader, /clearReaderToolsOwner\(\);[\s\S]*?\}\);/);
   assert.match(reader, /window\.addEventListener\('online', \(\) => syncReaderToolsCloud\(\)\)/);
 });
+
+test("PDF search and OCR normalise whitespace in extracted text", async () => {
+  const reader = await read("pdf-reader.html");
+  const badPattern = "replace(/" + "\\\\s+" + "/g";
+  const goodPattern = "replace(/" + "\\s+" + "/g";
+  assert.equal(reader.includes(badPattern), false, "PDF text extraction must not use a literal backslash-s pattern");
+  assert.ok(reader.includes(goodPattern), "PDF text extraction must collapse whitespace");
+  const readableStart = reader.indexOf("async function getReadablePageText(n)");
+  const readableEnd = reader.indexOf("async function ocrCurrentPage(button)", readableStart);
+  assert.ok(readableStart >= 0 && readableEnd > readableStart, "readable text helper should remain present");
+  const ocrStart = reader.indexOf("async function ocrCurrentPage(button)");
+  const ocrEnd = reader.indexOf("function stopVoice(message)", ocrStart);
+  const ocr = reader.slice(ocrStart, ocrEnd);
+  assert.ok(ocr.includes(goodPattern), "recognised OCR text must collapse whitespace");
+});
