@@ -487,10 +487,10 @@ const topicCache = {};   // course code -> {state:'loading'|'ready'|'error', row
 const codeKey = c => String(c.code || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const practiceHashParams = () => new URLSearchParams(location.hash.replace(/^#/, ''));
 const selectedId = () => practiceHashParams().get('course');
-const practiceRoute = (section, level, courseId) => ({ section, level: Number(level) || 0, courseId: courseId || null });
+const practiceRoute = (section, level, courseId, parent = null) => ({ section, level: Number(level) || 0, courseId: courseId || null, parent });
 const practiceRouteUrl = route => location.pathname + location.search + (route.section === 'levels' ? '' : '#level=' + route.level + (route.courseId ? '&course=' + encodeURIComponent(route.courseId) : ''));
-function pushPracticeRoute(section, level, courseId) {
-  const route = practiceRoute(section, level, courseId);
+function pushPracticeRoute(section, level, courseId, parent = null) {
+  const route = practiceRoute(section, level, courseId, parent);
   history.pushState({ ...(history.state || {}), primePracticeRoute: route }, '', practiceRouteUrl(route));
   selectedLevelView = route.level;
   resetSearch();
@@ -537,7 +537,7 @@ async function loadStudentCourseScope() {
   if (authError || !currentUser) throw new Error('Please sign in again to load your practice courses.');
   // Premium flags are independent of course discovery; never block the course list on them.
   sb.rpc('premium_access_status').then(({ data: premium, error }) => {
-    premiumFeatureFlags = !error && premium && premium.can_view_premium === true ? (premium.feature_flags || {}) : {};
+    premiumFeatureFlags = !error && premium ? (premium.feature_flags || {}) : {};
     if (loaded && selectedId()) render();
   }).catch(() => { premiumFeatureFlags = {}; });
   const [profileResult, selectionResult] = await Promise.all([
@@ -654,10 +654,10 @@ async function loadCourses() {
   // Seed a real ancestor entry for refreshed deep links; do not add an entry while restoring.
   if (!history.state?.primePracticeRoute) {
     const initialCourseId = selectedId();
-    const initialRoute = practiceRoute(selectedLevelView ? 'courses' : 'levels', selectedLevelView, null);
+    const initialRoute = practiceRoute(selectedLevelView ? 'courses' : 'levels', selectedLevelView, null, null);
     history.replaceState({ ...(history.state || {}), primePracticeRoute: initialRoute }, '', practiceRouteUrl(initialRoute));
     if (initialCourseId) {
-      const courseRoute = practiceRoute('course', selectedLevelView, initialCourseId);
+      const courseRoute = practiceRoute('course', selectedLevelView, initialCourseId, 'courses');
       history.pushState({ ...(history.state || {}), primePracticeRoute: courseRoute }, '', practiceRouteUrl(courseRoute));
     }
   }
@@ -699,14 +699,13 @@ function applyLevelCourses() {
     return idMatch || keys.some(key => savedCourseKeys.has(key));
   });
   const hasSavedForLevel = savedForLevel.length > 0;
-  if (!hasSavedForLevel) courseScope = 'all';
-  else if (!courseScopeTouched) courseScope = 'saved';
-  else if (!['saved', 'all'].includes(courseScope)) courseScope = 'saved';
-  const visible = !selectedLevelView ? [] : (hasSavedForLevel && courseScope === 'saved' ? savedForLevel : levelCourses);
+  // Keep the two tabs visible at every level whenever the student has saved
+  // courses anywhere. An empty My Courses view must not hide Other Courses.
+  const visible = !selectedLevelView ? [] : (hasSaved && courseScope === 'saved' ? savedForLevel : levelCourses);
   const groupedAll = groupByCode(levelCourses);
   const groupedSaved = groupByCode(savedForLevel);
   const tabs = $('courseScopeTabs');
-  tabs.hidden = !selectedLevelView || !hasSavedForLevel;
+  tabs.hidden = !selectedLevelView || !hasSaved;
   $('myCourseCount').textContent = String(groupedSaved.length);
   $('allCourseCount').textContent = String(groupedAll.length);
   tabs.querySelectorAll('[data-course-scope]').forEach(button => {
@@ -881,7 +880,11 @@ function render() {
     }).join('');
     const s = $('homeState');
     s.hidden = list.length > 0;
-    if (!list.length) s.textContent = q ? 'No courses match your search.' : 'No courses are available yet.';
+    if (!list.length) s.textContent = q
+      ? 'No courses match your search.'
+      : (courseScope === 'saved' && (savedCourseIds.size || savedCourseKeys.size)
+        ? 'No saved courses in this level. Switch to Other Courses to see all courses.'
+        : 'No courses are available yet.');
     return;
   }
 
@@ -929,7 +932,7 @@ $('levelGrid').addEventListener('click', event => {
   const button = event.target.closest('[data-level]');
   if (!button) return;
   const level = Number(button.dataset.level);
-  pushPracticeRoute('courses', level, null);
+  pushPracticeRoute('courses', level, null, 'levels');
   applyLevelCourses(level);
   window.scrollTo(0, 0);
 });
@@ -939,15 +942,26 @@ $('courses').addEventListener('click', event => {
   event.preventDefault();
   const courseId = new URLSearchParams(card.getAttribute('href').slice(1)).get('course');
   if (!courseId) return;
-  pushPracticeRoute('course', selectedLevelView, courseId);
+  pushPracticeRoute('course', selectedLevelView, courseId, 'courses');
   render();
   window.scrollTo(0, 0);
 });
 $('backBtn').addEventListener('click', event => {
   event.preventDefault();
-  if (history.state?.primePracticeRoute && history.state.primePracticeRoute.section !== 'levels') history.back();
-  else if (selectedId() || selectedLevelView) history.back();
-  else location.href = 'home.html';
+  const route = history.state?.primePracticeRoute;
+  if (selectedId()) {
+    if (route?.parent === 'courses' && history.length > 1) history.back();
+    else {
+      pushPracticeRoute('courses', selectedLevelView, null, 'levels');
+      applyLevelCourses(selectedLevelView);
+    }
+  } else if (selectedLevelView) {
+    if (route?.parent === 'levels' && history.length > 1) history.back();
+    else {
+      pushPracticeRoute('levels', 0, null);
+      applyLevelCourses(0);
+    }
+  } else location.href = 'home.html';
 });
 // One popstate listener owns both the on-screen arrow and the device Back action.
 window.addEventListener('popstate', restorePracticeRoute);

@@ -14,8 +14,10 @@ const count = (source, expression) => [...source.matchAll(expression)].length;
 
 test('Practice records level and course screens as separate history entries', () => {
   assert.match(practice, /primePracticeRoute\s*:\s*route/);
-  assert.match(practice, /pushPracticeRoute\('courses',\s*level,\s*null\)/);
-  assert.match(practice, /pushPracticeRoute\('course',\s*selectedLevelView,\s*courseId\)/);
+  assert.match(practice, /pushPracticeRoute\('courses',\s*level,\s*null,\s*'levels'\)/);
+  assert.match(practice, /pushPracticeRoute\('course',\s*selectedLevelView,\s*courseId,\s*'courses'\)/);
+  assert.match(practice, /route\?\.parent === 'courses'/);
+  assert.match(practice, /route\?\.parent === 'levels'/);
   assert.match(practice, /window\.addEventListener\('popstate',\s*restorePracticeRoute\)/);
   assert.equal(count(practice, /addEventListener\('popstate'/g), 1);
   assert.equal(count(practice, /addEventListener\('hashchange'/g), 0);
@@ -24,11 +26,11 @@ test('Practice records level and course screens as separate history entries', ()
 });
 
 test('Practice setup and question screen share the browser Back action', () => {
-  assert.match(setup, /const goBack = \(\) => \{\s*if \(history\.length > 1\) history\.back\(\)/);
+  assert.match(setup, /const goBack = \(\) => \{[\s\S]*cameFromPracticeFlow[\s\S]*history\.back\(\)/);
   assert.match(setup, /primePracticeRoute:\s*\{\s*section:\s*'practice',\s*level:\s*practiceLevelParam,\s*courseId:/);
   assert.match(setup, /level:\s*String\(practiceLevelParam\s*\|\|\s*0\)/);
   assert.match(cbt, /primePracticeRoute:\s*\{\s*section:\s*'practice',\s*level:\s*Number\(P\.get\('level'\)\)\s*\|\|\s*0,\s*courseId:/);
-  assert.match(cbt, /\$\('backLink'\)\.addEventListener\('click',\s*\(\)\s*=>\s*\{\s*if \(history\.length > 1\) history\.back\(\)/);
+  assert.match(cbt, /\$\('backLink'\)\.addEventListener\('click', event => \{[\s\S]*location\.replace\(\$\('backLink'\)\.href\)/);
   assert.doesNotMatch(cbt, /<a href="practice-setup\.html" class="back-btn" id="backLink"/);
 });
 

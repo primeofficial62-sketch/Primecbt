@@ -722,8 +722,14 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     const settledStatus = () => !navigator.onLine ? 'offline' : realtimeOn ? 'live' : (lastRefreshOk ? 'sync' : 'offline');
 
     const goBack = () => {
-      if (history.length > 1) history.back();
-      else location.href = CONFIG.fallbackPage;
+      let cameFromPracticeFlow = false;
+      try {
+        const referrer = new URL(document.referrer);
+        cameFromPracticeFlow = referrer.origin === location.origin
+          && /\/(?:practice|cbt)\.html$/.test(referrer.pathname);
+      } catch (_) {}
+      if (cameFromPracticeFlow && history.length > 1) history.back();
+      else location.href = CONFIG.fallbackPage + (practiceLevelParam ? '#level=' + practiceLevelParam : '');
     };
     $('backBtn').addEventListener('click', goBack);
 
@@ -940,6 +946,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
             courseId: String(state.course[C.courseId]),
             courseIds: courseGroupIds.join(','),
             course: String(courseTitleOf(state.course) || ''),
+            level: String(practiceLevelParam || 0),
             ids: ids.join(','),
             count: String(ids.length),
             difficulty: 'mixed',
@@ -1288,7 +1295,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         try {
           const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
           if (premiumError) throw premiumError;
-          if (premium?.can_view_premium !== true || premium?.feature_flags?.advanced_practice_modes !== true) {
+          if (premium?.feature_flags?.advanced_practice_modes !== true) {
             showMessage('Advanced Practice Modes are in Premium preview',
               'Weak Topics practice is currently available only to the approved PRIME-CBT Premium test account. Your regular practice remains unchanged.',
               'Back to Practice', () => { location.href = CONFIG.fallbackPage; });
@@ -1313,7 +1320,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         try {
           const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
           if (premiumError) throw premiumError;
-          if (premium?.can_view_premium !== true || premium?.feature_flags?.full_mock_exams !== true) {
+          if (premium?.feature_flags?.full_mock_exams !== true) {
             showMessage('Mock Exams are in Premium preview',
               'Full-length Mock Exams are currently available only to the approved PRIME-CBT Premium test account. Your normal practice is unchanged.',
               'Back to Practice', () => { location.href = CONFIG.fallbackPage; });
@@ -1328,14 +1335,6 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
           el.start.disabled = false;
           render();
         }
-      }
-
-      // Free Plan check (nothing is consumed here; the session is counted when the first answer is given)
-      const qm = window.PrimeQuota && PrimeQuota.modeFor(state.kind);
-      if (qm) {
-        const u = await PrimeQuota.usage(db, true);
-        if (u && PrimeQuota.left(u, qm) === 0) { PrimeQuota.showLimit(qm, u.limits[qm].limit); return; }
-        if (state.maxQ) state.count = Math.min(state.count, state.maxQ);
       }
 
       const id = String(state.course[C.courseId]);
@@ -1393,16 +1392,6 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
           return;
         }
         renderCourseHeader();
-
-        // Free Plan: read this mode's limits (empty while limits are switched off) and show sessions left
-        const qm0 = window.PrimeQuota && PrimeQuota.modeFor(state.kind);
-        if (qm0) PrimeQuota.usage(db).then((u) => {
-          if (!u || !u.limits || !u.limits[qm0]) return;
-          const cap = u.limits[qm0] && u.limits[qm0].max_questions; state.maxQ = Number.isFinite(Number(cap)) && Number(cap) > 0 ? Number(cap) : null; if (!el.form.hidden) render();
-          const n = PrimeQuota.left(u, qm0), ql = $('quotaLine');
-          const qcap = u.limits[qm0].max_questions; ql.textContent = (qcap ? 'Basic plan: up to ' + qcap + ' questions per session · ' : '') + n + ' of ' + u.limits[qm0].limit + (n === 1 ? ' session' : ' sessions') + ' left today';
-          ql.hidden = false;
-        });
 
         if (state.kind !== 'past') await detectQuestionColumns();
         await refresh();
