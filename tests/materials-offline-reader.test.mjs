@@ -27,3 +27,20 @@ test("Leaving a course cancels its pending PDF topic extraction run", async () =
   assert.match(learn, /function openLevel\(n\)\{pdfExtractionRun\+\+/);
   assert.match(learn, /learnBackCourses'\)\.onclick=\(\)=>\{pdfExtractionRun\+\+/);
 });
+
+test("PDF reader keyboard shortcuts do not intercept typing in editable controls", async () => {
+  const reader = await read("pdf-reader.html");
+  assert.match(reader, /target\.isContentEditable/);
+  assert.match(reader, /target\.closest\?\.\('input, textarea, select, \[contenteditable="true"\], \[role="textbox"\]'\)/);
+  assert.match(reader, /e\.altKey \|\| e\.ctrlKey \|\| e\.metaKey/);
+});
+
+test("PDF reading progress is checkpointed locally and retried after an in-flight sync", async () => {
+  const reader = await read("pdf-reader.html");
+  assert.match(reader, /progressSyncPending = false/);
+  assert.match(reader, /if \(progressSyncBusy\) \{ progressSyncPending = true; return; \}/);
+  assert.match(reader, /storeSet\(progressKey\(materialId\), page\)/);
+  assert.match(reader, /if \(progressSyncPending\)[\s\S]*?queueProgressSync\(true\)/);
+  assert.match(reader, /window\.addEventListener\('pagehide'/);
+  assert.match(reader, /document\.addEventListener\('visibilitychange', \(\) =>/);
+});
