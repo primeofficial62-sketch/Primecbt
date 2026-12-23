@@ -46,6 +46,25 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Stage public website assets without server files or repository metadata
+        run: |
+          mkdir -p public
+          rsync -a \
+            --exclude='.git/' \
+            --exclude='.wrangler/' \
+            --exclude='.github/' \
+            --exclude='node_modules/' \
+            --exclude='api/' \
+            --exclude='src/' \
+            --exclude='supabase/' \
+            --exclude='public/' \
+            --exclude='package.json' \
+            --exclude='package-lock.json' \
+            --exclude='wrangler.jsonc' \
+            --exclude='.assetsignore' \
+            --exclude='.dev.vars*' \
+            ./ public/
+
       - name: Deploy the existing primecbt Worker
         uses: cloudflare/wrangler-action@v3
         with:
