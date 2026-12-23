@@ -1696,11 +1696,12 @@ html body > #explainSheet .ex-all-complete{
     async function renderPage(num) {
       const doc = pdfDoc;
       const mySig = layoutSig;
-      const slot = { rt: null, cancelled: false };
+      const slot = { rt: null, tt: null, cancelled: false };
+      let page = null;
       renderTasks[num] = slot;
       active++;
       try {
-        const page = await doc.getPage(num);
+        page = await doc.getPage(num);
         if (slot.cancelled || doc !== pdfDoc) return;
 
         const base = page.getViewport({ scale: 1 });
@@ -1759,10 +1760,10 @@ html body > #explainSheet .ex-all-complete{
         el.insertBefore(canvas, el.firstChild);
         if (textLayerDiv && !textLayerDiv.childElementCount) textLayerDiv.remove();
         rendered[num] = mySig;
-        page.cleanup();
       } catch (err) {
         if (!(err && err.name === 'RenderingCancelledException')) console.error('Render error page', num, err);
       } finally {
+        try { if (page) page.cleanup(); } catch {}
         if (renderTasks[num] === slot) delete renderTasks[num];
         active--;
         pump();
