@@ -20,12 +20,14 @@ test('profile page has one balanced app wrapper and shared navigation only', () 
   assert.doesNotMatch(profile, /\.bottom-nav\{display:none!important\}/);
 });
 
-test('profile page renders role-aware academic identity without duplicating progress stats', () => {
-  assert.match(profile, /id="academicDetails"/);
-  assert.match(profile, /function renderAcademicInfo\(p\)/);
+test('student profile renders the compact academic summary and routes staff elsewhere', () => {
+  assert.match(profile, /id="academicUniversity"/);
+  assert.match(profile, /id="academicDeptLevel"/);
+  assert.match(profile, /id="courseCount"/);
+  assert.match(profile, /function renderAcademicInfo\\(p\\)/);
   assert.match(profile, /primaryRole !== 'student'/);
-  assert.match(profile, /Student ID/);
-  assert.match(profile, /Staff ID/);
+  assert.match(profile, /staff-profile\\.html/);
+  assert.match(profile, /student_department_courses/);
   assert.doesNotMatch(profile, /id="profileStats"/);
 });
 
