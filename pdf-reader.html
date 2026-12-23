@@ -231,6 +231,7 @@
       background: rgba(255, 255, 255, .75);
       padding: 2px 8px; border-radius: 999px;
       pointer-events: none;
+      z-index:3;
     }
 
     /* ---------- States ---------- */
@@ -1738,22 +1739,24 @@ html body > #explainSheet .ex-all-complete{
             textLayerDiv.style.width = cssW + 'px';
             textLayerDiv.style.height = cssH + 'px';
             textLayerDiv.style.setProperty('--scale-factor', String(cssW / base.width));
+            const oldText = el.querySelector('.textLayer');
+            if (oldText) oldText.remove();
+            el.insertBefore(textLayerDiv, el.querySelector('.page-label'));
             const textViewport = page.getViewport({ scale: cssW / base.width });
             slot.tt = pdfjsLib.renderTextLayer({ textContentSource: textContent, container: textLayerDiv, viewport: textViewport });
             await slot.tt.promise;
           }
         } catch (textError) {
           if (!slot.cancelled) console.warn('[PDF text layer] Page ' + num + ' remains readable but text selection is unavailable.', textError);
+          if (textLayerDiv) textLayerDiv.remove();
           textLayerDiv = null;
         }
-        if (slot.cancelled || doc !== pdfDoc) return;
+        if (slot.cancelled || doc !== pdfDoc) { if (textLayerDiv) textLayerDiv.remove(); return; }
 
         const old = el.querySelector('canvas');
         if (old) { old.width = 0; old.height = 0; old.remove(); }
-        const oldText = el.querySelector('.textLayer');
-        if (oldText) oldText.remove();
         el.insertBefore(canvas, el.firstChild);
-        if (textLayerDiv && textLayerDiv.childElementCount) el.insertBefore(textLayerDiv, el.querySelector('.page-label'));
+        if (textLayerDiv && !textLayerDiv.childElementCount) textLayerDiv.remove();
         rendered[num] = mySig;
         page.cleanup();
       } catch (err) {
