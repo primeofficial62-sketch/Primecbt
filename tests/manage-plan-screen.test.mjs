@@ -7,10 +7,12 @@ const screenStart = source.indexOf("async function openPlans()");
 const screenEnd = source.indexOf("async function buy(", screenStart);
 const screen = source.slice(screenStart, screenEnd);
 
-test("Manage Your Plan is an opaque deep-navy and mint screen", () => {
+test("Manage Your Plan uses a blended deep-navy screen with mint active selection", () => {
   assert.match(screen, /background:#070D1C!important;background-color:#070D1C!important;background-image:none!important/);
-  assert.match(screen, /mp-card\.mp-basic\{background:#31D3A2/);
-  assert.match(screen, /background:#102943/);
+  assert.match(screen, /\.mp-tab\[aria-pressed="true"\]\{background:#31D3A2/);
+  assert.match(screen, /\.mp-tab\{[^}]*background:#10192B/);
+  assert.match(screen, /\.mp-card\{[^}]*background:#101F35/);
+  assert.match(screen, /\.mp-continue\{[^}]*background:#31D3A2/);
   assert.match(screen, /mp-orb-wrap:before/);
 });
 

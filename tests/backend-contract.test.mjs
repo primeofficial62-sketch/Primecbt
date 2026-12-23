@@ -298,7 +298,10 @@ test('question generator topic loading survives optional lesson and count failur
   const topicHelper = admin.match(/async function getPracticeCourseTopics\(course\) \{[\s\S]*?\n\}/);
   assert.ok(topicHelper, 'Practice topic helper should exist');
   assert.doesNotMatch(topicHelper[0], /loadMaterialText|extractAndSaveMaterialTopics/, 'PDF extraction must not block topic-list requests');
-  assert.match(topicHelper[0], /\/rest\/v1\/rpc\/get_course_topics/, 'Already-indexed PDF topics should remain available');
+  const uncachedTopicHelper = admin.match(/async function getPracticeCourseTopicsUncached\(course\) \{[\\s\\S]*?\\n\}/);
+  assert.ok(uncachedTopicHelper, 'Uncached Practice topic loader should exist');
+  assert.match(uncachedTopicHelper[0], /\/rest\/v1\/rpc\/get_course_topics/, 'Already-indexed PDF topics should remain available');
+  assert.match(uncachedTopicHelper[0], /could not load indexed PDF topics/, 'PDF topic lookup failures must remain optional');
 });
 
 test('Material and bulk topic workflows use exact course IDs and mirror topics to Admin Content Studio', () => {
@@ -329,7 +332,10 @@ test('bulk topic preview parses PDF text into course-code groups', () => {
 });
 
 test('admin Supabase requests have a bounded timeout', () => {
-  assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
+  assert.match(admin, /const abortTimer = setTimeout\(function \(\) \{ controller\.abort\(\); \}, 19000\)/);
+  assert.match(admin, /signal: controller\.signal/);
+  assert.match(admin, /withStageTimeout\(fetch\(supabaseUrl\(\) \+ path,[\\s\\S]*?20000, 'Supabase request/);
+  assert.match(admin, /clearTimeout\(abortTimer\)/);
 });
 
 test('PRIME COMMAND approval decisions are pending-only and action-allowlisted', () => {
@@ -549,13 +555,16 @@ test('home dashboard paints cached identity and avatar before network refresh', 
   assert.match(home, /putSnap\(\{ name: firstName, avatar: photo \|\| '' \}\)/);
 });
 
-test('home dashboard session restoration has a hard timeout and does not stay blank', () => {
-  assert.match(home, /Session restore timed out/);
-  assert.match(home, /setTimeout\(\(\) => reject\(new Error\('Session restore timed out'\)\), 3500\)/);
-  assert.match(home, /showSessionRecovery\(\)/);
-  assert.match(home, /primeSessionRetry/);
-  assert.match(home, /appRoot'\)\.classList\.add\('ready'\)/);
-  assert.doesNotMatch(home, /for \(let attempt = 0; attempt < 5 && !session; attempt\+\+\)/);
+test('home dashboard boot watchdog exits the invisible startup state and offers recovery actions', () => {
+  assert.match(home, /window\.setTimeout\(function \(\) \{/);
+  assert.match(home, /}, 15000\)/);
+  assert.match(home, /document\.documentElement\.classList\.remove\('session-checking'\)/);
+  assert.match(home, /root\.classList\.add\('ready'\)/);
+  assert.match(home, /PRIME CBT is having trouble starting/);
+  assert.match(home, /id="primeBootRetry"/);
+  assert.match(home, /window\.location\.reload\(\)/);
+  assert.match(home, /href="\/login\.html\?mode=login"/);
+  assert.match(home, /Boot watchdog displayed recovery UI/);
 });
 
 
