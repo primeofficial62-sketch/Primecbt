@@ -1038,6 +1038,13 @@ test('Gemini region restrictions bypass model cycling and try the configured Gro
   assert.match(admin, /!groqAttempted && timeLeft\(\) > 8000/);
 });
 
+test('fast PDF question batches budget Groq completion tokens against the prompt to avoid TPM 413 failures', () => {
+  const groqWriter = admin.slice(admin.indexOf('async function askGroqUnqueued'), admin.indexOf('async function askQuestionBankWriter'));
+  assert.match(groqWriter, /estimatedInputTokens = Math\.ceil\(messages\.reduce/);
+  assert.match(groqWriter, /7600 - estimatedInputTokens/);
+  assert.match(groqWriter, /diagnosticContext\s*\?\s*fastOutputBudget/);
+});
+
 test('Premium Management clearly marks unwired catalog entries and prevents ineffective toggles', async () => {
   const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
   assert.match(adminHtml, /PREMIUM_UNWIRED_FEATURES = \[\]/);
