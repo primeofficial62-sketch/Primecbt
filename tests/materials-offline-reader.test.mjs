@@ -39,7 +39,8 @@ test("PDF reading progress is checkpointed locally and retried after an in-fligh
   const reader = await read("pdf-reader.html");
   assert.match(reader, /progressSyncPending = false/);
   assert.match(reader, /if \(progressSyncBusy\) \{ progressSyncPending = true; return; \}/);
-  assert.match(reader, /storeSet\(progressKey\(materialId\), page\)/);
+  assert.match(reader, /storeSet\(progressKey\(id\), safePage\)/);
+  assert.match(reader, /storeReadingProgressCheckpoint\(materialId, page, checkpointAt\)/);
   assert.match(reader, /if \(progressSyncPending\)[\s\S]*?queueProgressSync\(true\)/);
   assert.match(reader, /window\.addEventListener\('pagehide'/);
   assert.match(reader, /document\.addEventListener\('visibilitychange', \(\) =>/);
