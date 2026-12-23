@@ -103,14 +103,14 @@
       $('loading').hidden=true;
       if(allowed!==true){$('locked').hidden=false;return;}
       let stored=null;try{stored=JSON.parse(localStorage.getItem(key())||'null');}catch(_){}
-      if(stored&&Array.isArray(stored.rows)){rows=stored.rows.filter(r=>r&&typeof r.name==='string'&&typeof r.semester==='string'&&Number.isFinite(r.units)&&Number.isFinite(r.points));scale=stored.scale===4?4:5;}
-      $('scale').value=String(scale);$('planner').hidden=false;render();
+      if(stored&&Array.isArray(stored.rows)){rows=stored.rows.filter(r=>r&&typeof r.name==='string'&&typeof r.semester==='string'&&Number.isFinite(r.units)&&typeof r.grade==='string').map(r=>({...r,points:0}));scale=stored.scale===4?4:5;rows=rows.map(r=>({...r,points:gradePoints(r.grade)}));}
+      $('scale').value=String(scale);refreshGradeOptions();$('planner').hidden=false;render();
     }catch(e){$('loading').textContent=e.message||'Could not load the GPA planner. Please retry.';$('loading').classList.add('error');}
   }
   function refreshGradeOptions(){const grades=scale===4?['A','B','C','D','F']:['A','B','C','D','E','F'];$('grade').innerHTML=grades.map(g=>'<option value="'+g+'">'+g+' — '+gradePoints(g)+' point'+(gradePoints(g)===1?'':'s')+'</option>').join('');}
   $('scale').addEventListener('change',()=>{scale=Number($('scale').value)===4?4:5;refreshGradeOptions();rows=rows.map(r=>({...r,points:gradePoints(r.grade)}));try{save();render();}catch(err){alert(err.message);}});
   $('courseForm').addEventListener('submit',e=>{
-    e.preventDefault();const semester=$('semester').value.trim(),name=$('courseName').value.trim(),units=Number($('units').value),grade=$('grade').selectedOptions[0].text.split(' — ')[0],raw=Number($('grade').value);
+    e.preventDefault();const semester=$('semester').value.trim(),name=$('courseName').value.trim(),units=Number($('units').value),grade=$('grade').value;
     if(!semester||!name||!Number.isInteger(units)||units<1||units>30)return;
     const points=gradePoints(grade);
     rows.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),semester,name,units,grade,points});
