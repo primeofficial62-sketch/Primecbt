@@ -3,8 +3,8 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 
 const migration = await readFile(new URL("../supabase/migrations/20261223110000_prime_premium_payment_rpc_lockdown.sql", import.meta.url), "utf8");
-const normalized = migration.toLowerCase().replace(/\\s+/g, " ");
-const has = (statement) => normalized.includes(statement.toLowerCase().replace(/\\s+/g, " "));
+const normalized = migration.toLowerCase().replace(/\s+/g, " ");
+const has = (statement) => normalized.includes(statement.toLowerCase().replace(/\s+/g, " "));
 
 test("payment mutation RPCs are service-role only", () => {
   for (const signature of [
