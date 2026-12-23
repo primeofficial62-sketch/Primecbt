@@ -46,9 +46,9 @@ jobs:
                   if code >= 400:
                       errors.append((base, code, page))
                   if page == "/" and code == 200:
-            if b"prime-unified-theme.css" in body:
-                errors.append((base, "landing theme override", page))
-        if page == "/home.html" and code == 200:
+                      if b"prime-unified-theme.css" in body:
+                          errors.append((base, "landing theme override", page))
+                  if page == "/home.html" and code == 200:
                       html = body.decode("utf-8", "replace")
                       if "--bg:#070D1C" not in html or "--em:#31D3A2" not in html:
                           errors.append((base, "palette mismatch", page))
