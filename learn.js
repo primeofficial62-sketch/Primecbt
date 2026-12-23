@@ -55,7 +55,34 @@ function renderCourses(){const q=$('searchInput').value.trim().toLowerCase(),a=l
 function openLevel(n){pdfExtractionRun++;currentLevel=n;selectedCourse=null;selectedTopic=null;levelCourses=courses.filter(c=>levelOf(c)===n);renderCourses();show('learnCourses');window.scrollTo(0,0);}
 
 function topicKey(value){return String(value||'').toLowerCase().replace(/&/g,' and ').replace(/^the /,'').replace(/[^a-z0-9]+/g,' ').trim().split(' ').map(w=>w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w).join(' ');}
-async function ensurePdfJs(){if(window.pdfjsLib)return;await new Promise((resolve,reject)=>{const el=document.createElement('script');el.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';el.onload=resolve;el.onerror=()=>reject(new Error('PDF topic reader could not load.'));document.head.appendChild(el);});}
+let pdfJsLoadPromise=null;
+async function ensurePdfJs(){
+ if(window.pdfjsLib){if(!pdfjsLib.GlobalWorkerOptions.workerSrc)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return;}
+ if(!pdfJsLoadPromise){
+  pdfJsLoadPromise=(async()=>{
+   const sources=[
+    {script:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',worker:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'},
+    {script:'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js',worker:'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js'}
+   ];
+   let lastError=null;
+   for(const source of sources){
+    try{
+     await new Promise((resolve,reject)=>{
+      const el=document.createElement('script');el.src=source.script;el.async=true;
+      let settled=false;
+      const timer=setTimeout(()=>{if(settled)return;settled=true;el.remove();reject(new Error('PDF engine CDN timed out.'));},15000);
+      el.onload=()=>{if(settled)return;settled=true;clearTimeout(timer);pdfjsLib.GlobalWorkerOptions.workerSrc=source.worker;resolve();};
+      el.onerror=()=>{if(settled)return;settled=true;clearTimeout(timer);el.remove();reject(new Error('PDF engine CDN failed.'));};
+      document.head.appendChild(el);
+     });
+     return;
+    }catch(error){lastError=error;}
+   }
+   throw lastError||new Error('PDF topic reader could not load.');
+  })().catch(error=>{pdfJsLoadPromise=null;throw error;});
+ }
+ await pdfJsLoadPromise;
+}
 async function extractMaterialTopics(url){
  await ensurePdfJs();pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
  const loadingTask=pdfjsLib.getDocument({url,rangeChunkSize:131072,disableAutoFetch:true});
