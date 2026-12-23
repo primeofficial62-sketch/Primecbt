@@ -455,6 +455,33 @@
       '@media(max-width:390px){#pp-plans .mp-shell{padding-left:20px;padding-right:20px;}#pp-plans .mp-card{padding:22px 20px;min-height:360px;}#pp-plans .mp-price{font-size:2.25rem;}#pp-plans .mp-tabs{height:60px;}#pp-plans .mp-continue{min-height:64px;}}' +
       '@media(max-height:760px){#pp-plans .mp-shell{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px);}#pp-plans .mp-head{margin-bottom:8px;}#pp-plans .mp-orb-wrap{height:102px;}#pp-plans .mp-orb{width:72px;height:72px;}#pp-plans .mp-tabs{margin-bottom:14px;height:58px;}#pp-plans .mp-card{min-height:0;padding-top:20px;padding-bottom:20px;}#pp-plans .mp-divider{margin:16px 0;}#pp-plans .mp-features{gap:9px;}#pp-plans .mp-foot{padding-top:14px;}#pp-plans .mp-continue{min-height:58px;}}' +
       '@media(prefers-reduced-motion:reduce){#pp-plans .mp-tab-indicator,#pp-plans .mp-card,#pp-plans .mp-continue{transition:none!important;}}' +
+      /* Responsive plan screen: fit the usable viewport, including browser zoom and short landscape screens. */
+      '#pp-plans.pp-manage-screen{box-sizing:border-box!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:clamp(8px,2.2vh,22px) clamp(8px,2vw,20px)!important;align-items:center!important;}' +
+      '#pp-plans .mp-shell{box-sizing:border-box!important;width:min(100%,560px)!important;min-width:0!important;min-height:0!important;height:auto!important;max-height:94vh!important;max-height:94dvh!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;margin:auto!important;padding:clamp(12px,2.4vh,24px) clamp(14px,3vw,28px)!important;border:1px solid #183A57!important;border-radius:clamp(16px,2.4vw,24px)!important;}' +
+      '#pp-plans .mp-head{height:clamp(36px,5.5vh,44px)!important;min-height:0!important;margin-bottom:clamp(6px,1.5vh,16px)!important;}' +
+      '#pp-plans .mp-close{width:clamp(34px,5vh,42px)!important;height:clamp(34px,5vh,42px)!important;}' +
+      '#pp-plans .mp-orb-wrap{height:clamp(54px,12vh,112px)!important;margin-bottom:clamp(4px,1vh,10px)!important;}' +
+      '#pp-plans .mp-orb{width:clamp(48px,9vh,78px)!important;height:clamp(48px,9vh,78px)!important;}' +
+      '#pp-plans .mp-tabs{height:clamp(46px,7.5vh,60px)!important;gap:clamp(4px,1vw,7px)!important;margin-bottom:clamp(8px,1.8vh,18px)!important;padding:3px!important;}' +
+      '#pp-plans .mp-tab{font-size:clamp(.72rem,1.7vw,.92rem)!important;border-radius:11px!important;}' +
+      '#pp-plans .mp-card{min-height:0!important;padding:clamp(12px,2.5vh,22px) clamp(12px,2.5vw,24px)!important;border-radius:18px!important;}' +
+      '#pp-plans .mp-price{font-size:clamp(1.55rem,4.2vw,2.35rem)!important;}' +
+      '#pp-plans .mp-description{font-size:clamp(.78rem,1.7vw,.94rem)!important;}' +
+      '#pp-plans .mp-divider{margin:clamp(10px,1.8vh,18px) 0!important;}' +
+      '#pp-plans .mp-features-title{font-size:clamp(.9rem,2vw,1.08rem)!important;margin-bottom:clamp(7px,1.2vh,12px)!important;}' +
+      '#pp-plans .mp-features{gap:clamp(6px,1.2vh,10px)!important;}' +
+      '#pp-plans .mp-features li{font-size:clamp(.74rem,1.6vw,.88rem)!important;line-height:1.32!important;gap:9px!important;}' +
+      '#pp-plans .mp-check{width:18px!important;height:18px!important;}' +
+      '#pp-plans .mp-unsure{gap:10px!important;margin-top:clamp(8px,1.5vh,14px)!important;padding:clamp(9px,1.6vh,13px) clamp(10px,2vw,14px)!important;}' +
+      '#pp-plans .mp-unsure-copy strong{font-size:clamp(.78rem,1.7vw,.9rem)!important;}' +
+      '#pp-plans .mp-unsure-copy span{font-size:clamp(.68rem,1.5vw,.76rem)!important;}' +
+      '#pp-plans .mp-switch{width:54px!important;height:29px!important;}' +
+      '#pp-plans .mp-foot{padding-top:clamp(8px,1.5vh,14px)!important;}' +
+      '#pp-plans .mp-status{font-size:clamp(.68rem,1.5vw,.76rem)!important;margin-bottom:8px!important;}' +
+      '#pp-plans .mp-continue{min-height:clamp(46px,7vh,58px)!important;font-size:clamp(.88rem,1.8vw,1rem)!important;}' +
+      '@media(max-width:480px){#pp-plans.pp-manage-screen{padding:6px!important}#pp-plans .mp-shell{width:100%!important;border-radius:18px!important;padding:12px 13px!important}#pp-plans .mp-card{padding:13px!important}}' +
+      '@media(max-height:700px){#pp-plans .mp-shell{max-height:96vh!important;max-height:96dvh!important;padding-top:10px!important;padding-bottom:10px!important}#pp-plans .mp-orb-wrap{height:54px!important;margin-bottom:4px!important}#pp-plans .mp-orb{width:44px!important;height:44px!important;border-width:2px!important}#pp-plans .mp-tabs{height:44px!important;margin-bottom:8px!important}#pp-plans .mp-card{padding-top:11px!important;padding-bottom:11px!important}#pp-plans .mp-divider{margin:9px 0!important}#pp-plans .mp-features{gap:5px!important}#pp-plans .mp-unsure{margin-top:7px!important;padding:8px 10px!important}#pp-plans .mp-foot{padding-top:7px!important}#pp-plans .mp-continue{min-height:44px!important}}' +
+      '@media(max-height:540px){#pp-plans .mp-head{height:30px!important;margin-bottom:4px!important}#pp-plans .mp-orb-wrap{height:34px!important}#pp-plans .mp-orb{width:30px!important;height:30px!important}#pp-plans .mp-tabs{height:38px!important;margin-bottom:6px!important}#pp-plans .mp-features li{font-size:.72rem!important}#pp-plans .mp-unsure-copy span{display:none!important}}' +
       '</style>' +
       '<main class="mp-shell">' +
         '<header class="mp-head"><button type="button" class="mp-close" id="mpClose" aria-label="Close">&#10005;</button><h2>Manage Your Plan</h2></header>' +
