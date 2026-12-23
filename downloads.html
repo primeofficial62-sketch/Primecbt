@@ -549,14 +549,19 @@
 
     /* ───── Actions ───── */
     async function openPdf(id) {
-      // Open the tab first so the browser doesn't block it as a popup
+      // Open the PRIME reader (not the browser's bare PDF viewer) so bookmarks,
+      // notes, thumbnails, AI explanations and page controls remain available offline.
       const w = window.open('', '_blank');
       try {
         const rec = await PrimeDownloads.get(id);
-        if (!rec) { if (w) w.close(); toast('That file is no longer on this device.'); refresh(); return; }
-        const url = URL.createObjectURL(new Blob([rec.blob], { type: 'application/pdf' }));
+        if (!rec || !rec.blob) {
+          if (w) w.close();
+          toast('That file is no longer on this device.');
+          refresh();
+          return;
+        }
+        const url = 'pdf-reader.html?id=' + encodeURIComponent(id) + '&offline=1';
         if (w) w.location.href = url; else location.href = url;
-        setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
       } catch (e) {
         if (w) w.close();
         toast("Couldn't open this PDF.");
