@@ -478,14 +478,31 @@ const MODES = [
   { name:'Mock Exam', route:'Mock Exam', desc:'Take a timed examination and review your result', color:'red', icon:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>' }
 ];
 
-let courses = [], catalogueCourses = [], loaded = false, query = '', selectedLevelView = 0, courseLoadPromise = null, courseCountById = new Map();
+let courses = [], catalogueCourses = [], loaded = false, query = '', selectedLevelView = Number(new URLSearchParams(location.hash.replace(/^#/, '')).get('level')) || 0, courseLoadPromise = null, courseCountById = new Map();
 let currentUser = null, savedCourseKeys = new Set(), savedCourseIds = new Set(), savedDepartmentCourses = [], courseScope = 'saved', courseScopeTouched = false;
 let studentLevel = 0, courseScopeError = false;
 let premiumFeatureFlags = {}; // private preview and live feature visibility
 const topicCache = {};   // course code -> {state:'loading'|'ready'|'error', rows:[]}
 
 const codeKey = c => String(c.code || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-const selectedId = () => { const m = location.hash.match(/course=([^&]+)/); return m ? decodeURIComponent(m[1]) : null; };
+const practiceHashParams = () => new URLSearchParams(location.hash.replace(/^#/, ''));
+const selectedId = () => practiceHashParams().get('course');
+const practiceRoute = (section, level, courseId) => ({ section, level: Number(level) || 0, courseId: courseId || null });
+const practiceRouteUrl = route => location.pathname + location.search + (route.section === 'levels' ? '' : '#level=' + route.level + (route.courseId ? '&course=' + encodeURIComponent(route.courseId) : ''));
+function pushPracticeRoute(section, level, courseId) {
+  const route = practiceRoute(section, level, courseId);
+  history.pushState({ ...(history.state || {}), primePracticeRoute: route }, '', practiceRouteUrl(route));
+  selectedLevelView = route.level;
+  resetSearch();
+}
+function restorePracticeRoute(event) {
+  const route = event.state && event.state.primePracticeRoute;
+  const params = practiceHashParams();
+  selectedLevelView = route ? Number(route.level) || 0 : Number(params.get('level')) || 0;
+  resetSearch();
+  applyLevelCourses(selectedLevelView);
+  window.scrollTo(0, 0);
+}
 const selectedLevel = () => selectedLevelView;
 const selectedCourse = () => courses.find(c => (c.ids || []).some(x => String(x) === selectedId())) || null;
 let tt; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3500); };
@@ -629,8 +646,23 @@ async function loadCourses() {
     description: pick(c, ['description','desc','details','summary']),
     count: 0
   }));
+  // Older course-only links did not include a level; recover it from the catalogue.
+  if (!selectedLevelView && selectedId()) {
+    const linkedCourse = catalogueCourses.find(c => String(c.id) === String(selectedId()));
+    if (linkedCourse) selectedLevelView = courseLevel(linkedCourse);
+  }
+  // Seed a real ancestor entry for refreshed deep links; do not add an entry while restoring.
+  if (!history.state?.primePracticeRoute) {
+    const initialCourseId = selectedId();
+    const initialRoute = practiceRoute(selectedLevelView ? 'courses' : 'levels', selectedLevelView, null);
+    history.replaceState({ ...(history.state || {}), primePracticeRoute: initialRoute }, '', practiceRouteUrl(initialRoute));
+    if (initialCourseId) {
+      const courseRoute = practiceRoute('course', selectedLevelView, initialCourseId);
+      history.pushState({ ...(history.state || {}), primePracticeRoute: courseRoute }, '', practiceRouteUrl(courseRoute));
+    }
+  }
   loaded = true;
-  applyLevelCourses(activeLevelAtStart);
+  applyLevelCourses(activeLevelAtStart || selectedLevelView);
 
   // Hydrate question totals without delaying navigation or the course list.
   countsPromise.then(rows => {
@@ -771,7 +803,7 @@ async function loadTopics(course) {
 }
 
 const link = (c, mode, extra) => 'practice-setup.html?courseId=' + enc(c.id) + '&courseIds=' + enc(c.ids.join(',')) +
-  '&course=' + enc(c.title) + '&mode=' + enc(mode) + (extra || '');
+  '&course=' + enc(c.title) + '&level=' + enc(selectedLevelView) + '&mode=' + enc(mode) + (extra || '');
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 
 function renderCourseDashboard(course, topicState) {
@@ -893,10 +925,32 @@ $('courseScopeTabs').addEventListener('click', event => {
 $('searchBtn').onclick = () => { const w = $('searchWrap'); w.classList.toggle('open'); if (w.classList.contains('open')) $('q').focus(); else resetSearch(); };
 function resetSearch() { query = ''; $('q').value = ''; }
 $('q').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); render(); });
-$('levelGrid').addEventListener('click', event => { const button = event.target.closest('[data-level]'); if (!button) return; selectedLevelView = Number(button.dataset.level); resetSearch(); applyLevelCourses(selectedLevelView); window.scrollTo(0,0); });
-$('backBtn').addEventListener('click', e => { if (selectedId()) { e.preventDefault(); resetSearch(); history.pushState(null, '', location.pathname + location.search + (selectedLevelView ? '#level=' + selectedLevelView : '')); render(); } else if (selectedLevelView) { e.preventDefault(); selectedLevelView = 0; resetSearch(); history.pushState(null, '', location.pathname + location.search); applyLevelCourses(0); window.scrollTo(0,0); } });
-window.addEventListener('hashchange', () => { resetSearch(); render(); window.scrollTo(0, 0); });
-window.addEventListener('popstate', render);
+$('levelGrid').addEventListener('click', event => {
+  const button = event.target.closest('[data-level]');
+  if (!button) return;
+  const level = Number(button.dataset.level);
+  pushPracticeRoute('courses', level, null);
+  applyLevelCourses(level);
+  window.scrollTo(0, 0);
+});
+$('courses').addEventListener('click', event => {
+  const card = event.target.closest('a[href^="#course="]');
+  if (!card) return;
+  event.preventDefault();
+  const courseId = new URLSearchParams(card.getAttribute('href').slice(1)).get('course');
+  if (!courseId) return;
+  pushPracticeRoute('course', selectedLevelView, courseId);
+  render();
+  window.scrollTo(0, 0);
+});
+$('backBtn').addEventListener('click', event => {
+  event.preventDefault();
+  if (history.state?.primePracticeRoute && history.state.primePracticeRoute.section !== 'levels') history.back();
+  else if (selectedId() || selectedLevelView) history.back();
+  else location.href = 'home.html';
+});
+// One popstate listener owns both the on-screen arrow and the device Back action.
+window.addEventListener('popstate', restorePracticeRoute);
 
 let rt; const refetch = () => { clearTimeout(rt); rt = setTimeout(loadCourses, 1500); };
 sb.channel('practice-live')

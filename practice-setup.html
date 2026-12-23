@@ -666,6 +666,9 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     const params = new URLSearchParams(location.search);
     const courseIdParam = (params.get('courseId') || '').trim();
     const courseIdsParam = (params.get('courseIds') || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const practiceLevelParam = Number(params.get('level')) || 0;
+    // Attach route metadata to this existing document entry without creating a duplicate.
+    history.replaceState({ ...(history.state || {}), primePracticeRoute: { section: 'practice', level: practiceLevelParam, courseId: courseIdParam || courseIdsParam[0] || null, screen: 'setup' } }, '', location.href);
     const topicParam = (params.get('course') || params.get('topic') || '').trim();
     const topicKeyParam = (params.get('topicKey') || '').trim();
     const topicNameParam = (params.get('topicName') || '').trim();
@@ -1342,6 +1345,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         course: id,
         courseId: id,
         courseIds: (courseIdsParam.length ? courseIdsParam : [id]).join(','),
+        level: String(practiceLevelParam || 0),
         topic: String(courseTitleOf(state.course) || topicParam),
         count: String(state.count),
         difficulty: usesDifficulty() ? state.difficulty : 'mixed',
