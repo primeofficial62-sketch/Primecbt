@@ -113,6 +113,7 @@ export default {
       if (url.pathname.startsWith("/api/r2-upload/")) return uploadToR2(request, env, url);
       if (url.pathname.startsWith("/api/material-pdf/")) return readFromR2(request, env, url);
       if (url.pathname.startsWith("/api/")) return json({ error: "API route not found." }, 404);
+      if (url.pathname === "/") return env.ASSETS.fetch(new Request(new URL("/home.html", request.url), request));
       return env.ASSETS.fetch(request);
     } catch (error) {
       console.error("PRIME CBT Worker request failed:", error?.stack || error);
