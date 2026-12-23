@@ -616,24 +616,30 @@ body .profile-menu-item{background:#10192B!important;background-color:#10192B!im
 body .profile-menu-item>b,body .shortcut-arrow{color:#94A3B8!important}
 body .profile-edit-link,body .section-link{color:#31D3A2!important}
 
+
+/* Approved profile top bar and working plan shortcut */
+.profile-brandbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;min-height:62px;padding:max(8px,env(safe-area-inset-top)) var(--pad) 8px;background:#070D1C;border-bottom:1px solid #273852}
+.profile-brand{font-size:16px;font-weight:800;letter-spacing:.045em;color:#F8FAFC;text-decoration:none}
+.profile-settings-button{width:42px;height:42px;display:grid;place-items:center;border:1px solid #273852;border-radius:50%;background:#10192B;color:#31D3A2}
+.profile-settings-button svg{width:20px;height:20px}
+.profile-shortcut{font-family:Inter,system-ui,sans-serif;text-align:left;cursor:pointer}
+button.profile-shortcut{width:100%;appearance:none;-webkit-appearance:none}
+button.profile-shortcut:focus-visible{outline:2px solid #31D3A2;outline-offset:3px}
+.plan-shortcut .plan-status{display:none!important}
+.plan-shortcut #planSummary{max-width:100%;padding-right:12px}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=20261206r6">
 
 </head>
 <body class="pn-has-bottom pn-shared-nav-ready" data-nav="bottom-only">
   <div class="app">
-    <!-- Top Bar -->
-    <header class="topbar">
-      <a href="home.html" class="back-btn" aria-label="Back to Home">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M15 18l-6-6 6-6"/>
-        </svg>
+    <header class="profile-brandbar">
+      <a class="profile-brand" href="home.html" aria-label="PRIME CBT home">PRIME CBT</a>
+      <a class="profile-settings-button" href="settings.html" aria-label="Open settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 1.7-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V20h-2.4v-.2a1.7 1.7 0 0 0-1.03-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-1.7-1.7.06-.06A1.7 1.7 0 0 0 8.4 15a1.7 1.7 0 0 0-1.56-1.03H6v-2.4h.84A1.7 1.7 0 0 0 8.4 10a1.7 1.7 0 0 0-.34-1.88L8 8.06l1.7-1.7.06.06a1.7 1.7 0 0 0 1.88.34A1.7 1.7 0 0 0 12.67 5.2V5h2.4v.2a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.7 1.7-.06.06A1.7 1.7 0 0 0 19.4 10a1.7 1.7 0 0 0 1.56 1.03h.2v2.4h-.2A1.7 1.7 0 0 0 19.4 15Z"/></svg>
       </a>
-
-      <div class="topbar-text">
-        <h1>Profile</h1>
-        <p>Your account &amp; preferences</p>
-      </div>
     </header>
 
     <!-- Content -->
@@ -667,13 +673,13 @@ body .profile-edit-link,body .section-link{color:#31D3A2!important}
           <small>Progress and history</small>
           <span class="shortcut-arrow" aria-hidden="true">›</span>
         </a>
-        <div class="profile-shortcut plan-shortcut">
+        <button type="button" class="profile-shortcut plan-shortcut" id="planShortcut" aria-label="View or manage your PRIME CBT plan">
           <span class="shortcut-icon" aria-hidden="true">♛</span>
           <strong>My Plan</strong>
-          <small>Subscription and access</small>
+          <small id="planSummary">Loading your current plan…</small>
           <span class="shortcut-arrow" aria-hidden="true">›</span>
           <div id="proBanner" class="plan-status" hidden></div>
-        </div>
+        </button>
       </section>
 
       <section class="profile-menu full" aria-label="Profile options">
@@ -684,7 +690,7 @@ body .profile-edit-link,body .section-link{color:#31D3A2!important}
         <a class="profile-menu-item" href="leaderboard.html"><span class="profile-menu-icon">♜</span><span><strong>Achievements &amp; leaderboard</strong><small>View milestones and rankings</small></span><b>›</b></a>
         <a class="profile-menu-item" href="settings.html"><span class="profile-menu-icon">?</span><span><strong>Help &amp; support</strong><small>Get help with PRIME CBT</small></span><b>›</b></a>
       </section>
-    </main>ain>
+    </main>
 
     <!-- Shared navigation is injected once by nav.js. -->
   </div>
@@ -966,6 +972,17 @@ body .profile-edit-link,body .section-link{color:#31D3A2!important}
         if (window.PrimePro) {
           PrimePro.init(sb, { intro: false }).then(function () {
             PrimePro.mount($('proBanner'), { compact: true });
+            const plan = PrimePro.status() || {};
+            const summary = plan.is_unlimited ? 'Unlimited access' :
+              (plan.is_pro ? ((plan.plan_name || 'Pro') + ' plan active') :
+              ((plan.plan_name || plan.plan || 'Basic') + ' plan • View access'));
+            $('planSummary').textContent = summary;
+          }).catch(function (error) {
+            console.warn('[profile] plan status unavailable:', error);
+            $('planSummary').textContent = 'View your plan and access';
+          });
+          $('planShortcut').addEventListener('click', function () {
+            if (window.PrimePro) PrimePro.openPlans();
           });
           document.addEventListener('prime:pro-changed', function () {
             PrimePro.mount($('proBanner'), { compact: true });
