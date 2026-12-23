@@ -5,7 +5,7 @@ import test from "node:test";
 const source = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
 
 test("Manage Your Plan is a genuinely compact centered dialog on phones", () => {
-  assert.match(source, /width:min\(86vw,360px\)!important;max-width:360px!important;height:auto!important;max-height:78dvh!important/);
+  assert.match(source, /width:min\(78vw,320px\)!important;max-width:320px!important;height:64dvh!important;max-height:64dvh!important/);
   assert.match(source, /background:rgba\(3,8,18,\.78\)!important/);
   assert.match(source, /align-items:center!important;justify-content:center!important/);
   assert.match(source, /display:flex!important;flex-direction:column!important/);
@@ -22,12 +22,12 @@ test("Manage Your Plan content and primary action remain usable in a compact dia
 test("Manage Your Plan adapts compactly to short screens and tablets", () => {
   assert.match(source, /@media\(max-height:620px\)/);
   assert.match(source, /@media\(min-width:600px\)/);
-  assert.match(source, /width:min\(64vw,480px\)!important;max-width:480px!important;max-height:80dvh!important/);
+  assert.match(source, /width:min\(60vw,360px\)!important;max-width:360px!important;height:68dvh!important;max-height:68dvh!important/);
 });
 
 test("Manage Your Plan stays constrained on desktop", () => {
   assert.match(source, /@media\(min-width:900px\)/);
-  assert.match(source, /width:min\(58vw,620px\)!important;max-width:620px!important;max-height:76dvh!important/);
+  assert.match(source, /width:min\(48vw,480px\)!important;max-width:480px!important;height:68dvh!important;max-height:68dvh!important/);
 });
 
 test("Legacy full-screen panel sizing is not reintroduced in the active layout", () => {
