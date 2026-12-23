@@ -11,6 +11,7 @@ on:
       - "prime-pro-popup.css"
       - "prime-pro-popup.js"
       - "wrangler.jsonc"
+      - ".assetsignore"
       - "package.json"
       - ".github/workflows/deploy-cloudflare.yml"
   workflow_dispatch:
