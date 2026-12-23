@@ -74,7 +74,7 @@ function defaultPremiumPlanFeatures() {
   const result = { basic: {}, pro: {}, elite: {} };
   const alwaysFree = new Set(['unlimited_practice', 'full_mock_exams', 'advanced_practice_modes']);
   PREMIUM_FEATURE_KEYS.forEach(function (key) {
-    result.basic[key] = alwaysFree.has(key);
+    result.basic[key] = alwaysFree.has(key) || key === 'learn_full_lessons';
     result.pro[key] = true;
     result.elite[key] = true;
   });
