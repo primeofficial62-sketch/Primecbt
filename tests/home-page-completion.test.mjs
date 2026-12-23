@@ -23,7 +23,8 @@ test('Home does not display an unfinished Campus Noticeboard placeholder', () =>
   assert.doesNotMatch(home, /Campus Noticeboard|Campus noticeboard is being prepared|campus-noticeboard/);
 });
 
-test('Home retains the real notification feed and latest updates', () => {
+test('Home has no announcement card but retains the real notification feed and latest updates', () => {
+  assert.doesNotMatch(home, /annBanner|annTitle|annText|renderAnnouncement|notification_dismissals/);
   assert.match(home, /id="updatesSection"/);
   assert.match(home, /function renderUpdates\(\)/);
   assert.match(home, /notification\.html/);
