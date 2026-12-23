@@ -6,8 +6,8 @@ const reader = await readFile(new URL("../pdf-reader.html", import.meta.url), "u
 
 test("reader tool cloud sync isolates local notes when accounts change on one device", () => {
   assert.match(reader, /readerToolsUserKey\(readerTools\.local_owner_id\)/);
-  assert.match(reader, /readerToolsUserKey\(user\.id\)/);
-  assert.match(reader, /readerTools\.local_owner_id !== user\.id/);
+  assert.match(reader, /readerToolsUserKey\(userId\)/);
+  assert.match(reader, /readerTools\.local_owner_id !== userId/);
   assert.match(reader, /storeSet\(readerToolsUserKey\(readerTools\.local_owner_id\), readerTools\)/);
 });
 
