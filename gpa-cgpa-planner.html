@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070D1C">
+  <title>GPA &amp; CGPA Planner — PRIME CBT</title>
+  <link rel="icon" href="/prime-cbt-app-icon.svg">
+  <link rel="stylesheet" href="responsive.css">
+  <link rel="stylesheet" href="nav.css">
+  <style>
+    :root{color-scheme:dark;--bg:#070D1C;--panel:#10192B;--panel2:#142139;--line:#263750;--text:#F4F7FB;--muted:#9BAAC0;--mint:#31D3A2;--danger:#FF7777}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}
+    .app{width:min(100%,760px);min-height:100dvh;margin:auto;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+    header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 16px;background:rgba(7,13,28,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+    .back{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:22px}
+    h1{font-size:1.02rem;margin:0}header p{margin:3px 0 0;color:var(--muted);font-size:.76rem}
+    main{padding:18px 14px;display:grid;gap:14px}.intro{padding:18px;border-radius:18px;background:linear-gradient(135deg,#122b3a,var(--panel) 65%);border:1px solid #285044}
+    .eyebrow{color:var(--mint);font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}.intro h2{margin:7px 0;font-size:1.4rem}.intro p{margin:0;color:var(--muted);font-size:.86rem;line-height:1.55}
+    .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;min-width:0}
+    .stat span{display:block;color:var(--muted);font-size:.75rem}.stat strong{display:block;font-size:1.8rem;margin-top:6px;font-variant-numeric:tabular-nums}.stat small{color:var(--muted);font-size:.7rem}
+    .card h3{font-size:.95rem;margin:0 0 13px}.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:grid;gap:6px;min-width:0}.field.full{grid-column:1/-1}.field label{font-size:.75rem;color:var(--muted)}input,select{width:100%;min-width:0;height:44px;border-radius:11px;border:1px solid var(--line);background:#091326;color:var(--text);padding:0 11px;font:inherit;font-size:16px}
+    input:focus,select:focus{outline:2px solid rgba(49,211,162,.3);border-color:var(--mint)}
+    .btn{min-height:44px;border:1px solid var(--line);border-radius:11px;padding:0 15px;background:var(--panel2);color:var(--text);font-weight:700;cursor:pointer}.btn.primary{background:var(--mint);color:#05251C;border-color:var(--mint)}.btn:disabled{opacity:.5}
+    .form-actions{display:flex;gap:9px;margin-top:12px}.form-actions .primary{flex:1}
+    .term-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.term-head h3{margin:0}.term-head select{max-width:180px}
+    .course-list{display:grid;gap:8px}.course{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--line);border-radius:12px;background:#0B1527}.course-info{flex:1;min-width:0}.course-info strong{display:block;font-size:.83rem;overflow-wrap:anywhere}.course-info small{color:var(--muted);font-size:.72rem}.grade{font-weight:800;color:var(--mint);white-space:nowrap}.remove{border:0;background:transparent;color:#F58A8A;font-size:1.1rem;padding:8px;cursor:pointer}
+    .empty{padding:22px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:.82rem}.notice{padding:12px;border-radius:12px;background:#10263A;color:#C7D8E9;font-size:.78rem;line-height:1.5}.error{color:var(--danger)}[hidden]{display:none!important}
+    .scale-note{color:var(--muted);font-size:.72rem;line-height:1.5;margin-top:9px}
+    @media(max-width:420px){.field-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:1.55rem}}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="prime-auth.js?v=20261223"></script>
+</head>
+<body data-nav-parent="profile.html">
+<div class="app">
+  <header><a class="back" href="profile.html" aria-label="Back to profile">‹</a><div><h1>GPA &amp; CGPA Planner</h1><p>Track course grades and plan your academic performance</p></div></header>
+  <main>
+    <section class="intro"><div class="eyebrow">Academic planner</div><h2>Your grades, clearly organised.</h2><p>Add courses by semester, enter credit units and grades, and PRIME CBT will calculate your semester GPA and cumulative CGPA.</p></section>
+    <div id="loading" class="notice">Checking your account and Premium access…</div>
+    <section id="locked" class="card" hidden><h3>Premium feature</h3><p id="lockedText" class="scale-note">The GPA &amp; CGPA Planner is not available on your current plan, or it has been switched off by the administrator.</p><a class="btn primary" href="profile.html" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:12px">Back to Profile</a></section>
+    <div id="planner" hidden>
+      <section class="stats">
+        <div class="stat"><span>Current semester GPA</span><strong id="semesterGpa">0.00</strong><small id="semesterUnits">0 credit units</small></div>
+        <div class="stat"><span>Cumulative CGPA</span><strong id="cgpa">0.00</strong><small id="overallUnits">0 credit units recorded</small></div>
+      </section>
+      <section class="card">
+        <h3>Add a course result</h3>
+        <form id="courseForm">
+          <div class="field-grid">
+            <div class="field full"><label for="semester">Semester</label><input id="semester" maxlength="50" placeholder="e.g. 200 Level — First Semester" required></div>
+            <div class="field full"><label for="courseName">Course title or code</label><input id="courseName" maxlength="90" placeholder="e.g. BIO 201 — Genetics" required></div>
+            <div class="field"><label for="units">Credit units</label><input id="units" type="number" min="1" max="30" step="1" value="3" required></div>
+            <div class="field"><label for="grade">Grade</label><select id="grade"><option value="5">A — 5 points</option><option value="4">B — 4 points</option><option value="3">C — 3 points</option><option value="2">D — 2 points</option><option value="1">E — 1 point</option><option value="0">F — 0 points</option></select></div>
+            <div class="field full"><label for="scale">Grading scale</label><select id="scale"><option value="5">5-point scale (A–F)</option><option value="4">4-point scale (A–F)</option></select></div>
+          </div>
+          <p class="scale-note">On a 4-point scale, grades are recalculated as A=4, B=3, C=2, D=1 and F=0. Keep the same scale your institution uses for all semesters.</p>
+          <div class="form-actions"><button class="btn primary" type="submit">Add course result</button><button class="btn" id="clearForm" type="reset">Clear</button></div>
+        </form>
+      </section>
+      <section class="card">
+        <div class="term-head"><h3>Course results</h3><select id="termFilter" aria-label="Filter semester"><option value="all">All semesters</option></select></div>
+        <div id="courseList" class="course-list"><div class="empty">No course results added yet.</div></div>
+      </section>
+      <div class="notice">Your planner is saved on this device under your signed-in account. Use the same device and browser to access these entries. Your results are private to your account on this device.</div>
+    </div>
+  </main>
+</div>
+<script>
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const KEY='prime-gpa-cgpa-v1:';
+  let db=null,user=null,rows=[],scale=5;
+  const pointsFor=(value)=>{const v=Number(value);return scale===4?(v===5?4:v===4?3:v===3?2:v===2?1:0):v;};
+  const fmt=n=>Number(n||0).toFixed(2);
+  const key=()=>KEY+user.id;
+  function save(){try{localStorage.setItem(key(),JSON.stringify({version:1,scale,rows}));}catch(e){throw new Error('Could not save your planner on this device. Check available storage.');}}
+  function weighted(list){const units=list.reduce((n,r)=>n+r.units,0);const points=list.reduce((n,r)=>n+r.units*r.points,0);return {units,gpa:units?points/units:0};}
+  function render(){
+    const term=$('termFilter').value||'all';
+    const allTerms=[...new Set(rows.map(r=>r.semester))].sort((a,b)=>a.localeCompare(b));
+    const selected=term==='all'?rows:rows.filter(r=>r.semester===term);
+    const current=weighted(selected),overall=weighted(rows);
+    $('semesterGpa').textContent=fmt(current.gpa);$('semesterUnits').textContent=current.units+' credit units';
+    $('cgpa').textContent=fmt(overall.gpa);$('overallUnits').textContent=overall.units+' credit units recorded';
+    const prior=term;
+    $('termFilter').innerHTML='<option value="all">All semesters</option>'+allTerms.map(t=>'<option value="'+escapeAttr(t)+'">'+escapeHtml(t)+'</option>').join('');
+    $('termFilter').value=allTerms.includes(prior)?prior:'all';
+    $('courseList').innerHTML=selected.length?selected.slice().sort((a,b)=>a.semester.localeCompare(b.semester)||a.name.localeCompare(b.name)).map(r=>'<article class="course"><div class="course-info"><strong>'+escapeHtml(r.name)+'</strong><small>'+escapeHtml(r.semester)+' · '+r.units+' unit'+(r.units===1?'':'s')+'</small></div><span class="grade">'+r.grade+' · '+r.points+'pt</span><button class="remove" type="button" data-remove="'+r.id+'" aria-label="Remove '+escapeAttr(r.name)+'">×</button></article>').join(''):'<div class="empty">No results in this view. Add a course result above.</div>';
+  }
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function escapeAttr(s){return escapeHtml(s);}
+  async function init(){
+    try{
+      if(!window.PrimeAuth||!PrimeAuth.client)throw new Error('Secure sign-in service is unavailable. Reload the page.');
+      db=PrimeAuth.client;
+      const {session}=await PrimeAuth.waitForInitialSession();
+      if(!session){location.href='auth.html?next=gpa-cgpa-planner.html';return;}
+      user=session.user;
+      const {data:allowed,error}=await db.rpc('prime_premium_feature_allowed',{p_feature_key:'gpa_cgpa_planner'});
+      if(error)throw error;
+      $('loading').hidden=true;
+      if(allowed!==true){$('locked').hidden=false;return;}
+      let stored=null;try{stored=JSON.parse(localStorage.getItem(key())||'null');}catch(_){}
+      if(stored&&Array.isArray(stored.rows)){rows=stored.rows.filter(r=>r&&typeof r.name==='string'&&typeof r.semester==='string'&&Number.isFinite(r.units)&&Number.isFinite(r.points));scale=stored.scale===4?4:5;}
+      $('scale').value=String(scale);$('planner').hidden=false;render();
+    }catch(e){$('loading').textContent=e.message||'Could not load the GPA planner. Please retry.';$('loading').classList.add('error');}
+  }
+  $('scale').addEventListener('change',()=>{scale=Number($('scale').value)===4?4:5;$('grade').innerHTML=scale===4?'<option value="5">A — 4 points</option><option value="4">B — 3 points</option><option value="3">C — 2 points</option><option value="2">D — 1 point</option><option value="0">F — 0 points</option>':'<option value="5">A — 5 points</option><option value="4">B — 4 points</option><option value="3">C — 3 points</option><option value="2">D — 2 points</option><option value="1">E — 1 point</option><option value="0">F — 0 points</option>';});
+  $('courseForm').addEventListener('submit',e=>{
+    e.preventDefault();const semester=$('semester').value.trim(),name=$('courseName').value.trim(),units=Number($('units').value),grade=$('grade').selectedOptions[0].text.split(' — ')[0],raw=Number($('grade').value);
+    if(!semester||!name||!Number.isInteger(units)||units<1||units>30)return;
+    const points=scale===4?(raw===5?4:raw===4?3:raw===3?2:raw===2?1:0):raw;
+    rows.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),semester,name,units,grade,points});
+    try{save();$('courseForm').reset();$('units').value='3';$('scale').value=String(scale);render();}catch(err){rows.pop();alert(err.message);}
+  });
+  $('termFilter').addEventListener('change',render);
+  $('courseList').addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(!b)return;const old=rows;rows=rows.filter(r=>r.id!==b.dataset.remove);try{save();render();}catch(err){rows=old;alert(err.message);}});
+  $('clearForm').addEventListener('click',()=>{setTimeout(()=>{$('scale').value=String(scale);},0);});
+  init();
+})();
+</script>
+<script src="nav.js?v=20261223-gpa-planner" defer></script>
+</body>
+</html>
