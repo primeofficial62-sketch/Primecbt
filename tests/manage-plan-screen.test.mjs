@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const source = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
+const screenStart = source.indexOf("async function openPlans()");
+const screenEnd = source.indexOf("async function buy(", screenStart);
+const screen = source.slice(screenStart, screenEnd);
+
+test("Manage Your Plan is an opaque deep-navy and mint screen", () => {
+  assert.match(screen, /background:#070D1C!important;background-color:#070D1C!important;background-image:none!important/);
+  assert.match(screen, /mp-card\.mp-basic\{background:#31D3A2/);
+  assert.match(screen, /background:#102943/);
+  assert.match(screen, /mp-orb-wrap:before/);
+});
+
+test("plan selector follows Basic, Pro, Elite and updates its sliding indicator", () => {
+  assert.match(screen, /data-index="0" aria-pressed="true">Basic/);
+  assert.match(screen, /data-index="1" aria-pressed="false">Pro/);
+  assert.match(screen, /data-index="2" aria-pressed="false">Elite/);
+  assert.match(screen, /indicator\.style\.setProperty\('--mp-index', String\(selectedIndex\)\)/);
+});
+
+test("plan content comes from the existing Supabase plan status and free limits", () => {
+  assert.match(screen, /Array\.isArray\(st\.plans\)/);
+  assert.match(screen, /st\.basic_benefits/);
+  assert.match(screen, /plan\.benefits/);
+  assert.match(screen, /durationTxt\(proPlan\)/);
+  assert.match(screen, /durationTxt\(elitePlan\)/);
+});
+
+test("current and unlimited plans cannot be purchased again from the browser", () => {
+  assert.match(screen, /if \(isCurrent\) \{[\s\S]*?continueBtn\.disabled = true/);
+  assert.match(screen, /currentId === 'unlimited'[\s\S]*?continueBtn\.disabled = true/);
+  assert.match(screen, /buy\(plan\.code, continueBtn\)/);
+  assert.match(source, /db\.functions\.invoke\('paystack-init', \{ body: \{ package_code: code \} \}\)/);
+});
+
+test("one-week trial control is omitted when the backend has no trial support", () => {
+  assert.doesNotMatch(screen, /mp-trial|trial-toggle|trialToggle|Try a plan for 1 week/);
+});
