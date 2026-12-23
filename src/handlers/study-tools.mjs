@@ -301,7 +301,7 @@ export async function handleStudyTools(request, env) {
       const lessonText = String(body.lesson_text || "").replace(/\0/g, "").trim().slice(0, 16000);
       if (lessonText.length < 80) throw new HttpError(400, "Open a lesson with enough content before creating flashcards.");
       const title = String(body.lesson_title || "PRIME Learn lesson").slice(0, 180);
-      const prompt = "Create 8 to 12 useful active-recall flashcards from this PRIME Learn lesson. Use only the supplied lesson text. Each front must ask one clear question or name one concept; each back must give a concise but accurate answer. Avoid duplicate cards, vague prompts and unsupported facts. Return JSON: {\\"flashcards\\":[{\\"front\\":\\"\\",\\"back\\":\\"\\"}]} .\n" +
+      const prompt = "Create 8 to 12 useful active-recall flashcards from this PRIME Learn lesson. Use only the supplied lesson text. Each front must ask one clear question or name one concept; each back must give a concise but accurate answer. Avoid duplicate cards, vague prompts and unsupported facts. Return JSON: {\"flashcards\":[{\"front\":\"\",\"back\":\"\"}]}.\n" +
         "LESSON: " + title + "\n<lesson>\n" + lessonText + "\n</lesson>";
       const output = await generateStudyJson(env, url, [], SYSTEM, lessonText, prompt);
       const flashcards = Array.isArray(output?.flashcards)
