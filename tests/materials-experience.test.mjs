@@ -23,6 +23,7 @@ test("PDF reader renders page thumbnails on demand instead of eagerly rendering 
   assert.match(reader, /thumbIO\s*=\s*new IntersectionObserver/);
   assert.match(reader, /rootMargin:\s*'220px 0px'/);
   assert.match(reader, /renderThumbnail\(Number\(entry\.target\.dataset\.pageNo\),entry\.target\)/);
+  assert.match(reader, /while\(thumbCache\.size>48\)/);
   assert.doesNotMatch(reader, /Promise\.all\(\[renderThumbBatch\(\),renderThumbBatch\(\)\]\)/);
 });
 
