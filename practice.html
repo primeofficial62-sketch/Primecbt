@@ -803,7 +803,7 @@ async function loadTopics(course) {
 }
 
 const link = (c, mode, extra) => 'practice-setup.html?courseId=' + enc(c.id) + '&courseIds=' + enc(c.ids.join(',')) +
-  '&course=' + enc(c.title) + '&mode=' + enc(mode) + (extra || '');
+  '&course=' + enc(c.title) + '&level=' + enc(selectedLevelView) + '&mode=' + enc(mode) + (extra || '');
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 
 function renderCourseDashboard(course, topicState) {
