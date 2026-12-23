@@ -2440,13 +2440,13 @@ html body > #explainSheet .ex-all-complete{
     async function runExplainAll() {
       if ((!pdfDoc && !officeMode) || !material || explainBusy) return;
       abortActiveExplain();
-      const controller = new AbortController();
-      activeExplainController = controller;
       const pageCount = pdfDoc ? pdfDoc.numPages : (officeSlides && officeSlides.length) || 1;
       if (!Number.isFinite(pageCount) || pageCount < 1) {
         showExError('The page count is not available yet. Please wait for the PDF to finish loading and try again.');
         return;
       }
+      const controller = new AbortController();
+      activeExplainController = controller;
 
       const myReq = ++exReq;
       const tokPromise = authToken();
