@@ -1174,7 +1174,6 @@ html body > #explainSheet .ex-all-complete{
     // Preserve the established reconnect retry hook; foreground refresh is additive.
     window.addEventListener('online', () => syncReaderToolsCloud());
     window.addEventListener('focus', refreshReaderToolsOnReturn);
-    window.addEventListener('focus', refreshReaderToolsOnReturn);
     window.addEventListener('pageshow', refreshReaderToolsOnReturn);
     document.addEventListener('visibilitychange', refreshReaderToolsOnReturn);
     // A light foreground-only poll keeps two open reader sessions reasonably in sync.
