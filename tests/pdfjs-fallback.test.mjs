@@ -22,3 +22,10 @@ test("active and legacy course topic extraction retry PDF.js from a fallback CDN
   assert.match(legacy, /PDF reader CDN timed out/);
   assert.match(legacy, /pdfReady = null/);
 });
+
+
+test("active Materials extraction preserves the worker URL paired with the loaded PDF.js CDN", async () => {
+  const learn = await read("learn.js");
+  assert.match(learn, /await ensurePdfJs\(\); \/\/ Keep the worker URL paired with whichever CDN script loaded successfully\./);
+  assert.doesNotMatch(learn, /async function extractMaterialTopics\(url\)\s*\{\s*await ensurePdfJs\(\);pdfjsLib\.GlobalWorkerOptions\.workerSrc=/);
+});
