@@ -80,14 +80,14 @@ async function premiumFeatureForRequest(request) {
 }
 
 async function primeAiAccessResponse(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const featureKey = await premiumFeatureForRequest(request);
   const json = (body, status) => new Response(JSON.stringify(body), {
     status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
   });
   if (!token) return json({ error: "Please sign in to use PRIME AI.", code: "AUTH_REQUIRED" }, 401);
   if (!featureKey) return null;
-  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\\/$/, "");
+  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
   const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
   try {
     const response = await fetch(url + "/rest/v1/rpc/prime_premium_feature_allowed", {
