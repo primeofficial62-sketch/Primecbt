@@ -175,7 +175,7 @@ const kind = P.get('kind') || '';
 let wantCount = Math.max(1, parseInt(P.get('count'), 10) || 10);
 const difficulty = ['easy','medium','hard','mixed'].includes(P.get('difficulty')) ? P.get('difficulty') : 'mixed';
 const mode = P.get('mode') === 'timed' ? 'timed' : 'practice';
-const instant = true; // Show green correct / red incorrect feedback immediately in both Practice and Mock CBT.
+const instant = mode !== 'timed' && kind !== 'mock'; // Learning practice gives instant feedback; timed/mock exams reveal answers after submission.
 const randomize = P.get('randomize') !== 'false';
 const nonce = P.get('s') || '';
 const retakeId = (P.get('retake') || '').trim();   // id of the finished session to retake (same questions, new order)
