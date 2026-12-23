@@ -60,19 +60,19 @@ async function extractMaterialTopics(url){
  await ensurePdfJs();pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
  const loadingTask=pdfjsLib.getDocument({url,rangeChunkSize:131072,disableAutoFetch:true});
  let timeoutId=null,pdf=null;
- const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>{try{loadingTask.destroy();}catch(_){}reject(new Error('PDF topic extraction timed out after 45 seconds.'));},45000);});
+ const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>{try{loadingTask.destroy().catch(()=>{});}catch(_){}reject(new Error('PDF topic extraction timed out after 45 seconds.'));},45000);});
  const work=(async()=>{
   pdf=await loadingTask.promise;
   let raw=[];
   const outline=await pdf.getOutline();const walk=(items)=>{(items||[]).forEach(x=>{if(x.title)raw.push(x.title);if(x.items?.length)walk(x.items);});};walk(outline);
-  if(raw.length<3){const lines=[],sizes=[];for(let p=1;p<=Math.min(pdf.numPages,60);p++){const tc=await(await pdf.getPage(p)).getTextContent(),rows=new Map();tc.items.forEach(it=>{if(!it.str.trim())return;const y=Math.round(it.transform[5]),r=rows.get(y)||{text:'',size:0};r.text+=it.str+' ';r.size=Math.max(r.size,it.height||0);rows.set(y,r);});rows.forEach(r=>{lines.push(r);sizes.push(r.size);});}sizes.sort((a,b)=>a-b);const median=sizes[Math.floor(sizes.length/2)]||10;raw=lines.filter(x=>x.size>=median*1.25||/^(chapter|unit|module|lesson|topic|section)\\s+[\\w.]+/i.test(x.text.trim())).map(x=>x.text);}
+  if(raw.length<3){const lines=[],sizes=[];for(let p=1;p<=Math.min(pdf.numPages,60);p++){const tc=await(await pdf.getPage(p)).getTextContent(),rows=new Map();tc.items.forEach(it=>{if(!it.str.trim())return;const y=Math.round(it.transform[5]),r=rows.get(y)||{text:'',size:0};r.text+=it.str+' ';r.size=Math.max(r.size,it.height||0);rows.set(y,r);});rows.forEach(r=>{lines.push(r);sizes.push(r.size);});}sizes.sort((a,b)=>a-b);const median=sizes[Math.floor(sizes.length/2)]||10;raw=lines.filter(x=>x.size>=median*1.25||/^(chapter|unit|module|lesson|topic|section)\s+[\w.]+/i.test(x.text.trim())).map(x=>x.text);}
   return raw;
  })();
  let raw=[];
  try{raw=await Promise.race([work,timeout]);}
  finally{clearTimeout(timeoutId);try{if(pdf)await pdf.destroy();else await loadingTask.destroy();}catch(_){}}
- const stop=/^(contents?|table of contents|references?|bibliography|index|preface|foreword|acknowledg\\w*|summary|conclusions?|objectives?|review questions?|exercises?|answers?|appendix.*|further reading|abstract|glossary)$/i,seen=new Set(),out=[];
- raw.forEach(value=>{let t=String(value||'').replace(/\\s+/g,' ').replace(/^\\s*((chapter|topic|unit|module|lesson|section)\\s*)?([0-9]+(\\.[0-9]+)*|[ivxl]+)[.):\\-\\s]+/i,'').replace(/[.:\\s]+$/,'').trim();const k=topicKey(t);if(t.length>=4&&t.length<=100&&!stop.test(t)&&/[a-z]/i.test(t)&&k&&!seen.has(k)){seen.add(k);out.push(t);}});
+ const stop=/^(contents?|table of contents|references?|bibliography|index|preface|foreword|acknowledg\w*|summary|conclusions?|objectives?|review questions?|exercises?|answers?|appendix.*|further reading|abstract|glossary)$/i,seen=new Set(),out=[];
+ raw.forEach(value=>{let t=String(value||'').replace(/\s+/g,' ').replace(/^\s*((chapter|topic|unit|module|lesson|section)\s*)?([0-9]+(\.[0-9]+)*|[ivxl]+)[.):\-\s]+/i,'').replace(/[.:\s]+$/,'').trim();const k=topicKey(t);if(t.length>=4&&t.length<=100&&!stop.test(t)&&/[a-z]/i.test(t)&&k&&!seen.has(k)){seen.add(k);out.push(t);}});
  return out.slice(0,50);
 }
 function renderCoursePdfMaterials(){
