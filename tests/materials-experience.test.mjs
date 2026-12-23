@@ -53,3 +53,17 @@ test("Materials provides a direct, accessible route to offline downloads", async
   assert.match(downloads, /id="downloadListContainer"/);
   assert.match(downloads, /PrimeDownloads/);
 });
+
+test("Materials library cards use the shared navy-and-mint design without inline blue overrides", async () => {
+  const materials = await read("materials.html");
+  const learn = await read("learn.js");
+  assert.match(materials, /\.learn-choice-card\s*\{[\s\S]*?border:\s*1px solid var\(--border\)/);
+  assert.match(materials, /\.learn-choice-card\s*\{[\s\S]*?background:\s*var\(--glass\)/);
+  assert.match(materials, /#learnPdfMaterials \.learn-pdf-card\s*\{[\s\S]*?border:1px solid var\(--border\)/);
+  assert.doesNotMatch(materials, /#365578|#122746|#0C1D37|#173453|#102644/i);
+  const start = learn.indexOf("function renderCourses(){");
+  const end = learn.indexOf("\nfunction openLevel(", start);
+  const renderer = learn.slice(start, end);
+  assert.doesNotMatch(renderer, /css\.setProperty/);
+  assert.match(renderer, /class="learn-choice-card course-card"/);
+});
