@@ -381,39 +381,39 @@
       '#pp-plans .mp-close{position:absolute;left:0;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:1px solid #153A58;background:#10243B;color:#F4F8FC;display:grid;place-items:center;font-size:1.25rem;cursor:pointer;}' +
       '#pp-plans .mp-orb-wrap{height:132px;display:flex;align-items:center;justify-content:center;position:relative;flex:none;margin:0 0 10px;}' +
       '#pp-plans .mp-orb-wrap:before{content:"";position:absolute;width:176px;height:116px;border-radius:50%;background:radial-gradient(ellipse,rgba(49,211,162,.23) 0%,rgba(49,211,162,.09) 42%,rgba(7,13,28,0) 74%);filter:blur(10px);}' +
-      '#pp-plans .mp-orb{position:relative;width:86px;height:86px;border-radius:50%;border:4px solid #31D3A2;background:radial-gradient(circle at 50% 50%,#071526 0%,#071526 62%,#0B443F 100%);box-shadow:0 0 9px #31D3A2,0 0 25px rgba(49,211,162,.68),inset 0 0 14px rgba(49,211,162,.22);}' +
-      '#pp-plans .mp-tabs{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;width:100%;height:66px;padding:5px;border-radius:999px;background:#102943;border:1px solid #123452;overflow:hidden;flex:none;margin:0 0 22px;}' +
-      '#pp-plans .mp-tab-indicator{position:absolute;z-index:-1;left:5px;top:5px;bottom:5px;width:calc((100% - 10px)/3);border-radius:999px;background:#31D3A2;box-shadow:0 0 18px rgba(49,211,162,.22);transform:translateX(calc(var(--mp-index,0)*100%));transition:transform .32s cubic-bezier(.2,.8,.2,1);}' +
-      '#pp-plans .mp-tab{position:relative;z-index:1;min-width:0;border:0;border-radius:999px;background:transparent;color:#C7D7E7;font:600 .96rem Inter,system-ui,sans-serif;cursor:pointer;transition:color .2s;}' +
-      '#pp-plans .mp-tab[aria-pressed="true"]{color:#06251E;font-weight:800;}' +
+      '#pp-plans .mp-orb{position:relative;width:86px;height:86px;border-radius:50%;border:3px solid #31D3A2;background:#10192B;display:grid;place-items:center;overflow:hidden;box-shadow:0 0 8px rgba(49,211,162,.5),0 0 22px rgba(49,211,162,.24);}' +\n      '#pp-plans .mp-orb img{display:block;width:68%;height:68%;object-fit:contain;border-radius:0;background:transparent;}' +
+      '#pp-plans .mp-tabs{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%;height:66px;padding:5px;border-radius:18px;background:transparent;border:0;overflow:hidden;flex:none;margin:0 0 22px;}' +
+      '#pp-plans .mp-tab-indicator{display:none!important;}' +
+      '#pp-plans .mp-tab{position:relative;z-index:1;min-width:0;border:1px solid #1C3550;border-radius:14px;background:#10192B;color:#C7D7E7;font:650 .96rem Inter,system-ui,sans-serif;cursor:pointer;transition:background .2s,color .2s,border-color .2s,transform .18s;}' +
+      '#pp-plans .mp-tab[aria-pressed="true"]{background:#31D3A2;color:#06251E;border-color:#31D3A2;font-weight:850;box-shadow:0 5px 18px rgba(49,211,162,.16);}' +\n      '#pp-plans .mp-tab:active{transform:scale(.98);}' +
       '#pp-plans .mp-card{box-sizing:border-box;width:100%;min-height:390px;padding:26px 28px 25px;border-radius:22px;background:#101F35;border:1px solid #183A57;color:#F4F8FC;box-shadow:0 12px 30px rgba(0,0,0,.18);transition:background .24s,color .24s,border-color .24s;flex:none;}' +
-      '#pp-plans .mp-card.mp-basic{background:#31D3A2;border-color:#31D3A2;color:#06251E;box-shadow:0 10px 30px rgba(49,211,162,.12);}' +
+      
       '#pp-plans .mp-price-row{display:flex;align-items:center;justify-content:space-between;gap:10px;}' +
       '#pp-plans .mp-price{font-size:2.55rem;line-height:1.05;font-weight:850;letter-spacing:-.055em;overflow-wrap:anywhere;}' +
       '#pp-plans .mp-price small{font-size:.95rem;letter-spacing:0;font-weight:600;}' +
       '#pp-plans .mp-description{font-size:.98rem;margin-top:9px;opacity:.88;}' +
       '#pp-plans .mp-current{display:inline-flex;align-items:center;white-space:nowrap;padding:6px 10px;border-radius:999px;background:#071D2D;color:#8DF2D5;font-size:.68rem;font-weight:800;letter-spacing:.02em;}' +
-      '#pp-plans .mp-basic .mp-current{background:rgba(6,37,30,.12);color:#06251E;border:1px solid rgba(6,37,30,.22);}' +
+      
       '#pp-plans .mp-divider{height:1px;background:currentColor;opacity:.28;margin:22px 0 20px;}' +
       '#pp-plans .mp-features-title{font-size:1.12rem;font-weight:800;margin:0 0 14px;}' +
       '#pp-plans .mp-features{list-style:none;margin:0;padding:0;display:grid;gap:12px;}' +
       '#pp-plans .mp-features li{display:flex;align-items:flex-start;gap:12px;font-size:.91rem;line-height:1.35;}' +
       '#pp-plans .mp-check{flex:none;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;background:#062B36;color:#31D3A2;font-size:.78rem;font-weight:900;}' +
-      '#pp-plans .mp-card:not(.mp-basic) .mp-check{background:#123F43;color:#67EBC4;}' +
-      '#pp-plans .mp-foot{margin-top:auto;padding-top:22px;}' +
+      
+      '#pp-plans .mp-foot{margin-top:auto;padding-top:16px;}' +\n      '#pp-plans .mp-unsure{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding:15px 16px;border:1px solid #1B3550;border-radius:16px;background:#10192B;}' +\n      '#pp-plans .mp-unsure-copy{display:grid;gap:4px;min-width:0;}' +\n      '#pp-plans .mp-unsure-copy strong{font-size:.92rem;color:#F4F8FC;}' +\n      '#pp-plans .mp-unsure-copy span{font-size:.76rem;line-height:1.4;color:#AFC3D5;}' +\n      '#pp-plans .mp-switch{flex:none;width:48px;height:28px;padding:3px;border:1px solid #29425D;border-radius:999px;background:#071D32;cursor:pointer;transition:background .2s,border-color .2s;}' +\n      '#pp-plans .mp-switch span{display:block;width:20px;height:20px;border-radius:50%;background:#AFC3D5;transition:transform .2s,background .2s;}' +\n      '#pp-plans .mp-switch[aria-checked="true"]{background:#31D3A2;border-color:#31D3A2;}' +\n      '#pp-plans .mp-switch[aria-checked="true"] span{transform:translateX(20px);background:#06251E;}' +
       '#pp-plans .mp-status{min-height:20px;text-align:center;color:#AFC3D5;font-size:.78rem;line-height:1.4;margin:0 0 12px;}' +
       '#pp-plans .mp-continue{width:100%;min-height:72px;border:0;border-radius:999px;background:#31D3A2;color:#06251E;font:800 1.08rem Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 26px rgba(49,211,162,.14);transition:transform .18s,opacity .18s;}' +
-      '#pp-plans .mp-continue:active:not(:disabled){transform:scale(.985);}' +
-      '#pp-plans .mp-continue:disabled{opacity:.42;cursor:not-allowed;box-shadow:none;}' +
+      '#pp-plans .mp-continue:active:not(:disabled){transform:scale(.985);}' +\n      '@media(max-width:390px){#pp-plans .mp-tabs{height:60px;gap:5px;}#pp-plans .mp-tab{font-size:.86rem;}#pp-plans .mp-unsure{padding:13px 14px;}}' +
+      '#pp-plans .mp-continue:disabled{opacity:.72;cursor:not-allowed;box-shadow:none;background:#31D3A2;color:#06251E;}' +
       '#pp-plans button:focus-visible{outline:3px solid #8DF2D5;outline-offset:3px;}' +
-      '@media(min-width:600px){#pp-plans.pp-manage-screen{padding:24px!important;}#pp-plans .mp-shell{min-height:0;max-height:min(94vh,940px);overflow-y:auto;border:1px solid #123452;border-radius:28px;padding:26px 28px 28px;box-shadow:0 24px 80px rgba(0,0,0,.45);}}' +
+      '@media(min-width:600px){#pp-plans.pp-manage-screen{padding:0!important;}#pp-plans .mp-shell{min-height:0;max-height:100vh;overflow-y:auto;border:0;border-radius:0;padding:26px 28px 28px;box-shadow:none;}}' +
       '@media(max-width:390px){#pp-plans .mp-shell{padding-left:20px;padding-right:20px;}#pp-plans .mp-card{padding:22px 20px;min-height:360px;}#pp-plans .mp-price{font-size:2.25rem;}#pp-plans .mp-tabs{height:60px;}#pp-plans .mp-continue{min-height:64px;}}' +
       '@media(max-height:760px){#pp-plans .mp-shell{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px);}#pp-plans .mp-head{margin-bottom:8px;}#pp-plans .mp-orb-wrap{height:102px;}#pp-plans .mp-orb{width:72px;height:72px;}#pp-plans .mp-tabs{margin-bottom:14px;height:58px;}#pp-plans .mp-card{min-height:0;padding-top:20px;padding-bottom:20px;}#pp-plans .mp-divider{margin:16px 0;}#pp-plans .mp-features{gap:9px;}#pp-plans .mp-foot{padding-top:14px;}#pp-plans .mp-continue{min-height:58px;}}' +
       '@media(prefers-reduced-motion:reduce){#pp-plans .mp-tab-indicator,#pp-plans .mp-card,#pp-plans .mp-continue{transition:none!important;}}' +
       '</style>' +
       '<main class="mp-shell">' +
         '<header class="mp-head"><button type="button" class="mp-close" id="mpClose" aria-label="Close">&#10005;</button><h2>Manage Your Plan</h2></header>' +
-        '<div class="mp-orb-wrap" aria-hidden="true"><div class="mp-orb"></div></div>' +
+        '<div class="mp-orb-wrap"><div class="mp-orb"><img src="/prime-cbt-app-icon.svg" alt="PRIME CBT logo"></div></div>' +
         '<nav class="mp-tabs" role="group" aria-label="Select a plan"><span class="mp-tab-indicator" id="mpIndicator"></span>' +
           '<button type="button" class="mp-tab" data-index="0" aria-pressed="true">Basic</button>' +
           '<button type="button" class="mp-tab" data-index="1" aria-pressed="false">Pro</button>' +
@@ -429,6 +429,8 @@
     var indicator = o.querySelector('#mpIndicator');
     var continueBtn = o.querySelector('#mpContinue');
     var statusLine = o.querySelector('#mpStatus');
+    var unsureToggle = o.querySelector('#mpUnsure');
+    if (unsureToggle) unsureToggle.addEventListener('click', function () {\n      var on = unsureToggle.getAttribute('aria-checked') !== 'true';\n      unsureToggle.setAttribute('aria-checked', on ? 'true' : 'false');\n    });
 
     function planPrice(plan) { return Number(plan.price || 0) <= 0 ? 'Free' : naira(plan.price); }
     function render() {
@@ -436,7 +438,7 @@
       var isCurrent = currentId === plan.id;
       var isBasic = plan.id === 'basic';
       var features = Array.isArray(plan.benefits) ? plan.benefits : [];
-      card.className = 'mp-card' + (isBasic ? ' mp-basic' : '');
+      card.className = 'mp-card';
       card.innerHTML =
         '<div class="mp-price-row"><div class="mp-price">' + esc(planPrice(plan)) + '</div>' +
         (isCurrent ? '<span class="mp-current">CURRENT PLAN</span>' : '') + '</div>' +
