@@ -316,7 +316,7 @@ const MODES = [
 ];
 
 let courses = [], catalogueCourses = [], loaded = false, query = '', selectedLevelView = 0, courseLoadPromise = null, courseCountById = new Map();
-let currentUser = null, savedCourseKeys = new Set(), savedCourseIds = new Set(), savedDepartmentCourses = [], courseScope = 'saved';
+let currentUser = null, savedCourseKeys = new Set(), savedCourseIds = new Set(), savedDepartmentCourses = [], courseScope = 'saved', courseScopeTouched = false;
 let studentLevel = 0, courseScopeError = false;
 let premiumFeatureFlags = {}; // private preview and live feature visibility
 const topicCache = {};   // course code -> {state:'loading'|'ready'|'error', rows:[]}
@@ -494,6 +494,7 @@ function applyLevelCourses() {
   });
   const hasSaved = saved.length > 0;
   if (!hasSaved) courseScope = 'all';
+  else if (!courseScopeTouched) courseScope = 'saved';
   else if (!['saved', 'all'].includes(courseScope)) courseScope = 'saved';
 
   const visible = hasSaved && courseScope === 'saved' ? saved : all;
@@ -677,6 +678,7 @@ $('courseScopeTabs').addEventListener('click', event => {
   const button = event.target.closest('[data-course-scope]');
   if (!button || button.dataset.courseScope === courseScope) return;
   courseScope = button.dataset.courseScope;
+  courseScopeTouched = true;
   resetSearch();
   applyLevelCourses(selectedLevel());
 });
