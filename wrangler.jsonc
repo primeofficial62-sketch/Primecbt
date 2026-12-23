@@ -3,12 +3,17 @@
   "name": "primecbt",
   "main": "src/index.mjs",
   "compatibility_date": "2026-12-23",
-  "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env"],
+  "compatibility_flags": [
+    "nodejs_compat",
+    "nodejs_compat_populate_process_env"
+  ],
   "keep_vars": true,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/*"]
+    "run_worker_first": [
+      "/*"
+    ]
   },
   "r2_buckets": [
     {
@@ -17,6 +22,16 @@
     }
   ],
   "triggers": {
-    "crons": ["*/2 * * * *", "*/5 * * * *", "0 7 * * *"]
-  }
+    "crons": [
+      "*/2 * * * *",
+      "*/5 * * * *",
+      "0 7 * * *"
+    ]
+  },
+  "routes": [
+    {
+      "pattern": "prime-cbt.name.ng",
+      "custom_domain": true
+    }
+  ]
 }
