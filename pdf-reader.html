@@ -1646,6 +1646,7 @@ html body > #explainSheet .ex-all-complete{
     }
 
     function resetViewer() {
+      stopVoice('');
       cancelAllRenders();
       officeMode = false; officeSlides = null; officePromise = null; officeUnit = 'slide';
       bottomBar.hidden = false;
@@ -1990,6 +1991,8 @@ html body > #explainSheet .ex-all-complete{
     async function speakPage(n, token){
       if(token!==voiceToken || !voiceRunning) return;
       try{
+        if(officeMode && officePromise) await officePromise;
+        if(token!==voiceToken || !voiceRunning) return;
         const pageCount = voicePageCount();
         if(n>pageCount){
           stopVoice('You have reached the end of this material.');
@@ -2127,6 +2130,7 @@ html body > #explainSheet .ex-all-complete{
     });
 
     $('closeBtn').addEventListener('click', () => {
+      stopVoice('');
       if (history.length > 1) history.back(); else location.href = 'materials.html';
     });
 
