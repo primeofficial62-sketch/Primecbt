@@ -553,7 +553,7 @@
       const btn = $('readBtn');
       if (!material || !btn) return;
       const id = encodeURIComponent(material.id);
-      const isR2File = typeof material.file_url === 'string' && /\\/api\\/material-pdf\\//.test(material.file_url);
+      const isR2File = typeof material.file_url === 'string' && material.file_url.includes('/api/material-pdf/');
       const offlineOnly = downloaded && !isR2File;
       const available = isR2File || offlineOnly;
       btn.href = available
@@ -570,7 +570,7 @@
       $('offlineText').textContent = downloaded ? 'Available Offline' : 'Not saved offline';
 
       const btn = $('downloadBtn');
-      const hasRemoteFile = !!(material && material.file_url && material.file_url !== '.pdf');
+      const hasRemoteFile = !!(material && typeof material.file_url === 'string' && material.file_url.includes('/api/material-pdf/'));
       btn.classList.toggle('done', downloaded && !downloading);
       btn.disabled = downloading || (!downloaded && !hasRemoteFile);
       if (downloading) btn.innerHTML = ICON_DOWNLOAD + 'Downloading' + (progress ? ' ' + Math.round(progress * 100) + '%' : '...');
