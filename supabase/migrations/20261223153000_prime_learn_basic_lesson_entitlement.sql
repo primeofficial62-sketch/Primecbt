@@ -32,7 +32,7 @@ begin
 
   preview_chars := least(
     length(coalesce(lesson_row.content,'')),
-    greatest(1,floor(length(coalesce(lesson_row.content,'')*0.30)::integer))
+    greatest(1,floor(length(coalesce(lesson_row.content,''))*0.30)::integer)
   );
 
   return jsonb_build_object(
