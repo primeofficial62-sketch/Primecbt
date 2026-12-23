@@ -984,10 +984,20 @@ async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticCont
 
   const generation = body.generationConfig || {};
   const model = String(setting('GROQ_MODEL', 'openai/gpt-oss-20b'));
+  // Groq enforces a shared input+output tokens-per-minute budget. Fast PDF question
+  // shards previously always reserved 6,000 output tokens, even when a long source
+  // prompt had already consumed most of the 8k TPM allowance (HTTP 413). Budget the
+  // completion against a conservative 7,600-token total and leave provider headroom.
+  const estimatedInputTokens = Math.ceil(messages.reduce(function (total, message) {
+    return total + String(message.content || '').length;
+  }, 0) / 3.5);
+  const fastOutputBudget = Math.max(256, Math.min(6000, 7600 - estimatedInputTokens));
   const requestBody = {
     model: model,
     messages: messages,
-    max_completion_tokens: Math.min(Math.max(Number(generation.maxOutputTokens) || 9000, 256), diagnosticContext ? 6000 : 16000)
+    max_completion_tokens: diagnosticContext
+      ? fastOutputBudget
+      : Math.min(Math.max(Number(generation.maxOutputTokens) || 9000, 256), 16000)
   };
   if (Number(generation.temperature) > 0) requestBody.temperature = Math.min(Number(generation.temperature), 2);
 
