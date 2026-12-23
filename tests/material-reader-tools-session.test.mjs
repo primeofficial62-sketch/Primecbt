@@ -19,3 +19,13 @@ test("account changes switch local study-tool storage immediately", () => {
   assert.match(reader, /readerTools = normalizeReaderTools\(storeGet\(readerToolsUserKey\(userId\)/);
   assert.match(reader, /selectReaderToolsOwner\(session\.user\.id\)/);
 });
+
+test("signing back into an account restores its previously saved reader tools", () => {
+  const start = reader.indexOf("function selectReaderToolsOwner(userId)");
+  const end = reader.indexOf("function cachedReaderToolsUserId()", start);
+  const owner = reader.slice(start, end);
+  assert.match(owner, /storeGet\(readerToolsUserKey\(userId\)/);
+  assert.match(owner, /hasReaderToolContent\(accountSnapshot\) \|\| accountSnapshot\.updated_at/);
+  assert.match(owner, /:\s*accountSnapshot/);
+  assert.match(owner, /storeSet\(readerToolsUserKey\(userId\), readerTools\)/);
+});

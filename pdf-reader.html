@@ -1041,9 +1041,23 @@ html body > #explainSheet .ex-all-complete{
         storeSet(readerToolsUserKey(readerTools.local_owner_id), readerTools);
         readerTools = normalizeReaderTools(storeGet(readerToolsUserKey(userId), { local_owner_id: userId }));
       } else if (!readerTools.local_owner_id) {
-        readerTools.local_owner_id = userId;
+        // A sign-out clears the active in-memory snapshot. Restore this account's
+        // own saved tools when it signs back in instead of assigning an empty
+        // snapshot to the account and hiding its previously saved notes.
+        const accountSnapshot = normalizeReaderTools(storeGet(readerToolsUserKey(userId), { local_owner_id: userId }));
+        if (hasReaderToolContent(accountSnapshot) || accountSnapshot.updated_at) {
+          const activeHasContent = hasReaderToolContent(readerTools);
+          const activeTime = Date.parse(readerTools.updated_at || '') || 0;
+          const accountTime = Date.parse(accountSnapshot.updated_at || '') || 0;
+          readerTools = activeHasContent && activeTime > accountTime
+            ? normalizeReaderTools({ ...readerTools, local_owner_id: userId })
+            : accountSnapshot;
+        } else {
+          readerTools.local_owner_id = userId;
+        }
       }
       storeSet(readerToolsKey(), readerTools);
+      storeSet(readerToolsUserKey(userId), readerTools);
       updateReaderToolButtons(); applyPageMarks();
       if (!$('readerDrawer').hidden) renderDrawer();
     }
