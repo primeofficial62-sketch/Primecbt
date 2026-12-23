@@ -39,3 +39,8 @@ test('results page uses the PRIME CBT palette and nests explanations inside the 
   assert.match(results, /Explanation not available for this question yet/);
   assert.doesNotMatch(results, /#050B1A|#0B1530|#00E5B0|rgba\(0,229,176/);
 });
+
+test('CBT bottom navigation uses Community instead of AI Tutor', () => {
+  assert.match(exam, /href="community\.html" class="pn-item"[\s\S]*?<span>Community<\/span>/);
+  assert.doesNotMatch(exam, /href="ai-tutor\.html"/);
+});
