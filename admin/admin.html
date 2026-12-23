@@ -4621,7 +4621,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       }
       var alwaysFree = ['unlimited_practice','full_mock_exams','advanced_practice_modes'].indexOf(feature[0]) >= 0;
       h += '<label class="fld check" style="align-items:center;gap:9px"><input type="checkbox" class="premiumFeatureFlag" data-feature="' + feature[0] + '"' +
-        (alwaysFree || notConnected ? ' checked disabled' : (flags[feature[0]] === true ? ' checked' : '')) + '><span>' + feature[1] + (notConnected ? ' <span class="tag amber">Not connected yet</span>' : '') + '</span></label>';
+        (alwaysFree ? ' checked disabled' : (notConnected ? ' disabled' : (flags[feature[0]] === true ? ' checked' : ''))) + '><span>' + feature[1] + (notConnected ? ' <span class="tag amber">Not connected yet</span>' : '') + '</span></label>';
     });
     h += '</div></div>';
 
