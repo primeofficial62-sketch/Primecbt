@@ -1026,8 +1026,28 @@ html body > #explainSheet .ex-all-complete{
     function hasReaderToolContent(value) {
       return value.bookmarks.length > 0 || Object.keys(value.notes).length > 0 || value.highlights.length > 0;
     }
-    function loadReaderTools() {
+    function selectReaderToolsOwner(userId) {
+      if (!userId) return;
+      if (readerTools.local_owner_id && readerTools.local_owner_id !== userId) {
+        storeSet(readerToolsUserKey(readerTools.local_owner_id), readerTools);
+        readerTools = normalizeReaderTools(storeGet(readerToolsUserKey(userId), { local_owner_id: userId }));
+      } else if (!readerTools.local_owner_id) {
+        readerTools.local_owner_id = userId;
+      }
+      storeSet(readerToolsKey(), readerTools);
+      updateReaderToolButtons(); applyPageMarks();
+      if (!$('readerDrawer').hidden) renderDrawer();
+    }
+    async function loadReaderTools() {
       readerTools = normalizeReaderTools(storeGet(readerToolsKey(), {}));
+      try {
+        const sb = await getSb();
+        const user = await currentProgressUser(sb);
+        if (user) selectReaderToolsOwner(user.id);
+      } catch (error) {
+        // The local reader tools remain usable if auth/session storage is unavailable offline.
+        console.warn('[reader tools] account lookup deferred; local notes retained', error);
+      }
       updateReaderToolButtons(); applyPageMarks();
       syncReaderToolsCloud();
     }
@@ -1049,22 +1069,17 @@ html body > #explainSheet .ex-all-complete{
         if (!readerToolsAuthBound && sb.auth && typeof sb.auth.onAuthStateChange === 'function') {
           readerToolsAuthBound = true;
           sb.auth.onAuthStateChange((_event, session) => {
-            if (session && session.user) syncReaderToolsCloud();
+            if (session && session.user) {
+              selectReaderToolsOwner(session.user.id);
+              syncReaderToolsCloud();
+            }
           });
         }
         const user = await currentProgressUser(sb);
         if (!user || !material || String(material.id) !== materialId) return;
 
         // Keep device-local notes separated when multiple accounts use the same phone.
-        if (readerTools.local_owner_id && readerTools.local_owner_id !== user.id) {
-          storeSet(readerToolsUserKey(readerTools.local_owner_id), readerTools);
-          readerTools = normalizeReaderTools(storeGet(readerToolsUserKey(user.id), { local_owner_id: user.id }));
-          storeSet(readerToolsKey(), readerTools);
-          updateReaderToolButtons(); applyPageMarks();
-        } else if (!readerTools.local_owner_id) {
-          readerTools.local_owner_id = user.id;
-          storeSet(readerToolsKey(), readerTools);
-        }
+        selectReaderToolsOwner(user.id);
 
         const localSnapshot = normalizeReaderTools(readerTools);
         const { data: remote, error } = await sb.from('material_reader_tools')
@@ -1747,7 +1762,7 @@ html body > #explainSheet .ex-all-complete{
       currentPage = Math.min(Math.max(1, +saved || 1), totalPages);
 
       buildPages();
-      loadReaderTools();
+      await loadReaderTools();
       hideState();
       goToPage(currentPage, false);
       queueProgressSync(true);
