@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const root = new URL("../", import.meta.url);
+const read = (path) => readFile(new URL(path, root), "utf8");
+
+const pages = ["materials.html", "material-details.html", "course-topics.html", "pdf-reader.html", "downloads.html"];
+const requiredPalette = ["#070D1C", "#10192B", "#31D3A2"];
+
+test("Materials ecosystem uses the PRIME CBT navy and mint palette", async () => {
+  for (const path of pages) {
+    const source = await read(path);
+    for (const color of requiredPalette) assert.ok(source.toLowerCase().includes(color.toLowerCase()), path + " is missing " + color);
+  }
+  const materials = await read("materials.html");
+  assert.match(materials, /theme-color" content="#070D1C"/);
+  assert.doesNotMatch(materials, /#C65D1E|#0D0D0D|#00E5B0/i);
+});
+
+test("PDF reader renders page thumbnails on demand instead of eagerly rendering every page", async () => {
+  const reader = await read("pdf-reader.html");
+  assert.match(reader, /thumbIO\s*=\s*new IntersectionObserver/);
+  assert.match(reader, /rootMargin:\s*'220px 0px'/);
+  assert.match(reader, /renderThumbnail\(Number\(entry\.target\.dataset\.pageNo\),entry\.target\)/);
+  assert.doesNotMatch(reader, /Promise\.all\(\[renderThumbBatch\(\),renderThumbBatch\(\)\]\)/);
+});
+
+test("Materials course PDF navigation continues to open the dedicated PDF reader", async () => {
+  const learn = await read("learn.js");
+  const details = await read("material-details.html");
+  const topics = await read("course-topics.html");
+  assert.match(learn, /pdf-reader\.html\?id=/);
+  assert.match(details, /pdf-reader\.html\?id=/);
+  assert.match(topics, /pdf-reader\.html\?id=/);
+});
+
+test("Student Materials only surfaces current Cloudflare Worker R2 PDFs, not stale storage URLs", async () => {
+  const learn = await read("learn.js");
+  assert.match(learn, /like\('file_url','%\/api\/material-pdf\/%'\)/);
+  assert.match(learn, /m\.file_url\s*&&\s*\/\\\.pdf/);
+});
