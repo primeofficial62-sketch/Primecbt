@@ -298,7 +298,10 @@ test('question generator topic loading survives optional lesson and count failur
   const topicHelper = admin.match(/async function getPracticeCourseTopics\(course\) \{[\s\S]*?\n\}/);
   assert.ok(topicHelper, 'Practice topic helper should exist');
   assert.doesNotMatch(topicHelper[0], /loadMaterialText|extractAndSaveMaterialTopics/, 'PDF extraction must not block topic-list requests');
-  assert.match(topicHelper[0], /\/rest\/v1\/rpc\/get_course_topics/, 'Already-indexed PDF topics should remain available');
+  const uncachedTopicHelper = admin.match(/async function getPracticeCourseTopicsUncached\(course\) \{[\\s\\S]*?\\n\}/);
+  assert.ok(uncachedTopicHelper, 'Uncached Practice topic loader should exist');
+  assert.match(uncachedTopicHelper[0], /\/rest\/v1\/rpc\/get_course_topics/, 'Already-indexed PDF topics should remain available');
+  assert.match(uncachedTopicHelper[0], /could not load indexed PDF topics/, 'PDF topic lookup failures must remain optional');
 });
 
 test('Material and bulk topic workflows use exact course IDs and mirror topics to Admin Content Studio', () => {
@@ -329,7 +332,10 @@ test('bulk topic preview parses PDF text into course-code groups', () => {
 });
 
 test('admin Supabase requests have a bounded timeout', () => {
-  assert.match(admin, /signal: AbortSignal\.timeout\(20000\)/);
+  assert.match(admin, /const abortTimer = setTimeout\(function \(\) \{ controller\.abort\(\); \}, 19000\)/);
+  assert.match(admin, /signal: controller\.signal/);
+  assert.match(admin, /withStageTimeout\(fetch\(supabaseUrl\(\) \+ path,[\\s\\S]*?20000, 'Supabase request/);
+  assert.match(admin, /clearTimeout\(abortTimer\)/);
 });
 
 test('PRIME COMMAND approval decisions are pending-only and action-allowlisted', () => {
