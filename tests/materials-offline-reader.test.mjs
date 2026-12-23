@@ -85,4 +85,9 @@ test("PDF search and OCR normalise whitespace in extracted text", async () => {
   const ocrEnd = reader.indexOf("function stopVoice(message)", ocrStart);
   const ocr = reader.slice(ocrStart, ocrEnd);
   assert.ok(ocr.includes(goodPattern), "recognised OCR text must collapse whitespace");
+  assert.match(reader, /\.page \.textLayer\s*\{[^}]*user-select:text/s, "PDF text layer must remain selectable");
+  assert.match(reader, /pdfjsLib\.renderTextLayer\(/, "PDF.js text layer must be rendered over the page canvas");
+  assert.match(ocr, /action:'extract_visual'/, "scanned-page OCR must use the configured visual extraction endpoint");
+  assert.match(ocr, /storeSet\(ocrCacheKey\(pageNo\),recognised\)/, "OCR output must be cached for later search and copy");
+  assert.match(ocr, /canvas\.width\*canvas\.height>4200000/, "OCR must cap page image size on mobile devices");
 });
