@@ -222,7 +222,8 @@
       position:absolute;inset:0;overflow:hidden;line-height:1;text-align:initial;z-index:2;
       user-select:text;-webkit-user-select:text;touch-action:pan-y;
     }
-    .page .textLayer span,.page .textLayer br { color:transparent;cursor:text; }
+    .page .textLayer span,.page .textLayer br { color:transparent;cursor:text;position:absolute;white-space:pre;transform-origin:0 0; }
+    .page .textLayer .markedContent { top:0;height:0; }
     .page .textLayer ::selection { background:rgba(49,211,162,.38); }
     .page-label {
       position: absolute; bottom: 8px; right: 10px;
