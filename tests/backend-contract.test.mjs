@@ -33,6 +33,8 @@ const aiMessageFeedbackMigration = await readFile(new URL('../supabase/migration
 
 const aiAccessScript = await readFile(new URL('../prime-ai-access.js', import.meta.url), 'utf8');
 const aiAccessMigration = await readFile(new URL('../supabase/migrations/20261216110000_prime_ai_access_lock.sql', import.meta.url), 'utf8');
+const premiumCentralMigration = await readFile(new URL('../supabase/migrations/20261223150000_prime_premium_central_entitlements.sql', import.meta.url), 'utf8');
+const premiumPlanVisibilityMigration = await readFile(new URL('../supabase/migrations/20261223152000_prime_pro_status_active_plan_visibility.sql', import.meta.url), 'utf8');
 const basicLockdownMigration = await readFile(new URL('../supabase/migrations/20261216065722_prime_basic_only_launch_lockdown.sql', import.meta.url), 'utf8');
 const basicSecurityMigration = await readFile(new URL('../supabase/migrations/20261216065834_prime_basic_only_security_followup.sql', import.meta.url), 'utf8');
 const basicConcurrencyMigration = await readFile(new URL('../supabase/migrations/20261216070239_prime_basic_session_concurrency.sql', import.meta.url), 'utf8');
@@ -43,20 +45,36 @@ const topicBindingMigration = await readFile(new URL('../supabase/migrations/202
 
 const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
-test('all student-facing AI routes and pages are locked to approved testers and Unlimited users', () => {
+test('student-facing AI routes enforce the matching Premium feature entitlement', () => {
   assert.match(workerEntry, /AI_PROTECTED_PATHS/);
-  assert.match(workerEntry, /prime_ai_access_allowed/);
-  assert.match(workerEntry, /AI_ACCESS_RESTRICTED/);
-  assert.match(aiAccessScript, /Coming Soon/);
-  assert.match(aiAccessScript, /prime_ai_access_allowed/);
-  assert.match(aiAccessScript, /learn-ai-panel/);
-  assert.match(aiAccessMigration, /premium_unlimited_users/);
-  assert.match(aiAccessMigration, /pro_test_emails/);
-  assert.match(aiAccessMigration, /premium_preview_emails/);
-  assert.match(aiAccessMigration, /prime_ai_access_allowed/);
-  assert.match(explainDetails, /prime_ai_access_allowed/);
+  assert.match(workerEntry, /prime_premium_feature_allowed/);
+  assert.match(workerEntry, /PREMIUM_FEATURE_RESTRICTED/);
+  assert.match(workerEntry, /premiumFeatureForRequest/);
+  assert.match(aiAccessScript, /premium_access_status/);
+  assert.match(aiAccessScript, /ai_pdf_explanations/);
+  assert.match(aiAccessScript, /learn_ai_tutor/);
+  assert.match(premiumCentralMigration, /premium_unlimited_users/);
+  assert.match(premiumCentralMigration, /pro_test_emails/);
+  assert.match(premiumCentralMigration, /premium_preview_emails/);
+  assert.match(premiumCentralMigration, /premium_plan_features/);
+  assert.match(premiumCentralMigration, /prime_premium_feature_allowed/);
+  assert.match(premiumCentralMigration, /prime_full_practice_access/);
+  assert.match(premiumPlanVisibilityMigration, /public\.is_pro\(uid\)/);
   assert.ok(assistant.includes('.slice(-16)'));
   assert.ok(assistant.includes('body.document_context'));
+});
+
+test('Premium Management controls OFF TEST LIVE, global features and Basic Pro Elite entitlements', () => {
+  assert.match(admin, /PREMIUM_LAUNCH_MODES = \['off', 'test', 'live'\]/);
+  assert.match(admin, /premium_plan_features/);
+  assert.match(admin, /plan_features/);
+  assert.doesNotMatch(admin, /OFF is an explicit free-for-everyone state/);
+  assert.match(adminHtml, /Premium Access Control/);
+  assert.match(adminHtml, /OFF — Premium access disabled/);
+  assert.match(adminHtml, /TEST — approved accounts only/);
+  assert.match(adminHtml, /LIVE — enforce plans for users/);
+  assert.match(adminHtml, /premiumPlanFeatureFlag/);
+  assert.match(adminHtml, /ai_pdf_explanations/);
 });
 
 
