@@ -385,8 +385,8 @@
       '#pp-plans .mp-orb img{display:block;width:68%;height:68%;object-fit:contain;border-radius:0;background:transparent;}' +
       '#pp-plans .mp-tabs{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%;height:66px;padding:5px;border-radius:18px;background:transparent;border:0;overflow:hidden;flex:none;margin:0 0 22px;}' +
       '#pp-plans .mp-tab-indicator{display:none!important;}' +
-      '#pp-plans .mp-tab{position:relative;z-index:1;min-width:0;border:1px solid #1C3550;border-radius:14px;background:#10192B;color:#C7D7E7;font:650 .96rem Inter,system-ui,sans-serif;cursor:pointer;transition:background .2s,color .2s,border-color .2s,transform .18s;}' +
-      '#pp-plans .mp-tab[aria-pressed="true"]{background:#31D3A2;color:#06251E;border-color:#31D3A2;font-weight:850;box-shadow:0 5px 18px rgba(49,211,162,.16);}' +
+      '#pp-plans .mp-tab{position:relative;z-index:1;min-width:0;border:1px solid #1C3550!important;border-radius:14px;background:#10192B!important;color:#C7D7E7!important;font:650 .96rem Inter,system-ui,sans-serif;cursor:pointer;transition:background .2s,color .2s,border-color .2s,transform .18s;box-shadow:none!important;}' +
+      '#pp-plans .mp-tab.is-active,#pp-plans .mp-tab[aria-pressed="true"]{background:#31D3A2!important;color:#06251E!important;border-color:#31D3A2!important;font-weight:850!important;box-shadow:0 5px 18px rgba(49,211,162,.16)!important;}' +
       '#pp-plans .mp-tab:active{transform:scale(.98);}' +
       '#pp-plans .mp-card{box-sizing:border-box;width:100%;min-height:390px;padding:26px 28px 25px;border-radius:22px;background:#101F35;border:1px solid #183A57;color:#F4F8FC;box-shadow:0 12px 30px rgba(0,0,0,.18);transition:background .24s,color .24s,border-color .24s;flex:none;}' +
       
@@ -407,10 +407,12 @@
       '#pp-plans .mp-unsure-copy{display:grid;gap:4px;min-width:0;}' +
       '#pp-plans .mp-unsure-copy strong{font-size:.92rem;color:#F4F8FC;}' +
       '#pp-plans .mp-unsure-copy span{font-size:.76rem;line-height:1.4;color:#AFC3D5;}' +
-      '#pp-plans .mp-switch{flex:none;width:48px;height:28px;padding:3px;border:1px solid #29425D;border-radius:999px;background:#071D32;cursor:pointer;transition:background .2s,border-color .2s;}' +
-      '#pp-plans .mp-switch span{display:block;width:20px;height:20px;border-radius:50%;background:#AFC3D5;transition:transform .2s,background .2s;}' +
-      '#pp-plans .mp-switch[aria-checked="true"]{background:#31D3A2;border-color:#31D3A2;}' +
-      '#pp-plans .mp-switch[aria-checked="true"] span{transform:translateX(20px);background:#06251E;}' +
+      '#pp-plans .mp-switch{position:relative;flex:none;width:62px;height:32px;padding:3px;border:1px solid #456078!important;border-radius:999px;background:#26384D!important;color:#FFFFFF!important;cursor:pointer;display:flex;align-items:center;justify-content:flex-start;transition:background .2s,border-color .2s;}' +
+      '#pp-plans .mp-switch .mp-switch-thumb{position:absolute;left:4px;top:4px;display:block;width:22px;height:22px;border-radius:50%;background:#FFFFFF!important;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .2s,background .2s;}' +
+      '#pp-plans .mp-switch .mp-switch-state{position:absolute;right:7px;top:50%;transform:translateY(-50%);font-size:8px;font-weight:900;letter-spacing:.04em;color:#FFFFFF!important;line-height:1;}' +
+      '#pp-plans .mp-switch[aria-checked="true"]{background:#31D3A2!important;border-color:#31D3A2!important;justify-content:flex-end;}' +
+      '#pp-plans .mp-switch[aria-checked="true"] .mp-switch-thumb{transform:translateX(30px);background:#06251E!important;}' +
+      '#pp-plans .mp-switch[aria-checked="true"] .mp-switch-state{left:8px;right:auto;color:#06251E!important;}' +
       '#pp-plans .mp-status{min-height:20px;text-align:center;color:#AFC3D5;font-size:.78rem;line-height:1.4;margin:0 0 12px;}' +
       '#pp-plans .mp-continue{width:100%;min-height:72px;border:0;border-radius:999px;background:#31D3A2;color:#06251E;font:800 1.08rem Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 26px rgba(49,211,162,.14);transition:transform .18s,opacity .18s;}' +
       '#pp-plans .mp-continue:active:not(:disabled){transform:scale(.985);}' +
@@ -431,7 +433,7 @@
           '<button type="button" class="mp-tab" data-index="2" aria-pressed="false">Elite</button>' +
         '</nav>' +
         '<section class="mp-card" id="mpCard" aria-live="polite"></section>' +
-        '<section class="mp-unsure" aria-label="Not sure yet"><div class="mp-unsure-copy"><strong>Not sure yet?</strong><span>Still deciding? You can come back to your plan choices anytime.</span></div><button type="button" class="mp-switch" id="mpUnsure" role="switch" aria-checked="false" aria-label="I am still deciding"><span></span></button></section>' +
+        '<section class="mp-unsure" aria-label="Not sure yet"><div class="mp-unsure-copy"><strong>Not sure yet?</strong><span>Still deciding? You can come back to your plan choices anytime.</span></div><button type="button" class="mp-switch" id="mpUnsure" role="switch" aria-checked="false" aria-label="Not sure yet: off"><span class="mp-switch-state" aria-hidden="true">OFF</span><span class="mp-switch-thumb" aria-hidden="true"></span></button></section>' +
         '<footer class="mp-foot"><p class="mp-status" id="mpStatus"></p><button type="button" class="mp-continue" id="mpContinue">Continue</button></footer>' +
       '</main>';
     document.body.appendChild(o);
@@ -445,6 +447,9 @@
     if (unsureToggle) unsureToggle.addEventListener('click', function () {
       var on = unsureToggle.getAttribute('aria-checked') !== 'true';
       unsureToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+      unsureToggle.setAttribute('aria-label', 'Not sure yet: ' + (on ? 'on' : 'off'));
+      var state = unsureToggle.querySelector('.mp-switch-state');
+      if (state) state.textContent = on ? 'ON' : 'OFF';
     });
 
     function planPrice(plan) { return Number(plan.price || 0) <= 0 ? 'Free' : naira(plan.price); }
@@ -463,7 +468,9 @@
         }).join('') + '</ul>';
       tabs.forEach(function (tab, index) {
         var active = index === selectedIndex;
+        tab.classList.toggle('is-active', active);
         tab.setAttribute('aria-pressed', active ? 'true' : 'false');
+        tab.setAttribute('data-active', active ? 'true' : 'false');
       });
       indicator.style.setProperty('--mp-index', String(selectedIndex));
       if (isCurrent) {
