@@ -626,11 +626,20 @@ function applyLevelCourses() {
   else if (!['saved', 'all'].includes(courseScope)) courseScope = 'saved';
 
   const levelCourses = all.filter(c => courseLevel(c) === selectedLevelView);
-  const visible = selectedLevelView ? levelCourses : [];
-  const groupedAll = groupByCode(all);
-  const groupedSaved = groupByCode(saved);
+  const savedForLevel = levelCourses.filter(c => {
+    const idMatch = savedCourseIds.has(String(c.id));
+    const keys = [c.code, c.title].map(normalCourseKey).filter(Boolean);
+    return idMatch || keys.some(key => savedCourseKeys.has(key));
+  });
+  const hasSavedForLevel = savedForLevel.length > 0;
+  if (!hasSavedForLevel) courseScope = 'all';
+  else if (!courseScopeTouched) courseScope = 'saved';
+  else if (!['saved', 'all'].includes(courseScope)) courseScope = 'saved';
+  const visible = !selectedLevelView ? [] : (hasSavedForLevel && courseScope === 'saved' ? savedForLevel : levelCourses);
+  const groupedAll = groupByCode(levelCourses);
+  const groupedSaved = groupByCode(savedForLevel);
   const tabs = $('courseScopeTabs');
-  tabs.hidden = !hasSaved;
+  tabs.hidden = !selectedLevelView || !hasSavedForLevel;
   $('myCourseCount').textContent = String(groupedSaved.length);
   $('allCourseCount').textContent = String(groupedAll.length);
   tabs.querySelectorAll('[data-course-scope]').forEach(button => {
@@ -757,7 +766,6 @@ function render() {
     $('q').placeholder = selectedLevelView ? 'Search courses...' : 'Search levels...';
     $('levelPicker').hidden = !!selectedLevelView;
     $('courseSectionHeading').hidden = !selectedLevelView;
-    $('courseScopeTabs').hidden = true;
     $('courses').hidden = !selectedLevelView;
     if (!selectedLevelView) {
       const levels = [100,200,300,400,500,600];
