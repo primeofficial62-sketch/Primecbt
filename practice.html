@@ -838,3 +838,31 @@ loadCourses();
 <script src="nav.js?v=20261223-practice-level-first-paint" defer></script>
 </body>
 </html>
+
+
+/* FINAL PRACTICE LEVEL PICKER CANVAS FIX — transparent parents only; level-card styling is unchanged. */
+html body main.wrap:has(#levelPicker),
+html body main.wrap:has(#levelPicker) > #home,
+html body main.wrap:has(#levelPicker) #levelPicker,
+html body main.wrap:has(#levelPicker) #levelPicker > .sec,
+html body main.wrap:has(#levelPicker) #levelPicker > #levelGrid,
+html body main.wrap:has(#levelPicker)::before,
+html body main.wrap:has(#levelPicker)::after,
+html body main.wrap:has(#levelPicker) > #home::before,
+html body main.wrap:has(#levelPicker) > #home::after,
+html body main.wrap:has(#levelPicker) #levelPicker::before,
+html body main.wrap:has(#levelPicker) #levelPicker::after,
+html body main.wrap:has(#levelPicker) #levelPicker > .sec::before,
+html body main.wrap:has(#levelPicker) #levelPicker > .sec::after,
+html body main.wrap:has(#levelPicker) #levelPicker > #levelGrid::before,
+html body main.wrap:has(#levelPicker) #levelPicker > #levelGrid::after {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body main.wrap:has(#levelPicker),
+html body main.wrap:has(#levelPicker) > #home,
+html body main.wrap:has(#levelPicker) #levelPicker { border-color: transparent !important; }
