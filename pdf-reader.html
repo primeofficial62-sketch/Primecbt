@@ -1646,6 +1646,7 @@ html body > #explainSheet .ex-all-complete{
     }
 
     function resetViewer() {
+      stopVoice('');
       cancelAllRenders();
       officeMode = false; officeSlides = null; officePromise = null; officeUnit = 'slide';
       bottomBar.hidden = false;
@@ -1963,10 +1964,40 @@ html body > #explainSheet .ex-all-complete{
       activeUtterance=null; voiceControls(false);
       if(message) voiceStatus(message);
     }
+    function voicePageCount(){
+      return pdfDoc ? pdfDoc.numPages : (officeSlides && officeSlides.length) || (officeMode && officeUnit === 'image' ? 1 : 0);
+    }
+    function splitVoiceText(value, maxLength = 3600){
+      const text = String(value || '').replace(/\\s+/g,' ').trim();
+      if(!text) return [];
+      const chunks = [];
+      let remaining = text;
+      while(remaining.length > maxLength){
+        let cut = remaining.lastIndexOf(' ', maxLength);
+        const sentenceCut = Math.max(
+          remaining.lastIndexOf('. ', maxLength),
+          remaining.lastIndexOf('? ', maxLength),
+          remaining.lastIndexOf('! ', maxLength),
+          remaining.lastIndexOf('; ', maxLength)
+        );
+        if(sentenceCut > Math.floor(maxLength * 0.55)) cut = sentenceCut + 1;
+        if(cut < 1) cut = maxLength;
+        chunks.push(remaining.slice(0, cut).trim());
+        remaining = remaining.slice(cut).trim();
+      }
+      if(remaining) chunks.push(remaining);
+      return chunks;
+    }
     async function speakPage(n, token){
       if(token!==voiceToken || !voiceRunning) return;
-      if(n>totalPages){stopVoice('You have reached the end of this material.');return;}
       try{
+        if(officeMode && officePromise) await officePromise;
+        if(token!==voiceToken || !voiceRunning) return;
+        const pageCount = voicePageCount();
+        if(n>pageCount){
+          stopVoice('You have reached the end of this material.');
+          return;
+        }
         const text=await getReadablePageText(n);
         if(token!==voiceToken || !voiceRunning) return;
         if(!text){
@@ -1974,29 +2005,46 @@ html body > #explainSheet .ex-all-complete{
           toast('Voice reading needs selectable text. Scanned pages are not supported yet.');
           return;
         }
-        currentPage=n;goToPage(n,false);
-        voiceStatus('Reading page '+n+' of '+totalPages);
-        const utterance=new SpeechSynthesisUtterance(text.slice(0,24000));
-        utterance.rate=Number($('voiceRate').value)||1;
-        utterance.pitch=Number($('voicePitch').value)||1;
-        const voiceIndex = $('voiceChoice').value;
-        if (voiceIndex !== '' && availableReaderVoices[Number(voiceIndex)]) utterance.voice = availableReaderVoices[Number(voiceIndex)];
-        else {
-          const best = availableReaderVoices.find(v => /google/i.test(v.name) && /^en(-|_)/i.test(v.lang || '')) || availableReaderVoices.find(v => /^en(-|_)/i.test(v.lang || ''));
-          if (best) utterance.voice = best;
+        currentPage=n;
+        if(pdfDoc) goToPage(n,false);
+        voiceStatus('Preparing page '+n+' of '+pageCount);
+        const chunks = splitVoiceText(text);
+        if(!chunks.length){
+          stopVoice('This page has no readable text.');
+          return;
         }
-        utterance.onend=()=>{
+        let chunkIndex = 0;
+        const speakNextChunk = () => {
           if(token!==voiceToken || !voiceRunning) return;
-          if(n<totalPages){speakPage(n+1,token);}
-          else stopVoice('Finished reading this material.');
+          if(chunkIndex >= chunks.length){
+            if(n < voicePageCount()) speakPage(n+1,token);
+            else stopVoice('Finished reading this material.');
+            return;
+          }
+          const utterance = new SpeechSynthesisUtterance(chunks[chunkIndex]);
+          utterance.rate=Number($('voiceRate').value)||1;
+          utterance.pitch=Number($('voicePitch').value)||1;
+          const voiceIndex = $('voiceChoice').value;
+          if (voiceIndex !== '' && availableReaderVoices[Number(voiceIndex)]) utterance.voice = availableReaderVoices[Number(voiceIndex)];
+          else {
+            const best = availableReaderVoices.find(v => /google/i.test(v.name) && /^en(-|_)/i.test(v.lang || '')) || availableReaderVoices.find(v => /^en(-|_)/i.test(v.lang || ''));
+            if (best) utterance.voice = best;
+          }
+          utterance.onend=()=>{
+            if(token!==voiceToken || !voiceRunning) return;
+            chunkIndex++;
+            speakNextChunk();
+          };
+          utterance.onerror=(event)=>{
+            if(token!==voiceToken || event.error==='canceled' || event.error==='interrupted') return;
+            stopVoice('Voice reading could not continue. Try again.');
+          };
+          activeUtterance=utterance;
+          voiceStatus('Reading page '+n+' of '+pageCount+' · Part '+(chunkIndex+1)+' of '+chunks.length);
+          window.speechSynthesis.speak(utterance);
+          voiceControls(true);
         };
-        utterance.onerror=(event)=>{
-          if(token!==voiceToken || event.error==='canceled' || event.error==='interrupted') return;
-          stopVoice('Voice reading could not continue. Try again.');
-        };
-        activeUtterance=utterance;
-        window.speechSynthesis.speak(utterance);
-        voiceControls(true);
+        speakNextChunk();
       }catch(error){
         console.error('[voice reading]',error);
         if(token===voiceToken) stopVoice('Could not read this page. Try again.');
@@ -2024,9 +2072,18 @@ html body > #explainSheet .ex-all-complete{
       else{window.speechSynthesis.pause();$('voicePause').textContent='▶ Resume';}
     });
     $('voiceStop').addEventListener('click',()=>stopVoice('Reading stopped.'));
-    $('voiceRate').addEventListener('change',()=>{
-      if(voiceRunning){const page=currentPage;stopVoice('Speed updated.');voiceRunning=true;const token=voiceToken;speakPage(page,token);}
-    });
+    function restartVoiceForSetting(message){
+      if(!voiceRunning) return;
+      const page=currentPage;
+      stopVoice(message);
+      voiceRunning=true;
+      const token=voiceToken;
+      speakPage(page,token);
+    }
+    $('voiceRate').addEventListener('change',()=>restartVoiceForSetting('Speed updated.'));
+    $('voicePitch').addEventListener('change',()=>restartVoiceForSetting('Voice tone updated.'));
+    $('voiceChoice').addEventListener('change',()=>restartVoiceForSetting('Voice updated.'));
+
 
     $('pagesBtn').addEventListener('click',()=>openDrawer('pages'));
 
@@ -2082,6 +2139,7 @@ html body > #explainSheet .ex-all-complete{
     });
 
     $('closeBtn').addEventListener('click', () => {
+      stopVoice('');
       if (history.length > 1) history.back(); else location.href = 'materials.html';
     });
 

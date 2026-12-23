@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const reader = await readFile(new URL("../pdf-reader.html", import.meta.url), "utf8");
+
+test("voice reading supports PDF and Office fallback page counts", () => {
+  assert.match(reader, /function voicePageCount\(\)[\s\S]*?pdfDoc \? pdfDoc\.numPages : \(officeSlides && officeSlides\.length\)/);
+  assert.match(reader, /if\(officeMode && officePromise\) await officePromise/);
+  assert.match(reader, /voicePageCount\(\)/);
+});
+
+test("voice reading splits long pages into consecutive chunks without truncating source text", () => {
+  assert.match(reader, /function splitVoiceText\(value, maxLength = 3600\)/);
+  assert.match(reader, /chunks\.push\(remaining\.slice\(0, cut\)\.trim\(\)\)/);
+  assert.match(reader, /chunkIndex\+\+;\s*speakNextChunk\(\)/);
+  assert.doesNotMatch(reader, /text\.slice\(0,24000\)/);
+});
+
+test("voice controls apply voice, speed and tone changes and stop when the document changes", () => {
+  assert.match(reader, /restartVoiceForSetting\('Speed updated\.'\)/);
+  assert.match(reader, /restartVoiceForSetting\('Voice tone updated\.'\)/);
+  assert.match(reader, /restartVoiceForSetting\('Voice updated\.'\)/);
+  assert.match(reader, /function resetViewer\(\)\s*\{\s*stopVoice\(''\)/);
+  assert.match(reader, /closeBtn'\)\.addEventListener\('click', \(\) => \{\s*stopVoice\(''\)/);
+  assert.match(reader, /window\.speechSynthesis\.pause\(\)/);
+  assert.match(reader, /window\.speechSynthesis\.resume\(\)/);
+});
+
+test("bookmarks, notes and highlights persist per material on this device", () => {
+  assert.match(reader, /primecbt_reader_tools_v1_/);
+  assert.match(reader, /function saveReaderTools\(\)\{storeSet\(readerToolsKey\(\),readerTools\)/);
+  assert.match(reader, /function toggleBookmark\(\)/);
+  assert.match(reader, /function toggleHighlight\(\)/);
+  assert.match(reader, /function saveNote\(\)/);
+});
+
+test("page navigation, zoom and reading progress remain wired", () => {
+  assert.match(reader, /function goToPage\(n, smooth = true\)/);
+  assert.match(reader, /function setZoom\(z\)/);
+  assert.match(reader, /MIN_ZOOM = 0\.5, MAX_ZOOM = 3/);
+  assert.match(reader, /function queueProgressSync\(immediate\)/);
+  assert.match(reader, /material_reading_progress/);
+});
