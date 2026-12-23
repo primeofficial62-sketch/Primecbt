@@ -274,7 +274,9 @@ async function fetchQuestions(saved) {
     console.warn('[cbt] requested question IDs returned no rows; falling back to course bank');
   }
 
-  const cids = courseIds.length ? courseIds : [S.course.id];
+  // Questions belong to the exact course selected in the course list.
+  // courseIds may contain legacy grouped catalogue entries; never mix their banks.
+  const cids = [S.course.id];
   const limit = Math.min(500, wantCount);
   const callFast = async diff => db.rpc('get_fast_practice_questions', {
     p_course_ids: cids, p_difficulty: diff, p_limit: limit
