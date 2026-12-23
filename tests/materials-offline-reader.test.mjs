@@ -61,3 +61,13 @@ test("Cross-device reading progress is gated by Premium while local checkpoints 
   assert.match(reader, /storeReadingProgressCheckpoint\(materialId, page, checkpointAt\)/);
   assert.match(reader, /local progress retained/);
 });
+
+test("PDF reader isolates private bookmarks, notes and highlights when an account signs out", async () => {
+  const reader = await read("pdf-reader.html");
+  assert.match(reader, /function clearReaderToolsOwner\(\)/);
+  assert.match(reader, /storeSet\(readerToolsUserKey\(readerTools\.local_owner_id\), readerTools\)/);
+  assert.match(reader, /else if \(readerTools\.local_owner_id\) clearReaderToolsOwner\(\)/);
+  assert.match(reader, /Never leave the previous account's private notes visible after sign-out/);
+  assert.match(reader, /clearReaderToolsOwner\(\);[\s\S]*?\}\);/);
+  assert.match(reader, /window\.addEventListener\('online', \(\) => syncReaderToolsCloud\(\)\)/);
+});
