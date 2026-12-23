@@ -33,13 +33,21 @@ export async function handleR2Upload(request, env) {
   const expectedType = mimeByExt[ext];
   if (!expectedType || type.split(";")[0].trim().toLowerCase() !== expectedType) return json({ error: "The file type does not match the selected document format." }, 415);
   try {
-    // Verify the complete upload before writing anything to R2. Buffering also avoids
-    // failures caused by forwarding an unknown-length request stream into R2Bucket.put.
-    const bytes = await request.arrayBuffer();
     const isCommunityImage = key.startsWith("community-media/");
     const isCommunityDocument = key.startsWith("community-documents/");
     const maxBytes = isCommunityImage ? 12 * 1024 * 1024 : isCommunityDocument ? 25 * 1024 * 1024 : 95 * 1024 * 1024;
-    if (bytes.byteLength > maxBytes) return json({ error: isCommunityImage ? "Image exceeds the 12 MB upload limit." : isCommunityDocument ? "Announcement documents must be 25 MB or smaller." : "Document exceeds the 95 MB direct-upload limit. Split the file and retry." }, 413);
+    const sizeError = isCommunityImage ? "Image exceeds the 12 MB upload limit." : isCommunityDocument ? "Announcement documents must be 25 MB or smaller." : "Document exceeds the 95 MB direct-upload limit. Split the file and retry.";
+    // Reject oversized declared bodies before buffering them in Worker memory.
+    const declaredLength = request.headers.get("content-length");
+    if (declaredLength !== null) {
+      const parsedLength = Number(declaredLength);
+      if (!Number.isSafeInteger(parsedLength) || parsedLength < 0) return json({ error: "Invalid upload size." }, 400);
+      if (parsedLength > maxBytes) return json({ error: sizeError }, 413);
+    }
+    // Verify the complete upload before writing anything to R2. Buffering also avoids
+    // failures caused by forwarding an unknown-length request stream into R2Bucket.put.
+    const bytes = await request.arrayBuffer();
+    if (bytes.byteLength > maxBytes) return json({ error: sizeError }, 413);
     const actualHash = crypto.createHash("sha256").update(Buffer.from(bytes)).digest("hex");
     if (actualHash !== expectedHash) {
       return json({ error: "The uploaded file fingerprint did not match. Nothing was saved; please retry." }, 422);
