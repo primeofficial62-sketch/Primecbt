@@ -1038,16 +1038,17 @@ html body > #explainSheet .ex-all-complete{
       updateReaderToolButtons(); applyPageMarks();
       if (!$('readerDrawer').hidden) renderDrawer();
     }
-    async function loadReaderTools() {
-      readerTools = normalizeReaderTools(storeGet(readerToolsKey(), {}));
+    function cachedReaderToolsUserId() {
       try {
-        const sb = await getSb();
-        const user = await currentProgressUser(sb);
-        if (user) selectReaderToolsOwner(user.id);
-      } catch (error) {
-        // The local reader tools remain usable if auth/session storage is unavailable offline.
-        console.warn('[reader tools] account lookup deferred; local notes retained', error);
-      }
+        const session = JSON.parse(localStorage.getItem('sb-ibuqvaqlkpcqqreybiec-auth-token') || 'null');
+        return session && session.user && typeof session.user.id === 'string' ? session.user.id : null;
+      } catch { return null; }
+    }
+    function loadReaderTools() {
+      readerTools = normalizeReaderTools(storeGet(readerToolsKey(), {}));
+      // Resolve account ownership from the cached Supabase session without waiting for the network.
+      const userId = cachedReaderToolsUserId();
+      if (userId) selectReaderToolsOwner(userId);
       updateReaderToolButtons(); applyPageMarks();
       syncReaderToolsCloud();
     }
@@ -1762,7 +1763,7 @@ html body > #explainSheet .ex-all-complete{
       currentPage = Math.min(Math.max(1, +saved || 1), totalPages);
 
       buildPages();
-      await loadReaderTools();
+      loadReaderTools();
       hideState();
       goToPage(currentPage, false);
       queueProgressSync(true);
