@@ -2,13 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [home, responsive, nav, sw, navCss] = await Promise.all([
+const [home, responsive, nav, sw, navCss, homeCss] = await Promise.all([
   readFile(new URL('../home.html', import.meta.url), 'utf8'),
   readFile(new URL('../responsive.css', import.meta.url), 'utf8'),
   readFile(new URL('../nav.js', import.meta.url), 'utf8'),
   readFile(new URL('../sw.js', import.meta.url), 'utf8'),
-  readFile(new URL('../nav.css', import.meta.url), 'utf8')
+  readFile(new URL('../nav.css', import.meta.url), 'utf8'),
+  Promise.all([
+    readFile(new URL('../assets/phase4-home-inline-1.css', import.meta.url), 'utf8'),
+    readFile(new URL('../assets/phase4-home-inline-2.css', import.meta.url), 'utf8'),
+    readFile(new URL('../assets/phase4-home-inline-3.css', import.meta.url), 'utf8')
+  ]).then(parts => parts.join('\\n'))
 ]);
+const homeSource = home + '\\n' + homeCss;
 
 test('dashboard sizing follows the visible mobile viewport and soft keyboard', () => {
   assert.match(home, /window\.visualViewport && window\.visualViewport\.height > 0/);
@@ -18,17 +24,17 @@ test('dashboard sizing follows the visible mobile viewport and soft keyboard', (
 });
 
 test('mobile dashboard keeps the main content independently scrollable above the fixed navigation', () => {
-  assert.match(home, /html body \.app#appRoot > \.page > main\.content[\s\S]*?overflow-y:\s*auto/);
+  assert.match(homeSource, /html body \.app#appRoot > \.page > main\.content[\s\S]*?overflow-y:\s*auto/);
   assert.match(navCss, /html body\.pn-has-bottom main,[\s\S]*?padding-bottom:calc\(72px/);
   assert.match(navCss, /nav\.pn-bottom[\s\S]*?position:fixed/);
 });
 
 test('desktop dashboard content remains independently scrollable', () => {
-  assert.match(home, /html body \.page>\.content\{[\s\S]*?overflow-y:auto/);
+  assert.match(homeSource, /html body \.page>\.content\{[\s\S]*?overflow-y:auto/);
 });
 
 test('reduced-motion preference disables floating support and AI launcher animations', () => {
-  const block = home.match(/@media\(prefers-reduced-motion:reduce\)\{\s*html body #appRoot \.prime-ai-fab,[\s\S]*?\n\}/);
+  const block = homeSource.match(/@media\(prefers-reduced-motion:reduce\)\{\s*html body #appRoot \.prime-ai-fab,[\s\S]*?\n\}/);
   assert.ok(block, 'dashboard reduced-motion override must exist');
   assert.match(block[0], /animation:none!important/);
   assert.match(block[0], /transition:none!important/);
@@ -57,5 +63,5 @@ test('dashboard background enrichment never blocks the first visible paint', () 
 });
 
 test('reduced-transparency dashboard selector list is syntactically clean', () => {
-  assert.doesNotMatch(home, /,,/);
+  assert.doesNotMatch(homeSource, /,,/);
 });
