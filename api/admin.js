@@ -5192,7 +5192,7 @@ const actions = {
     if (!t.del) throw new HttpError(400, 'This cannot be deleted here.');
     if (!isId(String(b.id))) throw new HttpError(400, 'Bad id.');
     if (b.table === 'pro_packages') {
-      const row = ((await sb('/rest/v1/pro_packages?select=id,code& id=eq.' .replace(' ', '') + enc(b.id) + '&limit=1')).data || [])[0];
+      const row = ((await sb('/rest/v1/pro_packages?select=id,code&id=eq.' + enc(b.id) + '&limit=1')).data || [])[0];
       if (!row) throw new HttpError(404, 'Package not found.');
       if (['pro_1m','premium_3m'].includes(row.code)) throw new HttpError(409, 'Core Pro and Elite packages cannot be deleted. Hide the package to pause new sales.');
       const [payments, subscribers] = await Promise.all([
