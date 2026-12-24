@@ -34,7 +34,7 @@ test("failed PDF banks can be requeued without discarding their already generate
   assert.match(admin, /failedPdfBankJobs/);
   assert.match(admin, /pdf_bank_jobs_retried:pdfBankJobsRetried/);
   assert.match(admin, /generated_count:actual,last_error:null/);
-  assert.match(admin, /status:ready\?'ready':'pending',attempts:0/);
+  assert.match(admin, /status:ready\\?'done':'pending',attempts:0/);
 });
 
 test("Add Material displays actual PDF reader bank progress separately from legacy questions", () => {
