@@ -3169,8 +3169,7 @@ async function processPdfQuestionBankJobs(limit) {
         '<pdf_source>\\n' + sourceChunk + '\\n</pdf_source>';
       const raw = await runCtx.run({deadline:Date.now()+65000,fastQuestionBatch:true},function(){
         return askQuestionBankWriter(prompt,null,{
-          fastQuestionBatch:true,job_id:String(job.id),job_batch_no:batchNo,
-          requested:requested,source_text:sourceChunk
+          fastQuestionBatch:true,requested:requested,source_text:sourceChunk
         });
       });
       const generated = parseJsonArray(raw);
@@ -3229,7 +3228,9 @@ async function processPdfQuestionBankJobs(limit) {
       const retryAt = terminal ? null : new Date(Date.now()+Math.min(60,Math.pow(2,attempts))*60000).toISOString();
       const actualCount = bank ? Math.min(PDF_BANK_TARGET,Math.max(0,Number(await count('pdf_questions','&bank_id=eq.'+enc(bank.id)).catch(function(){return 0}))||0)) : 0;
       if (bank) await sb('/rest/v1/pdf_question_banks?id=eq.' + enc(bank.id), {method:'PATCH',body:{
-        status:terminal?'failed':'pending',generated_count:actualCount,last_error:message,ready_at:null,updated_at:new Date().toISOString()
+        status:terminal?'failed':'pending',generated_count:actualCount,
+        batch_number:terminal?(Number(bank.batch_number)||0):(Number(bank.batch_number)||0)+1,
+        last_error:message,ready_at:null,updated_at:new Date().toISOString()
       }}).catch(function(){});
       await sb('/rest/v1/pdf_question_bank_jobs?id=eq.' + enc(job.id), {method:'PATCH',body:{
         status:terminal?'failed':'pending',attempts:attempts,locked_until:null,retry_at:retryAt,
