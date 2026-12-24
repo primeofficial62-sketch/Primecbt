@@ -5338,10 +5338,10 @@ const actions = {
     const today = new Date(now.getTime() + 3600000).toISOString().slice(0, 10);
     const since = new Date(Date.parse(today + 'T00:00:00Z') - 29 * 86400000).toISOString().slice(0, 10);
     const [practiceToday, practice30, aiToday, ai30, practiceRowsResult, aiRowsResult] = await Promise.all([
-      safeCount('practice_quota_sessions', '&usage_date=eq.' + today),
-      safeCount('practice_quota_sessions', '&usage_date=gte.' + since),
-      safeCount('ai_quota_ledger', '&usage_date=eq.' + today + '&status=in.(success,reserved)'),
-      safeCount('ai_quota_ledger', '&usage_date=gte.' + since + '&status=in.(success,reserved)'),
+      countBy('practice_quota_sessions', 'user_id', '&usage_date=eq.' + today),
+      countBy('practice_quota_sessions', 'user_id', '&usage_date=gte.' + since),
+      countBy('ai_quota_ledger', 'user_id', '&usage_date=eq.' + today + '&status=in.(success,reserved)'),
+      countBy('ai_quota_ledger', 'user_id', '&usage_date=gte.' + since + '&status=in.(success,reserved)'),
       sb('/rest/v1/practice_quota_sessions?select=user_id,mode,usage_date&order=usage_date.desc&limit=40').catch(function () { return { data: [] }; }),
       sb('/rest/v1/ai_quota_ledger?select=user_id,explanation_key,status,usage_date,created_at&order=created_at.desc&limit=40').catch(function () { return { data: [] }; })
     ]);
