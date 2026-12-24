@@ -4626,9 +4626,13 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     } catch (e) { view.innerHTML = emptyHtml(e.message, true); return; }
     try {
       activity = await api('premium_activity_get');
-      activityLimits = await api('premium_activity_limits_get');
     } catch (activityLoadError) {
       activityError = activityLoadError.message || 'Activity data is temporarily unavailable.';
+    }
+    try {
+      activityLimits = await api('premium_activity_limits_get');
+    } catch (limitsLoadError) {
+      activityError = activityError || (limitsLoadError.message || 'Usage limit settings are temporarily unavailable.');
     }
     var rows = pk.rows || [];
     var mode = premium.launch_mode || 'off';
@@ -4740,7 +4744,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<div class="h3" style="margin-top:8px">Per-feature usage allowances</div>' +
       '<div class="count">Select Unlimited or set a daily, weekly or monthly allowance for each plan. Defaults remain Unlimited until you change and save them. Subscription expiry continues to follow the existing subscription expiry rules.</div>' +
       '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:660px"><thead><tr><th style="text-align:left;padding:8px">Feature / availability</th><th style="padding:8px">Basic</th><th style="padding:8px">Pro</th><th style="padding:8px">Elite</th></tr></thead><tbody>' + activityLimitRows + '</tbody></table></div>' +
-      '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" id="premiumActivityLimitsSave" type="button">Save activity limits</button><button class="btn" id="premiumActivityRefresh" type="button">Refresh activity</button><span class="count" id="premiumActivityStatus" aria-live="polite">' + (activity && activity.sampled_at ? 'Updated ' + esc(new Date(activity.sampled_at).toLocaleString()) : '') + '</span></div>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" id="premiumActivityLimitsSave" type="button" ' + (!activityLimits || !activityLimits.limits ? 'disabled' : '') + '>Save activity limits</button><button class="btn" id="premiumActivityRefresh" type="button">Refresh activity</button><span class="count" id="premiumActivityStatus" aria-live="polite">' + (activity && activity.sampled_at ? 'Updated ' + esc(new Date(activity.sampled_at).toLocaleString()) : '') + '</span></div>' +
       '<div class="h3" style="margin-top:8px">Recent activity</div>' +
       '<div class="count">Latest recorded practice sessions and Premium feature requests. User IDs are shortened for quick identification.</div>' +
       '<div class="stack" id="premiumActivityRows">' + ((activity && activity.events || []).map(function (event) {
