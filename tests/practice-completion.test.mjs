@@ -27,11 +27,10 @@ test('Practice restores level-first course discovery with Materials-style level 
   assert.match(practice, /href="#course=' \+ enc\(c\.id\)/);
 });
 
-test('setup preview distinguishes instant practice feedback from timed feedback', () => {
-  assert.match(setup, /previewFeedback', timed \? 'At the end of the session' : 'Immediately after each answer'/);
+test('setup preview clearly states that feedback is shown after submission', () => {
+  assert.match(setup, /previewFeedback', 'After you submit the session'/);
 });
-
-test('CBT reveals explanations inside the correct option and supports retrying failed feedback', () => {
+test('CBT keeps answer correctness and explanations hidden until submission', () => {
   assert.match(exam, /className = 'opt-explanation'/);
   assert.match(exam, /Explanation not available for this question yet/);
   assert.match(exam, /Retry explanation/);
@@ -39,7 +38,7 @@ test('CBT reveals explanations inside the correct option and supports retrying f
 });
 
 test('timed and mock exams withhold answer feedback until submission', () => {
-  assert.match(exam, /const instant = mode !== 'timed' && kind !== 'mock'/);
+  assert.match(exam, /const instant = false; \/\/ All Practice and examination modes withhold correctness and explanations until submission\./);
 });
 
 test('results page uses the PRIME CBT palette and nests explanations inside the correct option', () => {
@@ -50,7 +49,9 @@ test('results page uses the PRIME CBT palette and nests explanations inside the 
   assert.doesNotMatch(results, /#050B1A|#0B1530|#00E5B0|rgba\(0,229,176/);
 });
 
-test('CBT bottom navigation uses Community instead of AI Tutor', () => {
-  assert.match(exam, /href="community\.html" class="pn-item"[\s\S]*?<span>Community<\/span>/);
-  assert.doesNotMatch(exam, /href="ai-tutor\.html"/);
+test('CBT examination screen has no persistent bottom navigation', () => {
+  assert.match(exam, /<body class="cbt-session-page">/);
+  assert.doesNotMatch(exam, /class="pn-bottom"/);
+  assert.doesNotMatch(exam, /nav\\.js\\?/);
+  assert.doesNotMatch(exam, /nav\\.css\\?/);
 });
