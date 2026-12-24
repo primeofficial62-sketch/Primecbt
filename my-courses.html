@@ -34,6 +34,18 @@ select{width:100%;padding:12px;border-radius:11px;background:#0A0A0A;border:1px 
 .course-card:active,.course-row:active,.btn:active,.back:active{transform:scale(.975)}
 @media(hover:hover) and (pointer:fine){.course-card:hover,.course-row:hover{transform:translateY(-3px);border-color:rgba(198,93,30,.4);box-shadow:0 14px 30px rgba(0,0,0,.2)}}
 
+
+
+/* Desktop course library: use a wider content canvas and scale card columns with the viewport. */
+@media (min-width:1024px) {
+  main { width:min(100%,1280px)!important; padding:34px 32px 52px!important; }
+  .list { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:16px!important; }
+  .hero { padding:24px!important; margin-bottom:22px!important; }
+}
+@media (min-width:1440px) {
+  main { width:min(100%,1440px)!important; }
+  .list { grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:18px!important; }
+}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
