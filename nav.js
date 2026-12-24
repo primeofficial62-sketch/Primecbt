@@ -110,14 +110,13 @@
       }
       if (bar) { bar.classList.remove('run'); void bar.offsetWidth; bar.classList.add('run'); }
     }, true);
-    return;
   }
   // Retire the old Home-only sidebar trigger/menu so Home uses the same drawer as every other section.
   if (hasLegacyDesktopMenu) {
     const legacyToggle = document.querySelector('.desktop-menu-toggle');
     const legacyMenu = document.getElementById('siteMenu');
-    if (legacyToggle) { legacyToggle.hidden = true; legacyToggle.setAttribute('aria-hidden', 'true'); legacyToggle.tabIndex = -1; }
-    if (legacyMenu) { legacyMenu.hidden = true; legacyMenu.setAttribute('aria-hidden', 'true'); }
+    if (legacyToggle) { legacyToggle.hidden = true; legacyToggle.style.display = 'none'; legacyToggle.setAttribute('aria-hidden', 'true'); legacyToggle.tabIndex = -1; }
+    if (legacyMenu) { legacyMenu.hidden = true; legacyMenu.style.display = 'none'; legacyMenu.setAttribute('aria-hidden', 'true'); }
   }
   const drawerEl = $('pnDrawer'), backdrop = $('pnBackdrop');
 
