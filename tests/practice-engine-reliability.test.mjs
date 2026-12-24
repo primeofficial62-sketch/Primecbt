@@ -61,6 +61,6 @@ test('500-question sessions are accepted by the database and submission retries 
   assert.match(migration, /pg_advisory_xact_lock/);
   assert.match(migration, /public\.submit_practice_session\(p_course_id, p_mode, p_answers, p_duration_seconds\)/);
   assert.match(migration, /revoke all on table public\.cbt_submission_receipts from public, anon, authenticated/);
-  assert.match(exam, /rpc\('submit_practice_session_once', \\{ p_attempt_id:S\.attemptId/);
+  assert.match(exam, /rpc\('submit_practice_session_once', \{ p_attempt_id:S\.attemptId/);
   assert.doesNotMatch(exam, /rpc\('submit_practice_session',/);
 });
