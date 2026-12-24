@@ -111,3 +111,15 @@ test("Premium plan selector uses the final Basic, Pro and Elite presentation", (
   assert.match(proUi, /data-index="2" aria-pressed="false">Elite/);
   assert.match(proUi, /db\.functions\.invoke\('paystack-init'/);
 });
+
+test("dedicated Premium page uses the rebuilt full-width PRIME CBT plan experience", () => {
+  assert.match(proUi, /prime-premium-page-mode/);
+  assert.match(proUi, /radial-gradient\(ellipse at 50% 0%/);
+  assert.match(proUi, /#pp-plans \.mp-tabs\{display:grid!important;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(proUi, /#pp-plans \.mp-card\{width:100%!important;min-height:0!important/);
+  assert.match(proUi, /#pp-plans \.mp-unsure\{display:none!important/);
+  assert.match(proUi, /class="mp-plan-name"/);
+  assert.match(proUi, /class="mp-period"/);
+  assert.match(proUi, /plan\.id !== 'basic'/);
+  assert.match(proUi, /durationTxt\(plan\)/);
+});
