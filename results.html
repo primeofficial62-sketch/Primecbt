@@ -453,7 +453,11 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     @media(min-width:560px){#bottomActions{max-width:620px;margin-left:auto;margin-right:auto;padding-left:24px!important;padding-right:24px!important}}
     @media(prefers-reduced-motion:reduce){#bottomActions .btn{transition:none!important}}
 
-  </style>
+  
+    .result-summary{margin-top:0;padding:0 1px}
+    .result-summary strong{font-size:.82rem;color:#F4F7FF}
+    .result-summary p{font-size:.7rem;line-height:1.65;color:#9AAAC0;margin-top:6px}
+</style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
 <body>
@@ -489,6 +493,8 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         </div>
         <div class="stats-grid" id="statsGrid"></div>
 
+        <div class="result-summary"><strong>Keep building on this result.</strong><p>Review the questions you missed, strengthen those topics, and keep practising.</p></div>
+
         <div class="section" id="reviewSection" hidden>
           <h2 class="section-title">Answer review</h2>
           <div class="review-tools">
@@ -507,8 +513,8 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     </main>
 
     <div class="bottom-actions" id="bottomActions" hidden>
-      <button type="button" class="btn btn-secondary" id="viewReviewBtn"><span aria-hidden="true">⌕</span> View answer review</button>
-      <button type="button" class="btn btn-primary" id="retakeBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3"/></svg> Retake examination</button>
+      <button type="button" class="btn btn-primary" id="viewReviewBtn"><span aria-hidden="true">⌕</span> View answer review</button>
+      <button type="button" class="btn btn-secondary" id="retakeBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3"/></svg> Retake examination</button>
       <a class="btn btn-secondary" href="home.html">Back to home</a>
     </div>
   </div>
@@ -743,15 +749,16 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
   <!-- Fills and colours the score ring from the score the page already shows (separate from the page script above) -->
   <script>
     (function () {
-      var score = document.getElementById('heroScore'), ring = document.getElementById('ring');
+      var percentage = document.getElementById('heroPercentage');
+      var ring = document.getElementById('scoreRing');
+      if (!percentage || !ring) return;
       function sync() {
-        var n = parseInt(score.textContent, 10);
-        if (isNaN(n)) { ring.style.setProperty('--p', 0); return; }
+        var n = parseInt(percentage.textContent, 10);
+        if (isNaN(n)) n = 0;
         n = Math.max(0, Math.min(100, n));
-        ring.style.setProperty('--c', n >= 70 ? '#31D3A2' : n >= 50 ? '#fbbf24' : '#f87171');
-        ring.style.setProperty('--p', n);
+        ring.style.setProperty('--score-progress', n + '%');
       }
-      new MutationObserver(sync).observe(score, { childList: true, characterData: true, subtree: true });
+      new MutationObserver(sync).observe(percentage, { childList: true, characterData: true, subtree: true });
       sync();
     })();
   </script>
