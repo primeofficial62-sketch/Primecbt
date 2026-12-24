@@ -191,6 +191,7 @@ export async function handleExplain(request, env, ctx) {
     const image = String(body.image ?? "");
     const materialKey = String(body.material_key ?? "").slice(0, 500);
     const question = String(body.question ?? "").trim().slice(0, 2000);
+    const focusText = String(body.focus_text ?? "").trim().slice(0, 1000);
     let historyBudget = 12000;
     const questionHistory = (Array.isArray(body.question_history) ? body.question_history : [])
       .slice(-8)
@@ -228,7 +229,9 @@ export async function handleExplain(request, env, ctx) {
     const title = String(body.title ?? "Untitled material").slice(0, 300);
     const course = String(body.category ?? body.course ?? "").slice(0, 120);
     const instruction = mode === "simpler"
-      ? "Explain this page again in simpler words, step by step, for a student who is struggling."
+      ? (focusText
+        ? "Explain the selected concept from this page in simpler words, step by step. Stay focused on the selected concept, preserve its academic meaning, and use a small example if helpful."
+        : "Identify the most difficult or central concept on this page and explain it in simpler words, step by step, for a student who is struggling.")
       : mode === "example"
       ? "Give one or two clear, worked examples that make this page easier to understand."
       : mode === "question"
@@ -242,7 +245,8 @@ export async function handleExplain(request, env, ctx) {
     const activeSystem = mode === "question" ? QUESTION_SYSTEM : SYSTEM;
     const prompt = (mode === "question" ? QUESTION_SYSTEM + "\n\n" : "") +
       "Material: " + title + (course ? " (" + course + ")" : "") + "\nPage: " + page + "\nTask: " + instruction +
-      historyText + (["solve", "question"].includes(mode) ? "\nCURRENT STUDENT QUESTION: " + question : "") + "\n\n" +
+      historyText + (["solve", "question"].includes(mode) ? "\nCURRENT STUDENT QUESTION: " + question : "") +
+      (mode === "simpler" && focusText ? "\nSTUDENT-SELECTED CONCEPT:\n" + focusText : "") + "\n\n" +
       (pageText ? "Page text:\n" + pageText : "The page is attached as an image. Read the visible content carefully.");
     const imageData = image.replace(/^data:image\/[^;]+;base64,/i, "");
     const geminiParts = [{ text: prompt }];
