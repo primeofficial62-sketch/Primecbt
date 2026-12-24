@@ -46,7 +46,7 @@ async function premiumFeatureForRequest(request) {
     try { body = await request.clone().json(); } catch (_) { body = {}; }
   }
   const action = String(body.action || "").toLowerCase();
-  if (path === "/api/assistant") return body.learning_mode === true ? "learn_ai_tutor" : "ai_tutor";
+  if (path === "/api/assistant") return body.learning_mode === true ? (body.learning_part ? "learn_full_lessons" : "learn_ai_tutor") : "ai_tutor";
   if (path === "/api/lesson-image") return "ai_image_understanding";
   if (path === "/api/explain") return "ai_pdf_explanations";
   if (path === "/api/study-tools") {
