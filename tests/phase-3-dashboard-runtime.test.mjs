@@ -18,7 +18,7 @@ test('dashboard sizing follows the visible mobile viewport and soft keyboard', (
 });
 
 test('mobile dashboard keeps the main content independently scrollable above the fixed navigation', () => {
-  assert.match(home, /html body \.app#appRoot > \.page > main\.content[\s\S]*?overflow-y:auto/);
+  assert.match(home, /html body \.app#appRoot > \.page > main\.content[\s\S]*?overflow-y:\\s*auto/);
   assert.match(navCss, /html body\.pn-has-bottom main,[\s\S]*?padding-bottom:calc\(72px/);
   assert.match(navCss, /nav\.pn-bottom[\s\S]*?position:fixed/);
 });
