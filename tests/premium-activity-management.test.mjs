@@ -10,6 +10,10 @@ const explanationMigration = readFileSync(new URL("../supabase/migrations/202612
 const unlimitedFixMigration = readFileSync(new URL("../supabase/migrations/20261224234428_prime_premium_activity_unlimited_grant_bypass.sql", import.meta.url), "utf8");
 const explanationPromptMigration = readFileSync(new URL("../supabase/migrations/20261224234549_prime_answer_explanation_upgrade_prompt.sql", import.meta.url), "utf8");
 const cbt = readFileSync(new URL("../cbt.html", import.meta.url), "utf8");
+const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
+const availabilityGateMigration = readFileSync(new URL("../supabase/migrations/20261224234647_prime_premium_activity_availability_gate.sql", import.meta.url), "utf8");
+const availabilityStatusMigration = readFileSync(new URL("../supabase/migrations/20261224234706_prime_premium_activity_availability_status.sql", import.meta.url), "utf8");
+const planCatalogMigration = readFileSync(new URL("../supabase/migrations/20261224234731_prime_plan_catalog_activity_limits.sql", import.meta.url), "utf8");
 const reader = readFileSync(new URL("../pdf-reader.html", import.meta.url), "utf8");
 const materialDetails = readFileSync(new URL("../material-details.html", import.meta.url), "utf8");
 const learn = readFileSync(new URL("../learn.js", import.meta.url), "utf8");
@@ -40,6 +44,11 @@ test("usage settings are saved and validated server-side for every known feature
   assert.match(api, /key: 'premium_activity_limits'/);
   assert.match(api, /expiry_behavior: current\.expiry_behavior === 'grace_24h' \? 'grace_24h' : 'block'/);
   assert.match(api, /Choose immediate block or 24-hour grace/);
+  assert.match(availabilityGateMigration, /feature_config ->> 'enabled'/);
+  assert.match(availabilityStatusMigration, /activity_limits -> feature_key/);
+  assert.match(planCatalogMigration, /'activity_limits'/);
+  assert.match(proUi, /activityLimitMatrix\[key\]\?\.enabled !== false/);
+  assert.match(proUi, /quota\.limit/);
 });
 
 test("central usage RPC records events and enforces daily, weekly and monthly plan allowances", () => {
