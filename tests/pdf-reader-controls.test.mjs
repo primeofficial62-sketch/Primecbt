@@ -79,3 +79,20 @@ test("PDF Reader search and OCR controls wrap cleanly on narrow phones and discl
   assert.match(reader, /\.reader-search-panel button\{flex:1;min-width:0/);
   assert.match(reader, /The selected page image is processed by PRIME AI/);
 });
+
+test("PDF reader restores the in-reader practice flow from the exact PDF's pre-generated 100-question bank", () => {
+  assert.match(reader, /id="pdfPracticeFab"/);
+  assert.match(reader, /id="pdfPracticeOverlay"/);
+  assert.match(reader, /id="pdfPracticeSetup"/);
+  assert.match(reader, /id="pdfPracticeExam"/);
+  assert.match(reader, /id="pdfPracticeResults"/);
+  assert.match(reader, /id="pdfPracticeCorrections"/);
+  assert.match(reader, /from\('pdf_question_banks'\)[\s\S]*?eq\('material_id',String\(material\.id\)\)/);
+  assert.match(reader, /from\('pdf_questions'\)[\s\S]*?eq\('bank_id',bank\.id\)/);
+  assert.match(reader, /Number\(bank\.generated_count\)!==100/);
+  assert.match(reader, /valid\.length!==100/);
+  assert.match(reader, /pdfPracticeHistoryKey/);
+  assert.match(reader, /pdfPracticeShuffle\(candidates\)/);
+  assert.doesNotMatch(reader, /action:\s*['"]pdf_practice['"]/);
+  assert.match(reader, /Start practice/);
+});
