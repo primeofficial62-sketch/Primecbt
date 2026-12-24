@@ -4878,6 +4878,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         var data = {
           name: name, price_kobo: Math.round(price * 100), original_price_kobo: old ? Math.round(old * 100) : null,
           months: fixedDuration ? r.months : months, sort_order: order, active: $('pk_active').checked,
+          benefits: [] // Student-facing benefits are generated from the live entitlement matrix.
         };
         if (!r) data.code = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') + '_' + months + 'm';   // a package's code never changes after it is created
         try { await api('save', { table: 'pro_packages', id: r ? r.id : undefined, data: data }); toast('Saved'); renderPro(); }
