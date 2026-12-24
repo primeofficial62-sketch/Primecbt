@@ -5048,6 +5048,46 @@ const actions = {
       }
     }
     if (!Object.keys(data).length) throw new HttpError(400, 'Nothing to save.');
+    // Package pricing and metadata are validated on the server; package codes are immutable.
+    if (b.table === 'pro_packages') {
+      if (data.name != null) {
+        data.name = String(data.name).trim();
+        if (data.name.length < 2 || data.name.length > 50) throw new HttpError(400, 'Package name must be between 2 and 50 characters.');
+      }
+      if (data.price_kobo != null) {
+        data.price_kobo = Number(data.price_kobo);
+        if (!Number.isSafeInteger(data.price_kobo) || data.price_kobo < 10000 || data.price_kobo > 100000000) throw new HttpError(400, 'Package price must be between ₦100 and ₦1,000,000.');
+      }
+      if (data.original_price_kobo != null) {
+        data.original_price_kobo = Number(data.original_price_kobo);
+        if (!Number.isSafeInteger(data.original_price_kobo) || data.original_price_kobo < 10000 || data.original_price_kobo > 100000000) throw new HttpError(400, 'Regular price must be between ₦100 and ₦1,000,000.');
+      }
+      if (data.months != null) {
+        data.months = Number(data.months);
+        if (!Number.isInteger(data.months) || data.months < 1 || data.months > 36) throw new HttpError(400, 'Package duration must be between 1 and 36 whole months.');
+      }
+      if (data.sort_order != null) {
+        data.sort_order = Number(data.sort_order);
+        if (!Number.isInteger(data.sort_order) || data.sort_order < 0 || data.sort_order > 999) throw new HttpError(400, 'Display order must be between 0 and 999.');
+      }
+      if (data.original_price_kobo != null && data.price_kobo != null && data.original_price_kobo <= data.price_kobo) throw new HttpError(400, 'Regular price must be higher than the selling price.');
+      if (data.benefits != null) {
+        if (!Array.isArray(data.benefits) || data.benefits.length > 8 || data.benefits.some(function (x) { return typeof x !== 'string' || !x.trim() || x.trim().length > 120; })) throw new HttpError(400, 'Add up to 8 non-empty benefits, each no longer than 120 characters.');
+        data.benefits = data.benefits.map(function (x) { return x.trim(); });
+      }
+      if (data.code != null) {
+        data.code = String(data.code).trim();
+        if (!/^[a-z0-9][a-z0-9_]{1,63}$/.test(data.code)) throw new HttpError(400, 'Package code must use lowercase letters, numbers and underscores.');
+      }
+      if (b.id) {
+        const existing = ((await sb('/rest/v1/pro_packages?select=code,months&id=eq.' + enc(b.id) + '&limit=1')).data || [])[0];
+        if (!existing) throw new HttpError(404, 'Package not found.');
+        if (data.code != null && data.code !== existing.code) throw new HttpError(400, 'A package code cannot be changed after creation.');
+        if (['pro_1m','premium_3m'].includes(existing.code) && data.months != null && data.months !== Number(existing.months)) throw new HttpError(400, 'The existing Pro and Elite package durations are protected to preserve subscription expiry rules.');
+      } else if (!data.code || data.months == null || data.price_kobo == null || !data.name) {
+        throw new HttpError(400, 'New packages require a unique code, name, price and duration.');
+      }
+    }
     // API keys: trim spaces so a pasted key never has hidden characters.
     if (b.table === 'api_keys' && 'key' in data) {
       data.key = String(data.key || '').trim();
@@ -5151,6 +5191,16 @@ const actions = {
     const t = tableOf(b.table);
     if (!t.del) throw new HttpError(400, 'This cannot be deleted here.');
     if (!isId(String(b.id))) throw new HttpError(400, 'Bad id.');
+    if (b.table === 'pro_packages') {
+      const row = ((await sb('/rest/v1/pro_packages?select=id,code& id=eq.' .replace(' ', '') + enc(b.id) + '&limit=1')).data || [])[0];
+      if (!row) throw new HttpError(404, 'Package not found.');
+      if (['pro_1m','premium_3m'].includes(row.code)) throw new HttpError(409, 'Core Pro and Elite packages cannot be deleted. Hide the package to pause new sales.');
+      const [payments, subscribers] = await Promise.all([
+        count('pro_payments', '&plan_code=eq.' + enc(row.code)),
+        count('profiles', '&plan_code=eq.' + enc(row.code))
+      ]);
+      if (payments > 0 || subscribers > 0) throw new HttpError(409, 'This package has payment or subscriber history. Hide it instead; historical records must remain intact.');
+    }
     await sb('/rest/v1/' + b.table + '?id=eq.' + enc(b.id), { method: 'DELETE' });
     if (b.table === 'api_keys') keyCache = { at: 0, list: null };
     return { ok: true };
