@@ -73,8 +73,8 @@ test("authentication next destinations reject external origins and executable UR
     assert.match(source, /\\.html/);
     assert.match(source, /v\.indexOf\('\/\/'\) >= 0/);
     assert.match(source, /external/);
-    assert.match(source, /test\\(dest\\)/);
-    assert.match(source, /dest = 'home\\.html'/);
+    assert.match(source, /test\(dest\)/);
+    assert.match(source, /dest = 'home\.html'/);
   }
 });
 
