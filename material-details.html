@@ -647,7 +647,7 @@
         const usage = await consumePremiumActivity('offline_study_downloads', { material_id: String(material.id) });
         if (!usage.allowed) {
           toast(usage.code === 'PREMIUM_USAGE_LIMIT_REACHED'
-            ? 'You have reached your offline-download allowance for this plan.'
+            ? (usage.upgrade_prompt ? 'You have reached your offline-download allowance. Upgrade your plan in Profile or wait for the allowance to reset.' : 'Your offline-download allowance will reset at the end of this period.')
             : 'Offline downloads are not included in your current plan or are switched off.', true);
           return;
         }
