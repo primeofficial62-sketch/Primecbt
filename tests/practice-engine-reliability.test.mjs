@@ -61,7 +61,7 @@ test('500-question sessions are accepted by the database and submission retries 
   assert.match(migration, /create table if not exists public\.cbt_submission_receipts/);
   assert.match(migration, /primary key \(user_id, attempt_id\)/);
   assert.match(migration, /pg_advisory_xact_lock/);
-  assert.match(migration, /public\.submit_practice_session\(p_course_id, p_mode, p_answers, p_duration_seconds\)/);
+  assert.match(migration, /public\.submit_practice_session\(\s*p_course_id,\s*p_mode,\s*p_answers,\s*p_duration_seconds\s*\)/);
   assert.match(migration, /revoke all on table public\.cbt_submission_receipts from public, anon, authenticated/);
   assert.ok(exam.includes("db.rpc('submit_practice_session_once', { p_attempt_id:S.attemptId"));
   assert.doesNotMatch(exam, /rpc\('submit_practice_session',/);
