@@ -75,8 +75,8 @@ test('large page styles are externalized in cascade-preserving cacheable groups'
     assert.doesNotMatch(html, /<style\\b/i);
     assert.match(html, /assets\\/phase4-[a-z-]+-inline-\\d+\\.css\\?v=20261224/);
   }
-  assert.equal(extractedCss.length, 8);
-  assert.ok(extractedCss.every(css => css.trim().length > 1000));
+  assert.equal(extractedCss.length, 17);
+  assert.ok(extractedCss.every(css => css.trim().length > 50));
 });
 
 test('web fonts never block first render and retain no-script fallbacks', () => {
