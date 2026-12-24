@@ -1029,7 +1029,31 @@ body{display:flex!important;align-items:stretch!important;justify-content:center
     /* Results page: remove only the full-page ambient background overlays. */
     html, body { background-image: none !important; }
     body::before { display: none !important; }
+/* Single page colour: no darker blocks behind the results */
+html:not(#_):not(#__),
+html:not(#_):not(#__) body,
+html body .app:not(#_):not(#__) {
+  background: #10182B !important;
+}
 
+html body .app:not(#_):not(#__) :is(
+  .content, #resultWrap, #resultWrap > *,
+  .score-panel, .score-panel-head, .score-panel-body, .score-copy,
+  .stat-card, #bottomActions, #bottomActions .btn,
+  #reviewSection, #reviewSection .rev-item
+) {
+  background: transparent !important;
+}
+
+/* Keep the ring centre solid, matched to the page */
+html body .app:not(#_):not(#__) .score-ring::before,
+html body .app:not(#_):not(#__) .score-ring-inner {
+  background: #10182B !important;
+}
+
+html body .app:not(#_):not(#__) .score-ring {
+  background: conic-gradient(#31D3A2 var(--score-progress, 0%), #263852 0) !important;
+}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
