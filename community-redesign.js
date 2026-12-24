@@ -9,7 +9,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const initials=v=>String(v||'Student').trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'S';
 const ago=v=>{const s=Math.max(0,(Date.now()-new Date(v).getTime())/1000);return s<60?'now':s<3600?Math.floor(s/60)+'m':s<86400?Math.floor(s/3600)+'h':Math.floor(s/86400)+'d'};
 function toast(s){const el=$('communityToast');if(!el)return;el.textContent=s;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2600)}
-function mediaUrl(bucket,path){if(!path)return'';return db.storage.from(bucket).getPublicUrl(path).data.publicUrl||''}
+async function mediaUrl(bucket,path){if(!path)return'';const {data,error}=await db.storage.from(bucket).createSignedUrl(path,3600);if(error)throw error;return data?.signedUrl||''}
 function addSpaces(){
  const nav=document.querySelector('.community-top-switch');if(!nav||$('primeExploreSpaceTab'))return;
  const feed=$('announcementsSpaceTab'),connect=$('connectSpaceTab');if(feed)feed.textContent='Feed';
@@ -68,11 +68,12 @@ async function loadStories(){
  const byId=new Map(profiles.map(p=>[p.id,p]));stories=rows.map(s=>({...s,profile:byId.get(s.user_id)||{}}));renderStories();
 }
 function openStoryGroup(items){storyIndex=0;activeStory=items;showStoryAt(0)}
-function showStoryAt(index){
+async function showStoryAt(index){
  if(!activeStory?.length)return;storyIndex=Math.max(0,Math.min(index,activeStory.length-1));const s=activeStory[storyIndex],v=$('primeStoryViewer'),media=$('primeStoryMedia');
- clearTimeout(storyTimer);media.replaceChildren();const url=mediaUrl('community-stories',s.media_path);
+ clearTimeout(storyTimer);media.replaceChildren();v.hidden=false;
+ try{const url=await mediaUrl('community-stories',s.media_path);if(activeStory?.[storyIndex]?.id!==s.id)return;
  if(s.media_type==='video'){const video=document.createElement('video');video.src=url;video.autoplay=true;video.playsInline=true;video.controls=true;media.append(video);storyTimer=setTimeout(closeStory,15000);}
- else{const img=document.createElement('img');img.src=url;img.alt=s.caption||'Community story';media.append(img);storyTimer=setTimeout(closeStory,7000);}
+ else{const img=document.createElement('img');img.src=url;img.alt=s.caption||'Community story';media.append(img);storyTimer=setTimeout(closeStory,7000);}}catch(e){media.textContent='Story media is unavailable.';console.warn('[Story media]',e)}
  $('primeStoryAuthor').textContent=s.profile.full_name||'PRIME Student';$('primeStoryAuthorAvatar').textContent=initials(s.profile.full_name);$('primeStoryTime').textContent=(s.is_official?'Official · ':'')+({student:'Student life',campus:'Campus updates',opportunities:'Opportunities',academics:'Academic',tech_skills:'Tech & Skills'}[s.category]||'Student story')+' · '+ago(s.created_at)+(s.is_official?'':' ago · 24h story');$('primeStoryCaption').textContent=s.caption||'';$('primeStoryProgress').innerHTML=activeStory.map((_,i)=>'<span><i style="width:'+(i<storyIndex?100:i===storyIndex?12:0)+'%"></i></span>').join('');
  v.hidden=false;db.from('community_story_views').upsert({story_id:s.id,user_id:me.id},{onConflict:'story_id,user_id',ignoreDuplicates:true}).then(()=>{});
 }
@@ -110,7 +111,7 @@ async function loadMemberPosts(){
  host.replaceChildren();rows.forEach(p=>{const prof=byId.get(p.author_id)||{},card=document.createElement('article');card.className='prime-member-post';card.dataset.postId=p.id;
   const avatar=prof.avatar_url?'<img src="'+esc(prof.avatar_url)+'" alt="">':esc(initials(prof.full_name));
   card.innerHTML='<header><span class="prime-member-avatar">'+avatar+'</span><div><strong>'+esc(prof.full_name||'PRIME Student')+'</strong><small>'+ago(p.created_at)+' ago · '+(p.audience_scope==='school'?'My university':'All students')+'</small></div><button type="button" class="prime-member-more" aria-label="Post options">⋯</button></header><p class="prime-member-body">'+esc(p.body).replace(/\n/g,'<br>')+'</p>'+(p.media_path?'<div class="prime-member-media"></div>':'')+'<footer><button type="button" data-member-like="'+p.id+'" class="'+(liked.has(p.id)?'is-active':'')+'">♥ <span>'+ (counts.get(p.id)||0)+'</span></button><button type="button" data-member-comments="'+p.id+'">Comment</button><button type="button" data-member-save="'+p.id+'" class="'+(saved.has(p.id)?'is-active':'')+'">'+(saved.has(p.id)?'Saved':'Save')+'</button><button type="button" data-member-share="'+p.id+'">Share</button></footer><div class="prime-member-comments" data-member-comment-panel="'+p.id+'" hidden></div>';
-  if(p.media_path){const url=mediaUrl('community-member-media',p.media_path),box=card.querySelector('.prime-member-media'),m=document.createElement(p.media_type==='video'?'video':'img');m.src=url;if(m.tagName==='VIDEO'){m.controls=true;m.playsInline=true}else m.alt='Student post media';m.onerror=()=>{box.replaceChildren();box.classList.add('prime-media-unavailable');box.textContent='Media is unavailable'};box.append(m)}
+  if(p.media_path){const box=card.querySelector('.prime-member-media');mediaUrl('community-member-media',p.media_path).then(url=>{const m=document.createElement(p.media_type==='video'?'video':'img');m.src=url;if(m.tagName==='VIDEO'){m.controls=true;m.playsInline=true}else m.alt='Student post media';m.onerror=()=>{box.replaceChildren();box.classList.add('prime-media-unavailable');box.textContent='Media is unavailable'};box.append(m)}).catch(()=>{box.classList.add('prime-media-unavailable');box.textContent='Media is unavailable'})}
   card.querySelector('[data-member-like]').addEventListener('click',async e=>{const b=e.currentTarget,was=b.classList.contains('is-active');b.disabled=true;const r=was?await db.from('community_member_post_likes').delete().eq('post_id',p.id).eq('user_id',me.id):await db.from('community_member_post_likes').insert({post_id:p.id,user_id:me.id});b.disabled=false;if(r.error){toast('Like could not be saved.');return}b.classList.toggle('is-active',!was);b.querySelector('span').textContent=Math.max(0,Number(b.querySelector('span').textContent)+(was?-1:1))});
   card.querySelector('[data-member-save]').addEventListener('click',async e=>{const b=e.currentTarget,was=b.classList.contains('is-active');const r=was?await db.from('community_member_post_saves').delete().eq('post_id',p.id).eq('user_id',me.id):await db.from('community_member_post_saves').insert({post_id:p.id,user_id:me.id});if(r.error){toast('Save could not be updated.');return}b.classList.toggle('is-active',!was);b.textContent=was?'Save':'Saved';if(was&&window.primeCommunityCurrentTab==='saved')card.remove()});
   card.querySelector('[data-member-comments]').addEventListener('click',()=>toggleMemberComments(p.id,card));
