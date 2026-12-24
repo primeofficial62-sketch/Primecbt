@@ -46,3 +46,34 @@ test('profile secondary pages return to the correct profile and staff workspace 
   assert.match(courses, /href="profile\.html" aria-label="Back to profile"/);
   assert.match(staffDashboard, /href="staff-profile\.html"/);
 });
+
+
+test('profile shortcuts, profile rows and five-tab navigation remain actionable', async () => {
+  const nav = readFileSync(new URL('../nav.js', import.meta.url), 'utf8');
+  for (const href of ['practice-history.html', 'account.html', 'settings.html#view-notification-preferences', 'settings.html#securitySection', 'home.html#support', 'about.html', 'my-courses.html']) {
+    assert.ok(profile.includes(href), `missing profile destination: ${href}`);
+  }
+  assert.match(profile, /height:116px!important;min-height:116px!important;max-height:116px!important/);
+  assert.match(profile, /id="planShortcut"/);
+  assert.match(profile, /planShortcut'\)\.addEventListener\('click'/);
+  assert.match(nav, /\['home\.html', 'Home'/);
+  assert.match(nav, /\['practice\.html', 'Practice'/);
+  assert.match(nav, /\['materials\.html', 'Materials'/);
+  assert.match(nav, /\['community\.html', 'Community'/);
+  assert.match(nav, /\['profile\.html', 'Profile'/);
+});
+
+test('student sign out only redirects after Supabase confirms success', () => {
+  assert.match(profile, /const \{ error \} = await sb\.auth\.signOut\(\)/);
+  assert.match(profile, /if \(error\) throw error/);
+  assert.match(profile, /Could not sign out\. Please try again\./);
+});
+
+test('lecturer, HOC and AHOC staff profiles load their own role copy and avatar', async () => {
+  const staffJs = readFileSync(new URL('../staff-profile.js', import.meta.url), 'utf8');
+  const staffHtml = readFileSync(new URL('../staff-profile.html', import.meta.url), 'utf8');
+  for (const role of ['lecturer', 'hoc', 'ahoc']) assert.ok(staffJs.includes(role));
+  assert.match(staffJs, /avatar_url/);
+  assert.match(staffJs, /db\.auth\.signOut\(\)/);
+  assert.match(staffHtml, /id="staffSignOut"/);
+});
