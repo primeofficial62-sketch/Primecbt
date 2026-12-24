@@ -8,6 +8,8 @@ const worker = readFileSync(new URL("../src/index.mjs", import.meta.url), "utf8"
 const usageMigration = readFileSync(new URL("../supabase/migrations/20261224234401_prime_premium_activity_quotas.sql", import.meta.url), "utf8");
 const explanationMigration = readFileSync(new URL("../supabase/migrations/20261224234405_prime_answer_explanation_activity_quotas.sql", import.meta.url), "utf8");
 const unlimitedFixMigration = readFileSync(new URL("../supabase/migrations/20261224234428_prime_premium_activity_unlimited_grant_bypass.sql", import.meta.url), "utf8");
+const explanationPromptMigration = readFileSync(new URL("../supabase/migrations/20261224234549_prime_answer_explanation_upgrade_prompt.sql", import.meta.url), "utf8");
+const cbt = readFileSync(new URL("../cbt.html", import.meta.url), "utf8");
 const reader = readFileSync(new URL("../pdf-reader.html", import.meta.url), "utf8");
 const materialDetails = readFileSync(new URL("../material-details.html", import.meta.url), "utf8");
 const learn = readFileSync(new URL("../learn.js", import.meta.url), "utf8");
@@ -60,6 +62,7 @@ test("AI-protected Worker routes consume activity before executing premium reque
   assert.match(worker, /prime_consume_premium_activity/);
   assert.match(worker, /PREMIUM_USAGE_LIMIT_REACHED/);
   assert.match(worker, /upgrade_prompt/);
+  assert.match(worker, /Upgrade your plan in Profile/);
   assert.doesNotMatch(worker, /rest\/v1\/rpc\/prime_premium_feature_allowed/);
 });
 
@@ -77,6 +80,9 @@ test("detailed answer explanations are quota-metered without restricting ordinar
   assert.match(explanationMigration, /prime_consume_premium_activity/);
   assert.match(explanationMigration, /detailed_answer_explanations/);
   assert.match(explanationMigration, /explanation_limited/);
+  assert.match(explanationPromptMigration, /upgrade_prompt/);
+  assert.match(cbt, /You have reached your explanation allowance/);
+  assert.match(cbt, /upgradePrompt/);
   assert.match(usageMigration, /These practice capabilities are always free and can never be quota-limited/);
   assert.match(admin, /ordinary Practice, full mock exams and advanced practice modes remain free and unlimited/i);
 });
