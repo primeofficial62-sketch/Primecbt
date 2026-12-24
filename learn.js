@@ -425,7 +425,7 @@ const lessonUsage=await db.rpc('prime_consume_premium_activity',{p_feature_key:'
 if(lessonUsage.error||!lessonUsage.data||lessonUsage.data.allowed!==true){
  $('learnReaderHeading').textContent='Full lessons are a Premium feature';
  $('learnReaderMeta').textContent=lessonUsage.data?.upgrade_prompt?'Upgrade your plan in Profile or wait for the allowance to reset.':'This lesson is not included in your current plan.';
- $('learnReaderBody').textContent='';
+ $('learnReader').textContent='';
  return;
 }
 const r=await db.rpc('get_learning_lesson',{p_topic_id:selectedTopic.id});
@@ -452,7 +452,7 @@ if(lessonText)return;
 }catch(e){console.warn('Published lesson lookup:',e.message);}
 }
 await loadBookmark();
-// Full AI-generated lessons are available to every signed-in student.
+// Full AI-generated lessons are metered by the Learn Full Lessons plan allowance.
 const cached=localStorage.getItem(cacheKey(selectedCourse.code,selectedTopic.title));
 if(cached){await rendererReady;lessonText=cached;lessonCompleted=localStorage.getItem(completionKey())==='1';syncLearnControlStates();renderLesson();updateProgress();return;}
 await rendererReady;await generateLesson();updateProgress();
