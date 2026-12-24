@@ -73,6 +73,7 @@ const FEEDS = [
   { url: "https://www.bing.com/news/search?q=AI+challenge+OR+robotics+competition+OR+cybersecurity+CTF+2026&format=rss&setmkt=en-NG", name: "AI and Cybersecurity Challenges Monitor", host: "www.bing.com", tier: "publisher" }
 ];
 const SOURCE_DIRECTORY = [
+  ["Federal Ministry of Information","https://fmino.gov.ng/","official"],
   ["Chevening","https://www.chevening.org/","official"],
   ["Commonwealth Scholarships","https://cscuk.fcdo.gov.uk/","official"],
   ["DAAD","https://www.daad.de/en/","official"],
