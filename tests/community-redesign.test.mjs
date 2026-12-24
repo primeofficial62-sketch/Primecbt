@@ -13,6 +13,10 @@ test('Community redesign includes compact Feed, Connect, Explore and Saved space
  assert.doesNotMatch(js,/primeStories|publishStory|loadStories/);
  assert.doesNotMatch(css,/prime-stories-section|prime-story-viewer/);
  assert.match(css,/\.prime-redesign-backdrop\[hidden\]\{display:none!important\}/);
+ assert.match(js,/function profileAvatarUrl\(p\)/);
+ for(const field of ['avatar_url','photo_url','image_url','profile_image','picture'])assert.ok(js.includes(field),'Missing profile avatar field '+field);
+ assert.match(js,/storage\.from\('avatars'\)\.getPublicUrl/);
+ assert.match(js,/paintAvatar\(\$\('communityProfileShortcut'\),avatarUrl/);
  assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 });
 
