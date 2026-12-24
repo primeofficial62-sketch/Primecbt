@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const root = new URL("../", import.meta.url);
-const read = (path) => readFile(new URL(path, root), "utf8");
+const read = async (path) => {
+  const source = await readFile(new URL(path, root), "utf8");
+  const cssPath = path === "materials.html" ? "assets/phase4-materials-inline-1.css" :
+    path === "pdf-reader.html" ? "assets/phase4-pdf-reader-inline-1.css" : null;
+  return cssPath ? source + "\\n" + await readFile(new URL(cssPath, root), "utf8") : source;
+};
 
 const pages = ["materials.html", "material-details.html", "course-topics.html", "pdf-reader.html", "downloads.html"];
 const requiredPalette = ["#070D1C", "#10192B", "#31D3A2"];

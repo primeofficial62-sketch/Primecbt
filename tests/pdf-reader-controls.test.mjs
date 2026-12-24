@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const reader = await readFile(new URL("../pdf-reader.html", import.meta.url), "utf8");
+const readerHtml = await readFile(new URL("../pdf-reader.html", import.meta.url), "utf8");
+const readerCss = await readFile(new URL("../assets/phase4-pdf-reader-inline-1.css", import.meta.url), "utf8");
+const reader = readerHtml + "\\n" + readerCss;
 
 test("voice reading supports PDF and Office fallback page counts", () => {
   assert.match(reader, /function voicePageCount\(\)[\s\S]*?pdfDoc \? pdfDoc\.numPages : \(officeSlides && officeSlides\.length\)/);

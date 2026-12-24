@@ -44,6 +44,42 @@ async function restoreLearnRoute(route){
  selectedCourse=null;selectedTopic=null;show('learnCourses',{historyMode:'none'});renderCourses();
 }
 window.addEventListener('popstate',event=>{if(!courses.length)return;restoreLearnRoute(event.state?.primeMaterialsRoute||routeFromUrl()).catch(error=>console.warn('Materials history restore:',error));});
+let lessonRendererPromise=null;
+function loadLessonScript(src,ready){
+ if(ready())return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src=src;script.async=true;script.dataset.primeLessonRenderer='1';
+  script.onload=()=>resolve();
+  script.onerror=()=>reject(new Error('A lesson formatting library could not be loaded.'));
+  document.head.appendChild(script);
+ });
+}
+function ensureLessonMathStyles(){
+ if(document.querySelector('link[data-prime-lesson-katex]'))return;
+ const link=document.createElement('link');
+ link.rel='stylesheet';
+ link.href='https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css';
+ link.dataset.primeLessonKatex='1';
+ document.head.appendChild(link);
+}
+function ensureLessonRenderer(){
+ if(!lessonRendererPromise){
+  lessonRendererPromise=(async()=>{
+   await Promise.all([
+    loadLessonScript('https://cdn.jsdelivr.net/npm/marked/marked.min.js',()=>!!window.marked?.parse),
+    loadLessonScript('https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js',()=>!!window.DOMPurify?.sanitize),
+    loadLessonScript('https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js',()=>!!window.katex?.render)
+   ]);
+   await loadLessonScript('https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js',()=>!!window.renderMathInElement);
+   ensureLessonMathStyles();
+  })().catch(error=>{
+   lessonRendererPromise=null;
+   console.warn('Lesson formatting libraries unavailable; using the safe built-in renderer.',error);
+  });
+ }
+ return lessonRendererPromise;
+}
 function markdown(s){
  const source=String(s??'');
  const imagePrompts=[];
@@ -227,6 +263,25 @@ function renderCoursePdfMaterials(){
   });
 }
 function normalizeMaterialCourse(value){return String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+const materialsCatalogRequests=new Map();
+let materialsCatalogCache={userId:null,expiresAt:0,data:null};
+async function getCourseMaterialsCatalog(ownerId){
+ const now=Date.now();
+ if(materialsCatalogCache.userId===ownerId&&materialsCatalogCache.expiresAt>now&&Array.isArray(materialsCatalogCache.data)){
+  return {data:materialsCatalogCache.data,error:null};
+ }
+ if(materialsCatalogRequests.has(ownerId))return materialsCatalogRequests.get(ownerId);
+ const pending=(async()=>{
+  const result=await db.from('materials').select('id,title,course,file_url,topic,created_at')
+   .like('file_url','%/api/material-pdf/%').order('created_at',{ascending:true});
+  if(!result.error&&String(user?.id||'')===ownerId){
+   materialsCatalogCache={userId:ownerId,expiresAt:Date.now()+45000,data:result.data||[]};
+  }
+  return result;
+ })().finally(()=>materialsCatalogRequests.delete(ownerId));
+ materialsCatalogRequests.set(ownerId,pending);
+ return pending;
+}
 async function loadCoursePdfMaterials(){
  courseMaterials=[];materialTopics=new Map();const box=$('learnPdfMaterials');if(box)box.replaceChildren();
  if(!selectedCourse)return;
@@ -238,8 +293,8 @@ async function loadCoursePdfMaterials(){
  // Match Admin → Materials visibility: only PDFs uploaded to the current
  // PRIME-CBT Worker/R2 route are student-visible. Legacy Supabase Storage
  // records stay in the database but must not appear in the student library.
- const r=await db.from('materials').select('id,title,course,file_url,topic,created_at')
-  .like('file_url','%/api/material-pdf/%').order('created_at',{ascending:true});
+ const ownerId=String(user?.id||'');
+ const r=await getCourseMaterialsCatalog(ownerId);
  if(r.error){console.warn('Course PDFs:',r.error.message);return;}
  if(runId!==pdfExtractionRun||String(selectedCourse?.id)!==courseId)return;
  courseMaterials=(r.data||[]).filter(m=>
@@ -336,6 +391,7 @@ $('learnChat').innerHTML='<p class="course-library-intro">Your tutor is ready. A
 $('learnReaderHeading').textContent=selectedTopic.title;
 $('learnReaderMeta').textContent=selectedCourse.code+' · '+currentLevel+' Level';
 $('learnSummary').textContent='';$('learnSummaryToolOutput').hidden=true;$('learnSummaryToolOutput').replaceChildren();$('learnSummaryToolStatus').textContent='';$('learnFlashcardToolOutput').hidden=true;$('learnFlashcardToolOutput').replaceChildren();$('learnFlashcardToolStatus').textContent='';show('learnReaderSection',options);
+const rendererReady=ensureLessonRenderer();
 
 if(selectedTopic.source==='lesson'){
 try{
@@ -347,7 +403,7 @@ $('learnReaderHeading').textContent=lesson.title||selectedTopic.title;
 $('learnReaderMeta').textContent=(lesson.estimated_minutes||5)+' min read';
 $('learnSummary').textContent=lesson.summary||'';
 if(lesson.is_premium_locked){lessonText='';}
-else{lessonText=lesson.content||'';if(lessonText)renderLesson();}
+else{lessonText=lesson.content||'';if(lessonText){await rendererReady;renderLesson();}}
 const [saved]=await Promise.all([
 db.from('learning_progress').select('last_position,completed').eq('user_id',user.id).eq('lesson_id',lesson.id).maybeSingle(),
 loadBookmark()
@@ -365,8 +421,8 @@ if(lessonText)return;
 await loadBookmark();
 // Full AI-generated lessons are available to every signed-in student.
 const cached=localStorage.getItem(cacheKey(selectedCourse.code,selectedTopic.title));
-if(cached){lessonText=cached;lessonCompleted=localStorage.getItem(completionKey())==='1';syncLearnControlStates();renderLesson();updateProgress();return;}
-await generateLesson();updateProgress();
+if(cached){await rendererReady;lessonText=cached;lessonCompleted=localStorage.getItem(completionKey())==='1';syncLearnControlStates();renderLesson();updateProgress();return;}
+await rendererReady;await generateLesson();updateProgress();
 }
 async function generateLesson(){
 lessonText='';
