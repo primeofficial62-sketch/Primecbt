@@ -21,6 +21,9 @@ test('Basic no longer receives unlimited practice, full mock exams or advanced p
   assert.match(migration, /\{basic,advanced_practice_modes\}.*'false'/);
   assert.match(migration, /\{basic,learn_full_lessons\}.*'false'/);
   assert.match(migration, /feature_enabled :=/);
+  assert.match(migration, /v_old text := \$old\$if feature_key in/);
+  assert.match(migration, /v_new text := \$new\$feature_enabled :=/);
+  assert.doesNotMatch(migration, /regexp_replace/);
   assert.match(migration, /prime_full_practice_access\(\)[\s\S]*?feature_flags[\s\S]*?unlimited_practice/);
 });
 
