@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const account = readFileSync(new URL('../account.html', import.meta.url), 'utf8');
-const profile = readFileSync(new URL('../profile.html', import.meta.url), 'utf8');
+const profileHtml = readFileSync(new URL('../profile.html', import.meta.url), 'utf8');
+const profileCss = [
+  readFileSync(new URL('../assets/phase4-profile-inline-1.css', import.meta.url), 'utf8'),
+  readFileSync(new URL('../assets/phase4-profile-inline-2.css', import.meta.url), 'utf8')
+].join('\\n');
+const profile = profileHtml + '\\n' + profileCss;
 
 test('account profile renderer does not reference removed password UI', () => {
   assert.doesNotMatch(account, /el\.pwUser/);
