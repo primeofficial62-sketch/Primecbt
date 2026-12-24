@@ -235,3 +235,29 @@ html body.community-page .community-media-frame { max-width:100%!important; }
 @media (prefers-reduced-motion: reduce) {
   html body .quick-action, html body .course, html body .community-post-card { transition:none!important; }
 }
+
+/* MATERIALS / LEARN — use a wider desktop canvas for level, course and topic selection. */
+@media (min-width: 768px) {
+  html body:has(#learnLevelGrid) .app { width:100%!important; max-width:none!important; min-width:0!important; }
+  html body:has(#learnLevelGrid) .app > .content {
+    width:min(100%,1480px)!important; max-width:1480px!important;
+    margin-inline:auto!important; padding:28px clamp(24px,3vw,52px) 48px!important;
+    min-width:0!important;
+  }
+  html body:has(#learnLevelGrid) #learnLevelGrid,
+  html body:has(#learnLevelGrid) #learnCourseGrid,
+  html body:has(#learnLevelGrid) #learnTopicGrid {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:16px!important;
+  }
+  html body:has(#learnLevelGrid) .section { min-width:0!important; }
+  html body:has(#learnLevelGrid) .section-header { flex-wrap:wrap!important; gap:12px!important; }
+}
+@media (min-width: 1440px) {
+  html body:has(#learnLevelGrid) #learnLevelGrid,
+  html body:has(#learnLevelGrid) #learnCourseGrid,
+  html body:has(#learnLevelGrid) #learnTopicGrid {
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:18px!important;
+  }
+}
