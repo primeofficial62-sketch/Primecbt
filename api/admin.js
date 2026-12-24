@@ -5372,7 +5372,7 @@ const actions = {
       const current = saved[key] && typeof saved[key] === 'object' ? saved[key] : {};
       const plans = current.plans && typeof current.plans === 'object' ? current.plans : {};
       limits[key] = {
-        enabled: current.enabled !== false,
+        enabled: ['unlimited_practice','full_mock_exams','advanced_practice_modes'].includes(key) || current.enabled !== false,
         upgrade_prompt: current.upgrade_prompt !== false,
         expiry_behavior: current.expiry_behavior === 'grace_24h' ? 'grace_24h' : 'block',
         plans: {}
@@ -5407,8 +5407,8 @@ const actions = {
       const expiryBehavior = source.expiry_behavior || 'block';
       if (!['block','grace_24h'].includes(expiryBehavior)) throw new HttpError(400, 'Choose immediate block or 24-hour grace for ' + key + '.');
       normalized[key] = {
-        enabled: source.enabled !== false,
-        upgrade_prompt: source.upgrade_prompt !== false,
+        enabled: alwaysFree.includes(key) || source.enabled === true,
+        upgrade_prompt: source.upgrade_prompt === true,
         expiry_behavior: expiryBehavior,
         plans: {}
       };
