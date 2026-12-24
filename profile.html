@@ -1014,8 +1014,10 @@ html,body{background:#070D1C!important;color:#F8FAFC!important;width:100%;max-wi
           });
         }
 
+        // The Profile plan shortcut and Home dropdown share one destination:
+        // the standalone authenticated PRIME CBT Premium page.
         $('planShortcut').addEventListener('click', function () {
-          if (window.PrimePro && typeof PrimePro.openPlans === 'function') PrimePro.openPlans();
+          window.location.assign('/premium.html');
         });
         $('signOutButton').addEventListener('click', async function () {
           this.disabled = true;
