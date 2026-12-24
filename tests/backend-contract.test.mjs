@@ -668,7 +668,7 @@ test('PDF page explanations race configured AI providers and preserve Gemini coo
   assert.match(explainHandler, /addAttempt\("Cloudflare AI"/);
   assert.match(explainHandler, /addAttempt\("Gemini"/);
   assert.match(explainHandler, /nextPacificMidnight\(\)/);
-  assert.match(explainHandler, /ctx\?\.waitUntil\(persist\)/);
+  assert.match(explainHandler, /if \(ctx\?\.waitUntil\) ctx\.waitUntil\(persist\)/);
 });
 
 test('explain-details filters exhausted Gemini keys and persists daily cooldowns without key-pool fanout', () => {
