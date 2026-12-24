@@ -2,7 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const home = readFileSync(new URL('../home.html', import.meta.url), 'utf8');
+const homeHtml = readFileSync(new URL('../home.html', import.meta.url), 'utf8');
+const homeCss = [
+  readFileSync(new URL('../assets/phase4-home-inline-1.css', import.meta.url), 'utf8'),
+  readFileSync(new URL('../assets/phase4-home-inline-2.css', import.meta.url), 'utf8'),
+  readFileSync(new URL('../assets/phase4-home-inline-3.css', import.meta.url), 'utf8')
+].join('\n');
+const home = homeHtml + '\n' + homeCss;
 
 test('home profile dropdown keeps the student identity in its own compact row', () => {
   assert.match(home, /id="profileDropdown"/);
