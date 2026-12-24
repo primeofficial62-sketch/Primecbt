@@ -281,6 +281,16 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     .center-state{background:#10192B!important;border-color:#263651!important;color:#B9C7D9!important}.center-state a{color:#31D3A2!important}.spinner{border-color:#263651!important;border-top-color:#31D3A2!important}
     @media(min-width:560px){.stats-grid{gap:14px}.stat-card{min-height:104px}}
     @media(prefers-reduced-motion:reduce){.btn{transition:none!important}}
+
+    /* Results layout correction: use the site's page canvas, not nested panels. */
+    body{background:var(--bg)!important}
+    .hero{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+    .stats-grid{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;gap:12px!important}
+    .stat-card{background:transparent!important;border:1px solid #263651!important;border-radius:16px!important;box-shadow:none!important}
+    .bottom-actions{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important}
+    .btn-secondary,.btn-retake{background:transparent!important;background-image:none!important;box-shadow:none!important}
+    .btn-primary{background:#31D3A2!important;background-image:none!important;color:#070D1C!important;border:1px solid #31D3A2!important;box-shadow:none!important}
+    #reviewSection{background:transparent!important;border:0!important;padding:0!important}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
