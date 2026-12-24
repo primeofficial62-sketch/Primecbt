@@ -31,7 +31,7 @@ test('setup preview distinguishes instant practice feedback from timed feedback'
   assert.match(setup, /previewFeedback', timed \? 'At the end of the session' : 'Immediately after each answer'/);
 });
 
-test('CBT reveals explanations inside the correct option and supports retrying failed feedback', () => {
+test('CBT keeps answer correctness and explanations hidden until submission', () => {
   assert.match(exam, /className = 'opt-explanation'/);
   assert.match(exam, /Explanation not available for this question yet/);
   assert.match(exam, /Retry explanation/);
@@ -39,7 +39,7 @@ test('CBT reveals explanations inside the correct option and supports retrying f
 });
 
 test('timed and mock exams withhold answer feedback until submission', () => {
-  assert.match(exam, /const instant = mode !== 'timed' && kind !== 'mock'/);
+  assert.match(exam, /const instant = false; \/\/ All Practice and examination modes withhold correctness and explanations until submission\./);
 });
 
 test('results page uses the PRIME CBT palette and nests explanations inside the correct option', () => {
