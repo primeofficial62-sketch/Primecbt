@@ -294,6 +294,40 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     .btn-secondary,.btn-retake{background:transparent!important;background-image:none!important;box-shadow:none!important}
     .btn-primary{background:#31D3A2!important;background-image:none!important;color:#070D1C!important;border:1px solid #31D3A2!important;box-shadow:none!important}
     #reviewSection{background:transparent!important;border:0!important;padding:0!important}
+
+    /* Compact results page: preserve the site's original canvas and reduce visual scale. */
+    body{align-items:flex-start;padding:12px!important;background:#070D1C!important}
+    body::before{display:none!important}
+    .app{max-width:520px!important;min-height:0!important}
+    .content{padding:0!important;gap:0!important}
+    #resultWrap{gap:12px!important}
+    .hero{padding:14px 12px 10px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+    .trophy-icon{width:28px!important;height:28px!important;margin:0 auto 8px!important}
+    .hero-title{font-size:1.15rem!important;line-height:1.25!important;margin-bottom:5px!important}
+    .hero-sub{font-size:.78rem!important;margin:0 0 10px!important}
+    .hero-score{font-size:2.45rem!important;line-height:1!important}
+    .hero-percentage{font-size:1.2rem!important;margin-top:4px!important}
+    .badge-pill{font-size:.7rem!important;padding:4px 11px!important;margin-top:8px!important}
+    .hero-divider{margin:12px 0 0!important}
+    .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;padding:0!important;background:transparent!important;border:0!important}
+    .stat-card{min-height:68px!important;padding:10px 11px!important;border-radius:12px!important;background:#10192B!important;text-align:left!important}
+    .stat-value,.stat-value.green,.stat-value.red,.stat-value.amber,.stat-value.blue{font-size:1.35rem!important;margin:0 0 2px!important}
+    .stat-label{font-size:.68rem!important;line-height:1.25!important}
+    .bottom-actions{position:static!important;gap:7px!important;padding:2px 0 10px!important;background:transparent!important;border:0!important;border-radius:0!important}
+    .btn{min-height:40px!important;padding:7px 12px!important;font-size:.8rem!important;border-radius:999px!important}
+    .btn svg{width:16px!important;height:16px!important}
+    #reviewSection{margin:8px 0 0!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important}
+    #reviewSection .section-title{font-size:.95rem!important;margin-bottom:8px!important}
+    #reviewSection .review-tools,#reviewSection .review-count{display:none!important}
+    #reviewSection .rev-item{padding:10px 0!important;margin:0 0 10px!important;background:transparent!important;border:0!important;border-bottom:1px solid #263651!important;border-radius:0!important;box-shadow:none!important}
+    #reviewSection .rev-head{margin-bottom:5px!important}
+    #reviewSection .rev-q{font-size:.84rem!important;line-height:1.4!important;margin-bottom:7px!important}
+    #reviewSection .rev-ans{padding:7px 9px!important;margin:0 0 7px!important;font-size:.78rem!important;line-height:1.4!important;border-radius:8px!important}
+    #reviewSection .rev-ans small{font-size:.64rem!important;margin-bottom:2px!important}
+    #reviewSection .rev-exp{font-size:.78rem!important;line-height:1.45!important;margin-top:0!important;padding:7px 9px!important;border-left:2px solid #31D3A2!important}
+    #reviewSection .review-options,#reviewSection .review-details,#reviewSection .rev-topic,#reviewSection .tag{display:none!important}
+    @media(min-width:560px){.stats-grid{gap:8px!important}.stat-card{min-height:72px!important}}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
@@ -327,7 +361,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         <div class="stats-grid" id="statsGrid"></div>
 
         <div class="section" id="reviewSection" hidden>
-          <h2 class="section-title">Correction</h2>
+          <h2 class="section-title">Answer review</h2>
           <div class="review-tools">
             <div class="tabs" role="group" aria-label="Filter questions">
               <button type="button" class="tab" id="tabWrong" aria-pressed="true">Incorrect</button>
@@ -493,60 +527,22 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 
     function renderReview() {
       const m = model;
-      const counts = {
-        wrong: m.items.filter(x => x.answered && !x.isCorrect).length,
-        unanswered: m.items.filter(x => !x.answered).length,
-        correct: m.correct,
-        all: m.total
-      };
-      const labels = { wrong:'Incorrect', unanswered:'Unanswered', correct:'Correct', all:'All questions' };
-      [['tabWrong','wrong'],['tabUnanswered','unanswered'],['tabCorrect','correct'],['tabAll','all']].forEach(([id,key]) => {
-        const b = $(id);
-        b.textContent = labels[key] + ' (' + counts[key] + ')';
-        b.setAttribute('aria-pressed', String(reviewFilter === key));
-      });
-      const query = reviewQuery.trim().toLocaleLowerCase();
-      const filtered = m.items.filter(x => {
-        const matchesFilter = reviewFilter === 'all' ||
-          (reviewFilter === 'wrong' && x.answered && !x.isCorrect) ||
-          (reviewFilter === 'unanswered' && !x.answered) ||
-          (reviewFilter === 'correct' && x.isCorrect);
-        const haystack = [x.question, x.topic, x.explanation, ...x.options.map(optText)].join(' ').toLocaleLowerCase();
-        return matchesFilter && (!query || haystack.includes(query));
-      });
-      $('reviewCount').textContent = 'Showing ' + filtered.length + ' of ' + m.total + ' questions';
+      const filtered = m.items.filter(x => x.answered && !x.isCorrect);
       if (!filtered.length) {
-        $('reviewList').innerHTML = '<div class="review-empty">' +
-          (query ? 'No questions match your search in this filter.' : 'There are no questions in this category.') +
-          '</div>';
+        $('reviewList').innerHTML = '<div class="review-empty">No incorrect answers in this attempt.</div>';
         return;
       }
       $('reviewList').innerHTML = filtered.map(x => {
-        const state = x.isCorrect ? 'good' : x.answered ? 'bad' : 'skip';
-        const tagText = x.isCorrect ? 'Correct' : x.answered ? 'Incorrect' : 'Unanswered';
-        const label = i => (LETTERS[i] || (i + 1) + '') + '. ' + optText(x.options[i]);
-        const topic = x.topic ? '<span class="review-topic">' + esc(x.topic) + '</span>' : '';
-        const figure = x.imageUrl ? '<img src="' + esc(x.imageUrl) + '" alt="Question diagram" loading="lazy" style="display:block;max-width:100%;max-height:260px;object-fit:contain;margin:.25rem 0 .75rem;border-radius:.7rem;background:#f8fafc;padding:.5rem">' : '';
-        const selectedLabel = x.selectedIdx >= 0 && x.selectedIdx < x.options.length ? label(x.selectedIdx) : 'Answer unavailable';
-        const youBlock = x.answered
-          ? '<div class="rev-ans ' + (x.isCorrect ? 'correct' : 'you-bad') + '"><small>Your answer</small>' + esc(selectedLabel) + '</div>'
-          : '<div class="rev-ans you-skip"><small>Your answer</small>You didn’t answer this question</div>';
-        const correctBlock = x.valid
-          ? '<div class="rev-ans correct"><small>Correct answer</small>' + esc(label(x.correctIdx)) + '</div>'
-          : '<div class="rev-ans you-skip"><small>Correct answer</small>Not available for this question</div>';
-        const choices = '<div class="review-options">' + x.options.map((option,i) => {
-          const isCorrect = x.valid && i === x.correctIdx;
-          const isSelectedWrong = x.answered && i === x.selectedIdx && !x.isCorrect;
-          const cls = isCorrect ? 'is-correct' : isSelectedWrong ? 'is-selected-wrong' : '';
-          const stateLabel = isCorrect ? '<span class="option-state">Correct</span>' : isSelectedWrong ? '<span class="option-state">Your answer</span>' : '';
-          const explanation = isCorrect ? '<span class="review-option-explanation"><b>Explanation</b>' + esc(x.explanation || 'Explanation not available for this question yet.') + '</span>' : '';
-          return '<div class="review-option ' + cls + '"><span class="option-letter">' + esc(LETTERS[i] || (i + 1)) + '</span><span class="review-option-body">' + esc(optText(option)) + explanation + '</span>' + stateLabel + '</div>';
-        }).join('') + '</div>';
-        const exp = x.valid ? '' : '<div class="rev-exp">The correct option is not available, so an explanation cannot be attached to it.</div>';
-        return '<article class="rev-item ' + (state === 'good' ? 'good' : 'bad') + '">' +
-          '<div class="rev-head"><span class="rev-num">Question ' + (x.pos + 1) + '</span><span class="tag ' + state + '">' + tagText + '</span></div>' +
-          topic + '<div class="rev-q">' + esc(x.question) + '</div>' + figure + youBlock + correctBlock +
-          '<details class="review-details" open><summary>Review all options and explanation</summary>' + choices + exp + '</details></article>';
+        const selectedLabel = x.selectedIdx >= 0 && x.selectedIdx < x.options.length
+          ? (LETTERS[x.selectedIdx] || (x.selectedIdx + 1)) + '. ' + optText(x.options[x.selectedIdx])
+          : 'Answer unavailable';
+        const explanation = x.explanation || 'Explanation not available for this question yet.';
+        return '<article class="rev-item bad">' +
+          '<div class="rev-head"><span class="rev-num">Question ' + (x.pos + 1) + '</span></div>' +
+          '<div class="rev-q">' + esc(x.question) + '</div>' +
+          '<div class="rev-ans you-bad"><small>Your answer</small>' + esc(selectedLabel) + '</div>' +
+          '<div class="rev-exp"><b>Explanation of the correct answer</b><br>' + esc(explanation) + '</div>' +
+          '</article>';
       }).join('');
     }
 
@@ -610,11 +606,6 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       $('viewReviewBtn').textContent = section.hidden ? 'View answer review' : 'Hide answer review';
       if (!section.hidden) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-    $('tabWrong').addEventListener('click', () => { reviewFilter = 'wrong'; renderReview(); });
-    $('tabUnanswered').addEventListener('click', () => { reviewFilter = 'unanswered'; renderReview(); });
-    $('tabCorrect').addEventListener('click', () => { reviewFilter = 'correct'; renderReview(); });
-    $('tabAll').addEventListener('click', () => { reviewFilter = 'all'; renderReview(); });
-    $('reviewSearch').addEventListener('input', e => { reviewQuery = e.target.value || ''; renderReview(); });
     document.addEventListener('DOMContentLoaded', load);
   })();
   </script>
