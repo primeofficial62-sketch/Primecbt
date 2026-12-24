@@ -660,12 +660,15 @@ test('text-based study tools try OpenAI and Cloudflare before loading Gemini key
   assert.match(studyTools, /await generateStudyJson\(env, url, parts, SYSTEM, materialText,/);
 });
 
-test('page explanations use OpenAI and Cloudflare before Gemini and respect cooldowns', () => {
-  const openai = explainHandler.indexOf('await openAiExplanation(env, prompt, image)');
-  const cloudflare = explainHandler.indexOf('await cloudflareExplanation(env, prompt)');
-  const gemini = explainHandler.indexOf('const keys = await loadKeys(cfg)');
-  assert.ok(openai >= 0 && cloudflare > openai && gemini > cloudflare);
+test('PDF page explanations race configured AI providers and preserve Gemini cooldowns', () => {
+  assert.match(explainHandler, /const addAttempt = \(label, task\)/);
+  assert.match(explainHandler, /Promise\.any\(attempts\)/);
+  assert.match(explainHandler, /addAttempt\("OpenAI"/);
+  assert.match(explainHandler, /addAttempt\("Groq"/);
+  assert.match(explainHandler, /addAttempt\("Cloudflare AI"/);
+  assert.match(explainHandler, /addAttempt\("Gemini"/);
   assert.match(explainHandler, /nextPacificMidnight\(\)/);
+  assert.match(explainHandler, /ctx\?\.waitUntil\(persist\)/);
 });
 
 test('explain-details filters exhausted Gemini keys and persists daily cooldowns without key-pool fanout', () => {
