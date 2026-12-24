@@ -75,6 +75,8 @@ test('AI and other Premium APIs continue to use the central server-side feature 
   assert.match(premiumUi, /premium_access_status/);
   assert.match(premiumUi, /feature_flags/);
   assert.match(premiumUi, /var alwaysFreeFeatures = \[\]/);
+  assert.match(migration, /l\.feature in \(''general'',''quick'',''topic'',''timed'',''past''\)/);
+  assert.doesNotMatch(premiumUi, /mock: 'Mock exams'/);
   assert.doesNotMatch(premiumUi, /alwaysFreeFeatures = \['unlimited_practice'/);
   assert.match(home, /pro-ui\.js\?v=20261225-plan-entitlements-1/);
   assert.match(profile, /pro-ui\.js\?v=20261225-plan-entitlements-1/);
