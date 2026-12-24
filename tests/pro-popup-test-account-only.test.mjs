@@ -15,7 +15,7 @@ test("Manage Your Plan follows the live plan status while automatic intro remain
   assert.match(source, /function loadPopupAccess\(force\)/);
   assert.match(source, /load\(!!force\)\.then/);
   assert.match(source, /access\.can_manage === true \|\| access\.can_subscribe === true/);
-  assert.match(source, /if \(!popupAllowed \|\| !introOn \|\| !st \|\| !st\.can_subscribe \|\| st\.is_pro \|\| !\(st\.is_preview \|\| st\.is_tester\)\) return/);
+  assert.match(source, /if \(introScheduled \|\| !popupAllowed \|\| !introOn \|\| !st \|\| !st\.can_subscribe \|\| st\.is_pro \|\| !\(st\.is_preview \|\| st\.is_tester\)\) return/);
   assert.match(source, /async function openPlans\(\) \{[\s\S]*?if \(!await loadPopupAccess\(true\)\)/);
   assert.match(source, /function openIntro\(\) \{ return openPlans\(\); \}/);
 });

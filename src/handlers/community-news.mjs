@@ -1,34 +1,11 @@
 // PRIME CBT Community automatic education and opportunity collector.
 // Additive extension of the existing 15-minute RSS collection workflow.
 const FEEDS = [
-  // Nigerian newspapers and publishers. Each endpoint is isolated: an unavailable feed
-  // is logged and skipped without preventing the remaining publishers from syncing.
-  { url: "https://punchng.com/feed/", name: "Punch", host: "punchng.com", tier: "publisher" },
-  { url: "https://www.vanguardngr.com/feed/", name: "Vanguard", host: "vanguardngr.com", tier: "publisher" },
-  { url: "https://guardian.ng/feed/", name: "The Guardian Nigeria", host: "guardian.ng", tier: "publisher" },
-  { url: "https://thenationonlineng.net/feed/", name: "The Nation", host: "thenationonlineng.net", tier: "publisher" },
-  { url: "https://www.thisdaylive.com/feed/", name: "ThisDay", host: "thisdaylive.com", tier: "publisher" },
-  { url: "https://tribuneonlineng.com/feed/", name: "Nigerian Tribune", host: "tribuneonlineng.com", tier: "publisher" },
-  { url: "https://dailytrust.com/feed/", name: "Daily Trust", host: "dailytrust.com", tier: "publisher" },
-  { url: "https://leadership.ng/feed/", name: "Leadership", host: "leadership.ng", tier: "publisher" },
-  { url: "https://sunnewsonline.com/feed/", name: "Daily Sun", host: "sunnewsonline.com", tier: "publisher" },
-  { url: "https://independent.ng/feed/", name: "Daily Independent", host: "independent.ng", tier: "publisher" },
-  { url: "https://newtelegraphng.com/feed/", name: "New Telegraph", host: "newtelegraphng.com", tier: "publisher" },
-  { url: "https://blueprint.ng/feed/", name: "Blueprint", host: "blueprint.ng", tier: "publisher" },
-  { url: "https://championnews.com.ng/feed/", name: "Daily Champion", host: "championnews.com.ng", tier: "publisher" },
-  { url: "https://businessday.ng/feed/", name: "BusinessDay", host: "businessday.ng", tier: "publisher" },
-  { url: "https://newnigerian.news/feed/", name: "New Nigerian", host: "newnigerian.news", tier: "publisher" },
-  { url: "https://www.thetidenewsonline.com/feed/", name: "The Tide", host: "thetidenewsonline.com", tier: "publisher" },
-  { url: "https://thepointernewsonline.com/feed/", name: "The Pointer", host: "thepointernewsonline.com", tier: "publisher" },
-  { url: "https://www.premiumtimesng.com/feed", name: "Premium Times", host: "premiumtimesng.com", tier: "publisher" },
-  { url: "https://www.thecable.ng/feed", name: "TheCable", host: "thecable.ng", tier: "publisher" },
-  { url: "https://dailypost.ng/feed/", name: "Daily Post", host: "dailypost.ng", tier: "publisher" },
   // Education and student information.
   { url: "https://myschool.ng/news/feeds", name: "Myschool.ng", host: "myschool.ng", tier: "publisher" },
   { url: "https://myschoolgist.com/feed/", name: "MySchoolGist", host: "myschoolgist.com", tier: "publisher" },
   { url: "https://campusportalng.com/feed", name: "Campus Portal", host: "campusportalng.com", tier: "publisher" },
   { url: "https://education.gov.ng/feed/", name: "Federal Ministry of Education", host: "education.gov.ng", tier: "official" },
-  { url: "https://fmino.gov.ng/feed/", name: "Federal Ministry of Information", host: "fmino.gov.ng", tier: "official" },
   { url: "https://jamb.gov.ng/feed/", name: "JAMB", host: "jamb.gov.ng", tier: "official" },
   { url: "https://nuc.edu.ng/feed/", name: "National Universities Commission", host: "nuc.edu.ng", tier: "official" },
   { url: "https://nelf.gov.ng/feed/", name: "NELFUND", host: "nelf.gov.ng", tier: "official" },
@@ -96,6 +73,10 @@ const FEEDS = [
   { url: "https://www.bing.com/news/search?q=AI+challenge+OR+robotics+competition+OR+cybersecurity+CTF+2026&format=rss&setmkt=en-NG", name: "AI and Cybersecurity Challenges Monitor", host: "www.bing.com", tier: "publisher" }
 ];
 const SOURCE_DIRECTORY = [
+  ["The Guardian Nigeria","https://guardian.ng/","publisher"],
+  ["Vanguard","https://www.vanguardngr.com/","publisher"],
+  ["Premium Times","https://www.premiumtimesng.com/","publisher"],
+  ["Federal Ministry of Information","https://fmino.gov.ng/","official"],
   ["Chevening","https://www.chevening.org/","official"],
   ["Commonwealth Scholarships","https://cscuk.fcdo.gov.uk/","official"],
   ["DAAD","https://www.daad.de/en/","official"],
@@ -186,30 +167,41 @@ function extractImage(block) {
   for (const candidate of candidates) { const image = validHttpsImage(candidate || ""); if (image) return image; }
   return "";
 }
-function classify(title, body) {
-  const text = (title + " " + body).toLowerCase();
-  // Keep technology-specific jobs, events, challenges and funding together.
-  const isTech = /\b(tech|technology|hackathons?|hackathon challenges?|tech fests?|developer events?|coding competitions?|programming contests?|software|programming|cybersecurity|cyber security|artificial intelligence|machine learning|data science|cloud computing|blockchain|web3|robotics|fintech|devops|open source|app development|web development|mobile development|computer science|information technology|ict|capture the flag|ctf)\b/.test(text);
+export function classify(title, body) {
+  const text = (String(title || "") + " " + String(body || "")).toLowerCase();
+  const clean = text.replace(/\s+/g, " ");
+
+  // Hard reject political/current-affairs and unrelated crime stories before
+  // checking positive keywords: a stray word such as "technology" must not
+  // turn a political headline into a Community post.
+  const political = /\b(election|electoral|presidential|president|presidency|governor|governorship|senator|senate|house of representatives|political party|opposition party|campaign rally|campaign trail|apc|pdp|labour party|lp candidate|adc candidate|inec|pvc|politician|politics|political crisis|political defection|impeachment|ministerial appointment|cabinet reshuffle|state assembly|national assembly)\b/.test(clean);
+  const generalCrime = /\b(kidnap(ping)?|bandit(s|ry)?|armed robbery|murder|fatal accident|police arrest|court remand|terror attack|communal clash)\b/.test(clean);
+  if (political || generalCrime) return null;
+
+  // Technology is a valid category, but only technology-specific content qualifies.
+  const isTech = /\b(technology|hackathons?|tech fests?|developer events?|coding competitions?|programming contests?|software development|programming|cybersecurity|cyber security|artificial intelligence|machine learning|data science|cloud computing|blockchain|web3|robotics|fintech|devops|open source|app development|web development|mobile development|computer science|information technology|ict|capture the flag|ctf|tech startup|tech industry|digital skills)\b/.test(clean);
   if (isTech) {
     const tags = ["technology", "tech"];
-    if (/hackathon|hack challenge|buildathon|coding competition|programming contest|ideathon|ctf|capture the flag/.test(text)) tags.push("hackathons", "challenges");
-    if (/job|career|hiring|recruit|vacancy|internship|intern\b/.test(text)) tags.push("tech jobs", "internships");
-    if (/event|fest|conference|summit|meetup|webinar|workshop|devfest/.test(text)) tags.push("tech events");
-    if (/grant|funding|accelerator|incubat|startup|fellowship/.test(text)) tags.push("tech opportunities", "startups");
-    if (/artificial intelligence|\bai\b|machine learning|llm|generative/.test(text)) tags.push("AI");
-    if (/cybersecurity|cyber security|\bctf\b|capture the flag/.test(text)) tags.push("cybersecurity");
+    if (/hackathon|hack challenge|buildathon|coding competition|programming contest|ideathon|ctf|capture the flag/.test(clean)) tags.push("hackathons", "challenges");
+    if (/job|career|hiring|recruit|vacancy|internship|intern\b/.test(clean)) tags.push("tech jobs", "internships");
+    if (/event|fest|conference|summit|meetup|webinar|workshop|devfest/.test(clean)) tags.push("tech events");
+    if (/grant|funding|accelerator|incubat|startup|fellowship/.test(clean)) tags.push("tech opportunities", "startups");
+    if (/artificial intelligence|\bai\b|machine learning|llm|generative/.test(clean)) tags.push("AI");
+    if (/cybersecurity|cyber security|\bctf\b|capture the flag/.test(clean)) tags.push("cybersecurity");
     return { category: "Tech", tags: [...new Set(tags)] };
   }
-  // Keep education awards separate from business and enterprise grants.
-  if (/\b(scholarships?|bursaries|fellowships?|stipends?|student loans?|financial aid|tuition funding)\b/.test(text)) return { category: "Scholarships & Grants", tags: ["scholarship", "funding", "opportunity"] };
-  if (/\b(grants?|seed funding|startup funding|small business funding|business support|entrepreneurship funding|sme financing|innovation fund|founder funding|non[- ]dilutive funding|enterprise support|agribusiness funding)\b/.test(text)) return { category: "Grant", tags: ["grant", "entrepreneurship", "startup", "business funding"] };
-  if (/internship|intern\b|graduate trainee|vacancy|job opening|recruitment|career opportunity|siwes/.test(text)) return { category: "Jobs & Internships", tags: ["jobs", "internships", "career"] };
-  if (/competition|contest|hackathon|challenge|award|prize|innovation call/.test(text)) return { category: "Competitions", tags: ["competition", "students"] };
-  if (/event|conference|summit|workshop|webinar|matriculation|convocation|orientation/.test(text)) return { category: "Events & Programmes", tags: ["events", "campus"] };
-  if (/university|polytechnic|college|campus|student|education|school|jamb|waec|neco|nelfund|asuu|nans|admission|academic|lecture|examination|nuc/.test(text)) return { category: "Education News", tags: ["education", "students", "Nigeria"] };
-  // Newspaper feeds also contribute broader current affairs so the Community "All" feed
-  // covers the other news categories instead of silently discarding every non-education item.
-  return { category: "News & Updates", tags: ["news", "updates", "Nigeria"] };
+
+  if (/\b(scholarships?|bursaries|fellowships?|stipends?|student loans?|financial aid|tuition funding|fully funded (?:programme|program|scholarship|opportunity)s?)\b/.test(clean)) return { category: "Scholarships & Grants", tags: ["scholarship", "funding", "opportunity"] };
+  if (/\b(grants?|seed funding|startup funding|small business funding|business support|entrepreneurship funding|sme financing|innovation fund|founder funding|non[- ]dilutive funding|enterprise support|agribusiness funding)\b/.test(clean)) return { category: "Grant", tags: ["grant", "entrepreneurship", "startup", "business funding"] };
+  if (/\b(internship|intern\b|graduate trainee|vacancy|job opening|recruitment|career opportunity|siwes|industrial training|nysc)\b/.test(clean)) return { category: "Jobs & Internships", tags: ["jobs", "internships", "career"] };
+  if (/\b(competition|contest|hackathon|challenge|award|prize|innovation call)\b/.test(clean)) return { category: "Competitions", tags: ["competition", "students"] };
+  if (/\b(event|conference|summit|workshop|webinar|matriculation|convocation|orientation|seminar)\b/.test(clean)) return { category: "Events & Programmes", tags: ["events", "campus"] };
+  if (/\b(research opportunity|research grant|research fellowship|research funding|call for papers|academic journal|research programme)\b/.test(clean)) return { category: "Research Opportunities", tags: ["research", "academia", "opportunity"] };
+  if (/\b(study abroad|international student|student exchange|overseas study|international scholarship)\b/.test(clean)) return { category: "Study Abroad", tags: ["study abroad", "students", "opportunity"] };
+  if (/\b(admission|post utme|utme|jamb|waec|neco|nelfund|university|polytechnic|college|campus|student|education|school|asuu|nuc|academic calendar|semester|lecture|examination|school fees|tuition|matriculation|convocation|students)\b/.test(clean)) return { category: "Education News", tags: ["education", "students", "Nigeria"] };
+
+  // No catch-all category: unrelated news must never enter the student feed.
+  return null;
 }
 function opportunityMeta(title, body, publishedAt) {
   const text = (title + " " + body).replace(/\s+/g, " ");
@@ -409,10 +401,11 @@ export async function runCommunityNewsSync(env) {
     if (!item.fullContent) continue;
     const refinedCategory = classify(item.title, item.fullContent);
     if (refinedCategory) Object.assign(item, refinedCategory);
+    else item.rejectedByContentPolicy = true;
     Object.assign(item, opportunityMeta(item.title, item.fullContent, item.publishedAt));
   }
   // Aggregator feeds can report the same publisher article under several searches.
-  const canonical = [...new Map(unique.map(item => [item.sourceUrl, item])).values()]
+  const canonical = [...new Map(unique.filter(item => !item.rejectedByContentPolicy).map(item => [item.sourceUrl, item])).values()]
     .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
     .slice(0, MAX_TOTAL_ITEMS);
   const saved = canonical.length ? await saveItems(env, canonical) : { inserted: 0, updated: 0, skipped: 0 };

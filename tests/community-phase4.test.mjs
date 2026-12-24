@@ -125,3 +125,25 @@ test('Community activity is delivered through the existing notifications table a
  assert.match(page,/n\.action_url/);
  assert.match(page,/id="nSheetOpen"/);
 });
+
+
+test('Community automatic feed only admits approved student topics and rejects political/general news', async () => {
+ const { classify } = await import('../src/handlers/community-news.mjs');
+ const category = (title, body) => classify(title, body)?.category ?? null;
+ assert.equal(category('Tinubu chases second term as election approaches', 'Political campaign update'), null);
+ assert.equal(category('Governor presents state budget', 'Political current affairs'), null);
+ assert.equal(category('Bandits abduct residents in Zamfara', 'Security news'), null);
+ assert.equal(category('World Learning Youth Ambassadors fully funded programme', 'Applications open for students'), 'Scholarships & Grants');
+ assert.equal(category('2027 fully funded scholarship for Nigerian students', 'Applications are open'), 'Scholarships & Grants');
+ assert.equal(category('Graduate trainee applications open', 'Entry-level career opportunity'), 'Jobs & Internships');
+ assert.equal(category('Africa student hackathon announced', 'Coding competition for university students'), 'Tech');
+ assert.equal(category('FUNAAB announces academic calendar', 'Semester registration dates for students'), 'Education News');
+ assert.equal(category('Business opinion: market outlook', 'General economic commentary'), null);
+});
+
+test('Community automatic collector has no broad newspaper/current-affairs feeds or catch-all category', async () => {
+ const source = await read('src/handlers/community-news.mjs');
+ for (const url of ['vanguardngr.com/feed','punchng.com/feed','guardian.ng/feed','leadership.ng/feed','championnews.com.ng/feed']) assert.equal(source.includes(url), false);
+ assert.match(source,/return null;/);
+ assert.doesNotMatch(source,/category: "News & Updates", tags: \["news", "updates", "Nigeria"\]/);
+});

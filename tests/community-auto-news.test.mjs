@@ -21,7 +21,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(config,/"\*\/5 \* \* \* \*"/);
  assert.match(sync,/myschool\.ng/);
  assert.match(sync,/campusportalng\.com/);
- assert.match(sync,/fmino\.gov\.ng/);
+ assert.doesNotMatch(sync,/https:\/\/fmino\.gov\.ng\/feed/);
  assert.match(sync,/scholarshipregion\.com/);
  assert.match(sync,/unesco\.org/);
  assert.match(sync,/MAX_AGE_DAYS = 30/);
