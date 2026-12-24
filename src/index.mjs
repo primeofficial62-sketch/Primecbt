@@ -105,7 +105,9 @@ async function primeAiAccessResponse(request, env) {
       const limited = usage && usage.code === "PREMIUM_USAGE_LIMIT_REACHED";
       return json({
         error: limited
-          ? "You have reached the usage allowance for this feature on your current plan."
+          ? (usage.upgrade_prompt === true
+            ? "You have reached the usage allowance for this feature. Upgrade your plan in Profile or wait for the allowance to reset."
+            : "You have reached the usage allowance for this feature. It will reset at the end of this period.")
           : "This feature is not included in your current plan or is switched off in PRIME CBT Premium Management.",
         code: usage && usage.code || "PREMIUM_FEATURE_RESTRICTED",
         feature: featureKey,
