@@ -72,6 +72,7 @@ test("authentication next destinations reject external origins and executable UR
     assert.match(source, /A-Za-z0-9_/);
     assert.match(source, /\\.html/);
     assert.match(source, /v\.indexOf\('\/\/'\) >= 0/);
+    assert.match(source, /if \(\/\^\\\/?external\\\//i.test\(dest\)\) dest = 'home\.html'/);
   }
 });
 
