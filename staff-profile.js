@@ -18,6 +18,12 @@ async function init(){
   const {data,error}=await db.auth.getSession();if(error)throw error;
   if(!data.session){location.replace('auth.html?mode=login');return}
   const user=data.session.user;
+  const signOut=$('staffSignOut');
+  if(signOut) signOut.addEventListener('click',async()=>{
+   signOut.disabled=true;
+   try{const result=await db.auth.signOut();if(result.error)throw result.error;location.replace('auth.html?mode=login')}
+   catch(error){console.error('[staff-profile] sign out failed:',error);signOut.disabled=false;showError(error?.message||'Could not sign out. Please try again.')}
+  });
   const access=await db.rpc('role_system_access_status');if(access.error)throw access.error;
   const role=clean(access.data?.primary_role).toLowerCase();
   if(!['lecturer','hoc','ahoc'].includes(role)){location.replace('profile.html');return}
@@ -25,7 +31,17 @@ async function init(){
   if(result.error)throw result.error;
   const p=result.data||{},meta=user.user_metadata||{},app=user.app_metadata||{};
   const name=p.full_name||p.name||meta.full_name||meta.name||user.email?.split('@')[0]||'Staff member';
-  $('avatar').textContent=initials(name);$('fullName').textContent=name;$('email').textContent=user.email||'';
+  const avatar=$('avatar');
+  const avatarValue=p.avatar_url||p.avatar||p.photo_url||p.image_url||meta.avatar_url||meta.avatar||meta.picture||'';
+  avatar.textContent=initials(name);
+  if(avatarValue){
+   let avatarUrl=String(avatarValue).trim();
+   if(!/^(https?:|data:|blob:)/i.test(avatarUrl)) avatarUrl=db.storage.from('avatars').getPublicUrl(avatarUrl).data.publicUrl;
+   const image=document.createElement('img');image.alt='';image.src=avatarUrl;image.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%';
+   image.addEventListener('error',()=>{image.remove();avatar.textContent=initials(name)},{once:true});
+   avatar.replaceChildren(image);
+  }
+  $('fullName').textContent=name;$('email').textContent=user.email||'';
   $('roleName').textContent=role.toUpperCase();
   const details=roleCopy[role];
   $('roleSectionTitle').textContent=details.title;$('responsibilityTitle').textContent=details.heading;$('responsibilityText').textContent=details.body;
