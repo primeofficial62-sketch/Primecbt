@@ -310,7 +310,7 @@ export default {
       try {
         const isDedicatedAuthPage = incomingUrl.pathname === "/login.html" || incomingUrl.pathname === "/signup.html";
         const isCommunityPage = incomingUrl.pathname === "/community.html" || incomingUrl.pathname === "/community";
-        const isResultsPage = /^\\/results(?:\\.html)?$/i.test(incomingUrl.pathname);
+        const isResultsPage = incomingUrl.pathname === "/results.html" || incomingUrl.pathname === "/results";
         return rewriteInternalHtmlLinks(new HTMLRewriter(), incomingUrl).on("head", {
           element(element) {
             // Results has its own complete page theme; do not inject the global navy theme over it.
