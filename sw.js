@@ -1,5 +1,5 @@
 // PRIME CBT service worker: navigation is network-first and never served from page cache.
-const VERSION = "v128-network-first-navigation-20261223";
+const VERSION = "v129-dashboard-runtime-20261224";
 const STATIC_CACHE = `prime-static-${VERSION}`;
 const IMAGE_CACHE = `prime-images-${VERSION}`;
 const OFFLINE_CACHE = `prime-offline-${VERSION}`;
@@ -110,26 +110,6 @@ function safeNotificationUrl(value) {
     return "/";
   }
 }
-
-// Optional low-priority prewarming remains available for non-navigation
-// resources. These cached pages are deliberately never used to answer a visit.
-self.addEventListener("message", (event) => {
-  const data = event.data;
-  if (!data || data.type !== "PRIME_PREWARM" || !Array.isArray(data.urls)) return;
-  event.waitUntil((async () => {
-    const allowed = new Set(["/home", "/practice", "/materials", "/community", "/profile"]);
-    for (const raw of data.urls.slice(0, 4)) {
-      try {
-        const url = new URL(raw, self.location.origin);
-        if (url.origin !== self.location.origin || !allowed.has(url.pathname)) continue;
-        // Fetching here is only a connectivity warm-up; do not store HTML pages.
-        await fetch(new Request(url.href, { method: "GET", credentials: "same-origin" }), {
-          cache: "no-store"
-        });
-      } catch (_) {}
-    }
-  })());
-});
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
