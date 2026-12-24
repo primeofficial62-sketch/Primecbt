@@ -73,6 +73,10 @@ async function fetchAndCache(request, cacheName, maxItems) {
       } catch (_) {
         // Cache/storage errors must not block a successful asset response.
       }
+    } else if (response && response.status === 200) {
+      // If the origin explicitly changes a formerly public asset to no-store/private,
+      // do not keep serving an older cached copy.
+      try { await (await caches.open(cacheName)).delete(request); } catch (_) {}
     }
     return response;
   })().finally(() => assetRequests.delete(key));
