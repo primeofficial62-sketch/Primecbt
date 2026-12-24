@@ -31,12 +31,15 @@ test('the shared desktop drawer exposes the same core student destinations every
     "['home.html', 'Home']",
     "['practice.html', 'Practice']",
     "['my-courses.html', 'My Courses']",
-    "['materials.html', 'Learn']",
+    "['materials.html', 'Materials']",
     "['community.html', 'Community']",
     "['my-study-plan.html', 'Study Plan']",
     "['profile.html', 'Profile']"
   ]) assert.ok(shared.includes(destination), destination);
   assert.ok(shared.includes("const drawer = `"));
+  assert.ok(shared.includes("class=\"pn-utility\""));
+  assert.ok(shared.includes("id=\"pnSupportBtn\""));
+  assert.ok(shared.includes("id=\"pnLogoutBtn\""));
   assert.ok(shared.includes("legacyToggle.hidden = true"));
   assert.ok(!shared.includes("if (b.dataset.nav === 'bottom-only' && hasLegacyDesktopMenu) return"));
 });
