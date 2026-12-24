@@ -33,7 +33,7 @@ function buildCommunitySurface(){
  const explore=document.createElement('section');explore.id='primeExplorePanel';explore.className='prime-explore-panel';explore.hidden=true;
  explore.innerHTML='<div class="prime-explore-heading"><span class="community-section-label">DISCOVER MORE</span><h2>Explore</h2><p>Find useful things happening across student life.</p></div><div class="prime-explore-grid">'+[
  ['Scholarships & grants','Scholarships, grants and student funding','🎓','scholarship grant bursary funding'],['Jobs & internships','Career openings and internships','💼','job internship vacancy career'],['Technology','Tech news, products and innovation','💻','technology tech innovation'],['Events','Campus events, workshops and programmes','📅','event workshop seminar programme'],['Research','Research calls and academic opportunities','🔬','research academic publication'],['Competitions','Challenges, contests and student awards','🏆','competition contest award']
- ].map(x=>'<button type="button" class="prime-explore-card" data-explore-query="'+esc(x[3])+'"><span>'+x[2]+'</span><strong>'+esc(x[0])+'</strong><small>'+esc(x[1])+'</small></button>').join('')+'</div>';
+  ].map(x=>'<button type="button" class="prime-explore-card" data-explore-category="'+esc(x[0])+'" data-explore-query="'+esc(x[3])+'"><span>'+x[2]+'</span><strong>'+esc(x[0])+'</strong><small>'+esc(x[1])+'</small></button>').join('')+'</div><div class="prime-explore-feed" id="primeExploreFeed" hidden><div class="prime-explore-feed-head"><button type="button" id="primeExploreBack">← All Explore sections</button><h3 id="primeExploreFeedTitle"></h3></div><div class="prime-explore-feed-status" id="primeExploreFeedStatus" hidden></div><div class="prime-explore-feed-results" id="primeExploreFeedResults"></div><button type="button" id="primeExploreLoadMore" hidden>Load more</button></div>';
  const heading=content.querySelector('.community-feed-heading');
  if(heading){content.insertBefore(storiesWrap,heading);content.insertBefore(composer,heading);content.insertBefore(posts,content.querySelector('#feedList').nextSibling);content.insertBefore(explore,heading);}
  const modal=document.createElement('div');modal.id='primeCommunityComposerModal';modal.className='prime-redesign-backdrop';modal.hidden=true;
@@ -48,8 +48,37 @@ function buildCommunitySurface(){
 }
 function showStories(){if($('primeStories'))$('primeStories').hidden=false;if($('primeMemberComposer'))$('primeMemberComposer').hidden=false;if($('primeMemberFeed'))$('primeMemberFeed').hidden=false}
 function hideStories(){['primeStories','primeMemberComposer','primeMemberFeed'].forEach(id=>{if($(id))$(id).hidden=true})}
-function showExplore(){if($('primeExplorePanel'))$('primeExplorePanel').hidden=false;const h=$('sectionTitle');if(h)h.textContent='Explore';const d=$('sectionDescription');if(d)d.textContent='Scholarships, jobs, technology, events, research and competitions.'}
-function hideExplore(){if($('primeExplorePanel'))$('primeExplorePanel').hidden=true}
+function showExplore(){
+ if($('primeExplorePanel'))$('primeExplorePanel').hidden=false;
+ if($('communityFilterTrigger'))$('communityFilterTrigger').hidden=true;
+ if($('communityFilterPanel'))$('communityFilterPanel').hidden=true;
+ if($('communityFilterBackdrop'))$('communityFilterBackdrop').hidden=true;
+ const h=$('sectionTitle');if(h)h.textContent='Explore';
+ const d=$('sectionDescription');if(d)d.textContent='Discover useful opportunities and updates by section.';
+ const feed=$('primeExploreFeed'),grid=document.querySelector('.prime-explore-grid');if(feed)feed.hidden=true;if(grid)grid.hidden=false;
+}
+function hideExplore(){
+ if($('primeExplorePanel'))$('primeExplorePanel').hidden=true;
+ if($('communityFilterTrigger'))$('communityFilterTrigger').hidden=false;
+}
+async function fetchExploreSection(button,append=false){
+ const grid=document.querySelector('.prime-explore-grid'),feed=$('primeExploreFeed'),results=$('primeExploreFeedResults'),status=$('primeExploreFeedStatus'),more=$('primeExploreLoadMore');
+ if(!feed||!results||!db||!me)return;
+ const query=button?.dataset.exploreQuery||window.primeExploreActiveQuery||'';
+ const category=button?.dataset.exploreCategory||window.primeExploreActiveCategory||'Explore';
+ if(!append){window.primeExploreActiveQuery=query;window.primeExploreActiveCategory=category;window.primeExploreOffset=0;results.replaceChildren();feed.hidden=false;if(grid)grid.hidden=true;$('primeExploreFeedTitle').textContent=category;status.hidden=false;status.textContent='Fetching feeds…';more.hidden=true;}
+ try{
+  const offset=append?Number(window.primeExploreOffset||0):0;
+  const response=await db.rpc('prime_community_search',{p_query:query,p_category:null,p_tag:null,p_kind:'all',p_school_only:false,p_limit:10,p_offset:offset});
+  if(response.error)throw response.error;
+  const payload=response.data||{},rows=Array.isArray(payload.results)?payload.results:[];
+  rows.forEach(row=>results.append(cardFor({...row,kind:row.kind||'post',body:row.body||row.description||'',category:row.category||row.event_type})));
+  window.primeExploreOffset=offset+rows.length;
+  status.hidden=rows.length>0||offset>0;
+  if(!rows.length&&!offset){status.hidden=false;status.textContent='No feeds in this section yet. Check back soon.';}
+  more.hidden=window.primeExploreOffset>=Number(payload.total_count||0);
+ }catch(error){console.error('[Community Explore section]',error);status.hidden=false;status.textContent='Feeds could not be fetched. Please try again.';more.hidden=true;}
+}
 function renderStories(){
  const host=$('primeStoriesTrack');if(!host)return;host.querySelectorAll('.prime-story-item').forEach(x=>x.remove());
  const groups=new Map();stories.forEach(s=>{if(!groups.has(s.user_id))groups.set(s.user_id,[]);groups.get(s.user_id).push(s)});
@@ -139,7 +168,9 @@ function setupActions(){
  $('primeStoryClose').addEventListener('click',closeStory);$('primeStoryNext').addEventListener('click',()=>{if(storyIndex<activeStory.length-1)showStoryAt(storyIndex+1);else closeStory()});$('primeStoryPrev').addEventListener('click',()=>showStoryAt(storyIndex-1));
  $('primeStoryViewer').querySelectorAll('[data-story-reaction]').forEach(b=>b.addEventListener('click',async()=>{if(!activeStory)return;const {error}=await db.from('community_story_reactions').upsert({story_id:activeStory[storyIndex].id,user_id:me.id,reaction:b.dataset.storyReaction},{onConflict:'story_id,user_id'});toast(error?'Reaction could not be saved.':'Reaction sent.')}));
  $('primeStoryReplyForm').addEventListener('submit',async e=>{e.preventDefault();if(!activeStory)return;const field=$('primeStoryReply'),body=field.value.trim();if(!body)return;const {error}=await db.from('community_story_replies').insert({story_id:activeStory[storyIndex].id,user_id:me.id,body});if(error)toast('Reply could not be sent.');else{field.value='';toast('Reply sent.')}})
- document.querySelectorAll('.prime-explore-card').forEach(b=>b.addEventListener('click',()=>{const query=(b.dataset.exploreQuery||'').split(' ')[0];const input=$('communitySearchInput');if(input){input.value=query;input.dispatchEvent(new Event('input',{bubbles:true}));$('searchDialog').hidden=false;}else toast('Use Search to find matching updates.')}))
+ document.querySelectorAll('.prime-explore-card').forEach(b=>b.addEventListener('click',()=>fetchExploreSection(b,false)));
+ $('primeExploreBack')?.addEventListener('click',()=>{const feed=$('primeExploreFeed'),grid=document.querySelector('.prime-explore-grid');if(feed)feed.hidden=true;if(grid)grid.hidden=false;});
+ $('primeExploreLoadMore')?.addEventListener('click',()=>fetchExploreSection(null,true));
 }
 function init(){
  addSpaces();buildCommunitySurface();setupActions();
