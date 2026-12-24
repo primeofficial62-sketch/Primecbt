@@ -6734,7 +6734,11 @@ const actions = {
   // Processes at most one due bank and returns its verified outcome to the queue UI.
   async process_pdf_question_banks_now(req) {
     await requireAuth(req);
-    return await processPdfQuestionBankJobs(1);
+    const now=new Date().toISOString();
+    const due=(await sb('/rest/v1/pdf_question_bank_jobs?select=id,bank_id&status=in.(pending,running)&attempts=lt.'+PDF_BANK_MAX_FAILURES+'&and=(or(locked_until.is.null,locked_until.lt.'+enc(now)+'),or(retry_at.is.null,retry_at.lte.'+enc(now)+'))&order=created_at.asc&limit=1')).data||[];
+    if(!due.length)return{processed:0,started:false,reason:'no_due_job'};
+    background(processPdfQuestionBankJobs(1));
+    return{processed:1,started:true,bank_id:due[0].bank_id};
   },
 
   async run_jobs(req) {
