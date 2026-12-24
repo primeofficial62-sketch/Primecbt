@@ -157,36 +157,36 @@ html body[data-nav-parent="my-courses.html"] select {
 }
 
 /* STUDY PLAN — make the planner a true wide workspace on laptop/desktop. */
-html body[data-bottom-nav="off"] #appRoot { background:#070D1C!important; }
+html body:has(#cdView) #appRoot { background:#070D1C!important; }
 @media (min-width: 1024px) {
-  html body[data-bottom-nav="off"] #appRoot {
+  html body:has(#cdView) #appRoot {
     width:100%!important; max-width:none!important; min-width:0!important;
     border:0!important; margin:0!important;
   }
-  html body[data-bottom-nav="off"] #appRoot > .topbar {
+  html body:has(#cdView) #appRoot > .topbar {
     padding-inline:clamp(28px,4vw,72px)!important;
     background:#070D1C!important;
     border-bottom:1px solid #273852!important;
   }
-  html body[data-bottom-nav="off"] #appRoot > main {
+  html body:has(#cdView) #appRoot > main {
     width:min(100%,1500px)!important;
     min-width:0!important;
     margin-inline:auto!important;
     padding:30px clamp(28px,4vw,64px) 56px!important;
   }
-  html body[data-bottom-nav="off"] #appRoot .layout {
+  html body:has(#cdView) #appRoot .layout {
     grid-template-columns:minmax(320px,400px) minmax(0,1fr)!important;
     gap:24px!important;
     align-items:start!important;
   }
-  html body[data-bottom-nav="off"] #appRoot .col { min-width:0!important; }
-  html body[data-bottom-nav="off"] #appRoot .col-left { position:sticky!important; top:18px!important; }
-  html body[data-bottom-nav="off"] #appRoot .card {
+  html body:has(#cdView) #appRoot .col { min-width:0!important; }
+  html body:has(#cdView) #appRoot .col-left { position:sticky!important; top:18px!important; }
+  html body:has(#cdView) #appRoot .card {
     background:#10192B!important; border-color:#304766!important;
   }
 }
 @media (min-width: 1440px) {
-  html body[data-bottom-nav="off"] #appRoot .layout { grid-template-columns:minmax(360px,440px) minmax(0,1fr)!important; gap:30px!important; }
+  html body:has(#cdView) #appRoot .layout { grid-template-columns:minmax(360px,440px) minmax(0,1fr)!important; gap:30px!important; }
 }
 
 /* COMMUNITY — expand feed canvas, keep feed and Connect panels fluid and clipped safely. */
