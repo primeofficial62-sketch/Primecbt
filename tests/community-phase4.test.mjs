@@ -151,9 +151,9 @@ test('Community automatic collector has no broad newspaper/current-affairs feeds
 
 test('Community feed hides legacy automatic posts outside approved student topics', async () => {
  const js = await read('community.js');
- assert.match(js,/function isApprovedAutoFeedPost\\(item\\)/);
- assert.match(js,/if\\(!item\\?\\.source_url\\)return true/);
- assert.match(js,/approved\\.has\\(String\\(item\\.category/);
- assert.match(js,/postResult\\.data\\|\\|\\[\\]\\)\\.filter\\(isApprovedAutoFeedPost\\)/);
- assert.match(js,/\\(pr\\.data\\|\\|\\[\\]\\)\\.filter\\(isApprovedAutoFeedPost\\)/);
+ assert.ok(js.includes('function isApprovedAutoFeedPost(item)'));
+ assert.ok(js.includes('if(!item?.source_url)return true'));
+ assert.ok(js.includes('approved.has(String(item.category||\'\').trim().toLowerCase())'));
+ assert.ok(js.includes('posts=(postResult.data||[]).filter(isApprovedAutoFeedPost)'));
+ assert.ok(js.includes('(pr.data||[]).filter(isApprovedAutoFeedPost).forEach'));
 });
