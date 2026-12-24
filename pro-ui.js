@@ -387,7 +387,8 @@
     var planConfig = planConfigResult && !planConfigResult.error && planConfigResult.data || {};
     var planFeatureMatrix = planConfig.plan_features || {};
     var globalFeatureFlags = planConfig.feature_flags || {};
-    var alwaysFreeFeatures = [];
+    var activityLimitMatrix = planConfig.activity_limits || {};
+    var alwaysFreeFeatures = ['unlimited_practice','full_mock_exams','advanced_practice_modes'];
     var featureLabels = {
       detailed_answer_explanations: 'Detailed answer explanations',
       advanced_performance_insights: 'Advanced performance insights',
@@ -407,8 +408,18 @@
       var features = planFeatureMatrix[planKey];
       if (!features || typeof features !== 'object') return Array.isArray(fallback) ? fallback.slice() : [];
       return Object.keys(features).filter(function (key) {
-        return features[key] === true && globalFeatureFlags[key] === true && alwaysFreeFeatures.indexOf(key) < 0;
-      }).map(function (key) { return featureLabels[key] || key.replace(/_/g, ' '); });
+        return features[key] === true && globalFeatureFlags[key] === true &&
+          activityLimitMatrix[key]?.enabled !== false && alwaysFreeFeatures.indexOf(key) < 0;
+      }).map(function (key) {
+        var label = featureLabels[key] || key.replace(/_/g, ' ');
+        var featureLimit = activityLimitMatrix[key] || {};
+        var quota = featureLimit.plans && featureLimit.plans[planKey] || {};
+        if (quota.unlimited === false && quota.limit != null) {
+          var period = quota.period === 'week' ? 'per week' : quota.period === 'month' ? 'per month' : 'per day';
+          label += ' · ' + Number(quota.limit) + ' ' + period;
+        }
+        return label;
+      });
     }
 
     // Basic feature labels are derived from the live free-plan limits in plan_limits.
