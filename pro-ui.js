@@ -593,29 +593,17 @@
 
     function planPrice(plan) { return Number(plan.price || 0) <= 0 ? 'FREE' : naira(plan.price); }
     function compactBenefitGroups(plan) {
-      var source = Array.isArray(plan.benefits) ? plan.benefits.slice() : [];
+      var source = Array.isArray(plan.benefits) ? plan.benefits : [];
       var rows = [];
       function add(icon, title, description) {
         rows.push('<li class="mp-benefit-group"><span class="mp-benefit-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + icon + '</svg></span><span class="mp-benefit-copy"><strong>' + esc(title) + '</strong><small>' + esc(description) + '</small></span></li>');
       }
       if (plan.id === 'pro') {
-        var pdfExplain = source.filter(function(x){return /AI PDF page explanations/i.test(x);});
-        var pdfStudy = source.filter(function(x){return /PDF summaries and flashcards/i.test(x);});
-        var imageAI = source.filter(function(x){return /AI image understanding/i.test(x);});
-        var duration = source.filter(function(x){return /30 days of access/i.test(x);});
-        var known = pdfExplain.concat(pdfStudy,imageAI,duration);
-        if (pdfExplain.length || pdfStudy.length) add('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>','AI PDF study tools', 'Page explanations, PDF summaries and flashcards.');
-        if (imageAI.length) add('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 15-5-5L5 20"/>','AI image understanding','Understand images with the AI Assistant.');
-        if (duration.length) add('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','30-day access','Enjoy one month of PRIME Pro access.');
-        source.filter(function(x){return known.indexOf(x)<0;}).forEach(function(x){add('<path d="M5 12h14M12 5l7 7-7 7"/>',x,x);});
+        add('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>', 'AI PDF Assistant', 'Explain pages, summarize PDFs and create flashcards.');
+        add('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 15-5-5L5 20"/>', 'AI Image Assistant', 'Get help understanding images.');
       } else if (plan.id === 'elite') {
-        var everything = source.filter(function(x){return /everything in pro/i.test(x);});
-        var term = source.filter(function(x){return /three months of PRIME Pro access/i.test(x);});
-        var extension = source.filter(function(x){return /admin may extend your subscription/i.test(x);});
-        if (everything.length) add('<path d="M12 3l2.2 5.2L20 10l-5.8 1.8L12 17l-2.2-5.2L4 10l5.8-1.8z"/>','All Pro benefits','Includes the Pro AI PDF tools and image understanding.');
-        if (term.length) add('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','3-month access','Three months of PRIME Pro access from your payment date.');
-        if (extension.length) add('<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="6"/>','Flexible extension','An admin may extend your subscription when needed.');
-        source.filter(function(x){return everything.concat(term,extension).indexOf(x)<0;}).forEach(function(x){add('<path d="M5 12h14M12 5l7 7-7 7"/>',x,x);});
+        add('<path d="M12 3l2.2 5.2L20 10l-5.8 1.8L12 17l-2.2-5.2L4 10l5.8-1.8z"/>', 'Everything in Pro', 'All AI PDF and image tools included.');
+        add('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', '3 Months of Access', 'Enjoy PRIME CBT Premium for three months.');
       } else {
         var practice = [], learning = [], other = [];
         source.forEach(function(x){
