@@ -44,7 +44,7 @@ test('Materials pushes each screen once and restores without pushing duplicates'
   assert.match(learn, /\$\('learnBackCourses'\)\.onclick=\(\)=>\{pdfExtractionRun\+\+;if\(history\.state\?\.primeMaterialsRoute\)history\.back\(\)/);
   assert.match(learn, /\$\('learnBackTopics'\)\.onclick=\(\)=>\{if\(history\.state\?\.primeMaterialsRoute\)history\.back\(\)/);
   assert.match(learn, /function seedLearnHistory\(route\)/);
-  assert.match(materials, /learn\.js\?v=20261223-back-navigation-2/);
+  assert.match(materials, /learn\.js\?v=20261224-phase6-materials-1/);
 });
 
 test('Practice screen sequence unwinds one step at a time', () => {
