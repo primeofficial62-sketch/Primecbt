@@ -22,7 +22,7 @@ where key = 'premium_plan_features';
 update public.plan_limits
 set max_questions = 10
 where plan = 'free'
-  and feature in ('general','quick','topic','timed','past','mock');
+  and feature in ('general','quick','topic','timed','past');
 
 -- Rebuild the central entitlement function without the old unconditional free-Practice override.
 do $migration$
