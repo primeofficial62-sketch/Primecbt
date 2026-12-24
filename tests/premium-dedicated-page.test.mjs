@@ -34,3 +34,13 @@ test("dedicated Premium page retains database-driven plan and payment functional
 test("dedicated Premium page reserves space for the fixed bottom navigation", () => {
   assert.match(proUi, /calc\(96px \+ env\(safe-area-inset-bottom,0px\)\)!important/);
 });
+
+test("Home profile dropdown entry always routes to the dedicated Premium page independently of the one-time intro", () => {
+  const popup = readFileSync(new URL("../prime-pro-popup.js", import.meta.url), "utf8");
+  const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
+  assert.match(home, /id="primeGoProEntry"/);
+  assert.match(popup, /entry\.hidden = false/);
+  assert.match(popup, /window\.location\.assign\('\/premium\.html'\)/);
+  assert.match(popup, /if \(introSeen\) return/);
+  assert.doesNotMatch(popup, /window\.PrimePro\.openPlans\(\);\s*\}\);/);
+});
