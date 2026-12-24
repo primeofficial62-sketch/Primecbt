@@ -4638,15 +4638,25 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var mode = premium.launch_mode || 'off';
     var flags = premium.feature_flags || {};
     var planFeatures = premium.plan_features || {};
-  // Keep package benefit copy aligned with the same feature switches that enforce access.
+    var activityConfig = activityLimits && activityLimits.limits || {};
+  // Keep package benefit copy aligned with live entitlements and configured usage allowances.
   // Existing custom paid packages resolve to Pro; the protected premium_3m package resolves to Elite.
   function planEntitlementBenefits(planKey) {
     var plan = planFeatures[planKey] || {};
     return PREMIUM_FEATURES.filter(function (feature) {
-      var key = feature[0];
+      var key = feature[0], activityFeature = activityConfig[key] || {};
       return ['unlimited_practice','full_mock_exams','advanced_practice_modes'].indexOf(key) < 0 &&
-        flags[key] === true && plan[key] === true && PREMIUM_UNWIRED_FEATURES.indexOf(key) < 0;
-    }).map(function (feature) { return feature[1]; });
+        flags[key] === true && plan[key] === true && activityFeature.enabled !== false &&
+        PREMIUM_UNWIRED_FEATURES.indexOf(key) < 0;
+    }).map(function (feature) {
+      var key = feature[0], activityFeature = activityConfig[key] || {};
+      var quota = activityFeature.plans && activityFeature.plans[planKey] || {};
+      if (quota.unlimited === false && quota.limit != null) {
+        var periodLabel = quota.period === 'week' ? 'per week' : quota.period === 'month' ? 'per month' : 'per day';
+        return feature[1] + ' (' + quota.limit + ' ' + periodLabel + ')';
+      }
+      return feature[1];
+    });
   }
 
     var salesMode = info.mode || 'off';
@@ -4711,7 +4721,6 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     h += '</tbody></table></div><button class="btn primary" id="premiumSave">Save Premium controls</button><div class="count" id="premiumSt"></div></div>';
 
     var activityLimitRows = '';
-    var activityConfig = activityLimits && activityLimits.limits || {};
     var alwaysFreeActivity = ['unlimited_practice','full_mock_exams','advanced_practice_modes'];
     PREMIUM_FEATURES.forEach(function (feature) {
       var key = feature[0], cfg = activityConfig[key] || {}, plans = cfg.plans || {};
