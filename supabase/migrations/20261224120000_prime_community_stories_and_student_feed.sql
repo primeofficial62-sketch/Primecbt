@@ -226,7 +226,7 @@ begin
  return v_id;
 end; $$;
 revoke all on function public.prime_community_publish_official_story(text,text,text,text,text,uuid) from public,anon;
-grant execute on function public.prime_community_publish_official_story(text,text,text,text,uuid) to authenticated;
+grant execute on function public.prime_community_publish_official_story(text,text,text,text,text,uuid) to authenticated;
 
 -- Notify the owner when another student replies to a story.
 create or replace function public.prime_community_story_reply_notification()
