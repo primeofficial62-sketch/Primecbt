@@ -26,9 +26,9 @@ function categoryKey(value){return String(value||'').toLowerCase()}
 function isApprovedAutoFeedPost(item){
  if(!item?.source_url)return true;
  const text=String(item.title||'')+' '+String(item.body||'');
- const clean=text.toLowerCase().replace(/\\s+/g,' ');
- const political=/\\b(election|electoral|presidential|president|presidency|governor|governorship|senator|senate|house of representatives|political party|opposition party|campaign rally|campaign trail|apc|pdp|labour party|lp candidate|adc candidate|inec|pvc|politician|politics|political crisis|political defection|impeachment|ministerial appointment|cabinet reshuffle|state assembly|national assembly)\\b/.test(clean);
- const crime=/\\b(kidnap(ping)?|bandit(s|ry)?|armed robbery|murder|fatal accident|police arrest|court remand|terror attack|communal clash)\\b/.test(clean);
+ const clean=text.toLowerCase().replace(/\s+/g,' ');
+ const political=/\b(election|electoral|presidential|president|presidency|governor|governorship|senator|senate|house of representatives|political party|opposition party|campaign rally|campaign trail|apc|pdp|labour party|lp candidate|adc candidate|inec|pvc|politician|politics|political crisis|political defection|impeachment|ministerial appointment|cabinet reshuffle|state assembly|national assembly)\b/.test(clean);
+ const crime=/\b(kidnap(ping)?|bandit(s|ry)?|armed robbery|murder|fatal accident|police arrest|court remand|terror attack|communal clash)\b/.test(clean);
  if(political||crime)return false;
  const approved=new Set(['education news','scholarships & grants','grant','jobs & internships','tech','competitions','events & programmes','research opportunities','study abroad']);
  return approved.has(String(item.category||'').trim().toLowerCase());
