@@ -16,6 +16,7 @@ test('Practice and Materials queue displays PDF question-bank status and per-mat
   assert.match(adminHtml, /PDF practice banks retried/);
   assert.match(adminHtml, /Process one practice bank now/);
   assert.match(adminApi, /async process_pdf_question_banks_now\(/);
+  assert.match(adminApi, /background\(processPdfQuestionBankJobs\(1\)\)/);
   assert.match(adminApi, /process_pdf_question_banks_now:'questions_generate'/);
 });
 
