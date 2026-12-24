@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var started = false, client = null, entry = null;
+  var started = false, client = null, entry = null, popupKey = '';
 
   async function startForUser(user) {
     if (!user || !client || !window.PrimePro) {
@@ -8,6 +8,8 @@
       return;
     }
     if (started) return;
+    popupKey = 'prime_pro_intro_seen:' + String(user.id || 'unknown');
+    try { if (localStorage.getItem(popupKey) === '1') { started = true; return; } } catch (e) { /* continue when storage is unavailable */ }
     started = true;
     if (entry) entry.hidden = true;
     try {
@@ -25,6 +27,7 @@
           window.PrimePro.openPlans();
         });
       }
+      try { localStorage.setItem(popupKey, '1'); } catch (e) { /* best effort */ }
       await window.PrimePro.openPlans();
     } catch (error) {
       if (entry) entry.hidden = true;
