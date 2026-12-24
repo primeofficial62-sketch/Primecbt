@@ -15,6 +15,7 @@ const availabilityGateMigration = readFileSync(new URL("../supabase/migrations/2
 const availabilityStatusMigration = readFileSync(new URL("../supabase/migrations/20261224234706_prime_premium_activity_availability_status.sql", import.meta.url), "utf8");
 const planCatalogMigration = readFileSync(new URL("../supabase/migrations/20261224234731_prime_plan_catalog_activity_limits.sql", import.meta.url), "utf8");
 const ledgerAccessMigration = readFileSync(new URL("../supabase/migrations/20261224234813_prime_premium_activity_ledger_access_and_index.sql", import.meta.url), "utf8");
+const activitySummaryMigration = readFileSync(new URL("../supabase/migrations/20261224234943_prime_admin_premium_activity_summary.sql", import.meta.url), "utf8");
 const reader = readFileSync(new URL("../pdf-reader.html", import.meta.url), "utf8");
 const materialDetails = readFileSync(new URL("../material-details.html", import.meta.url), "utf8");
 const learn = readFileSync(new URL("../learn.js", import.meta.url), "utf8");
@@ -33,6 +34,7 @@ test("Premium admin exposes per-feature usage controls for Basic, Pro and Elite"
   assert.match(admin, /Weekly/);
   assert.match(admin, /Monthly/);
   assert.match(admin, /premium_activity_limits_set/);
+  assert.match(admin, /Usage by feature · last 30 days/);
 });
 
 test("usage settings are saved and validated server-side for every known feature and plan", () => {
@@ -69,6 +71,9 @@ test("central usage RPC records events and enforces daily, weekly and monthly pl
   assert.match(ledgerAccessMigration, /premium_activity_usage_no_client_access/);
   assert.match(ledgerAccessMigration, /using \(false\)/);
   assert.match(ledgerAccessMigration, /premium_activity_usage_created_at_idx/);
+  assert.match(activitySummaryMigration, /prime_admin_premium_activity_summary/);
+  assert.match(activitySummaryMigration, /grant execute on function public\.prime_admin_premium_activity_summary\(date\) to service_role/);
+  assert.match(api, /prime_admin_premium_activity_summary/);
 });
 
 test("AI-protected Worker routes consume activity before executing premium requests", () => {
