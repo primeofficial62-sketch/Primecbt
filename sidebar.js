@@ -1,4 +1,6 @@
 (function () {
+  // The shared hamburger drawer is authoritative on app pages; do not inject the legacy fixed sidebar.
+  if ((document.body && (document.body.dataset.nav === 'bottom-only' || document.body.dataset.bottomNav === 'off')) || document.querySelector('script[src*="nav.js"]')) return;
   if (document.getElementById('siteMenu') || document.querySelector('.site-menu,.sm-side')) return;
   var BP = 1024;
 

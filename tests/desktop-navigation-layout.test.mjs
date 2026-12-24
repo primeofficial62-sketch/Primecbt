@@ -23,3 +23,34 @@ test('desktop removes mobile-only bottom padding reserved for the fixed nav', ()
   assert.ok(nav.includes('html body.pn-has-bottom main,\n  html body.pn-has-bottom .content'));
   assert.ok(nav.includes('padding-bottom:clamp(24px,3vw,48px)!important'));
 });
+
+
+test('the shared desktop drawer exposes the same core student destinations everywhere', async () => {
+  const shared = await readFile(new URL('../nav.js', import.meta.url), 'utf8');
+  for (const destination of [
+    "['home.html', 'Home']",
+    "['practice.html', 'Practice']",
+    "['my-courses.html', 'My Courses']",
+    "['materials.html', 'Learn']",
+    "['community.html', 'Community']",
+    "['my-study-plan.html', 'Study Plan']",
+    "['profile.html', 'Profile']"
+  ]) assert.ok(shared.includes(destination), destination);
+  assert.ok(shared.includes("const drawer = `"));
+  assert.ok(shared.includes("legacyToggle.hidden = true"));
+  assert.ok(!shared.includes("if (b.dataset.nav === 'bottom-only' && hasLegacyDesktopMenu) return"));
+});
+
+test('all requested student sections load the shared navigation controller', async () => {
+  for (const file of ['profile.html', 'community.html', 'my-study-plan.html', 'my-courses.html', 'materials.html', 'practice.html']) {
+    const page = await readFile(new URL('../' + file, import.meta.url), 'utf8');
+    assert.ok(page.includes('nav.js'), file);
+  }
+});
+
+test('legacy fixed sidebar cannot create a second desktop navigation beside the shared drawer', async () => {
+  const sidebar = await readFile(new URL('../sidebar.js', import.meta.url), 'utf8');
+  assert.ok(sidebar.includes("document.querySelector('script[src*=\"nav.js\"]')"));
+  assert.ok(sidebar.includes("document.body.dataset.nav === 'bottom-only'"));
+  assert.ok(sidebar.includes('return;'));
+});

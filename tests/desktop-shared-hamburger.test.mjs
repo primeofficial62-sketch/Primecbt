@@ -8,21 +8,24 @@ const practice = await readFile(new URL('../practice.html', import.meta.url), 'u
 const materials = await readFile(new URL('../materials.html', import.meta.url), 'utf8');
 const profile = await readFile(new URL('../profile.html', import.meta.url), 'utf8');
 
-test('bottom-only student pages retain mobile tabs but create the shared desktop drawer', () => {
-  assert.match(nav, /b\.dataset\.nav === 'bottom-only' && !window\.matchMedia\('\(min-width:1024px\)'\)\.matches/);
-  assert.match(nav, /const drawer = \(b\.dataset\.nav === 'bottom-only' && hasLegacyDesktopMenu\) \? '' :/);
-  assert.match(nav, /const burger = document\.createElement\('button'\)/);
+test('bottom-only student pages retain mobile tabs and always build the shared drawer', () => {
+  assert.ok(nav.includes("b.dataset.nav === 'bottom-only' && !window.matchMedia"));
+  assert.ok(nav.includes('const drawer = `'));
+  assert.ok(nav.includes("const burger = document.createElement('button')"));
+  assert.ok(!nav.includes("if (b.dataset.nav === 'bottom-only' && hasLegacyDesktopMenu) return"));
 });
 
-test('Home keeps its existing single custom desktop hamburger instead of duplicating it', () => {
-  assert.match(home, /id="desktopMenuToggle"/);
-  assert.match(home, /id="siteMenu"/);
-  assert.match(nav, /if \(b\.dataset\.nav === 'bottom-only' && hasLegacyDesktopMenu\) return/);
+test('Home retires its legacy sidebar and uses the same shared desktop hamburger', () => {
+  assert.ok(home.includes('id="desktopMenuToggle"'));
+  assert.ok(home.includes('id="siteMenu"'));
+  assert.ok(nav.includes('legacyToggle.hidden = true'));
+  assert.ok(nav.includes('legacyMenu.hidden = true'));
+  assert.ok(nav.includes("const burger = document.createElement('button')"));
 });
 
 test('Practice, Materials and Profile load the updated shared desktop drawer script', () => {
   for (const page of [practice, materials, profile]) {
-    assert.match(page, /nav\.js\?v=20261224-desktop-drawer/);
-    assert.match(page, /data-nav="bottom-only"/);
+    assert.ok(page.includes('nav.js?v=20261224-phase1-shared-drawer-1'));
+    assert.ok(page.includes('data-nav="bottom-only"'));
   }
 });
