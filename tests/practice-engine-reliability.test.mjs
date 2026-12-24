@@ -38,9 +38,11 @@ test('timer refreshes after the page becomes visible or is restored from browser
 });
 
 test('answer review filters include incorrect, unanswered, correct and all questions', () => {
-  for (const filter of ['wrong', 'unanswered', 'correct', 'all']) {
+  for (const filter of ['wrong', 'unanswered', 'correct']) {
     assert.match(results, new RegExp("reviewFilter === '" + filter + "'"));
   }
+  assert.match(results, /labels = \{ wrong:'Incorrect', unanswered:'Unanswered', correct:'Correct', all:'All' \}/);
+  assert.match(results, /reviewFilter = filter/);
   assert.match(results, /reviewTabs = \{ tabWrong:'wrong', tabUnanswered:'unanswered', tabCorrect:'correct', tabAll:'all' \}/);
   assert.match(results, /reviewSearch'\)\.addEventListener\('input'/);
   assert.match(results, /Correct answer/);
@@ -55,7 +57,7 @@ test('PDF question generation remains on the durable background queue with bound
 
 test('500-question sessions are accepted by the database and submission retries are idempotent', () => {
   assert.match(migration, /jsonb_array_length\(p_answers\) > 500/);
-  assert.doesNotMatch(migration, /jsonb_array_length\(p_answers\) > 200/);
+  assert.match(migration, /replace\(v_definition, 'jsonb_array_length\(p_answers\) > 200', 'jsonb_array_length\(p_answers\) > 500'\)/);
   assert.match(migration, /create table if not exists public\.cbt_submission_receipts/);
   assert.match(migration, /primary key \(user_id, attempt_id\)/);
   assert.match(migration, /pg_advisory_xact_lock/);
