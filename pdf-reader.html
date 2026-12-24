@@ -594,6 +594,31 @@ html body > #explainSheet .ex-all-complete{
   html body > #explainSheet .explain-actions{padding-bottom:12px!important}
 }
 
+.pdf-practice-fab{top:calc(50% + 54px);background:linear-gradient(135deg,var(--emerald),#059669)}
+.pdf-practice-overlay{position:fixed;inset:0;z-index:90;background:rgba(2,6,23,.78);display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(5px)}
+.pdf-practice-card{width:min(620px,100%);max-height:min(90dvh,820px);overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px;box-shadow:0 22px 70px rgba(0,0,0,.5);padding:18px}
+.pdf-practice-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.pdf-practice-head h2{font-size:17px;font-weight:800}
+.pdf-practice-muted{font-size:12px;color:var(--muted);line-height:1.5}
+.pdf-practice-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.pdf-practice-field label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:7px}
+.pdf-practice-field select{width:100%;height:44px;border:1px solid var(--border);border-radius:10px;padding:0 11px;background:var(--surface-2);color:var(--text);font:600 14px var(--font-body)}
+.pdf-practice-primary,.pdf-practice-secondary{min-height:42px;border-radius:10px;padding:10px 15px;font:700 13px var(--font-body);cursor:pointer}
+.pdf-practice-primary{background:var(--emerald);color:#04251b;border:1px solid var(--emerald)}
+.pdf-practice-secondary{background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
+.pdf-practice-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.pdf-practice-primary:disabled,.pdf-practice-secondary:disabled{opacity:.5;cursor:not-allowed}
+.pdf-practice-question{font-size:16px;line-height:1.55;font-weight:750;margin:16px 0}
+.pdf-practice-option{display:flex;gap:10px;align-items:flex-start;width:100%;padding:12px;margin:8px 0;border:1px solid var(--border);border-radius:11px;background:var(--surface-2);color:var(--text);text-align:left;font:500 13px/1.5 var(--font-body);cursor:pointer}
+.pdf-practice-option.selected{border-color:#10b981;background:rgba(16,185,129,.12)}
+.pdf-practice-option .letter{flex:0 0 24px;height:24px;border-radius:7px;background:rgba(148,163,184,.16);display:grid;place-items:center;font-weight:800}
+.pdf-practice-progress{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:12px 0}.pdf-practice-progress span{display:block;height:100%;background:var(--emerald);transition:width .2s}
+.pdf-practice-review{border:1px solid var(--border);border-radius:12px;padding:13px;margin:10px 0}.pdf-practice-review h4{font-size:13px;line-height:1.5;margin-bottom:8px}
+.pdf-practice-review p{font-size:12px;line-height:1.55;margin:5px 0;color:var(--muted)}.pdf-practice-review .right{color:#34d399}.pdf-practice-review .wrong{color:#f87171}
+.pdf-practice-score{font-size:38px;font-weight:850;letter-spacing:-1px}.pdf-practice-timer{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;color:#34d399}
+.app.light-mode .pdf-practice-card{background:#fff;color:#0f172a;border-color:#cbd5e1}
+.app.light-mode .pdf-practice-field select,.app.light-mode .pdf-practice-option,.app.light-mode .pdf-practice-secondary{background:#f8fafc;color:#0f172a;border-color:#cbd5e1}
+@media(max-width:480px){.pdf-practice-card{padding:15px;border-radius:15px}.pdf-practice-fields{gap:9px}.pdf-practice-question{font-size:15px}}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
@@ -706,6 +731,37 @@ html body > #explainSheet .ex-all-complete{
         <button type="button" id="exRetry">Retry</button>
       </div>
     </div>
+
+
+    <button type="button" class="explain-fab pdf-practice-fab" id="pdfPracticeFab" hidden disabled title="Practise with this PDF" aria-label="Practise with this PDF">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h8M8 9h8M8 13h5"/><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="m15 17 2 2 4-4"/></svg><span>Practise PDF</span>
+    </button>
+    <section class="pdf-practice-overlay" id="pdfPracticeOverlay" hidden role="dialog" aria-modal="true" aria-label="Practise with this PDF">
+      <div class="pdf-practice-card">
+        <div class="pdf-practice-head"><div><h2 id="pdfPracticeTitle">Practise with this PDF</h2><p class="pdf-practice-muted" id="pdfPracticeSubtitle">Questions are prepared specifically for this document.</p></div><button type="button" class="icon-btn" id="pdfPracticeClose" aria-label="Close practice">×</button></div>
+        <div id="pdfPracticeSetup">
+          <div class="pdf-practice-fields">
+            <div class="pdf-practice-field"><label for="pdfPracticeCount">Number of questions</label><select id="pdfPracticeCount"><option value="5">5 questions</option><option value="10" selected>10 questions</option><option value="15">15 questions</option><option value="20">20 questions</option><option value="25">25 questions</option><option value="30">30 questions</option></select></div>
+            <div class="pdf-practice-field"><label for="pdfPracticeMinutes">Time allowed</label><select id="pdfPracticeMinutes"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15" selected>15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></div>
+          </div>
+          <p class="pdf-practice-muted">This PDF has its own 100-question practice bank prepared by the admin. Your questions will come only from this document.</p>
+          <div class="pdf-practice-actions"><button type="button" class="pdf-practice-primary" id="pdfPracticeStart">Start practice</button></div>
+        </div>
+        <div id="pdfPracticeExam" hidden>
+          <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span class="pdf-practice-muted" id="pdfPracticePosition">Question 1 of 10</span><span class="pdf-practice-timer" id="pdfPracticeTimer">15:00</span></div>
+          <div class="pdf-practice-progress"><span id="pdfPracticeProgress" style="width:0%"></span></div>
+          <div class="pdf-practice-question" id="pdfPracticeQuestion"></div><div id="pdfPracticeOptions"></div>
+          <div class="pdf-practice-actions"><button type="button" class="pdf-practice-secondary" id="pdfPracticePrev">Previous</button><button type="button" class="pdf-practice-primary" id="pdfPracticeNext">Next</button><button type="button" class="pdf-practice-secondary" id="pdfPracticeSubmit">Submit practice</button></div>
+        </div>
+        <div id="pdfPracticeResults" hidden>
+          <div class="pdf-practice-score" id="pdfPracticeScore">0%</div><p id="pdfPracticeSummary" class="pdf-practice-muted"></p>
+          <div class="pdf-practice-actions"><button type="button" class="pdf-practice-primary" id="pdfPracticeCorrections">View answer corrections</button><button type="button" class="pdf-practice-secondary" id="pdfPracticeRetake">Retake practice</button><button type="button" class="pdf-practice-secondary" id="pdfPracticeBack">Back to PDF</button></div>
+          <div id="pdfPracticeReview" hidden style="margin-top:14px"></div>
+        </div>
+        <div id="pdfPracticeLoading" hidden style="padding:26px 4px;text-align:center"><div class="progress indeterminate" style="margin:0 auto 14px"><div></div></div><p id="pdfPracticeLoadingText" class="pdf-practice-muted">Loading this PDF's question bank…</p></div>
+        <p id="pdfPracticeError" hidden role="alert" style="color:#fbbf24;font-size:12px;margin-top:12px"></p>
+      </div>
+    </section>
 
     <aside class="reader-drawer" id="readerDrawer" hidden aria-label="Reader tools">
       <div class="drawer-head"><span id="drawerTitle">Page thumbnails</span><button class="icon-btn" id="drawerClose" aria-label="Close reader tools">×</button></div>
@@ -2468,7 +2524,7 @@ html body > #explainSheet .ex-all-complete{
     });
 
     /* Keep the AI explainer outside transformed/overflow-clipped app containers. */
-    document.body.append($('explainFab'), $('explainSheet'));
+    document.body.append($('explainFab'), $('explainSheet'), $('pdfPracticeFab'), $('pdfPracticeOverlay'));
 
     /* ================= AI "Explain this page" ================= */
     const exKey = (page, mode) =>
@@ -2479,9 +2535,14 @@ html body > #explainSheet .ex-all-complete{
     function syncExplainFab() {
       const fab = $('explainFab');
       const ready = (!!pdfDoc && totalPages > 0) || officeMode;
+      const practiceReady = !!pdfDoc && totalPages > 0 && !!material && !!material.id && /\.pdf(\?|#|$)/i.test(material.file_url || '');
+      const practiceOpen = !$('pdfPracticeOverlay').hidden;
       fab.disabled = !ready;
-      fab.hidden = !$('explainSheet').hidden;
+      fab.hidden = !$('explainSheet').hidden || practiceOpen;
       $('explainFabLabel').textContent = 'Explain this page';
+      const practiceFab = $('pdfPracticeFab');
+      practiceFab.disabled = !practiceReady;
+      practiceFab.hidden = !practiceReady || !$('explainSheet').hidden || practiceOpen;
       fab.setAttribute('aria-label', ready ? 'Explain PDF page ' + currentPage + ' with PRIME AI' : 'Explain this page (available once the document opens)');
     }
 
@@ -2969,6 +3030,87 @@ html body > #explainSheet .ex-all-complete{
     });
     $('exRetry').addEventListener('click', () => exMode === 'all' ? runExplainAll() : runExplain(exMode || 'explain'));
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('explainSheet').hidden) closeExplain(); });
+
+    /* PDF-only practice reads the pre-generated 100-question bank for this exact material. */
+    const pdfPractice={bankId:null,pool:[],questions:[],answers:{},index:0,seconds:0,timer:null,finished:false,count:10,minutes:15,loading:false};
+    const pdfPracticeHistoryKey=()=>'primecbt_pdf_practice_seen_v2_'+String(material&&material.id||'');
+    function pdfPracticeShow(view){['Setup','Exam','Results','Loading'].forEach(n=>{$('pdfPractice'+n).hidden=n.toLowerCase()!==view;});}
+    function pdfPracticeClose(){if(pdfPractice.timer)clearInterval(pdfPractice.timer);pdfPractice.timer=null;$('pdfPracticeOverlay').hidden=true;syncExplainFab();}
+    function pdfPracticeShuffle(list){const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+    function pdfPracticeSeen(){try{const value=JSON.parse(localStorage.getItem(pdfPracticeHistoryKey())||'[]');return Array.isArray(value)?value.map(String):[];}catch{return [];}}
+    function pdfPracticeRemember(qs){try{const old=pdfPracticeSeen();localStorage.setItem(pdfPracticeHistoryKey(),JSON.stringify([...old,...qs.map(q=>String(q.id))].slice(-100)));}catch{}}
+    async function pdfPracticeLoadBank(){
+      if(!material||!material.id||!/\.pdf(\?|#|$)/i.test(material.file_url||''))throw new Error('Open a PDF course material from PRIME CBT Materials to practise its questions.');
+      const sb=await getSb();
+      const {data:sessionData}=await sb.auth.getSession();
+      if(!sessionData?.session?.access_token)throw new Error('Please sign in to practise this PDF.');
+      const {data:bank,error:bankError}=await sb.from('pdf_question_banks').select('id,status,generated_count,target_count').eq('material_id',String(material.id)).order('updated_at',{ascending:false}).limit(1).maybeSingle();
+      if(bankError)throw new Error('Could not check this PDF’s practice bank. Please try again.');
+      if(!bank||bank.status!=='ready'||Number(bank.generated_count)!==100||Number(bank.target_count)!==100)throw new Error('The 100 questions for this PDF are not ready yet. Please try again after the admin finishes preparing them.');
+      if(pdfPractice.bankId===bank.id&&pdfPractice.pool.length===100)return;
+      const {data:rows,error}=await sb.from('pdf_questions').select('id,question,options,answer_index,explanation').eq('bank_id',bank.id).order('created_at',{ascending:true}).limit(100);
+      if(error)throw new Error('Could not load this PDF’s questions. Please try again.');
+      const valid=(Array.isArray(rows)?rows:[]).filter(q=>q&&q.id&&String(q.question||'').trim()&&Array.isArray(q.options)&&q.options.length===4&&Number.isInteger(Number(q.answer_index))&&Number(q.answer_index)>=0&&Number(q.answer_index)<=3&&q.options.every(v=>String(v||'').trim()));
+      if(valid.length!==100)throw new Error('This PDF’s question bank is incomplete. Please ask the admin to finish its 100 questions.');
+      pdfPractice.bankId=bank.id;
+      pdfPractice.pool=valid.map(q=>({id:String(q.id),question:String(q.question),options:q.options.map(String),answer_index:Number(q.answer_index),explanation:String(q.explanation||'')}));
+    }
+    function pdfPracticeRenderQuestion(){
+      const q=pdfPractice.questions[pdfPractice.index];if(!q)return;
+      $('pdfPracticePosition').textContent='Question '+(pdfPractice.index+1)+' of '+pdfPractice.questions.length;
+      $('pdfPracticeProgress').style.width=((pdfPractice.index+1)/pdfPractice.questions.length*100)+'%';
+      $('pdfPracticeQuestion').textContent=q.question;
+      const wrap=$('pdfPracticeOptions');wrap.innerHTML='';
+      q.options.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='pdf-practice-option'+(pdfPractice.answers[pdfPractice.index]===i?' selected':'');const l=document.createElement('span');l.className='letter';l.textContent=String.fromCharCode(65+i);const t=document.createElement('span');t.textContent=o;b.append(l,t);b.addEventListener('click',()=>{pdfPractice.answers[pdfPractice.index]=i;pdfPracticeRenderQuestion();});wrap.appendChild(b);});
+      $('pdfPracticePrev').disabled=pdfPractice.index===0;
+      $('pdfPracticeNext').textContent=pdfPractice.index===pdfPractice.questions.length-1?'Last question':'Next';
+      $('pdfPracticeNext').disabled=pdfPractice.index===pdfPractice.questions.length-1;
+    }
+    function pdfPracticeStartClock(){
+      if(pdfPractice.timer)clearInterval(pdfPractice.timer);pdfPractice.seconds=pdfPractice.minutes*60;
+      const paint=()=>{$('pdfPracticeTimer').textContent=String(Math.floor(pdfPractice.seconds/60)).padStart(2,'0')+':'+String(pdfPractice.seconds%60).padStart(2,'0');};
+      paint();pdfPractice.timer=setInterval(()=>{pdfPractice.seconds=Math.max(0,pdfPractice.seconds-1);paint();if(!pdfPractice.seconds)pdfPracticeFinish();},1000);
+    }
+    async function pdfPracticeStart(retake){
+      if(pdfPractice.loading)return;pdfPractice.loading=true;pdfPractice.count=Number($('pdfPracticeCount').value)||10;pdfPractice.minutes=Number($('pdfPracticeMinutes').value)||15;
+      pdfPracticeShow('Loading');$('pdfPracticeError').hidden=true;$('pdfPracticeLoadingText').textContent='Loading the questions prepared for this PDF…';
+      try{
+        await pdfPracticeLoadBank();
+        let seen=pdfPracticeSeen();
+        let candidates=pdfPractice.pool.filter(q=>!seen.includes(q.id));
+        if(candidates.length<pdfPractice.count){seen=[];try{localStorage.removeItem(pdfPracticeHistoryKey());}catch{}candidates=pdfPractice.pool.slice();}
+        pdfPractice.questions=pdfPracticeShuffle(candidates).slice(0,pdfPractice.count).map(q=>{const order=pdfPracticeShuffle([0,1,2,3]);return{...q,options:order.map(i=>q.options[i]),answer_index:order.indexOf(q.answer_index)};});
+        if(pdfPractice.questions.length!==pdfPractice.count)throw new Error('Not enough questions are available for this practice session.');
+        pdfPracticeRemember(pdfPractice.questions);pdfPractice.answers={};pdfPractice.index=0;pdfPractice.finished=false;
+        pdfPracticeShow('Exam');pdfPracticeRenderQuestion();pdfPracticeStartClock();
+      }catch(err){pdfPracticeShow('Setup');$('pdfPracticeError').textContent=err.message||'Could not load this PDF’s questions. Please try again.';$('pdfPracticeError').hidden=false;}
+      finally{pdfPractice.loading=false;}
+    }
+    function pdfPracticeFinish(){
+      if(pdfPractice.finished||!pdfPractice.questions.length)return;pdfPractice.finished=true;
+      if(pdfPractice.timer)clearInterval(pdfPractice.timer);pdfPractice.timer=null;
+      const total=pdfPractice.questions.length,answered=Object.keys(pdfPractice.answers).length,correct=pdfPractice.questions.reduce((n,q,i)=>n+(pdfPractice.answers[i]===q.answer_index?1:0),0),wrong=answered-correct,unanswered=total-answered;
+      $('pdfPracticeScore').textContent=Math.round(correct/total*100)+'%';
+      $('pdfPracticeSummary').textContent=correct+' correct · '+wrong+' incorrect · '+unanswered+' unanswered · '+Math.floor((pdfPractice.minutes*60-pdfPractice.seconds)/60)+' min used';
+      $('pdfPracticeReview').hidden=true;$('pdfPracticeReview').innerHTML='';pdfPracticeShow('Results');
+    }
+    function pdfPracticeShowCorrections(){
+      const wrap=$('pdfPracticeReview');wrap.innerHTML='';
+      pdfPractice.questions.forEach((q,i)=>{const card=document.createElement('article');card.className='pdf-practice-review';const h=document.createElement('h4');h.textContent=(i+1)+'. '+q.question;card.appendChild(h);const selected=pdfPractice.answers[i];const y=document.createElement('p');y.className=selected===q.answer_index?'right':'wrong';y.textContent='Your answer: '+(selected===undefined?'Not answered':String.fromCharCode(65+selected)+'. '+q.options[selected]);card.appendChild(y);const c=document.createElement('p');c.className='right';c.textContent='Correct answer: '+String.fromCharCode(65+q.answer_index)+'. '+q.options[q.answer_index];card.appendChild(c);const e=document.createElement('p');e.textContent=q.explanation||'Review this point in the source PDF.';card.appendChild(e);wrap.appendChild(card);});
+      wrap.hidden=false;
+    }
+    $('pdfPracticeFab').addEventListener('click',()=>{$('pdfPracticeOverlay').hidden=false;$('pdfPracticeTitle').textContent='Practise with this PDF';$('pdfPracticeSubtitle').textContent=(material&&material.title||'This PDF')+' · 100 questions from this document only';pdfPracticeShow('Setup');$('pdfPracticeError').hidden=true;syncExplainFab();});
+    $('pdfPracticeClose').addEventListener('click',pdfPracticeClose);
+    $('pdfPracticeOverlay').addEventListener('click',e=>{if(e.target===$('pdfPracticeOverlay'))pdfPracticeClose();});
+    $('pdfPracticeStart').addEventListener('click',()=>pdfPracticeStart(false));
+    $('pdfPracticePrev').addEventListener('click',()=>{if(pdfPractice.index>0){pdfPractice.index--;pdfPracticeRenderQuestion();}});
+    $('pdfPracticeNext').addEventListener('click',()=>{if(pdfPractice.index<pdfPractice.questions.length-1){pdfPractice.index++;pdfPracticeRenderQuestion();}});
+    $('pdfPracticeSubmit').addEventListener('click',()=>{if(confirm('Submit your PDF practice now?'))pdfPracticeFinish();});
+    $('pdfPracticeCorrections').addEventListener('click',pdfPracticeShowCorrections);
+    $('pdfPracticeRetake').addEventListener('click',()=>pdfPracticeStart(true));
+    $('pdfPracticeBack').addEventListener('click',pdfPracticeClose);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pdfPracticeOverlay').hidden)pdfPracticeClose();});
+
 
     /* ================= In-page download (saves to the Downloads section) ================= */
     async function refreshDownloadBtn(pct) {
