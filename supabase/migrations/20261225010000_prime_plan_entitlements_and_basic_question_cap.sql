@@ -55,7 +55,7 @@ stable
 security definer
 set search_path = public
 as $function$
-  select uid is not null and exists (
+  select uid is not null and uid = auth.uid() and exists (
     select 1
     from public.profiles p
     join public.pro_payments pp
