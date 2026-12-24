@@ -151,8 +151,33 @@
 
 
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    if (drawerEl.classList.contains('is-open')) setDrawer(false);
+    if (!drawerEl.classList.contains('is-open')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setDrawer(false);
+      return;
+    }
+    if (e.key !== 'Tab') return;
+
+    // Keep keyboard focus inside the open navigation drawer. This prevents
+    // keyboard users from tabbing into the page behind the active backdrop.
+    const focusable = Array.from(drawerEl.querySelectorAll(
+      'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter((element) => !element.hidden && element.getAttribute('aria-hidden') !== 'true');
+    if (!focusable.length) {
+      e.preventDefault();
+      burger.focus();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !drawerEl.contains(document.activeElement))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (document.activeElement === last || !drawerEl.contains(document.activeElement))) {
+      e.preventDefault();
+      first.focus();
+    }
   });
   const onChange = () => { if (!desktop.matches) setDrawer(false); };
   (desktop.addEventListener ? desktop.addEventListener('change', onChange) : desktop.addListener(onChange));
