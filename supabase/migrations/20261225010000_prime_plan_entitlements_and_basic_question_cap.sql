@@ -293,6 +293,27 @@ $function$;
 revoke all on function public.check_practice_answer_feedback(uuid, uuid, integer) from public, anon;
 grant execute on function public.check_practice_answer_feedback(uuid, uuid, integer) to authenticated;
 
+-- Weak Topics question retrieval is itself a Premium capability; do not expose
+-- the underlying list to Basic accounts even if they call the RPC directly.
+do $migration$
+declare
+  v_definition text;
+  v_old text := 'if v_uid is null then
+    raise exception ''Not signed in'';
+  end if;';
+  v_new text := v_old || E'\n  if not public.prime_premium_feature_allowed(''advanced_practice_modes'') then\n    raise exception ''Weak Topics requires an active eligible plan'';\n  end if;';
+begin
+  v_definition := pg_get_functiondef('public.get_weak_practice_question_ids(uuid, integer)'::regprocedure);
+  if position('Weak Topics requires an active eligible plan' in v_definition) = 0 then
+    if position(v_old in v_definition) = 0 then
+      raise exception 'Could not locate the Weak Topics authentication guard';
+    end if;
+    v_definition := replace(v_definition, v_old, v_new);
+    execute v_definition;
+  end if;
+end;
+$migration$;
+
 -- Keep the existing 500-question absolute safety ceiling, and add a Basic-only
 -- 10-question ceiling to both submission overloads. Direct client calls are
 -- disabled; clients submit through the idempotent wrapper below.
