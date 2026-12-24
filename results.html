@@ -328,6 +328,66 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     #reviewSection .review-options,#reviewSection .review-details,#reviewSection .rev-topic,#reviewSection .tag{display:none!important}
     @media(min-width:560px){.stats-grid{gap:8px!important}.stat-card{min-height:72px!important}}
 
+
+    /* Final results card refinement: one fitted card with four distinct stat tiles. */
+    #resultWrap{gap:16px!important}
+    #resultWrap>.hero{
+      background:#10192B!important;
+      border:1px solid #263651!important;
+      border-bottom:0!important;
+      border-radius:24px 24px 0 0!important;
+      padding:20px 18px 14px!important;
+      margin:0!important;
+    }
+    #resultWrap>.stats-grid{
+      background:#10192B!important;
+      border:1px solid #263651!important;
+      border-top:0!important;
+      border-radius:0 0 24px 24px!important;
+      padding:0 18px 20px!important;
+      margin:0!important;
+      grid-template-columns:repeat(2,minmax(0,1fr))!important;
+      gap:9px!important;
+    }
+    #resultWrap>.stats-grid .stat-card{
+      min-width:0!important;
+      min-height:76px!important;
+      padding:11px 12px!important;
+      border:1px solid #2A3D5B!important;
+      border-radius:14px!important;
+      background:#1A2540!important;
+      display:flex!important;
+      flex-direction:column!important;
+      align-items:flex-start!important;
+      justify-content:flex-start!important;
+      text-align:left!important;
+    }
+    #resultWrap>.stats-grid .stat-value{
+      font-family:var(--font-body)!important;
+      font-size:1.45rem!important;
+      line-height:1.1!important;
+      font-weight:800!important;
+      margin:0 0 5px!important;
+      color:#F7FAFF!important;
+      text-align:left!important;
+    }
+    #resultWrap>.stats-grid .stat-card:nth-child(1) .stat-value{color:#31D3A2!important}
+    #resultWrap>.stats-grid .stat-card:nth-child(2) .stat-value{color:#F87171!important}
+    #resultWrap>.stats-grid .stat-card:nth-child(3) .stat-value,
+    #resultWrap>.stats-grid .stat-card:nth-child(4) .stat-value{color:#F7FAFF!important}
+    #resultWrap>.stats-grid .stat-label{
+      font-size:.72rem!important;
+      line-height:1.25!important;
+      color:#B9C7D9!important;
+      text-align:left!important;
+    }
+    #bottomActions{margin-top:2px!important;gap:8px!important}
+    @media(min-width:560px){
+      #resultWrap>.hero{padding:22px 22px 16px!important}
+      #resultWrap>.stats-grid{padding:0 22px 22px!important;gap:10px!important}
+      #resultWrap>.stats-grid .stat-card{min-height:80px!important}
+    }
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
@@ -349,7 +409,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       <div id="resultWrap" hidden style="display:flex;flex-direction:column;gap:clamp(1rem,3vw,1.5rem)">
         <div class="hero">
           <svg class="trophy-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 7h18v9c0 8-4 13-9 13s-9-5-9-13V7Z"/><path d="M15 11H7v4c0 6 4 9 10 9M33 11h8v4c0 6-4 9-10 9M24 29v8M16 41h16M19 37h10"/></svg>
-          <h1 class="hero-title" id="heroTitle">Examination completed! 🎉</h1>
+          <h1 class="hero-title" id="heroTitle">Examination completed!</h1>
           <p class="hero-sub" id="heroSub"></p>
           <div class="hero-score" id="heroScore"></div>
           <div class="hero-percentage" id="heroPercentage"></div>
@@ -497,7 +557,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     function render(m) {
       const p = m.percentage;
       const remark = p >= 90 ? 'Excellent' : p >= 80 ? 'Very good' : p >= 70 ? 'Good' : p >= 50 ? 'Fair' : 'Needs improvement';
-      $('heroTitle').textContent = 'Examination completed! 🎉';
+      $('heroTitle').textContent = 'Examination completed!';
       $('heroSub').textContent = (m.code || m.title || 'Course') + ' CBT Results';
       $('heroScore').textContent = m.correct + '/' + m.total;
       $('heroPercentage').textContent = p + '%';
