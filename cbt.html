@@ -709,6 +709,7 @@ async function init() {
     S.qid = (saved && saved.qid) || null;
     S.resultId = (saved && saved.resultId) || null;
     S.qs = await fetchQuestions(saved);
+    if (!saved) S.startedAt = Date.now(); // Start elapsed time only after the question set is ready.
     if (!S.qs.length) { el.title.textContent = S.course.title || 'Practice session'; el.sub.textContent = 'No questions available'; return showMessage('No questions available', 'There aren’t any questions for these settings. Go back and adjust them.', 'Back to setup', null, el.back.href); }
     if (saved) {
       const ids = new Set(S.qs.map(q => q.id));
