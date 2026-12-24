@@ -2049,7 +2049,7 @@ async function openDriveImporter(done) {
     $('pqRefresh').onclick=function(){pull().catch(function(e){toast(e.message,true);});};
     $('pqSearch').oninput=renderPqJobs;
     $('sheetBody').querySelectorAll('[data-pq-filter]').forEach(function(btn){btn.onclick=function(){pqFilter=btn.getAttribute('data-pq-filter');$('sheetBody').querySelectorAll('[data-pq-filter]').forEach(function(b){b.classList.toggle('primary',b===btn);});renderPqJobs();};});
-    $('pqRetryIndex').onclick=async function(){var btn=$('pqRetryIndex');btn.disabled=true;try{var r=await api('retry_material_index_jobs',{},60000);toast((r.indexes_retried||0)+' indexes · '+(r.question_jobs_retried||0)+' question jobs retried · '+(r.materials_reprocessed||0)+' materials reprocessed · '+(r.questions_already_complete||0)+' already complete.');await pull();}catch(e){toast(e.message,true);}finally{btn.disabled=false;}};
+    $('pqRetryIndex').onclick=async function(){var btn=$('pqRetryIndex');btn.disabled=true;try{var r=await api('retry_material_index_jobs',{},60000);toast((r.indexes_retried||0)+' indexes · '+(r.question_jobs_retried||0)+' question jobs retried · '+(r.materials_reprocessed||0)+' materials reprocessed · '+(r.questions_already_complete||0)+' already complete · '+((r.question_jobs_skipped_source||0)+(r.pdf_bank_jobs_skipped_source||0)+(r.processing_jobs_skipped_source||0))+' skipped (source needs repair).');await pull();}catch(e){toast(e.message,true);}finally{btn.disabled=false;}};
     $('pqRows').addEventListener('click',async function(e){
       var btn=e.target.closest('[data-pq-retry]');if(!btn)return;btn.disabled=true;
       try{await api('retry_material_job',{job_id:btn.getAttribute('data-pq-retry')});toast('Processing job queued again.');await pull();if(done)done();}
@@ -4571,12 +4571,13 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   async function renderPro() {
     var view = $('view');
     view.innerHTML = '<div class="count">Loading…</div>';
-    var info, pk, premium, unlimited;
+    var info, pk, premium, unlimited, payments;
     try {
       info = await api('pro_get');
       premium = await api('premium_get');
       unlimited = await api('premium_unlimited_list');
       pk = await api('list', { table: 'pro_packages', limit: 10 });
+      payments = await api('pro_payments_list', { limit: 200 });
     } catch (e) { view.innerHTML = emptyHtml(e.message, true); return; }
     var rows = pk.rows || [];
     var mode = premium.launch_mode || 'off';
@@ -4652,6 +4653,14 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         return '<div class="row"><div class="row-main"><div class="row-title">' + esc(u.email) + '</div><div class="row-sub">Unlimited access · Granted ' + esc(u.granted_at ? new Date(u.granted_at).toLocaleString() : '—') + '</div></div><div class="row-actions"><button class="btn small" data-premium-unlimited-remove="' + esc(u.user_id) + '" type="button">Revoke</button></div></div>';
       }).join('') || '<div class="count">No individual unlimited grants yet.</div>') + '</div></div>';
 
+    h += '<div class="card stack" style="max-width:900px;margin-top:14px"><div class="h3">Payment activity</div>' +
+      '<div class="count">Verified Paystack transaction ledger, refund records and webhook health. Payment status is confirmed by Paystack verification/webhooks; this panel does not manually alter payment records or bypass verification.</div>' +
+      '<div id="proPaymentSummary" class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0"></div>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><select id="proPaymentFilter" class="input" style="max-width:190px"><option value="">All statuses</option><option value="success">Successful</option><option value="pending">Pending</option><option value="initiated">Initiated</option><option value="failed">Failed</option><option value="abandoned">Abandoned</option><option value="expired">Expired</option><option value="refunded">Refunded</option></select><input id="proPaymentSearch" class="input" type="search" placeholder="Search reference, package or user ID" style="flex:1;min-width:180px"><button class="btn small" id="proPaymentsRefresh" type="button">Refresh</button><button class="btn small" id="proPaymentsExport" type="button">Export CSV</button></div>' +
+      '<div class="h3" style="margin-top:12px">Recent transactions</div><div id="proPaymentsRows" class="stack"></div>' +
+      '<div class="h3" style="margin-top:14px">Refund records</div><div id="proRefundRows" class="stack"></div>' +
+      '<div class="h3" style="margin-top:14px">Webhook health</div><div id="proWebhookRows" class="stack"></div></div>';
+
     h += '<div class="card stack" style="max-width:640px;margin-top:14px"><div class="h3">Waitlist</div>' +
       '<div class="count">' + num(info.waitlist) + ' on the waitlist, ' + num(info.waitlist_pending) + ' not told yet. ' + num(info.paid) + ' paid upgrades so far.</div>' +
       '<button class="btn" id="proNotify"' + (info.waitlist_pending ? '' : ' disabled') + '>Tell the waitlist Premium is live</button>' +
@@ -4676,6 +4685,29 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<div class="fld"><label for="proExtendDays">Extra days</label><input id="proExtendDays" type="number" min="1" max="3650" value="30"></div>' +
       '<button class="btn primary" id="proExtendSave">Extend subscription</button></div>';
     view.innerHTML = h;
+
+    var paymentData = payments || { payments: [], refunds: [], webhook_events: [], stats: { total: 0, by_status: {} } };
+    var paymentRows = paymentData.payments || [];
+    function renderPaymentLedger() {
+      var stats = paymentData.stats || {}, by = stats.by_status || {};
+      $('proPaymentSummary').innerHTML = [['All transactions',stats.total],['Successful',by.success],['Pending',Number(by.pending||0)+Number(by.initiated||0)],['Failed / inactive',Number(by.failed||0)+Number(by.abandoned||0)+Number(by.expired||0)],['Refunded',by.refunded]].map(function(x){return '<div class="panel" style="flex:1;min-width:125px;padding:10px"><div class="row-sub">'+esc(x[0])+'</div><div class="row-title" style="font-size:20px">'+num(x[1]||0)+'</div></div>';}).join('');
+      var statusFilter=$('proPaymentFilter').value, term=String($('proPaymentSearch').value||'').trim().toLowerCase();
+      var visible=paymentRows.filter(function(r){return (!statusFilter||r.status===statusFilter)&&(!term||[r.reference,r.package_name,r.plan_code,r.user_id,r.receipt_no].join(' ').toLowerCase().indexOf(term)>=0);});
+      $('proPaymentsRows').innerHTML=visible.length?visible.map(function(r){
+        var state=String(r.status||'unknown'),tone=state==='success'||state==='refunded'?'green':state==='failed'||state==='expired'?'red':'amber';
+        return '<div class="row" style="display:block;padding:10px;border:1px solid var(--line,#273852);border-radius:10px;margin:6px 0"><div class="row" style="justify-content:space-between;gap:8px"><div class="row-main"><div class="row-title">'+esc(r.package_name||r.plan_code||'Subscription')+' · '+naira(r.amount_kobo)+'</div><div class="row-sub">'+esc(r.reference)+' · User '+esc(String(r.user_id||'').slice(0,8))+'…</div></div><span class="tag '+tone+'">'+esc(state)+'</span></div><div class="row-sub">'+esc(r.channel||'Channel pending')+' · '+esc(r.currency||'NGN')+' · Created '+esc(fmtDate(r.created_at))+(r.paid_at?' · Paid '+esc(fmtDate(r.paid_at)):'')+(r.expires_at?' · Expires '+esc(fmtDate(r.expires_at)):'')+'</div>'+(r.receipt_no?'<div class="row-sub">Receipt '+esc(r.receipt_no)+'</div>':'')+(Number(r.refunded_kobo)>0?'<div class="row-sub">Refunded '+naira(r.refunded_kobo)+'</div>':'')+'</div>';
+      }).join(''):'<div class="row-sub">No transactions match this filter.</div>';
+      var refunds=paymentData.refunds||[];
+      $('proRefundRows').innerHTML=refunds.length?refunds.map(function(r){return '<div class="row" style="justify-content:space-between;padding:8px;border-bottom:1px solid var(--line,#273852)"><div class="row-main"><div class="row-title">'+naira(r.amount_kobo)+' · '+esc(r.status||'unknown')+'</div><div class="row-sub">Refund '+esc(r.paystack_refund_id||r.id)+' · Payment '+esc(String(r.payment_id||'').slice(0,8))+'…</div></div><div class="row-sub">'+esc(fmtDate(r.created_at))+'</div></div>';}).join(''):'<div class="row-sub">No refund records have been received.</div>';
+      var events=(paymentData.webhook_events||[]).filter(function(e){return e.error||!e.processed_at;});
+      $('proWebhookRows').innerHTML=events.length?events.map(function(e){return '<div class="row" style="display:block;padding:8px;border-bottom:1px solid var(--line,#273852)"><div class="row-title">'+esc(e.event||'Unknown event')+' · '+(e.error?'<span class="tag red">Error</span>':'<span class="tag amber">Unprocessed</span>')+'</div><div class="row-sub">'+esc(e.reference||e.id)+' · '+esc(fmtDate(e.received_at))+'</div>'+(e.error?'<div class="row-sub">'+esc(e.error)+'</div>':'')+'</div>';}).join(''):'<div class="row-sub">No webhook errors or unprocessed events in the latest 100 events.</div>';
+      $('proPaymentsExport').disabled=!visible.length;
+      $('proPaymentsExport').onclick=function(){download('prime-cbt-payments.csv',toCsv([['Reference',function(r){return r.reference;}],['User ID',function(r){return r.user_id;}],['Package',function(r){return r.package_name||r.plan_code;}],['Amount (NGN)',function(r){return Number(r.amount_kobo||0)/100;}],['Status',function(r){return r.status;}],['Channel',function(r){return r.channel;}],['Currency',function(r){return r.currency;}],['Created',function(r){return r.created_at;}],['Paid',function(r){return r.paid_at;}],['Receipt',function(r){return r.receipt_no;}]],visible));toast('Exported '+visible.length+' payment records.');};
+    }
+    $('proPaymentFilter').onchange=renderPaymentLedger;
+    $('proPaymentSearch').oninput=renderPaymentLedger;
+    $('proPaymentsRefresh').onclick=async function(){var button=$('proPaymentsRefresh');button.disabled=true;try{paymentData=await api('pro_payments_list',{limit:200});paymentRows=paymentData.payments||[];renderPaymentLedger();toast('Payment activity refreshed.');}catch(e){toast(e.message,true);}finally{button.disabled=false;}};
+    renderPaymentLedger();
 
     $('proExtendSave').onclick = async function () {
       var userId = $('proExtendUser').value.trim();

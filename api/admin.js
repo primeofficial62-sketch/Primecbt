@@ -431,6 +431,7 @@ async function getInvite(token) {
 async function authorizeSubadmin(actor, b) {
   if (!actor || actor.role !== 'subadmin') return;
   const action = String(b.action || '');
+  if (action === 'pro_payments_list') throw new HttpError(403,'Payment records are available to the main administrator only.');
   if (['status','logout','subadmin_login','subadmin_invite_info','subadmin_send_otp','subadmin_verify_otp','subadmin_set_pin','subadmin_activity_mine'].includes(action)) return;
   if (['subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','subadmin_activity_list','setup','change_pin','upgrade_pin','storage_usage_snapshot'].includes(action)) throw new HttpError(403,'This action is available to the main administrator only.');
   const allowed = actor.permissions || [];
@@ -5176,6 +5177,33 @@ const actions = {
     return { counts: counts };
   },
 
+  // Main-admin-only payment ledger. Never return Paystack access codes or raw gateway payloads.
+  async pro_payments_list(req, res, b) {
+    await requireAuth(req);
+    const limit = Math.min(200, Math.max(1, parseInt(b.limit, 10) || 100));
+    const requestedStatus = String(b.status || '').trim().toLowerCase();
+    const allowedStatuses = ['success','pending','initiated','failed','abandoned','expired','refunded'];
+    if (requestedStatus && allowedStatuses.indexOf(requestedStatus) < 0) throw new HttpError(400, 'Choose a valid payment status.');
+    const filter = requestedStatus ? '&status=eq.' + enc(requestedStatus) : '';
+    const [paymentRows, refundRows, webhookRows] = await Promise.all([
+      sb('/rest/v1/pro_payments?select=id,user_id,reference,plan_code,months,amount_kobo,status,paid_at,created_at,receipt_no,package_name,email_sent_at,channel,currency,verified_at,expires_at,refunded_kobo,updated_at&order=created_at.desc&limit=' + limit + filter),
+      sb('/rest/v1/payment_refunds?select=id,payment_id,paystack_refund_id,amount_kobo,status,created_at&order=created_at.desc&limit=100'),
+      sb('/rest/v1/payment_webhook_events?select=id,event,reference,error,received_at,processed_at&order=received_at.desc&limit=100')
+    ]);
+    const statuses = ['success','pending','initiated','failed','abandoned','expired','refunded'];
+    const counts = await Promise.all(statuses.map(async function(status) {
+      return [status, await safeCount('pro_payments', '&status=eq.' + status)];
+    }));
+    const byStatus = {};
+    counts.forEach(function(entry) { byStatus[entry[0]] = entry[1]; });
+    return {
+      payments: paymentRows.data || [],
+      refunds: refundRows.data || [],
+      webhook_events: webhookRows.data || [],
+      stats: { total: await safeCount('pro_payments', ''), by_status: byStatus }
+    };
+  },
+
   // Prime Pro: the switch, test emails, waitlist and paid counts for the Prime Pro page.
   async pro_get(req) {
     await requireAuth(req);
@@ -6013,23 +6041,32 @@ const actions = {
       failedQuestionJobs=(await sb('/rest/v1/question_jobs?select=id,material_ids&status=eq.failed&job_kind=eq.pdf&order=created_at.asc&limit=2000')).data||[];
     } catch(error) { console.warn('Could not list failed PDF question jobs during index retry:',error&&error.message||error); }
     let questionJobsRetried=0;
+    let questionJobsSkippedSource=0;
     for(const job of failedQuestionJobs){
       try {
-        await sb('/rest/v1/question_jobs?id=eq.'+enc(job.id)+'&status=eq.failed',{
-          method:'PATCH',headers:{Prefer:'return=minimal'},
+        const ids=Array.from(new Set((Array.isArray(job.material_ids)?job.material_ids:[]).map(String).filter(Boolean)));
+        if(!ids.length){questionJobsSkippedSource++;continue;}
+        const sourceRows=(await sb('/rest/v1/materials?select=id,file_url&id=in.('+ids.map(enc).join(',')+')')).data||[];
+        if(sourceRows.length!==ids.length||!sourceRows.every(function(m){return isPdfUrl(m.file_url)&&isR2MaterialUrl(m.file_url);})){questionJobsSkippedSource++;continue;}
+        const updated=await sb('/rest/v1/question_jobs?id=eq.'+enc(job.id)+'&status=eq.failed',{
+          method:'PATCH',headers:{Prefer:'return=representation'},
           body:{status:'pending',error:null,retry_at:null,locked_until:null,updated_at:now}
         });
-        questionJobsRetried++;
+        if(updated.data&&updated.data.length)questionJobsRetried++;
       } catch(error) { console.warn('Could not reset PDF question job '+job.id+':',error&&error.message||error); }
     }
     let failedPdfBankJobs=[];
     try { failedPdfBankJobs=(await sb('/rest/v1/pdf_question_bank_jobs?select=id,bank_id&status=eq.failed&order=created_at.asc&limit=5000')).data||[]; }
     catch(error) { console.warn('Could not list failed PDF practice-bank jobs:',error&&error.message||String(error)); }
-    let pdfBankJobsRetried=0;
+    let pdfBankJobsRetried=0,pdfBankJobsSkippedSource=0;
     for(const job of failedPdfBankJobs){
       try {
-        const bank=((await sb('/rest/v1/pdf_question_banks?id=eq.'+enc(job.bank_id)+'&select=id,status')).data||[])[0];
-        if(!bank) continue;
+        const bank=((await sb('/rest/v1/pdf_question_banks?id=eq.'+enc(job.bank_id)+'&select=id,status,material_id,source_signature')).data||[])[0];
+        if(!bank||!bank.material_id){pdfBankJobsSkippedSource++;continue;}
+        const material=((await sb('/rest/v1/materials?id=eq.'+enc(bank.material_id)+'&select=id,file_url,file_hash')).data||[])[0];
+        if(!material||!isPdfUrl(material.file_url)||!isR2MaterialUrl(material.file_url)){pdfBankJobsSkippedSource++;continue;}
+        const currentSignature=String(material.file_hash||material.file_url||'');
+        if(String(bank.source_signature||'')!==currentSignature){pdfBankJobsSkippedSource++;continue;}
         const actual=Math.min(100,Math.max(0,Number(await safeCount('pdf_questions','&bank_id=eq.'+enc(job.bank_id)))||0));
         const ready=actual===100, updatedAt=new Date().toISOString();
         await sb('/rest/v1/pdf_question_banks?id=eq.'+enc(job.bank_id),{method:'PATCH',body:{
@@ -6045,11 +6082,13 @@ const actions = {
     let failedProcessingJobs=[];
     try { failedProcessingJobs=(await sb('/rest/v1/material_processing_jobs?select=id,material_id&status=eq.failed&order=created_at.asc&limit=2000')).data||[]; }
     catch(error) { console.warn('Could not list failed material processing jobs:',error&&error.message||String(error)); }
-    let processingJobsRetried=0;
+    let processingJobsRetried=0,processingJobsSkippedSource=0;
     for(const job of failedProcessingJobs){
       try {
-        await sb('/rest/v1/material_processing_jobs?id=eq.'+enc(job.id)+'&status=eq.failed',{method:'PATCH',headers:{Prefer:'return=minimal'},body:{status:'pending',attempts:0,retry_at:null,locked_until:null,error:null,updated_at:now}});
-        processingJobsRetried++;
+        const material=((await sb('/rest/v1/materials?select=id,file_url&id=eq.'+enc(job.material_id))).data||[])[0];
+        if(!material||!isPdfUrl(material.file_url)||!isR2MaterialUrl(material.file_url)){processingJobsSkippedSource++;continue;}
+        const updated=await sb('/rest/v1/material_processing_jobs?id=eq.'+enc(job.id)+'&status=eq.failed',{method:'PATCH',headers:{Prefer:'return=representation'},body:{status:'pending',attempts:0,retry_at:null,locked_until:null,error:null,updated_at:now}});
+        if(updated.data&&updated.data.length)processingJobsRetried++;
       } catch(error) { console.warn('Could not reset material processing job '+job.id+':',error&&error.message||String(error)); }
     }
     const materialIds=new Set();
@@ -6079,14 +6118,27 @@ const actions = {
       } catch(error) { console.warn('Could not restart material '+materialId+':',error&&error.message||error); }
     }
     // The scheduled Worker consumes these durable queues; this request only requeues work.
-    return{indexes_retried:indexesRetried,question_jobs_retried:questionJobsRetried,pdf_bank_jobs_retried:pdfBankJobsRetried,processing_jobs_retried:processingJobsRetried,materials_reprocessed:reprocessed,questions_already_complete:complete};
+    return{indexes_retried:indexesRetried,question_jobs_retried:questionJobsRetried,question_jobs_skipped_source:questionJobsSkippedSource,pdf_bank_jobs_retried:pdfBankJobsRetried,pdf_bank_jobs_skipped_source:pdfBankJobsSkippedSource,processing_jobs_retried:processingJobsRetried,processing_jobs_skipped_source:processingJobsSkippedSource,materials_reprocessed:reprocessed,questions_already_complete:complete};
   },
 
   async retry_material_job(req,res,b){
-    await requireAuth(req);const id=String(b.job_id||'');if(!isId(id))throw new HttpError(400,'Choose a valid processing job.');
-    const rows=(await sb('/rest/v1/question_jobs?id=eq.'+enc(id)+'&select=id,status')).data||[];if(!rows[0])throw new HttpError(404,'Processing job not found.');
-    await sb('/rest/v1/question_jobs?id=eq.'+enc(id),{method:'PATCH',body:{status:'pending',error:null,retry_at:null,locked_until:null,updated_at:new Date().toISOString()}});
-    background(processJobs({cronOk:true}));return{ok:true,job_id:id};
+    await requireAuth(req);
+    const id=String(b.job_id||'');
+    if(!isId(id))throw new HttpError(400,'Choose a valid processing job.');
+    const rows=(await sb('/rest/v1/question_jobs?id=eq.'+enc(id)+'&select=id,status,job_kind,material_ids')).data||[];
+    const job=rows[0];
+    if(!job)throw new HttpError(404,'Processing job not found.');
+    if(job.status!=='failed')throw new HttpError(409,'Only failed question jobs can be retried. Refresh the queue to see the latest status.');
+    if(job.job_kind!=='pdf'||!Array.isArray(job.material_ids)||!job.material_ids.length)throw new HttpError(409,'This is not a recoverable PDF question job.');
+    const materialIds=Array.from(new Set(job.material_ids.map(String).filter(Boolean)));
+    const materials=(await sb('/rest/v1/materials?select=id,file_url&id=in.('+materialIds.map(enc).join(',')+')')).data||[];
+    if(materials.length!==materialIds.length||!materials.every(function(m){return isPdfUrl(m.file_url)&&isR2MaterialUrl(m.file_url);})){
+      throw new HttpError(409,'This job references a missing or non-R2 source file. Restore or re-upload the PDF to Cloudflare R2 before retrying.');
+    }
+    const updated=await sb('/rest/v1/question_jobs?id=eq.'+enc(id)+'&status=eq.failed',{method:'PATCH',headers:{Prefer:'return=representation'},body:{status:'pending',error:null,retry_at:null,locked_until:null,updated_at:new Date().toISOString()}});
+    if(!updated.data||!updated.data.length)throw new HttpError(409,'The job changed while you were retrying it. Refresh the queue.');
+    background(processJobs({cronOk:true}));
+    return{ok:true,job_id:id};
   },
 
   // The "Make questions" button. Questions are normally written automatically when a file is saved,
