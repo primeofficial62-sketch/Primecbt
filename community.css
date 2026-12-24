@@ -1154,3 +1154,12 @@ body.community-page .pn-item.is-active,body.community-page .pn-item[aria-current
 .prime-story-official[hidden]{display:none!important}.prime-story-category-label{display:grid;gap:6px;margin:10px 0;color:#9eacc6;font-size:11px}.prime-story-category-label select{border:1px solid #263853;border-radius:10px;background:#132137;color:#fff;padding:10px;font:12px Inter,system-ui,sans-serif}.prime-media-unavailable{min-height:90px;display:grid;place-items:center;color:#91a2bd;font-size:11px}
 
 .community-profile-shortcut{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;overflow:hidden;border:1px solid #263853;border-radius:50%;background:#132137;color:#31D3A2;font:800 12px Inter,system-ui,sans-serif}.community-profile-shortcut img{width:100%;height:100%;object-fit:cover}
+
+
+/* Prototype fidelity: restore the compact Community identity and match Home's circular profile avatar. */
+.community-brand-copy{display:flex;flex:1;min-width:0;flex-direction:column;justify-content:center;gap:2px}
+.community-brand-copy h1{margin:0;color:#fff;font-size:1rem;font-weight:800;line-height:1.15;letter-spacing:-.025em}
+.community-brand-copy p{margin:0;color:#9eacc6;font-size:.68rem;font-weight:600;line-height:1.25}
+.community-profile-shortcut{width:40px!important;height:40px!important;flex:0 0 40px!important;min-width:40px!important;min-height:40px!important;padding:0!important;aspect-ratio:1/1;border-radius:50%!important;overflow:hidden!important;clip-path:circle(50%)}
+.community-profile-shortcut img{display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:1/1;object-fit:cover!important;object-position:center;border-radius:50%!important}
+.community-profile-shortcut:focus-visible{outline:2px solid #31D3A2;outline-offset:3px}
