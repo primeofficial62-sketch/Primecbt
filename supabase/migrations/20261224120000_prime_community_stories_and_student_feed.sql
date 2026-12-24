@@ -30,7 +30,7 @@ with check (user_id=(select auth.uid()) and is_official=false and category not i
 drop policy if exists community_stories_update_own on public.community_stories;
 create policy community_stories_update_own on public.community_stories for update to authenticated
 using (user_id=(select auth.uid()) and is_official=false)
-with check (user_id=(select auth.uid()) and is_official=false);
+with check (user_id=(select auth.uid()) and is_official=false and category not in ('campus','opportunities'));
 drop policy if exists community_stories_delete_own on public.community_stories;
 create policy community_stories_delete_own on public.community_stories for delete to authenticated
 using (user_id=(select auth.uid()) and is_official=false);
