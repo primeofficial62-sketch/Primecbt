@@ -12,7 +12,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/responsive.css?v=20261215-deep-navy">
-  <link rel="stylesheet" href="/nav.css?v=20261217-five-tab-nav">
   <style>
     :root{color-scheme:dark;--premium-bg:#070D1C;--premium-panel:#10192B;--premium-border:#20304E;--premium-text:#F4F8FC;--premium-muted:#AFC3D5}
     *{box-sizing:border-box}
@@ -30,7 +29,7 @@
     @media(prefers-reduced-motion:reduce){.premium-loader{animation:none}}
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/pro-ui.js?v=20261224-premium-benefit-groups-1" defer></script>
+  <script src="/pro-ui.js?v=20261224-premium-standalone-benefits-1" defer></script>
 </head>
 <body data-prime-premium-page>
   <div id="premiumLoading" role="status" aria-live="polite">
@@ -92,14 +91,6 @@
       else boot();
     })();
   </script>
-  <nav class="pn-bottom" aria-label="Main navigation">
-    <a href="home.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
-    <a href="practice.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 14l2 2 4-4"/></svg><span>Practice</span></a>
-    <a href="materials.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14M12 7c-1.2-2-3.1-3-6-3H3v13h4c2.2 0 3.8.7 5 2M12 7c1.2-2 3.1-3 6-3h3v13h-4c-2.2 0-3.8.7-5 2"/></svg><span>Materials</span></a>
-    <a href="community.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Community</span></a>
-    <a href="profile.html" class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></a>
-  </nav>
-  <script src="/nav.js?v=20261216-static-nav" defer></script>
   <script src="/prime-motion.js?v=20261206r6" defer></script>
 </body>
 </html>
