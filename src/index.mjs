@@ -117,6 +117,22 @@ export default {
   async scheduled(controller, env, ctx) {
     const secret = env.CRON_SECRET || "";
 
+    // Dedicated one-minute queue for the PDF reader's 100-question banks.
+    // It runs independently of legacy course-question jobs to prevent starvation.
+    if (controller.cron === "* * * * *") {
+      const response = await handleAdmin(new Request("https://internal/api/admin", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "run_pdf_question_banks" })
+      }), env, ctx);
+      if (!response.ok) {
+        console.error("PDF practice-bank worker failed:", response.status, (await response.text()).slice(0, 500));
+      } else {
+        console.log("PDF practice-bank worker:", await response.clone().text());
+      }
+      return;
+    }
+
     if (controller.cron === "*/5 * * * *") {
       const startedAt = new Date().toISOString();
       const runId = await startCommunityNewsSyncRun(env, startedAt);
