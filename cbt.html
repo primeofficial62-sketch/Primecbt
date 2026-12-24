@@ -125,7 +125,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 </style>
 <script src="prime-theme.js"></script>
 <link rel="stylesheet" href="prime-motion.css?v=1">
-  <link rel="stylesheet" href="/nav.css?v=20261224-desktop-nav">
+  <link rel="stylesheet" href="/nav.css?v=20261225-uniform-nav-v1">
 </head>
 <body class="cbt-session-page" data-bottom-nav="off">
 <div class="app">
@@ -147,7 +147,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
   <div class="row"><button type="button" class="btn" id="dlgCancel">Keep going</button><button type="button" class="btn primary" id="dlgOk">Submit</button></div></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="quota.js?v=20261225-phase5-plan-entitlements"></script>
+<script src="quota.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <script>
 (() => {
@@ -262,7 +262,7 @@ async function fetchQuestions(saved) {
   // Resume saved questions when they still exist. If the saved IDs are stale,
   // continue into a fresh course lookup instead of leaving the student with zero.
   if (saved) {
-    const restored = await fetchByIds((saved.ids || []).slice(0, wantCount));
+    const restored = await fetchByIds(saved.ids || []);
     if (restored.length) return restored;
     console.warn('[cbt] saved session had no retrievable questions; starting a fresh lookup');
   }
@@ -500,8 +500,6 @@ async function ensureSession() {
       if (data.reason === 'limit') {
         PrimeQuota.showLimit(qMode, data.limit);
         showMessage('Daily limit reached', 'You’ve used today’s allowance for this practice mode. It resets at midnight (Lagos time). Your materials are still open.', 'Back to practice', null, 'practice.html');
-      } else if (data.reason === 'premium_required') {
-        showMessage('This practice mode requires Premium', 'Upgrade to an eligible plan to use this mode. Basic practice remains available with up to 10 questions per session.', 'View Plans', null, 'premium.html');
       } else toast('Couldn’t start the session. Please try again.');
       return false;
     }
@@ -649,7 +647,7 @@ async function submit(auto) {
   S.submitting = true; S.retry = null; el.dlgOk.disabled = true; el.dlgOk.textContent = 'Submitting…';
   if (auto && !el.dlg.open) { el.dlgBody.textContent = 'Saving your answers…'; el.dlgErr.hidden = true; el.dlg.showModal(); }
   const payload = S.qs.map((q, i) => ({ question_id:q.id, position:i, selected_index:S.answers[q.id] ?? null, flagged:S.flags.has(q.id) }));
-  const { data, error } = await db.rpc('submit_practice_session_once', { p_attempt_id:S.attemptId, p_course_id:S.course.id, p_mode:(kind || 'general') + '|' + mode, p_answers:payload, p_duration_seconds:Math.max(0, Math.round((Date.now() - S.startedAt) / 1000)) });
+  const { data, error } = await db.rpc('submit_practice_session_once', { p_attempt_id:S.attemptId, p_course_id:S.course.id, p_mode:mode, p_answers:payload, p_duration_seconds:Math.max(0, Math.round((Date.now() - S.startedAt) / 1000)) });
   S.submitting = false;
   if (error || !data) {
     console.error('[cbt] submit failed:', error); S.retry = { auto:!!auto };
@@ -675,22 +673,25 @@ async function init() {
     // The session already contains the authenticated user. Avoid an extra
     // network-dependent getUser() call that could wrongly kick out an offline student.
     S.user = session.user;
-    // Enforce plan entitlements on direct links as well as the setup page.
-    const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
-    if (premiumError || !premium) throw premiumError || new Error('Could not verify your PRIME CBT plan.');
-    const features = premium.feature_flags || {};
-    if (features.unlimited_practice !== true) {
-      wantCount = Math.min(wantCount, 10);
+    // Enforce Premium preview access on direct links as well as the setup page.
+    if (kind === 'weak') {
+      const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
+      if (premiumError) throw premiumError;
+      if (premium?.feature_flags?.advanced_practice_modes !== true) {
+        return showMessage('Advanced Practice Modes are in Premium preview',
+          'Weak Topics practice is currently available only to the approved PRIME-CBT Premium test account. Your regular practice remains available.',
+          'Back to Practice', null, 'practice.html');
+      }
     }
-    if (kind === 'weak' && features.advanced_practice_modes !== true) {
-      return showMessage('Weak Topics is a Premium feature',
-        'Upgrade to an eligible PRIME CBT plan to use Weak Topics. Your Basic practice remains available with up to 10 questions per session.',
-        'View Plans', null, 'premium.html');
-    }
-    if ((kind === 'mock' || P.get('exam') === '1') && features.full_mock_exams !== true) {
-      return showMessage('Mock Exams are a Premium feature',
-        'Upgrade to an eligible PRIME CBT plan to access full Mock Exams. Basic practice remains available with up to 10 questions per session.',
-        'View Plans', null, 'premium.html');
+    // Block direct-link bypasses for private-preview full mock exams.
+    if (kind === 'mock' || P.get('exam') === '1') {
+      const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
+      if (premiumError) throw premiumError;
+      if (premium?.feature_flags?.full_mock_exams !== true) {
+        return showMessage('Mock Exams are in Premium preview',
+          'This full-length exam is available only to the approved PRIME-CBT Premium test account. Your regular practice sessions remain available.',
+          'Back to Practice', null, 'practice.html');
+      }
     }
     db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') redirectToLogin(); });
     // RETAKE: take the course from the finished session itself, so the link never needs to carry it
@@ -738,6 +739,6 @@ init();
 <!-- Examination sessions intentionally have no persistent bottom navigation. -->
 <!-- removed shared bottom navigation -->
 <!-- Examination sessions intentionally have no persistent bottom navigation. -->
-  <script src="/nav.js?v=20261224-phase1-shared-drawer-1" defer></script>
+  <script src="/nav.js?v=20261225-uniform-nav-v1" defer></script>
 </body>
 </html>
