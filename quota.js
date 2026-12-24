@@ -37,7 +37,7 @@
     b.appendChild(h);
     lines.forEach(function (t) { var p = document.createElement('p'); p.textContent = t; p.setAttribute('style', 'color:#cbd5e1;font-size:.92rem;line-height:1.55;margin-bottom:10px'); b.appendChild(p); });
     var pro = document.createElement('p');
-    pro.textContent = 'Prime Pro is coming soon: ' + PRO.join(' \u00b7 ');
+    pro.textContent = 'PRIME CBT Premium includes: ' + PRO.join(' \u00b7 ');
     pro.setAttribute('style', 'color:#34d399;font-size:.82rem;line-height:1.5;margin:4px 0 14px');
     b.appendChild(pro);
     var ok = document.createElement('button'); ok.type = 'button'; ok.textContent = 'Got it';
