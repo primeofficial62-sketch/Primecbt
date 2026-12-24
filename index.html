@@ -3136,6 +3136,7 @@ html body #primeWelcome.prime-welcome{position:relative!important;isolation:isol
 #primeWelcome .pcbt-next,#primeWelcome .pcbt-start{min-height:46px;padding:0 22px;border:0;border-radius:12px;background:var(--pcbt-mint);color:#061A19;font-size:13px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;gap:12px}
 #primeWelcome .pcbt-next span,#primeWelcome .pcbt-start span{font-size:18px}
 #primeWelcome .pcbt-bottom{display:flex;align-items:center;justify-content:space-between;gap:20px;max-width:850px;margin:30px auto 0;padding:19px 21px;background:#10192B;border:1px solid rgba(49,211,162,.13);border-radius:17px}
+#primeWelcome .pcbt-bottom{display:none}#primeWelcome.is-final-slide .pcbt-bottom{display:flex}
 #primeWelcome .pcbt-bottom-copy>span{font-size:9px;letter-spacing:.16em;color:var(--pcbt-mint);font-weight:800}
 #primeWelcome .pcbt-bottom-copy h2{font-size:18px;margin:3px 0;color:#fff}
 #primeWelcome .pcbt-bottom-copy p{font-size:12px;color:#A8B6C9;margin:0}
@@ -3289,7 +3290,7 @@ if ("serviceWorker" in navigator) {
   var menuButton=document.getElementById('pcbtMenuToggle'),menu=document.getElementById('pcbtMenu');
   var active=0,timer=null,started=false;
   function reveal(){if(started)return;started=true;intro.hidden=true;main.hidden=false;show(0);play();}
-  function show(index){active=(index+slides.length)%slides.length;slides.forEach(function(slide,i){slide.classList.toggle('is-active',i===active)});dots.forEach(function(dot,i){dot.classList.toggle('is-active',i===active)});}
+  function show(index){active=(index+slides.length)%slides.length;slides.forEach(function(slide,i){slide.classList.toggle('is-active',i===active)});dots.forEach(function(dot,i){dot.classList.toggle('is-active',i===active)});root.classList.toggle('is-final-slide',active===slides.length-1);}
   function play(){if(timer)clearInterval(timer);timer=setInterval(function(){if(!root.classList.contains('is-account-stage'))show(active+1)},7200);}
   function accountStage(){root.classList.add('is-account-stage');account.hidden=false;if(timer)clearInterval(timer);account.querySelector('a')?.focus({preventScroll:true});}
   // Keep the complete logo introduction on screen before the welcome slides.
