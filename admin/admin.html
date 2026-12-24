@@ -466,6 +466,45 @@
     .theme-mode-buttons .btn:disabled { opacity: .55; cursor: wait; }
   
 /* Removed obsolete navy/mint admin override; use the canonical PRIME palette above. */
+
+    /* PRIME CBT admin: every actionable button and navigation control uses solid deep navy. */
+    html body button,
+    html body .nav,
+    html body [role="button"],
+    html body a.nav {
+      background-color: #070D1C !important;
+      color: #F1F5FF !important;
+      border-color: #273852 !important;
+      background-image: none !important;
+    }
+    html body button:hover,
+    html body .nav:hover,
+    html body [role="button"]:hover,
+    html body a.nav:hover,
+    html body button:focus-visible,
+    html body .nav:focus-visible {
+      background-color: #10192B !important;
+      color: #FFFFFF !important;
+    }
+    html body button:active,
+    html body .nav:active,
+    html body [role="button"]:active {
+      background-color: #10192B !important;
+    }
+    html body .nav.active,
+    html body .subadmin-nav-card.active,
+    html body .seg button[aria-pressed="true"] {
+      background-color: #070D1C !important;
+      color: #31D3A2 !important;
+      border-color: #273852 !important;
+    }
+    html body button:disabled {
+      background-color: #070D1C !important;
+      color: #97A6CF !important;
+      border-color: #273852 !important;
+      opacity: .58;
+      cursor: not-allowed;
+    }
 </style>
 <link rel="stylesheet" href="../prime-motion.css?v=1">
 
@@ -3307,8 +3346,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       (chips ? '<div class="chips">' + chips + (online.length > 10 ? '<span class="chip" style="padding:5px 12px">+' + (online.length - 10) + ' more</span>' : '') + '</div>' : '') + '</section>';
 
     var chartCard = '<section class="card"><div class="card-head"><h2>Activity</h2>' +
-      '<div class="seg" role="group" aria-label="What to chart"><button type="button" data-metric="tests" id="mTests" style="background-color:#06142E!important;color:#62F5D0!important;border:1px solid #17365F!important">Tests taken</button><button type="button" data-metric="signups" id="mSignups" style="background-color:#06142E!important;color:#62F5D0!important;border:1px solid #17365F!important">New students</button></div>' +
-      '<div class="seg" role="group" aria-label="Time range"><button type="button" data-days="7" id="d7" style="background-color:#06142E!important;color:#62F5D0!important;border:1px solid #17365F!important">7 days</button><button type="button" data-days="14" id="d14" style="background-color:#06142E!important;color:#62F5D0!important;border:1px solid #17365F!important">14 days</button><button type="button" data-days="30" id="d30" style="background-color:#06142E!important;color:#62F5D0!important;border:1px solid #17365F!important">30 days</button></div></div>' +
+      '<div class="seg" role="group" aria-label="What to chart"><button type="button" data-metric="tests" id="mTests" style="background-color:#070D1C!important;color:#F1F5FF!important;border:1px solid #273852!important">Tests taken</button><button type="button" data-metric="signups" id="mSignups" style="background-color:#070D1C!important;color:#F1F5FF!important;border:1px solid #273852!important">New students</button></div>' +
+      '<div class="seg" role="group" aria-label="Time range"><button type="button" data-days="7" id="d7" style="background-color:#070D1C!important;color:#F1F5FF!important;border:1px solid #273852!important">7 days</button><button type="button" data-days="14" id="d14" style="background-color:#070D1C!important;color:#F1F5FF!important;border:1px solid #273852!important">14 days</button><button type="button" data-days="30" id="d30" style="background-color:#070D1C!important;color:#F1F5FF!important;border:1px solid #273852!important">30 days</button></div></div>' +
       '<div class="chart" id="chart"></div><p class="muted small" id="chartNote" style="margin-top:12px"></p></section>';
 
     var stat = function (val, label, ic, goId, note, warn, display) {
