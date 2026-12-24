@@ -4628,6 +4628,17 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var mode = premium.launch_mode || 'off';
     var flags = premium.feature_flags || {};
     var planFeatures = premium.plan_features || {};
+  // Keep package benefit copy aligned with the same feature switches that enforce access.
+  // Existing custom paid packages resolve to Pro; the protected premium_3m package resolves to Elite.
+  function planEntitlementBenefits(planKey) {
+    var plan = planFeatures[planKey] || {};
+    return PREMIUM_FEATURES.filter(function (feature) {
+      var key = feature[0];
+      return ['unlimited_practice','full_mock_exams','advanced_practice_modes'].indexOf(key) < 0 &&
+        flags[key] === true && plan[key] === true && PREMIUM_UNWIRED_FEATURES.indexOf(key) < 0;
+    }).map(function (feature) { return feature[1]; });
+  }
+
     var salesMode = info.mode || 'off';
     // Build this section's markup locally; strict mode rejects an undeclared `h`.
     var h = '';
@@ -4722,7 +4733,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       h += '<div class="fld" style="border:1px solid var(--line,#273852);border-radius:12px;padding:12px;margin-top:8px"><div class="row" style="justify-content:space-between;gap:8px"><b>' + esc(r.name) + '</b><span class="tag ' + (r.active ? 'green' : 'amber') + '">' + (r.active ? 'Available for sale' : 'Hidden from checkout') + '</span></div>' +
         '<div class="count">' + naira(r.price_kobo) + ' · ' + packageDuration + esc(disc) + '</div>' +
         '<div class="count">Package code: ' + esc(r.code) + (corePackage ? ' · Protected subscription package' : '') + '</div>' +
-        '<div class="count">' + esc((r.benefits || []).join(' · ') || 'No marketing benefits added.') + '</div>' +
+        '<div class="count"><b>Included features:</b> ' + esc(planEntitlementBenefits(r.code === 'premium_3m' ? 'elite' : 'pro').join(' · ') || 'No premium features are currently enabled for this plan.') + '</div>' +
         '<button class="btn small" data-pedit="' + esc(r.id) + '">Edit package</button> ' +
         (corePackage ? '<span class="count">Core package cannot be deleted; hide it to pause sales.</span>' : '<button class="btn small" data-pdel="' + esc(r.id) + '">Delete unused package</button>') + '</div>';
     });
@@ -4850,7 +4861,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         (fixedDuration
           ? '<div class="fld"><label>Subscription duration</label><div class="hint">' + (r.code === 'premium_3m' ? '3 months' : '1 month') + ' · Fixed for this existing package to preserve its subscription and renewal rules.</div></div>'
           : '<div class="fld"><label for="pk_months">Duration in months *</label><input id="pk_months" type="number" inputmode="numeric" min="1" max="36" step="1" value="' + (r ? r.months : 1) + '"></div>') +
-        '<div class="fld"><label for="pk_ben">Package benefits (one per line, maximum 8)</label><div class="count">These are the student-facing package descriptions. Actual feature access is controlled by the Basic / Pro / Elite entitlement matrix above.</div><textarea id="pk_ben" rows="5" maxlength="1000">' + esc(((r && r.benefits) || []).join('\n')) + '</textarea></div>' +
+        '<div class="fld"><label>Included plan benefits</label><div class="count">Benefits are now linked directly to the entitlement matrix above. Pro packages use Pro entitlements; the 3-month Elite package uses Elite entitlements. Update the feature switches and save Premium controls to change what subscribers receive.</div><div class="count" style="padding:10px;border:1px solid var(--line,#273852);border-radius:10px">' + esc(planEntitlementBenefits(r && r.code === 'premium_3m' ? 'elite' : 'pro').join(' · ') || 'No premium features are currently enabled for this plan.') + '</div></div>' +
         '<div class="fld"><label for="pk_order">Display order (1 appears first)</label><input id="pk_order" type="number" inputmode="numeric" min="0" max="999" step="1" value="' + (r ? r.sort_order : rows.length + 1) + '"></div>' +
         '<div class="fld check"><input type="checkbox" id="pk_active"' + (!r || r.active ? ' checked' : '') + '><label for="pk_active" style="margin:0">Available for new purchases</label></div>' +
         '<button class="btn primary" id="pk_save">Save package</button> <button class="btn" id="pk_cancel">Cancel</button></div>';
@@ -4858,18 +4869,16 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       $('pk_save').onclick = async function () {
         var name = $('pk_name').value.trim();
         var price = Number($('pk_price').value), old = $('pk_old').value === '' ? 0 : Number($('pk_old').value), months = $('pk_months') ? Number($('pk_months').value) : 3;
-        var benefits = $('pk_ben').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
         var order = $('pk_order').value === '' ? 0 : Number($('pk_order').value);
         if (!name || name.length > 50) return toast('Enter a package name (maximum 50 characters).', true);
         if (!Number.isInteger(price) || price < 100 || price > 1000000) return toast('Enter a whole-naira price between ₦100 and ₦1,000,000.', true);
         if (old && (!Number.isInteger(old) || old <= price || old > 1000000)) return toast('The regular price must be a whole-naira amount higher than the selling price.', true);
         if (!Number.isInteger(months) || months < 1 || months > 36) return toast('Package duration must be between 1 and 36 whole months.', true);
         if (!Number.isInteger(order) || order < 0 || order > 999) return toast('Display order must be between 0 and 999.', true);
-        if (benefits.length > 8 || benefits.some(function (x) { return x.length > 120; })) return toast('Use at most 8 benefits, with no more than 120 characters each.', true);
         var data = {
           name: name, price_kobo: Math.round(price * 100), original_price_kobo: old ? Math.round(old * 100) : null,
           months: fixedDuration ? r.months : months, sort_order: order, active: $('pk_active').checked,
-          benefits: benefits
+          benefits: [] // Student-facing benefits are generated from the live entitlement matrix.
         };
         if (!r) data.code = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') + '_' + months + 'm';   // a package's code never changes after it is created
         try { await api('save', { table: 'pro_packages', id: r ? r.id : undefined, data: data }); toast('Saved'); renderPro(); }
