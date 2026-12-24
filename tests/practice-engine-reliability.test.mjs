@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [exam, results, workerTest] = await Promise.all([
+const [exam, results, workerTest, migration] = await Promise.all([
   readFile(new URL('../cbt.html', import.meta.url), 'utf8'),
   readFile(new URL('../results.html', import.meta.url), 'utf8'),
-  readFile(new URL('./pdf-question-bank-worker.test.mjs', import.meta.url), 'utf8')
+  readFile(new URL('./pdf-question-bank-worker.test.mjs', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261224170000_prime_cbt_session_reliability.sql', import.meta.url), 'utf8')
 ]);
 
 test('leaving an active CBT session never creates a result or silently submits answers', () => {
@@ -49,4 +50,16 @@ test('PDF question generation remains on the durable background queue with bound
   assert.match(workerTest, /durable queue claim/);
   assert.match(workerTest, /never exceeds 100/);
   assert.match(workerTest, /failed PDF banks can be requeued/);
+});
+
+test('500-question sessions are accepted by the database and submission retries are idempotent', () => {
+  assert.match(migration, /jsonb_array_length\\(p_answers\\) > 500/);
+  assert.doesNotMatch(migration, /jsonb_array_length\\(p_answers\\) > 200/);
+  assert.match(migration, /create table if not exists public\\.cbt_submission_receipts/);
+  assert.match(migration, /primary key \\(user_id, attempt_id\\)/);
+  assert.match(migration, /pg_advisory_xact_lock/);
+  assert.match(migration, /public\\.submit_practice_session\\(p_course_id, p_mode, p_answers, p_duration_seconds\\)/);
+  assert.match(migration, /revoke all on table public\\.cbt_submission_receipts from public, anon, authenticated/);
+  assert.match(exam, /rpc\\('submit_practice_session_once', \\{ p_attempt_id:S\\.attemptId/);
+  assert.doesNotMatch(exam, /rpc\\('submit_practice_session',/);
 });
