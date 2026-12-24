@@ -122,16 +122,18 @@ test('lesson-only third-party libraries load on demand rather than at Materials 
   assert.match(learn, /const rendererReady=ensureLessonRenderer\(\)/);
 });
 
-test('large dashboard, authentication and PDF reader runtimes are cached external assets', () => {
-  assert.match(home, /src="\/assets\/phase4-home-dashboard-runtime\.js\?v=20261224"/);
-  assert.match(authPages[0], /src="\/assets\/phase4-signup-runtime\.js\?v=20261224"/);
-  assert.match(authPages[1], /src="\/assets\/phase4-login-runtime\.js\?v=20261224"/);
-  assert.match(authPages[2], /src="\/assets\/phase4-auth-runtime\.js\?v=20261224"/);
-  assert.match(authPages[3], /type="module" src="\/assets\/phase4-pdf-reader-runtime\.js\?v=20261224"/);
-  assert.ok(authPages[3].length < 25000);
-  assert.ok(authPages[0].length < 30000 && authPages[1].length < 30000 && authPages[2].length < 30000);
+test('authentication and PDF reader critical scripts retain their original execution mode', () => {
+  assert.match(home, /prime-auth\.js[\s\S]*?profile-gate\.js/);
+  assert.match(authPages[0], /Nigerian institutions/);
+  assert.match(authPages[0], /SUPABASE_URL/);
+  assert.match(authPages[1], /SUPABASE_URL/);
+  assert.match(authPages[2], /SUPABASE_URL/);
+  assert.match(authPages[3], /<script type="module">[\s\S]*loadMaterial\(\)/);
+  assert.doesNotMatch(home + authPages.join(' '), /phase4-(?:home-dashboard|signup|login|auth|pdf-reader)-runtime\.js/);
+  assert.ok(home.length < 100000);
+  assert.ok(authPages[0].length < 120000 && authPages[1].length < 120000 && authPages[2].length < 120000);
+  assert.ok(authPages[3].length < 140000);
 });
-
 
 test('community images are resized and compressed before upload when browser support permits', () => {
   assert.match(mediaOptimizer, /createImageBitmap\(file\)/);
