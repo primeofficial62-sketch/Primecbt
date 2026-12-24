@@ -415,7 +415,7 @@
     // No one-week trial is shown: the current backend has no trial entitlement or trial RPC.
     var basicModeNames = {
       general: 'General practice', quick: 'Quick practice', topic: 'Topic practice',
-      timed: 'Timed practice', mock: 'Mock exams', past: 'Past questions'
+      timed: 'Timed practice', past: 'Past questions'
     };
     var basicBenefits = (Array.isArray(st.basic_benefits) ? st.basic_benefits : [])
       .map(function (item) {
