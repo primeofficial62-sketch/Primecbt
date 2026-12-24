@@ -36,7 +36,7 @@
 
   const BOTTOM = [['home.html', 'Home', I.home], ['practice.html', 'Practice', I.practice], ['materials.html', 'Materials', I.materials], ['community.html', 'Community', I.community], ['profile.html', 'Profile', I.profile]];
   // One canonical desktop drawer for every student-facing section.
-  const SIDE = [['home.html', 'Home'], ['practice.html', 'Practice'], ['my-courses.html', 'My Courses'], ['materials.html', 'Learn'], ['community.html', 'Community'], ['my-study-plan.html', 'Study Plan'], ['profile.html', 'Profile']];
+  const SIDE = [['home.html', 'Home'], ['practice.html', 'Practice'], ['my-courses.html', 'My Courses'], ['materials.html', 'Materials'], ['community.html', 'Community'], ['my-study-plan.html', 'Study Plan'], ['profile.html', 'Profile']];
 
   const pathLeaf = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   // Cloudflare serves clean extensionless routes such as /community; normalise
@@ -75,9 +75,11 @@
       </div>
       <ul class="pn-list">
         ${SIDE.map(([h, t]) => `<li><a href="${h}" class="pn-link${act(h)}"${cp(h)}>${t}</a></li>`).join('')}
-        <li><button type="button" class="pn-link" id="pnSupportBtn">Support &amp; Review</button></li>
       </ul>
-      <button type="button" class="pn-link pn-logout" id="pnLogoutBtn">Log out</button>
+      <div class="pn-utility">
+        <button type="button" class="pn-link" id="pnSupportBtn">Support &amp; Review</button>
+        <button type="button" class="pn-link pn-logout" id="pnLogoutBtn">Log out</button>
+      </div>
     </nav>`;
 
   const holder = document.createElement('div');
