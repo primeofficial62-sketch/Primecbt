@@ -4713,7 +4713,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       var key = feature[0], cfg = activityConfig[key] || {}, plans = cfg.plans || {};
       var freeFeature = alwaysFreeActivity.indexOf(key) >= 0;
       activityLimitRows += '<tr><td style="padding:9px 8px;border-top:1px solid var(--line,#273852);min-width:180px"><b>' + esc(feature[1]) + '</b>' +
-        (freeFeature ? '<div class="count">Always free and unlimited</div>' : '<label class="count" style="display:block;margin-top:5px"><input type="checkbox" class="premiumActivityEnabled" data-feature="' + key + '"' + (cfg.enabled === false ? '' : ' checked') + '> Available for use</label><label class="count" style="display:block"><input type="checkbox" class="premiumActivityUpgradePrompt" data-feature="' + key + '"' + (cfg.upgrade_prompt === false ? '' : ' checked') + '> Show upgrade prompt at limit</label>') + '</td>';
+        (freeFeature ? '<div class="count">Always free and unlimited</div>' : '<label class="count" style="display:block;margin-top:5px"><input type="checkbox" class="premiumActivityEnabled" data-feature="' + key + '"' + (cfg.enabled === false ? '' : ' checked') + '> Available for use</label><label class="count" style="display:block"><input type="checkbox" class="premiumActivityUpgradePrompt" data-feature="' + key + '"' + (cfg.upgrade_prompt === false ? '' : ' checked') + '> Show upgrade prompt at limit</label><label class="count" style="display:block;margin-top:5px">After subscription expiry<select class="input premiumActivityExpiry" data-feature="' + key + '" style="width:100%;margin-top:4px"><option value="block"' + (cfg.expiry_behavior === 'grace_24h' ? '' : ' selected') + '>Block immediately</option><option value="grace_24h"' + (cfg.expiry_behavior === 'grace_24h' ? ' selected' : '') + '>Allow 24-hour grace</option></select></label>') + '</td>';
       ['basic','pro','elite'].forEach(function (plan) {
         var entry = plans[plan] || {}, unlimitedMode = freeFeature || entry.unlimited !== false;
         if (freeFeature) {
@@ -4855,6 +4855,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         limits[key] = {
           enabled: freeFeature || !enabledField || enabledField.checked,
           upgrade_prompt: !promptField || promptField.checked,
+          expiry_behavior: (function () { var expiry = view.querySelector('.premiumActivityExpiry[data-feature="' + key + '"]'); return expiry ? expiry.value : 'block'; })(),
           plans: {}
         };
         ['basic','pro','elite'].forEach(function (plan) {
