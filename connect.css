@@ -451,3 +451,15 @@
 #connectAddMembersMore[hidden]{display:none}
 
 .connect-member-more{display:block;width:100%;margin:12px 0 4px;padding:12px 14px;border:1px solid rgba(0,185,142,.34);border-radius:12px;background:rgba(0,185,142,.1);color:#70e0c0;text-align:center;font-weight:700}.connect-member-more:disabled{opacity:.55}
+
+.connect-inbox-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px!important}
+.connect-discover-section{display:grid;gap:10px;min-width:0}
+.connect-discover-heading{display:grid;gap:3px;padding:8px 2px}
+.connect-discover-heading strong{font-size:14px;color:#fff}
+.connect-discover-heading span{font-size:11px;color:#9eacc6}
+.connect-discover-card{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid #263853;border-radius:14px;background:#10192B}
+.connect-discover-card-top{display:flex;align-items:center;gap:9px;flex:1;min-width:0}
+.connect-discover-card-copy{display:grid;gap:4px;min-width:0}
+.connect-discover-card-copy strong{font-size:12px;color:#fff}
+.connect-discover-card-copy span{font-size:10px;color:#9eacc6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.connect-discover-card>button{flex:0 0 auto;border:0;border-radius:9px;background:#31D3A2;color:#071321;padding:9px 11px;font:800 10px Inter,system-ui,sans-serif}
