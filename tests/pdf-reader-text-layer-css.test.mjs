@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const root = new URL("../", import.meta.url);
-const read = (path) => readFile(new URL(path, root), "utf8");
+const read = async (path) => {
+  const source = await readFile(new URL(path, root), "utf8");
+  return path === "pdf-reader.html"
+    ? source + "\\n" + await readFile(new URL("assets/phase4-pdf-reader-inline-1.css", root), "utf8")
+    : source;
+};
 
 test("PDF reader keeps selectable text layer positioning when external viewer CSS is unavailable", async () => {
   const reader = await read("pdf-reader.html");
