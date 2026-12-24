@@ -2545,7 +2545,9 @@ resendResetLink.addEventListener('click', async (e) => {
     // Fires as soon as the session is ready after the Google redirect
     supabaseClient.auth.onAuthStateChange((event, session) => {
       if (session && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
-        routeAfterAuth(session);
+        // Supabase auth listeners run inside the client's internal lock. Defer
+        // routing so staff-role/profile lookups can safely make Supabase requests.
+        window.setTimeout(function () { routeAfterAuth(session); }, 0);
       }
     });
   }
