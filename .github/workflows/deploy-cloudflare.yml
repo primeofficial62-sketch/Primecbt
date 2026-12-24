@@ -110,7 +110,7 @@ jobs:
               for path in [
                   "/prime-auth.js", "/prime-pro-popup.css", "/prime-pro-popup.js",
                   "/nav.css", "/community.css", "/practice.html", "/materials.html",
-                  "/community.html", "/profile.html", "/premium.html", "/admin/admin.html",
+                  "/community.html", "/profile.html", "/premium.html", "/admin/admin.html", "/pdf-reader.html",
               ]:
                   code, body = get(base, path)
                   print("ASSET", code, path, len(body))
