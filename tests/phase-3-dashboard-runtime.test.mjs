@@ -9,7 +9,6 @@ const [home, responsive, nav, sw, navCss, homeCss] = await Promise.all([
   readFile(new URL('../sw.js', import.meta.url), 'utf8'),
   readFile(new URL('../nav.css', import.meta.url), 'utf8'),
   Promise.all([
-    readFile(new URL('../assets/phase4-home-inline-1.css', import.meta.url), 'utf8'),
     readFile(new URL('../assets/phase4-home-inline-2.css', import.meta.url), 'utf8'),
     readFile(new URL('../assets/phase4-home-inline-3.css', import.meta.url), 'utf8')
   ]).then(parts => parts.join('\\n'))
