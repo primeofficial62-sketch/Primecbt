@@ -71,8 +71,8 @@ test('every student section and learning/review subpage loads the shared navigat
   ];
   for (const file of pages) {
     const page = await readFile(new URL('../' + file, import.meta.url), 'utf8');
-    assert.match(page, /nav\\.js/, file + ' must load shared navigation');
-    assert.match(page, /nav\\.css/, file + ' must load shared navigation styles');
+    assert.ok(page.includes('nav.js'), file + ' must load shared navigation');
+    assert.ok(page.includes('nav.css'), file + ' must load shared navigation styles');
   }
 });
 
