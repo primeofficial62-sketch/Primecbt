@@ -1289,9 +1289,10 @@
   window.addEventListener('offline', syncOnline);
   syncOnline();
 
-  // ---------- start: check login, load the saved chat, then handle "?ask=" links ----------
+  // ---------- start: check login, load the saved chat, then handle deep links ----------
   (async function init() {
     var ask = '';
+    var pdfHandoff = null;
     try {
       var s = await sb.auth.getSession();
       if (!s.data.session) { window.location.replace('/auth.html?mode=login'); return; }
@@ -1306,10 +1307,24 @@
     }
     try {
       var params = new URLSearchParams(window.location.search);
-      ask = (params.get('ask') || '').slice(0, 1000);
-      if (ask) window.history.replaceState(null, '', window.location.pathname);
-    } catch (e) { ask = ''; }
-    if (ask) submit(ask);
+      if (params.get('from') === 'pdf-reader') {
+        var rawHandoff = sessionStorage.getItem('prime_pdf_tutor_handoff_v1');
+        if (rawHandoff) pdfHandoff = JSON.parse(rawHandoff);
+        sessionStorage.removeItem('prime_pdf_tutor_handoff_v1');
+      } else {
+        ask = (params.get('ask') || '').slice(0, 1000);
+      }
+      if (ask || params.has('from')) window.history.replaceState(null, '', window.location.pathname);
+    } catch (e) { ask = ''; pdfHandoff = null; }
+    if (pdfHandoff && typeof pdfHandoff.question === 'string' && pdfHandoff.question.trim()) {
+      var contextPrompt = 'Please solve this academic question step by step using PRIME AI Tutor. Use the supplied PDF page as source context, explain the method and formulas, show all calculations and give the final answer. If the source is unclear, tell me what cannot be read.\n\nMaterial: ' + String(pdfHandoff.material_title || 'Course material').slice(0, 300) +
+        (pdfHandoff.course ? '\nCourse: ' + String(pdfHandoff.course).slice(0, 120) : '') +
+        '\nPage: ' + (Number(pdfHandoff.page) || 1) + '\n\nSTUDENT QUESTION:\n' + pdfHandoff.question.slice(0, 2000) +
+        (pdfHandoff.page_text ? '\n\nSOURCE MATERIAL CONTEXT (from the open PDF page):\n' + String(pdfHandoff.page_text).slice(0, 12000) : '');
+      submit(contextPrompt, { documentContext: true, image: typeof pdfHandoff.image === 'string' ? pdfHandoff.image : null });
+    } else if (ask) {
+      submit(ask);
+    }
   })();
   // Sequentially extract every selected PDF and ask Groq for a detailed explanation.
   window.PRIMEAI.explainCourseMaterials = async function(options) {
