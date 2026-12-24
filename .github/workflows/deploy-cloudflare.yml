@@ -123,7 +123,7 @@ jobs:
               code, body = get(base, "/sw.js")
               print("SERVICE_WORKER", code, len(body))
               assert code == 200, "Service worker is not reachable"
-              assert b"v128-network-first-navigation-20261223" in body, "Expected network-first service worker version is missing"
+              assert b"v129-dashboard-runtime-20261224" in body, "Expected dashboard runtime service worker version is missing"
               assert b"request.mode === \"navigate\"" in body, "Service worker navigation handler is missing"
               assert b"Response.redirect(response.url)" in body, "Redirected navigation is not handed back to the browser"
               assert b'const OFFLINE_URL = "/offline"' in body, "Offline fallback URL is not the clean /offline path"
