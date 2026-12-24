@@ -19,7 +19,7 @@ function addSpaces(){
  if(connect)connect.addEventListener('click',()=>{hideExplore();hideStories();setActiveSpace('connect')});
  if(feed)feed.addEventListener('click',()=>{hideExplore();showStories();setActiveSpace('feed');if(typeof window.primeCommunitySetTab==='function')window.primeCommunitySetTab('all')});
  explore.addEventListener('click',()=>{feed?.click();hideStories();showExplore();setActiveSpace('explore');if(typeof window.primeCommunitySetTab==='function')window.primeCommunitySetTab('all')});
- saved.addEventListener('click',()=>{feed?.click();hideStories();hideExplore();if(typeof window.primeCommunitySetTab==='function')window.primeCommunitySetTab('saved');else document.querySelector('[data-tab="saved"]')?.click();setActiveSpace('saved');loadMemberPosts();});
+ saved.addEventListener('click',()=>{feed?.click();hideStories();hideExplore();if(typeof window.primeCommunitySetTab==='function')window.primeCommunitySetTab('saved');else document.querySelector('[data-tab="saved"]')?.click();setActiveSpace('saved');if($('primeMemberFeed'))$('primeMemberFeed').hidden=false;loadMemberPosts();});
  function setActiveSpace(name){nav.querySelectorAll('.community-space-tab').forEach(b=>{const active=(name==='feed'&&b===feed)||(name==='connect'&&b===connect)||(name==='explore'&&b===explore)||(name==='saved'&&b===saved);b.classList.toggle('is-active',active);b.setAttribute('aria-selected',String(active));});}
  window.primeCommunitySpace=setActiveSpace;
 }
