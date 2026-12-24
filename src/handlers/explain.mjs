@@ -161,7 +161,7 @@ async function cloudflareExplanation(env, prompt) {
   } catch (error) { console.error("Cloudflare page explanation failed:", error?.message || String(error)); return ""; }
 }
 
-export async function handleExplain(request, env) {
+export async function handleExplain(request, env, ctx) {
   const cfg = settings(env);
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
   if (!cfg.serviceKey || !cfg.publicKey) {
@@ -174,7 +174,8 @@ export async function handleExplain(request, env) {
     if (!token) return json({ error: "Please log in to use AI explanations." }, 401);
 
     const authResponse = await fetch(cfg.url + "/auth/v1/user", {
-      headers: { apikey: cfg.publicKey, Authorization: "Bearer " + token }
+      headers: { apikey: cfg.publicKey, Authorization: "Bearer " + token },
+      signal: AbortSignal.timeout(7000)
     });
     if (!authResponse.ok) return json({ error: "Please log in to use AI explanations." }, 401);
     const user = await authResponse.json();
@@ -196,7 +197,8 @@ export async function handleExplain(request, env) {
     if (mode === "explain") {
       const cacheResponse = await serviceRest(cfg,
         "page_explanations?select=explanation,file_url&material_key=eq." +
-        encodeURIComponent(materialKey) + "&page=eq." + page + "&limit=1"
+        encodeURIComponent(materialKey) + "&page=eq." + page + "&limit=1",
+        { signal: AbortSignal.timeout(2500) }
       );
       if (cacheResponse.ok) {
         const rows = await cacheResponse.json();
@@ -224,37 +226,84 @@ export async function handleExplain(request, env) {
       generationConfig: { temperature: 0.35, maxOutputTokens: 3200 }
     });
 
-    // Use the configured non-Gemini providers first. Gemini is reserved for the final fallback.
-    let explanation = "";
-    if (!image) explanation = await groqText(env, cfg.url, SYSTEM, prompt, { maxTokens: 2400, timeoutMs: 35000 });
-    if (!explanation) explanation = await openAiExplanation(env, prompt, image);
-    if (!explanation && !image) explanation = await cloudflareExplanation(env, prompt);
+    // Start every configured provider together and return the first usable answer.
+    // The previous sequential waterfall could make a student wait through several
+    // provider timeouts before a healthy provider was even contacted.
     let usedKey = null;
     let geminiUnavailable = false;
-    if (!explanation) {
+    const attempts = [];
+    const addAttempt = (label, task) => attempts.push((async () => {
+      try {
+        const result = await task();
+        const answer = typeof result === "string" ? result.trim() : "";
+        if (!answer) throw new Error(label + " returned no explanation");
+        return { provider: label, explanation: answer };
+      } catch (error) {
+        console.warn(label + " explanation attempt failed:", error?.message || String(error));
+        throw error;
+      }
+    })());
+
+    if (!image) {
+      addAttempt("Groq", () => groqText(env, cfg.url, SYSTEM, prompt, {
+        maxTokens: 2200, timeoutMs: 16000, reasoningEffort: "low"
+      }));
+      addAttempt("Cloudflare AI", () => cloudflareExplanation(env, prompt));
+    }
+    addAttempt("OpenAI", () => openAiExplanation(env, prompt, image));
+
+    // Gemini remains available as a parallel fallback rather than waiting for
+    // every other provider to fail in sequence.
+    addAttempt("Gemini", async () => {
       const keys = await loadKeys(cfg);
       geminiUnavailable = keys.length === 0;
       let tries = 0;
-      outer: for (const model of MODELS) {
+      for (const model of MODELS) {
         for (const key of keys) {
-          if (tries++ >= MAX_ATTEMPTS) break outer;
+          if (tries++ >= MAX_ATTEMPTS) return "";
           try {
-            const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", { method: "POST", headers: { "x-goog-api-key": key.key, "content-type": "application/json" }, body: geminiBody, signal: AbortSignal.timeout(15000) });
+            const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+              method: "POST",
+              headers: { "x-goog-api-key": key.key, "content-type": "application/json" },
+              body: geminiBody,
+              signal: AbortSignal.timeout(15000)
+            });
             if (!response.ok) {
               const detail = (await response.text()).slice(0, 300);
               console.error("Gemini page explanation failed", key.label, model, response.status, detail);
-              if (response.status === 429) { await markExplainKeyLimited(cfg, key, model, detail); break outer; }
-              if (response.status === 503) break outer;
+              if (response.status === 429) { await markExplainKeyLimited(cfg, key, model, detail); return ""; }
+              if (response.status === 503) return "";
               if (response.status === 404) break;
               continue;
             }
             const data = await response.json();
-            const answer = (data.candidates?.[0]?.content?.parts || []).map((part) => part.text || "").join("").trim();
-            if (answer) { explanation = answer; usedKey = key; break outer; }
-            console.error("Gemini empty answer", key.label, model, data.promptFeedback || data.candidates?.[0]?.finishReason || "");
-          } catch (error) { console.error("Gemini request failed", key.label, model, String(error?.name || error)); }
+            const answer = (data.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("").trim();
+            if (answer) {
+              usedKey = key;
+              return answer;
+            }
+          } catch (error) {
+            console.error("Gemini request failed", key.label, model, String(error?.name || error));
+          }
         }
       }
+      return "";
+    });
+
+    const winner = await Promise.any(attempts).catch(() => null);
+    const explanation = winner?.explanation || "";
+    if (winner?.provider === "Gemini" && usedKey?.id) {
+      const update = serviceRest(cfg, "api_keys?id=eq." + encodeURIComponent(usedKey.id), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({
+          last_used: new Date().toISOString(),
+          uses: (usedKey.uses || 0) + 1,
+          last_error: null
+        }),
+        signal: AbortSignal.timeout(4000)
+      }).catch(() => {});
+      if (ctx?.waitUntil) ctx.waitUntil(update);
     }
     if (!explanation) {
       return json({ error: geminiUnavailable ? "The AI providers are unavailable right now. Gemini's daily quota is exhausted; please try again after 9:00 AM Nigeria time. You were not charged." : "The AI is busy right now. You were not charged. Try again shortly." }, 503);
@@ -272,7 +321,7 @@ export async function handleExplain(request, env) {
     }
 
     if (mode === "explain") {
-      await serviceRest(cfg, "page_explanations?on_conflict=material_key,page", {
+      const persist = serviceRest(cfg, "page_explanations?on_conflict=material_key,page", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -283,8 +332,11 @@ export async function handleExplain(request, env) {
           page,
           file_url: body.file_url ?? null,
           explanation
-        })
-      });
+        }),
+        signal: AbortSignal.timeout(5000)
+      }).catch(error => console.warn("Could not cache PDF page explanation:", error?.message || String(error)));
+      // A successful answer must not wait for the shared cache write to finish.
+      if (ctx?.waitUntil) ctx.waitUntil(persist);
     }
     return json({ explanation, cached: false, quota: null });
   } catch (error) {
