@@ -248,3 +248,17 @@ test('Connect keeps voice notes, attachment uploads, reports and browser back na
   assert.match(source, /async function reportUser/);
   assert.match(source, /handleConnectPopState/);
 });
+
+
+test('Voice-note hold release during a pending microphone permission request cancels safely', () => {
+  const source = read('connect.js');
+  assert.match(source, /startVoiceRecording\(true\)/);
+  assert.match(source, /else if\(holdStarted&&voicePermissionPending\)voiceLockReleasePending=true/);
+  assert.match(source, /if\(requireHold&&\(!voicePointerHeld\|\|voiceLockReleasePending\)\)/);
+  assert.match(source, /recordStream\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\)/);
+});
+
+test('Community post media previews revoke prior object URLs before replacing or clearing them', () => {
+  const source = read('community-redesign.js');
+  assert.match(source, /if\(target\.dataset\.objectUrl\)\{URL\.revokeObjectURL\(target\.dataset\.objectUrl\);delete target\.dataset\.objectUrl\}/);
+});
