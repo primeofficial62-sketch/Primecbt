@@ -602,7 +602,8 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     };
 
     const DIFFICULTIES = ['easy', 'medium', 'hard'];
-    const PREF_KEY = 'primecbt:practice-setup';
+    const PREF_KEY = 'primecbt:practice-setup-v2';
+    const LEGACY_PREF_KEY = 'primecbt:practice-setup';
     const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
     const $ = (id) => document.getElementById(id);
@@ -643,9 +644,12 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 
     /* ---------- Saved choices (the user's own selections) ---------- */
     try {
-      const saved = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+      const hasCurrentPrefs = !!localStorage.getItem(PREF_KEY);
+      const saved = JSON.parse(localStorage.getItem(PREF_KEY) || localStorage.getItem(LEGACY_PREF_KEY) || '{}');
       if (['easy', 'medium', 'hard', 'mixed'].includes(saved.difficulty)) state.difficulty = saved.difficulty;
-      if (['practice', 'timed'].includes(saved.mode)) state.mode = saved.mode;
+      // Legacy preferences were written while the mode selector was hidden and
+      // every session was forced to timed. Do not carry that accidental default forward.
+      if (hasCurrentPrefs && ['practice', 'timed'].includes(saved.mode)) state.mode = saved.mode;
       if (typeof saved.randomize === 'boolean') state.randomize = saved.randomize;
       if (Number.isInteger(saved.count)) state.count = saved.count;
       if (Number.isInteger(saved.practiceMinutes)) state.practiceMinutes = Math.max(1, Math.min(300, saved.practiceMinutes));
