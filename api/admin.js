@@ -454,7 +454,7 @@ async function authorizeSubadmin(actor, b) {
     return;
   }
   if (action === 'upload_url' && ['campus-feed_add','campus-feed_edit','campus-events_add','campus-events_edit','materials_add'].some(has)) return;
-  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_application_review:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_add',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',pdf_question_bank_preview:'questions_generate',pdf_question_bank_start_course:'questions_generate',process_pdf_question_banks_now:'questions_generate',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'materials_add',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',cancel_jobs:'questions_generate',quality_review_status:'duplicatesquality_view',quality_review_list:'duplicatesquality_review',quality_review_decide:'duplicatesquality_review',content_duplicates_scan:'duplicatesquality_scan',content_quality_queue:'duplicatesquality_upgrade',quality_review_process:'duplicatesquality_upgrade',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_test_accounts_set:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_sources_probe_batch:'announcement-sources_manage',announcement_intelligence_metrics:'announcement-logs_view',community_rejected_restore:'announcement-review_manage'};
+  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_activity_get:'pro_view',premium_activity_limits_get:'pro_view',premium_activity_limits_set:'pro_manage',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_application_review:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_add',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',pdf_question_bank_preview:'questions_generate',pdf_question_bank_start_course:'questions_generate',process_pdf_question_banks_now:'questions_generate',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'materials_add',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',cancel_jobs:'questions_generate',quality_review_status:'duplicatesquality_view',quality_review_list:'duplicatesquality_review',quality_review_decide:'duplicatesquality_review',content_duplicates_scan:'duplicatesquality_scan',content_quality_queue:'duplicatesquality_upgrade',quality_review_process:'duplicatesquality_upgrade',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_test_accounts_set:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_sources_probe_batch:'announcement-sources_manage',announcement_intelligence_metrics:'announcement-logs_view',community_rejected_restore:'announcement-review_manage'};
   permission=actionMap[action]||null;
   if(action==='job_status' && (has('materials_processing_queue')||has('materials_add')||has('questions_generate'))) return;
   if (!permission || !has(permission)) throw new HttpError(403,'You do not have permission to use this feature.');
@@ -5331,6 +5331,60 @@ const actions = {
     return { ok: true, mode: b.mode };
   },
 
+  // PRIME Premium activity reporting uses existing usage ledgers; practice is monitored, never capped.
+  async premium_activity_get(req) {
+    await requireAuth(req);
+    const now = new Date();
+    const today = new Date(now.getTime() + 3600000).toISOString().slice(0, 10);
+    const since = new Date(Date.parse(today + 'T00:00:00Z') - 29 * 86400000).toISOString().slice(0, 10);
+    const [practiceToday, practice30, aiToday, ai30, practiceRowsResult, aiRowsResult] = await Promise.all([
+      safeCount('practice_quota_sessions', '&usage_date=eq.' + today),
+      safeCount('practice_quota_sessions', '&usage_date=gte.' + since),
+      safeCount('ai_quota_ledger', '&usage_date=eq.' + today + '&status=in.(success,reserved)'),
+      safeCount('ai_quota_ledger', '&usage_date=gte.' + since + '&status=in.(success,reserved)'),
+      sb('/rest/v1/practice_quota_sessions?select=user_id,mode,usage_date&order=usage_date.desc&limit=40').catch(function () { return { data: [] }; }),
+      sb('/rest/v1/ai_quota_ledger?select=user_id,explanation_key,status,usage_date,created_at&order=created_at.desc&limit=40').catch(function () { return { data: [] }; })
+    ]);
+    const events = []
+      .concat((practiceRowsResult.data || []).map(function (row) {
+        return { type: 'Practice session', detail: String(row.mode || 'practice').replace(/_/g, ' '), user_id: row.user_id, occurred_at: row.usage_date, status: 'recorded' };
+      }))
+      .concat((aiRowsResult.data || []).map(function (row) {
+        return { type: 'AI explanation', detail: row.explanation_key || 'Explanation request', user_id: row.user_id, occurred_at: row.created_at || row.usage_date, status: row.status || 'unknown' };
+      }))
+      .sort(function (a, b) { return String(b.occurred_at || '').localeCompare(String(a.occurred_at || '')); })
+      .slice(0, 50);
+    return {
+      today: today, since: since,
+      practice_sessions_today: practiceToday, practice_sessions_30d: practice30,
+      ai_explanations_today: aiToday, ai_explanations_30d: ai30,
+      events: events, sampled_at: now.toISOString()
+    };
+  },
+
+  // Only the legacy Basic AI-explanation quota is editable here. Practice caps stay disabled.
+  async premium_activity_limits_get(req) {
+    await requireAuth(req);
+    const rows = (await sb('/rest/v1/plan_limits?select=plan,feature,daily_limit,max_questions&plan=eq.free&feature=eq.ai&limit=1')).data || [];
+    const row = rows[0] || null;
+    return { basic_ai_daily_limit: row ? Number(row.daily_limit) : null, configured: !!row, practice_unlimited: true };
+  },
+
+  async premium_activity_limits_set(req, res, b) {
+    await requireAuth(req);
+    const limit = Number(b.basic_ai_daily_limit);
+    if (!Number.isInteger(limit) || limit < 0 || limit > 1000) {
+      throw new HttpError(400, 'Basic AI explanation limit must be a whole number from 0 to 1,000 per day.');
+    }
+    const rows = (await sb('/rest/v1/plan_limits?plan=eq.free&feature=eq.ai', {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: { daily_limit: limit }
+    })).data || [];
+    if (!rows.length) throw new HttpError(404, 'The Basic AI explanation quota row was not found. No quota was changed.');
+    return { ok: true, basic_ai_daily_limit: Number(rows[0].daily_limit), practice_unlimited: true };
+  },
+
   // PRIME Premium: private preview and public launch are independent of paid entitlements.
   async premium_get(req) {
     await requireAuth(req);
@@ -7630,7 +7684,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       }
       const out = await actions[b.action](req, res, b);
       const actor=req.adminActor;
-      const writeActions=new Set(['content_quality_queue','quality_review_decide','community_source_probe','community_source_verify','community_sources_probe_batch','community_rejected_restore','save','remove','queue_pdf_generation','pdf_question_bank_start_course','process_pdf_question_banks_now','convert_pdf','convert_legacy_doc','bulk_topic_import','bulk_topic_import_selected','drive_import','retry_material_index_jobs','retry_material_job','generate_questions','generate_course_questions','queue_generation','cancel_jobs','notify','del_notifs','publish_lesson','review_lesson_question','import_course_outlines','remove_learning_topic_duplicates','maintenance_set','premium_set','quiz_challenge_create','quiz_challenge_publish','quiz_challenge_cancel','quiz_challenge_announce','quiz_challenge_visibility_set','quiz_challenge_test_accounts_set','storage_quota_update','staff_application_review','build_rollout_set','theme_rollout_set','sync_course_topics','import_scanned_material_topics','quality_review_process','fix_math','refile_questions','move_material_questions','normalize_material_courses','import_questions','pc_create_approval','pc_decide_approval','prime_command','pro_set_semester','pro_extend_subscription','pro_set_mode','pro_notify_waitlist','premium_unlimited_grant','premium_unlimited_revoke','lesson_ai']);
+      const writeActions=new Set(['content_quality_queue','quality_review_decide','community_source_probe','community_source_verify','community_sources_probe_batch','community_rejected_restore','save','remove','queue_pdf_generation','pdf_question_bank_start_course','process_pdf_question_banks_now','convert_pdf','convert_legacy_doc','bulk_topic_import','bulk_topic_import_selected','drive_import','retry_material_index_jobs','retry_material_job','generate_questions','generate_course_questions','queue_generation','cancel_jobs','notify','del_notifs','publish_lesson','review_lesson_question','import_course_outlines','remove_learning_topic_duplicates','maintenance_set','premium_set','premium_activity_limits_set','quiz_challenge_create','quiz_challenge_publish','quiz_challenge_cancel','quiz_challenge_announce','quiz_challenge_visibility_set','quiz_challenge_test_accounts_set','storage_quota_update','staff_application_review','build_rollout_set','theme_rollout_set','sync_course_topics','import_scanned_material_topics','quality_review_process','fix_math','refile_questions','move_material_questions','normalize_material_courses','import_questions','pc_create_approval','pc_decide_approval','prime_command','pro_set_semester','pro_extend_subscription','pro_set_mode','pro_notify_waitlist','premium_unlimited_grant','premium_unlimited_revoke','lesson_ai']);
       if(actor&&actor.role==='subadmin'&&writeActions.has(b.action)){
         try{
           const resource=String(b.table||(/material|drive|bulk_topic/.test(b.action)?'materials':b.action.split('_')[0])).slice(0,80);
