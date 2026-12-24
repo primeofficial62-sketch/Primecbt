@@ -15,7 +15,7 @@ test('Weak Topics reads incorrect answers from the real completed CBT session hi
   assert.match(setup, /p_course_id: state\.course\[C\.courseId\]/);
   assert.match(setup, /row && row\.question_id/);
   assert.doesNotMatch(setup, /WEAK_TABLES|question_attempts|user_answers|test_answers/);
-  assert.match(weakMigration, /join public\.cbt_sessions s on a\.session_id = s\.id/);
+  assert.match(weakMigration, /from public\.cbt_sessions s[\s\S]*?join public\.cbt_session_answers a on a\.session_id = s\.id/);
   assert.match(weakMigration, /s\.user_id = v_uid/);
   assert.match(weakMigration, /s\.course_id = p_course_id/);
   assert.match(weakMigration, /a\.selected_index is not null/);
