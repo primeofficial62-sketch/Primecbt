@@ -79,3 +79,52 @@ test("R2 PDF reads reject invalid ranges and unsigned URLs", async () => {
   const invalidRange = await handleR2Pdf(new Request("https://prime-cbt.name.ng/api/material-pdf/" + encodeURIComponent(key) + "?s=" + signature, { headers: { range: "bytes=999-1000" } }), env);
   assert.equal(invalidRange.status, 416);
 });
+
+
+test("R2 PDF range and HEAD requests use metadata-only reads and honor validators", async () => {
+  const full = Buffer.from("%PDF-0123456789");
+  let heads = 0, fullGets = 0, rangeGets = 0;
+  const etag = '"reader-etag"';
+  const env = {
+    ADMIN_SESSION_SECRET: secret,
+    PDF_BUCKET: {
+      async head(path) {
+        heads++;
+        return { size: full.length, httpEtag: etag, httpMetadata: { contentType: "application/pdf" } };
+      },
+      async get(path, options) {
+        if (options && options.range) {
+          rangeGets++;
+          const part = full.subarray(options.range.offset, options.range.offset + options.range.length);
+          return { body: new Response(part).body };
+        }
+        fullGets++;
+        return { size: full.length, httpEtag: etag, httpMetadata: { contentType: "application/pdf" }, body: new Response(full).body };
+      }
+    }
+  };
+  const signed = "https://prime-cbt.name.ng/api/material-pdf/" + encodeURIComponent(key) + "?s=" + sign("read|" + key);
+  const range = await handleR2Pdf(new Request(signed, { headers: { range: "bytes=2-5" } }), env);
+  assert.equal(range.status, 206);
+  assert.equal(range.headers.get("content-range"), "bytes 2-5/" + full.length);
+  assert.deepEqual(Buffer.from(await range.arrayBuffer()), full.subarray(2, 6));
+  assert.equal(heads, 1);
+  assert.equal(rangeGets, 1);
+  assert.equal(fullGets, 0);
+
+  const head = await handleR2Pdf(new Request(signed, { method: "HEAD" }), env);
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get("content-length"), String(full.length));
+  assert.equal(heads, 2);
+  assert.equal(fullGets, 0);
+
+  const cached = await handleR2Pdf(new Request(signed, { headers: { "if-none-match": etag } }), env);
+  assert.equal(cached.status, 304);
+  assert.equal(heads, 3);
+  assert.equal(fullGets, 0);
+
+  const changed = await handleR2Pdf(new Request(signed, { headers: { range: "bytes=2-5", "if-range": '"old-etag"' } }), env);
+  assert.equal(changed.status, 200);
+  assert.deepEqual(Buffer.from(await changed.arrayBuffer()), full);
+  assert.equal(fullGets, 1);
+});
