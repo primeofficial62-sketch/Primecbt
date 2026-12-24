@@ -241,8 +241,13 @@
   };
 
   const goBack = () => {
-    if (history.length > 1) history.back();
-    else location.href = document.referrer || 'home.html';
+    // Profile is the canonical parent of account editing.
+    const referrer = document.referrer;
+    if (referrer && new URL(referrer).origin === location.origin && /profile\.html(?:[?#]|$)/.test(referrer)) {
+      location.href = referrer;
+    } else {
+      location.href = 'profile.html';
+    }
   };
   el.back.addEventListener('click', goBack);
 
