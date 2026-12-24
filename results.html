@@ -979,6 +979,53 @@ body{display:flex!important;align-items:stretch!important;justify-content:center
       }
     }
 
+
+    /* FINAL RESULT PAGE SURFACE RULE: use the home dashboard canvas everywhere. */
+    html, body, body .app, body .app .content,
+    body .app #resultWrap, body .app #resultWrap > *,
+    body .app #resultWrap .hero, body .app #resultWrap .score-panel,
+    body .app #resultWrap .stats-grid,
+    body .app #resultWrap .stat-card,
+    body .app #resultWrap .score-panel-head,
+    body .app #resultWrap .score-panel-body,
+    body .app #resultWrap .score-copy,
+    body .app #bottomActions,
+    body .app #bottomActions .btn,
+    body .app #reviewSection,
+    body .app #reviewSection .tab,
+    body .app #reviewSection .review-search,
+    body .app #reviewSection .rev-item,
+    body .app #reviewSection .topic-item,
+    body .app #reviewSection .review-option,
+    body .app #reviewSection .option-letter,
+    body .app .status,
+    body .app .center-state {
+      background-color: #070D1C !important;
+      background-image: none !important;
+      box-shadow: none !important;
+    }
+    /* Keep card boundaries and score layout; remove only the competing fill. */
+    body .app #resultWrap > .hero,
+    body .app #resultWrap .score-panel,
+    body .app #resultWrap .stat-card,
+    body .app #bottomActions .btn,
+    body .app #reviewSection,
+    body .app #reviewSection .rev-item,
+    body .app #reviewSection .topic-item {
+      border-color: #263852 !important;
+    }
+    body .app #bottomActions .btn {
+      color: #31D3A2 !important;
+      border: 1px solid #31D3A2 !important;
+    }
+    body .app #resultWrap .score-ring {
+      background: conic-gradient(#31D3A2 var(--score-progress, 0%), #070D1C 0) !important;
+    }
+    body .app #resultWrap .score-ring::before,
+    body .app #resultWrap .score-ring-inner {
+      background: #070D1C !important;
+    }
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
