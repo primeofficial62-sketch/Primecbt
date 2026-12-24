@@ -6058,11 +6058,15 @@ const actions = {
     let failedPdfBankJobs=[];
     try { failedPdfBankJobs=(await sb('/rest/v1/pdf_question_bank_jobs?select=id,bank_id&status=eq.failed&order=created_at.asc&limit=5000')).data||[]; }
     catch(error) { console.warn('Could not list failed PDF practice-bank jobs:',error&&error.message||String(error)); }
-    let pdfBankJobsRetried=0;
+    let pdfBankJobsRetried=0,pdfBankJobsSkippedSource=0;
     for(const job of failedPdfBankJobs){
       try {
-        const bank=((await sb('/rest/v1/pdf_question_banks?id=eq.'+enc(job.bank_id)+'&select=id,status')).data||[])[0];
-        if(!bank) continue;
+        const bank=((await sb('/rest/v1/pdf_question_banks?id=eq.'+enc(job.bank_id)+'&select=id,status,material_id,source_signature')).data||[])[0];
+        if(!bank||!bank.material_id){pdfBankJobsSkippedSource++;continue;}
+        const material=((await sb('/rest/v1/materials?id=eq.'+enc(bank.material_id)+'&select=id,file_url,file_hash')).data||[])[0];
+        if(!material||!isPdfUrl(material.file_url)||!isR2MaterialUrl(material.file_url)){pdfBankJobsSkippedSource++;continue;}
+        const currentSignature=String(material.file_hash||material.file_url||'');
+        if(String(bank.source_signature||'')!==currentSignature){pdfBankJobsSkippedSource++;continue;}
         const actual=Math.min(100,Math.max(0,Number(await safeCount('pdf_questions','&bank_id=eq.'+enc(job.bank_id)))||0));
         const ready=actual===100, updatedAt=new Date().toISOString();
         await sb('/rest/v1/pdf_question_banks?id=eq.'+enc(job.bank_id),{method:'PATCH',body:{
@@ -6114,7 +6118,7 @@ const actions = {
       } catch(error) { console.warn('Could not restart material '+materialId+':',error&&error.message||error); }
     }
     // The scheduled Worker consumes these durable queues; this request only requeues work.
-    return{indexes_retried:indexesRetried,question_jobs_retried:questionJobsRetried,question_jobs_skipped_source:questionJobsSkippedSource,pdf_bank_jobs_retried:pdfBankJobsRetried,processing_jobs_retried:processingJobsRetried,processing_jobs_skipped_source:processingJobsSkippedSource,materials_reprocessed:reprocessed,questions_already_complete:complete};
+    return{indexes_retried:indexesRetried,question_jobs_retried:questionJobsRetried,question_jobs_skipped_source:questionJobsSkippedSource,pdf_bank_jobs_retried:pdfBankJobsRetried,pdf_bank_jobs_skipped_source:pdfBankJobsSkippedSource,processing_jobs_retried:processingJobsRetried,processing_jobs_skipped_source:processingJobsSkippedSource,materials_reprocessed:reprocessed,questions_already_complete:complete};
   },
 
   async retry_material_job(req,res,b){
