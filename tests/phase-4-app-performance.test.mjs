@@ -9,6 +9,10 @@ const nav = await readFile(new URL('../nav.js', import.meta.url), 'utf8');
 const authPages = await Promise.all(['signup.html', 'login.html', 'auth.html', 'pdf-reader.html'].map(name => readFile(new URL(`../${name}`, import.meta.url), 'utf8')));
 const learn = await readFile(new URL('../learn.js', import.meta.url), 'utf8');
 const materialsHtml = await readFile(new URL('../materials.html', import.meta.url), 'utf8');
+const mediaOptimizer = await readFile(new URL('../media-optimizer.js', import.meta.url), 'utf8');
+const connect = await readFile(new URL('../connect.js', import.meta.url), 'utf8');
+const communityRedesign = await readFile(new URL('../community-redesign.js', import.meta.url), 'utf8');
+const communityPage = await readFile(new URL('../community.html', import.meta.url), 'utf8');
 const extractedPages = ['index', 'pdf-reader', 'materials', 'practice', 'profile', 'community', 'home', 'signup', 'login', 'auth'];
 const extractedHtml = await Promise.all(extractedPages.map(name => readFile(new URL(`../${name}.html`, import.meta.url), 'utf8')));
 const extractedCss = await Promise.all([
@@ -126,4 +130,15 @@ test('large dashboard, authentication and PDF reader runtimes are cached externa
   assert.match(authPages[3], /type="module" src="\/assets\/phase4-pdf-reader-runtime\.js\?v=20261224"/);
   assert.ok(authPages[3].length < 25000);
   assert.ok(authPages[0].length < 30000 && authPages[1].length < 30000 && authPages[2].length < 30000);
+});
+
+
+test('community images are resized and compressed before upload when browser support permits', () => {
+  assert.match(mediaOptimizer, /createImageBitmap\(file\)/);
+  assert.match(mediaOptimizer, /maxDimension/);
+  assert.match(mediaOptimizer, /canvas\.toBlob\(resolve, 'image\/webp', quality\)/);
+  assert.match(mediaOptimizer, /blob\.size >= file\.size/);
+  assert.match(connect, /PrimeMediaOptimizer\.optimizeImage\(file\)/);
+  assert.match(communityRedesign, /PrimeMediaOptimizer\.optimizeImage\(file\)/);
+  assert.match(communityPage, /media-optimizer\.js/);
 });
