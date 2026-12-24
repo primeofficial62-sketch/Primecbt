@@ -2049,7 +2049,7 @@ async function openDriveImporter(done) {
     $('pqRefresh').onclick=function(){pull().catch(function(e){toast(e.message,true);});};
     $('pqSearch').oninput=renderPqJobs;
     $('sheetBody').querySelectorAll('[data-pq-filter]').forEach(function(btn){btn.onclick=function(){pqFilter=btn.getAttribute('data-pq-filter');$('sheetBody').querySelectorAll('[data-pq-filter]').forEach(function(b){b.classList.toggle('primary',b===btn);});renderPqJobs();};});
-    $('pqRetryIndex').onclick=async function(){var btn=$('pqRetryIndex');btn.disabled=true;try{var r=await api('retry_material_index_jobs',{},60000);toast((r.indexes_retried||0)+' indexes · '+(r.question_jobs_retried||0)+' question jobs retried · '+(r.materials_reprocessed||0)+' materials reprocessed · '+(r.questions_already_complete||0)+' already complete.');await pull();}catch(e){toast(e.message,true);}finally{btn.disabled=false;}};
+    $('pqRetryIndex').onclick=async function(){var btn=$('pqRetryIndex');btn.disabled=true;try{var r=await api('retry_material_index_jobs',{},60000);toast((r.indexes_retried||0)+' indexes · '+(r.question_jobs_retried||0)+' question jobs retried · '+(r.materials_reprocessed||0)+' materials reprocessed · '+(r.questions_already_complete||0)+' already complete · '+((r.question_jobs_skipped_source||0)+(r.processing_jobs_skipped_source||0))+' skipped (source needs repair).');await pull();}catch(e){toast(e.message,true);}finally{btn.disabled=false;}};
     $('pqRows').addEventListener('click',async function(e){
       var btn=e.target.closest('[data-pq-retry]');if(!btn)return;btn.disabled=true;
       try{await api('retry_material_job',{job_id:btn.getAttribute('data-pq-retry')});toast('Processing job queued again.');await pull();if(done)done();}
