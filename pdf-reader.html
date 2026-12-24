@@ -21,7 +21,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
 
-  <link rel="stylesheet" href="/assets/phase4-pdf-reader-inline-1.css?v=20261224-phase6">
+  <link rel="stylesheet" href="/assets/phase4-pdf-reader-inline-1.css?v=20261224-pdf-explanation-phase2">
 <link rel="stylesheet" href="prime-motion.css?v=1">
 
   <link rel="stylesheet" href="/nav.css?v=20261224-desktop-nav">
@@ -115,28 +115,39 @@
       <span id="explainFabLabel">Explain this page</span>
     </button>
 
-    <div class="explain-sheet" id="explainSheet" hidden role="dialog" aria-label="Page explanation">
+    <div class="explain-sheet" id="explainSheet" hidden role="dialog" aria-label="PDF explanation">
       <div class="explain-head">
-        <div class="explain-title" id="explainTitle">Page 1</div>
+        <div class="explain-title" id="explainTitle">Page 1 — Explanation</div>
         <input type="number" id="exSlide" min="1" value="1" hidden inputmode="numeric" aria-label="Slide number" title="Slide number"
                style="width:64px;height:36px;margin-left:auto;text-align:center;background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:10px;font:inherit;font-size:16px">
-        <button class="icon-btn" id="explainClose" aria-label="Close">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
-        </button>
+        <div class="explain-head-actions">
+          <button class="icon-btn" id="explainMinimize" aria-label="Minimise explanation panel" title="Minimise">−</button>
+          <button class="icon-btn" id="explainClose" aria-label="Close explanation panel" title="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
       </div>
-      <div class="explain-body" id="explainBody"></div>
-      <details class="ex-question-tools" id="exQuestionTools">
-        <summary>Ask PRIME AI to solve a question from this page</summary>
-        <textarea id="exQuestion" rows="2" maxlength="2000" placeholder="Type a question about this page…"></textarea>
-        <button type="button" id="exSolveQuestion">Solve question</button>
-      </details>
+      <div class="explain-primary-actions" role="group" aria-label="PDF explanation actions">
+        <button type="button" id="exAll" class="primary">Explain PDF</button>
+        <button type="button" id="exExplainPage">Explain Page</button>
+        <button type="button" id="exSimpler">Simplify Concept</button>
+        <button type="button" id="exAsk">Ask a Question</button>
+      </div>
+      <div class="ex-question-tools" id="exQuestionTools" hidden>
+        <label for="exQuestion">Ask about this PDF or the current page</label>
+        <textarea id="exQuestion" rows="2" maxlength="2000" placeholder="Ask a question about this material…"></textarea>
+        <div class="ex-question-actions">
+          <button type="button" class="primary" id="exAskSend">Send question</button>
+          <button type="button" id="exTutorSolve">Solve with PRIME AI Tutor</button>
+        </div>
+        <p class="ex-question-hint">For full step-by-step solutions to academic questions, use the separate PRIME AI Tutor.</p>
+      </div>
       <div id="exQuota" hidden style="padding:0 18px 10px;font-size:12px;color:var(--muted)"></div>
+      <div class="explain-body" id="explainBody"></div>
       <div class="explain-actions">
-        <button type="button" id="exPdfSummary">PDF summary</button>
+        <button type="button" id="exPdfSummary">Revision summary</button>
         <button type="button" id="exPdfFlashcards">Flashcards</button>
-        <button type="button" id="exAll" class="primary">Explain all pages</button>
         <button type="button" id="exMore">More details</button>
-        <button type="button" id="exSimpler">Simpler</button>
         <button type="button" id="exExample">Give an example</button>
         <button type="button" id="exNextPage" class="primary">Next page →</button>
         <button type="button" id="exRetry">Retry</button>
@@ -360,6 +371,7 @@
     const explainCache = new Map();
     const pdfStudyCache = new Map();
     let explainBusy = false, sheetPage = 0, exReq = 0, exMode = 'explain', activeExplainController = null, activeStudyToolController = null;
+    let explainQuestionHistory = [], explainQuestionMaterialKey = '', lastExplainQuestion = '';
 
     /* ---- In-page download state ---- */
     const DL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
@@ -1037,6 +1049,31 @@
     window.addEventListener('resize', syncBarHeight);
     syncBarHeight();
 
+    // Keep the explanation panel aligned with the actual reading area, including
+    // safe-area insets and the optional voice panel. Re-render PDF pages when the
+    // desktop split changes their available width.
+    let lastReaderWidth = viewer.clientWidth;
+    function syncReaderBounds() {
+      const rect = viewer.getBoundingClientRect();
+      document.documentElement.style.setProperty('--reader-top', Math.max(0, rect.top) + 'px');
+      document.documentElement.style.setProperty('--reader-bottom', Math.max(0, window.innerHeight - rect.bottom) + 'px');
+    }
+    syncReaderBounds();
+    if ('ResizeObserver' in window) {
+      const readerLayoutObserver = new ResizeObserver(() => {
+        syncReaderBounds();
+        const width = viewer.clientWidth;
+        if (Math.abs(width - lastReaderWidth) > 1) {
+          lastReaderWidth = width;
+          if (pdfDoc && pageEls.length) requestAnimationFrame(relayout);
+        }
+      });
+      [viewer, document.querySelector('.topbar'), $('voicePanel'), bottomBar].forEach(el => {
+        if (el) readerLayoutObserver.observe(el);
+      });
+    }
+    window.addEventListener('resize', syncReaderBounds);
+
     /* ================= Supabase (loaded only when needed) ================= */
     let sbPromise = null;
     function loadScript(src) {
@@ -1315,6 +1352,12 @@
       exReq++; explainBusy = false;
       sheetPage = 0;
       $('explainSheet').hidden = true;
+      $('app').classList.remove('explain-open');
+      $('exQuestionTools').hidden = true;
+      $('exQuestion').value = '';
+      explainQuestionHistory = [];
+      explainQuestionMaterialKey = '';
+      lastExplainQuestion = '';
       syncExplainFab();
     }
 
@@ -1996,6 +2039,7 @@
       $('exPdfSummary').hidden = !studyReady;
       $('exPdfFlashcards').hidden = !studyReady;
       $('exQuestionTools').hidden = !ready;
+      $('exAsk').disabled = !ready;
       fab.setAttribute('aria-label', ready ? 'Explain PDF page ' + currentPage + ' with PRIME AI' : 'Explain this page (available once the document opens)');
     }
 
@@ -2138,7 +2182,8 @@
 
     function setExBusy(b) {
       explainBusy = b;
-      ['exAll', 'exMore', 'exSimpler', 'exExample', 'exRetry', 'exSolveQuestion', 'exPdfSummary', 'exPdfFlashcards'].forEach(id => { if ($(id)) $(id).disabled = b; });
+      ['exAll', 'exExplainPage', 'exMore', 'exSimpler', 'exExample', 'exRetry', 'exAsk', 'exAskSend', 'exTutorSolve', 'exPdfSummary', 'exPdfFlashcards'].forEach(id => { if ($(id)) $(id).disabled = b; });
+      if ($('exQuestion')) $('exQuestion').disabled = b;
     }
     function abortActiveExplain() {
       if (activeExplainController) {
@@ -2151,14 +2196,14 @@
       }
     }
 
-    const EX_TITLES = { explain: 'explanation', simpler: 'simpler explanation', example: 'example', more: 'detailed explanation', solve: 'question solution', all: 'full PDF, page by page' };
+    const EX_TITLES = { explain: 'explanation', simpler: 'simplified explanation', example: 'example', more: 'detailed explanation', question: 'question about this material', solve: 'question solution', all: 'full PDF, page by page' };
     function setExMode(mode) {
       exMode = mode;
       $('explainTitle').textContent = mode === 'all'
         ? 'Full PDF — page-by-page explanation'
         : 'Page ' + sheetPage + ' — ' + EX_TITLES[mode];
-      [['exMore', 'more'], ['exSimpler', 'simpler'], ['exExample', 'example'], ['exAll', 'all']]
-        .forEach(([id, m]) => $(id).classList.toggle('active', m === mode));
+      [['exMore', 'more'], ['exSimpler', 'simpler'], ['exExample', 'example'], ['exAll', 'all'], ['exExplainPage', 'explain']]
+        .forEach(([id, m]) => { if ($(id)) $(id).classList.toggle('active', m === mode); });
     }
 
     function showAnswer(text, keepScroll) {
@@ -2166,6 +2211,26 @@
       body.innerHTML = fmtExplain(text);
       if (!keepScroll) body.scrollTop = 0;
       renderMath(body);
+    }
+
+    function showQuestionConversation() {
+      const body = $('explainBody');
+      body.innerHTML = '';
+      explainQuestionHistory.forEach(message => {
+        const turn = document.createElement('section');
+        turn.className = 'ex-question-turn ' + (message.role === 'user' ? 'user' : 'assistant');
+        const label = document.createElement('div');
+        label.className = 'ex-question-speaker';
+        label.textContent = message.role === 'user' ? 'You' : 'PRIME PDF Assistant';
+        const content = document.createElement('div');
+        content.className = 'ex-question-content';
+        if (message.role === 'user') content.textContent = message.content;
+        else content.innerHTML = fmtExplain(message.content);
+        turn.append(label, content);
+        body.appendChild(turn);
+      });
+      renderMath(body);
+      body.scrollTop = body.scrollHeight;
     }
 
     function setQuotaLine(q) {
@@ -2301,7 +2366,12 @@
 
       // A question is unique to the student's prompt, so never reuse a cached
       // answer from a different question on the same page.
-      if (mode !== 'solve' && explainCache.has(ck)) { exReq++; setExBusy(false); showAnswer(explainCache.get(ck)); return; }
+      if (!['solve', 'question'].includes(mode) && explainCache.has(ck)) { exReq++; setExBusy(false); showAnswer(explainCache.get(ck)); return; }
+      const currentMaterialKey = String(material.id || material.file_url);
+      if (explainQuestionMaterialKey !== currentMaterialKey) {
+        explainQuestionHistory = [];
+        explainQuestionMaterialKey = currentMaterialKey;
+      }
 
       const myReq = ++exReq;            // a newer request (or closing the panel) makes this one stale
       const controller = new AbortController();
@@ -2309,6 +2379,8 @@
       setExBusy(true);
       const wait = mode === 'more'
         ? 'Writing the detailed explanation for page ' + n + '…'
+        : mode === 'question'
+        ? 'Reading your question in the context of page ' + n + '…'
         : mode === 'solve'
         ? 'Solving your question using page ' + n + '…'
         : 'Reading page ' + n + '…';
@@ -2336,8 +2408,11 @@
             category: material.category,
             page: n,
             mode,
-            ...(mode === 'solve' ? { question: String(question || '').trim().slice(0, 2000) } : {}),
-            ...payload
+            ...payload,
+            ...(['solve', 'question'].includes(mode) ? {
+              question: String(question || '').trim().slice(0, 2000),
+              ...(mode === 'question' ? { question_history: explainQuestionHistory.slice(-8) } : {})
+            } : {})
           }, 60000, null, controller.signal);
           if (resp.status === 401) throw new Error('Your session expired. Please log in again.');
           if (resp.status === 429 && data && data.code === 'AI_LIMIT') {
@@ -2353,9 +2428,20 @@
           text = data.explanation;
         }
 
-        if (mode !== 'solve') explainCache.set(ck, text); // solved answers are prompt-specific
+        if (!['solve', 'question'].includes(mode)) explainCache.set(ck, text); // questions are prompt-specific
         if (myReq !== exReq) return;
-        showAnswer(text, mode === 'more');   // keep the reading position after a streamed answer
+        if (mode === 'question') {
+          explainQuestionHistory.push(
+            { role: 'user', content: 'Page ' + n + ': ' + String(question || '').trim().slice(0, 2000) },
+            { role: 'assistant', content: text }
+          );
+          explainQuestionHistory = explainQuestionHistory.slice(-8);
+          lastExplainQuestion = String(question || '').trim().slice(0, 2000);
+          showQuestionConversation();
+        } else {
+          showAnswer(text, mode === 'more');   // keep the reading position after a streamed answer
+        }
+        return text;
       } catch (err) {
         if (myReq === exReq) showExError(err.message);
       } finally {
@@ -2381,8 +2467,7 @@
       const materialKey = String(material.id || material.file_url);
       setExMode('all');
       setExBusy(true);
-      $('explainSheet').hidden = false;
-      syncExplainFab();
+      revealExplainPanel();
       const body = $('explainBody');
       body.innerHTML = '<p class="ex-all-intro">PRIME AI will explain all ' + pageCount + ' pages in order. Each page will appear below before the next page is processed. Keep this panel open while the explanation is being generated.</p>';
       setQuotaLine(null);
@@ -2502,8 +2587,7 @@
       const myReq = ++exReq;
       exMode = action;
       $('explainTitle').textContent = action === 'summary' ? 'PDF revision summary' : 'PDF flashcards';
-      $('explainSheet').hidden = false;
-      syncExplainFab();
+      revealExplainPanel();
       setQuotaLine(null);
       if (pdfStudyCache.has(cacheKey)) {
         renderMaterialStudyTool(action, pdfStudyCache.get(cacheKey));
@@ -2553,32 +2637,74 @@
       }
     }
 
+    function revealExplainPanel() {
+      $('explainSheet').hidden = false;
+      $('app').classList.add('explain-open');
+      syncExplainFab();
+      syncExNextPage();
+    }
+
+    async function openTutorForQuestion() {
+      const question = $('exQuestion').value.trim();
+      if (!question) { toast('Enter the question you want PRIME AI Tutor to solve.'); $('exQuestion').focus(); return; }
+      if (question.length > 2000) { toast('Keep your question under 2,000 characters.'); return; }
+      const page = Math.max(1, sheetPage || currentPage || 1);
+      const handoff = {
+        question,
+        material_title: String(material && material.title || 'Course material').slice(0, 300),
+        course: String(material && (material.course || material.category) || '').slice(0, 120),
+        page,
+        page_text: '',
+        image: ''
+      };
+      try {
+        const payload = await getPagePayload(page);
+        handoff.page_text = String(payload.text || '').slice(0, 12000);
+        if (payload.image) handoff.image = 'data:image/jpeg;base64,' + payload.image;
+      } catch (error) {
+        console.warn('[PDF to PRIME AI Tutor] Page context could not be prepared:', error);
+      }
+      try {
+        sessionStorage.setItem('prime_pdf_tutor_handoff_v1', JSON.stringify(handoff));
+      } catch (storageError) {
+        handoff.image = '';
+        handoff.page_text = handoff.page_text.slice(0, 5000);
+        try {
+          sessionStorage.setItem('prime_pdf_tutor_handoff_v1', JSON.stringify(handoff));
+        } catch {
+          const fallback = 'Please solve this question step by step. Material: ' + handoff.material_title + ', page ' + page + '. Question: ' + question;
+          window.location.href = '/ai-tutor.html?ask=' + encodeURIComponent(fallback.slice(0, 1000));
+          return;
+        }
+      }
+      window.location.href = '/ai-tutor.html?from=pdf-reader';
+    }
+
     function openExplain() {
       if (!pdfDoc && !officeMode) return;
       const slideInput = $('exSlide');
-      if (officeMode && officeUnit === 'image') {        // a single picture: nothing to pick
+      if (officeMode && officeUnit === 'image') {
         slideInput.hidden = true;
         sheetPage = 1;
-      } else if (officeMode) {                           // fallback viewer: the student picks the slide/page number
+      } else if (officeMode) {
         slideInput.hidden = false;
         slideInput.setAttribute('aria-label', officeUnit === 'slide' ? 'Slide number' : 'Page number');
         slideInput.title = officeUnit === 'slide' ? 'Slide number' : 'Page number';
         sheetPage = Math.max(1, parseInt(slideInput.value, 10) || 1);
       } else {
         slideInput.hidden = true;
-        sheetPage = currentPage;                         // capture the page the student is on right now
+        sheetPage = currentPage;
       }
-      $('explainSheet').hidden = false;
-      syncExplainFab();
-      syncExNextPage();
+      revealExplainPanel();
       runExplain('explain');
     }
 
     function closeExplain() {
       abortActiveExplain();
-      exReq++;                                           // ignore any answer still on its way
+      exReq++;
       setExBusy(false);
       $('explainSheet').hidden = true;
+      $('app').classList.remove('explain-open');
       sheetPage = 0;
       syncExplainFab();
     }
@@ -2590,23 +2716,39 @@
     });
     $('explainFab').addEventListener('click', openExplain);
     $('explainClose').addEventListener('click', closeExplain);
-    $('exSolveQuestion').addEventListener('click', () => {
-      const question = $('exQuestion').value.trim();
-      if (!question) { toast('Type a question about this page first.'); $('exQuestion').focus(); return; }
-      if (question.length > 2000) { toast('Keep your question under 2,000 characters.'); return; }
-      runExplain('solve', question);
+    $('explainMinimize').addEventListener('click', closeExplain);
+    $('exAsk').addEventListener('click', () => {
+      $('exQuestionTools').hidden = false;
+      $('exQuestion').focus();
     });
+    $('exAskSend').addEventListener('click', async () => {
+      const question = $('exQuestion').value.trim();
+      if (!question) { toast('Type a question about this material first.'); $('exQuestion').focus(); return; }
+      if (question.length > 2000) { toast('Keep your question under 2,000 characters.'); return; }
+      const answer = await runExplain('question', question);
+      if (answer) $('exQuestion').value = '';
+    });
+    $('exTutorSolve').addEventListener('click', openTutorForQuestion);
     $('exQuestion').addEventListener('keydown', event => {
       if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
-        $('exSolveQuestion').click();
+        $('exAskSend').click();
       }
     });
     $('exPdfSummary').addEventListener('click', () => runMaterialStudyTool('summary'));
     $('exPdfFlashcards').addEventListener('click', () => runMaterialStudyTool('flashcards'));
     $('exAll').addEventListener('click', runExplainAll);
+    $('exExplainPage').addEventListener('click', () => {
+      if (officeMode && officeUnit === 'image') sheetPage = 1;
+      else if (officeMode) sheetPage = Math.max(1, parseInt($('exSlide').value, 10) || 1);
+      else sheetPage = currentPage;
+      runExplain('explain');
+    });
     $('exMore').addEventListener('click', () => runExplain('more'));
-    $('exSimpler').addEventListener('click', () => runExplain('simpler'));
+    $('exSimpler').addEventListener('click', () => {
+      if (!officeMode) sheetPage = currentPage;
+      runExplain('simpler');
+    });
     $('exExample').addEventListener('click', () => runExplain('example'));
     $('exNextPage').addEventListener('click', () => {
       const pageCount = pdfDoc ? pdfDoc.numPages : ((officeSlides && officeSlides.length) || 1);
@@ -2621,6 +2763,7 @@
     $('exRetry').addEventListener('click', () => {
       if (exMode === 'all') return runExplainAll();
       if (exMode === 'summary' || exMode === 'flashcards') return runMaterialStudyTool(exMode);
+      if (exMode === 'question') return runExplain('question', lastExplainQuestion);
       if (exMode === 'solve') return runExplain('solve', $('exQuestion').value);
       return runExplain(exMode || 'explain');
     });
