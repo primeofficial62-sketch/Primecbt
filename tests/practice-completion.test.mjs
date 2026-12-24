@@ -50,7 +50,7 @@ test('results page uses the PRIME CBT palette and nests explanations inside the 
 });
 
 test('CBT examination screen has no persistent bottom navigation', () => {
-  assert.match(exam, /<body class="cbt-session-page">/);
+  assert.match(exam, /<body class="cbt-session-page"(?: data-bottom-nav="off")?>/);
   assert.doesNotMatch(exam, /class="pn-bottom"/);
   assert.doesNotMatch(exam, /nav\\.js\\?/);
   assert.doesNotMatch(exam, /nav\\.css\\?/);
