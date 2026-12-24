@@ -70,3 +70,14 @@ test("Premium interface uses one consistent PRIME CBT Premium identity", () => {
   assert.match(quota, /PRIME CBT Premium includes:/);
   assert.match(receipt, /Open PRIME CBT Premium/);
 });
+
+
+test("Premium dropdown entry has neutral interaction styling with no green active state", () => {
+  const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
+  assert.match(home, /id="prime-premium-dropdown-neutral-interaction"/);
+  assert.match(home, /#primeGoProEntry:active/);
+  assert.match(home, /#primeGoProEntry:hover/);
+  assert.match(home, /#primeGoProEntry:focus-visible/);
+  assert.match(home, /background:transparent!important/);
+  assert.match(home, /box-shadow:none!important/);
+});
