@@ -32,6 +32,8 @@ test('Weak Topics RPC is authenticated, owner-scoped and bounded', () => {
 
 test('Practice and Timed modes are selectable and default to untimed Practice', () => {
   assert.match(setup, /mode: 'practice'/);
+  assert.match(setup, /PREF_KEY = 'primecbt:practice-setup-v2'/);
+  assert.match(setup, /hasCurrentPrefs && \['practice', 'timed'\]\.includes\(saved\.mode\)/);
   assert.doesNotMatch(setup, /state\.mode = 'timed'; \/\/ Practice Questions/);
   assert.match(setup, /\$\('modeSection'\)\.hidden = state\.kind !== 'generic'/);
   assert.match(setup, /data-value="practice"/);
