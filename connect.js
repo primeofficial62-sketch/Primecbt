@@ -11,13 +11,29 @@ function toast(s){const n=$('communityToast');if(!n)return;n.textContent=s;n.cla
 function avatarSrc(value){const raw=String(value||'').trim();if(/^https?:\/\//i.test(raw)||raw.startsWith('/')||raw.startsWith('data:'))return raw;if(raw&&!raw.includes('://')){try{return db.storage.from('avatars').getPublicUrl(raw).data.publicUrl||''}catch(e){}}return ''}
 function imageNode(url,cls,name){const wrap=document.createElement('span');wrap.className=cls;url=avatarSrc(url);if(url){const img=document.createElement('img');img.src=url;img.alt='';img.loading='lazy';img.onerror=()=>{wrap.textContent=initials(name)};wrap.append(img)}else wrap.textContent=initials(name);return wrap}
 function setConnectInbox(view){
- const groups=view!=='messages';
+ const groups=view==='groups',messages=view==='messages',discover=view==='discover';
  $('connectGroupsSection').hidden=!groups;
- $('connectDmsSection').hidden=groups;
- $('connectGroupsTab').classList.toggle('is-active',groups);
- $('connectMessagesTab').classList.toggle('is-active',!groups);
- $('connectGroupsTab').setAttribute('aria-selected',String(groups));
- $('connectMessagesTab').setAttribute('aria-selected',String(!groups));
+ $('connectDmsSection').hidden=!messages;
+ $('connectDiscoverSection').hidden=!discover;
+ [['connectGroupsTab',groups],['connectMessagesTab',messages],['connectDiscoverTab',discover]].forEach(([id,on])=>{$(id).classList.toggle('is-active',on);$(id).setAttribute('aria-selected',String(on))});
+ if(discover)loadDiscoverGroups().catch(e=>{console.warn('[Connect discover]',e);$('connectDiscoverState').textContent='Could not load public groups.';$('connectDiscoverState').hidden=false});
+}
+async function loadDiscoverGroups(){
+ const host=$('connectDiscoverList'),state=$('connectDiscoverState');state.hidden=false;state.textContent='Finding public groups…';
+ const {data,error}=await db.from('connect_groups').select('id,name,description,course,visibility,cover_image_url,created_at,owner_id').eq('is_active',true).eq('visibility','public').order('sort_order').order('created_at',{ascending:false}).limit(100);
+ if(error)throw error;
+ const {data:members,error:memberError}=await db.from('connect_group_members').select('group_id').eq('user_id',me.id);if(memberError)throw memberError;
+ const joined=new Set((members||[]).map(x=>x.group_id));
+ const rows=(data||[]).filter(g=>!joined.has(g.id));
+ host.replaceChildren();
+ rows.forEach(g=>{
+  const card=document.createElement('article');card.className='connect-discover-card';
+  const top=document.createElement('div');top.className='connect-discover-card-top';top.append(imageNode(g.cover_image_url,'connect-group-avatar',g.name));
+  const meta=document.createElement('div');meta.className='connect-discover-card-copy';const title=document.createElement('strong');title.textContent=g.name;const desc=document.createElement('span');desc.textContent=g.description||g.course||'Student community';meta.append(title,desc);top.append(meta);
+  const action=document.createElement('button');action.type='button';action.textContent='Join group';action.addEventListener('click',async()=>{action.disabled=true;const joinedResult=await db.from('connect_group_members').insert({group_id:g.id,user_id:me.id});if(joinedResult.error){action.disabled=false;toast(joinedResult.error.message||'Could not join this group.');return}toast('You joined '+g.name+'.');await loadGroups();setConnectInbox('groups')});
+  card.append(top,action);host.append(card);
+ });
+ state.textContent=rows.length?'':'You have joined all available public groups.';state.hidden=rows.length>0;
 }
 function switchSpace(space){
  const connect=space==='connect';
@@ -540,7 +556,7 @@ function init(){if(connectInitStarted)return;connectInitStarted=true;const ann=$
  $('connectDirectorySearch').addEventListener('input',e=>{clearTimeout(searchTimer);directoryQuery=e.target.value.trim();$('connectUserSearch').value=directoryQuery;searchTimer=setTimeout(()=>loadDirectory(true).catch(err=>{console.warn('[Connect directory search]',err);toast('Student search failed. Please try again.')}),250)});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('connectDirectoryPanel').hidden)closePeopleDirectory()});
   $('connectGroupsTab').addEventListener('click',()=>setConnectInbox('groups'));
- $('connectMessagesTab').addEventListener('click',()=>setConnectInbox('messages'));
+ $('connectMessagesTab').addEventListener('click',()=>setConnectInbox('messages'));$('connectDiscoverTab').addEventListener('click',()=>setConnectInbox('discover'));
  $('connectChatSearchToggle').addEventListener('click',toggleChatSearch);$('connectChatSearchInput').addEventListener('input',filterChatMessages);$('connectChatSearchClear').addEventListener('click',()=>{$('connectChatSearchInput').value='';filterChatMessages();$('connectChatSearchInput').focus()});$('connectChatMore').addEventListener('click',()=>conversationOptions().catch(console.warn));
  $('connectGroupInfoTrigger').addEventListener('click',()=>openGroupDetails().catch(e=>toast(e.message||'Group details unavailable.')));$('connectDetailsBack').addEventListener('click',()=>{if(history.state?.primeConnectDetails)history.back();else $('connectGroupDetails').hidden=true});$('connectSaveGroupDetails').addEventListener('click',saveGroupDetails);$('connectGroupCoverInput').addEventListener('change',previewGroupCover);$('connectGroupSearchInput').addEventListener('input',e=>{clearTimeout(groupSearchTimer);const value=e.target.value;groupSearchTimer=setTimeout(()=>searchGroupMessages(value).catch(err=>toast(err.message||'Search failed.')),260)});$('connectAddMembersSearch').addEventListener('input',e=>{clearTimeout(memberSearchTimer);memberSearchTimer=setTimeout(()=>searchGroupMembers(e.target.value.trim()),250)});$('connectAddSelected').addEventListener('click',addSelectedGroupMembers);$('connectAddAll').addEventListener('click',addAllGroupMembers);$('connectInviteCopy').addEventListener('click',createGroupInvite);$('connectInviteRegenerate').addEventListener('click',regenerateGroupInvite);$('connectInviteRevoke').addEventListener('click',revokeGroupInvites);$('connectLeaveGroup').addEventListener('click',()=>leaveCurrentGroup().catch(console.warn));$('connectMuteGroup').addEventListener('change',async e=>{const {error}=await db.rpc('connect_set_group_muted',{p_group_id:active.id,p_muted:e.target.checked});if(error){e.target.checked=!e.target.checked;toast(error.message||'Notification preference could not be saved.')}else toast(e.target.checked?'Group muted.':'Group notifications enabled.')});$('connectPresenceVisibility').addEventListener('change',async e=>{const {error}=await db.rpc('connect_set_online_visibility',{p_show_online:e.target.checked});if(error){e.target.checked=!e.target.checked;toast(error.message||'Online visibility could not be saved.');return}showOnline=e.target.checked;if(chatChannel){if(showOnline)await chatChannel.track({user_id:me.id,online_at:new Date().toISOString()});else await chatChannel.untrack()}toast(showOnline?'Online status is visible to chat members.':'Online status is hidden.');});
  $('connectReplyCancel').addEventListener('click',()=>{replyTarget=null;updateComposerPreviews()});
