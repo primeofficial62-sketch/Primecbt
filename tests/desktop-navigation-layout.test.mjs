@@ -31,7 +31,7 @@ test('the shared desktop drawer exposes the same core student destinations every
     "['home.html', 'Home']",
     "['practice.html', 'Practice']",
     "['my-courses.html', 'My Courses']",
-    "['materials.html', 'Materials']",
+    "['materials.html', 'Learn']",
     "['community.html', 'Community']",
     "['my-study-plan.html', 'Study Plan']",
     "['profile.html', 'Profile']"
@@ -81,4 +81,36 @@ test('My Courses and Study Plan retain the mobile bottom navigation', async () =
     const page = await readFile(new URL('../' + file, import.meta.url), 'utf8');
     assert.doesNotMatch(page.match(/<body\\b[^>]*>/i)?.[0] || '', /data-bottom-nav="off"/);
   }
+});
+
+
+test('the canonical desktop drawer has every destination in the approved order and calls Materials Learn', async () => {
+  const shared = await readFile(new URL('../nav.js', import.meta.url), 'utf8');
+  const ordered = [
+    "['home.html', 'Home']",
+    "['practice.html', 'Practice']",
+    "['my-courses.html', 'My Courses']",
+    "['materials.html', 'Learn']",
+    "['community.html', 'Community']",
+    "['my-study-plan.html', 'Study Plan']",
+    "['profile.html', 'Profile']"
+  ];
+  let previous = -1;
+  for (const item of ordered) {
+    const next = shared.indexOf(item);
+    assert.ok(next > previous, item + ' must be present in canonical order');
+    previous = next;
+  }
+  assert.ok(shared.includes('Support &amp; Review'));
+  assert.ok(shared.includes('Log out'));
+  assert.ok(shared.includes("['materials.html', 'Learn', I.materials]"));
+});
+
+test('the desktop hamburger uses one fixed viewport position and never replaces page back controls', async () => {
+  const shared = await readFile(new URL('../nav.js', import.meta.url), 'utf8');
+  const styles = await readFile(new URL('../nav.css', import.meta.url), 'utf8');
+  assert.ok(shared.includes("burger.type = 'button'; burger.className = 'pn-burger pn-burger--float'"));
+  assert.ok(shared.includes('b.appendChild(burger)'));
+  assert.ok(!shared.includes('parentNode.insertBefore(burger, back)'));
+  assert.ok(styles.includes('top:18px!important;left:18px!important;z-index:101!important'));
 });
