@@ -26,6 +26,7 @@ test('Paid access requires a verified successful non-test payment for the active
   assert.match(migration, /pp\.paid_at is not null/);
   assert.match(migration, /pp\.reference not like 'TEST-%'/);
   assert.match(migration, /pp\.plan_code = p\.plan_code/);
+  assert.match(migration, /uid = auth\.uid\(\)/);
   assert.match(migration, /p\.plan_expires_at is null or p\.plan_expires_at > now\(\)/);
   assert.doesNotMatch(migration.match(/create or replace function public\.is_pro[\s\S]*?\$function\$;/)?.[0] || '', /public\.pro_mode\(\) = 'live' or/);
 });
