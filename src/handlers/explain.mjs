@@ -26,6 +26,8 @@ End with 3-5 concise bullets and one "Remember this" sentence.
 
 Write a genuinely detailed teaching explanation, normally 600-850 words for a content-rich page. Do not give a brief summary when the page contains substantial material. Explain every meaningful paragraph, heading, bullet, definition, process, formula and example in the order shown. Unpack difficult ideas in plain language, explain why each point matters, and connect related ideas without introducing unsupported facts. For calculations, show the method step by step and explain each symbol and unit. For diagrams and tables, walk through the visible labels, parts, comparisons and relationships. Add a second clarifying example where it materially improves understanding. Include common student misunderstandings and likely exam angles only when grounded in the page. Do not pad a sparse page: explain honestly what is visible and what is missing. Use **bold** for important terms, bullets for lists, numbered steps for sequences, and LaTeX for mathematics. End with a useful recap and a clear "Remember this" takeaway.`;
 
+const QUESTION_SYSTEM = `You are PRIME CBT's PDF Explanation Assistant. Answer the student's question using the supplied open-material page text and/or page image as your primary source. Maintain the supplied conversation history so follow-up questions such as “why?”, “what about the second point?” and “explain that again” are understood. Be clear, accurate and appropriately detailed for a university student. Preserve scientific terminology, equations, units and mathematical notation. Explain concepts, definitions, principles, labels, diagrams and statements that are supported by the material. If the source does not contain enough information, say what is missing and distinguish any general background explanation from facts in the document. Do not invent unreadable text, labels, values or course-specific facts. If the student asks you to solve a specific academic exercise or calculation, do not solve it here; direct them to the separate PRIME AI Tutor for a full worked solution. Format mathematics in LaTeX and use concise headings where useful.`;
+
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
@@ -138,23 +140,23 @@ function nextPacificMidnight() {
   const next = new Date(la); next.setHours(24, 0, 0, 0);
   return now.getTime() + (next.getTime() - la.getTime());
 }
-async function openAiExplanation(env, prompt, image) {
+async function openAiExplanation(env, prompt, image, system = SYSTEM) {
   const key = env.OPENAI_API_KEY; if (!key) return "";
   try {
     const content = [{ type: "text", text: prompt }];
     if (image) content.push({ type: "image_url", image_url: { url: /^data:image\\//i.test(image) ? image : "data:image/jpeg;base64," + image } });
-    const response = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ model: env.OPENAI_ASSISTANT_MODEL || "gpt-4o-mini", messages: [{ role: "system", content: SYSTEM }, { role: "user", content: image ? content : prompt }], max_tokens: 2600 }), signal: AbortSignal.timeout(20000) });
+    const response = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ model: env.OPENAI_ASSISTANT_MODEL || "gpt-4o-mini", messages: [{ role: "system", content: system }, { role: "user", content: image ? content : prompt }], max_tokens: 2600 }), signal: AbortSignal.timeout(20000) });
     if (!response.ok) { console.error("OpenAI page explanation fallback:", response.status); return ""; }
     const data = await response.json(), answer = data.choices?.[0]?.message?.content;
     return typeof answer === "string" ? answer.trim() : "";
   } catch (error) { console.error("OpenAI page explanation failed:", error?.message || String(error)); return ""; }
 }
-async function cloudflareExplanation(env, prompt) {
+async function cloudflareExplanation(env, prompt, system = SYSTEM) {
   const token = env.CLOUDFLARE_API_TOKEN, account = env.CLOUDFLARE_ACCOUNT_ID;
   if (!token || !account) return "";
   try {
     const model = env.CLOUDFLARE_ASSISTANT_MODEL || "@cf/meta/llama-3.1-8b-instruct";
-    const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(account) + "/ai/run/" + encodeURIComponent(model), { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt }], max_tokens: 900 }), signal: AbortSignal.timeout(20000) });
+    const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(account) + "/ai/run/" + encodeURIComponent(model), { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ role: "system", content: system }, { role: "user", content: prompt }], max_tokens: 900 }), signal: AbortSignal.timeout(20000) });
     if (!response.ok) { console.error("Cloudflare page explanation fallback:", response.status); return ""; }
     const data = await response.json(), answer = data?.result?.response || data?.result?.output_text || data?.result?.output || "";
     return typeof answer === "string" ? answer.trim() : "";
@@ -184,16 +186,27 @@ export async function handleExplain(request, env, ctx) {
     let body;
     try { body = await request.json(); } catch { body = {}; }
     const page = parseInt(body.page, 10);
-    const mode = ["explain", "simpler", "example", "solve"].includes(body.mode) ? body.mode : "explain";
+    const mode = ["explain", "simpler", "example", "question", "solve"].includes(body.mode) ? body.mode : "explain";
     const pageText = String(body.text ?? "").slice(0, 12000);
     const image = String(body.image ?? "");
     const materialKey = String(body.material_key ?? "").slice(0, 500);
     const question = String(body.question ?? "").trim().slice(0, 2000);
+    const focusText = String(body.focus_text ?? "").trim().slice(0, 1000);
+    let historyBudget = 12000;
+    const questionHistory = (Array.isArray(body.question_history) ? body.question_history : [])
+      .slice(-8)
+      .map(item => {
+        if (!item || !["user", "assistant"].includes(item.role)) return null;
+        const content = String(item.content ?? "").trim().slice(0, Math.min(3000, historyBudget));
+        historyBudget -= content.length;
+        return content ? { role: item.role, content } : null;
+      })
+      .filter(Boolean);
     if (!page || !materialKey || (!pageText && !image)) {
       return json({ error: "Nothing to explain on this page." }, 400);
     }
-    if (mode === "solve" && !question) {
-      return json({ error: "Enter the question you want PRIME AI to solve." }, 400);
+    if (["solve", "question"].includes(mode) && !question) {
+      return json({ error: "Enter your question first." }, 400);
     }
     if (image.length > 2500000) return json({ error: "This page is too large to read." }, 400);
 
@@ -216,14 +229,24 @@ export async function handleExplain(request, env, ctx) {
     const title = String(body.title ?? "Untitled material").slice(0, 300);
     const course = String(body.category ?? body.course ?? "").slice(0, 120);
     const instruction = mode === "simpler"
-      ? "Explain this page again in simpler words, step by step, for a student who is struggling."
+      ? (focusText
+        ? "Explain the selected concept from this page in simpler words, step by step. Stay focused on the selected concept, preserve its academic meaning, and use a small example if helpful."
+        : "Identify the most difficult or central concept on this page and explain it in simpler words, step by step, for a student who is struggling.")
       : mode === "example"
       ? "Give one or two clear, worked examples that make this page easier to understand."
+      : mode === "question"
+      ? "Answer the student's current question about this material. Use previous turns only to understand follow-ups, and keep the answer grounded in the supplied page."
       : mode === "solve"
       ? "Solve the student's exact question step by step using only the supplied page. Show the relevant formula, method, substitutions, working and final answer where applicable. Explain why each step is valid. If the page does not contain enough information, state what is missing instead of guessing."
       : "Explain this page clearly and thoroughly.";
-    const prompt = "Material: " + title + (course ? " (" + course + ")" : "") + "\nPage: " + page + "\nTask: " + instruction +
-      (mode === "solve" ? "\nSTUDENT QUESTION: " + question : "") + "\n\n" +
+    const historyText = mode === "question" && questionHistory.length
+      ? "\nPREVIOUS CONVERSATION (oldest first):\n" + questionHistory.map(item => (item.role === "user" ? "STUDENT: " : "PRIME PDF ASSISTANT: ") + item.content).join("\n\n")
+      : "";
+    const activeSystem = mode === "question" ? QUESTION_SYSTEM : SYSTEM;
+    const prompt = (mode === "question" ? QUESTION_SYSTEM + "\n\n" : "") +
+      "Material: " + title + (course ? " (" + course + ")" : "") + "\nPage: " + page + "\nTask: " + instruction +
+      historyText + (["solve", "question"].includes(mode) ? "\nCURRENT STUDENT QUESTION: " + question : "") +
+      (mode === "simpler" && focusText ? "\nSTUDENT-SELECTED CONCEPT:\n" + focusText : "") + "\n\n" +
       (pageText ? "Page text:\n" + pageText : "The page is attached as an image. Read the visible content carefully.");
     const imageData = image.replace(/^data:image\/[^;]+;base64,/i, "");
     const geminiParts = [{ text: prompt }];
@@ -252,12 +275,12 @@ export async function handleExplain(request, env, ctx) {
     })());
 
     if (!image) {
-      addAttempt("Groq", () => groqText(env, cfg.url, SYSTEM, prompt, {
+      addAttempt("Groq", () => groqText(env, cfg.url, activeSystem, prompt, {
         maxTokens: 2200, timeoutMs: 16000, reasoningEffort: "low"
       }));
-      addAttempt("Cloudflare AI", () => cloudflareExplanation(env, prompt));
+      addAttempt("Cloudflare AI", () => cloudflareExplanation(env, prompt, activeSystem));
     }
-    addAttempt("OpenAI", () => openAiExplanation(env, prompt, image));
+    addAttempt("OpenAI", () => openAiExplanation(env, prompt, image, activeSystem));
 
     // Gemini remains available as a parallel fallback rather than waiting for
     // every other provider to fail in sequence.
