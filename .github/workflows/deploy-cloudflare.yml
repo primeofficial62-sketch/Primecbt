@@ -96,6 +96,13 @@ jobs:
               assert status == 200, "Home page failed"
               assert b"prime-unified-theme.css?v=10" in home, "Unified app theme was not injected on Home"
 
+              status, results = get(base, "/results.html")
+              print("RESULTS", base, status, len(results))
+              assert status == 200, "Results page failed"
+              assert b"Single page colour" in results, "Results page source marker is missing"
+              assert b"prime-unified-theme.css" not in results, "Global navy theme must not override the results page"
+              assert b"#10182B" in results, "Results page single-colour surface is missing"
+
               status, css = get(base, "/prime-unified-theme.css")
               print("THEME_CSS", status, len(css))
               assert status == 200 and b"#070D1C" in css and b"#31D3A2" in css, "Navy/emerald theme CSS is missing or stale"
