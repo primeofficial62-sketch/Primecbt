@@ -44,3 +44,13 @@ test("Home profile dropdown entry always routes to the dedicated Premium page in
   assert.match(popup, /if \(introSeen\) return/);
   assert.doesNotMatch(popup, /window\.PrimePro\.openPlans\(\);\s*\}\);/);
 });
+
+test("main Profile My Plan shortcut routes to the dedicated Premium page", () => {
+  const profile = readFileSync(new URL("../profile.html", import.meta.url), "utf8");
+  assert.match(profile, /id="planShortcut"/);
+  assert.match(profile, /window\.location\.assign\('\/premium\.html'\)/);
+  assert.doesNotMatch(profile, /\$\('planShortcut'\)\.addEventListener\('click',[\s\S]{0,180}?PrimePro\.openPlans\(\)/);
+  // Keep plan status sourced from the existing subscription integration.
+  assert.match(profile, /PrimePro\.init\(sb, \{ intro: false \}\)/);
+  assert.match(profile, /PrimePro\.status\(\)/);
+});
