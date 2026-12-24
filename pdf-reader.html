@@ -1308,6 +1308,8 @@
       if (farIO) farIO.disconnect();
       pagesEl.innerHTML = '';
       pageEls = []; rendered = {}; wanted = new Set(); thumbCache.clear();
+      // Cancel AI work from the previous document before resetting the reader.
+      abortActiveExplain();
       // AI explain: start fresh for the new document
       exReq++; explainBusy = false;
       sheetPage = 0;
