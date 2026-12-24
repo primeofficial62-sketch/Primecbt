@@ -28,23 +28,25 @@ where plan = 'free'
 do $migration$
 declare
   v_definition text;
-  v_original text;
+  v_old text := $old$if feature_key in ('unlimited_practice', 'full_mock_exams', 'advanced_practice_modes') then
+      -- PRIME CBT Practice is deliberately free and unlimited for all signed-in students.
+      feature_enabled := true;
+    else
+      feature_enabled :=
+        coalesce((global_flags ->> feature_key)::boolean, false)
+        and coalesce((plan_features -> tier ->> feature_key)::boolean, false)
+        and (tier = 'basic' or has_access);
+    end if;$old$;
+  v_new text := $new$feature_enabled :=
+        coalesce((global_flags ->> feature_key)::boolean, false)
+        and coalesce((plan_features -> tier ->> feature_key)::boolean, false)
+        and (tier = 'basic' or has_access);$new$;
 begin
-  select pg_get_functiondef('public.premium_access_status()'::regprocedure)
-    into v_definition;
-  v_original := v_definition;
-
-  v_definition := regexp_replace(
-    v_definition,
-    'if feature_key in \(''unlimited_practice'', ''full_mock_exams'', ''advanced_practice_modes''\) then\s*-- PRIME CBT Practice is deliberately free and unlimited for all signed-in students\.\s*feature_enabled := true;\s*else\s*feature_enabled :=',
-    'feature_enabled :=',
-    'g'
-  );
-
-  if v_definition = v_original then
+  v_definition := pg_get_functiondef('public.premium_access_status()'::regprocedure);
+  if position(v_old in v_definition) = 0 then
     raise exception 'Could not locate the old unconditional Practice entitlement override';
   end if;
-
+  v_definition := replace(v_definition, v_old, v_new);
   execute v_definition;
 end;
 $migration$;
