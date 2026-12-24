@@ -73,6 +73,7 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(redesign,/Scholarships, bursaries, fellowships and student funding/);
  assert.match(redesign,/Jobs, internships, graduate roles and remote opportunities/);
  assert.match(redesign,/const safeRows=rows\.filter/);
+ assert.match(redesign,/const political=\/\\b/);
  assert.match(redesign,/primeExploreRefreshTimer/);
  assert.ok(techPaginationMigration.includes("values ('Tech','Tech','both',85,true)"));
  assert.ok(techPaginationMigration.includes('connect_group_member_profiles_page'));
