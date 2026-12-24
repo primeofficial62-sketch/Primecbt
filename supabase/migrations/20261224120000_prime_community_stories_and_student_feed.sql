@@ -247,7 +247,7 @@ create or replace function public.prime_community_member_post_topic_guard()
 returns trigger language plpgsql set search_path=public,pg_temp as $$
 declare v_body text:=lower(coalesce(new.body,''));
 begin
- if v_body ~* '\m(election|electoral|presidential|presidency|governor|governorship|senator|senate|political party|campaign rally|apc|pdp|labour party|inec|politics|politician|coup|kidnap|bandit|armed robbery|murder|terror attack|communal clash)\M' then
+ if v_body ~* '\m(election|electoral|presidential|presidency|governor|governorship|senator|senate|political party|campaign rally|apc|pdp|labour party|inec|politics|political|politician|coup|kidnap|bandit|armed robbery|murder|terror attack|communal clash)\M' then
   raise exception 'Community posts must focus on education, campus life, opportunities, skills or student projects.';
  end if;
  return new;
