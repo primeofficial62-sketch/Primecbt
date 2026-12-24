@@ -937,9 +937,16 @@ html,body{background:#070D1C!important;color:#F8FAFC!important;width:100%;max-wi
         });
         $('signOutButton').addEventListener('click', async function () {
           this.disabled = true;
-          try { if (sb) await sb.auth.signOut(); }
-          catch (error) { console.error('[profile] sign out failed:', error); }
-          window.location.replace('auth.html?mode=login');
+          try {
+            if (!sb) throw new Error('The account service is unavailable. Please refresh and try again.');
+            const { error } = await sb.auth.signOut();
+            if (error) throw error;
+            window.location.replace('auth.html?mode=login');
+          } catch (error) {
+            console.error('[profile] sign out failed:', error);
+            this.disabled = false;
+            showStatus((error && error.message) || 'Could not sign out. Please try again.');
+          }
         });
 
         sb.auth.onAuthStateChange((event) => {
