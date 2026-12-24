@@ -185,12 +185,12 @@ create policy community_member_post_saves_remove on public.community_member_post
 
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values
- ('community-stories','community-stories',true,52428800,array['image/jpeg','image/png','image/webp','video/mp4','video/webm']),
- ('community-member-media','community-member-media',true,52428800,array['image/jpeg','image/png','image/webp','video/mp4','video/webm'])
+ ('community-stories','community-stories',false,52428800,array['image/jpeg','image/png','image/webp','video/mp4','video/webm']),
+ ('community-member-media','community-member-media',false,52428800,array['image/jpeg','image/png','image/webp','video/mp4','video/webm'])
 on conflict(id) do update set public=true,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
 
 drop policy if exists community_stories_media_read on storage.objects;
-create policy community_stories_media_read on storage.objects for select to public using(bucket_id='community-stories');
+create policy community_stories_media_read on storage.objects for select to authenticated using(bucket_id='community-stories' and exists(select 1 from public.community_stories s where s.media_path=name and (s.expires_at is null or s.expires_at>now()) and (s.audience_scope='global' or s.school_id=(select school_id from public.profiles where id=(select auth.uid())))));
 drop policy if exists community_stories_media_add on storage.objects;
 create policy community_stories_media_add on storage.objects for insert to authenticated
 with check(bucket_id='community-stories' and (storage.foldername(name))[1]=(select auth.uid())::text);
@@ -199,7 +199,7 @@ create policy community_stories_media_delete on storage.objects for delete to au
 using(bucket_id='community-stories' and (storage.foldername(name))[1]=(select auth.uid())::text);
 
 drop policy if exists community_member_media_read on storage.objects;
-create policy community_member_media_read on storage.objects for select to public using(bucket_id='community-member-media');
+create policy community_member_media_read on storage.objects for select to authenticated using(bucket_id='community-member-media' and exists(select 1 from public.community_member_posts p where p.media_path=name and p.deleted_at is null and (p.audience_scope='global' or p.school_id=(select school_id from public.profiles where id=(select auth.uid())))));
 drop policy if exists community_member_media_add on storage.objects;
 create policy community_member_media_add on storage.objects for insert to authenticated
 with check(bucket_id='community-member-media' and (storage.foldername(name))[1]=(select auth.uid())::text);
