@@ -79,6 +79,25 @@ $function$;
 revoke all on function public.is_pro(uuid) from public, anon;
 grant execute on function public.is_pro(uuid) to authenticated, service_role;
 
+-- Keep the Basic plan summary aligned with its actual entitlements: full Mock
+-- Exams are not a Basic benefit, even though a legacy quota row still exists.
+do $migration$
+declare
+  v_definition text;
+  v_old text := 'l.feature in (''general'',''quick'',''topic'',''timed'',''mock'',''past'')';
+  v_new text := 'l.feature in (''general'',''quick'',''topic'',''timed'',''past'')';
+begin
+  v_definition := pg_get_functiondef('public.pro_status()'::regprocedure);
+  if position(v_new in v_definition) = 0 then
+    if position(v_old in v_definition) = 0 then
+      raise exception 'Could not locate the Basic plan summary feature list';
+    end if;
+    v_definition := replace(v_definition, v_old, v_new);
+    execute v_definition;
+  end if;
+end;
+$migration$;
+
 -- Full practice means the actual Unlimited Practice entitlement, not merely
 -- being signed in. This is shared by setup, CBT and server-side answer checks.
 create or replace function public.prime_full_practice_access()
