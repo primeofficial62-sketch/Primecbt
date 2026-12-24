@@ -78,7 +78,7 @@ test('large page styles are externalized in cascade-preserving cacheable groups'
   for (const html of extractedHtml) {
     const markup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
     assert.doesNotMatch(markup, /<style\b/i);
-    assert.match(html, /assets\/phase4-[a-z-]+-inline-\d+\.css\?v=20261224/);
+    assert.match(markup, /assets\/phase4-[a-z-]+-inline-\d+\.css\?v=20261224/);
   }
   assert.equal(extractedCss.length, 16);
   assert.ok(extractedCss.every(css => css.trim().length > 50));
