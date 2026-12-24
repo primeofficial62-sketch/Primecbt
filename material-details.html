@@ -626,10 +626,12 @@
     $('saveBtn').addEventListener('click', toggleSave);
     $('saveBottomBtn').addEventListener('click', toggleSave);
 
-    async function premiumFeatureEnabled(featureKey) {
-      const { data, error } = await supabaseClient.rpc('prime_premium_feature_allowed', { p_feature_key: featureKey });
+    async function consumePremiumActivity(featureKey, metadata) {
+      const { data, error } = await supabaseClient.rpc('prime_consume_premium_activity', {
+        p_feature_key: featureKey, p_units: 1, p_metadata: metadata || {}
+      });
       if (error) throw error;
-      return data === true;
+      return data || { allowed: false, code: 'PREMIUM_ACCESS_CHECK_FAILED' };
     }
 
     $('downloadBtn').addEventListener('click', async () => {
@@ -642,8 +644,11 @@
       }
       if (!material.file_url || material.file_url === '.pdf') { toast('This file is not available to download', true); return; }
       try {
-        if (!(await premiumFeatureEnabled('offline_study_downloads'))) {
-          toast('Offline downloads are not included in your current plan or are switched off.', true);
+        const usage = await consumePremiumActivity('offline_study_downloads', { material_id: String(material.id) });
+        if (!usage.allowed) {
+          toast(usage.code === 'PREMIUM_USAGE_LIMIT_REACHED'
+            ? 'You have reached your offline-download allowance for this plan.'
+            : 'Offline downloads are not included in your current plan or are switched off.', true);
           return;
         }
       } catch (_) {
