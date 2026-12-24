@@ -125,8 +125,9 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 </style>
 <script src="prime-theme.js"></script>
 <link rel="stylesheet" href="prime-motion.css?v=1">
+  <link rel="stylesheet" href="/nav.css?v=20261224-desktop-nav">
 </head>
-<body class="cbt-session-page">
+<body class="cbt-session-page" data-bottom-nav="off">
 <div class="app">
   <header class="topbar">
     <button type="button" class="back-btn" id="backLink" aria-label="Return to practice setup"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -738,5 +739,6 @@ init();
 <!-- Examination sessions intentionally have no persistent bottom navigation. -->
 <!-- removed shared bottom navigation -->
 <!-- Examination sessions intentionally have no persistent bottom navigation. -->
+  <script src="/nav.js?v=20261224-desktop-drawer" defer></script>
 </body>
 </html>
