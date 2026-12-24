@@ -73,7 +73,7 @@ async function fetchExploreSection(button,append=false){
   more.hidden=window.primeExploreOffset>=Number(payload.total_count||0);
  }catch(error){console.error('[Community Explore section]',error);status.hidden=false;status.textContent='Feeds could not be fetched. Please try again.';more.hidden=true;}
 }
-function showFilePreview(file,target){target.replaceChildren();if(!file){target.hidden=true;return}const url=URL.createObjectURL(file),el=document.createElement(file.type.startsWith('video/')?'video':'img');el.src=url;if(el.tagName==='IMG'){el.loading='lazy';el.decoding='async'}if(el.tagName==='VIDEO'){el.controls=true;el.playsInline=true}else el.alt='Selected media preview';target.append(el);target.hidden=false;target.dataset.objectUrl=url}
+function showFilePreview(file,target){if(target.dataset.objectUrl){URL.revokeObjectURL(target.dataset.objectUrl);delete target.dataset.objectUrl}target.replaceChildren();if(!file){target.hidden=true;return}const url=URL.createObjectURL(file),el=document.createElement(file.type.startsWith('video/')?'video':'img');el.src=url;if(el.tagName==='IMG'){el.loading='lazy';el.decoding='async'}if(el.tagName==='VIDEO'){el.controls=true;el.playsInline=true}else el.alt='Selected media preview';target.append(el);target.hidden=false;target.dataset.objectUrl=url}
 async function publishPost(){
  const body=$('primePostBody').value.trim(),file=$('primePostFile').files?.[0],scope=$('primePostAudience').value;if(!body&&!file){toast('Write something or add a photo/video.');return}
  if(file&&file.size>50*1024*1024){toast('The file must be 50 MB or smaller.');return}
