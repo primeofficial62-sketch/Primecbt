@@ -160,6 +160,12 @@ const CONFIG = {
 const $ = (id) => document.getElementById(id);
 $('backLink').addEventListener('click', event => {
   event.preventDefault();
+  if (S.qs.length && !S.done) {
+    const leave = window.confirm('Exit this session without submitting? No result will be generated and this attempt will be closed.');
+    if (!leave) return;
+    clearInterval(tick);
+    clearSaved();
+  }
   location.replace($('backLink').href);
 });
 const el = { back:$('backLink'), title:$('cbtTitle'), sub:$('cbtSub'), offline:$('offline'), timer:$('timer'), timerText:$('timerText'),
@@ -200,7 +206,7 @@ const secsPerQ = parseInt(P.get('secsPerQ'), 10) || CONFIG.defaultSecsPerQ;
 const qMode = (window.PrimeQuota && !retakeId) ? PrimeQuota.modeFor(kind) : null;
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
 
-const S = { attemptId:null, qid:null, qp:null, user:null, course:null, qs:[], answers:{}, flags:new Set(), index:0, endAt:null, startedAt:Date.now(), submitting:false, checking:false, done:false, retry:null };
+const S = { attemptId:null, qid:null, qp:null, user:null, course:null, qs:[], answers:{}, flags:new Set(), index:0, endAt:null, startedAt:Date.now(), submitting:false, checking:false, done:false, resultId:null, retry:null };
 let paletteOpen = false;
 
 let tT; const toast = (m) => { el.toast.textContent = m; el.toast.hidden = false; clearTimeout(tT); tT = setTimeout(() => { el.toast.hidden = true; }, 3500); };
@@ -221,7 +227,7 @@ const db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANO
 
 /* ---- resume (per tab) ---- */
 const storeKey = () => `primecbt:session:${S.user.id}:${courseParam || topicParam}:${mode}:${difficulty}:${wantCount}:${randomize}:${idsParam.length}:${idsParam[0] || ''}:${nonce}:${retakeId}`;
-function save() { if (S.done || !S.qs.length) return; try { sessionStorage.setItem(storeKey(), JSON.stringify({ ids:S.qs.map(q => q.id), answers:S.answers, flags:[...S.flags], index:S.index, startedAt:S.startedAt, endAt:S.endAt, attemptId:S.attemptId, qid:S.qid })); } catch (_) {} }
+function save() { if (S.done || !S.qs.length) return; try { sessionStorage.setItem(storeKey(), JSON.stringify({ ids:S.qs.map(q => q.id), answers:S.answers, flags:[...S.flags], index:S.index, startedAt:S.startedAt, endAt:S.endAt, attemptId:S.attemptId, qid:S.qid, resultId:S.resultId })); } catch (_) {} }
 function loadSaved() { try { const d = JSON.parse(sessionStorage.getItem(storeKey()) || 'null'); if (!d || !Array.isArray(d.ids) || !d.ids.length || Date.now() - (d.startedAt || 0) > CONFIG.resumeWindowMs) return null; return d; } catch (_) { return null; } }
 const clearSaved = () => { try { sessionStorage.removeItem(storeKey()); } catch (_) {} };
 
@@ -575,7 +581,12 @@ function startTimer() {
   };
   refreshTimer = update; update(); tick = setInterval(update, 500);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshTimer(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) save();
+  else refreshTimer();
+});
+addEventListener('pageshow', () => refreshTimer());
+addEventListener('pagehide', save);
 
 /* ---- submit ---- */
 function openSubmit() {
@@ -589,21 +600,62 @@ function openSubmit() {
 }
 el.dlgCancel.addEventListener('click', () => { S.retry = null; el.dlg.close(); });
 el.dlgOk.addEventListener('click', () => submit(false));
+async function finalizeSubmission(auto) {
+  if (!S.resultId || S.submitting || S.done) return;
+  S.submitting = true;
+  if (auto && !el.dlg.open) {
+    el.dlgBody.textContent = 'Finalising your saved examination…';
+    el.dlgErr.hidden = true;
+    el.dlgCancel.hidden = true;
+    el.dlgOk.disabled = true;
+    el.dlgOk.textContent = 'Finishing…';
+    el.dlg.showModal();
+  }
+  if (S.qid) {
+    let completionError = null;
+    try {
+      const completion = await db.rpc('complete_practice_session', { p_session: S.qid });
+      completionError = completion.error || null;
+    } catch (error) {
+      completionError = error;
+    }
+    if (completionError) {
+      console.warn('[cbt] session completion confirmation failed:', completionError);
+      S.submitting = false;
+      S.retry = { auto:!!auto, completion:true };
+      el.dlgBody.textContent = 'Your answers have been submitted. We are still confirming the session before showing your result.';
+      el.dlgErr.textContent = navigator.onLine ? 'The final confirmation did not complete. Try again; your answers will not be submitted twice.' : 'You are offline. Your submitted answers are saved and will be finalised when you reconnect.';
+      el.dlgErr.hidden = false;
+      el.dlgCancel.hidden = true;
+      el.dlgOk.disabled = false;
+      el.dlgOk.textContent = 'Retry finalisation';
+      if (!el.dlg.open) el.dlg.showModal();
+      return;
+    }
+  }
+  S.submitting = false;
+  S.done = true;
+  clearInterval(tick);
+  clearSaved();
+  location.href = `${CONFIG.resultsPage}?result=${encodeURIComponent(S.resultId)}`;
+}
+
 async function submit(auto) {
   if (S.submitting || S.done) return;
+  if (S.resultId) return finalizeSubmission(auto);
   S.submitting = true; S.retry = null; el.dlgOk.disabled = true; el.dlgOk.textContent = 'Submitting…';
   if (auto && !el.dlg.open) { el.dlgBody.textContent = 'Saving your answers…'; el.dlgErr.hidden = true; el.dlg.showModal(); }
   const payload = S.qs.map((q, i) => ({ question_id:q.id, position:i, selected_index:S.answers[q.id] ?? null, flagged:S.flags.has(q.id) }));
-  const { data, error } = await db.rpc('submit_practice_session', { p_course_id:S.course.id, p_mode:mode, p_answers:payload, p_duration_seconds:Math.max(0, Math.round((Date.now() - S.startedAt) / 1000)) });
+  const { data, error } = await db.rpc('submit_practice_session_once', { p_attempt_id:S.attemptId, p_course_id:S.course.id, p_mode:mode, p_answers:payload, p_duration_seconds:Math.max(0, Math.round((Date.now() - S.startedAt) / 1000)) });
   S.submitting = false;
   if (error || !data) {
     console.error('[cbt] submit failed:', error); S.retry = { auto:!!auto };
     el.dlgErr.textContent = navigator.onLine ? 'Couldn’t save your session. Your answers are still here — try again.' : 'You’re offline. Your answers are still here and will be submitted when you reconnect.';
     el.dlgErr.hidden = false; el.dlgOk.disabled = false; el.dlgOk.textContent = 'Try again'; if (auto) el.dlgCancel.hidden = true; return;
   }
-  S.done = true; clearInterval(tick); clearSaved();
-  if (S.qid) { try { await db.rpc('complete_practice_session', { p_session: S.qid }); } catch (_) {} }
-  location.href = `${CONFIG.resultsPage}?result=${encodeURIComponent(data)}`;
+  S.resultId = String(data);
+  save();
+  await finalizeSubmission(auto);
 }
 
 /* ---- connectivity ---- */
@@ -655,7 +707,9 @@ async function init() {
     const saved = loadSaved();
     S.attemptId = (saved && saved.attemptId) || newId();   // one id per attempt: refresh / resume never counts twice
     S.qid = (saved && saved.qid) || null;
+    S.resultId = (saved && saved.resultId) || null;
     S.qs = await fetchQuestions(saved);
+    if (!saved) S.startedAt = Date.now(); // Start elapsed time only after the question set is ready.
     if (!S.qs.length) { el.title.textContent = S.course.title || 'Practice session'; el.sub.textContent = 'No questions available'; return showMessage('No questions available', 'There aren’t any questions for these settings. Go back and adjust them.', 'Back to setup', null, el.back.href); }
     if (saved) {
       const ids = new Set(S.qs.map(q => q.id));
@@ -665,6 +719,10 @@ async function init() {
       S.startedAt = saved.startedAt || Date.now();
       S.endAt = saved.endAt ? Math.min(saved.endAt, S.startedAt + totalSecs() * 1000 + 60000) : null;   // a resumed test never gets extra time
       toast('Resumed your session');
+    }
+    if (S.resultId) {
+      await finalizeSubmission(false);
+      return;
     }
     if (instant && Object.keys(S.answers).length) await restorePracticeFeedback();
     renderHeader(); startTimer(); render(false); save();

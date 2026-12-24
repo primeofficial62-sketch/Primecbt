@@ -11,10 +11,11 @@ test('active CBT question reads never request answer-key columns directly', asyn
   assert.doesNotMatch(cbt, /db\.from\(['"]questions['"]\)/);
   assert.match(cbt, /rpc\(['"]get_practice_questions['"]/);
   assert.match(cbt, /rpc\(['"]check_practice_answer_feedback['"]/);
-  assert.match(cbt, /p_attempt_id: S\.attemptId/);
+  assert.match(cbt, /p_attempt_id:S\.attemptId/);
   assert.match(cbt, /if \(instant\)/);
   assert.match(cbt, /restorePracticeFeedback\(\)/);
-  assert.match(cbt, /rpc\(['"]submit_practice_session['"]/);
+  assert.match(cbt, /rpc\(['"]submit_practice_session_once['"]/);
+  assert.match(cbt, /p_attempt_id:S\.attemptId/);
   assert.match(practice, /rpc\(['"]question_counts['"]/);
   assert.doesNotMatch(practice, /questions\(count\)/);
   const scripts = [];
