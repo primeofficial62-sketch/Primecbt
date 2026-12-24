@@ -624,7 +624,7 @@ test('service worker invalidates old caches and takes control after dashboard re
 });
 
 test('worker serves versioned PRIME theme assets after brand rollout', () => {
-  assert.ok(workerEntry.includes('/prime-unified-theme.css?v=10'));
+  assert.ok(workerEntry.includes('/prime-unified-theme.css?v=11'));
   assert.ok(!workerEntry.includes('prime-theme.css'));
   assert.ok(!workerEntry.includes('theme-rollout.css'));
   assert.ok(!workerEntry.includes('theme-rollout.js'));
