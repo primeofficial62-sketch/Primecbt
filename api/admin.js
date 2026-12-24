@@ -5378,12 +5378,13 @@ const actions = {
         plans: {}
       };
       ['basic','pro','elite'].forEach(function (plan) {
+        const defaultPracticeCap = key === 'unlimited_practice' && plan === 'basic';
         const entry = plans[plan] && typeof plans[plan] === 'object' ? plans[plan] : {};
-        const alwaysFree = ['unlimited_practice','full_mock_exams','advanced_practice_modes'].includes(key);
+        const isConfigured = plans[plan] && typeof plans[plan] === 'object';
         limits[key].plans[plan] = {
-          unlimited: alwaysFree || entry.unlimited !== false,
-          limit: entry.limit == null ? null : Number(entry.limit),
-          period: ['day','week','month'].includes(entry.period) ? entry.period : 'day'
+          unlimited: isConfigured ? entry.unlimited !== false : !defaultPracticeCap,
+          limit: isConfigured ? (entry.limit == null ? null : Number(entry.limit)) : (defaultPracticeCap ? 10 : null),
+          period: key === 'unlimited_practice' ? 'session' : (['day','week','month'].includes(entry.period) ? entry.period : 'day')
         };
       });
     });
@@ -5419,11 +5420,12 @@ const actions = {
         const entry = sourcePlans[plan];
         const unlimited = alwaysFree.includes(key) || entry.unlimited === true;
         const limit = entry.limit == null || entry.limit === '' ? null : Number(entry.limit);
-        const period = entry.period || 'day';
+        const period = entry.period || (key === 'unlimited_practice' ? 'session' : 'day');
         if (!unlimited && (!Number.isInteger(limit) || limit < 0 || limit > 1000000)) {
           throw new HttpError(400, 'Set a valid whole-number usage limit (0–1,000,000) for ' + key + ' / ' + plan + ', or choose Unlimited.');
         }
-        if (!['day','week','month'].includes(period)) throw new HttpError(400, 'Choose daily, weekly or monthly for ' + key + ' / ' + plan + '.');
+        const allowedPeriods = key === 'unlimited_practice' ? ['session'] : ['day','week','month'];
+        if (!allowedPeriods.includes(period)) throw new HttpError(400, key === 'unlimited_practice' ? 'Unlimited Practice uses a per-session question cap.' : 'Choose daily, weekly or monthly for ' + key + ' / ' + plan + '.');
         normalized[key].plans[plan] = { unlimited: unlimited, limit: unlimited ? null : limit, period: period };
       });
     });
