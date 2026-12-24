@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const page = readFileSync(new URL("../premium.html", import.meta.url), "utf8");
+const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
+
+test("dedicated Premium page is a standalone authenticated app page", () => {
+  assert.match(page, /<title>PRIME CBT Premium<\/title>/);
+  assert.match(page, /data-prime-premium-page/);
+  assert.match(page, /auth\.getSession\(\)/);
+  assert.match(page, /role_system_access_status/);
+  assert.match(page, /PrimePro\.init\(client,\s*\{intro:false\}\)/);
+  assert.match(page, /PrimePro\.openPlans\(\)/);
+  assert.doesNotMatch(page, /prime-pro-popup\.js/);
+});
+
+test("Premium page renders the existing plan catalogue as page content, not a modal", () => {
+  assert.match(proUi, /var pageMode = document\.body\.hasAttribute\('data-prime-premium-page'\)/);
+  assert.match(proUi, /o\.setAttribute\('role', pageMode \? 'main' : 'dialog'\)/);
+  assert.match(proUi, /id="prime-premium-page-mode"/);
+  assert.match(proUi, /position:relative!important;inset:auto!important/);
+  assert.match(proUi, /pageMode \? 'PRIME CBT Premium' : 'Manage Your Plan'/);
+  assert.match(proUi, /pageMode \? '&#8592;' : '&#10005;'/);
+});
+
+test("dedicated Premium page retains database-driven plan and payment functionality", () => {
+  assert.match(proUi, /db\.rpc\('premium_plan_catalog'\)/);
+  assert.match(proUi, /db\.functions\.invoke\('paystack-init'/);
+  assert.match(proUi, /db\.functions\.invoke\('paystack-verify'/);
+  assert.match(proUi, /currentId = st\.is_unlimited/);
+});

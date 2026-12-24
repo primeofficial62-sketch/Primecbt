@@ -334,6 +334,7 @@
     if (!st) { toast('Your plan information is not ready. Please try again.'); return false; }
     closeAll();
 
+    var pageMode = document.body.hasAttribute('data-prime-premium-page');
     var plans = Array.isArray(st.plans) ? st.plans.slice() : [];
     if (!plans.length) {
       toast('Plan details are temporarily unavailable. Please try again later.');
@@ -410,9 +411,9 @@
     var o = document.createElement('div');
     o.id = 'pp-plans';
     o.className = 'pp-sc pp-manage-screen';
-    o.setAttribute('role', 'dialog');
-    o.setAttribute('aria-modal', 'true');
-    o.setAttribute('aria-label', 'Manage Your Plan');
+    o.setAttribute('role', pageMode ? 'main' : 'dialog');
+    if (!pageMode) o.setAttribute('aria-modal', 'true');
+    o.setAttribute('aria-label', pageMode ? 'PRIME CBT Premium' : 'Manage Your Plan');
     o.innerHTML =
       '<style>' +
       '#pp-plans.pp-manage-screen{position:fixed!important;inset:0!important;z-index:3050!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow-y:auto!important;overflow-x:hidden!important;padding:0!important;background:#070D1C!important;background-color:#070D1C!important;background-image:none!important;color:#F4F8FC!important;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;}' +
@@ -524,8 +525,9 @@
        '@media(min-width:600px) and (max-width:899px){#pp-plans.pp-manage-screen{padding:20px 20px 30px!important;}#pp-plans .mp-shell{width:min(72vw,560px)!important;max-width:560px!important;max-height:82dvh!important;padding:22px!important;gap:16px!important;border-radius:24px!important;}#pp-plans .mp-orb-wrap,#pp-plans .mp-orb{width:72px!important;height:72px!important;min-height:72px!important;}#pp-plans .mp-tabs{height:46px!important;min-height:46px!important;}#pp-plans .mp-tab{height:42px!important;min-height:42px!important;font-size:15px!important;}#pp-plans .mp-price{font-size:34px!important;}#pp-plans .mp-features li{font-size:14px!important;}#pp-plans .mp-continue{height:48px!important;min-height:48px!important;}}'+
        '@media(min-width:900px){#pp-plans.pp-manage-screen{padding:24px!important;}#pp-plans .mp-shell{width:min(54vw,620px)!important;max-width:620px!important;max-height:84dvh!important;padding:26px!important;gap:18px!important;border-radius:26px!important;}#pp-plans .mp-orb-wrap,#pp-plans .mp-orb{width:76px!important;height:76px!important;min-height:76px!important;}#pp-plans .mp-tabs{height:48px!important;min-height:48px!important;}#pp-plans .mp-tab{height:44px!important;min-height:44px!important;font-size:16px!important;}#pp-plans .mp-price{font-size:36px!important;}#pp-plans .mp-features li{font-size:14px!important;}#pp-plans .mp-continue{height:50px!important;min-height:50px!important;}}'+
 '</style>' +
+      (pageMode ? '<style id="prime-premium-page-mode">#pp-plans.pp-manage-screen{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;width:100%!important;height:auto!important;min-height:100dvh!important;overflow:visible!important;padding:0!important;box-sizing:border-box!important;background:#070D1C!important;background-color:#070D1C!important;}#pp-plans .mp-shell{width:min(100%,760px)!important;max-width:760px!important;min-height:100dvh!important;height:auto!important;max-height:none!important;margin:0 auto!important;padding:calc(env(safe-area-inset-top,0px) + 22px) 24px calc(env(safe-area-inset-bottom,0px) + 36px)!important;overflow:visible!important;border:0!important;border-radius:0!important;box-shadow:none!important;gap:18px!important;}#pp-plans .mp-head{margin-bottom:4px!important;}#pp-plans .mp-head h2{font-size:1.2rem!important;}#pp-plans .mp-orb-wrap{height:92px!important;min-height:92px!important;}#pp-plans .mp-tabs{margin:0!important;overflow:visible!important;}#pp-plans .mp-card{flex:none!important;min-height:260px!important;}#pp-plans .mp-foot{margin-top:0!important;}#pp-plans .mp-continue{border-radius:14px!important;}@media(min-width:900px){#pp-plans .mp-shell{width:min(100%,820px)!important;max-width:820px!important;padding-left:40px!important;padding-right:40px!important;}#pp-plans .mp-card{padding:30px!important;}}</style>' : '') +
       '<main class="mp-shell">' +
-        '<header class="mp-head"><button type="button" class="mp-close" id="mpClose" aria-label="Close">&#10005;</button><h2>Manage Your Plan</h2></header>' +
+        '<header class="mp-head"><button type="button" class="mp-close" id="mpClose" aria-label="' + (pageMode ? 'Back' : 'Close') + '">' + (pageMode ? '&#8592;' : '&#10005;') + '</button><h2>' + (pageMode ? 'PRIME CBT Premium' : 'Manage Your Plan') + '</h2></header>' +
         '<div class="mp-orb-wrap"><div class="mp-orb"><img src="/prime-cbt-app-icon.svg" alt="PRIME CBT logo"></div></div>' +
         '<nav class="mp-tabs" role="group" aria-label="Select a plan"><span class="mp-tab-indicator" id="mpIndicator"></span>' +
           '<button type="button" class="mp-tab" data-index="0" aria-pressed="true">Basic</button>' +
@@ -605,6 +607,14 @@
       if (closing || !o.isConnected) return;
       closing = true;
       if (onKey) document.removeEventListener('keydown', onKey);
+      if (pageMode) {
+        try {
+          var referrer = document.referrer ? new URL(document.referrer) : null;
+          if (referrer && referrer.origin === location.origin) { history.back(); return; }
+        } catch (e) { /* use profile fallback */ }
+        window.location.href = 'profile.html';
+        return;
+      }
       o.remove();
     }
     var closeButton = o.querySelector('#mpClose');
