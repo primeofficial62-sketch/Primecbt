@@ -35,7 +35,7 @@ test("dedicated Premium page reserves space for the fixed bottom navigation", ()
   assert.match(proUi, /calc\(96px \+ env\(safe-area-inset-bottom,0px\)\)!important/);
 });
 
-test("Home profile dropdown entry always routes to the dedicated Premium page independently of the one-time intro", () => {
+test("Home profile dropdown entry routes to the dedicated Premium page independently of the one-time intro", () => {
   const popup = readFileSync(new URL("../prime-pro-popup.js", import.meta.url), "utf8");
   const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
   assert.match(home, /id="primeGoProEntry"/);
@@ -50,11 +50,9 @@ test("main Profile My Plan shortcut routes to the dedicated Premium page", () =>
   assert.match(profile, /id="planShortcut"/);
   assert.match(profile, /window\.location\.assign\('\/premium\.html'\)/);
   assert.doesNotMatch(profile, /\$\('planShortcut'\)\.addEventListener\('click',[\s\S]{0,180}?PrimePro\.openPlans\(\)/);
-  // Keep plan status sourced from the existing subscription integration.
   assert.match(profile, /PrimePro\.init\(sb, \{ intro: false \}\)/);
   assert.match(profile, /PrimePro\.status\(\)/);
 });
-
 
 test("Premium interface uses one consistent PRIME CBT Premium identity", () => {
   const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
@@ -66,11 +64,10 @@ test("Premium interface uses one consistent PRIME CBT Premium identity", () => {
   assert.match(proUi, /title = 'PRIME CBT Premium';/);
   assert.match(proUi, /title = 'PRIME CBT Premium is active';/);
   assert.match(proUi, /title = 'PRIME CBT Premium is coming soon';/);
-  assert.match(popup, /window.location.assign\\('\/premium.html'\\)/);
+  assert.match(popup, /window\.location\.assign\('\/premium\.html'\)/);
   assert.match(quota, /PRIME CBT Premium includes:/);
   assert.match(receipt, /Open PRIME CBT Premium/);
 });
-
 
 test("Premium dropdown entry has neutral interaction styling with no green active state", () => {
   const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
@@ -82,7 +79,6 @@ test("Premium dropdown entry has neutral interaction styling with no green activ
   assert.match(home, /box-shadow:none!important/);
 });
 
-
 test("Home Premium popup remains a one-time introduction and sends its CTA to the dedicated page", () => {
   const popup = readFileSync(new URL("../prime-pro-popup.js", import.meta.url), "utf8");
   const ui = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
@@ -90,7 +86,7 @@ test("Home Premium popup remains a one-time introduction and sends its CTA to th
   assert.match(popup, /if \(introSeen\) return/);
   assert.match(popup, /localStorage\.setItem\(popupKey, '1'\)/);
   assert.match(popup, /window\.PrimePro\.openIntro\(\)/);
-  assert.match(ui, /function openIntro\(\)/);
+  assert.match(ui, /async function openIntro\(\)/);
   assert.match(ui, /Meet PRIME CBT Premium/);
   assert.match(ui, /id="primeIntroExplore"/);
   assert.match(ui, /window\.location\.assign\('\/premium\.html'\)/);
@@ -98,14 +94,17 @@ test("Home Premium popup remains a one-time introduction and sends its CTA to th
   assert.match(ui, /function autoIntro\(\)[\s\S]*?openIntro\(\)/);
 });
 
-
 test("Premium plan selector uses the final Basic, Pro and Elite presentation", () => {
   assert.match(proUi, /description: 'Your foundation for effective exam preparation\.'/);
   assert.match(proUi, /description: 'More practice, deeper insights and better preparation/);
   assert.match(proUi, /description: 'The complete premium learning experience/);
   assert.match(proUi, /Your learning\. Your advantage\./);
   assert.match(proUi, /return Number\(plan\.price \|\| 0\) <= 0 \? 'FREE'/);
-  assert.match(proUi, /All ' \+ esc\(plan\.name\) \+ ' benefits/);
+  assert.match(proUi, /compactBenefitGroups\(plan\)/);
+  assert.match(proUi, /'AI PDF Assistant'/);
+  assert.match(proUi, /'AI Image Assistant'/);
+  assert.match(proUi, /'Everything in Pro'/);
+  assert.match(proUi, /'3 Months of Access'/);
   assert.match(proUi, /data-index="0" aria-pressed="true">Basic/);
   assert.match(proUi, /data-index="1" aria-pressed="false">Pro/);
   assert.match(proUi, /data-index="2" aria-pressed="false">Elite/);
