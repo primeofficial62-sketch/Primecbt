@@ -15,7 +15,7 @@
     document.documentElement.classList.remove('session-checking');
     root.classList.add('ready');
 
-    // Keep the original dashboard DOM intact because session restoration may still complete after this timeout.
+    // Session restoration may still complete after this timeout, so keep the original dashboard DOM intact.
     var overlay = document.createElement('div');
     overlay.id = 'primeBootRecovery';
     overlay.setAttribute('role', 'alertdialog');
@@ -25,7 +25,7 @@
     overlay.innerHTML = '<section style="width:min(100%,390px)"><div style="width:46px;height:46px;margin:0 auto 18px;border:3px solid rgba(49,211,162,.2);border-top-color:#31D3A2;border-radius:50%;animation:primeBootSpin .8s linear infinite"></div><h1 id="primeBootRecoveryTitle" style="font-size:22px;margin:0 0 10px">PRIME CBT is having trouble starting</h1><p style="color:#B8B8B8;line-height:1.65;margin:0 0 22px">Your account and academic records are safe. Check your connection. PRIME CBT will continue loading if the connection recovers.</p><button type="button" id="primeBootRetry" style="width:100%;background:#31D3A2;color:#FFFFFF;border:0;border-radius:12px;padding:14px 18px;font-weight:800;margin-bottom:10px">Retry app</button><a href="/login.html?mode=login" style="display:block;padding:13px 18px;border:1px solid #20304E;border-radius:12px;color:#FFFFFF;text-decoration:none;font-weight:700">Go to sign in</a></section><style>@keyframes primeBootSpin{to{transform:rotate(360deg)}}</style>';
     document.body.appendChild(overlay);
     document.getElementById('primeBootRetry').addEventListener('click', function () { window.location.reload(); });
-    console.error('[home] Boot watchdog displayed recovery overlay: dashboard did not become ready within 15 seconds.');
+    console.error('[home] Boot watchdog displayed recovery UI (non-destructive overlay): dashboard did not become ready within 15 seconds.');
   }, 15000);
 })();
 </script>
