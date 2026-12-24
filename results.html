@@ -906,6 +906,38 @@ body{display:flex!important;align-items:stretch!important;justify-content:center
       color:#31D3A2 !important;
     }
 
+
+    /* One background colour across the entire result dashboard: match home.html canvas. */
+    html,body,.app,.content,#resultWrap,
+    #resultWrap>.hero,#resultWrap>.score-panel,.score-panel,
+    #resultWrap>.stats-grid,.stats-grid,
+    #resultWrap>.stats-grid>.stat-card,.stats-grid>.stat-card,.stat-card,
+    #bottomActions,#bottomActions .btn,
+    .score-ring-inner,.score-ring:before {
+      background-color:#070D1C!important;
+      background-image:none!important;
+      box-shadow:none!important;
+    }
+    #resultWrap>.hero,
+    #resultWrap>.score-panel,
+    #resultWrap>.stats-grid,
+    #resultWrap>.stats-grid>.stat-card,
+    #bottomActions,
+    #bottomActions .btn {
+      border-color:#263852!important;
+    }
+    #bottomActions .btn { color:#31D3A2!important; }
+    #bottomActions .btn-primary,
+    #bottomActions .btn-secondary,
+    #bottomActions .btn-retake {
+      background:#070D1C!important;
+      background-image:none!important;
+      color:#31D3A2!important;
+      border:1px solid #31D3A2!important;
+    }
+    #bottomActions .btn:before,
+    #bottomActions .btn:after { content:none!important; display:none!important; }
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
