@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 
 const homeHtml = readFileSync(new URL('../home.html', import.meta.url), 'utf8');
 const homeCss = [
-  readFileSync(new URL('../assets/phase4-home-inline-1.css', import.meta.url), 'utf8'),
   readFileSync(new URL('../assets/phase4-home-inline-2.css', import.meta.url), 'utf8'),
   readFileSync(new URL('../assets/phase4-home-inline-3.css', import.meta.url), 'utf8')
 ].join('\n');
