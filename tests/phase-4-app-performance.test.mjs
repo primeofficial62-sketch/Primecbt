@@ -72,8 +72,8 @@ test('navigation prefetch remains intent-driven and avoids eager page sweeps', (
 
 test('large page styles are externalized in cascade-preserving cacheable groups', () => {
   for (const html of extractedHtml) {
-    assert.doesNotMatch(html, /<style\\b/i);
-    assert.match(html, /assets\\/phase4-[a-z-]+-inline-\\d+\\.css\\?v=20261224/);
+    assert.doesNotMatch(html, /<style\b/i);
+    assert.match(html, /assets\/phase4-[a-z-]+-inline-\d+\.css\?v=20261224/);
   }
   assert.equal(extractedCss.length, 17);
   assert.ok(extractedCss.every(css => css.trim().length > 50));
@@ -81,10 +81,10 @@ test('large page styles are externalized in cascade-preserving cacheable groups'
 
 test('web fonts never block first render and retain no-script fallbacks', () => {
   for (const html of fontPages) {
-    const activeMarkup = html.replace(/<noscript>[\\s\\S]*?<\\/noscript>/gi, '');
-    assert.match(activeMarkup, /rel="preload" as="style" href="https:\\/\\/fonts\\.googleapis\\.com/);
-    assert.match(html, /<noscript>[\\s\\S]*fonts\\.googleapis\\.com[\\s\\S]*?<\\/noscript>/i);
-    assert.doesNotMatch(activeMarkup, /rel="stylesheet" href="https:\\/\\/fonts\\.googleapis\\.com/);
+    const activeMarkup = html.replace(/<noscript>[\s\S]*?<\/noscript>/gi, '');
+    assert.match(activeMarkup, /rel="preload" as="style" href="https:\/\/fonts\.googleapis\.com/);
+    assert.match(html, /<noscript>[\s\S]*fonts\.googleapis\.com[\s\S]*?<\/noscript>/i);
+    assert.doesNotMatch(activeMarkup, /rel="stylesheet" href="https:\/\/fonts\.googleapis\.com/);
   }
 });
 
@@ -110,20 +110,20 @@ test('community image previews are lazy and decoded asynchronously', () => {
 });
 
 test('lesson-only third-party libraries load on demand rather than at Materials startup', () => {
-  assert.doesNotMatch(materialsHtml, /cdn\\.jsdelivr\\.net\\/npm\\/(?:marked|dompurify|katex)/i);
+  assert.doesNotMatch(materialsHtml, /cdn\.jsdelivr\.net\/npm\/(?:marked|dompurify|katex)/i);
   assert.match(learn, /ensureLessonRenderer\(\)/);
-  assert.match(learn, /loadLessonScript\('https:\\/\\/cdn\\.jsdelivr\\.net\\/npm\\/marked\\/marked\\.min\\.js'/);
-  assert.match(learn, /loadLessonScript\('https:\\/\\/cdn\\.jsdelivr\\.net\\/npm\\/dompurify@3\\.2\\.6\\/dist\\/purify\\.min\\.js'/);
-  assert.match(learn, /loadLessonScript\('https:\\/\\/cdn\\.jsdelivr\\.net\\/npm\\/katex@0\\.16\\.22\\/dist\\/contrib\\/auto-render\\.min\\.js'/);
+  assert.match(learn, /loadLessonScript\('https:\/\/cdn\.jsdelivr\.net\/npm\/marked\/marked\.min\.js'/);
+  assert.match(learn, /loadLessonScript\('https:\/\/cdn\.jsdelivr\.net\/npm\/dompurify@3\.2\.6\/dist\/purify\.min\.js'/);
+  assert.match(learn, /loadLessonScript\('https:\/\/cdn\.jsdelivr\.net\/npm\/katex@0\.16\.22\/dist\/contrib\/auto-render\.min\.js'/);
   assert.match(learn, /const rendererReady=ensureLessonRenderer\(\)/);
 });
 
 test('large dashboard, authentication and PDF reader runtimes are cached external assets', () => {
-  assert.match(home, /src="\\/assets\\/phase4-home-dashboard-runtime\\.js\\?v=20261224"/);
-  assert.match(authPages[0], /src="\\/assets\\/phase4-signup-runtime\\.js\\?v=20261224"/);
-  assert.match(authPages[1], /src="\\/assets\\/phase4-login-runtime\\.js\\?v=20261224"/);
-  assert.match(authPages[2], /src="\\/assets\\/phase4-auth-runtime\\.js\\?v=20261224"/);
-  assert.match(authPages[3], /type="module" src="\\/assets\\/phase4-pdf-reader-runtime\\.js\\?v=20261224"/);
+  assert.match(home, /src="\/assets\/phase4-home-dashboard-runtime\.js\?v=20261224"/);
+  assert.match(authPages[0], /src="\/assets\/phase4-signup-runtime\.js\?v=20261224"/);
+  assert.match(authPages[1], /src="\/assets\/phase4-login-runtime\.js\?v=20261224"/);
+  assert.match(authPages[2], /src="\/assets\/phase4-auth-runtime\.js\?v=20261224"/);
+  assert.match(authPages[3], /type="module" src="\/assets\/phase4-pdf-reader-runtime\.js\?v=20261224"/);
   assert.ok(authPages[3].length < 25000);
   assert.ok(authPages[0].length < 30000 && authPages[1].length < 30000 && authPages[2].length < 30000);
 });
