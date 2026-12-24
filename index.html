@@ -3090,13 +3090,13 @@ html body #primeWelcome.prime-welcome{position:relative!important;isolation:isol
 #primeWelcome .pcbt-menu a:hover{background:#17263D;color:var(--pcbt-mint)}
 #primeWelcome .pcbt-logo-intro{min-height:calc(100svh - 76px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:25px 20px 70px;text-align:center}
 #primeWelcome .pcbt-logo-stage{width:min(300px,72vw);aspect-ratio:1;position:relative;display:grid;place-items:center}
-#primeWelcome .pcbt-logo-ring{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--pcbt-mint);stroke-width:2;stroke-linecap:round;stroke-dasharray:1030;stroke-dashoffset:1030;transform:rotate(-90deg);animation:pcbt-ring 1.05s ease 1.45s forwards}
+#primeWelcome .pcbt-logo-ring{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--pcbt-mint);stroke-width:2;stroke-linecap:round;stroke-dasharray:1030;stroke-dashoffset:1030;transform:rotate(-90deg);animation:pcbt-ring 1.65s ease 3.1s forwards}
 #primeWelcome .pcbt-logo-art{position:absolute;width:72%;height:72%;overflow:visible}
-#primeWelcome .pcbt-draw{fill:var(--pcbt-mint);stroke:var(--pcbt-mint);stroke-width:2;stroke-dasharray:850;stroke-dashoffset:850;animation:pcbt-draw 1s ease forwards}
-#primeWelcome .pcbd-delay{animation-delay:.32s}.pcbd-delay2{animation-delay:.64s}
-#primeWelcome .pcbt-logo-wordmark{position:absolute;top:76%;font-size:clamp(19px,5vw,27px);font-weight:900;letter-spacing:.19em;opacity:0;transform:translateY(9px);animation:pcbt-wordmark .65s ease 2.55s forwards}
+#primeWelcome .pcbt-draw{fill:var(--pcbt-mint);stroke:var(--pcbt-mint);stroke-width:2;stroke-dasharray:850;stroke-dashoffset:850;animation:pcbt-draw 1.05s ease forwards}
+#primeWelcome .pcbd-delay{animation-delay:.85s}.pcbd-delay2{animation-delay:1.7s}
+#primeWelcome .pcbt-logo-wordmark{position:absolute;top:76%;font-size:clamp(19px,5vw,27px);font-weight:900;letter-spacing:.19em;opacity:0;transform:translateY(9px);animation:pcbt-wordmark .65s ease 4.65s forwards}
 #primeWelcome .pcbt-logo-wordmark span{color:var(--pcbt-mint)}
-#primeWelcome .pcbt-logo-intro>p{font-size:10px;letter-spacing:.25em;color:#A8B6C9;opacity:0;animation:pcbt-wordmark .6s ease 2.85s forwards}
+#primeWelcome .pcbt-logo-intro>p{font-size:10px;letter-spacing:.25em;color:#A8B6C9;opacity:0;animation:pcbt-wordmark .6s ease 4.95s forwards}
 #primeWelcome .pcbt-main{width:100%;max-width:1120px;margin:auto;padding:clamp(20px,4vh,42px) clamp(20px,5vw,64px) max(24px,env(safe-area-inset-bottom));}
 #primeWelcome .pcbt-main[hidden],#primeWelcome [hidden]{display:none!important}
 #primeWelcome .pcbt-stage{max-width:850px;margin:0 auto}
@@ -3292,8 +3292,9 @@ if ("serviceWorker" in navigator) {
   function show(index){active=(index+slides.length)%slides.length;slides.forEach(function(slide,i){slide.classList.toggle('is-active',i===active)});dots.forEach(function(dot,i){dot.classList.toggle('is-active',i===active)});}
   function play(){if(timer)clearInterval(timer);timer=setInterval(function(){if(!root.classList.contains('is-account-stage'))show(active+1)},7200);}
   function accountStage(){root.classList.add('is-account-stage');account.hidden=false;if(timer)clearInterval(timer);account.querySelector('a')?.focus({preventScroll:true});}
-  if(!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))window.setTimeout(reveal,3600);
-  intro.addEventListener('click',function(){reveal()});
+  // Keep the complete logo introduction on screen before the welcome slides.
+  // Reduced-motion users see the finished mark, but the intro is not skipped.
+  window.setTimeout(reveal,5650);
   dots.forEach(function(dot){dot.addEventListener('click',function(){reveal();show(Number(dot.dataset.goSlide));play()})});
   next.addEventListener('click',function(){show(active+1);play()});
   start.addEventListener('click',accountStage);
