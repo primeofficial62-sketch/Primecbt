@@ -43,7 +43,7 @@ test('navigation does not launch redundant background fetches for every main pag
 });
 
 test('service worker version changes when the navigation runtime changes', () => {
-  assert.match(sw, /const VERSION = "v129-dashboard-runtime-20261224"/);
+  assert.match(sw, /const VERSION = "v130-app-performance-20261224"/);
 });
 
 test('dashboard background enrichment never blocks the first visible paint', () => {
