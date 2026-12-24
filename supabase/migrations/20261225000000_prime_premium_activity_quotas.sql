@@ -29,12 +29,13 @@ create or replace function public.prime_consume_premium_activity(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $function$
 declare
   uid uuid := auth.uid();
   tier text := 'basic';
   config jsonb := '{}'::jsonb;
+  access_status jsonb := '{}'::jsonb;
   feature_config jsonb := '{}'::jsonb;
   plan_config jsonb := '{}'::jsonb;
   quota_limit integer;
@@ -106,11 +107,14 @@ begin
     end if;
   end if;
 
-  select coalesce(public.premium_access_status() ->> 'plan_tier', 'basic') into tier;
+  access_status := public.premium_access_status();
+  tier := coalesce(access_status ->> 'plan_tier', 'basic');
   if grace_access then tier := case when profile_plan_code = 'premium_3m' then 'elite' else 'pro' end; end if;
   if tier not in ('basic','pro','elite') then tier := 'basic'; end if;
   plan_config := coalesce(feature_config -> 'plans' -> tier, '{}'::jsonb);
-  unlimited := coalesce((plan_config ->> 'unlimited')::boolean, true);
+  -- An explicit Unlimited grant bypasses all usage caps, as it does for feature entitlements.
+  unlimited := coalesce((access_status ->> 'is_unlimited')::boolean, false)
+    or coalesce((plan_config ->> 'unlimited')::boolean, true);
   quota_limit := case when unlimited then null else nullif(plan_config ->> 'limit', '')::integer end;
   quota_period := coalesce(plan_config ->> 'period', 'day');
   if quota_period not in ('day','week','month') then quota_period := 'day'; end if;
