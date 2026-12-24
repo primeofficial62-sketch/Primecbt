@@ -64,7 +64,7 @@ test('home keeps authentication and premium startup scripts ordered and synchron
 });
 
 test('welcome and dashboard pages retain a system-font fallback', () => {
-  assert.match(home, /Inter,system-ui,sans-serif/);
+  assert.match(extractedCss.join(' '), /Inter,system-ui,sans-serif/);
   assert.match(extractedCss.join(' '), /system-ui\\s*,\\s*sans-serif/);
 });
 
