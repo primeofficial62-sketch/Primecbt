@@ -29,3 +29,12 @@ test("distant page release cancels work and clears canvas and selectable text me
   assert.match(release, /canvas\.width = 0; canvas\.height = 0; canvas\.remove\(\)/);
   assert.match(release, /textLayer\.remove\(\)/);
 });
+
+test("PDF reader zoom relayout remains safe without IntersectionObserver", () => {
+  const start = reader.indexOf("function relayout()");
+  const end = reader.indexOf("/* ================= Navigation", start);
+  const relayout = reader.slice(start, end);
+  assert.match(relayout, /if \(nearIO\)/);
+  assert.match(relayout, /else if \(fallbackRenderRefresh\)/);
+  assert.match(relayout, /fallbackRenderRefresh\(\)/);
+});
