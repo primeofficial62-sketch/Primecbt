@@ -46,7 +46,7 @@ test('Payment lifecycle RPCs cannot be finalized or mutated by browser users', (
 });
 
 test('Elite duration is three months and paid activation calculates expiry from successful payment', () => {
-  assert.match(eliteTerm, /where code = 'premium_3m'[\s\S]*?months=3/);
+  assert.match(eliteTerm, /set months=3[\s\S]*?where code='premium_3m'/);
   assert.match(eliteTerm, /paid_at\)\+interval '3 months'/);
   assert.match(eliteTerm, /status\\s*=\\s*'success'/);
 });
