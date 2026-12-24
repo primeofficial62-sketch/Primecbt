@@ -6,8 +6,8 @@ const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
 const popup = readFileSync(new URL("../prime-pro-popup.js", import.meta.url), "utf8");
 
 test("home loads the current Manage Your Plan UI before the private popup bridge", () => {
-  const ui = home.indexOf("/pro-ui.js?v=20261223-plan-dialog-compact-3");
-  const bridge = home.indexOf("/prime-pro-popup.js?v=20261223-new-plan-screen-1");
+  const ui = home.indexOf("/pro-ui.js?v=20261224-plan-centered-one-tap-1");
+  const bridge = home.indexOf("/prime-pro-popup.js?v=20261224-plan-once-per-user-2");
   assert.ok(ui >= 0 && bridge > ui);
   assert.doesNotMatch(home, /prime-pro-popup\.css\?v=20261222-test2/);
 });
@@ -23,4 +23,13 @@ test("home preview entry and automatic popup require server allowlist approval",
   assert.match(popup, /access\.enabled !== true \|\| access\.allowed !== true/);
   assert.match(popup, /entry\.hidden = true/);
   assert.match(popup, /Access check failed; popup remains hidden/);
+});
+
+
+test("home premium intro is locked before opening and cannot replay on repeated auth events", () => {
+  assert.match(popup, /inFlightUser/);
+  assert.match(popup, /if \(!userId \|\| started \|\| inFlightUser === userId\) return/);
+  assert.match(popup, /localStorage\.setItem\(popupKey, '1'\)/);
+  assert.doesNotMatch(popup, /started = false;\s*startForUser\(session\.user\)/);
+  assert.match(popup, /entryBound/);
 });
