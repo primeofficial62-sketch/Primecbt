@@ -209,3 +209,66 @@ using(bucket_id='community-member-media' and (storage.foldername(name))[1]=(sele
 alter publication supabase_realtime add table public.community_stories;
 alter publication supabase_realtime add table public.community_member_posts;
 alter publication supabase_realtime add table public.community_member_post_likes;
+
+-- Allow only Super Admins to publish permanent official stories.
+create or replace function public.prime_community_publish_official_story(
+ p_media_path text,p_media_type text,p_caption text default '',p_audience_scope text default 'global',p_school_id uuid default null
+) returns uuid language plpgsql security definer set search_path=public,auth,pg_temp as $$
+declare v_id uuid;
+begin
+ if auth.uid() is null or not public.connect_is_super_admin() then raise exception 'Only the PRIME Super Admin can publish official stories.'; end if;
+ if p_media_type not in ('image','video') or p_audience_scope not in ('global','school') then raise exception 'Invalid official story details.'; end if;
+ if p_audience_scope='school' and p_school_id is null then raise exception 'Choose a university for this announcement.'; end if;
+ insert into public.community_stories(user_id,media_path,media_type,caption,audience_scope,school_id,is_official,expires_at)
+ values(auth.uid(),p_media_path,p_media_type,left(coalesce(p_caption,''),180),p_audience_scope,p_school_id,true,null)
+ returning id into v_id;
+ return v_id;
+end; $$;
+revoke all on function public.prime_community_publish_official_story(text,text,text,text,uuid) from public,anon;
+grant execute on function public.prime_community_publish_official_story(text,text,text,text,uuid) to authenticated;
+
+-- Notify the owner when another student replies to a story.
+create or replace function public.prime_community_story_reply_notification()
+returns trigger language plpgsql security definer set search_path=public,auth,pg_temp as $$
+begin
+ insert into public.notifications(user_id,title,body,type,action_url,send_email)
+ select s.user_id,'New reply to your story',left(new.body,160),'community_story_reply','community.html?tab=feed',false
+ from public.community_stories s where s.id=new.story_id and s.user_id<>new.user_id;
+ return new;
+end; $$;
+drop trigger if exists prime_community_story_reply_notification on public.community_story_replies;
+create trigger prime_community_story_reply_notification after insert on public.community_story_replies
+for each row execute function public.prime_community_story_reply_notification();
+revoke all on function public.prime_community_story_reply_notification() from public,anon,authenticated;
+
+-- Keep student-authored feed posts focused on education and student life.
+create or replace function public.prime_community_member_post_topic_guard()
+returns trigger language plpgsql set search_path=public,pg_temp as $$
+declare v_body text:=lower(coalesce(new.body,''));
+begin
+ if v_body ~* '\m(election|electoral|presidential|presidency|governor|governorship|senator|senate|political party|campaign rally|apc|pdp|labour party|inec|politics|politician|coup|kidnap|bandit|armed robbery|murder|terror attack|communal clash)\M' then
+  raise exception 'Community posts must focus on education, campus life, opportunities, skills or student projects.';
+ end if;
+ return new;
+end; $$;
+drop trigger if exists prime_community_member_post_topic_guard on public.community_member_posts;
+create trigger prime_community_member_post_topic_guard before insert or update of body on public.community_member_posts
+for each row execute function public.prime_community_member_post_topic_guard();
+revoke all on function public.prime_community_member_post_topic_guard() from public,anon,authenticated;
+
+create table if not exists public.community_member_post_reports (
+ id uuid primary key default gen_random_uuid(),
+ post_id uuid not null references public.community_member_posts(id) on delete cascade,
+ reporter_id uuid not null references auth.users(id) on delete cascade,
+ reason text not null check(char_length(reason) between 3 and 300),
+ created_at timestamptz not null default now(),
+ unique(post_id,reporter_id)
+);
+alter table public.community_member_post_reports enable row level security;
+grant select,insert on public.community_member_post_reports to authenticated;
+drop policy if exists community_member_post_reports_add on public.community_member_post_reports;
+create policy community_member_post_reports_add on public.community_member_post_reports for insert to authenticated
+with check(reporter_id=(select auth.uid()) and exists(select 1 from public.community_member_posts p where p.id=post_id and p.deleted_at is null));
+drop policy if exists community_member_post_reports_admin_read on public.community_member_post_reports;
+create policy community_member_post_reports_admin_read on public.community_member_post_reports for select to authenticated
+using(public.connect_is_super_admin());
