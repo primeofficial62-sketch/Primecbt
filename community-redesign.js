@@ -73,13 +73,13 @@ async function fetchExploreSection(button,append=false){
   more.hidden=window.primeExploreOffset>=Number(payload.total_count||0);
  }catch(error){console.error('[Community Explore section]',error);status.hidden=false;status.textContent='Feeds could not be fetched. Please try again.';more.hidden=true;}
 }
-function showFilePreview(file,target){target.replaceChildren();if(!file){target.hidden=true;return}const url=URL.createObjectURL(file),el=document.createElement(file.type.startsWith('video/')?'video':'img');el.src=url;if(el.tagName==='VIDEO'){el.controls=true;el.playsInline=true}else el.alt='Selected media preview';target.append(el);target.hidden=false;target.dataset.objectUrl=url}
+function showFilePreview(file,target){target.replaceChildren();if(!file){target.hidden=true;return}const url=URL.createObjectURL(file),el=document.createElement(file.type.startsWith('video/')?'video':'img');el.src=url;if(el.tagName==='IMG'){el.loading='lazy';el.decoding='async'}if(el.tagName==='VIDEO'){el.controls=true;el.playsInline=true}else el.alt='Selected media preview';target.append(el);target.hidden=false;target.dataset.objectUrl=url}
 async function publishPost(){
  const body=$('primePostBody').value.trim(),file=$('primePostFile').files?.[0],scope=$('primePostAudience').value;if(!body&&!file){toast('Write something or add a photo/video.');return}
  if(file&&file.size>50*1024*1024){toast('The file must be 50 MB or smaller.');return}
  if(scope==='school'&&!profile?.school_id){toast('Add your university to your profile before posting to your school.');return}
  const button=$('primePublishPost');button.disabled=true;button.textContent='Publishing…';let path=null;
- try{if(file){path=me.id+'/'+Date.now()+'-'+crypto.randomUUID()+'.'+(file.name.split('.').pop()||'bin').toLowerCase();const up=await db.storage.from('community-member-media').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error}
+ try{if(file){const uploadFile=file.type.startsWith('image/')&&window.PrimeMediaOptimizer?await window.PrimeMediaOptimizer.optimizeImage(file):file;path=me.id+'/'+Date.now()+'-'+crypto.randomUUID()+'.'+(uploadFile.name.split('.').pop()||'bin').toLowerCase();const up=await db.storage.from('community-member-media').upload(path,uploadFile,{contentType:uploadFile.type||file.type,upsert:false});if(up.error)throw up.error}
   const result=await db.from('community_member_posts').insert({author_id:me.id,body,media_path:path,media_type:file?(file.type.startsWith('video/')?'video':'image'):null,audience_scope:scope,school_id:scope==='school'?profile.school_id:null}).select('id').single();
   if(result.error)throw result.error;$('primeCommunityComposerModal').hidden=true;$('primePostBody').value='';$('primePostFile').value='';$('primePostPreview').hidden=true;toast('Your post has been published.');await loadMemberPosts();
  }catch(e){if(path)await db.storage.from('community-member-media').remove([path]);console.error('[Community post publish]',e);toast(e.message||'Post could not be published.')}finally{button.disabled=false;button.textContent='Publish post'}
