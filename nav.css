@@ -185,3 +185,31 @@ body.community-page .pn-link.is-active{background:#10192B!important;color:#31D3A
 body.community-page .pn-burger:focus-visible,
 body.community-page .pn-item:focus-visible,
 body.community-page .pn-link:focus-visible{outline-color:#31D3A2!important}
+
+
+/* FINAL DESKTOP OVERRIDE — nav.css is injected after the global theme by the Worker.
+   Match the legacy bottom-only selector's specificity and win the cascade on desktop. */
+@media (min-width:1024px) {
+  html body.pn-has-bottom nav.pn-bottom,
+  html body[data-nav="bottom-only"].pn-has-bottom nav.pn-bottom,
+  html body nav.bottom-nav,
+  html body .bottom-nav,
+  html body .mobile-bottom-nav,
+  html body .mobile-nav {
+    display:none!important;
+    visibility:hidden!important;
+    opacity:0!important;
+    pointer-events:none!important;
+  }
+  html body.pn-has-bottom main,
+  html body.pn-has-bottom .content {
+    padding-bottom:clamp(24px,3vw,48px)!important;
+  }
+  html body .pn-burger,
+  html body .desktop-menu-toggle {
+    display:flex!important;
+    visibility:visible!important;
+    opacity:1!important;
+    pointer-events:auto!important;
+  }
+}
