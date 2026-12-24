@@ -680,6 +680,70 @@ body{display:flex!important;align-items:stretch!important;justify-content:center
   box-shadow: none !important;
 }
 
+
+    
+    /* FINAL RESULT-PAGE PALETTE: remove navy completely; use neutral charcoal. */
+    :root {
+      color-scheme: dark;
+      --bg: #0B0B0B;
+      --surface: #171717;
+      --surface-2: #202020;
+      --border: #353535;
+      --text: #F7F7F7;
+      --muted: #B8B8B8;
+      --muted-light: #D5D5D5;
+      --emerald: #31D3A2;
+      --emerald-bright: #31D3A2;
+      --em-soft: rgba(49,211,162,.10);
+      --on-em: #07110E;
+    }
+    html, body, .app { background: #0B0B0B !important; color: #F7F7F7 !important; }
+    body::before { display: none !important; }
+    .content, #resultWrap, .hero, .result-summary, .stats-grid, .bottom-actions {
+      background: transparent !important;
+      background-image: none !important;
+      box-shadow: none !important;
+    }
+    .hero { border: 0 !important; }
+    .score-panel, .center-state, .rev-item, .topic-item, .recommend-card,
+    .review-search, .tab, .review-option, .status, .status button {
+      background-color: #171717 !important;
+      background-image: none !important;
+    }
+    .ring { background: conic-gradient(var(--c) calc(var(--p) * 1%), #3A3A3A 0) !important; }
+    .ring::before, .score-ring-inner { background: #0B0B0B !important; }
+    .stat-card {
+      background: #171717 !important;
+      background-image: none !important;
+      border: 1px solid #353535 !important;
+      box-shadow: none !important;
+    }
+    .tab[aria-pressed="true"], .status button {
+      background: #31D3A2 !important;
+      color: #07110E !important;
+      border-color: #31D3A2 !important;
+    }
+    #bottomActions, #bottomActions .btn,
+    #bottomActions .btn-primary, #bottomActions .btn-secondary,
+    #bottomActions .btn-retake {
+      background: transparent !important;
+      background-image: none !important;
+      box-shadow: none !important;
+    }
+    #bottomActions .btn::before, #bottomActions .btn::after { display: none !important; }
+    .btn-primary, .btn-secondary, .btn-retake {
+      background: transparent !important;
+      color: #F7F7F7 !important;
+      border: 1px solid #555555 !important;
+      box-shadow: none !important;
+    }
+    .btn-primary { color: #31D3A2 !important; border-color: #31D3A2 !important; }
+    .btn-retake { color: #31D3A2 !important; border-color: rgba(49,211,162,.6) !important; }
+    .stat-value, .stat-value.green, .stat-value.red, .stat-value.amber,
+    .stat-value.blue { color: #31D3A2 !important; }
+    .review-option .option-letter { background: #292929 !important; }
+    .topic-bar { background: #292929 !important; border-color: #444444 !important; }
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
