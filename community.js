@@ -13,7 +13,7 @@ const copy={
 };
 let currentTab='all',modalToClose=null,toastTimer=null,refreshing=false,db=null,session=null,posts=[],events=[],channel=null,searchTerm='',mySchoolId=null,savedRows=[],savedKeys=new Set(),networkProfiles=[],networkConnections=[],networkRelatedProfiles=new Map(),networkLoading=false,networkLoaded=false,networkOffset=0,networkTotal=0,networkHasMore=false,networkView='discover',networkQuery='',networkInstitution='',networkDepartment='',networkLevel='',networkSearchTimer=null,notificationChannel=null,notificationPopupTimer=null;
 let communityCategories=[],categoryLabels=new Map(),selectedCategory='',selectedTag='';
-const FEED_PAGE_SIZE=10,FEED_CACHE_PREFIX='prime-community-feed-v3:';
+const FEED_PAGE_SIZE=10,FEED_CACHE_PREFIX='prime-community-feed-v4:';
 let feedCacheKey='',postOffset=0,eventOffset=0,hasMorePosts=true,hasMoreEvents=true,loadingMore=false,feedMoreObserver=null;
 let postLikes=new Map(),postLikeCounts=new Map(),commentCounts=new Map(),postViewCounts=new Map(),viewedPostIds=new Set(),expandedPosts=new Set(),commentChannels=null;
 const EMOJIS=['😀','😂','🥰','😍','😭','😊','🔥','❤️','👏','🙌','🙏','💯','🎉','🤔','😎','🥳','😢','👍','👎','✨','💪','🤝','💖','🤣','😅','😉','🤗','😮','😴','💀','✅','📚','🎓','🚀','💡','🌟'];
@@ -24,14 +24,16 @@ function dateLabel(value,withTime){const d=new Date(value);if(!Number.isFinite(d
 function timeAgo(value){const d=new Date(value),s=Math.max(0,(Date.now()-d.getTime())/1000);if(!Number.isFinite(s))return'';if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';if(s<604800)return Math.floor(s/86400)+'d';return dateLabel(value)}
 function categoryKey(value){return String(value||'').toLowerCase()}
 function isApprovedAutoFeedPost(item){
- if(!item?.source_url)return true;
- const text=String(item.title||'')+' '+String(item.body||'');
- const clean=text.toLowerCase().replace(/\s+/g,' ');
- const political=/\b(election|electoral|presidential|president|presidency|governor|governorship|senator|senate|house of representatives|political party|opposition party|campaign rally|campaign trail|apc|pdp|labour party|lp candidate|adc candidate|inec|pvc|politician|politics|political crisis|political defection|impeachment|ministerial appointment|cabinet reshuffle|state assembly|national assembly)\b/.test(clean);
- const crime=/\b(kidnap(ping)?|bandit(s|ry)?|armed robbery|murder|fatal accident|police arrest|court remand|terror attack|communal clash)\b/.test(clean);
+ const author=String(item?.created_by||'').toLowerCase();
+ const automated=Boolean(item?.source_url||item?.source_tag||item?.source_verified)||/automated|auto\\s*feed|news\\s*bot|community\\s*feed/.test(author);
+ if(!automated)return true;
+ const text=String(item?.title||'')+' '+String(item?.body||'');
+ const clean=text.toLowerCase().replace(/\\s+/g,' ');
+ const political=/\\b(election|electoral|presidential|president|presidency|governor|governorship|senator|senate|house of representatives|political party|opposition party|campaign rally|campaign trail|apc|pdp|labour party|lp candidate|adc candidate|inec|pvc|politician|politics|political crisis|political defection|impeachment|ministerial appointment|cabinet reshuffle|state assembly|national assembly|political|politics|party primary|vote of no confidence|coup|defection)\\b/.test(clean);
+ const crime=/\\b(kidnap(ping)?|bandit(s|ry)?|armed robbery|murder|fatal accident|police arrest|court remand|terror attack|communal clash)\\b/.test(clean);
  if(political||crime)return false;
  const approved=new Set(['education news','scholarships & grants','grant','jobs & internships','tech','competitions','events & programmes','research opportunities','study abroad']);
- return approved.has(String(item.category||'').trim().toLowerCase());
+ return approved.has(String(item?.category||'').trim().toLowerCase());
 }
 function matchesTab(item,tab){
  const category=categoryKey([item.category,item.event_type,item.source_tag,...(Array.isArray(item.content_tags)?item.content_tags:[])].filter(Boolean).join(' '));
@@ -337,7 +339,7 @@ function bindCommunityFilters(){
 function renderFeed(){
  const host=$('feedList');if(!host)return;host.replaceChildren();
  if(currentTab==='network'){renderNetwork(host);return;}
- const rows=currentTab==='saved'?savedRows:[...posts.map(p=>({...p,kind:'post'})),...events.map(e=>({...e,kind:'event',body:e.description,category:e.event_type}))],q=searchTerm.trim().toLowerCase();
+ const rows=(currentTab==='saved'?savedRows:[...posts.map(p=>({...p,kind:'post'})),...events.map(e=>({...e,kind:'event',body:e.description,category:e.event_type}))]).filter(item=>item.kind!=='post'||isApprovedAutoFeedPost(item)),q=searchTerm.trim().toLowerCase();
  const filtered=rows.filter(item=>currentTab==='saved'?savedKeys.has(item.kind+':'+item.id):matchesTab(item,currentTab))
   .filter(item=>!selectedCategory||String(item.category||item.event_type||'')===selectedCategory)
   .filter(item=>selectedCategory==='Grant'?!(item.source_url&&['expired','upcoming'].includes(item.opportunity_status)):!(selectedCategory==='Tech'&&item.source_url&&item.opportunity_status==='expired'))
@@ -357,7 +359,7 @@ function showFeedSkeleton(){
 function readFeedCache(){
  if(!feedCacheKey)return false;
  try{const saved=JSON.parse(localStorage.getItem(feedCacheKey)||'null');if(!saved||!Array.isArray(saved.posts)||!Array.isArray(saved.events))return false;
-  posts=saved.posts;events=saved.events;postOffset=posts.length;eventOffset=events.length;hasMorePosts=saved.hasMorePosts!==false;hasMoreEvents=saved.hasMoreEvents!==false;
+  posts=saved.posts.filter(isApprovedAutoFeedPost);events=saved.events;postOffset=saved.posts.length;eventOffset=events.length;hasMorePosts=saved.hasMorePosts!==false;hasMoreEvents=saved.hasMoreEvents!==false;
   renderFeed();$('feedLoading').hidden=true;return posts.length+events.length>0;
  }catch(e){return false;}
 }
@@ -421,7 +423,7 @@ async function loadFeed(){
   return;
  }
  posts=(postResult.data||[]).filter(isApprovedAutoFeedPost);events=eventResult.data||[];postOffset=(postResult.data||[]).length;eventOffset=events.length;
- hasMorePosts=posts.length===FEED_PAGE_SIZE;hasMoreEvents=events.length===FEED_PAGE_SIZE;
+ hasMorePosts=(postResult.data||[]).length===FEED_PAGE_SIZE;hasMoreEvents=events.length===FEED_PAGE_SIZE;
  writeFeedCache();renderFilterOptions();$('feedLoading').hidden=true;
  let restoreState=null;try{restoreState=JSON.parse(sessionStorage.getItem('primeCommunityReturn')||'null')}catch(e){}
  if(restoreState&&copy[restoreState.tab])currentTab=restoreState.tab;
