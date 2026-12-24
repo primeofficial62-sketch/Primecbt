@@ -2,7 +2,7 @@
   'use strict';
 
   async function optimizeImage(file, options) {
-    if (!file || !/^image\\/(?:jpeg|png|webp)$/i.test(file.type || '') ||
+    if (!file || !/^image\/(?:jpeg|png|webp)$/i.test(file.type || '') ||
         typeof createImageBitmap !== 'function') return file;
 
     const settings = options || {};
@@ -30,7 +30,7 @@
 
       const extension = blob.type === 'image/webp' ? '.webp' :
         blob.type === 'image/jpeg' ? '.jpg' : '.png';
-      const baseName = String(file.name || 'image').replace(/\\.[^.]+$/, '') || 'image';
+      const baseName = String(file.name || 'image').replace(/\.[^.]+$/, '') || 'image';
       return new File([blob], baseName + extension, {
         type: blob.type || 'image/png',
         lastModified: file.lastModified || Date.now()
