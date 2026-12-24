@@ -407,6 +407,56 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     #bottomActions { position:static!important; flex:0 0 auto!important; margin-top:auto!important; width:100%; padding:12px max(var(--pad),env(safe-area-inset-left)) max(12px,env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-right))!important; gap:8px!important; background:transparent!important; border:0!important; border-radius:0!important; box-shadow:none!important; }
     @media(min-width:560px) { #resultWrap>.hero {padding:22px!important} #resultWrap>.stats-grid {gap:10px!important} #resultWrap>.stats-grid .stat-card {min-height:80px!important} }
 
+
+
+    /* PRIME CBT approved results redesign — complete score layout and liquid-glass actions. */
+    :root{--bg:#070D1C;--surface:#10192B;--border:#263852;--emerald:#31D3A2;--text:#F4F7FF;--muted:#91A1BA}
+    body{background:#070D1C!important;align-items:stretch!important;padding:0!important}
+    body::before{display:none!important}
+    .app{width:100%!important;max-width:620px!important;min-height:100dvh!important;margin:0 auto!important}
+    .content{flex:1 0 auto!important;padding:max(22px,env(safe-area-inset-top)) clamp(16px,4vw,24px) 12px!important;gap:0!important}
+    #resultWrap{gap:20px!important;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}
+    #resultWrap>.hero{padding:0!important;margin:0!important;text-align:left!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+    .result-eyebrow{font-size:.65rem;letter-spacing:1.8px;text-transform:uppercase;color:#91A1BA;font-weight:750}
+    #heroTitle{font-family:var(--font-body)!important;font-size:clamp(1.45rem,5.8vw,1.8rem)!important;font-weight:850!important;letter-spacing:-.7px!important;line-height:1.2!important;margin:8px 0 5px!important;color:#F4F7FF!important}
+    #heroSub{font-size:.75rem!important;color:#91A1BA!important;margin:0!important}
+    .score-panel{margin-top:20px;padding:18px 16px 19px;background:#10192B;border:1px solid #263852;border-radius:22px}
+    .score-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .completed-pill{font-size:.62rem;color:#31D3A2;background:rgba(49,211,162,.1);border:1px solid rgba(49,211,162,.35);padding:6px 9px;border-radius:30px;white-space:nowrap}
+    .score-panel-body{display:flex;align-items:center;gap:17px;margin-top:19px}
+    .score-ring{--score-progress:0%;width:clamp(94px,29vw,112px);aspect-ratio:1;flex:none;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(#31D3A2 var(--score-progress),#27364C 0);box-shadow:0 0 24px -10px rgba(49,211,162,.45)}
+    .score-ring:before{content:"";position:absolute;inset:8px;border-radius:50%;background:#10192B}
+    .score-ring-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:transparent!important;border:0!important;box-shadow:none!important}
+    .score-ring-inner .hero-percentage{font-size:1.65rem!important;font-weight:850!important;color:#F4F7FF!important;line-height:1.1!important;margin:0!important}
+    .score-ring-inner span{font-size:.55rem;color:#9CABC0;margin-top:3px;letter-spacing:.5px}
+    .score-copy{min-width:0}
+    .score-copy .hero-score{font-family:var(--font-body)!important;font-size:clamp(1.8rem,8vw,2.1rem)!important;font-weight:850!important;line-height:1.1!important;letter-spacing:-1px!important;color:#F4F7FF!important}
+    .score-caption{font-size:.7rem;color:#91A1BA;margin-top:5px}
+    .score-copy .badge-pill{display:inline-flex;margin-top:10px;background:rgba(49,211,162,.1)!important;border:1px solid rgba(49,211,162,.35)!important;color:#55E0B4!important;padding:6px 10px!important;font-size:.65rem!important;font-weight:750!important}
+    .hero-divider{display:none!important}
+    #resultWrap>.stats-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+    #resultWrap>.stats-grid .stat-card{min-width:0!important;min-height:82px!important;padding:13px 14px!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;text-align:left!important;background:#10192B!important;border:1px solid #263852!important;border-radius:15px!important;box-shadow:none!important}
+    #resultWrap>.stats-grid .stat-value{font-family:var(--font-body)!important;font-size:1.55rem!important;line-height:1.15!important;font-weight:850!important;margin:0 0 5px!important;color:#F4F7FF!important}
+    #resultWrap>.stats-grid .stat-card:nth-child(1) .stat-value{color:#31D3A2!important}
+    #resultWrap>.stats-grid .stat-card:nth-child(2) .stat-value{color:#FF777E!important}
+    #resultWrap>.stats-grid .stat-card:nth-child(3) .stat-value,#resultWrap>.stats-grid .stat-card:nth-child(4) .stat-value{color:#F4F7FF!important}
+    #resultWrap>.stats-grid .stat-label{font-size:.68rem!important;line-height:1.3!important;color:#A1B0C5!important;text-align:left!important}
+    #bottomActions{position:static!important;display:flex!important;flex-direction:column!important;gap:10px!important;flex:0 0 auto!important;width:100%!important;margin-top:auto!important;padding:16px clamp(16px,4vw,24px) max(14px,env(safe-area-inset-bottom))!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+    #bottomActions .btn{position:relative!important;isolation:isolate!important;overflow:hidden!important;width:100%!important;min-height:49px!important;border-radius:15px!important;padding:13px 15px!important;font-family:var(--font-body)!important;font-size:.78rem!important;font-weight:750!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;backdrop-filter:blur(18px) saturate(155%)!important;-webkit-backdrop-filter:blur(18px) saturate(155%)!important;transition:transform .18s ease,border-color .18s ease,background .18s ease!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)!important}
+    #bottomActions .btn:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(145deg,rgba(255,255,255,.17),rgba(255,255,255,.025) 48%,rgba(255,255,255,.075))}
+    #bottomActions .btn:after{content:"";position:absolute;left:13%;right:13%;top:1px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);pointer-events:none}
+    #bottomActions .btn:active{transform:scale(.985)}
+    #bottomActions .btn-primary{color:#DFFFF5!important;border:1px solid rgba(49,211,162,.65)!important;background:rgba(49,211,162,.19)!important}
+    #bottomActions .btn-secondary{color:#F0F5FF!important;border:1px solid rgba(175,196,225,.28)!important;background:rgba(125,151,190,.11)!important}
+    #bottomActions .btn-retake{color:#DFFFF5!important;border:1px solid rgba(49,211,162,.65)!important;background:rgba(49,211,162,.19)!important}
+    #bottomActions .btn svg{width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important}
+    @media(min-width:560px){#bottomActions{max-width:620px;margin-left:auto;margin-right:auto;padding-left:24px!important;padding-right:24px!important}}
+    @media(prefers-reduced-motion:reduce){#bottomActions .btn{transition:none!important}}
+
+  
+    .result-summary{margin-top:0;padding:0 1px}
+    .result-summary strong{font-size:.82rem;color:#F4F7FF}
+    .result-summary p{font-size:.7rem;line-height:1.65;color:#9AAAC0;margin-top:6px}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
@@ -427,17 +477,23 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 
       <div id="resultWrap" hidden style="display:flex;flex-direction:column;gap:clamp(1rem,3vw,1.5rem)">
         <div class="hero">
-          <svg class="trophy-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 7h18v9c0 8-4 13-9 13s-9-5-9-13V7Z"/><path d="M15 11H7v4c0 6 4 9 10 9M33 11h8v4c0 6-4 9-10 9M24 29v8M16 41h16M19 37h10"/></svg>
-          <h1 class="hero-title" id="heroTitle">Examination completed!</h1>
+          <div class="result-eyebrow">YOUR PERFORMANCE</div>
+          <h1 class="hero-title" id="heroTitle">Examination completed.</h1>
           <p class="hero-sub" id="heroSub"></p>
-          <div class="hero-score" id="heroScore"></div>
-          <div class="hero-percentage" id="heroPercentage"></div>
-          <div class="badge-pill" id="heroBadge"></div>
-          <div id="heroMeta" hidden></div>
-          <div id="heroEmoji" hidden></div>
-          <hr class="hero-divider">
+          <div class="score-panel">
+            <div class="score-panel-head"><span class="result-eyebrow">YOUR FINAL SCORE</span><span class="completed-pill">✓ Completed</span></div>
+            <div class="score-panel-body">
+              <div class="score-ring" id="scoreRing" style="--score-progress:0%">
+                <div class="score-ring-inner"><div class="hero-percentage" id="heroPercentage">0%</div><span>SCORE</span></div>
+              </div>
+              <div class="score-copy"><div class="hero-score" id="heroScore"></div><div class="score-caption">Correct answers</div><div class="badge-pill" id="heroBadge"></div></div>
+            </div>
+          </div>
+          <div id="heroMeta" hidden></div><div id="heroEmoji" hidden></div>
         </div>
         <div class="stats-grid" id="statsGrid"></div>
+
+        <div class="result-summary"><strong>Keep building on this result.</strong><p>Review the questions you missed, strengthen those topics, and keep practising.</p></div>
 
         <div class="section" id="reviewSection" hidden>
           <h2 class="section-title">Answer review</h2>
@@ -457,9 +513,9 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     </main>
 
     <div class="bottom-actions" id="bottomActions" hidden>
-      <button type="button" class="btn btn-secondary" id="viewReviewBtn"><span aria-hidden="true">⌕</span> View answer review</button>
-      <button type="button" class="btn btn-primary" id="retakeBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3"/></svg> Retake examination</button>
-      <a class="btn btn-secondary" href="practice.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 18-6-6 6-6M8 12h13"/></svg> Back to practice</a>
+      <button type="button" class="btn btn-primary" id="viewReviewBtn"><span aria-hidden="true">⌕</span> View answer review</button>
+      <button type="button" class="btn btn-secondary" id="retakeBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3"/></svg> Retake examination</button>
+      <a class="btn btn-secondary" href="home.html">Back to home</a>
     </div>
   </div>
 
@@ -580,11 +636,12 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       $('heroSub').textContent = (m.code || m.title || 'Course') + ' CBT Results';
       $('heroScore').textContent = m.correct + '/' + m.total;
       $('heroPercentage').textContent = p + '%';
+      $('scoreRing').style.setProperty('--score-progress', p + '%');
       $('heroBadge').textContent = remark;
       const cards = [
         { v: m.correct, l: 'Correct answers' },
-        { v: m.wrong + m.unanswered, l: 'Wrong / unanswered' },
-        { v: m.total - m.unanswered, l: 'Attempted' },
+        { v: m.wrong, l: 'Wrong answers' },
+        { v: m.total - m.unanswered, l: 'Questions attempted' },
         { v: m.unanswered, l: 'Unanswered' }
       ];
       $('statsGrid').innerHTML = cards.map((x) =>
@@ -692,15 +749,16 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
   <!-- Fills and colours the score ring from the score the page already shows (separate from the page script above) -->
   <script>
     (function () {
-      var score = document.getElementById('heroScore'), ring = document.getElementById('ring');
+      var percentage = document.getElementById('heroPercentage');
+      var ring = document.getElementById('scoreRing');
+      if (!percentage || !ring) return;
       function sync() {
-        var n = parseInt(score.textContent, 10);
-        if (isNaN(n)) { ring.style.setProperty('--p', 0); return; }
+        var n = parseInt(percentage.textContent, 10);
+        if (isNaN(n)) n = 0;
         n = Math.max(0, Math.min(100, n));
-        ring.style.setProperty('--c', n >= 70 ? '#31D3A2' : n >= 50 ? '#fbbf24' : '#f87171');
-        ring.style.setProperty('--p', n);
+        ring.style.setProperty('--score-progress', n + '%');
       }
-      new MutationObserver(sync).observe(score, { childList: true, characterData: true, subtree: true });
+      new MutationObserver(sync).observe(percentage, { childList: true, characterData: true, subtree: true });
       sync();
     })();
   </script>
