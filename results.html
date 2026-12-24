@@ -1283,21 +1283,45 @@ html body .app:not(#_):not(#__) .score-ring {
 
     function renderReview() {
       const m = model;
-      const filtered = m.items.filter(x => x.answered && !x.isCorrect);
+      const matchesFilter = (x) => {
+        if (reviewFilter === 'wrong') return x.answered && !x.isCorrect;
+        if (reviewFilter === 'unanswered') return !x.answered;
+        if (reviewFilter === 'correct') return x.answered && x.isCorrect;
+        return true;
+      };
+      const query = reviewQuery.trim().toLowerCase();
+      const filtered = m.items.filter(x => {
+        if (!matchesFilter(x)) return false;
+        if (!query) return true;
+        return [x.question, x.topic, x.explanation, ...x.options].some(value => String(value || '').toLowerCase().includes(query));
+      });
+      const labels = { wrong:'Incorrect', unanswered:'Unanswered', correct:'Correct', all:'All' };
+      ['wrong','unanswered','correct','all'].forEach(key => {
+        const button = $('tab' + key.charAt(0).toUpperCase() + key.slice(1));
+        if (button) button.setAttribute('aria-pressed', String(reviewFilter === key));
+      });
+      $('reviewCount').textContent = query
+        ? filtered.length + ' matching ' + (filtered.length === 1 ? 'question' : 'questions')
+        : filtered.length + ' ' + (filtered.length === 1 ? 'question' : 'questions') + ' · ' + labels[reviewFilter];
       if (!filtered.length) {
-        $('reviewList').innerHTML = '<div class="review-empty">No incorrect answers in this attempt.</div>';
+        $('reviewList').innerHTML = '<div class="review-empty">No questions match this filter.</div>';
         return;
       }
       $('reviewList').innerHTML = filtered.map(x => {
-        const selectedLabel = x.selectedIdx >= 0 && x.selectedIdx < x.options.length
+        const selectedLabel = x.answered && x.selectedIdx >= 0 && x.selectedIdx < x.options.length
           ? (LETTERS[x.selectedIdx] || (x.selectedIdx + 1)) + '. ' + optText(x.options[x.selectedIdx])
+          : 'Not answered';
+        const correctLabel = x.valid && x.correctIdx >= 0 && x.correctIdx < x.options.length
+          ? (LETTERS[x.correctIdx] || (x.correctIdx + 1)) + '. ' + optText(x.options[x.correctIdx])
           : 'Answer unavailable';
+        const state = !x.answered ? 'unanswered' : x.isCorrect ? 'good' : 'bad';
         const explanation = x.explanation || 'Explanation not available for this question yet.';
-        return '<article class="rev-item bad">' +
-          '<div class="rev-head"><span class="rev-num">Question ' + (x.pos + 1) + '</span></div>' +
+        return '<article class="rev-item ' + state + '">' +
+          '<div class="rev-head"><span class="rev-num">Question ' + (x.pos + 1) + '</span><span class="rev-status">' + (x.isCorrect ? 'Correct' : x.answered ? 'Incorrect' : 'Unanswered') + '</span></div>' +
           '<div class="rev-q">' + esc(x.question) + '</div>' +
-          '<div class="rev-ans you-bad"><small>Your answer</small>' + esc(selectedLabel) + '</div>' +
-          '<div class="rev-exp"><b>Explanation of the correct answer</b><br>' + esc(explanation) + '</div>' +
+          '<div class="rev-ans ' + (x.isCorrect ? 'you-good' : 'you-bad') + '"><small>Your answer</small>' + esc(selectedLabel) + '</div>' +
+          '<div class="rev-ans"><small>Correct answer</small>' + esc(correctLabel) + '</div>' +
+          '<div class="rev-exp"><b>Explanation</b><br>' + esc(explanation) + '</div>' +
           '</article>';
       }).join('');
     }
@@ -1355,6 +1379,17 @@ html body .app:not(#_):not(#__) .score-ring {
 
     $('statusRetry').addEventListener('click', load);
     $('retakeBtn').addEventListener('click', retake);
+    const reviewTabs = { tabWrong:'wrong', tabUnanswered:'unanswered', tabCorrect:'correct', tabAll:'all' };
+    Object.entries(reviewTabs).forEach(([id, filter]) => {
+      $(id).addEventListener('click', () => {
+        reviewFilter = filter;
+        renderReview();
+      });
+    });
+    $('reviewSearch').addEventListener('input', event => {
+      reviewQuery = event.target.value || '';
+      renderReview();
+    });
     $('viewReviewBtn').addEventListener('click', () => {
       const section = $('reviewSection');
       section.hidden = !section.hidden;
