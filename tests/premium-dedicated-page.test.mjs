@@ -81,3 +81,19 @@ test("Premium dropdown entry has neutral interaction styling with no green activ
   assert.match(home, /background:transparent!important/);
   assert.match(home, /box-shadow:none!important/);
 });
+
+
+test("Home Premium popup remains a one-time introduction and sends its CTA to the dedicated page", () => {
+  const popup = readFileSync(new URL("../prime-pro-popup.js", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
+  assert.match(popup, /localStorage\.getItem\(popupKey\) === '1'/);
+  assert.match(popup, /if \(introSeen\) return/);
+  assert.match(popup, /localStorage\.setItem\(popupKey, '1'\)/);
+  assert.match(popup, /window\.PrimePro\.openIntro\(\)/);
+  assert.match(ui, /function openIntro\(\)/);
+  assert.match(ui, /Meet PRIME CBT Premium/);
+  assert.match(ui, /id="primeIntroExplore"/);
+  assert.match(ui, /window\.location\.assign\('\/premium\.html'\)/);
+  assert.match(ui, /id="primeIntroDismiss"/);
+  assert.match(ui, /function autoIntro\(\)[\s\S]*?openIntro\(\)/);
+});

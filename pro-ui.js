@@ -301,9 +301,43 @@
     ['pp-intro', 'pp-plans'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
   }
 
-  /* ---------- 1) intro sheet: shows when a student enters the site ---------- */
-  // Legacy entry point now opens the single compact plan panel.
-  function openIntro() { return openPlans(); }
+  /* ---------- 1) one-time Premium introduction ---------- */
+  // The Home introduction stays lightweight; every exploration action opens
+  // the dedicated Premium page where the live catalogue and checkout remain.
+  async function openIntro() {
+    if (!await loadPopupAccess(true)) { closeAll(); return false; }
+    closeAll();
+    var o = overlay('pp-intro', 'pp-intro');
+    o.setAttribute('role', 'presentation');
+    o.innerHTML =
+      '<style>' +
+      '#pp-intro{position:fixed;inset:0;z-index:3060;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,7,18,.78);}' +
+      '#pp-intro .prime-intro-card{position:relative;width:min(100%,420px);padding:30px 24px 22px;border:1px solid #20304E;border-radius:24px;background:#10192B;color:#FFFFFF;box-shadow:0 24px 70px rgba(0,0,0,.48);text-align:center;}' +
+      '#pp-intro .prime-intro-mark{width:62px;height:62px;margin:0 auto 17px;border:1px solid rgba(49,211,162,.48);border-radius:19px;background:#070D1C;color:#31D3A2;display:grid;place-items:center;font-size:30px;}' +
+      '#pp-intro h2{margin:0;color:#FFFFFF;font-size:1.35rem;line-height:1.25;font-weight:800;}' +
+      '#pp-intro p{margin:10px 0 0;color:#B8B8B8;font-size:.88rem;line-height:1.6;}' +
+      '#pp-intro .prime-intro-features{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:18px 0 20px;}' +
+      '#pp-intro .prime-intro-features span{padding:7px 10px;border:1px solid #20304E;border-radius:999px;background:#070D1C;color:#DCE6F4;font-size:.72rem;font-weight:650;}' +
+      '#pp-intro .prime-intro-actions{display:grid;gap:9px;}' +
+      '#pp-intro .prime-intro-primary{width:100%;min-height:48px;border:0;border-radius:13px;background:#31D3A2;color:#071629;font-weight:800;font-size:.9rem;}' +
+      '#pp-intro .prime-intro-dismiss{width:100%;min-height:42px;border:1px solid #20304E;border-radius:13px;background:transparent;color:#B8B8B8;font-weight:650;font-size:.84rem;}' +
+      '</style>' +
+      '<section class="prime-intro-card" role="dialog" aria-modal="true" aria-labelledby="primePremiumIntroTitle" aria-describedby="primePremiumIntroCopy">' +
+      '<div class="prime-intro-mark" aria-hidden="true">✦</div>' +
+      '<h2 id="primePremiumIntroTitle">Meet PRIME CBT Premium</h2>' +
+      '<p id="primePremiumIntroCopy">Unlock more ways to study with AI-powered learning tools and enhanced study support.</p>' +
+      '<div class="prime-intro-features"><span>AI PDF explanations</span><span>AI summaries</span><span>Flashcards</span><span>Image understanding</span></div>' +
+      '<div class="prime-intro-actions"><button type="button" class="prime-intro-primary" id="primeIntroExplore">Explore Premium</button><button type="button" class="prime-intro-dismiss" id="primeIntroDismiss">Maybe later</button></div>' +
+      '</section>';
+    o.querySelector('#primeIntroExplore').addEventListener('click', function () {
+      window.location.assign('/premium.html');
+    });
+    o.querySelector('#primeIntroDismiss').addEventListener('click', function () { o.remove(); });
+    o.addEventListener('click', function (event) { if (event.target === o) o.remove(); });
+    var explore = o.querySelector('#primeIntroExplore');
+    if (explore) explore.focus();
+    return true;
+  }
 
   /* Show Manage Your Plan only once for this signed-in user, on their first eligible site entry. */
   var introScheduled = false;
@@ -320,7 +354,7 @@
         if (document.querySelector('.pp-ov, .pp-sc')) return;
         /* Persist before opening so dismissal or navigation can never trigger it again. */
         try { localStorage.setItem(key, '1'); } catch (e) { /* best effort */ }
-        openPlans();
+        openIntro();
       }, 900);
     }).catch(function () { /* Do not show an account-scoped popup without a verified user. */ });
   }
