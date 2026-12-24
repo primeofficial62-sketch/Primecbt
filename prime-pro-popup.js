@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var started = false, client = null, entry = null, popupKey = '', inFlightUser = '', entryBound = false;
+  var startedUser = '', client = null, entry = null, inFlightUser = '', entryBound = false;
 
   async function startForUser(user) {
     if (!user || !client || !window.PrimePro) {
@@ -8,27 +8,21 @@
       return;
     }
     var userId = String(user.id || '');
-    if (!userId || started || inFlightUser === userId) return;
-    popupKey = 'prime_pro_intro_seen:' + userId;
-    try {
-      if (localStorage.getItem(popupKey) === '1') {
-        started = true;
-        return;
-      }
-    } catch (e) { /* session lock below still prevents repeated openings */ }
-
-    started = true;
+    if (!userId || startedUser === userId || inFlightUser === userId) return;
     inFlightUser = userId;
-    if (entry) entry.hidden = true;
+    var popupKey = 'prime_pro_intro_seen:' + userId;
     try {
       var gate = await client.rpc('prime_pro_popup_status');
       if (gate.error) throw gate.error;
       var access = gate.data || {};
-      if (access.enabled !== true || access.allowed !== true) return;
+      if (access.enabled !== true || access.allowed !== true) {
+        if (entry) entry.hidden = true;
+        startedUser = userId;
+        return;
+      }
 
-      // Persist before any UI work. INITIAL_SESSION/SIGNED_IN can both fire
-      // during one visit, and returning to Home must never replay this intro.
-      try { localStorage.setItem(popupKey, '1'); } catch (e) { /* best effort */ }
+      // The dropdown entry is a persistent route to the dedicated Premium page.
+      // It is independent of the one-time introductory popup state.
       await window.PrimePro.init(client, { intro: false });
       if (entry) {
         entry.hidden = false;
@@ -37,21 +31,30 @@
           entry.addEventListener('click', function () {
             var dropdown = document.getElementById('profileDropdown');
             if (dropdown) dropdown.hidden = true;
-            window.PrimePro.openPlans();
+            window.location.assign('/premium.html');
           });
         }
       }
+
+      var introSeen = false;
+      try { introSeen = localStorage.getItem(popupKey) === '1'; } catch (e) {}
+      startedUser = userId;
+      if (introSeen) return;
+
+      // Persist before opening so INITIAL_SESSION/SIGNED_IN and page revisits
+      // cannot replay the introductory sheet. The page remains reachable above.
+      try { localStorage.setItem(popupKey, '1'); } catch (e) {}
       await window.PrimePro.openPlans();
     } catch (error) {
       if (entry) entry.hidden = true;
-      console.warn('[PRIME CBT private plan preview] Access check failed; popup remains hidden.', error);
+      console.warn('[PRIME CBT Premium] Access check failed; dropdown entry remains hidden.', error);
     } finally {
       inFlightUser = '';
     }
   }
 
   function boot() {
-    if (started) return;
+    if (startedUser) return true;
     client = window.PrimeAuth && window.PrimeAuth.client;
     entry = document.getElementById('primeGoProEntry');
     if (!client || !entry || !window.PrimePro) return false;
@@ -64,9 +67,8 @@
         startForUser(session.user);
       }
       if (event === 'SIGNED_OUT') {
-        started = false;
+        startedUser = '';
         inFlightUser = '';
-        popupKey = '';
         entry.hidden = true;
       }
     });
