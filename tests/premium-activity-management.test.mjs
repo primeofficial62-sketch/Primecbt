@@ -55,6 +55,9 @@ test("usage settings are saved and validated server-side for every known feature
   assert.match(planCatalogMigration, /'activity_limits'/);
   assert.match(proUi, /activityLimitMatrix\[key\]\?\.enabled !== false/);
   assert.match(proUi, /quota\.limit/);
+  assert.match(proUi, /Unlimited CBT practice/);
+  assert.match(proUi, /Full mock exams/);
+  assert.match(proUi, /Advanced practice modes/);
 });
 
 test("central usage RPC records events and enforces daily, weekly and monthly plan allowances", () => {
