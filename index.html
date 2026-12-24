@@ -3249,14 +3249,7 @@ html body #primeWelcome.prime-welcome{position:relative!important;isolation:isol
         <button class="pcbt-next" id="pcbtNext" type="button">Next <span aria-hidden="true">→</span></button>
       </div>
     </div>
-    <div class="pcbt-bottom" hidden>
-      <div class="pcbt-bottom-copy"><span>YOUR JOURNEY STARTS HERE</span><h2>Prepare with purpose.</h2><p>One platform for your next academic milestone.</p></div>
-      <button class="pcbt-start" id="pcbtStart" type="button">Get Started <span aria-hidden="true">→</span></button>
-    </div>
-    <div class="pcbt-account" id="pcbtAccount" hidden>
-      <div><span class="pcbt-kicker">WELCOME TO PRIME CBT</span><h2>How would you like to continue?</h2><p>Choose an option to enter the existing PRIME CBT platform.</p></div>
-      <a href="/signup.html">Create Account <span>→</span></a><a href="/login.html">Sign In <span>→</span></a>
-    </div>
+
   </div>
 </section>
 </main>
@@ -3286,19 +3279,17 @@ if ("serviceWorker" in navigator) {
   var root=document.getElementById('primeWelcome');if(!root)return;
   var intro=document.getElementById('pcbtLogoIntro'),main=document.getElementById('pcbtMain');
   var slides=Array.from(root.querySelectorAll('.pcbt-slide')),dots=Array.from(root.querySelectorAll('[data-go-slide]'));
-  var next=document.getElementById('pcbtNext'),start=document.getElementById('pcbtStart'),account=document.getElementById('pcbtAccount');
+  var next=document.getElementById('pcbtNext');
   var menuButton=document.getElementById('pcbtMenuToggle'),menu=document.getElementById('pcbtMenu');
   var active=0,timer=null,started=false;
   function reveal(){if(started)return;started=true;intro.hidden=true;main.hidden=false;show(0);play();}
-  function show(index){active=(index+slides.length)%slides.length;slides.forEach(function(slide,i){slide.classList.toggle('is-active',i===active)});dots.forEach(function(dot,i){dot.classList.toggle('is-active',i===active)});var finalSlideVisible=active===slides.length-1;root.classList.toggle('is-final-slide',finalSlideVisible);var cta=root.querySelector('.pcbt-bottom');if(cta)cta.hidden=!finalSlideVisible;}
-  function play(){if(timer)clearInterval(timer);timer=setInterval(function(){if(!root.classList.contains('is-account-stage'))show(active+1)},7200);}
-  function accountStage(){root.classList.add('is-account-stage');account.hidden=false;if(timer)clearInterval(timer);account.querySelector('a')?.focus({preventScroll:true});}
+  function show(index){active=Math.max(0,Math.min(index,slides.length-1));slides.forEach(function(slide,i){slide.classList.toggle('is-active',i===active)});dots.forEach(function(dot,i){dot.classList.toggle('is-active',i===active)});var finalSlideVisible=active===slides.length-1;root.classList.toggle('is-final-slide',finalSlideVisible);next.innerHTML=finalSlideVisible?'Continue <span aria-hidden="true">→</span>':'Next <span aria-hidden="true">→</span>';}
+  function play(){if(timer)clearInterval(timer);timer=setInterval(function(){if(active<slides.length-1)show(active+1);else{clearInterval(timer);timer=null}},7200);}
   // Keep the complete logo introduction on screen before the welcome slides.
   // Reduced-motion users see the finished mark, but the intro is not skipped.
   window.setTimeout(reveal,7200);
   dots.forEach(function(dot){dot.addEventListener('click',function(){reveal();show(Number(dot.dataset.goSlide));play()})});
-  next.addEventListener('click',function(){show(active+1);play()});
-  start.addEventListener('click',accountStage);
+  next.addEventListener('click',function(){if(active===slides.length-1){window.location.assign('/get-started.html');return;}show(active+1);play()});
   menuButton.addEventListener('click',function(){var open=menu.classList.toggle('is-open');menuButton.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-hidden',String(!open));});
   document.addEventListener('click',function(e){if(menu.classList.contains('is-open')&&!menu.contains(e.target)&&!menuButton.contains(e.target)){menu.classList.remove('is-open');menuButton.setAttribute('aria-expanded','false');menu.setAttribute('aria-hidden','true')}});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&menu.classList.contains('is-open')){menu.classList.remove('is-open');menuButton.setAttribute('aria-expanded','false');menu.setAttribute('aria-hidden','true');menuButton.focus()}});
