@@ -5214,9 +5214,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       { id:'premium', label:'Premium & Plans', icon:'crown', ids:['pro'] },
       { id:'community', label:'Community & Communication', icon:'users', ids:['students','support','reviews','posts','notifications','connectgroups','connectreports','connect-classes','campus-feed','campus-events','community-categories'] },
       { id:'announcements', label:'Announcements & Opportunities', icon:'bell', ids:['announcement-intelligence','announcement-sources','announcement-moderation','announcement-review','announcement-logs'] },
-      { id:'institutions', label:'Institutions & Registration', icon:'graduation-cap', ids:['schools','colleges','departments','universities','examprep'] },
+      { id:'institutions', label:'Institutions & Registration', icon:'book', ids:['schools','colleges','departments','universities','examprep'] },
       { id:'staff', label:'Staff & Access', icon:'shield', ids:['subadmins','staffroles','themerollout'] },
-      { id:'system', label:'System & Security', icon:'settings', ids:['security','supabaseusage','maintenance','apikeys'] }
+      { id:'system', label:'System & Security', icon:'lock', ids:['security','supabaseusage','maintenance','apikeys'] }
     ];
     for (var i=0;i<groups.length;i++) if (groups[i].ids.indexOf(id)!==-1) return groups[i].id;
     return 'system';
@@ -5229,9 +5229,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       { id:'premium', label:'Premium & Plans', icon:'crown' },
       { id:'community', label:'Community & Communication', icon:'users' },
       { id:'announcements', label:'Announcements & Opportunities', icon:'bell' },
-      { id:'institutions', label:'Institutions & Registration', icon:'graduation-cap' },
+      { id:'institutions', label:'Institutions & Registration', icon:'book' },
       { id:'staff', label:'Staff & Access', icon:'shield' },
-      { id:'system', label:'System & Security', icon:'settings' }
+      { id:'system', label:'System & Security', icon:'lock' }
     ];
     var h = '<div class="drawer-brand"><img class="mark" src="/prime-cbt-mark.svg" alt="PRIME CBT"><div><b>PRIME CBT</b><small>Administration Centre</small></div><button class="drawer-close" id="drawerClose" aria-label="Close navigation">' + icon('x') + '</button></div>';
     h += '<div class="drawer-scroll" id="drawerScroll"><div class="drawer-caption">WORKSPACE NAVIGATION</div>';
@@ -5292,6 +5292,11 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
           if (trigger) trigger.setAttribute('aria-expanded','true');
         } else if (query) {
           department.classList.remove('expanded');
+        } else {
+          var active = department.getAttribute('data-department') === adminDepartmentFor(current);
+          department.classList.toggle('expanded', active);
+          var trigger = department.querySelector('[data-dept-toggle]');
+          if (trigger) trigger.setAttribute('aria-expanded', active ? 'true' : 'false');
         }
       });
     });
