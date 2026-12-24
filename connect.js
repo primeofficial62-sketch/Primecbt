@@ -384,9 +384,9 @@ function bindVoiceRecording(){
  const clearHold=()=>{clearTimeout(holdTimer);holdTimer=null};
  button.addEventListener('pointerdown',e=>{
   if(button.dataset.mode!=='mic'||e.button!==0)return;
-  holdActive=true;holdStarted=false;holdX=e.clientX;holdY=e.clientY;
+  holdActive=true;holdStarted=false;voicePointerHeld=true;voiceLockReleasePending=false;holdX=e.clientX;holdY=e.clientY;
   try{button.setPointerCapture(e.pointerId)}catch(_){}
-  holdTimer=setTimeout(()=>{if(!holdActive)return;holdStarted=true;startVoiceRecording().catch(()=>{});},180);
+  holdTimer=setTimeout(()=>{if(!holdActive)return;holdStarted=true;startVoiceRecording(true).catch(()=>{});},180);
  });
  button.addEventListener('pointermove',e=>{
   if(!holdActive||!holdStarted)return;
@@ -395,22 +395,30 @@ function bindVoiceRecording(){
   else{button.dataset.voiceCancel='false';if(mediaRecorder)$('connectVoiceRecordStatus').textContent='Recording voice note…';}
  });
  const release=e=>{
-  if(!holdActive)return;holdActive=false;clearHold();
+  if(!holdActive)return;holdActive=false;voicePointerHeld=false;clearHold();
   if(holdStarted&&mediaRecorder)finishVoiceRecording(button.dataset.voiceCancel==='true');
+  else if(holdStarted&&voicePermissionPending)voiceLockReleasePending=true;
   if(holdStarted)button.dataset.voiceHandled='true';
   holdStarted=false;delete button.dataset.voiceCancel;
  };
  button.addEventListener('pointerup',release);
- button.addEventListener('pointercancel',()=>{if(holdStarted&&mediaRecorder)finishVoiceRecording(true);holdActive=false;holdStarted=false;clearHold()});
+ button.addEventListener('pointercancel',()=>{
+  if(holdStarted&&mediaRecorder)finishVoiceRecording(true);
+  else if(holdStarted&&voicePermissionPending)voiceLockReleasePending=true;
+  voicePointerHeld=false;holdActive=false;holdStarted=false;clearHold();
+ });
  button.addEventListener('click',e=>{if(button.dataset.voiceHandled==='true'){e.preventDefault();e.stopImmediatePropagation();delete button.dataset.voiceHandled}});
 }
-async function startVoiceRecording(){
+async function startVoiceRecording(requireHold=false){
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice recording is not supported in this browser.');return}
  if(pendingFile){toast('Send or remove the current attachment first.');return}
  voicePermissionPending=true;recordCancelled=false;voiceElapsedMs=0;recordChunks=[];
  $('connectVoiceRecordTimer').textContent='0:00';$('connectVoiceWaveLive').replaceChildren();
  try{
   recordStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  if(requireHold&&(!voicePointerHeld||voiceLockReleasePending)){
+   recordStream.getTracks().forEach(track=>track.stop());recordStream=null;voicePermissionPending=false;voiceLockReleasePending=false;recordCancelled=true;setVoiceRecordUI('hidden');return;
+  }
   const mimeType=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(type=>window.MediaRecorder.isTypeSupported?.(type));
   mediaRecorder=mimeType?new MediaRecorder(recordStream,{mimeType}):new MediaRecorder(recordStream);
   mediaRecorder.ondataavailable=e=>{if(e.data?.size)recordChunks.push(e.data)};
