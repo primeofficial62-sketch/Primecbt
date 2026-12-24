@@ -238,11 +238,20 @@ async function loadCoursePdfMaterials(){
  // Match Admin → Materials visibility: only PDFs uploaded to the current
  // PRIME-CBT Worker/R2 route are student-visible. Legacy Supabase Storage
  // records stay in the database but must not appear in the student library.
- const r=await db.from('materials').select('id,title,course,file_url,topic,created_at')
-  .like('file_url','%/api/material-pdf/%').order('created_at',{ascending:true});
- if(r.error){console.warn('Course PDFs:',r.error.message);return;}
- if(runId!==pdfExtractionRun||String(selectedCourse?.id)!==courseId)return;
- courseMaterials=(r.data||[]).filter(m=>
+ // Fetch only this course's current Worker/R2 PDFs, in bounded pages. The old
+ // cross-university scan loaded every PDF into the browser before filtering by course.
+ const pageSize=200;let from=0;const materialRows=[];
+ while(true){
+  const r=await db.from('materials').select('id,title,course,file_url,topic,created_at')
+   .ilike('course',courseCode).like('file_url','%/api/material-pdf/%')
+   .order('created_at',{ascending:true}).range(from,from+pageSize-1);
+  if(r.error){console.warn('Course PDFs:',r.error.message);return;}
+  if(runId!==pdfExtractionRun||String(selectedCourse?.id)!==courseId)return;
+  const batch=r.data||[];materialRows.push(...batch);
+  if(batch.length<pageSize)break;
+  from+=pageSize;
+ }
+ courseMaterials=materialRows.filter(m=>
   normalizeMaterialCourse(m.course)===courseKey &&
   m.file_url && /\.pdf(\?|#|$)/i.test(m.file_url)
  ).sort((a,b)=>{
