@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070D1C">
+  <meta name="description" content="Get started with PRIME CBT — prepare, practise and pass.">
+  <title>Get Started | PRIME CBT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--navy:#070D1C;--panel:#10192B;--mint:#31D3A2;--muted:#A8B6C9;--line:#20304E}
+    *{box-sizing:border-box}
+    html,body{min-height:100%;margin:0}
+    body{min-height:100svh;background:radial-gradient(ellipse at 50% 12%,rgba(49,211,162,.13),transparent 38%),radial-gradient(ellipse at 10% 90%,rgba(49,211,162,.07),transparent 32%),var(--navy);color:#fff;font-family:"DM Sans",Inter,system-ui,sans-serif}
+    .page{min-height:100svh;display:flex;flex-direction:column}
+    .topbar{height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(20px,5vw,64px);border-bottom:1px solid rgba(49,211,162,.12);background:rgba(7,13,28,.62)}
+    .brand{display:flex;align-items:center;text-decoration:none}
+    .brand img{display:block;width:142px;height:auto;max-height:58px;object-fit:contain;object-position:left center}
+    .signin{color:#DCE7F2;text-decoration:none;font-size:13px;font-weight:700;padding:11px 16px;border:1px solid var(--line);border-radius:11px}
+    .signin:hover{border-color:var(--mint);color:var(--mint)}
+    main{width:min(1120px,100%);margin:auto;padding:clamp(34px,7vh,76px) clamp(20px,5vw,64px);display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.92fr);align-items:center;gap:clamp(28px,6vw,76px)}
+    .copy{max-width:530px}
+    .eyebrow{display:inline-flex;align-items:center;gap:9px;color:var(--mint);font-size:10px;font-weight:900;letter-spacing:.2em;text-transform:uppercase}
+    .eyebrow:before{content:"";width:22px;height:1px;background:var(--mint)}
+    h1{font-size:clamp(38px,5.6vw,66px);line-height:1.04;letter-spacing:-.055em;margin:20px 0 18px;font-weight:900}
+    h1 span{color:var(--mint)}
+    .lead{max-width:460px;color:var(--muted);font-size:15px;line-height:1.8;margin:0}
+    .actions{display:grid;gap:12px;margin-top:34px;max-width:390px}
+    .primary,.secondary{min-height:54px;display:flex;align-items:center;justify-content:center;gap:14px;border-radius:13px;text-decoration:none;font-size:14px;font-weight:900;transition:transform .2s,border-color .2s}
+    .primary{background:var(--mint);color:#061A19;box-shadow:0 12px 32px rgba(49,211,162,.15)}
+    .primary:hover,.secondary:hover{transform:translateY(-2px)}
+    .primary span{font-size:20px}
+    .secondary{background:#10192B;border:1px solid var(--line);color:#EAF2F8}
+    .art-wrap{width:100%;max-width:490px;justify-self:center}
+    .art-wrap svg{display:block;width:100%;height:auto;overflow:visible}
+    .orbit{fill:none;stroke:rgba(49,211,162,.2);stroke-width:1.5;stroke-dasharray:5 10}
+    .halo{fill:rgba(49,211,162,.035);stroke:rgba(49,211,162,.18);stroke-width:1.4}
+    .tile{fill:#10192B;stroke:#2A405B;stroke-width:2}
+    .tile-accent{fill:#13283A;stroke:var(--mint);stroke-width:2}
+    .stroke{fill:none;stroke:var(--mint);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+    .soft-stroke{fill:none;stroke:#8193A9;stroke-width:3;stroke-linecap:round}
+    .mint-fill{fill:var(--mint)}
+    .float{transform-origin:center;animation:float 5s ease-in-out infinite}
+    .float.delay{animation-delay:-2.1s}
+    .draw{stroke-dasharray:360;stroke-dashoffset:360;animation:draw 2s ease .35s forwards}
+    .spark{fill:var(--mint);animation:pulse 2.3s ease-in-out infinite}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+    @keyframes draw{to{stroke-dashoffset:0}}
+    @keyframes pulse{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+    @media(max-width:760px){.topbar{height:66px}.brand img{width:126px;max-height:52px}main{grid-template-columns:1fr;gap:20px;padding-top:38px;padding-bottom:max(32px,env(safe-area-inset-bottom))}.copy{max-width:600px;margin:0 auto;text-align:center}.eyebrow{justify-content:center}h1{font-size:clamp(38px,10vw,54px);margin:16px 0}.lead{font-size:13px;margin:auto}.actions{margin:25px auto 0;width:100%}.art-wrap{grid-row:1;width:min(350px,88vw);margin:0 auto -6px}.art-wrap svg{max-height:270px}.signin{font-size:12px;padding:10px 13px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
+  </style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="PRIME CBT home"><img src="/auth-prime-cbt-logo.svg" alt="PRIME CBT"></a>
+    <a class="signin" href="/login.html">Sign In</a>
+  </header>
+  <main>
+    <section class="copy">
+      <span class="eyebrow">Your next chapter starts here</span>
+      <h1>Make every study session <span>count.</span></h1>
+      <p class="lead">Your learning, course practice and exam preparation come together in one focused space. Create your account and take the next step with PRIME CBT.</p>
+      <div class="actions">
+        <a class="primary" href="/signup.html">Get Started <span aria-hidden="true">→</span></a>
+        <a class="secondary" href="/login.html">I already have an account</a>
+      </div>
+    </section>
+    <div class="art-wrap">
+      <svg viewBox="0 0 480 390" role="img" aria-label="An original illustration of an academic path leading toward achievement">
+        <circle class="orbit" cx="240" cy="190" r="165"/>
+        <circle class="halo" cx="240" cy="190" r="132"/>
+        <g class="float">
+          <path class="tile" d="M92 232 240 146l148 86-148 87z"/>
+          <path class="tile-accent" d="M132 203 240 141l108 62-108 63z"/>
+          <path class="stroke draw" d="m185 206 39 23 73-43"/>
+          <path class="soft-stroke" d="m177 250 63 37 63-37"/>
+        </g>
+        <g class="float delay">
+          <rect class="tile" x="158" y="54" width="164" height="92" rx="17"/>
+          <path class="soft-stroke" d="M185 84h104M185 103h66"/>
+          <circle class="mint-fill" cx="284" cy="119" r="8"/>
+          <path class="stroke" d="m277 119 5 5 10-12"/>
+        </g>
+        <g class="float">
+          <path class="tile-accent" d="m78 118 39-20 39 20-39 20z"/>
+          <path class="stroke" d="M91 126v15q26 17 52 0v-15"/>
+          <path class="soft-stroke" d="M117 140v29"/>
+        </g>
+        <g class="float delay">
+          <rect class="tile" x="330" y="248" width="92" height="58" rx="13"/>
+          <path class="stroke" d="m351 278 11 10 22-25"/>
+        </g>
+        <circle class="spark" cx="91" cy="57" r="6"/><circle class="spark" cx="389" cy="105" r="5"/><circle class="spark" cx="365" cy="337" r="6"/>
+        <path class="stroke draw" d="M70 320q75 43 148 12t185-3" opacity=".55"/>
+      </svg>
+    </div>
+  </main>
+</div>
+</body>
+</html>
