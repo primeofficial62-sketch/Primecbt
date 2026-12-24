@@ -12,7 +12,7 @@ const [worker, themeJs, unifiedCss, serviceWorker] = await Promise.all([
 test('Worker preserves the unified app theme while letting Community use its own brand palette', () => {
   assert.ok(worker.includes('const isCommunityPage = incomingUrl.pathname === "/community.html" || incomingUrl.pathname === "/community";'));
   assert.ok(worker.includes('const themeStyles = isCommunityPage'));
-  assert.ok(worker.includes('prime-unified-theme.css?v=10'));
+  assert.ok(worker.includes('prime-unified-theme.css?v=11'));
 
   assert.ok(worker.includes('const themeStyles ='));
   assert.ok(worker.includes('meta[name="theme-color"]'));
