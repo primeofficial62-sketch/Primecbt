@@ -45,3 +45,13 @@ test("current and unlimited plans cannot be purchased again from the browser", (
 test("one-week trial control is omitted when the backend has no trial support", () => {
   assert.doesNotMatch(screen, /mp-trial|trial-toggle|trialToggle|Try a plan for 1 week/);
 });
+
+
+test("Manage Your Plan title has no separate coloured panel and the logo is centered", () => {
+  assert.match(screen, /\.mp-head\{[^}]*background:transparent!important;background-color:transparent!important;border:0!important/);
+  assert.match(screen, /\.mp-orb-wrap\{[^}]*width:100%[^}]*justify-content:center/);
+  assert.match(screen, /\.mp-orb\{display:grid!important;place-items:center!important;margin-inline:auto!important/);
+  assert.match(screen, /touch-action:manipulation;pointer-events:auto/);
+  assert.match(source, /closeHandled = false/);
+  assert.match(source, /closeHandled = true/);
+});
