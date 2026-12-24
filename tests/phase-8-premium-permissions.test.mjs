@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
-const entitlementMigration = read('../supabase/migrations/20261224193000_prime_unlimited_override_consistency.sql');
+const entitlementMigration = read('../supabase/migrations/20261224181854_prime_unlimited_override_consistency.sql');
 const paymentInit = read('../supabase/functions/paystack-init/index.ts');
 const paymentLockdown = read('../supabase/migrations/20261223110000_prime_premium_payment_rpc_lockdown.sql');
 const eliteTerm = read('../supabase/migrations/20261203180000_elite_personal_three_month_term.sql');
