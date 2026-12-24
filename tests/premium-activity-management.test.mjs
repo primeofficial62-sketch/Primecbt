@@ -84,6 +84,7 @@ test("AI-protected Worker routes consume activity before executing premium reque
   assert.match(worker, /source: new URL\(request\.url\)\.pathname/);
   assert.match(worker, /learn_summary: "learn_ai_summaries"/);
   assert.match(worker, /learn_flashcards: "learn_ai_flashcards"/);
+  assert.match(worker, /body.learning_part \? "learn_full_lessons" : "learn_ai_tutor"/);
   assert.doesNotMatch(worker, /p_metadata: \{ source: path \}/);
   assert.doesNotMatch(worker, /rest\/v1\/rpc\/prime_premium_feature_allowed/);
 });
@@ -95,6 +96,7 @@ test("offline downloads, reading progress, GPA planner, Learn audio and Learn re
   assert.match(gpa, /prime_consume_premium_activity/);
   assert.match(learn, /prime_consume_premium_activity/);
   assert.match(learn, /learn_audio_learning/);
+  assert.match(learn, /learn_full_lessons/);
   assert.match(learn, /learn_study_resources/);
 });
 
