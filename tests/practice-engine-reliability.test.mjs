@@ -6,7 +6,7 @@ const [exam, results, workerTest, migration] = await Promise.all([
   readFile(new URL('../cbt.html', import.meta.url), 'utf8'),
   readFile(new URL('../results.html', import.meta.url), 'utf8'),
   readFile(new URL('./pdf-question-bank-worker.test.mjs', import.meta.url), 'utf8'),
-  readFile(new URL('../supabase/migrations/20261224170000_prime_cbt_session_reliability.sql', import.meta.url), 'utf8')
+  readFile(new URL('../supabase/migrations/20261224164920_prime_cbt_session_reliability.sql', import.meta.url), 'utf8')
 ]);
 
 test('leaving an active CBT session never creates a result or silently submits answers', () => {
