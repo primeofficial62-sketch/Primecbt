@@ -156,7 +156,7 @@ test('Community feed hides legacy automatic posts outside approved student topic
  assert.ok(js.includes("FEED_CACHE_PREFIX='prime-community-feed-v4:'"));
  assert.ok(js.includes('saved.posts.filter(isApprovedAutoFeedPost)'));
  assert.ok(js.includes("kind!=='post'||isApprovedAutoFeedPost(item)"));
- assert.ok(js.includes('approved.has(String(item.category||\'\').trim().toLowerCase())'));
+ assert.ok(js.includes("approved.has(String(item?.category||'').trim().toLowerCase())"));
  assert.ok(js.includes('posts=(postResult.data||[]).filter(isApprovedAutoFeedPost)'));
  assert.ok(js.includes('(pr.data||[]).filter(isApprovedAutoFeedPost).forEach'));
 });
