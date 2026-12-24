@@ -438,6 +438,18 @@
     .drawer-brand small { display:block; color:#97A6CF; font-size:.74rem; margin-top:2px; }
     .drawer-close { margin-left:auto; width:36px; height:36px; display:grid; place-items:center; border-radius:10px; color:#97A6CF; background:rgba(255,255,255,.06); }
     .drawer-caption { padding:19px 9px 8px; color:#97A6CF; font-size:.67rem; font-weight:800; letter-spacing:.14em; }
+    .drawer-search { display:flex; align-items:center; gap:9px; margin:2px 4px 12px; padding:0 11px; min-height:42px; border:1px solid #273852; border-radius:11px; background:#10192B; color:#97A6CF; }
+    .drawer-search > span { display:grid; place-items:center; flex:none; }
+    .drawer-search svg { width:17px; height:17px; }
+    .drawer-search input { width:100%; min-width:0; min-height:40px; padding:0; border:0; outline:0; background:transparent; color:#F1F5FF; font-size:.82rem; box-shadow:none; }
+    .drawer-search input:focus { outline:0; box-shadow:none; }
+    .drawer-search input::placeholder { color:#97A6CF; }
+    .drawer-department[hidden], .department-items [hidden] { display:none !important; }
+    .department-trigger { background:#10192B; border:1px solid #273852; }
+    .drawer-department.expanded .department-trigger { border-color:rgba(49,211,162,.35); color:#F1F5FF; }
+    .department-items { padding-left:42px; }
+    .department-items .nav { min-height:36px; }
+
     .drawer-department { margin:4px 0; border:1px solid transparent; border-radius:13px; overflow:hidden; }
     .drawer-department.expanded { background:rgba(255,255,255,.035); border-color:rgba(168,162,158,.10); }
     .department-trigger { width:100%; display:flex; align-items:center; gap:10px; padding:11px 10px; color:#F1F5FF; text-align:left; border-radius:11px; font-size:.85rem; font-weight:700; }
@@ -5197,17 +5209,14 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
 
   function adminDepartmentFor(id) {
     var groups = [
-      { id:'overview', label:'Overview', icon:'home', ids:['dashboard'] },
-      { id:'academic', label:'Academic Management', icon:'book', ids:['courses','materials','questions','achievements','levels','schools','colleges','departments','examprep','universities','quizchallenges'] },
-      { id:'quality', label:'Duplicates & Quality', icon:'shield-check', ids:['duplicatesquality'] },
-
-      { id:'topics', label:'Topics', icon:'layers', ids:['topics'] },
-      { id:'ai', label:'PRIME AI Management', icon:'activity', ids:['primecommand'] },
-      { id:'students', label:'Student & Community Management', icon:'users', ids:['students','support','reviews','posts'] },
-      { id:'communication', label:'Communication & Engagement', icon:'bell', ids:['notifications','connectgroups','connectreports','announcement-intelligence','announcement-sources','announcement-moderation','announcement-review','announcement-logs'] },
-      { id:'analytics', label:'Analytics & Reports', icon:'chart', ids:['results'] },
-      { id:'staff', label:'Staff & Platform Rollout', icon:'shield', ids:['staffroles','themerollout'] },
-      { id:'system', label:'System Administration', icon:'shield', ids:['security','supabaseusage','maintenance','apikeys','subadmins'] }
+      { id:'overview', label:'Overview', icon:'home', ids:['dashboard','primecommand'] },
+      { id:'academic', label:'Academic Management', icon:'book', ids:['courses','materials','topics','questions','achievements','results','levels','duplicatesquality','quizchallenges'] },
+      { id:'premium', label:'Premium & Plans', icon:'crown', ids:['pro'] },
+      { id:'community', label:'Community & Communication', icon:'users', ids:['students','support','reviews','posts','notifications','connectgroups','connectreports','connect-classes','campus-feed','campus-events','community-categories'] },
+      { id:'announcements', label:'Announcements & Opportunities', icon:'bell', ids:['announcement-intelligence','announcement-sources','announcement-moderation','announcement-review','announcement-logs'] },
+      { id:'institutions', label:'Institutions & Registration', icon:'graduation-cap', ids:['schools','colleges','departments','universities','examprep'] },
+      { id:'staff', label:'Staff & Access', icon:'shield', ids:['subadmins','staffroles','themerollout'] },
+      { id:'system', label:'System & Security', icon:'settings', ids:['security','supabaseusage','maintenance','apikeys'] }
     ];
     for (var i=0;i<groups.length;i++) if (groups[i].ids.indexOf(id)!==-1) return groups[i].id;
     return 'system';
@@ -5217,35 +5226,33 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var groups = [
       { id:'overview', label:'Overview', icon:'home' },
       { id:'academic', label:'Academic Management', icon:'book' },
-      { id:'quality', label:'Duplicates & Quality', icon:'shield-check' },
-
-      { id:'topics', label:'Topics', icon:'layers' },
-      { id:'ai', label:'PRIME AI Management', icon:'activity' },
-      { id:'students', label:'Student & Community Management', icon:'users' },
-      { id:'communication', label:'Communication & Engagement', icon:'bell' },
-      { id:'analytics', label:'Analytics & Reports', icon:'chart' },
-      { id:'staff', label:'Staff & Platform Rollout', icon:'shield' },
-      { id:'system', label:'System Administration', icon:'shield' }
+      { id:'premium', label:'Premium & Plans', icon:'crown' },
+      { id:'community', label:'Community & Communication', icon:'users' },
+      { id:'announcements', label:'Announcements & Opportunities', icon:'bell' },
+      { id:'institutions', label:'Institutions & Registration', icon:'graduation-cap' },
+      { id:'staff', label:'Staff & Access', icon:'shield' },
+      { id:'system', label:'System & Security', icon:'settings' }
     ];
     var h = '<div class="drawer-brand"><img class="mark" src="/prime-cbt-mark.svg" alt="PRIME CBT"><div><b>PRIME CBT</b><small>Administration Centre</small></div><button class="drawer-close" id="drawerClose" aria-label="Close navigation">' + icon('x') + '</button></div>';
     h += '<div class="drawer-scroll" id="drawerScroll"><div class="drawer-caption">WORKSPACE NAVIGATION</div>';
+    h += '<div class="drawer-search"><span>' + icon('search') + '</span><input id="drawerSearch" type="search" placeholder="Find an admin section…" autocomplete="off" aria-label="Search admin sections"></div>';
     groups.forEach(function (g) {
       var items = SECTIONS.filter(function (s) {
         if (actorRole === 'subadmin') {
-          if (s.id === 'subadmins') return false;
+          if (s.id === 'subadmins' || s.id === 'pro' || s.id === 'security' || s.id === 'apikeys') return false;
           return subadminHasSection(s.id) || (s.id === 'materials' && actorPermissions.some(function(p){return p.indexOf('materials_')===0;}));
         }
-        return adminDepartmentFor(s.id) === g.id;
+        return true;
       }).filter(function (s) { return adminDepartmentFor(s.id) === g.id; });
       if (!items.length) return;
-      var open = g.id === 'staff' || items.some(function (s) { return s.id === current; });
+      var open = items.some(function (s) { return s.id === current; }) || (!current && g.id === 'overview');
       h += '<section class="drawer-department' + (open ? ' expanded' : '') + '" data-department="' + g.id + '">';
       h += '<button class="department-trigger" type="button" data-dept-toggle="' + g.id + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
         '<span class="department-icon">' + icon(g.icon) + '</span><span class="department-label">' + esc(g.label) + '</span><span class="department-count">' + items.length + '</span><span class="department-chevron">⌄</span></button>';
       h += '<div class="department-items">';
       items.forEach(function (s) {
         var navLabel = actorRole === 'subadmin' && s.id === 'materials' ? 'Add Material' : s.label;
-        h += '<button class="nav" type="button" data-go="' + esc(s.id) + '" data-nav="' + esc(s.id) + '">' + icon(s.icon) + '<span>' + esc(navLabel) + '</span></button>';
+        h += '<button class="nav" type="button" data-go="' + esc(s.id) + '" data-nav="' + esc(s.id) + '" aria-label="' + esc(navLabel) + '">' + icon(s.icon) + '<span>' + esc(navLabel) + '</span></button>';
       });
       h += '</div></section>';
     });
@@ -5256,9 +5263,37 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     $('drawer').querySelectorAll('[data-dept-toggle]').forEach(function (btn) {
       btn.onclick = function () {
         var section = btn.closest('.drawer-department');
-        var expanded = section.classList.toggle('expanded');
-        btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        var expanded = !section.classList.contains('expanded');
+        $('drawer').querySelectorAll('.drawer-department').forEach(function (other) {
+          other.classList.remove('expanded');
+          var trigger = other.querySelector('[data-dept-toggle]');
+          if (trigger) trigger.setAttribute('aria-expanded','false');
+        });
+        if (expanded) {
+          section.classList.add('expanded');
+          btn.setAttribute('aria-expanded','true');
+        }
       };
+    });
+    var search = $('drawerSearch');
+    if (search) search.addEventListener('input', function () {
+      var query = String(search.value || '').trim().toLowerCase();
+      $('drawer').querySelectorAll('.drawer-department').forEach(function (department) {
+        var visible = 0;
+        department.querySelectorAll('[data-nav]').forEach(function (item) {
+          var match = !query || item.textContent.toLowerCase().indexOf(query) !== -1;
+          item.hidden = !match;
+          if (match) visible++;
+        });
+        department.hidden = visible === 0;
+        if (query && visible) {
+          department.classList.add('expanded');
+          var trigger = department.querySelector('[data-dept-toggle]');
+          if (trigger) trigger.setAttribute('aria-expanded','true');
+        } else if (query) {
+          department.classList.remove('expanded');
+        }
+      });
     });
   }
 
@@ -5267,9 +5302,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var activeDept = adminDepartmentFor(current);
     document.querySelectorAll('.drawer-department').forEach(function (el) {
       var active = el.getAttribute('data-department') === activeDept;
-      if (active) el.classList.add('expanded');
+      el.classList.toggle('expanded', active);
       var trigger = el.querySelector('[data-dept-toggle]');
-      if (trigger && active) trigger.setAttribute('aria-expanded','true');
+      if (trigger) trigger.setAttribute('aria-expanded', active ? 'true' : 'false');
     });
   }
 
