@@ -15,7 +15,7 @@
 */
 (function () {
   'use strict';
-  var VERSION = 'v8', db = null, st = null, loading = null, popupAllowed = false, popupAccessLoading = null, resumed = false, mounts = [], introOn = true;
+  var VERSION = 'v9', db = null, st = null, loading = null, popupAllowed = false, popupAccessLoading = null, resumed = false, mounts = [], introOn = true;
   var REF_KEY = 'prime_pay_ref', INTRO_KEY = 'prime_pro_intro', REF_RE = /^PCBT_[A-Za-z0-9]{10,40}$/;
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -387,7 +387,7 @@
     var planConfig = planConfigResult && !planConfigResult.error && planConfigResult.data || {};
     var planFeatureMatrix = planConfig.plan_features || {};
     var globalFeatureFlags = planConfig.feature_flags || {};
-    var alwaysFreeFeatures = ['unlimited_practice', 'full_mock_exams', 'advanced_practice_modes'];
+    var alwaysFreeFeatures = [];
     var featureLabels = {
       detailed_answer_explanations: 'Detailed answer explanations',
       advanced_performance_insights: 'Advanced performance insights',
@@ -415,7 +415,7 @@
     // No one-week trial is shown: the current backend has no trial entitlement or trial RPC.
     var basicModeNames = {
       general: 'General practice', quick: 'Quick practice', topic: 'Topic practice',
-      timed: 'Timed practice', mock: 'Mock exams', past: 'Past questions'
+      timed: 'Timed practice', past: 'Past questions'
     };
     var basicBenefits = (Array.isArray(st.basic_benefits) ? st.basic_benefits : [])
       .map(function (item) {
