@@ -442,6 +442,14 @@
       if (error) throw error;
       return data === true;
     }
+    async function consumePremiumActivity(featureKey, metadata) {
+      const sb = await getSb();
+      const { data, error } = await sb.rpc('prime_consume_premium_activity', {
+        p_feature_key: featureKey, p_units: 1, p_metadata: metadata || {}
+      });
+      if (error) throw error;
+      return data || { allowed: false, code: 'PREMIUM_ACCESS_CHECK_FAILED' };
+    }
     async function fetchRemoteReadingProgress() {
       if (!material || !material.id) return null;
       if (!(await premiumFeatureEnabled('reading_progress_tracker'))) return null;
@@ -2891,8 +2899,11 @@
       } catch {}
 
       try {
-        if (!(await premiumFeatureEnabled('offline_study_downloads'))) {
-          toast('Offline downloads are not included in your current plan or are switched off.');
+        const usage = await consumePremiumActivity('offline_study_downloads', { material_id: String(material.id) });
+        if (!usage.allowed) {
+          toast(usage.code === 'PREMIUM_USAGE_LIMIT_REACHED'
+            ? 'You have reached your offline-download allowance for this plan.'
+            : 'Offline downloads are not included in your current plan or are switched off.');
           return;
         }
       } catch (_) {
