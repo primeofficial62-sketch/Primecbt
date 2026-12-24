@@ -35,7 +35,8 @@
   };
 
   const BOTTOM = [['home.html', 'Home', I.home], ['practice.html', 'Practice', I.practice], ['materials.html', 'Materials', I.materials], ['community.html', 'Community', I.community], ['profile.html', 'Profile', I.profile]];
-  const SIDE = [['home.html', 'Home'], ['practice.html', 'Practice'], ['materials.html', 'Materials'], ['community.html', 'Community'], ['profile.html', 'Profile']];
+  // One canonical desktop drawer for every student-facing section.
+  const SIDE = [['home.html', 'Home'], ['practice.html', 'Practice'], ['my-courses.html', 'My Courses'], ['materials.html', 'Learn'], ['community.html', 'Community'], ['my-study-plan.html', 'Study Plan'], ['profile.html', 'Profile']];
 
   const pathLeaf = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   // Cloudflare serves clean extensionless routes such as /community; normalise
@@ -65,7 +66,7 @@
     </nav>`;
 
   const hasLegacyDesktopMenu = !!(document.querySelector('.desktop-menu-toggle') && document.getElementById('siteMenu'));
-  const drawer = (b.dataset.nav === 'bottom-only' && hasLegacyDesktopMenu) ? '' : `
+  const drawer = `
     <div class="pn-backdrop pn-backdrop--drawer" id="pnBackdrop" hidden></div>
     <nav class="pn-drawer" id="pnDrawer" aria-label="Sidebar">
       <div class="pn-drawer-head">
@@ -111,8 +112,13 @@
     }, true);
     return;
   }
-  // Home owns a legacy collapsible menu; other bottom-only pages still need the shared desktop drawer.
-  if (b.dataset.nav === 'bottom-only' && hasLegacyDesktopMenu) return;
+  // Retire the old Home-only sidebar trigger/menu so Home uses the same drawer as every other section.
+  if (hasLegacyDesktopMenu) {
+    const legacyToggle = document.querySelector('.desktop-menu-toggle');
+    const legacyMenu = document.getElementById('siteMenu');
+    if (legacyToggle) { legacyToggle.hidden = true; legacyToggle.setAttribute('aria-hidden', 'true'); legacyToggle.tabIndex = -1; }
+    if (legacyMenu) { legacyMenu.hidden = true; legacyMenu.setAttribute('aria-hidden', 'true'); }
+  }
   const drawerEl = $('pnDrawer'), backdrop = $('pnBackdrop');
 
   /* ---------- hamburger button (replaces the back button on desktop) ---------- */
