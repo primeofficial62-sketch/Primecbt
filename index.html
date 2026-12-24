@@ -3333,8 +3333,46 @@ if ("serviceWorker" in navigator) {
     }
   }
   animateLogo();
+  function runSvgMotion(el,frames,duration,delay,easing){
+    if(!el||typeof el.animate!=='function')return;
+    el.style.transformBox='fill-box';
+    el.style.transformOrigin='center';
+    var animation=el.animate(frames,{duration:duration,delay:delay||0,iterations:Infinity,easing:easing||'ease-in-out'});
+    return animation;
+  }
+  function animateActiveSlide(slide){
+    slides.forEach(function(item){
+      if(item._pcbtLiveMotion){
+        item._pcbtLiveMotion.forEach(function(animation){try{animation.cancel()}catch(error){}});
+      }
+      item._pcbtLiveMotion=[];
+    });
+    if(!slide)return;
+    var activeAnimations=slide._pcbtLiveMotion;
+    function add(selector,frames,duration,delay,easing){
+      slide.querySelectorAll(selector).forEach(function(el){
+        var animation=runSvgMotion(el,frames,duration,delay,easing);
+        if(animation)activeAnimations.push(animation);
+      });
+    }
+    /* Drive the SVGs with the Web Animations API so the illustrations visibly
+       move even when stylesheet animations are overridden by global CSS. */
+    add('.pcbt-orbit',[{transform:'rotate(0deg)',opacity:.55},{transform:'rotate(180deg)',opacity:1},{transform:'rotate(360deg)',opacity:.55}],18000,0,'linear');
+    add('.pcbt-float',[{transform:'translateY(0px)'},{transform:'translateY(-10px)'},{transform:'translateY(0px)'}],2600);
+    add('.pcbt-cap',[{transform:'translateY(0px) rotate(-3deg)'},{transform:'translateY(-10px) rotate(3deg)'},{transform:'translateY(0px) rotate(-3deg)'}],2200);
+    add('.pcbt-spark',[{transform:'scale(.65)',opacity:.25},{transform:'scale(1.35)',opacity:1},{transform:'scale(.65)',opacity:.25}],1200);
+    add('.pcbt-float-chip',[{transform:'translateY(0px)'},{transform:'translateY(-9px)'},{transform:'translateY(0px)'}],2100);
+    add('.pcbt-book',[{transform:'scaleY(1)'},{transform:'scaleY(1.07)'},{transform:'scaleY(1)'}],2200);
+    add('.pcbt-paper',[{transform:'translateY(0px) rotate(0deg)'},{transform:'translateY(-7px) rotate(-1.5deg)'},{transform:'translateY(0px) rotate(0deg)'}],2400);
+    add('.pcbt-device',[{filter:'drop-shadow(0 0 0px rgba(49,211,162,0))'},{filter:'drop-shadow(0 0 13px rgba(49,211,162,.8))'},{filter:'drop-shadow(0 0 0px rgba(49,211,162,0))'}],1800);
+    add('.pcbt-screen,.pcbt-selected,.pcbt-lines',[{opacity:.45},{opacity:1},{opacity:.45}],1500);
+    add('.pcbt-check',[{strokeDasharray:'30',strokeDashoffset:'30',opacity:.25},{strokeDasharray:'30',strokeDashoffset:'0',opacity:1}],1900);
+    add('.pcbt-chart-dots circle',[{transform:'scale(.7)',opacity:.45},{transform:'scale(1.35)',opacity:1},{transform:'scale(.7)',opacity:.45}],1300);
+    add('.pcbt-progress-line',[{strokeDashoffset:'350'},{strokeDashoffset:'0'}],2400);
+    add('.pcbt-swoosh',[{strokeDashoffset:'320',opacity:.2},{strokeDashoffset:'0',opacity:1}],2300);
+  }
   function reveal(){if(started)return;started=true;intro.hidden=true;main.hidden=false;show(0);play();}
-  function show(index){active=Math.max(0,Math.min(index,slides.length-1));slides.forEach(function(slide,i){slide.classList.toggle('is-active',i===active)});dots.forEach(function(dot,i){dot.classList.toggle('is-active',i===active)});var finalSlideVisible=active===slides.length-1;root.classList.toggle('is-final-slide',finalSlideVisible);next.innerHTML=finalSlideVisible?'Continue <span aria-hidden="true">→</span>':'Next <span aria-hidden="true">→</span>';}
+  function show(index){active=Math.max(0,Math.min(index,slides.length-1));slides.forEach(function(slide,i){slide.classList.toggle('is-active',i===active)});dots.forEach(function(dot,i){dot.classList.toggle('is-active',i===active)});animateActiveSlide(slides[active]);var finalSlideVisible=active===slides.length-1;root.classList.toggle('is-final-slide',finalSlideVisible);next.innerHTML=finalSlideVisible?'Continue <span aria-hidden="true">→</span>':'Next <span aria-hidden="true">→</span>';}
   function play(){if(timer)clearInterval(timer);timer=setInterval(function(){if(active<slides.length-1)show(active+1);else{clearInterval(timer);timer=null}},7200);}
   // Keep the complete logo introduction on screen before the welcome slides.
   // Reduced-motion users see the finished mark, but the intro is not skipped.
