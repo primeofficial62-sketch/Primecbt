@@ -371,7 +371,7 @@
     const explainCache = new Map();
     const pdfStudyCache = new Map();
     let explainBusy = false, sheetPage = 0, exReq = 0, exMode = 'explain', activeExplainController = null, activeStudyToolController = null;
-    let explainQuestionHistory = [], explainQuestionMaterialKey = '', lastExplainQuestion = '';
+    let explainQuestionHistory = [], explainQuestionMaterialKey = '', lastExplainQuestion = '', explainWasMinimized = false;
 
     /* ---- In-page download state ---- */
     const DL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
@@ -1358,6 +1358,7 @@
       explainQuestionHistory = [];
       explainQuestionMaterialKey = '';
       lastExplainQuestion = '';
+      explainWasMinimized = false;
       syncExplainFab();
     }
 
@@ -2683,6 +2684,11 @@
 
     function openExplain() {
       if (!pdfDoc && !officeMode) return;
+      if (explainWasMinimized) {
+        explainWasMinimized = false;
+        revealExplainPanel();
+        return;
+      }
       const slideInput = $('exSlide');
       if (officeMode && officeUnit === 'image') {
         slideInput.hidden = true;
@@ -2700,6 +2706,14 @@
       runExplain('explain');
     }
 
+    function minimizeExplain() {
+      if ($('explainSheet').hidden) return;
+      explainWasMinimized = true;
+      $('explainSheet').hidden = true;
+      $('app').classList.remove('explain-open');
+      syncExplainFab();
+    }
+
     function closeExplain() {
       abortActiveExplain();
       exReq++;
@@ -2707,6 +2721,7 @@
       $('explainSheet').hidden = true;
       $('app').classList.remove('explain-open');
       sheetPage = 0;
+      explainWasMinimized = false;
       syncExplainFab();
     }
 
@@ -2717,7 +2732,7 @@
     });
     $('explainFab').addEventListener('click', openExplain);
     $('explainClose').addEventListener('click', closeExplain);
-    $('explainMinimize').addEventListener('click', closeExplain);
+    $('explainMinimize').addEventListener('click', minimizeExplain);
     $('exAsk').addEventListener('click', () => {
       $('exQuestionTools').hidden = false;
       $('exQuestion').focus();
