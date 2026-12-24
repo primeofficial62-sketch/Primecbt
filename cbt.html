@@ -187,10 +187,11 @@ const kind = P.get('kind') || '';
 let wantCount = Math.max(1, parseInt(P.get('count'), 10) || 10);
 const difficulty = ['easy','medium','hard','mixed'].includes(P.get('difficulty')) ? P.get('difficulty') : 'mixed';
 const mode = P.get('mode') === 'timed' ? 'timed' : 'practice';
-const instant = false; // All Practice and examination modes withhold correctness and explanations until submission.
 const randomize = P.get('randomize') !== 'false';
 const nonce = P.get('s') || '';
 const retakeId = (P.get('retake') || '').trim();   // id of the finished session to retake (same questions, new order)
+// Topic, Quick and Weak practice teach immediately after each answer; timed exams and retakes stay review-only.
+const instant = !retakeId && mode === 'practice' && ['quick', 'topic', 'weak'].includes(kind);
 const minutesParam = parseInt(P.get('minutes'), 10) || 0;
 const secsPerQ = parseInt(P.get('secsPerQ'), 10) || CONFIG.defaultSecsPerQ;
 
@@ -249,7 +250,7 @@ async function fetchByIds(ids) {
   const rows = [];
   for (let i = 0; i < ids.length; i += 100) {
     const { data, error } = await db.rpc('get_practice_questions', {
-      p_ids: ids.slice(i, i + 100), p_course_ids: null, p_difficulty: 'mixed', p_limit: 100
+      p_ids: ids.slice(i, i + 100), p_course_ids: [S.course.id], p_difficulty: 'mixed', p_limit: 100
     });
     if (error) throw error;
     rows.push(...(data || []));
@@ -283,6 +284,10 @@ async function fetchQuestions(saved) {
   if (idsParam.length) {
     const list = await fetchByIds(idsParam.slice(0, wantCount));
     if (list.length) return randomize ? shuffle(list) : list;
+    if (kind === 'topic') {
+      console.warn('[cbt] topic question IDs returned no active questions; refusing to mix in unrelated course questions');
+      return [];
+    }
     console.warn('[cbt] requested question IDs returned no rows; falling back to course bank');
   }
 
@@ -435,22 +440,32 @@ function render(animate = true) {
     const s = document.createElement('strong'); s.textContent = ok ? 'Correct!' : `Incorrect. The correct answer is ${LETTERS[q.correct_index]}. ${optText(q.options[q.correct_index])}`; fb.append(s);
     card.append(fb);
   } else if (instant && answered(q)) {
-    const fb = document.createElement('div'); fb.className = 'fb bad';
-    const message = document.createElement('strong'); message.textContent = 'Answer saved — feedback is temporarily unavailable.';
-    const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'btn'; retry.textContent = 'Retry explanation';
-    retry.addEventListener('click', async () => {
-      retry.disabled = true; retry.textContent = 'Loading…';
-      try {
-        const { data, error } = await db.rpc('check_practice_answer_feedback', {
-          p_attempt_id: S.attemptId, p_question_id: q.id, p_selected_index: S.answers[q.id]
-        });
-        if (error) throw error;
-        if (!data || !Number.isInteger(Number(data.correct_index))) throw new Error('Answer feedback was incomplete.');
-        q.correct_index = Number(data.correct_index); q.explanation = data.explanation || ''; q.feedbackError = false;
-        save(); render(false);
-      } catch (error) { console.warn('[cbt] feedback retry failed:', error); retry.disabled = false; retry.textContent = 'Retry explanation'; toast('Feedback is still unavailable. Please try again.'); }
-    });
-    fb.append(message, retry); card.append(fb);
+    const failed = q.feedbackError === true;
+    const fb = document.createElement('div'); fb.className = failed ? 'fb bad' : 'fb hint';
+    const message = document.createElement('strong');
+    message.textContent = failed ? 'Your answer is saved. We could not load the explanation yet.' : 'Checking your answer and preparing feedback…';
+    fb.append(message);
+    if (failed) {
+      const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'btn'; retry.textContent = 'Retry explanation';
+      retry.addEventListener('click', async () => {
+        retry.disabled = true; retry.textContent = 'Loading…';
+        try {
+          const { data, error } = await db.rpc('check_practice_answer_feedback', {
+            p_attempt_id: S.attemptId, p_question_id: q.id, p_selected_index: S.answers[q.id]
+          });
+          if (error) throw error;
+          if (!data || !Number.isInteger(Number(data.correct_index))) throw new Error('Answer feedback was incomplete.');
+          q.correct_index = Number(data.correct_index); q.explanation = data.explanation || ''; q.feedbackError = false;
+          save(); render(false);
+        } catch (error) {
+          console.warn('[cbt] feedback retry failed:', error);
+          retry.disabled = false; retry.textContent = 'Retry explanation';
+          toast('Feedback is still unavailable. Please try again.');
+        }
+      });
+      fb.append(retry);
+    }
+    card.append(fb);
   }
   const trackerWrap = document.createElement('section'); trackerWrap.className = 'tracker-wrap'; trackerWrap.setAttribute('aria-label', 'Question navigation');
   const trackerHead = document.createElement('div'); trackerHead.className = 'tracker-head';
@@ -544,7 +559,10 @@ async function choose(i) {
         if (S.qs[S.index]?.id === q.id) render(false);
       } catch (err) {
         console.error('[cbt] practice feedback failed:', err);
-        toast('Your answer is selected. Feedback could not load yet.');
+        q.feedbackError = true;
+        save();
+        if (S.qs[S.index]?.id === q.id) render(false);
+        toast('Your answer is saved. Feedback could not load yet.');
       }
     })();
     return;
