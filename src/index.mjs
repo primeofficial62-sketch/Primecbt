@@ -331,10 +331,10 @@ export default {
           element(element) {
             // Results has its own complete page theme; do not inject the global navy theme over it.
             const themeStyles = isCommunityPage
-              ? '<link rel="stylesheet" href="/nav.css?v=20261223-navy-emerald">'
+              ? '<link rel="stylesheet" href="/nav.css?v=20261224-desktop-nav">'
               : isResultsPage
                 ? ""
-                : '<link rel="stylesheet" href="/prime-unified-theme.css?v=10"><link rel="stylesheet" href="/nav.css?v=20261223-navy-emerald">';
+                : '<link rel="stylesheet" href="/prime-unified-theme.css?v=11"><link rel="stylesheet" href="/nav.css?v=20261224-desktop-nav">';
             const themeScripts = (isDedicatedAuthPage || isCommunityPage || isResultsPage) ? "" : '<script src="/prime-theme.js?v=8" defer></script>';
             const aiGateScript = '<script src="/prime-ai-access.js?v=20261216-lock" defer></script>';
             element.append('<script>(function(){document.documentElement.setAttribute("data-prime-theme","dark");try{localStorage.setItem("prime-cbt-theme","dark");}catch(e){}})();</script>' + themeStyles + themeScripts + aiGateScript, { html: true });
