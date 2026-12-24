@@ -1089,8 +1089,18 @@ const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
 // Use the shared Supabase client and persistent session store.
 const EXPLICIT_LOGOUT_KEY = 'prime_explicit_logout_v1';
 const supabaseClient = window.PrimeAuth.client;
-const setAppH = () => document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px');
-setAppH(); window.addEventListener('resize', setAppH);
+// Track the visible mobile viewport, including browser chrome and the on-screen keyboard.
+const setAppH = () => {
+  const visibleHeight = window.visualViewport && window.visualViewport.height > 0
+    ? window.visualViewport.height
+    : window.innerHeight;
+  document.documentElement.style.setProperty('--app-h', Math.round(visibleHeight) + 'px');
+};
+setAppH();
+window.addEventListener('resize', setAppH, { passive: true });
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', setAppH, { passive: true });
+}
 
 document.addEventListener('DOMContentLoaded', () => {
   const $ = (id) => document.getElementById(id);
@@ -2281,7 +2291,7 @@ html,body,.app,.page,.content{background:#070D1C!important;background-image:none
 .topbar{background:#070D1C!important;border-color:#20304E!important}
 .content::before,.content::after,.welcome-card:after{display:none!important;content:none!important}
 .card,.learn,.cd-card,.profile-card,.stat-card,.course-card,.material-card,.practice-card,
-.quick-action,.upcoming-empty,,.sheet,.notif-popup,.toast{
+.quick-action,.upcoming-empty,.sheet,.notif-popup,.toast{
  background:#142038!important;background-image:none!important;border-color:#20304E!important;color:#F5F5F5!important;box-shadow:none!important
 }
 .snapshot-card,.quick-action,.learn,.cd-card{background:#142038!important;border-color:#383838!important}
@@ -2501,7 +2511,7 @@ html body .wa-fab{
 <!-- prime-motion.js is already loaded once above; avoid a duplicate download and execution. -->
 
 <style id="prime-home-light-mode-final-refinement">
-html[data-prime-theme="light"] body .app .content :where(.welcome-card,.snapshot-card,.learn,.quick-action,.card,.cd-card,.streak,.upcoming-empty,,.install,.banner,.weak){
+html[data-prime-theme="light"] body .app .content :where(.welcome-card,.snapshot-card,.learn,.quick-action,.card,.cd-card,.streak,.upcoming-empty,.install,.banner,.weak){
  background:#FFFFFF!important;background-color:#FFFFFF!important;background-image:none!important;border-color:#EAEAEA!important;color:#10192B!important;box-shadow:0 2px 12px rgba(17,17,17,.035)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
 /* Hero photos/artwork remain full-strength and untinted. */
@@ -2533,7 +2543,7 @@ html[data-prime-theme="light"] body .quick-action :where(span,b,strong,.label,.t
 html[data-prime-theme="light"] body .quick-action svg{color:#31D3A2!important;stroke:currentColor!important}
 /* Other home cards use black copy while existing orange icon accents stay orange. */
 html[data-prime-theme="light"] body .app .content :where(.streak b,.streak strong,.streak-txt,.streak-txt b,.upcoming-copy b, b,.tool-body b,.banner a,.weak-row b){color:#10192B!important}
-html[data-prime-theme="light"] body .app .content :where(.upcoming-link,,.upcoming-icon,.install .tool-icon,.banner .icon,.weak-bar i){color:#31D3A2!important}
+html[data-prime-theme="light"] body .app .content :where(.upcoming-link,.upcoming-icon,.install .tool-icon,.banner .icon,.weak-bar i){color:#31D3A2!important}
 html[data-prime-theme="light"] body .app .content :where(.snapshot-grid,.snapshot-date-form,.cd-grid,.cd-box+.cd-box){border-color:#E5E5E5!important}
 </style>
 
@@ -2765,7 +2775,7 @@ html:not([data-prime-theme="light"]) body #studentHero .hero-student #greetName{
    Deep navy remains the base; emerald is reserved for accents and actions. */
 html body .app .content :is(
   .snapshot-card,.cd-card,.learn,#learnCard,.quick-action,.card,
-  .streak,.upcoming-empty,,.install,.banner,.weak,
+  .streak,.upcoming-empty,.install,.banner,.weak,
   .mile,.stat-card,.course-card,.material-card,.practice-card
 ){
   background:
@@ -2784,13 +2794,13 @@ html body .app .content :is(.snapshot-card,.cd-card) {
   border-color:rgba(49,211,162,.22)!important;
 }
 html body .app .content :is(.snapshot-card,.cd-card,.learn,#learnCard,.quick-action,.card,
-  .streak,.upcoming-empty,,.install,.banner,.weak,.mile)
+  .streak,.upcoming-empty,.install,.banner,.weak,.mile)
   :is(h1,h2,h3,h4,p,span,b,strong,small,label,.snapshot-value,.snapshot-label,.snapshot-note,.snapshot-stat,.sub,.count,.go-label){
   color:#F5F8FF!important;
 }
 html body .app .content :is(.snapshot-card,.cd-card,.learn,#learnCard,.quick-action,.card,
-  .streak,.upcoming-empty,,.install,.banner,.weak,.mile)
-  :is(.snapshot-edit,.link-btn,.upcoming-link,.lab,.cd-ico,.cd-ico svg,.upcoming-icon,,.tool-icon,.go,.go svg,.corner){
+  .streak,.upcoming-empty,.install,.banner,.weak,.mile)
+  :is(.snapshot-edit,.link-btn,.upcoming-link,.lab,.cd-ico,.cd-ico svg,.upcoming-icon,.tool-icon,.go,.go svg,.corner){
   color:#31D3A2!important;
 }
 html body .app .content :is(.snapshot-grid,.snapshot-date-form,.cd-grid,.cd-box+.cd-box,.weak-row+.weak-row){
@@ -2802,7 +2812,7 @@ html body .app .content .quick-action:active{
 }
 @media(prefers-reduced-transparency:reduce){
   html body .app .content :is(.snapshot-card,.cd-card,.learn,#learnCard,.quick-action,.card,
-    .streak,.upcoming-empty,,.install,.banner,.weak,.mile){
+    .streak,.upcoming-empty,.install,.banner,.weak,.mile){
     -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
     background:#142038!important;background-image:none!important;
   }
@@ -3002,9 +3012,9 @@ html body #appRoot .wa-fab img{
 }
 @media(prefers-reduced-motion:reduce){
   html body #appRoot .prime-ai-fab,
-  html body #appRoot .wa-fab{animation:primeSupportFloat 4s ease-in-out infinite!important}
+  html body #appRoot .wa-fab,
   html body #appRoot .prime-ai-fab .prime-ai-fab-core,
-  html body #appRoot .wa-fab img{animation:primeSupportBreathe 3.5s ease-in-out infinite!important}
+  html body #appRoot .wa-fab img{animation:none!important;transition:none!important}
 }
 </style>
 
