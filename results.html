@@ -245,6 +245,42 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 .tab{background:#142038!important;color:#FFFFFF!important;border:1px solid #20304E!important}.tab[aria-pressed="true"]{background:#31D3A2!important;color:#04121A!important;border-color:#31D3A2!important;font-weight:700!important}
 .status button{background:#31D3A2!important;color:#04121A!important;border:1px solid #31D3A2!important}.stat-value.blue{color:#31D3A2!important}
 .btn:focus-visible,.tab:focus-visible,.status button:focus-visible{outline:2px solid #31D3A2!important;outline-offset:2px}.bottom-actions{background:linear-gradient(to top,#070D1C 75%,rgba(5,11,26,0))!important}
+
+    /* Result page rebuild: restrained PRIME CBT navy and mint only. */
+    :root{color-scheme:dark;--bg:#070D1C;--surface:#10192B;--surface-2:#10192B;--border:#263651;--text:#F7FAFF;--muted:#B9C7D9;--muted-light:#D6E0EC;--emerald:#31D3A2;--emerald-bright:#31D3A2;--em-soft:rgba(49,211,162,.10);--on-em:#070D1C;--font-display:var(--font-body)}
+    body{background:#070D1C!important;color:#F7FAFF!important;align-items:center;padding:clamp(12px,3vw,28px)}
+    body::before{display:none!important}.app{max-width:620px;min-height:0;width:100%;border:0!important}
+    .content{padding:0;gap:0}.hero{background:#10192B!important;border:1px solid #263651!important;border-radius:28px 28px 0 0;box-shadow:none!important;padding:clamp(24px,6vw,42px) clamp(18px,5vw,36px) 22px}
+    .trophy-icon{width:42px;height:42px;display:block;margin:0 auto 18px;fill:none;stroke:#31D3A2;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .hero-title{font-family:var(--font-body)!important;font-size:clamp(1.55rem,5.8vw,2.25rem);font-weight:800;line-height:1.2;margin:0 0 10px;color:#F7FAFF}
+    .hero-sub{font-size:.94rem;color:#B9C7D9;margin:0 0 22px}.hero-score{font-family:var(--font-body)!important;font-size:clamp(3rem,12vw,4.4rem);font-weight:850;letter-spacing:-.055em;line-height:1.05;color:#F7FAFF}
+    .hero-percentage{font-size:clamp(1.6rem,6vw,2rem);font-weight:800;color:#31D3A2;margin-top:8px}.badge-pill{margin-top:14px;background:rgba(49,211,162,.1);border:1px solid #31D3A2;color:#31D3A2;padding:7px 16px;font-size:.82rem;font-weight:750}
+    .hero-divider{border:0;border-top:1px solid #263651;margin:24px 0 0}.stats-grid{background:#10192B;border:1px solid #263651;border-top:0;border-radius:0 0 28px 28px;padding:0 clamp(16px,4vw,28px) 26px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .stat-card{background:#070D1C!important;border:1px solid #263651!important;border-radius:16px;padding:16px!important;text-align:left!important;box-shadow:none!important;min-height:94px}
+    .stat-value,.stat-value.green,.stat-value.red,.stat-value.amber,.stat-value.blue{font-family:var(--font-body)!important;font-size:clamp(1.55rem,6vw,2rem);font-weight:800;color:#31D3A2!important;margin:0 0 5px}.stat-label{font-size:.78rem;color:#B9C7D9;text-align:left}
+    .bottom-actions{position:static!important;background:#10192B!important;border:1px solid #263651;border-top:0;border-radius:0 0 28px 28px;padding:0 clamp(16px,4vw,28px) 26px!important;display:flex;flex-direction:column;gap:11px}
+    .btn{width:100%;min-height:52px;border-radius:999px!important;font-size:.92rem;font-weight:750;gap:9px;box-shadow:none!important}
+    .btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .btn-primary{background:#31D3A2!important;color:#070D1C!important;border:1px solid #31D3A2!important}.btn-secondary{background:transparent!important;color:#31D3A2!important;border:1px solid #31D3A2!important}
+    #reviewSection{margin-top:18px;background:#10192B;border:1px solid #263651;border-radius:22px;padding:18px}
+    #reviewSection .section-title{font-family:var(--font-body);font-size:1.1rem;font-weight:800;color:#F7FAFF}
+    #reviewSection .tab,#reviewSection .review-search{background:#070D1C!important;color:#F7FAFF!important;border:1px solid #263651!important}
+    #reviewSection .tab[aria-pressed=true]{background:#31D3A2!important;color:#070D1C!important;border-color:#31D3A2!important}
+    #reviewSection .rev-item,#reviewSection .topic-item{background:#070D1C!important;border:1px solid #263651!important;border-radius:14px;box-shadow:none!important}
+    #reviewSection .tag,#reviewSection .tag.bad,#reviewSection .tag.skip{background:rgba(49,211,162,.1)!important;color:#31D3A2!important}
+    #reviewSection .rev-ans,#reviewSection .rev-ans.you-bad,#reviewSection .rev-ans.you-skip,#reviewSection .rev-ans.correct{background:rgba(49,211,162,.07)!important;border:1px solid #263651!important;color:#D6E0EC!important}
+    #reviewSection .review-option,#reviewSection .review-option.is-selected-wrong{background:#10192B!important;border-color:#263651!important;color:#D6E0EC!important}
+    #reviewSection .review-option.is-correct{background:rgba(49,211,162,.1)!important;border-color:#31D3A2!important;color:#31D3A2!important}
+    #reviewSection .review-option .option-letter{background:#10192B!important;color:#31D3A2!important}
+    #reviewSection .review-option-explanation{border-color:#263651!important;color:#D6E0EC!important}#reviewSection .review-option-explanation b,#reviewSection .review-details summary{color:#31D3A2!important}
+    #reviewSection .rev-exp,#reviewSection .review-count,#reviewSection .review-topic{color:#B9C7D9!important}
+    #reviewSection .review-empty{border-color:#263651!important;color:#B9C7D9!important}
+    #reviewSection .rev-item.bad,#reviewSection .rev-item.good{border-color:#263651!important}
+    #reviewSection img{background:#10192B!important}
+    .status{background:#10192B!important;border:1px solid #263651!important;color:#D6E0EC!important}.status strong{color:#31D3A2!important}.status button{background:#31D3A2!important;color:#070D1C!important;border-color:#31D3A2!important}
+    .center-state{background:#10192B!important;border-color:#263651!important;color:#B9C7D9!important}.center-state a{color:#31D3A2!important}.spinner{border-color:#263651!important;border-top-color:#31D3A2!important}
+    @media(min-width:560px){.stats-grid{gap:14px}.stat-card{min-height:104px}}
+    @media(prefers-reduced-motion:reduce){.btn{transition:none!important}}
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
@@ -265,35 +301,19 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 
       <div id="resultWrap" hidden style="display:flex;flex-direction:column;gap:clamp(1rem,3vw,1.5rem)">
         <div class="hero">
-          <div class="hero-emoji" id="heroEmoji"></div>
-          <div class="ring" id="ring">
-            <div class="hero-score" id="heroScore"></div>
-          </div>
-          <div class="hero-title" id="heroTitle"></div>
-          <div class="hero-meta" id="heroMeta"></div>
-          <div class="hero-sub" id="heroSub"></div>
+          <svg class="trophy-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 7h18v9c0 8-4 13-9 13s-9-5-9-13V7Z"/><path d="M15 11H7v4c0 6 4 9 10 9M33 11h8v4c0 6-4 9-10 9M24 29v8M16 41h16M19 37h10"/></svg>
+          <h1 class="hero-title" id="heroTitle">Examination completed! 🎉</h1>
+          <p class="hero-sub" id="heroSub"></p>
+          <div class="hero-score" id="heroScore"></div>
+          <div class="hero-percentage" id="heroPercentage"></div>
           <div class="badge-pill" id="heroBadge"></div>
+          <div id="heroMeta" hidden></div>
+          <div id="heroEmoji" hidden></div>
+          <hr class="hero-divider">
         </div>
-
         <div class="stats-grid" id="statsGrid"></div>
 
-        <div class="section" id="topicSection" hidden>
-          <h2 class="section-title">Topic Performance</h2>
-          <div id="topicList"></div>
-        </div>
-
-        <div class="section">
-          <h2 class="section-title">Recommendation</h2>
-          <div class="recommend-card">
-            <div class="recommend-icon" id="recIcon"></div>
-            <div class="recommend-body">
-              <h3 id="recTitle"></h3>
-              <p id="recText"></p>
-            </div>
-          </div>
-        </div>
-
-        <div class="section" id="reviewSection">
+        <div class="section" id="reviewSection" hidden>
           <h2 class="section-title">Correction</h2>
           <div class="review-tools">
             <div class="tabs" role="group" aria-label="Filter questions">
@@ -311,9 +331,9 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     </main>
 
     <div class="bottom-actions" id="bottomActions" hidden>
-      <a class="btn btn-primary" id="practiceMoreBtn" href="practice-setup.html">Practice More</a>
-      <button type="button" class="btn btn-retake" id="retakeBtn">🔁 Retake Practice</button>
-      <a class="btn btn-secondary" href="practice.html">Back to Practice</a>
+      <button type="button" class="btn btn-secondary" id="viewReviewBtn"><span aria-hidden="true">⌕</span> View answer review</button>
+      <button type="button" class="btn btn-primary" id="retakeBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3"/></svg> Retake examination</button>
+      <a class="btn btn-secondary" href="practice.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 18-6-6 6-6M8 12h13"/></svg> Back to practice</a>
     </div>
   </div>
 
@@ -429,59 +449,26 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     /* ---------- Render ---------- */
     function render(m) {
       const p = m.percentage;
-      $('heroEmoji').textContent = p >= 70 ? '🎉' : p >= 50 ? '👍' : '📚';
-      $('heroTitle').textContent = p >= 70 ? 'Great Job!' : p >= 50 ? 'Good Effort!' : 'Keep Practicing!';
-      $('heroScore').textContent = p + '%';
-      $('heroMeta').innerHTML = `<strong>${m.correct}</strong> / ${m.total} Correct`;
-      $('heroSub').textContent = [m.code, m.title && m.title !== m.code ? m.title : ''].filter(Boolean).join(' • ');
-      $('heroSub').hidden = !$('heroSub').textContent;
-      $('heroBadge').textContent = m.mode === 'timed' ? 'Timed Exam Complete' : 'Practice Complete';
-
-      const tc = tier(p) === 'emerald' ? 'green' : tier(p) === 'amber' ? 'amber' : 'red';
+      const remark = p >= 90 ? 'Excellent' : p >= 80 ? 'Very good' : p >= 70 ? 'Good' : p >= 50 ? 'Fair' : 'Needs improvement';
+      $('heroTitle').textContent = 'Examination completed! 🎉';
+      $('heroSub').textContent = (m.code || m.title || 'Course') + ' CBT Results';
+      $('heroScore').textContent = m.correct + '/' + m.total;
+      $('heroPercentage').textContent = p + '%';
+      $('heroBadge').textContent = remark;
       const cards = [
-        { v: p + '%', c: tc, l: 'Accuracy' },
-        { v: formatDuration(m.duration), c: 'blue', l: 'Time Taken' },
-        { v: m.correct, c: 'green', l: 'Correct' },
-        { v: m.wrong, c: 'red', l: 'Incorrect' }
+        { v: m.correct, l: 'Correct answers' },
+        { v: m.wrong + m.unanswered, l: 'Wrong / unanswered' },
+        { v: m.total - m.unanswered, l: 'Attempted' },
+        { v: m.unanswered, l: 'Unanswered' }
       ];
-      if (m.unanswered > 0) cards.push({ v: m.unanswered, c: 'amber', l: 'Unanswered' });
       $('statsGrid').innerHTML = cards.map((x) =>
-        `<div class="stat-card"><div class="stat-value ${x.c}">${esc(x.v)}</div><div class="stat-label">${x.l}</div></div>`).join('');
-
-      // Topic performance only when the questions carry topics
-      if (m.topics.length) {
-        $('topicSection').hidden = false;
-        $('topicList').innerHTML = m.topics.map((g) => {
-          const t = tier(g.p);
-          return `<div class="topic-item">
-            <div class="topic-header"><span class="topic-name">${esc(g.name)}</span><span class="topic-score ${t}">${g.p}% (${g.c}/${g.t})</span></div>
-            <div class="topic-bar"><div class="topic-fill ${t}" data-w="${g.p}"></div></div></div>`;
-        }).join('');
-        requestAnimationFrame(() => setTimeout(() => {
-          document.querySelectorAll('.topic-fill').forEach((b) => { b.style.width = b.dataset.w + '%'; });
-        }, 150));
-      }
-
-      // Recommendation from real numbers
-      const weakest = m.topics.length > 1 ? m.topics[0] : null;
-      if (weakest && weakest.p < 70) {
-        $('recIcon').textContent = '🎯';
-        $('recTitle').textContent = 'Focus on ' + weakest.name;
-        $('recText').textContent = `You scored ${weakest.p}% (${weakest.c}/${weakest.t}) here. Check the corrections below first.`;
-      } else if (p >= 70) {
-        $('recIcon').textContent = '✅';
-        $('recTitle').textContent = 'Strong result';
-        $('recText').textContent = `You got ${m.correct} of ${m.total} right. Keep practicing regularly to stay sharp.`;
-      } else {
-        $('recIcon').textContent = '📖';
-        $('recTitle').textContent = 'Review your mistakes';
-        $('recText').textContent = `You missed ${m.wrong + m.unanswered} of ${m.total} questions. Go through the corrections below.`;
-      }
+        `<div class="stat-card"><div class="stat-value">${esc(x.v)}</div><div class="stat-label">${esc(x.l)}</div></div>`).join('');
 
       const q = m.courseId ? `?course=${encodeURIComponent(m.courseId)}` : '';
-      $('practiceMoreBtn').href = CONFIG.setupPage + q;
-      $('practiceMoreBtn').textContent = m.title ? `Practice More ${m.title}` : 'Practice More';
 
+
+      $('reviewSection').hidden = true;
+      $('viewReviewBtn').textContent = 'View answer review';
       renderReview();
 
       $('loadingState').hidden = true;
@@ -546,7 +533,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         return '<article class="rev-item ' + (state === 'good' ? 'good' : 'bad') + '">' +
           '<div class="rev-head"><span class="rev-num">Question ' + (x.pos + 1) + '</span><span class="tag ' + state + '">' + tagText + '</span></div>' +
           topic + '<div class="rev-q">' + esc(x.question) + '</div>' + figure + youBlock + correctBlock +
-          '<details class="review-details"><summary>Review all options and explanation</summary>' + choices + exp + '</details></article>';
+          '<details class="review-details" open><summary>Review all options and explanation</summary>' + choices + exp + '</details></article>';
       }).join('');
     }
 
@@ -556,7 +543,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
        shuffled into a new order, and skips the normal "new questions" picker. */
     function retake() {
       if (!model || !resultId) return;
-      const params = new URLSearchParams({ retake: resultId, mode: 'practice', kind: 'retake' });
+      const params = new URLSearchParams({ retake: resultId, mode: model.mode, kind: 'retake' });
       if (model.courseId) params.set('course', model.courseId);
       location.href = CONFIG.quizPage + '?' + params.toString();
     }
@@ -603,6 +590,13 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 
     $('statusRetry').addEventListener('click', load);
     $('retakeBtn').addEventListener('click', retake);
+    $('viewReviewBtn').addEventListener('click', () => {
+      const section = $('reviewSection');
+      section.hidden = !section.hidden;
+      if (!section.hidden) { reviewFilter = 'all'; renderReview(); }
+      $('viewReviewBtn').textContent = section.hidden ? 'View answer review' : 'Hide answer review';
+      if (!section.hidden) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     $('tabWrong').addEventListener('click', () => { reviewFilter = 'wrong'; renderReview(); });
     $('tabUnanswered').addEventListener('click', () => { reviewFilter = 'unanswered'; renderReview(); });
     $('tabCorrect').addEventListener('click', () => { reviewFilter = 'correct'; renderReview(); });
