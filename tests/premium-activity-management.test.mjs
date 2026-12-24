@@ -19,6 +19,8 @@ test("Premium admin exposes per-feature usage controls for Basic, Pro and Elite"
   assert.match(admin, /premiumActivityLimit/);
   assert.match(admin, /premiumActivityPeriod/);
   assert.match(admin, /Show upgrade prompt at limit/);
+  assert.match(admin, /After subscription expiry/);
+  assert.match(admin, /Allow 24-hour grace/);
   assert.match(admin, /Daily/);
   assert.match(admin, /Weekly/);
   assert.match(admin, /Monthly/);
@@ -33,6 +35,8 @@ test("usage settings are saved and validated server-side for every known feature
   assert.match(api, /Set a valid whole-number usage limit/);
   assert.match(api, /premium_activity_limits_set:'pro_manage'/);
   assert.match(api, /key: 'premium_activity_limits'/);
+  assert.match(api, /expiry_behavior: current\.expiry_behavior === 'grace_24h' \? 'grace_24h' : 'block'/);
+  assert.match(api, /Choose immediate block or 24-hour grace/);
 });
 
 test("central usage RPC records events and enforces daily, weekly and monthly plan allowances", () => {
@@ -43,6 +47,8 @@ test("central usage RPC records events and enforces daily, weekly and monthly pl
   assert.match(usageMigration, /date_trunc\('week'/);
   assert.match(usageMigration, /date_trunc\('month'/);
   assert.match(usageMigration, /PREMIUM_USAGE_LIMIT_REACHED/);
+  assert.match(usageMigration, /grace_24h/);
+  assert.match(usageMigration, /interval '24 hours'/);
   assert.match(usageMigration, /Africa\/Lagos/);
 });
 
