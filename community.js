@@ -47,6 +47,8 @@ function makeTags(item){
 function cleanPreview(value){return String(value||'').replace(/\r/g,'').replace(/\*\*|__|~~|^\s{0,3}#{1,6}\s*/gm,'').replace(/^\s*[-*+]\s+/gm,'').replace(/^\s*>\s?/gm,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/\s+/g,' ').trim();}
 function shortText(value,max){const s=cleanPreview(value);if(s.length<=max)return s;return s.slice(0,max).replace(/\s+\S*$/,'')+'…'}
 function thumbnailUrl(value){const url=safeUrl(value);if(!url)return"";try{const parsed=new URL(url);return parsed.origin===location.origin?url:"/api/community-image?url="+encodeURIComponent(url)}catch(e){return""}}
+function communityImageFallback(title){const fallback=document.createElement('div');fallback.className='community-image-fallback';fallback.setAttribute('role','img');fallback.setAttribute('aria-label','Community image unavailable');fallback.append(textNode('strong','community-image-fallback-brand','PRIME CBT'),textNode('span','community-image-fallback-caption',shortText(title||'Community update',72)));return fallback}
+function mountCommunityThumbnail(frame,imageUrl,title){const img=document.createElement('img');img.className='community-post-image';img.alt=title||'Community update';img.loading='lazy';img.decoding='async';img.fetchPriority='low';img.referrerPolicy='no-referrer';let triedDirect=false;const showFallback=()=>{img.remove();frame.replaceChildren(communityImageFallback(title))};img.addEventListener('error',()=>{if(!triedDirect&&imageUrl){triedDirect=true;img.src=imageUrl;return}showFallback()});img.src=thumbnailUrl(imageUrl)||imageUrl;frame.append(img);}
 function bindDoubleTapLike(node,postId,card){let last=0;node.addEventListener('click',event=>{if(event.target.closest('a,button'))return;const now=Date.now();if(last&&now-last<330){togglePostLike(postId,card);last=0;}else last=now;});}
 function cardFor(item){
  const card=document.createElement('article');card.className='community-post-card';card.dataset.postId=item.kind==='post'?item.id:'';
@@ -65,8 +67,11 @@ const publishedAt=item.created_at||item.starts_at;
  author.append(authorCopy);card.append(author,makeTags(item));
  if(item.kind==='post'&&item.is_pinned){const pinned=textNode('span','community-pinned-badge','Pinned announcement');card.append(pinned)}
  const postTitle=textNode('h3','community-post-title',item.title);card.append(postTitle);bindDoubleTapLike(postTitle,item.id,card);
- const image=thumbnailUrl(item.image_url);
- if(image){const img=document.createElement('img');img.className='community-post-image';img.src=image;img.alt=item.title||'Community update';img.loading='lazy';img.decoding='async';img.fetchPriority='low';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>{if(!img.dataset.directFallback){img.dataset.directFallback='1';img.src=safeUrl(item.image_url);}}, {once:true});card.append(img);img.addEventListener('click',()=>{const now=Date.now();if(img._lastTap&&now-img._lastTap<330){togglePostLike(item.id,card);img._lastTap=0}else img._lastTap=now;});}
+ const media=document.createElement('div');media.className='community-media-frame';
+  const originalImage=safeUrl(item.image_url);
+  if(originalImage){mountCommunityThumbnail(media,originalImage,item.title);const img=media.querySelector('img');if(img)img.addEventListener('click',()=>{const now=Date.now();if(img._lastTap&&now-img._lastTap<330){togglePostLike(item.id,card);img._lastTap=0}else img._lastTap=now;});}
+  else media.append(communityImageFallback(item.title));
+  card.append(media);
  if(item.attachment_url){const link=document.createElement('a');link.className='community-document-attachment';link.href=safeUrl(item.attachment_url);link.target='_blank';link.rel='noopener noreferrer';const icon=textNode('span','community-document-icon','FILE');const copy=textNode('span','community-document-copy',item.attachment_name||'Open attached document');const size=item.attachment_size? (item.attachment_size<1048576?(item.attachment_size/1024).toFixed(1)+' KB':(item.attachment_size/1048576).toFixed(1)+' MB'):'';copy.append(textNode('small','community-document-meta',(item.attachment_type||'Document').replace('application/','').toUpperCase()+(size?' · '+size:'')));link.append(icon,copy);card.append(link)}
  const fullText=String(item.body||item.description||'').trim();
  if(fullText){const p=textNode('p','community-post-body community-post-excerpt',shortText(fullText,220));card.append(p);bindDoubleTapLike(p,item.id,card);}
