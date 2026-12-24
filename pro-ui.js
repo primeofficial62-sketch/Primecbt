@@ -787,15 +787,15 @@
     if (!s || !popupAllowed) return;   // show only when plans are available or this account has an active entitlement
     var title, sub, btn = '', act = null;
     if (s.is_pro) {
-      title = 'Prime ' + (s.plan_name || 'CBT Pro') + ' is active';
+      title = 'PRIME CBT Premium is active';
       sub = s.expires_at ? 'Valid until ' + dateTxt(s.expires_at) : 'Premium AI study tools are unlocked';
       btn = 'Manage Your Plan'; act = openPlans;
     } else if (s.can_subscribe) {
-      title = 'Go Prime CBT Pro';
+      title = 'PRIME CBT Premium';
       sub = 'AI PDF explanations, summaries, flashcards and image understanding';
       btn = 'See plans'; act = openPlans;
     } else if (s.show_coming_soon) {
-      title = 'Prime CBT Pro is coming soon';
+      title = 'PRIME CBT Premium is coming soon';
       sub = s.on_waitlist ? 'You are on the waitlist. We will tell you the moment it opens.' : 'Join the waitlist and be the first to know.';
       btn = s.on_waitlist ? 'On the waitlist' : 'Join waitlist';
       act = s.on_waitlist ? null : async function (b) {
@@ -804,7 +804,7 @@
         catch (e) { b.disabled = false; toast('Could not join. Try again.'); }
       };
     } else {
-      title = 'Manage Your PRIME CBT plan';
+      title = 'Manage your PRIME CBT Premium plan';
       sub = 'View Basic, Pro and Elite plan details';
       btn = 'Manage Your Plan'; act = openPlans;
     }
