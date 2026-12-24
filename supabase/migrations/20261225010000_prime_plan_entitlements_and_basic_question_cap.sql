@@ -76,8 +76,8 @@ as $function$
   );
 $function$;
 
-revoke all on function public.is_pro(uuid) from public, anon;
-grant execute on function public.is_pro(uuid) to authenticated, service_role;
+revoke all on function public.is_pro(uuid) from public, anon, authenticated, service_role;
+grant execute on function public.is_pro(uuid) to service_role;
 
 -- Keep the Basic plan summary aligned with its actual entitlements: full Mock
 -- Exams are not a Basic benefit, even though a legacy quota row still exists.
