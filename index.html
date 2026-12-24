@@ -3292,7 +3292,7 @@ if ("serviceWorker" in navigator) {
   function show(index){active=(index+slides.length)%slides.length;slides.forEach(function(slide,i){slide.classList.toggle('is-active',i===active)});dots.forEach(function(dot,i){dot.classList.toggle('is-active',i===active)});}
   function play(){if(timer)clearInterval(timer);timer=setInterval(function(){if(!root.classList.contains('is-account-stage'))show(active+1)},7200);}
   function accountStage(){root.classList.add('is-account-stage');account.hidden=false;if(timer)clearInterval(timer);account.querySelector('a')?.focus({preventScroll:true});}
-  window.setTimeout(reveal,3600);
+  if(!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))window.setTimeout(reveal,3600);
   intro.addEventListener('click',function(){reveal()});
   dots.forEach(function(dot){dot.addEventListener('click',function(){reveal();show(Number(dot.dataset.goSlide));play()})});
   next.addEventListener('click',function(){show(active+1);play()});
@@ -3300,9 +3300,9 @@ if ("serviceWorker" in navigator) {
   menuButton.addEventListener('click',function(){var open=menu.classList.toggle('is-open');menuButton.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-hidden',String(!open));});
   document.addEventListener('click',function(e){if(menu.classList.contains('is-open')&&!menu.contains(e.target)&&!menuButton.contains(e.target)){menu.classList.remove('is-open');menuButton.setAttribute('aria-expanded','false');menu.setAttribute('aria-hidden','true')}});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&menu.classList.contains('is-open')){menu.classList.remove('is-open');menuButton.setAttribute('aria-expanded','false');menu.setAttribute('aria-hidden','true');menuButton.focus()}});
-  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){window.clearTimeout(window.setTimeout(reveal,3600));reveal();}
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)reveal();
 })();
-</script>>
+</script>
 
 
 
