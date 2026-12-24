@@ -7,7 +7,7 @@ const [setup, exam, entitlements, weakMigration, pastMigration] = await Promise.
   readFile(new URL('../cbt.html', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/migrations/20261224181854_prime_unlimited_override_consistency.sql', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/migrations/20261224230000_prime_weak_topics_retrieval.sql', import.meta.url), 'utf8'),
-  readFile(new URL('../supabase/migrations/20261223175332_prime_practice_unlimited_and_active_question_counts.sql', import.meta.url), 'utf8')
+  readFile(new URL('../supabase/migrations/20261223173000_prime_practice_unlimited_and_active_question_counts.sql', import.meta.url), 'utf8')
 ]);
 
 test('Weak Topics reads incorrect answers from the real completed CBT session history', () => {
