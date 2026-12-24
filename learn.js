@@ -421,6 +421,13 @@ const rendererReady=ensureLessonRenderer();
 
 if(selectedTopic.source==='lesson'){
 try{
+const lessonUsage=await db.rpc('prime_consume_premium_activity',{p_feature_key:'learn_full_lessons',p_units:1,p_metadata:{topic_id:String(selectedTopic.id)}});
+if(lessonUsage.error||!lessonUsage.data||lessonUsage.data.allowed!==true){
+ $('learnReaderHeading').textContent='Full lessons are a Premium feature';
+ $('learnReaderMeta').textContent=lessonUsage.data?.upgrade_prompt?'Upgrade your plan in Profile or wait for the allowance to reset.':'This lesson is not included in your current plan.';
+ $('learnReaderBody').textContent='';
+ return;
+}
 const r=await db.rpc('get_learning_lesson',{p_topic_id:selectedTopic.id});
 if(r.error)throw r.error;
 if(r.data){
