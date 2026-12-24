@@ -34,9 +34,9 @@
     burger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
   };
 
-  const BOTTOM = [['home.html', 'Home', I.home], ['practice.html', 'Practice', I.practice], ['materials.html', 'Materials', I.materials], ['community.html', 'Community', I.community], ['profile.html', 'Profile', I.profile]];
+  const BOTTOM = [['home.html', 'Home', I.home], ['practice.html', 'Practice', I.practice], ['materials.html', 'Learn', I.materials], ['community.html', 'Community', I.community], ['profile.html', 'Profile', I.profile]];
   // One canonical desktop drawer for every student-facing section.
-  const SIDE = [['home.html', 'Home'], ['practice.html', 'Practice'], ['my-courses.html', 'My Courses'], ['materials.html', 'Materials'], ['community.html', 'Community'], ['my-study-plan.html', 'Study Plan'], ['profile.html', 'Profile']];
+  const SIDE = [['home.html', 'Home'], ['practice.html', 'Practice'], ['my-courses.html', 'My Courses'], ['materials.html', 'Learn'], ['community.html', 'Community'], ['my-study-plan.html', 'Study Plan'], ['profile.html', 'Profile']];
 
   const pathLeaf = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   // Cloudflare serves clean extensionless routes such as /community; normalise
@@ -122,27 +122,16 @@
   }
   const drawerEl = $('pnDrawer'), backdrop = $('pnBackdrop');
 
-  /* ---------- hamburger button (replaces the back button on desktop) ---------- */
+  /* ---------- one fixed desktop hamburger position on every student page ---------- */
   const burger = document.createElement('button');
-  burger.type = 'button'; burger.className = 'pn-burger';
+  burger.type = 'button'; burger.className = 'pn-burger pn-burger--float';
   burger.setAttribute('aria-label', 'Open menu');
   burger.setAttribute('aria-controls', 'pnDrawer');
   burger.setAttribute('aria-expanded', 'false');
   burger.innerHTML = I.burger;
-
-  const back = document.querySelector('header [aria-label^="Back"], header [aria-label="Go back"], header [data-back]');
-  const header = document.querySelector('header');
-  if (back && back.parentNode) {
-    if (!back.hasAttribute('data-keep-back')) back.classList.add('pn-back');   // data-keep-back: page controls it itself
-    back.parentNode.insertBefore(burger, back);
-  } else if (header) {
-    // Keep the hamburger as the first direct header item. Nesting it inside
-    // the brand/logo wrapper can center it or make it appear beside the logo.
-    header.insertBefore(burger, header.firstChild);
-  } else {
-    burger.classList.add('pn-burger--float');
-    b.appendChild(burger);
-  }
+  // Keep global navigation out of page-specific headers so back, search,
+  // reader, exam and profile controls retain their own positions.
+  b.appendChild(burger);
 
   /* ---------- open / close ---------- */
   const desktop = window.matchMedia('(min-width:1024px)');
