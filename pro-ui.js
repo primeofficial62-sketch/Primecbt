@@ -433,7 +433,9 @@
         var label = basicModeNames[item.feature];
         if (!label) return '';
         return label + (item.max_questions ? ' · up to ' + Number(item.max_questions) + ' questions' : '');
-      }).filter(Boolean).concat(entitlementBenefits('basic', []));
+      }).filter(Boolean).concat(entitlementBenefits('basic', []), [
+        'Unlimited CBT practice', 'Full mock exams', 'Advanced practice modes'
+      ]);
     var basicPlan = {
       code: 'basic', name: 'Basic', price: 0, duration: 'Free',
       description: 'Your foundation for effective exam preparation.', benefits: basicBenefits
