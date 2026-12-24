@@ -596,6 +596,38 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     @media (prefers-reduced-motion: reduce) {
       #bottomActions .btn { transition: none !important; }
     }
+
+/* ===== Approved results redesign: liquid-glass actions ===== */
+html,body{background:#070D1C!important}
+body{display:flex!important;align-items:stretch!important;justify-content:center!important;padding:0!important;min-height:100dvh!important}
+.app{width:100%!important;max-width:620px!important;min-height:100dvh!important;display:flex!important;flex-direction:column!important;border:0!important}
+.content{flex:1 0 auto!important;padding: max(18px,env(safe-area-inset-top)) clamp(16px,4vw,24px) 12px!important;gap:16px!important}
+#resultWrap{gap:16px!important}
+#resultWrap>.hero{background:#10192B!important;background-image:none!important;border:1px solid #263651!important;border-radius:24px!important;padding:22px 18px!important;box-shadow:none!important}
+.hero-title{font-family:var(--font-body)!important;font-size:clamp(1.45rem,5vw,1.9rem)!important;font-weight:800!important}
+.hero-sub{font-size:.86rem!important;margin-bottom:17px!important}
+.score-panel,.score-panel-head,.score-panel-body{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important}
+.score-panel{padding:0!important;margin:0!important}
+.score-panel-body{display:flex!important;align-items:center!important;gap:16px!important;padding:10px 0 0!important}
+.score-ring{background:conic-gradient(#31D3A2 var(--score-progress,0%),#263651 0)!important;box-shadow:none!important}
+.score-ring-inner{background:#10192B!important;border:0!important;box-shadow:none!important}
+.stats-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.stat-card{min-height:82px!important;padding:13px 14px!important;background:#10192B!important;border:1px solid #263651!important;border-radius:15px!important;text-align:left!important;box-shadow:none!important}
+.stat-value{font-family:var(--font-body)!important;font-size:1.55rem!important;font-weight:800!important;text-align:left!important}
+.stat-label{text-align:left!important;font-size:.76rem!important}
+.result-summary{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
+#bottomActions{position:static!important;display:flex!important;flex:0 0 auto!important;flex-direction:column!important;gap:10px!important;width:100%!important;max-width:620px!important;margin:auto auto 0!important;padding:14px clamp(16px,4vw,24px) max(18px,env(safe-area-inset-bottom))!important;background:#070D1C!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+#bottomActions .btn{position:relative!important;isolation:isolate!important;overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:49px!important;padding:13px 16px!important;border-radius:999px!important;font:600 .9rem var(--font-body)!important;text-decoration:none!important;backdrop-filter:blur(18px) saturate(155%)!important;-webkit-backdrop-filter:blur(18px) saturate(155%)!important;transition:transform .18s ease,border-color .18s ease!important}
+#bottomActions .btn:before{content:""!important;position:absolute!important;inset:0!important;z-index:-1!important;border-radius:inherit!important;background:linear-gradient(145deg,rgba(255,255,255,.17),rgba(255,255,255,.025) 48%,rgba(255,255,255,.075))!important;pointer-events:none!important}
+#bottomActions .btn:after{content:""!important;position:absolute!important;left:13%!important;right:13%!important;top:1px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent)!important;pointer-events:none!important}
+#bottomActions .btn:active{transform:scale(.985)!important}
+#bottomActions .btn-primary{background:rgba(49,211,162,.19)!important;color:#DFFFF5!important;border:1px solid rgba(49,211,162,.68)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 5px 20px rgba(49,211,162,.09)!important}
+#bottomActions .btn-secondary{background:rgba(125,151,190,.11)!important;color:#F0F5FF!important;border:1px solid rgba(175,196,225,.3)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important}
+#bottomActions .btn-retake{background:rgba(49,211,162,.15)!important;color:#DFFFF5!important;border:1px solid rgba(49,211,162,.55)!important}
+#bottomActions .btn svg{width:17px!important;height:17px!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important;margin-right:8px!important}
+@media(min-width:40rem){#bottomActions{flex-direction:column!important}#bottomActions .btn{width:100%!important;flex:0 0 auto!important}}
+@media(prefers-reduced-motion:reduce){#bottomActions .btn{transition:none!important}}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
@@ -654,7 +686,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     <div class="bottom-actions" id="bottomActions" hidden>
       <button type="button" class="btn btn-primary" id="viewReviewBtn"><span aria-hidden="true">⌕</span> View answer review</button>
       <button type="button" class="btn btn-secondary" id="retakeBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3"/></svg> Retake examination</button>
-      <a class="btn btn-secondary" href="home.html">Back to home</a>
+      <a class="btn btn-secondary" href="practice-setup.html">← Back to practice</a>
     </div>
   </div>
 
