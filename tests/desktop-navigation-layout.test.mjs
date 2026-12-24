@@ -47,3 +47,9 @@ test('all requested student sections load the shared navigation controller', asy
     assert.ok(page.includes('nav.js'), file);
   }
 });
+
+test('legacy fixed sidebar cannot create a second desktop navigation beside the shared drawer', async () => {
+  const sidebar = await readFile(new URL('../sidebar.js', import.meta.url), 'utf8');
+  assert.ok(sidebar.includes("document.querySelector('script[src*=\"nav.js\"]')"));
+  assert.ok(sidebar.includes('return;'));
+});
