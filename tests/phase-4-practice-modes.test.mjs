@@ -62,6 +62,6 @@ test('Past Questions remain course-scoped, active-question-only and fall back to
   assert.match(setup, /showMessage\('No past questions yet'/);
   assert.match(setup, /'Try Quick Practice', toQuick/);
   assert.match(setup, /ids: ids\.join\(','\)/);
-  assert.match(pastMigration, /q\.is_active is true/);
+  assert.match(pastMigration, /q\.is_active = true/);
   assert.match(exam, /requested question IDs returned no rows; falling back to course bank/);
 });
