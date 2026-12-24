@@ -5331,58 +5331,95 @@ const actions = {
     return { ok: true, mode: b.mode };
   },
 
-  // PRIME Premium activity reporting uses existing usage ledgers; practice is monitored, never capped.
+  // PRIME Premium activity reporting combines practice sessions with the central feature-usage ledger.
   async premium_activity_get(req) {
     await requireAuth(req);
     const now = new Date();
     const today = new Date(now.getTime() + 3600000).toISOString().slice(0, 10);
     const since = new Date(Date.parse(today + 'T00:00:00Z') - 29 * 86400000).toISOString().slice(0, 10);
-    const [practiceToday, practice30, aiToday, ai30, practiceRowsResult, aiRowsResult] = await Promise.all([
+    const [practiceToday, practice30, premiumToday, premium30, practiceRowsResult, premiumRowsResult] = await Promise.all([
       countBy('practice_quota_sessions', 'user_id', '&usage_date=eq.' + today),
       countBy('practice_quota_sessions', 'user_id', '&usage_date=gte.' + since),
-      countBy('ai_quota_ledger', 'user_id', '&usage_date=eq.' + today + '&status=in.(success,reserved)'),
-      countBy('ai_quota_ledger', 'user_id', '&usage_date=gte.' + since + '&status=in.(success,reserved)'),
-      sb('/rest/v1/practice_quota_sessions?select=user_id,mode,usage_date&order=usage_date.desc&limit=40').catch(function () { return { data: [] }; }),
-      sb('/rest/v1/ai_quota_ledger?select=user_id,explanation_key,status,usage_date,created_at&order=created_at.desc&limit=40').catch(function () { return { data: [] }; })
+      countBy('premium_activity_usage', 'user_id', '&created_at=gte.' + today + 'T00:00:00+01:00'),
+      countBy('premium_activity_usage', 'user_id', '&created_at=gte.' + since + 'T00:00:00+01:00'),
+      sb('/rest/v1/practice_quota_sessions?select=user_id,mode,usage_date&order=usage_date.desc&limit=30').catch(function () { return { data: [] }; }),
+      sb('/rest/v1/premium_activity_usage?select=user_id,feature_key,plan_tier,usage_units,created_at&order=created_at.desc&limit=60').catch(function () { return { data: [] }; })
     ]);
     const events = []
       .concat((practiceRowsResult.data || []).map(function (row) {
         return { type: 'Practice session', detail: String(row.mode || 'practice').replace(/_/g, ' '), user_id: row.user_id, occurred_at: row.usage_date, status: 'recorded' };
       }))
-      .concat((aiRowsResult.data || []).map(function (row) {
-        return { type: 'AI explanation', detail: row.explanation_key || 'Explanation request', user_id: row.user_id, occurred_at: row.created_at || row.usage_date, status: row.status || 'unknown' };
+      .concat((premiumRowsResult.data || []).map(function (row) {
+        return { type: 'Premium activity', detail: String(row.feature_key || 'premium feature').replace(/_/g, ' ') + ' · ' + String(row.plan_tier || 'basic').toUpperCase(), user_id: row.user_id, occurred_at: row.created_at, status: String(row.usage_units || 1) + ' unit(s)' };
       }))
       .sort(function (a, b) { return String(b.occurred_at || '').localeCompare(String(a.occurred_at || '')); })
-      .slice(0, 50);
+      .slice(0, 60);
     return {
       today: today, since: since,
       practice_sessions_today: practiceToday, practice_sessions_30d: practice30,
-      ai_explanations_today: aiToday, ai_explanations_30d: ai30,
+      premium_activities_today: premiumToday, premium_activities_30d: premium30,
       events: events, sampled_at: now.toISOString()
     };
   },
 
-  // Only the legacy Basic AI-explanation quota is editable here. Practice caps stay disabled.
   async premium_activity_limits_get(req) {
     await requireAuth(req);
-    const rows = (await sb('/rest/v1/plan_limits?select=plan,feature,daily_limit,max_questions&plan=eq.free&feature=eq.ai&limit=1')).data || [];
-    const row = rows[0] || null;
-    return { basic_ai_daily_limit: row ? Number(row.daily_limit) : null, configured: !!row, practice_unlimited: true };
+    const rows = (await sb('/rest/v1/admin_settings?select=value&key=eq.premium_activity_limits&limit=1')).data || [];
+    const saved = rows[0] && rows[0].value && typeof rows[0].value === 'object' ? rows[0].value : {};
+    const limits = {};
+    PREMIUM_FEATURE_KEYS.forEach(function (key) {
+      const current = saved[key] && typeof saved[key] === 'object' ? saved[key] : {};
+      const plans = current.plans && typeof current.plans === 'object' ? current.plans : {};
+      limits[key] = {
+        enabled: current.enabled !== false,
+        upgrade_prompt: current.upgrade_prompt !== false,
+        plans: {}
+      };
+      ['basic','pro','elite'].forEach(function (plan) {
+        const entry = plans[plan] && typeof plans[plan] === 'object' ? plans[plan] : {};
+        const alwaysFree = ['unlimited_practice','full_mock_exams','advanced_practice_modes'].includes(key);
+        limits[key].plans[plan] = {
+          unlimited: alwaysFree || entry.unlimited !== false,
+          limit: entry.limit == null ? null : Number(entry.limit),
+          period: ['day','week','month'].includes(entry.period) ? entry.period : 'day'
+        };
+      });
+    });
+    return { limits: limits, always_free: ['unlimited_practice','full_mock_exams','advanced_practice_modes'] };
   },
 
   async premium_activity_limits_set(req, res, b) {
     await requireAuth(req);
-    const limit = Number(b.basic_ai_daily_limit);
-    if (!Number.isInteger(limit) || limit < 0 || limit > 1000) {
-      throw new HttpError(400, 'Basic AI explanation limit must be a whole number from 0 to 1,000 per day.');
-    }
-    const rows = (await sb('/rest/v1/plan_limits?plan=eq.free&feature=eq.ai', {
-      method: 'PATCH',
-      headers: { Prefer: 'return=representation' },
-      body: { daily_limit: limit }
-    })).data || [];
-    if (!rows.length) throw new HttpError(404, 'The Basic AI explanation quota row was not found. No quota was changed.');
-    return { ok: true, basic_ai_daily_limit: Number(rows[0].daily_limit), practice_unlimited: true };
+    const input = b.limits && typeof b.limits === 'object' ? b.limits : {};
+    const normalized = {};
+    const alwaysFree = ['unlimited_practice','full_mock_exams','advanced_practice_modes'];
+    PREMIUM_FEATURE_KEYS.forEach(function (key) {
+      const source = input[key] && typeof input[key] === 'object' ? input[key] : {};
+      const sourcePlans = source.plans && typeof source.plans === 'object' ? source.plans : {};
+      normalized[key] = {
+        enabled: source.enabled !== false,
+        upgrade_prompt: source.upgrade_prompt !== false,
+        plans: {}
+      };
+      ['basic','pro','elite'].forEach(function (plan) {
+        const entry = sourcePlans[plan] && typeof sourcePlans[plan] === 'object' ? sourcePlans[plan] : {};
+        const unlimited = alwaysFree.includes(key) || entry.unlimited !== false;
+        const limit = entry.limit == null || entry.limit === '' ? null : Number(entry.limit);
+        const period = entry.period || 'day';
+        if (!unlimited && (!Number.isInteger(limit) || limit < 0 || limit > 1000000)) {
+          throw new HttpError(400, 'Set a valid whole-number usage limit (0–1,000,000) for ' + key + ' / ' + plan + ', or choose Unlimited.');
+        }
+        if (!['day','week','month'].includes(period)) throw new HttpError(400, 'Choose daily, weekly or monthly for ' + key + ' / ' + plan + '.');
+        normalized[key].plans[plan] = { unlimited: unlimited, limit: unlimited ? null : limit, period: period };
+      });
+    });
+    const now = new Date().toISOString();
+    await sb('/rest/v1/admin_settings?on_conflict=key', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates' },
+      body: { key: 'premium_activity_limits', value: normalized, updated_at: now }
+    });
+    return { ok: true, limits: normalized, practice_unlimited: true };
   },
 
   // PRIME Premium: private preview and public launch are independent of paid entitlements.
