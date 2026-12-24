@@ -32,5 +32,5 @@ test("dedicated Premium page retains database-driven plan and payment functional
 });
 
 test("dedicated Premium page reserves space for the fixed bottom navigation", () => {
-  assert.match(proUi, /calc\\(96px \\+ env\\(safe-area-inset-bottom,0px\\)\\)!important/);
+  assert.match(proUi, /calc\(96px \+ env\(safe-area-inset-bottom,0px\)\)!important/);
 });
