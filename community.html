@@ -11,12 +11,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/prime-motion.css?v=1">
   <link rel="stylesheet" href="/nav.css?v=20261223-navy-emerald">
-  <link rel="stylesheet" href="/community.css?v=20261223-navy-emerald">
-  <link rel="stylesheet" href="/connect.css?v=20261218-group-member-pagination-2">
+  <link rel="stylesheet" href="/community.css?v=20261224-community-redesign-2">
+  <link rel="stylesheet" href="/connect.css?v=20261224-connect-discover-2">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
   <script src="/prime-motion.js?v=1" defer></script>
-  <script src="/community.js?v=20261224-media-reliability-1&header=logo-only&phase5=1&phase6=3" defer></script>
-  <script src="/connect.js?v=20261218-group-member-pagination-2" defer></script>
+  <script src="/community.js?v=20261224-community-client-2&header=logo-only&phase5=1&phase6=3" defer></script>
+  <script src="/community-redesign.js?v=20261224-stories-feed-explore-4" defer></script>
+  <script src="/connect.js?v=20261224-connect-discover-2" defer></script>
   <script src="/nav.js?v=20261217-connect-repair-1" defer></script>
 <style id="prime-community-phase5-search">
 .community-modal:has(.community-search-controls){max-height:min(88vh,900px);overflow-y:auto}
@@ -44,6 +45,7 @@
         <div class="community-brand-mark"><img src="/prime-cbt-app-icon.svg?v=20261217-community-avatar-2" alt="PRIME CBT"></div>
         
         <div class="community-header-actions">
+          <button class="community-profile-shortcut" id="communityProfileShortcut" type="button" aria-label="Open profile" title="Profile">P</button>
           <button class="community-icon-btn" id="openSearch" type="button" aria-label="Search community" title="Search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
           </button>
@@ -52,7 +54,7 @@
     </header>
 
     <nav class="community-top-switch" aria-label="Community spaces" role="tablist">
-      <button type="button" class="community-space-tab is-active" id="announcementsSpaceTab" role="tab" aria-selected="true">Announcements</button>
+      <button type="button" class="community-space-tab is-active" id="announcementsSpaceTab" role="tab" aria-selected="true">Feed</button>
       <button type="button" class="community-space-tab" id="connectSpaceTab" role="tab" aria-selected="false">Connect</button>
       <button type="button" class="community-space-search" id="connectTopSearch" aria-label="Search students" title="Search students" hidden>⌕</button>
     </nav>
@@ -68,10 +70,10 @@
         <nav class="community-filter-sections" aria-label="Community sections" role="tablist">
           <button class="community-tab is-active" type="button" role="tab" aria-selected="true" data-tab="all"><span>All Updates</span></button>
           <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="school"><span>My School</span></button>
-          <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="network"><span>Network</span></button>
           <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="opportunities"><span>Opportunities</span></button>
           <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="events"><span>Events</span></button>
-          <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="saved"><span>Saved</span></button>
+          <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="network" hidden><span>Network</span></button>
+          <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="saved" hidden><span>Saved</span></button>
         </nav>
       </section>
       <section class="community-filter-group" aria-labelledby="communityCategoryFilterTitle">
@@ -148,14 +150,16 @@
         <button type="button" class="connect-directory-more" id="connectDirectoryMore" hidden>Load more students</button>
       </section>
       <nav class="connect-inbox-tabs" aria-label="Connect conversations" role="tablist">
-        <button type="button" class="connect-inbox-tab is-active" id="connectGroupsTab" role="tab" aria-selected="true">Groups</button>
-        <button type="button" class="connect-inbox-tab" id="connectMessagesTab" role="tab" aria-selected="false">Messages</button>
+        <button type="button" class="connect-inbox-tab is-active" id="connectMessagesTab" role="tab" aria-selected="true">Messages</button>
+        <button type="button" class="connect-inbox-tab" id="connectGroupsTab" role="tab" aria-selected="false">Groups</button>
+        <button type="button" class="connect-inbox-tab" id="connectDiscoverTab" role="tab" aria-selected="false">Discover</button>
       </nav>
       <section class="connect-groups-section" id="connectGroupsSection">
         
         <div class="connect-list" id="connectGroupsList"></div>
         <div class="connect-state" id="connectGroupsState">Loading groups…</div>
       </section>
+      <section class="connect-discover-section" id="connectDiscoverSection" hidden><div class="connect-discover-heading"><strong>Discover student groups</strong><span>Join public academic and campus communities.</span></div><div class="connect-list" id="connectDiscoverList"></div><div class="connect-state" id="connectDiscoverState">Loading groups…</div></section>
       <section class="connect-dms-section" id="connectDmsSection" hidden>
         
         <div class="connect-list" id="connectDmsList"></div>

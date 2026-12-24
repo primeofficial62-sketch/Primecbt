@@ -2,9 +2,9 @@
 const SUPABASE_URL='https://ibuqvaqlkpcqqreybiec.supabase.co';
 const SUPABASE_KEY='sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
 const $=id=>document.getElementById(id);
-const tabs=[...document.querySelectorAll('[data-tab]')];
+const tabs=[...document.querySelectorAll('[data-tab]')].filter(tab=>!tab.hidden);
 const copy={
- all:{eyebrow:'YOUR COMMUNITY FEED',title:'All Updates',description:'Published school updates, opportunities and campus events in one feed.',label:'YOUR FEED STARTS HERE',emptyTitle:'No updates published yet',emptyDescription:'When the PRIME team publishes a school update, opportunity or event, it will appear here.'},
+ all:{eyebrow:'COMMUNITY FEED',title:'Latest updates',description:'Published school updates, opportunities and campus events in one feed.',label:'YOUR FEED STARTS HERE',emptyTitle:'No updates published yet',emptyDescription:'When the PRIME team publishes a school update, opportunity or event, it will appear here.'},
  school:{eyebrow:'SCHOOL UPDATES',title:'My School',description:'Campus notices and academic information published for students.',label:'SCHOOL FEED',emptyTitle:'No school updates yet',emptyDescription:'School notices will appear here when they are published.'},
  network:{eyebrow:'STUDENT CONNECTIONS',title:'Network',description:'Discover students and build your academic network.',label:'STUDENT NETWORK',emptyTitle:'No students found',emptyDescription:'Try another name, department or institution.'},
  opportunities:{eyebrow:'STUDENT OPPORTUNITIES',title:'Opportunities',description:'Scholarships, grants, internships, jobs and student support programmes.',label:'OPPORTUNITY CENTRE',emptyTitle:'No opportunities published yet',emptyDescription:'Verified opportunities will appear here when the PRIME team publishes them.'},
@@ -13,7 +13,7 @@ const copy={
 };
 let currentTab='all',modalToClose=null,toastTimer=null,refreshing=false,db=null,session=null,posts=[],events=[],channel=null,searchTerm='',mySchoolId=null,savedRows=[],savedKeys=new Set(),networkProfiles=[],networkConnections=[],networkRelatedProfiles=new Map(),networkLoading=false,networkLoaded=false,networkOffset=0,networkTotal=0,networkHasMore=false,networkView='discover',networkQuery='',networkInstitution='',networkDepartment='',networkLevel='',networkSearchTimer=null,notificationChannel=null,notificationPopupTimer=null;
 let communityCategories=[],categoryLabels=new Map(),selectedCategory='',selectedTag='';
-const FEED_PAGE_SIZE=10,FEED_CACHE_PREFIX='prime-community-feed-v3:';
+const FEED_PAGE_SIZE=10,FEED_CACHE_PREFIX='prime-community-feed-v4:';
 let feedCacheKey='',postOffset=0,eventOffset=0,hasMorePosts=true,hasMoreEvents=true,loadingMore=false,feedMoreObserver=null;
 let postLikes=new Map(),postLikeCounts=new Map(),commentCounts=new Map(),postViewCounts=new Map(),viewedPostIds=new Set(),expandedPosts=new Set(),commentChannels=null;
 const EMOJIS=['😀','😂','🥰','😍','😭','😊','🔥','❤️','👏','🙌','🙏','💯','🎉','🤔','😎','🥳','😢','👍','👎','✨','💪','🤝','💖','🤣','😅','😉','🤗','😮','😴','💀','✅','📚','🎓','🚀','💡','🌟'];
@@ -24,14 +24,16 @@ function dateLabel(value,withTime){const d=new Date(value);if(!Number.isFinite(d
 function timeAgo(value){const d=new Date(value),s=Math.max(0,(Date.now()-d.getTime())/1000);if(!Number.isFinite(s))return'';if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';if(s<604800)return Math.floor(s/86400)+'d';return dateLabel(value)}
 function categoryKey(value){return String(value||'').toLowerCase()}
 function isApprovedAutoFeedPost(item){
- if(!item?.source_url)return true;
- const text=String(item.title||'')+' '+String(item.body||'');
- const clean=text.toLowerCase().replace(/\s+/g,' ');
- const political=/\b(election|electoral|presidential|president|presidency|governor|governorship|senator|senate|house of representatives|political party|opposition party|campaign rally|campaign trail|apc|pdp|labour party|lp candidate|adc candidate|inec|pvc|politician|politics|political crisis|political defection|impeachment|ministerial appointment|cabinet reshuffle|state assembly|national assembly)\b/.test(clean);
- const crime=/\b(kidnap(ping)?|bandit(s|ry)?|armed robbery|murder|fatal accident|police arrest|court remand|terror attack|communal clash)\b/.test(clean);
+ const author=String(item?.created_by||'').toLowerCase();
+ const automated=Boolean(item?.source_url||item?.source_tag||item?.source_verified)||/automated|auto\\s*feed|news\\s*bot|community\\s*feed/.test(author);
+ if(!automated)return true;
+ const text=String(item?.title||'')+' '+String(item?.body||'');
+ const clean=text.toLowerCase().replace(/\\s+/g,' ');
+ const political=/\\b(election|electoral|presidential|president|presidency|governor|governorship|senator|senate|house of representatives|political party|opposition party|campaign rally|campaign trail|apc|pdp|labour party|lp candidate|adc candidate|inec|pvc|politician|politics|political crisis|political defection|impeachment|ministerial appointment|cabinet reshuffle|state assembly|national assembly|political|politics|party primary|vote of no confidence|coup|defection)\\b/.test(clean);
+ const crime=/\\b(kidnap(ping)?|bandit(s|ry)?|armed robbery|murder|fatal accident|police arrest|court remand|terror attack|communal clash)\\b/.test(clean);
  if(political||crime)return false;
  const approved=new Set(['education news','scholarships & grants','grant','jobs & internships','tech','competitions','events & programmes','research opportunities','study abroad']);
- return approved.has(String(item.category||'').trim().toLowerCase());
+ return approved.has(String(item?.category||'').trim().toLowerCase());
 }
 function matchesTab(item,tab){
  const category=categoryKey([item.category,item.event_type,item.source_tag,...(Array.isArray(item.content_tags)?item.content_tags:[])].filter(Boolean).join(' '));
@@ -289,7 +291,7 @@ function closeCommunityFilter(){
  if(trigger){trigger.setAttribute('aria-expanded','false');trigger.focus({preventScroll:true});}
 }
 function setTab(name,focus=false){
- if(!copy[name])return;currentTab=name;tabs.forEach(tab=>{const active=tab.dataset.tab===name;tab.classList.toggle('is-active',active);tab.setAttribute('aria-selected',String(active));if(active&&focus)tab.focus({preventScroll:true});});
+ if(!copy[name])return;currentTab=name;window.primeCommunityCurrentTab=name;tabs.forEach(tab=>{const active=tab.dataset.tab===name;tab.classList.toggle('is-active',active);tab.setAttribute('aria-selected',String(active));if(active&&focus)tab.focus({preventScroll:true});});
  const content=copy[name];$('sectionEyebrow').textContent=content.eyebrow;$('sectionTitle').textContent=content.title;$('sectionDescription').textContent=content.description;$('emptyLabel').textContent=content.label;$('emptyTitle').textContent=content.emptyTitle;$('emptyDescription').textContent=content.emptyDescription;renderFeed();updateFilterTrigger();
  if(name==='saved')loadSavedItems().then(renderFeed).catch(e=>{console.error('[community saved]',e);toast('Saved items could not load.');});
  if(name==='network')loadNetwork(true).then(renderFeed).catch(e=>{console.error('[community network]',e);toast('Student Network could not load.');});
@@ -337,7 +339,7 @@ function bindCommunityFilters(){
 function renderFeed(){
  const host=$('feedList');if(!host)return;host.replaceChildren();
  if(currentTab==='network'){renderNetwork(host);return;}
- const rows=currentTab==='saved'?savedRows:[...posts.map(p=>({...p,kind:'post'})),...events.map(e=>({...e,kind:'event',body:e.description,category:e.event_type}))],q=searchTerm.trim().toLowerCase();
+ const rows=(currentTab==='saved'?savedRows:[...posts.map(p=>({...p,kind:'post'})),...events.map(e=>({...e,kind:'event',body:e.description,category:e.event_type}))]).filter(item=>item.kind!=='post'||isApprovedAutoFeedPost(item)),q=searchTerm.trim().toLowerCase();
  const filtered=rows.filter(item=>currentTab==='saved'?savedKeys.has(item.kind+':'+item.id):matchesTab(item,currentTab))
   .filter(item=>!selectedCategory||String(item.category||item.event_type||'')===selectedCategory)
   .filter(item=>selectedCategory==='Grant'?!(item.source_url&&['expired','upcoming'].includes(item.opportunity_status)):!(selectedCategory==='Tech'&&item.source_url&&item.opportunity_status==='expired'))
@@ -357,7 +359,7 @@ function showFeedSkeleton(){
 function readFeedCache(){
  if(!feedCacheKey)return false;
  try{const saved=JSON.parse(localStorage.getItem(feedCacheKey)||'null');if(!saved||!Array.isArray(saved.posts)||!Array.isArray(saved.events))return false;
-  posts=saved.posts;events=saved.events;postOffset=posts.length;eventOffset=events.length;hasMorePosts=saved.hasMorePosts!==false;hasMoreEvents=saved.hasMoreEvents!==false;
+  posts=saved.posts.filter(isApprovedAutoFeedPost);events=saved.events;postOffset=saved.posts.length;eventOffset=events.length;hasMorePosts=saved.hasMorePosts!==false;hasMoreEvents=saved.hasMoreEvents!==false;
   renderFeed();$('feedLoading').hidden=true;return posts.length+events.length>0;
  }catch(e){return false;}
 }
@@ -421,7 +423,7 @@ async function loadFeed(){
   return;
  }
  posts=(postResult.data||[]).filter(isApprovedAutoFeedPost);events=eventResult.data||[];postOffset=(postResult.data||[]).length;eventOffset=events.length;
- hasMorePosts=posts.length===FEED_PAGE_SIZE;hasMoreEvents=events.length===FEED_PAGE_SIZE;
+ hasMorePosts=(postResult.data||[]).length===FEED_PAGE_SIZE;hasMoreEvents=events.length===FEED_PAGE_SIZE;
  writeFeedCache();renderFilterOptions();$('feedLoading').hidden=true;
  let restoreState=null;try{restoreState=JSON.parse(sessionStorage.getItem('primeCommunityReturn')||'null')}catch(e){}
  if(restoreState&&copy[restoreState.tab])currentTab=restoreState.tab;
@@ -580,10 +582,10 @@ function bindDialogs(){
 async function refreshFeed(){if(refreshing)return;refreshing=true;try{await loadFeed();toast('Community feed updated.')}finally{refreshing=false}}
 async function initialiseAuth(){
  if(!window.supabase||typeof window.supabase.createClient!=='function'){toast('Community could not connect. Check your connection and try again.');$('feedLoading').hidden=true;$('feedEmpty').hidden=false;$('emptyTitle').textContent='Community could not connect';$('emptyDescription').textContent='Check your internet connection and reopen Community.';return}
- db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);window.primeCommunityDb=db;
  const {data,error}=await db.auth.getSession();
  if(error||!data?.session){const next=location.pathname+location.search;location.replace('auth.html?mode=login&next='+encodeURIComponent(next));return;}
- session=data.session;feedCacheKey=FEED_CACHE_PREFIX+session.user.id;
+ session=data.session;window.primeCommunitySession=session;window.dispatchEvent(new Event('prime-community-ready'));feedCacheKey=FEED_CACHE_PREFIX+session.user.id;
  // Paint the last successful feed immediately; refresh it in the background.
  const hasCachedFeed=readFeedCache();
  if(!hasCachedFeed)showFeedSkeleton();
@@ -613,6 +615,7 @@ async function initialiseAuth(){
  // Reconcile the live feed periodically even if a Realtime event is missed.
  window.setInterval(()=>{if(!document.hidden&&db&&session&&!refreshing)loadFeed().catch(error=>console.warn('[community periodic feed refresh]',error));},5*60*1000);
 }
+window.primeCommunitySetTab=setTab;
 function init(){
  tabs.forEach(tab=>tab.addEventListener('click',()=>setTab(tab.dataset.tab)));
  tabs.forEach((tab,index)=>tab.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();let next=index;if(event.key==='ArrowLeft')next=(index-1+tabs.length)%tabs.length;if(event.key==='ArrowRight')next=(index+1)%tabs.length;if(event.key==='Home')next=0;if(event.key==='End')next=tabs.length-1;setTab(tabs[next].dataset.tab,true)}));

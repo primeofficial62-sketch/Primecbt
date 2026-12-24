@@ -39,7 +39,7 @@ test('media scripts parse and asset URLs are versioned for mobile cache refresh'
   assert.equal(result.status,0,result.stderr||result.stdout);
  }
  const f=await read('community.html'),r=await read('community-read.html');
- assert.ok(f.includes('community.js?v=20261224-media-reliability-1'));
+ assert.ok(f.includes('community.js?v=20261224-community-client-2'));
  assert.ok(r.includes('community-read.js?v=20261224-media-reliability-1'));
  assert.ok(r.includes('community.css?v=20261224-media-reliability-1'));
 });
