@@ -6,15 +6,20 @@ const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 const home = await readFile(new URL('../home.html', import.meta.url), 'utf8');
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const nav = await readFile(new URL('../nav.js', import.meta.url), 'utf8');
+const authPages = await Promise.all(['signup.html', 'login.html', 'auth.html', 'pdf-reader.html'].map(name => readFile(new URL(`../${name}`, import.meta.url), 'utf8')));
 const learn = await readFile(new URL('../learn.js', import.meta.url), 'utf8');
 const materialsHtml = await readFile(new URL('../materials.html', import.meta.url), 'utf8');
-const extractedPages = ['index', 'pdf-reader', 'materials', 'practice', 'profile', 'community'];
+const extractedPages = ['index', 'pdf-reader', 'materials', 'practice', 'profile', 'community', 'home', 'signup', 'login', 'auth'];
 const extractedHtml = await Promise.all(extractedPages.map(name => readFile(new URL(`../${name}.html`, import.meta.url), 'utf8')));
 const extractedCss = await Promise.all([
   'phase4-index-inline-1.css', 'phase4-index-inline-2.css',
   'phase4-pdf-reader-inline-1.css', 'phase4-materials-inline-1.css',
   'phase4-practice-inline-1.css', 'phase4-profile-inline-1.css',
-  'phase4-profile-inline-2.css', 'phase4-community-inline-1.css'
+  'phase4-profile-inline-2.css', 'phase4-community-inline-1.css',
+  'phase4-home-inline-1.css', 'phase4-home-inline-2.css', 'phase4-home-inline-3.css',
+  'phase4-signup-inline-1.css', 'phase4-signup-inline-2.css',
+  'phase4-login-inline-1.css', 'phase4-login-inline-2.css',
+  'phase4-auth-inline-1.css', 'phase4-auth-inline-2.css'
 ].map(name => readFile(new URL(`../assets/${name}`, import.meta.url), 'utf8')));
 const fontPages = await Promise.all(['materials.html', 'profile.html', 'community.html', 'practice.html', 'pdf-reader.html']
   .map(name => readFile(new URL(`../${name}`, import.meta.url), 'utf8')));
@@ -56,7 +61,7 @@ test('home keeps authentication and premium startup scripts ordered and synchron
 
 test('welcome and dashboard pages retain a system-font fallback', () => {
   assert.match(home, /Inter,system-ui,sans-serif/);
-  assert.match(index, /system-ui,sans-serif/);
+  assert.match(extractedCss.join(' '), /system-ui\\s*,\\s*sans-serif/);
 });
 
 test('navigation prefetch remains intent-driven and avoids eager page sweeps', () => {
@@ -111,4 +116,14 @@ test('lesson-only third-party libraries load on demand rather than at Materials 
   assert.match(learn, /loadLessonScript\('https:\\/\\/cdn\\.jsdelivr\\.net\\/npm\\/dompurify@3\\.2\\.6\\/dist\\/purify\\.min\\.js'/);
   assert.match(learn, /loadLessonScript\('https:\\/\\/cdn\\.jsdelivr\\.net\\/npm\\/katex@0\\.16\\.22\\/dist\\/contrib\\/auto-render\\.min\\.js'/);
   assert.match(learn, /const rendererReady=ensureLessonRenderer\(\)/);
+});
+
+test('large dashboard, authentication and PDF reader runtimes are cached external assets', () => {
+  assert.match(home, /src="\\/assets\\/phase4-home-dashboard-runtime\\.js\\?v=20261224"/);
+  assert.match(authPages[0], /src="\\/assets\\/phase4-signup-runtime\\.js\\?v=20261224"/);
+  assert.match(authPages[1], /src="\\/assets\\/phase4-login-runtime\\.js\\?v=20261224"/);
+  assert.match(authPages[2], /src="\\/assets\\/phase4-auth-runtime\\.js\\?v=20261224"/);
+  assert.match(authPages[3], /type="module" src="\\/assets\\/phase4-pdf-reader-runtime\\.js\\?v=20261224"/);
+  assert.ok(authPages[3].length < 25000);
+  assert.ok(authPages[0].length < 30000 && authPages[1].length < 30000 && authPages[2].length < 30000);
 });
