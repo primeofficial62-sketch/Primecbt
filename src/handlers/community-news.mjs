@@ -136,8 +136,8 @@ const SOURCE_DIRECTORY = [
   ["Tech Faculty Nigeria","https://techfaculty.ng/events","publisher"],
   ["Cyber Palava","https://cyberpalava.com/events","publisher"]
 ];
-const MAX_ITEMS_PER_FEED = 20;
-const MAX_TOTAL_ITEMS = 250;
+const MAX_ITEMS_PER_FEED = 30;
+const MAX_TOTAL_ITEMS = 600;
 const MAX_AGE_DAYS = 30;
 const MAX_ARTICLE_IMAGE_LOOKUPS = 5;
 const enc = encodeURIComponent;
@@ -174,7 +174,7 @@ export function classify(title, body) {
   // Hard reject political/current-affairs and unrelated crime stories before
   // checking positive keywords: a stray word such as "technology" must not
   // turn a political headline into a Community post.
-  const political = /\b(election|electoral|presidential|president|presidency|governor|governorship|senator|senate|house of representatives|political party|opposition party|campaign rally|campaign trail|apc|pdp|labour party|lp candidate|adc candidate|inec|pvc|politician|politics|political crisis|political defection|impeachment|ministerial appointment|cabinet reshuffle|state assembly|national assembly)\b/.test(clean);
+  const political = /\b(election|electoral|presidential|president|presidency|governor|governorship|senator|senate|house of representatives|political party|opposition party|campaign|candidate|vote|voting|ballot|politician|politics|political crisis|political defection|impeachment|ministerial appointment|cabinet reshuffle|state assembly|national assembly|inec|pvc|apc|pdp|labour party|nnpp|adc|political debate|political rally|party primary|constituency|legislative|lawmakers|political endorsement|election tribunal|polling unit)\b/.test(clean);
   const generalCrime = /\b(kidnap(ping)?|bandit(s|ry)?|armed robbery|murder|fatal accident|police arrest|court remand|terror attack|communal clash)\b/.test(clean);
   if (political || generalCrime) return null;
 
@@ -359,11 +359,10 @@ async function saveItems(env, items) {
 
 export async function runCommunityNewsSync(env) {
   const now = Date.now(), cutoff = now - MAX_AGE_DAYS * 86400000;
-  // Poll one deterministic third of the source directory every five minutes.
-  // Every source is therefore refreshed once per 15-minute window without
-  // exceeding conservative per-invocation Worker subrequest limits.
-  const sourceBatch = Math.floor(now / 300000) % 3;
-  const activeFeeds = FEEDS.filter((_, index) => index % 3 === sourceBatch);
+  // Poll one deterministic half of the source directory every five minutes.
+  // Both halves are refreshed within each 10-minute window.
+  const sourceBatch = Math.floor(now / 300000) % 2;
+  const activeFeeds = FEEDS.filter((_, index) => index % 2 === sourceBatch);
   const collected = [], failures = [];
   let feedCursor = 0;
   const sourceResults = [];
@@ -409,7 +408,7 @@ export async function runCommunityNewsSync(env) {
     .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
     .slice(0, MAX_TOTAL_ITEMS);
   const saved = canonical.length ? await saveItems(env, canonical) : { inserted: 0, updated: 0, skipped: 0 };
-  const result = { sources: activeFeeds.length, sourceBatch: sourceBatch + 1, sourceBatches: 3, registeredSources: FEEDS.length, referenceDirectorySources: SOURCE_DIRECTORY.length, collected: canonical.length, withThumbnails: canonical.filter(item => item.imageUrl).length, ...saved, failedSources: failures.length, failures };
+  const result = { sources: activeFeeds.length, sourceBatch: sourceBatch + 1, sourceBatches: 2, refreshIntervalMinutes: 10, registeredSources: FEEDS.length, referenceDirectorySources: SOURCE_DIRECTORY.length, collected: canonical.length, withThumbnails: canonical.filter(item => item.imageUrl).length, ...saved, failedSources: failures.length, failures };
   console.log("[community-news] completed scheduled cycle:", JSON.stringify({ at: new Date().toISOString(), ...result }));
   return result;
 }
