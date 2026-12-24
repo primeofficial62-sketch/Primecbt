@@ -15,7 +15,7 @@ a{color:inherit;text-decoration:none}button,input,select{font:inherit}
 .top-inner,.wrap{max-width:900px;margin:auto}.head{display:flex;align-items:center;gap:12px}
 .back{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--border);border-radius:12px;background:var(--card);font-size:20px}
 h1{font-size:21px;letter-spacing:-.4px}.subtitle{font-size:12px;color:var(--muted);margin-top:3px}
-.wrap{padding:8px var(--pad) calc(100px + env(safe-area-inset-bottom))}
+.wrap{padding:8px var(--pad) 24px}
 .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 18px}
 .stat{padding:13px 10px;background:rgba(15,23,42,.9);border:1px solid rgba(148,163,184,.16);border-radius:15px;min-width:0}
 .stat strong{display:block;font-size:20px}.stat span{display:block;color:var(--muted);font-size:10px;margin-top:4px}
@@ -52,13 +52,7 @@ h1{font-size:21px;letter-spacing:-.4px}.subtitle{font-size:12px;color:var(--mute
   <p class="count" id="resultCount">Loading your sessions…</p>
   <section class="list" id="historyList"><div class="state">Loading your practice history…</div></section>
 </main>
-<nav class="bottom-nav" aria-label="Main navigation">
-  <a href="home.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
-  <a href="materials.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5a1 1 0 011-1h5a4 4 0 014 4v12a3 3 0 00-3-3H3a1 1 0 01-1-1zM22 5a1 1 0 00-1-1h-5a4 4 0 00-4 4v12a3 3 0 013-3h6a1 1 0 001-1z"/></svg><span>Material</span></a>
-  <a href="practice.html" class="nav-item active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 14l2 2 4-4"/></svg><span>Practice</span></a>
-  <a href="progress.html" class="nav-item"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="13" width="4" height="8" rx="1"/><rect x="10" y="8" width="4" height="13" rx="1"/><rect x="16" y="3" width="4" height="18" rx="1"/></svg><span>Progress</span></a>
-  <a href="profile.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span>Profile</span></a>
-</nav>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <script>
 const SUPABASE_URL="https://ibuqvaqlkpcqqreybiec.supabase.co";
@@ -109,3 +103,5 @@ init();
 <script src="prime-motion.js?v=1" defer></script>
 </body>
 </html>
+/* My Learning is a focused page: no fixed bottom navigation. */
+.bottom-nav{display:none!important}
