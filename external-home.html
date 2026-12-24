@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" data-prime-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>External Examinations · PRIME CBT</title><link rel="icon" href="/prime-cbt-app-icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="preconnect" href="https://ibuqvaqlkpcqqreybiec.supabase.co"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070D1C;--panel:#10192B;--field:#0C1425;--line:#26334B;--text:#F7FAFF;--muted:#A9B5C8;--mint:#31D3A2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}.wrap{width:min(100% - 32px,1040px);margin:auto;padding:22px 0 50px}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:6px 0 28px}.brand{display:flex;align-items:center;gap:11px}.brand img{width:43px;height:43px;object-fit:contain}.brand strong{font:800 16px 'Plus Jakarta Sans',Inter,sans-serif}.brand small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.signout{border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--muted);padding:10px 13px;font-weight:700}
+.eyebrow{color:var(--mint);font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}h1{font:800 clamp(29px,5vw,42px)/1.12 'Plus Jakarta Sans',Inter,sans-serif;letter-spacing:-.045em;margin:10px 0 9px}.lead{color:var(--muted);font-size:14px;line-height:1.65;margin:0;max-width:620px}
+section{margin-top:34px}.section-head{display:flex;align-items:end;justify-content:space-between;gap:14px;margin-bottom:14px}h2{font:700 19px 'Plus Jakarta Sans',Inter,sans-serif;margin:0}.hint{color:var(--muted);font-size:11px}
+.subjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.subject,.update{padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}.code{display:inline-flex;padding:5px 8px;border-radius:7px;background:#0B2430;color:var(--mint);font-size:10px;font-weight:800}.subject h3{font-size:15px;margin:13px 0 5px}.subject p,.update p{color:var(--muted);font-size:12px;line-height:1.6;margin:0}.updates{display:grid;gap:10px}.update{padding:15px 17px}.update h3{font-size:14px;margin:0 0 6px}.update a{display:inline-block;color:var(--mint);font-size:12px;font-weight:700;margin-top:10px;text-decoration:none}.empty,.status{padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--muted);font-size:12px;line-height:1.6}
+</style></head>
+<body><div class="wrap">
+<header><div class="brand"><img src="/prime-cbt-app-icon.svg" alt=""><div><strong>PRIME CBT</strong><small>External Examinations</small></div></div><button class="signout" id="signout">Sign out</button></header>
+<main><div class="eyebrow">Your preparation space</div><h1 id="welcome">Prepare with confidence.</h1><p class="lead">Explore your available subjects and the latest examination updates. Your External Examinations account is kept separate from University Learning.</p>
+<section><div class="section-head"><h2>Available subjects</h2><span class="hint" id="subjectCount">Loading…</span></div><div class="subjects" id="subjects"><div class="status">Loading subjects…</div></div></section>
+<section><div class="section-head"><h2>Latest updates</h2><span class="hint">From PRIME CBT</span></div><div class="updates" id="updates"><div class="status">Loading updates…</div></div></section>
+</main></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="/prime-auth.js"></script>
+<script>
+(function(){
+ 'use strict';const $=id=>document.getElementById(id);
+ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ async function start(){
+  if(!window.PrimeAuth||!window.PrimeAuth.client){$('subjects').innerHTML='<div class="status">Authentication could not load. Refresh to try again.</div>';return;}
+  const sb=window.PrimeAuth.client,{data,error}=await sb.auth.getSession();const user=data&&data.session&&data.session.user;
+  if(error||!user){location.replace('/external-auth.html?pathway=external');return;}
+  const meta=user.user_metadata||{};
+  if(meta.prime_experience!=='external_exams'&&meta.pathway!=='exam_preparation'){await sb.auth.signOut();location.replace('/pathway.html');return;}
+  const profile=await sb.from('external_exam_profiles').select('full_name').eq('user_id',user.id).maybeSingle();
+  if(profile.error||!profile.data){$('subjects').innerHTML='<div class="status">Your External Examinations profile needs attention. Please sign out and sign in again, or contact support.</div>';return;}
+  const name=profile.data.full_name||meta.full_name||'there';$('welcome').textContent='Welcome, '+name.split(' ')[0]+'.';
+  const [subjects,updates]=await Promise.all([
+   sb.from('external_exam_subjects').select('id,exam_code,name,slug').eq('is_active',true).order('sort_order').order('name'),
+   sb.from('external_exam_updates').select('update_type,title,summary,target_url,published_at').eq('is_published',true).order('published_at',{ascending:false}).limit(5)
+  ]);
+  if(subjects.error){$('subjects').innerHTML='<div class="status">Subjects could not be loaded. Please refresh.</div>';}
+  else{$('subjectCount').textContent=(subjects.data||[]).length+' subjects';$('subjects').innerHTML=(subjects.data||[]).length?(subjects.data||[]).map(s=>'<article class="subject"><span class="code">'+esc(s.exam_code)+'</span><h3>'+esc(s.name)+'</h3><p>Subject preparation</p></article>').join(''):'<div class="status">No subjects are published yet.</div>';}
+  if(updates.error){$('updates').innerHTML='<div class="status">Updates could not be loaded.</div>';}
+  else{$('updates').innerHTML=(updates.data||[]).length?(updates.data||[]).map(u=>'<article class="update"><h3>'+esc(u.title)+'</h3><p>'+esc(u.summary||'')+'</p>'+(u.target_url?'<a href="'+esc(u.target_url)+'" target="_blank" rel="noopener noreferrer">Read update →</a>':'')+'</article>').join(''):'<div class="status">There are no new updates right now.</div>';}
+ }
+ $('signout').addEventListener('click',async()=>{if(window.PrimeAuth&&window.PrimeAuth.client)await window.PrimeAuth.client.auth.signOut();location.replace('/pathway.html');});
+ start().catch(()=>{$('subjects').innerHTML='<div class="status">Something went wrong while loading your dashboard.</div>';});
+})();
+</script></body></html>
