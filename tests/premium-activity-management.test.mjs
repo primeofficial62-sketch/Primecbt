@@ -14,6 +14,7 @@ const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
 const availabilityGateMigration = readFileSync(new URL("../supabase/migrations/20261224234647_prime_premium_activity_availability_gate.sql", import.meta.url), "utf8");
 const availabilityStatusMigration = readFileSync(new URL("../supabase/migrations/20261224234706_prime_premium_activity_availability_status.sql", import.meta.url), "utf8");
 const planCatalogMigration = readFileSync(new URL("../supabase/migrations/20261224234731_prime_plan_catalog_activity_limits.sql", import.meta.url), "utf8");
+const ledgerAccessMigration = readFileSync(new URL("../supabase/migrations/20261224234813_prime_premium_activity_ledger_access_and_index.sql", import.meta.url), "utf8");
 const reader = readFileSync(new URL("../pdf-reader.html", import.meta.url), "utf8");
 const materialDetails = readFileSync(new URL("../material-details.html", import.meta.url), "utf8");
 const learn = readFileSync(new URL("../learn.js", import.meta.url), "utf8");
@@ -65,6 +66,9 @@ test("central usage RPC records events and enforces daily, weekly and monthly pl
   assert.match(unlimitedFixMigration, /set search_path = ''/);
   assert.match(usageMigration, /interval '24 hours'/);
   assert.match(usageMigration, /Africa\/Lagos/);
+  assert.match(ledgerAccessMigration, /premium_activity_usage_no_client_access/);
+  assert.match(ledgerAccessMigration, /using \(false\)/);
+  assert.match(ledgerAccessMigration, /premium_activity_usage_created_at_idx/);
 });
 
 test("AI-protected Worker routes consume activity before executing premium requests", () => {
