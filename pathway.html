@@ -28,16 +28,16 @@ h1{font:800 clamp(30px,6vw,46px)/1.12 'Plus Jakarta Sans',Inter,sans-serif;lette
 <h1>Where would you like to learn?</h1>
 <p class="lead">Choose the learning experience that matches your goal. Your account will stay in the pathway you select.</p>
 <div class="paths">
-<a class="path" href="/login.html?pathway=university" aria-label="Continue to University Learning">
+<a class="path" href="/signup.html?pathway=university" aria-label="Continue to University Learning">
 <span class="symbol" aria-hidden="true">⌂</span><h2>University Learning</h2>
 <p>Course practice, university materials, campus community and academic progress.</p>
 <span class="choose">Continue to University Learning <span aria-hidden="true">→</span></span>
 </a>
-<a class="path" href="/external-auth.html?pathway=external" aria-label="Continue to External Examinations">
+<a class="path" href="/external-auth.html?pathway=external&mode=signup" aria-label="Continue to External Examinations">
 <span class="symbol" aria-hidden="true">✦</span><h2>External Examinations</h2>
 <p>Prepare for entrance and external examinations with subjects, practice and study resources.</p>
 <span class="choose">Continue to External Examinations <span aria-hidden="true">→</span></span>
 </a>
 </div>
 <p class="foot">You cannot switch an account to the other pathway later.</p>
-</main></body></html>
+</main><script>(function(){var mode=new URLSearchParams(location.search).get("mode")==="login"?"login":"signup";var links=document.querySelectorAll(".path");if(links[0])links[0].href=mode==="login"?"/login.html?pathway=university&mode=login":"/signup.html?pathway=university";if(links[1])links[1].href="/external-auth.html?pathway=external&mode="+mode;})();</script></body></html>
