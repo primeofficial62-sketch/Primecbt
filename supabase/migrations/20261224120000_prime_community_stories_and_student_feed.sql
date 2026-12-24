@@ -278,7 +278,7 @@ using(public.connect_is_super_admin());
 create or replace function public.prime_community_story_topic_guard()
 returns trigger language plpgsql set search_path=public,pg_temp as $$
 begin
- if not new.is_official and lower(coalesce(new.caption,'')) ~* '\\m(election|electoral|presidential|presidency|governor|governorship|senator|senate|political party|campaign rally|apc|pdp|labour party|inec|politics|political|politician|coup|kidnap|bandit|armed robbery|murder|terror attack|communal clash)\\M' then
+ if not new.is_official and lower(coalesce(new.caption,'')) ~* '\m(election|electoral|presidential|presidency|governor|governorship|senator|senate|political party|campaign rally|apc|pdp|labour party|inec|politics|political|politician|coup|kidnap|bandit|armed robbery|murder|terror attack|communal clash)\M' then
   raise exception 'Stories must focus on education, campus life, opportunities, skills or student projects.';
  end if;
  return new;
