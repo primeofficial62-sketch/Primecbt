@@ -4706,18 +4706,43 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     });
     h += '</tbody></table></div><button class="btn primary" id="premiumSave">Save Premium controls</button><div class="count" id="premiumSt"></div></div>';
 
-    h += '<div class="card stack" style="max-width:900px;margin-top:14px"><div class="h3">Activity & usage management</div>' +
-      '<div class="count">Monitor real usage from PRIME CBT activity ledgers. Practice sessions are tracked for visibility only: ordinary Practice remains free and unlimited for every student, with no daily session or question cap.</div>' +
+    var activityLimitRows = '';
+    var activityConfig = activityLimits && activityLimits.limits || {};
+    var alwaysFreeActivity = ['unlimited_practice','full_mock_exams','advanced_practice_modes'];
+    PREMIUM_FEATURES.forEach(function (feature) {
+      var key = feature[0], cfg = activityConfig[key] || {}, plans = cfg.plans || {};
+      var freeFeature = alwaysFreeActivity.indexOf(key) >= 0;
+      activityLimitRows += '<tr><td style="padding:9px 8px;border-top:1px solid var(--line,#273852);min-width:180px"><b>' + esc(feature[1]) + '</b>' +
+        (freeFeature ? '<div class="count">Always free and unlimited</div>' : '<label class="count" style="display:block;margin-top:5px"><input type="checkbox" class="premiumActivityEnabled" data-feature="' + key + '"' + (cfg.enabled === false ? '' : ' checked') + '> Available for use</label><label class="count" style="display:block"><input type="checkbox" class="premiumActivityUpgradePrompt" data-feature="' + key + '"' + (cfg.upgrade_prompt === false ? '' : ' checked') + '> Show upgrade prompt at limit</label>') + '</td>';
+      ['basic','pro','elite'].forEach(function (plan) {
+        var entry = plans[plan] || {}, unlimitedMode = freeFeature || entry.unlimited !== false;
+        if (freeFeature) {
+          activityLimitRows += '<td style="padding:8px;border-top:1px solid var(--line,#273852);text-align:center"><span class="count">Unlimited</span></td>';
+        } else {
+          activityLimitRows += '<td style="padding:8px;border-top:1px solid var(--line,#273852);min-width:150px">' +
+            '<label class="count" style="display:block"><input type="checkbox" class="premiumActivityUnlimited" data-feature="' + key + '" data-plan="' + plan + '"' + (unlimitedMode ? ' checked' : '') + '> Unlimited</label>' +
+            '<input class="input premiumActivityLimit" data-feature="' + key + '" data-plan="' + plan + '" type="number" min="0" max="1000000" step="1" value="' + (entry.limit == null ? '' : esc(entry.limit)) + '" placeholder="Set limit" ' + (unlimitedMode ? 'disabled' : '') + ' style="width:100%;margin-top:5px">' +
+            '<select class="input premiumActivityPeriod" data-feature="' + key + '" data-plan="' + plan + '" style="width:100%;margin-top:5px">' +
+            '<option value="day"' + (entry.period === 'day' || !entry.period ? ' selected' : '') + '>Daily</option><option value="week"' + (entry.period === 'week' ? ' selected' : '') + '>Weekly</option><option value="month"' + (entry.period === 'month' ? ' selected' : '') + '>Monthly</option></select></td>';
+        }
+      });
+      activityLimitRows += '</tr>';
+    });
+
+    h += '<div class="card stack" style="max-width:1000px;margin-top:14px"><div class="h3">Activity & usage management</div>' +
+      '<div class="count">Track feature activity and set usage allowances separately for Basic, Pro and Elite. Limits apply only when a feature is enabled for the student’s plan. Practice sessions are monitored, never capped: ordinary Practice, full mock exams and advanced practice modes remain free and unlimited.</div>' +
       (activityError ? '<div class="count" style="color:var(--danger,#ef4444)">' + esc(activityError) + '</div>' : '') +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px">' +
       '<div class="fld"><div class="count">Practice sessions today</div><div class="h2">' + num(activity && activity.practice_sessions_today) + '</div></div>' +
       '<div class="fld"><div class="count">Practice sessions · 30 days</div><div class="h2">' + num(activity && activity.practice_sessions_30d) + '</div></div>' +
-      '<div class="fld"><div class="count">AI explanations today</div><div class="h2">' + num(activity && activity.ai_explanations_today) + '</div></div>' +
-      '<div class="fld"><div class="count">AI explanations · 30 days</div><div class="h2">' + num(activity && activity.ai_explanations_30d) + '</div></div></div>' +
-      '<div class="fld"><label for="premiumBasicAiLimit">Basic AI explanation daily limit</label><input id="premiumBasicAiLimit" type="number" min="0" max="1000" step="1" value="' + (activityLimits && activityLimits.basic_ai_daily_limit != null ? esc(activityLimits.basic_ai_daily_limit) : '') + '" ' + (activityLimits && activityLimits.configured ? '' : 'disabled') + '><div class="count">Controls the existing Basic AI explanation quota only. Set 0 to block quota-based Basic explanations, or use a value up to 1,000. Pro/Elite and explicit Unlimited access keep their existing entitlement-based quota bypass. This does not limit ordinary CBT Practice.</div></div>' +
-      '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" id="premiumActivityLimitsSave" type="button" ' + (activityLimits && activityLimits.configured ? '' : 'disabled') + '>Save usage limit</button><button class="btn" id="premiumActivityRefresh" type="button">Refresh activity</button><span class="count" id="premiumActivityStatus" aria-live="polite">' + (activity && activity.sampled_at ? 'Updated ' + esc(new Date(activity.sampled_at).toLocaleString()) : '') + '</span></div>' +
+      '<div class="fld"><div class="count">Premium activities today</div><div class="h2">' + num(activity && activity.premium_activities_today) + '</div></div>' +
+      '<div class="fld"><div class="count">Premium activities · 30 days</div><div class="h2">' + num(activity && activity.premium_activities_30d) + '</div></div></div>' +
+      '<div class="h3" style="margin-top:8px">Per-feature usage allowances</div>' +
+      '<div class="count">Select Unlimited or set a daily, weekly or monthly allowance for each plan. Defaults remain Unlimited until you change and save them. Subscription expiry continues to follow the existing subscription expiry rules.</div>' +
+      '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:660px"><thead><tr><th style="text-align:left;padding:8px">Feature / availability</th><th style="padding:8px">Basic</th><th style="padding:8px">Pro</th><th style="padding:8px">Elite</th></tr></thead><tbody>' + activityLimitRows + '</tbody></table></div>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" id="premiumActivityLimitsSave" type="button">Save activity limits</button><button class="btn" id="premiumActivityRefresh" type="button">Refresh activity</button><span class="count" id="premiumActivityStatus" aria-live="polite">' + (activity && activity.sampled_at ? 'Updated ' + esc(new Date(activity.sampled_at).toLocaleString()) : '') + '</span></div>' +
       '<div class="h3" style="margin-top:8px">Recent activity</div>' +
-      '<div class="count">Latest recorded practice sessions and AI explanation requests. User IDs are shortened for quick identification.</div>' +
+      '<div class="count">Latest recorded practice sessions and Premium feature requests. User IDs are shortened for quick identification.</div>' +
       '<div class="stack" id="premiumActivityRows">' + ((activity && activity.events || []).map(function (event) {
         return '<div class="row" style="gap:10px;padding:8px 0;border-bottom:1px solid var(--line,#273852)"><div class="row-main"><div class="row-title">' + esc(event.type) + ' · ' + esc(event.detail) + '</div><div class="row-sub">User ' + esc(String(event.user_id || '').slice(0, 8) || 'unknown') + '… · ' + esc(event.status || 'recorded') + '</div></div><div class="row-sub">' + esc(event.occurred_at || '—') + '</div></div>';
       }).join('') || '<div class="count">No activity records were returned for the latest sample.</div>') + '</div></div>';
@@ -4812,16 +4837,39 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     };
     var activityRefreshButton = $('premiumActivityRefresh');
     if (activityRefreshButton) activityRefreshButton.onclick = function () { renderPro(); };
+    view.querySelectorAll('.premiumActivityUnlimited').forEach(function (checkbox) {
+      checkbox.onchange = function () {
+        var key = checkbox.getAttribute('data-feature'), plan = checkbox.getAttribute('data-plan');
+        var field = view.querySelector('.premiumActivityLimit[data-feature="' + key + '"][data-plan="' + plan + '"]');
+        if (field) field.disabled = checkbox.checked;
+      };
+    });
     var activityLimitButton = $('premiumActivityLimitsSave');
     if (activityLimitButton) activityLimitButton.onclick = async function () {
-      var field = $('premiumBasicAiLimit');
-      var limit = Number(field && field.value);
-      if (!Number.isInteger(limit) || limit < 0 || limit > 1000) return toast('Enter a whole-number AI explanation limit from 0 to 1,000.', true);
-      if (!confirm('Save the Basic AI explanation daily limit as ' + limit + '? Ordinary Practice will remain unlimited.')) return;
+      var limits = {};
+      PREMIUM_FEATURES.forEach(function (feature) {
+        var key = feature[0], freeFeature = ['unlimited_practice','full_mock_exams','advanced_practice_modes'].indexOf(key) >= 0;
+        var enabledField = view.querySelector('.premiumActivityEnabled[data-feature="' + key + '"]');
+        var promptField = view.querySelector('.premiumActivityUpgradePrompt[data-feature="' + key + '"]');
+        limits[key] = {
+          enabled: freeFeature || !enabledField || enabledField.checked,
+          upgrade_prompt: !promptField || promptField.checked,
+          plans: {}
+        };
+        ['basic','pro','elite'].forEach(function (plan) {
+          var unlimitedField = view.querySelector('.premiumActivityUnlimited[data-feature="' + key + '"][data-plan="' + plan + '"]');
+          var limitField = view.querySelector('.premiumActivityLimit[data-feature="' + key + '"][data-plan="' + plan + '"]');
+          var periodField = view.querySelector('.premiumActivityPeriod[data-feature="' + key + '"][data-plan="' + plan + '"]');
+          var unlimitedMode = freeFeature || !unlimitedField || unlimitedField.checked;
+          var limit = limitField && limitField.value !== '' ? Number(limitField.value) : null;
+          if (!unlimitedMode && (!Number.isInteger(limit) || limit < 0 || limit > 1000000)) throw new Error('Enter a whole-number limit from 0 to 1,000,000 for ' + feature[1] + ' / ' + plan + ', or choose Unlimited.');
+          limits[key].plans[plan] = { unlimited: unlimitedMode, limit: unlimitedMode ? null : limit, period: periodField ? periodField.value : 'day' };
+        });
+      });
       activityLimitButton.disabled = true;
       try {
-        await api('premium_activity_limits_set', { basic_ai_daily_limit: limit });
-        toast('Basic AI explanation limit saved. Practice remains unlimited.');
+        await api('premium_activity_limits_set', { limits: limits });
+        toast('Premium activity limits saved. Ordinary Practice remains unlimited.');
         renderPro();
       } catch (e) {
         toast(e.message, true);
