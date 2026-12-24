@@ -21,7 +21,7 @@ test('Student posts have scoped visibility, media storage, likes, comments and s
  assert.match(sql,/school_id=\(select school_id from public\.profiles/);
 });
 
-test('Community redesign client script parses and exposes complete story/feed actions', async () => {
+test('Community redesign client script parses and exposes student feed actions', async () => {
  const js=await read('community-redesign.js');
  assert.doesNotThrow(()=>new Function(js));
  for(const marker of ['publishPost','loadMemberPosts','toggleMemberComments','community_member_post_likes'])assert.ok(js.includes(marker));
