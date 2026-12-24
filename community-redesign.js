@@ -80,8 +80,8 @@ function closeStory(){clearTimeout(storyTimer);$('primeStoryViewer').hidden=true
 async function publishStory(){
  const file=$('primeStoryFile').files?.[0];if(!file){toast('Choose a photo or video first.');return}
  if(file.size>50*1024*1024){toast('The file must be 50 MB or smaller.');return}
- const scope=$('primeStoryAudience').value;if(scope==='school'&&!profile?.school_id){toast('Add your university to your profile before sharing with your school.');return}if(['campus','opportunities'].includes($('primeStoryCategory').value)&&!isOfficial){toast('Campus updates and opportunities must be published as official stories.');return}
- const button=$('primePublishStory'),isOfficial=!!$('primeStoryOfficial')?.checked;button.disabled=true;button.textContent='Uploading…';
+ const scope=$('primeStoryAudience').value,isOfficial=!!$('primeStoryOfficial')?.checked;if(scope==='school'&&!profile?.school_id){toast('Add your university to your profile before sharing with your school.');return}if(['campus','opportunities'].includes($('primeStoryCategory').value)&&!isOfficial){toast('Campus updates and opportunities must be published as official stories.');return}
+ const button=$('primePublishStory');button.disabled=true;button.textContent='Uploading…';
  try{const ext=(file.name.split('.').pop()||'bin').toLowerCase(),path=me.id+'/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
   const up=await db.storage.from('community-stories').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
   const payload={p_media_path:path,p_media_type:file.type.startsWith('video/')?'video':'image',p_caption:$('primeStoryCaption').value.trim(),p_category:$('primeStoryCategory').value,p_audience_scope:scope,p_school_id:scope==='school'?profile.school_id:null};const ins=$('primeStoryOfficial')?.checked?await db.rpc('prime_community_publish_official_story',payload):await db.from('community_stories').insert({user_id:me.id,media_path:path,media_type:payload.p_media_type,caption:payload.p_caption,audience_scope:scope,school_id:payload.p_school_id}).select('id').single();
