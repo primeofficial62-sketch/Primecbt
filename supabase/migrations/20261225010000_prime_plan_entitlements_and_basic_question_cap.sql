@@ -3,15 +3,18 @@
 -- approved preview accounts and explicit administrator Unlimited accounts retain
 -- only the capabilities assigned to their effective plan.
 
--- Basic must not inherit Premium-only practice modes or unlimited practice.
--- Preserve the existing Basic learn_full_lessons entitlement and every other Basic feature setting.
+-- Basic receives no feature classified as Premium; ordinary practice remains available
+-- through the Basic plan's separate 10-question session allowance.
 update public.admin_settings
 set value = jsonb_set(
   jsonb_set(
-    jsonb_set(coalesce(value, '{}'::jsonb), '{basic,unlimited_practice}', 'false'::jsonb, true),
-    '{basic,full_mock_exams}', 'false'::jsonb, true
+    jsonb_set(
+      jsonb_set(coalesce(value, '{}'::jsonb), '{basic,unlimited_practice}', 'false'::jsonb, true),
+      '{basic,full_mock_exams}', 'false'::jsonb, true
+    ),
+    '{basic,advanced_practice_modes}', 'false'::jsonb, true
   ),
-  '{basic,advanced_practice_modes}', 'false'::jsonb, true
+  '{basic,learn_full_lessons}', 'false'::jsonb, true
 ), updated_at = now()
 where key = 'premium_plan_features';
 
