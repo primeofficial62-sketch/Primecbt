@@ -94,7 +94,7 @@ jobs:
               status, home = get(base, "/home.html")
               print("HOME", base, status, len(home))
               assert status == 200, "Home page failed"
-              assert b"prime-unified-theme.css?v=10" in home, "Unified app theme was not injected on Home"
+              assert b"prime-unified-theme.css?v=11" in home, "Unified app theme was not injected on Home"
 
               status, results = get(base, "/results.html")
               print("RESULTS", base, status, len(results))
