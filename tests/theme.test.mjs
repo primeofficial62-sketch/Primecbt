@@ -17,7 +17,7 @@ test('Worker preserves the unified app theme while letting Community use its own
   assert.ok(worker.includes('const themeStyles ='));
   assert.ok(worker.includes('meta[name="theme-color"]'));
   assert.ok(worker.includes('meta[name="color-scheme"]'));
-  assert.ok(worker.includes('setAttribute("content", isCommunityPage ? "#070D1C" : "#070D1C")'));
+  assert.ok(worker.includes('setAttribute("content", isResultsPage ? "#10182B" : "#070D1C")'));
 });
 
 test('all routes are locked to dark mode and cannot restore a light palette', () => {

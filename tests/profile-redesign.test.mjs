@@ -23,9 +23,10 @@ test('staff roles remain routed to a separate role-aware profile',async()=>{
  assert.match(js,/location\.replace\('profile\.html'\)/);
  assert.doesNotMatch(page,/pn-bottom|practice\.html|materials\.html/);
 });
-test('profile brand bar and settings shortcut are present',async()=>{
+test('profile brand bar stays compact and settings remain available in profile menu',async()=>{
  const html=await read('../profile.html');
  assert.match(html,/class="profile-brandbar"/);
- assert.match(html,/class="profile-settings-button"/);
- assert.match(html,/href="settings\.html"/);
+ assert.match(html,/href="settings\.html#view-notification-preferences"/);
+ assert.match(html,/href="settings\.html#securitySection"/);
+ assert.doesNotMatch(html,/class="profile-settings-button"/);
 });
