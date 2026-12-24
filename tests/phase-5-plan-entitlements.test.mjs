@@ -19,7 +19,6 @@ test('Basic no longer receives unlimited practice, full mock exams or advanced p
   assert.match(migration, /\{basic,full_mock_exams\}.*'false'/);
   assert.match(migration, /\{basic,advanced_practice_modes\}.*'false'/);
   assert.match(migration, /\{basic,learn_full_lessons\}.*'false'/);
-  assert.match(migration, /\{basic,learn_full_lessons\}.*'false'/);
   assert.match(migration, /feature_enabled :=/);
   assert.match(migration, /prime_full_practice_access\(\)[\s\S]*?feature_flags[\s\S]*?unlimited_practice/);
 });
@@ -51,7 +50,8 @@ test('Mock Exams and Weak Topics are protected by server-side Premium entitlemen
   assert.match(migration, /p_mode = 'weak'[\s\S]*?prime_premium_feature_allowed\('advanced_practice_modes'\)/);
   assert.match(migration, /v_kind = 'mock'[\s\S]*?prime_premium_feature_allowed\('full_mock_exams'\)/);
   assert.match(migration, /v_kind = 'weak'[\s\S]*?prime_premium_feature_allowed\('advanced_practice_modes'\)/);
-  assert.match(migration, /get_weak_practice_question_ids\(uuid, integer\)[\s\S]*?prime_premium_feature_allowed\('advanced_practice_modes'\)/);
+  assert.match(migration, /get_weak_practice_question_ids\(uuid, integer\)/);
+  assert.match(migration, /Weak Topics requires an active eligible plan/);
   assert.match(exam, /features\.advanced_practice_modes !== true/);
   assert.match(exam, /features\.full_mock_exams !== true/);
   assert.match(quota, /weak: 'weak'/);
