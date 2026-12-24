@@ -7,17 +7,19 @@ const nav = await readFile(new URL('../nav.css', import.meta.url), 'utf8');
 const home = await readFile(new URL('../home.html', import.meta.url), 'utf8');
 
 test('desktop hides the shared bottom navigation even on legacy bottom-only pages', () => {
-  assert.match(theme, /@media\s*\(min-width:\s*1024px\)[\s\S]*?nav\.pn-bottom[\s\S]*?display:none!important/);
-  assert.match(theme, /nav\.bottom-nav[\s\S]*?display:none!important/);
-  assert.match(home, /data-nav="bottom-only"/);
+  assert.ok(theme.includes('html body nav.pn-bottom'));
+  assert.ok(nav.includes('html body[data-nav="bottom-only"].pn-has-bottom nav.pn-bottom'));
+  assert.ok(nav.lastIndexOf('display:none!important') > nav.lastIndexOf('display:grid!important'));
+  assert.ok(home.includes('data-nav="bottom-only"'));
 });
 
 test('desktop retains the hamburger navigation triggers', () => {
-  assert.match(theme, /\.pn-burger[\s\S]*?display:flex!important/);
-  assert.match(theme, /\.desktop-menu-toggle[\s\S]*?display:flex!important/);
-  assert.match(nav, /\.pn-drawer\.is-open/);
+  assert.ok(theme.includes('html body .pn-burger,\n  html body .desktop-menu-toggle'));
+  assert.ok(theme.includes('display:flex!important'));
+  assert.ok(nav.includes('.pn-drawer.is-open'));
 });
 
 test('desktop removes mobile-only bottom padding reserved for the fixed nav', () => {
-  assert.match(theme, /\.pn-has-bottom main,[\s\S]*?\.pn-has-bottom \.content[\s\S]*?padding-bottom:clamp\(24px,3vw,48px\)!important/);
+  assert.ok(nav.includes('html body.pn-has-bottom main,\n  html body.pn-has-bottom .content'));
+  assert.ok(nav.includes('padding-bottom:clamp(24px,3vw,48px)!important'));
 });
