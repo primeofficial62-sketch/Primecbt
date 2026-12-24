@@ -17,9 +17,10 @@ test('static assets use bounded stale-while-revalidate caching', () => {
 test('private, authenticated and non-cacheable responses are never stored', () => {
   assert.match(sw, /request\.headers\.has\("authorization"\)/);
   assert.match(sw, /request\.headers\.has\("cookie"\)/);
-  assert.match(sw, /no-store|private/);\n  assert.match(sw, /delete\(request\)/);
+  assert.match(sw, /no-store|private/);
+  assert.match(sw, /delete\(request\)/);
   assert.match(sw, /set-cookie/);
-  assert.match(sw, /vary"\) === "\*"/);
+  assert.match(sw, /vary\.split\(","\)/);
 });
 
 test('HTML navigation and API responses always bypass persistent page caching', () => {
