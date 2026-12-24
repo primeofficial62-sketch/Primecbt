@@ -55,14 +55,15 @@ function mayCacheStaticResponse(request, response) {
       response.type === "opaqueredirect" || response.type === "opaque") return false;
   if (request.headers.has("authorization") || request.headers.has("cookie")) return false;
   const control = (response.headers.get("cache-control") || "").toLowerCase();
-  if (/(?:^|,)\\s*(?:no-store|private)\\b/.test(control)) return false;
-  if (response.headers.get("set-cookie") || response.headers.get("vary") === "*") return false;
+  if (/(?:^|,)\s*(?:no-store|private)\b/.test(control)) return false;
+  const vary = (response.headers.get("vary") || "").toLowerCase();
+  if (response.headers.get("set-cookie") || vary === "*" || vary.split(",").some((item) => item.trim() === "cookie" || item.trim() === "authorization")) return false;
   return true;
 }
 
 async function fetchAndCache(request, cacheName, maxItems) {
   const key = request.url + "|" + cacheName;
-  if (assetRequests.has(key)) return assetRequests.get(key);
+  if (assetRequests.has(key)) return assetRequests.get(key).then((response) => response.clone());
   const pending = (async () => {
     const response = await fetch(request);
     if (mayCacheStaticResponse(request, response)) {
