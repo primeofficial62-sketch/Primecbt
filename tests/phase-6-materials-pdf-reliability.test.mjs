@@ -18,27 +18,31 @@ test("PDF Reader inline module parses after the KaTeX delimiter repair", async (
   assert.ok(match[3].includes("left: '\\\\(', right: '\\\\)', display: false"));
 });
 
-test("PDF Reader exposes page question solving, full-material summaries and flashcards", async () => {
+test("PDF Reader keeps document questions separate from worked solutions in PRIME AI Tutor", async () => {
   const html = await read("pdf-reader.html");
   const explain = await read("src/handlers/explain.mjs");
+  const tutorChat = await read("ai-assistant-chat.js");
   const tools = await read("src/handlers/study-tools.mjs");
   assert.match(html, /id="exQuestion"/);
-  assert.match(html, /id="exSolveQuestion"/);
-  assert.match(html, /runExplain\('solve', question\)/);
-  assert.match(html, /question: String\(question \|\| ''\)/);
-  assert.match(explain, /"solve"\]/);
-  assert.match(explain, /STUDENT QUESTION:/);
-  assert.match(explain, /Solve the student's exact question step by step/);
+  assert.doesNotMatch(html, /id="exSolveQuestion"/);
+  assert.match(html, /runExplain\\('question', question\\)/);
+  assert.match(html, /id="exTutorSolve"/);
+  assert.match(html, /async function openTutorForQuestion/);
+  assert.match(html, /prime_pdf_tutor_handoff_v1/);
+  assert.match(html, /ai-tutor\\.html\\?from=pdf-reader/);
+  assert.match(tutorChat, /submit\\(contextPrompt, \\{ documentContext: true/);
+  assert.match(explain, /"question"/);
+  assert.match(explain, /CURRENT STUDENT QUESTION/);
+  assert.match(explain, /separate PRIME AI Tutor/);
   assert.match(html, /id="exPdfSummary"/);
   assert.match(html, /id="exPdfFlashcards"/);
-  assert.match(html, /fetch\('\/api\/study-tools'/);
-  assert.match(html, /action, material_id: String\(materialAtStart\.id\)/);
-  assert.match(tools, /if \(action === "summary"\)/);
-  assert.match(tools, /Make 15 flashcards from the attached PDF\/material/);
-  assert.match(html, /Array\.isArray\(data\.cards\) \? data\.cards/);
+  assert.match(html, /fetch\\('\\/api\\/study-tools'/);
+  assert.match(html, /action, material_id: String\\(materialAtStart\\.id\\)/);
+  assert.match(tools, /if \\(action === "summary"\\)/);
+  assert.match(tools, /Make 15 flashcards from the attached PDF\\/material/);
+  assert.match(html, /Array\\.isArray\\(data\\.cards\\) \\? data\\.cards/);
   assert.match(html, /ex-pdf-flashcard/);
 });
-
 test("PDF page context preserves visual text rows for clearer AI explanations", async () => {
   const html = await read("pdf-reader.html");
   assert.match(html, /const textRows = new Map\(\)/);
