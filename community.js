@@ -615,6 +615,7 @@ async function initialiseAuth(){
  // Reconcile the live feed periodically even if a Realtime event is missed.
  window.setInterval(()=>{if(!document.hidden&&db&&session&&!refreshing)loadFeed().catch(error=>console.warn('[community periodic feed refresh]',error));},5*60*1000);
 }
+window.primeCommunitySetTab=setTab;
 function init(){
  tabs.forEach(tab=>tab.addEventListener('click',()=>setTab(tab.dataset.tab)));
  tabs.forEach((tab,index)=>tab.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();let next=index;if(event.key==='ArrowLeft')next=(index-1+tabs.length)%tabs.length;if(event.key==='ArrowRight')next=(index+1)%tabs.length;if(event.key==='Home')next=0;if(event.key==='End')next=tabs.length-1;setTab(tabs[next].dataset.tab,true)}));
