@@ -602,7 +602,8 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     };
 
     const DIFFICULTIES = ['easy', 'medium', 'hard'];
-    const PREF_KEY = 'primecbt:practice-setup';
+    const PREF_KEY = 'primecbt:practice-setup-v2';
+    const LEGACY_PREF_KEY = 'primecbt:practice-setup';
     const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
     const $ = (id) => document.getElementById(id);
@@ -635,7 +636,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       kind: 'generic',          // quick | weak | past | timed | mock | generic
       pace: 60,                 // seconds per question (timed)
       maxQ: null,               // General Practice question cap (from plan_limits, only when limits are on)
-      weakIds: [], weakTable: null, weakChecked: false
+      weakIds: []
     };
 
     let realtimeOn = false;
@@ -643,10 +644,12 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 
     /* ---------- Saved choices (the user's own selections) ---------- */
     try {
-      const saved = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+      const hasCurrentPrefs = !!localStorage.getItem(PREF_KEY);
+      const saved = JSON.parse(localStorage.getItem(PREF_KEY) || localStorage.getItem(LEGACY_PREF_KEY) || '{}');
       if (['easy', 'medium', 'hard', 'mixed'].includes(saved.difficulty)) state.difficulty = saved.difficulty;
-      if (['practice', 'timed'].includes(saved.mode)) state.mode = saved.mode;
-      state.mode = 'timed'; // Practice Questions use the student's chosen time limit.
+      // Legacy preferences were written while the mode selector was hidden and
+      // every session was forced to timed. Do not carry that accidental default forward.
+      if (hasCurrentPrefs && ['practice', 'timed'].includes(saved.mode)) state.mode = saved.mode;
       if (typeof saved.randomize === 'boolean') state.randomize = saved.randomize;
       if (Number.isInteger(saved.count)) state.count = saved.count;
       if (Number.isInteger(saved.practiceMinutes)) state.practiceMinutes = Math.max(1, Math.min(300, saved.practiceMinutes));
@@ -851,33 +854,18 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       return token === loadToken;
     }
 
-    // Weak Topics: questions this student answered wrongly before (needs an answers table)
-    const WEAK_TABLES = ['question_attempts', 'user_answers', 'answers', 'test_answers', 'attempts'];
+    // Weak Topics come from completed CBT sessions. The RPC returns only the
+    // signed-in student's incorrect, answered, still-active questions.
     async function loadWeak() {
       state.weakIds = [];
-      let uid = null;
-      try { const r = await db.auth.getSession(); uid = r.data && r.data.session && r.data.session.user.id; } catch (_) {}
-      if (!uid) return;
-      if (!state.weakChecked) {
-        state.weakChecked = true;
-        for (const t of WEAK_TABLES) {
-          const { error } = await db.from(t).select('question_id,is_correct,user_id').limit(1);
-          if (!error) { state.weakTable = t; break; }
-        }
-      }
-      if (!state.weakTable) return;
-      const { data, error } = await db.from(state.weakTable).select('question_id')
-        .eq('user_id', uid).eq('is_correct', false).limit(500);
+      const { data, error } = await db.rpc('get_weak_practice_question_ids', {
+        p_course_id: state.course[C.courseId],
+        p_limit: 500
+      });
       if (error) throw error;
-      const ids = uniq((data || []).map((r) => r.question_id).filter(Boolean));
-      const keep = [];
-      for (let i = 0; i < ids.length; i += 100) {
-        const { data: qs, error: e2 } = await db.from(T.questions).select('id')
-          .eq(state.qCourseCol, state.course[C.courseId]).in('id', ids.slice(i, i + 100));
-        if (e2) throw e2;
-        keep.push(...(qs || []).map((x) => x.id));
-      }
-      state.weakIds = keep;
+      state.weakIds = uniq((Array.isArray(data) ? data : [])
+        .map((row) => row && row.question_id)
+        .filter(Boolean));
     }
 
     /* ---------- Past Questions: papers uploaded in Materials with Type "Past questions" ---------- */
@@ -1019,7 +1007,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     const MOCK_SECS = 20; // 30 questions in 10 minutes.
     const STEPS = { quick: [5, 10, 15, 20], weak: [10, 20, 30, 50] };
     const stepsFor = () => STEPS[state.kind] || CONFIG.countSteps;
-    const isTimed = () => state.kind === 'mock' || state.kind === 'generic';
+    const isTimed = () => state.kind === 'mock' || state.kind === 'timed' || state.mode === 'timed';
     const usesDifficulty = () => !!state.qDiffCol && (state.kind === 'timed' || state.kind === 'generic');
     const secsPerQ = () => state.kind === 'mock' ? MOCK_SECS : state.pace;
     const totalMinutes = () => state.kind === 'mock' ? 10 : Math.max(1, Math.min(300, Number(state.practiceMinutes) || 10));
@@ -1094,7 +1082,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       const difficulty = (state.kind === 'quick' || state.kind === 'weak' || state.kind === 'mock' || state.kind === 'topic')
         ? 'Mixed'
         : (state.difficulty || 'mixed').replace(/^./, (c) => c.toUpperCase());
-      const modeLabel = state.kind === 'mock' ? 'Mock Exam' : 'Practice Questions';
+      const modeLabel = state.kind === 'mock' ? 'Mock Exam' : isTimed() ? 'Timed Practice' : 'Practice Questions';
       text('previewCount', isMock ? '30 questions · fixed mock exam' : (n ? n + ' questions' : 'Choose a question count'));
       text('previewDifficulty', difficulty);
       text('previewFeedback', 'After you submit the session');
@@ -1110,10 +1098,10 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     function render() {
       reconcile();
 
-      $('modeSection').hidden = true; // Practice Questions is untimed; Mock Exam is the only timed option.
+      $('modeSection').hidden = state.kind !== 'generic';
       $('countSection').hidden = state.kind === 'mock';
       el.dSection.hidden = !usesDifficulty();
-      $('timeSection').hidden = state.kind === 'mock';
+      $('timeSection').hidden = !isTimed() || state.kind === 'mock';
       $('randSection').hidden = state.kind === 'quick' || state.kind === 'mock';
       $('qLabel').textContent = state.kind === 'weak' ? 'How many weak questions' : 'Number of Questions';
 
@@ -1160,7 +1148,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         timed: 'Start Timed Test · ' + mins + ' min',
         mock: 'Start Mock Exam · ' + mins + ' min'
       };
-      el.startLabel.textContent = state.kind === 'mock' ? 'Start Mock Exam · 10 min' : 'Start Practice Questions';
+      el.startLabel.textContent = state.kind === 'mock' ? 'Start Mock Exam · 10 min' : state.kind === 'weak' ? 'Practise Weak Topics' : state.kind === 'quick' ? 'Start Quick Practice' : isTimed() ? 'Start Timed Practice · ' + totalMinutes() + ' min' : 'Start Practice Questions';
       el.start.disabled = !(state.count > 0) || (state.kind === 'mock' && avail < 30);
     }
 
@@ -1270,7 +1258,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 
 
 
-    const pickMode = (card) => { state.kind = card.dataset.value === 'mock' ? 'mock' : 'generic'; state.mode = 'timed'; if (state.kind === 'mock') state.randomize = true; savePrefs(); render(); };
+    const pickMode = (card) => { state.kind = 'generic'; state.mode = card.dataset.value === 'timed' ? 'timed' : 'practice'; savePrefs(); render(); };
     el.modeGrid.addEventListener('click', (e) => {
       const card = e.target.closest('.mode-card');
       if (card) pickMode(card);
