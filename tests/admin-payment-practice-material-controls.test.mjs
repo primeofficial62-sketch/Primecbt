@@ -50,6 +50,7 @@ test('Practice and Materials admin queue retains filtering, progress and retry c
   assert.match(adminHtml, /data-pq-retry/);
   assert.match(adminHtml, /retry_material_index_jobs/);
   assert.match(adminHtml, /retry_material_job/);
+  assert.match(adminHtml, /skipped \\(source needs repair\\)/);
   assert.match(adminHtml, /Review extracted topics/);
   assert.match(adminHtml, /Add Topics/);
 });
