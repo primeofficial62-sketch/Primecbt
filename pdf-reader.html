@@ -2526,7 +2526,14 @@
         if (!response.ok) throw new Error(data.error || data.message || ('Study tool failed (' + response.status + ').'));
         if (myReq !== exReq || material !== materialAtStart) return;
         if (action === 'summary' && !data.summary) throw new Error('The AI returned an empty PDF summary. Please try again.');
-        if (action === 'flashcards' && (!Array.isArray(data.flashcards) || data.flashcards.length < 4)) throw new Error('The AI could not create enough reliable flashcards. Please try again.');
+        if (action === 'flashcards') {
+          // The shared study-tools endpoint historically returns its cards as
+          // data.cards. Normalise that response for this reader without
+          // changing the response contract used by existing callers.
+          const flashcards = Array.isArray(data.flashcards) ? data.flashcards : (Array.isArray(data.cards) ? data.cards : []);
+          if (flashcards.length < 4) throw new Error('The AI could not create enough reliable flashcards. Please try again.');
+          data = { ...data, flashcards };
+        }
         pdfStudyCache.set(cacheKey, data);
         renderMaterialStudyTool(action, data);
       } catch (error) {
