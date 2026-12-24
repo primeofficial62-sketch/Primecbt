@@ -628,6 +628,58 @@ body{display:flex!important;align-items:stretch!important;justify-content:center
 @media(min-width:40rem){#bottomActions{flex-direction:column!important}#bottomActions .btn{width:100%!important;flex:0 0 auto!important}}
 @media(prefers-reduced-motion:reduce){#bottomActions .btn{transition:none!important}}
 
+
+/* Follow-up surface cleanup: keep the page canvas clear and isolate the stats. */
+.hero,
+.result-summary,
+.rev-exp,
+.review-option-explanation,
+.rev-ans.correct,
+.review-option.is-correct {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+.hero { border-color: transparent !important; }
+.rev-exp,
+.review-option-explanation,
+.rev-ans.correct,
+.review-option.is-correct { border-color: transparent !important; }
+.stats-grid {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.stat-card {
+  background: #10192B !important;
+  background-image: none !important;
+  border: 1px solid #263651 !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+}
+#bottomActions {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#bottomActions .btn {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+#bottomActions .btn::before,
+#bottomActions .btn::after { display: none !important; }
+#bottomActions .btn-primary,
+#bottomActions .btn-secondary,
+#bottomActions .btn-retake {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
