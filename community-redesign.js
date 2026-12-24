@@ -29,7 +29,7 @@ function buildCommunitySurface(){
  const posts=document.createElement('div');posts.id='primeMemberFeed';posts.className='prime-member-feed';
  const explore=document.createElement('section');explore.id='primeExplorePanel';explore.className='prime-explore-panel';explore.hidden=true;
  explore.innerHTML='<div class="prime-explore-heading"><span class="community-section-label">DISCOVER MORE</span><h2>Explore</h2><p>Find useful things happening across student life.</p></div><div class="prime-explore-grid">'+[
- ['Scholarships & grants','Scholarships, grants and student funding','🎓','scholarship grant bursary funding'],['Jobs & internships','Career openings and internships','💼','job internship vacancy career'],['Technology','Tech news, products and innovation','💻','technology tech innovation'],['Events','Campus events, workshops and programmes','📅','event workshop seminar programme'],['Research','Research calls and academic opportunities','🔬','research academic publication'],['Competitions','Challenges, contests and student awards','🏆','competition contest award']
+ ['Scholarships & grants','Scholarships, bursaries, fellowships and student funding','🎓','scholarship bursary fellowship student grant financial aid fully funded'],['Jobs & internships','Jobs, internships, graduate roles and remote opportunities','💼','job jobs internship internships vacancy recruitment graduate trainee remote work'],['Technology','AI, software, cybersecurity, startups and tech opportunities','💻','technology tech artificial intelligence AI software developer cybersecurity startup digital skills'],['Events','Conferences, workshops, webinars and campus programmes','📅','event events conference summit workshop webinar seminar campus programme'],['Research','Research calls, fellowships, publications and funding','🔬','research research opportunity fellowship research grant publication call for papers academic'],['Competitions','Student contests, hackathons, awards and challenges','🏆','competition contest hackathon challenge award prize innovation student']
   ].map(x=>'<button type="button" class="prime-explore-card" data-explore-category="'+esc(x[0])+'" data-explore-query="'+esc(x[3])+'"><span>'+x[2]+'</span><strong>'+esc(x[0])+'</strong><small>'+esc(x[1])+'</small></button>').join('')+'</div><div class="prime-explore-feed" id="primeExploreFeed" hidden><div class="prime-explore-feed-head"><button type="button" id="primeExploreBack">← All Explore sections</button><h3 id="primeExploreFeedTitle"></h3></div><div class="prime-explore-feed-status" id="primeExploreFeedStatus" hidden></div><div class="prime-explore-feed-results" id="primeExploreFeedResults"></div><button type="button" id="primeExploreLoadMore" hidden>Load more</button></div>';
  const heading=content.querySelector('.community-feed-heading');
  if(heading){content.insertBefore(composer,heading);content.insertBefore(posts,content.querySelector('#feedList').nextSibling);content.insertBefore(explore,heading);}
@@ -63,7 +63,10 @@ async function fetchExploreSection(button,append=false){
   const response=await db.rpc('prime_community_search',{p_query:query,p_category:null,p_tag:null,p_kind:'all',p_school_only:false,p_limit:10,p_offset:offset});
   if(response.error)throw response.error;
   const payload=response.data||{},rows=Array.isArray(payload.results)?payload.results:[];
-  rows.forEach(row=>results.append(cardFor({...row,kind:row.kind||'post',body:row.body||row.description||'',category:row.category||row.event_type})));
+  const political=/\\b(election|electoral|presidential|president|presidency|governor|governorship|senator|senate|house of representatives|political party|opposition party|campaign|candidate|vote|voting|ballot|politician|politics|political crisis|political defection|impeachment|ministerial appointment|cabinet reshuffle|state assembly|national assembly|inec|pvc|apc|pdp|labour party|nnpp|adc|political debate|political rally|party primary|constituency|legislative|lawmakers|political endorsement|election tribunal|polling unit)\\b/i;
+  const safeRows=rows.filter(row=>!political.test([row.title,row.body,row.description,row.full_content].filter(Boolean).join(' ')));
+  safeRows.sort((a,b)=>new Date(b.created_at||b.published_at||b.starts_at||0)-new Date(a.created_at||a.published_at||a.starts_at||0));
+  safeRows.forEach(row=>results.append(cardFor({...row,kind:row.kind||'post',body:row.body||row.description||'',category:row.category||row.event_type})));
   window.primeExploreOffset=offset+rows.length;
   status.hidden=rows.length>0||offset>0;
   if(!rows.length&&!offset){status.hidden=false;status.textContent='No feeds in this section yet. Check back soon.';}
@@ -119,6 +122,8 @@ $('primeOpenComposer').addEventListener('click',openPostComposer);$('primeCompos
  document.querySelectorAll('.prime-explore-card').forEach(b=>b.addEventListener('click',()=>fetchExploreSection(b,false)));
  $('primeExploreBack')?.addEventListener('click',()=>{const feed=$('primeExploreFeed'),grid=document.querySelector('.prime-explore-grid');if(feed)feed.hidden=true;if(grid)grid.hidden=false;});
  $('primeExploreLoadMore')?.addEventListener('click',()=>fetchExploreSection(null,true));
+ // Keep an open Explore category fresh without interrupting users elsewhere.
+ if(!window.primeExploreRefreshTimer)window.primeExploreRefreshTimer=window.setInterval(()=>{const panel=$('primeExplorePanel'),feed=$('primeExploreFeed');if(!document.hidden&&db&&me&&panel&&!panel.hidden&&feed&&!feed.hidden)fetchExploreSection(null,false).catch(error=>console.warn('[Community Explore refresh]',error));},10*60*1000);
 }
 function init(){
  addSpaces();buildCommunitySurface();setupActions();
