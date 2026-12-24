@@ -1,0 +1,38 @@
+name: PRIME Premium Management Tests
+
+on:
+  pull_request:
+    paths:
+      - "admin/admin.html"
+      - "api/admin.js"
+      - "src/index.mjs"
+      - "pro-ui.js"
+      - "learn.js"
+      - "material-details.html"
+      - "pdf-reader.html"
+      - "cbt.html"
+      - "supabase/migrations/**"
+      - "tests/premium-activity-management.test.mjs"
+      - "tests/premium-package-management.test.mjs"
+      - ".github/workflows/premium-management-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  premium-management:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check Worker and browser JavaScript syntax
+        run: |
+          node --check src/index.mjs
+          node --input-type=module --check < api/admin.js
+          node --check pro-ui.js
+          node --check learn.js
+      - name: Run Premium management regression tests
+        run: |
+          node --test tests/premium-activity-management.test.mjs tests/premium-package-management.test.mjs
