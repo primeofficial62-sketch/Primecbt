@@ -15,7 +15,7 @@
 */
 (function () {
   'use strict';
-  var VERSION = 'v6', db = null, st = null, loading = null, popupAllowed = false, popupAccessLoading = null, resumed = false, mounts = [], introOn = true;
+  var VERSION = 'v7', db = null, st = null, loading = null, popupAllowed = false, popupAccessLoading = null, resumed = false, mounts = [], introOn = true;
   var REF_KEY = 'prime_pay_ref', INTRO_KEY = 'prime_pro_intro', REF_RE = /^PCBT_[A-Za-z0-9]{10,40}$/;
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -305,15 +305,24 @@
   // Legacy entry point now opens the single compact plan panel.
   function openIntro() { return openPlans(); }
 
-  /* show the intro once per browser session, only when Pro is live for this student */
+  /* Show Manage Your Plan only once for this signed-in user, on their first eligible site entry. */
+  var introScheduled = false;
   function autoIntro() {
-    if (!popupAllowed || !introOn || !st || !st.can_subscribe || st.is_pro || !(st.is_preview || st.is_tester)) return;
-    try { if (sessionStorage.getItem(INTRO_KEY)) return; } catch (e) { /* storage blocked: show it */ }
-    setTimeout(function () {
-      if (document.querySelector('.pp-ov, .pp-sc')) return;   // payment check or another sheet is open
-      try { sessionStorage.setItem(INTRO_KEY, '1'); } catch (e) { /* ignore */ }
-      openPlans();
-    }, 900);
+    if (introScheduled || !popupAllowed || !introOn || !st || !st.can_subscribe || st.is_pro || !(st.is_preview || st.is_tester)) return;
+    if (!db || !db.auth || !db.auth.getUser) return;
+    introScheduled = true;
+    db.auth.getUser().then(function (result) {
+      var user = result && result.data && result.data.user;
+      if (!user || !user.id) return;
+      var key = 'prime_pro_intro_seen:' + String(user.id);
+      try { if (localStorage.getItem(key) === '1') return; } catch (e) { /* continue if storage is unavailable */ }
+      setTimeout(function () {
+        if (document.querySelector('.pp-ov, .pp-sc')) return;
+        /* Persist before opening so dismissal or navigation can never trigger it again. */
+        try { localStorage.setItem(key, '1'); } catch (e) { /* best effort */ }
+        openPlans();
+      }, 900);
+    }).catch(function () { /* Do not show an account-scoped popup without a verified user. */ });
   }
 
   /* ---------- 2) subscribe screen: benefits card + plan cards + subscribe button ---------- */
@@ -414,7 +423,8 @@
       '#pp-plans .mp-orb-wrap{height:132px;display:flex;align-items:center;justify-content:center;position:relative;flex:none;margin:0 0 10px;}' +
       '#pp-plans .mp-orb-wrap:before{content:"";position:absolute;width:176px;height:116px;border-radius:50%;background:radial-gradient(ellipse,rgba(49,211,162,.23) 0%,rgba(49,211,162,.09) 42%,rgba(7,13,28,0) 74%);filter:blur(10px);}' +
       '#pp-plans .mp-orb{position:relative;width:86px;height:86px;border-radius:50%;border:3px solid #31D3A2;background:#10192B;display:grid;place-items:center;overflow:hidden;box-shadow:0 0 8px rgba(49,211,162,.5),0 0 22px rgba(49,211,162,.24);}' +
-      '#pp-plans .mp-orb img{display:block;width:68%;height:68%;object-fit:contain;border-radius:0;background:transparent;}' +
+      '#pp-plans .mp-orb{display:grid!important;place-items:center!important;}' +
+      '#pp-plans .mp-orb img{display:block;width:82%!important;height:82%!important;max-width:100%;max-height:100%;margin:auto;object-fit:contain;border-radius:0;background:transparent;}' +
       '#pp-plans .mp-tabs{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%;height:66px;padding:5px;border-radius:18px;background:transparent;border:0;overflow:hidden;flex:none;margin:0 0 22px;}' +
       '#pp-plans .mp-tab-indicator{display:none!important;}' +
       '#pp-plans .mp-tab{position:relative;z-index:1;min-width:0;border:1px solid #1C3550!important;border-radius:14px;background:#10192B!important;color:#C7D7E7!important;font:650 .96rem Inter,system-ui,sans-serif;cursor:pointer;transition:background .2s,color .2s,border-color .2s,transform .18s;box-shadow:none!important;}' +
@@ -590,13 +600,20 @@
         render();
       });
     });
-    var onKey = null;
+    var onKey = null, closing = false;
     function closeScreen() {
-      if (!o.isConnected) return;
-      o.remove();
+      if (closing || !o.isConnected) return;
+      closing = true;
       if (onKey) document.removeEventListener('keydown', onKey);
+      o.remove();
     }
-    o.querySelector('#mpClose').addEventListener('click', function (event) { event.preventDefault(); event.stopPropagation(); closeScreen(); }, { once: true });
+    var closeButton = o.querySelector('#mpClose');
+    closeButton.onclick = function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      closeScreen();
+    };
     continueBtn.onclick = function () {
       var plan = catalog[selectedIndex];
       if (continueBtn.disabled || !canStartCheckout || !plan || plan.id === 'basic' || plan.id === currentId) return;
