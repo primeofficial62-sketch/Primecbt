@@ -5396,8 +5396,14 @@ const actions = {
     const normalized = {};
     const alwaysFree = ['unlimited_practice','full_mock_exams','advanced_practice_modes'];
     PREMIUM_FEATURE_KEYS.forEach(function (key) {
-      const source = input[key] && typeof input[key] === 'object' ? input[key] : {};
+      if (!Object.prototype.hasOwnProperty.call(input, key) || !input[key] || typeof input[key] !== 'object') {
+        throw new HttpError(400, 'Missing activity settings for ' + key + '. Reload the Premium controls and try again.');
+      }
+      const source = input[key];
       const sourcePlans = source.plans && typeof source.plans === 'object' ? source.plans : {};
+      if (typeof source.enabled !== 'boolean' || typeof source.upgrade_prompt !== 'boolean') {
+        throw new HttpError(400, 'Availability and upgrade-prompt settings must be selected for ' + key + '.');
+      }
       const expiryBehavior = source.expiry_behavior || 'block';
       if (!['block','grace_24h'].includes(expiryBehavior)) throw new HttpError(400, 'Choose immediate block or 24-hour grace for ' + key + '.');
       normalized[key] = {
@@ -5407,8 +5413,11 @@ const actions = {
         plans: {}
       };
       ['basic','pro','elite'].forEach(function (plan) {
-        const entry = sourcePlans[plan] && typeof sourcePlans[plan] === 'object' ? sourcePlans[plan] : {};
-        const unlimited = alwaysFree.includes(key) || entry.unlimited !== false;
+        if (!sourcePlans[plan] || typeof sourcePlans[plan] !== 'object' || typeof sourcePlans[plan].unlimited !== 'boolean') {
+          throw new HttpError(400, 'Choose Unlimited or a usage limit for ' + key + ' / ' + plan + '.');
+        }
+        const entry = sourcePlans[plan];
+        const unlimited = alwaysFree.includes(key) || entry.unlimited === true;
         const limit = entry.limit == null || entry.limit === '' ? null : Number(entry.limit);
         const period = entry.period || 'day';
         if (!unlimited && (!Number.isInteger(limit) || limit < 0 || limit > 1000000)) {
