@@ -597,3 +597,15 @@ html body > #explainSheet .ex-all-complete{
 .app.light-mode .pdf-practice-field select,.app.light-mode .pdf-practice-option,.app.light-mode .pdf-practice-secondary{background:#f8fafc;color:#0f172a;border-color:#cbd5e1}
 @media(max-width:480px){.pdf-practice-card{padding:15px;border-radius:15px}.pdf-practice-fields{gap:9px}.pdf-practice-question{font-size:15px}}
 
+/* Phase 6: compact, accessible question-solving and PDF study tools. */
+.ex-question-tools{flex:0 0 auto;padding:8px 14px;border-top:1px solid var(--border);color:var(--text);background:var(--surface)}
+.ex-question-tools summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--emerald);padding:3px 0 7px}
+.ex-question-tools textarea{display:block;width:100%;min-height:58px;max-height:120px;resize:vertical;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text);font:inherit;font-size:13px;line-height:1.45}
+.ex-question-tools button{margin-top:7px;padding:8px 12px;border:1px solid var(--emerald);border-radius:9px;background:var(--emerald);color:#022c22;font:inherit;font-size:12px;font-weight:800}
+.ex-question-tools button:disabled{opacity:.5;cursor:not-allowed}
+.ex-pdf-flashcard{margin:10px 0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
+.ex-pdf-flashcard summary{cursor:pointer;font-weight:750;color:var(--text)}
+.ex-pdf-flashcard p{margin:10px 0 0;color:var(--text)}
+.app.light-mode .ex-question-tools{background:#fff;border-color:#e2e8f0;color:#10192B}
+.app.light-mode .ex-question-tools textarea{background:#F4F6FC;color:#10192B;border-color:#cbd5e1}
+.app.light-mode .ex-pdf-flashcard{background:#F8FAFC;border-color:#cbd5e1}

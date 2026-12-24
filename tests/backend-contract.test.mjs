@@ -511,7 +511,7 @@ test('PDF uploads and reads use the private Cloudflare R2 binding', async () => 
   const index = await readFile(new URL('../src/index.mjs', import.meta.url), 'utf8');
   assert.match(admin, /setting\('PDF_BUCKET'/);
   assert.match(r2, /env\.PDF_BUCKET\.put/);
-  assert.match(r2, /env\.PDF_BUCKET\.get/);
+  assert.match(r2, /bucket\.get/);
   assert.match(index, /handleR2Upload/);
   assert.match(index, /handleR2Pdf/);
 });

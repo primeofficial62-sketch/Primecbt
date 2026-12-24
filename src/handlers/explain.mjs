@@ -184,12 +184,16 @@ export async function handleExplain(request, env, ctx) {
     let body;
     try { body = await request.json(); } catch { body = {}; }
     const page = parseInt(body.page, 10);
-    const mode = ["explain", "simpler", "example"].includes(body.mode) ? body.mode : "explain";
+    const mode = ["explain", "simpler", "example", "solve"].includes(body.mode) ? body.mode : "explain";
     const pageText = String(body.text ?? "").slice(0, 12000);
     const image = String(body.image ?? "");
     const materialKey = String(body.material_key ?? "").slice(0, 500);
+    const question = String(body.question ?? "").trim().slice(0, 2000);
     if (!page || !materialKey || (!pageText && !image)) {
       return json({ error: "Nothing to explain on this page." }, 400);
+    }
+    if (mode === "solve" && !question) {
+      return json({ error: "Enter the question you want PRIME AI to solve." }, 400);
     }
     if (image.length > 2500000) return json({ error: "This page is too large to read." }, 400);
 
@@ -215,8 +219,11 @@ export async function handleExplain(request, env, ctx) {
       ? "Explain this page again in simpler words, step by step, for a student who is struggling."
       : mode === "example"
       ? "Give one or two clear, worked examples that make this page easier to understand."
+      : mode === "solve"
+      ? "Solve the student's exact question step by step using only the supplied page. Show the relevant formula, method, substitutions, working and final answer where applicable. Explain why each step is valid. If the page does not contain enough information, state what is missing instead of guessing."
       : "Explain this page clearly and thoroughly.";
-    const prompt = "Material: " + title + (course ? " (" + course + ")" : "") + "\nPage: " + page + "\nTask: " + instruction + "\n\n" +
+    const prompt = "Material: " + title + (course ? " (" + course + ")" : "") + "\nPage: " + page + "\nTask: " + instruction +
+      (mode === "solve" ? "\nSTUDENT QUESTION: " + question : "") + "\n\n" +
       (pageText ? "Page text:\n" + pageText : "The page is attached as an image. Read the visible content carefully.");
     const imageData = image.replace(/^data:image\/[^;]+;base64,/i, "");
     const geminiParts = [{ text: prompt }];

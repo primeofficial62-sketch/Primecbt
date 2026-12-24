@@ -23,7 +23,7 @@ test("Materials navigation restores the correct level, course, topic and reader 
   assert.match(learn, /window\.addEventListener\('popstate'/);
   assert.match(learn, /history\.pushState/);
   assert.match(learn, /historyMode:'none'/);
-  assert.match(materials, /learn\.js\?v=20261223-back-navigation-2/);
+  assert.match(materials, /learn\.js\?v=20261224-phase6-materials-1/);
 });
 
 test("Offline downloads persist PDF blobs and the reader opens the saved bytes without network", async () => {

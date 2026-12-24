@@ -272,10 +272,22 @@ async function getCourseMaterialsCatalog(ownerId){
  }
  if(materialsCatalogRequests.has(ownerId))return materialsCatalogRequests.get(ownerId);
  const pending=(async()=>{
-  const result=await db.from('materials').select('id,title,course,file_url,topic,created_at')
-   .like('file_url','%/api/material-pdf/%').order('created_at',{ascending:true});
-  if(!result.error&&String(user?.id||'')===ownerId){
-   materialsCatalogCache={userId:ownerId,expiresAt:Date.now()+45000,data:result.data||[]};
+  // Supabase REST applies a per-request row cap. Page through the R2 catalogue
+  // so older course PDFs do not silently disappear as the library grows.
+  const pageSize=500,maxRows=50000,rows=[];
+  for(let offset=0;offset<maxRows;offset+=pageSize){
+   const result=await db.from('materials').select('id,title,course,file_url,topic,created_at')
+    .like('file_url','%/api/material-pdf/%').order('created_at',{ascending:true})
+    .range(offset,offset+pageSize-1);
+   if(result.error)return {data:null,error:result.error};
+   const page=Array.isArray(result.data)?result.data:[];
+   rows.push(...page);
+   if(page.length<pageSize)break;
+   if(offset+pageSize>=maxRows)return {data:null,error:new Error('The materials catalogue exceeded the safe pagination limit. Please contact support.')};
+  }
+  const result={data:rows,error:null};
+  if(String(user?.id||'')===ownerId){
+   materialsCatalogCache={userId:ownerId,expiresAt:Date.now()+45000,data:rows};
   }
   return result;
  })().finally(()=>materialsCatalogRequests.delete(ownerId));
@@ -295,7 +307,11 @@ async function loadCoursePdfMaterials(){
  // records stay in the database but must not appear in the student library.
  const ownerId=String(user?.id||'');
  const r=await getCourseMaterialsCatalog(ownerId);
- if(r.error){console.warn('Course PDFs:',r.error.message);return;}
+ if(r.error){
+  console.warn('Course PDFs:',r.error.message);
+  const target=$('learnPdfMaterials');if(target){target.replaceChildren();const message=document.createElement('p');message.className='learn-status';message.textContent='Could not load this course’s PDFs. Check your connection and try again.';const retry=document.createElement('button');retry.type='button';retry.className='course-library-tab';retry.textContent='Retry';retry.addEventListener('click',()=>loadCoursePdfMaterials());target.append(message,retry);}
+  return;
+ }
  if(runId!==pdfExtractionRun||String(selectedCourse?.id)!==courseId)return;
  courseMaterials=(r.data||[]).filter(m=>
   normalizeMaterialCourse(m.course)===courseKey &&
