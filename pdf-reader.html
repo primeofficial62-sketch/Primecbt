@@ -430,7 +430,7 @@
     }
     function hideState() { clearTimeout(slowTimer); $('state').hidden = true; }
 
-    let progressSyncTimer = null, progressSyncBusy = false, progressSyncPending = false;
+    let progressSyncTimer = null, progressSyncBusy = false, progressSyncPending = false, progressUsageRecorded = false;
     async function currentProgressUser(sb) {
       const { data, error } = await sb.auth.getSession();
       if (error) throw error;
@@ -475,6 +475,11 @@
       storeReadingProgressCheckpoint(materialId, page, checkpointAt);
       try {
         if (!(await premiumFeatureEnabled('reading_progress_tracker'))) return;
+        if (!progressUsageRecorded) {
+          const usage = await consumePremiumActivity('reading_progress_tracker', { material_id: materialId });
+          if (!usage.allowed) return;
+          progressUsageRecorded = true;
+        }
         const sb = await getSb();
         const user = await currentProgressUser(sb);
         if (!user || !material || String(material.id) !== materialId) return;
