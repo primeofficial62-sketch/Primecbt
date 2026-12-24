@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const [migration, setup, exam, quota, worker, premiumAccess, proUi, home, profile, premiumPage] = await Promise.all([
-  readFile(new URL('../supabase/migrations/20261225010000_prime_plan_entitlements_and_basic_question_cap.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261224231955_prime_plan_entitlements_and_basic_question_cap.sql', import.meta.url), 'utf8'),
   readFile(new URL('../practice-setup.html', import.meta.url), 'utf8'),
   readFile(new URL('../cbt.html', import.meta.url), 'utf8'),
   readFile(new URL('../quota.js', import.meta.url), 'utf8'),
