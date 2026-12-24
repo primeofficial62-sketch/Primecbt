@@ -70,39 +70,69 @@ export async function handleR2Pdf(request, env) {
   const secret = String(env.ADMIN_SESSION_SECRET || "");
   if (!key || !secret || !equal(sig(secret, "read|" + key), signature)) return new Response("Not found", { status: 404 });
   if (!["GET", "HEAD"].includes(request.method)) return new Response("Method not allowed", { status: 405 });
-  if (!env.PDF_BUCKET || typeof env.PDF_BUCKET.get !== "function") return new Response("PDF storage unavailable", { status: 503 });
-  const object = await env.PDF_BUCKET.get(key);
-  if (!object) return new Response("PDF not found", { status: 404 });
+  const bucket = env.PDF_BUCKET;
+  if (!bucket || typeof bucket.get !== "function") return new Response("PDF storage unavailable", { status: 503 });
+
+  const rangeHeader = request.headers.get("range") || "";
+  let metadata = null;
+  let object = null;
+  // Use R2 head() for range and HEAD requests. PDF.js may issue many small
+  // byte-range reads; fetching the full object just to learn its size on every
+  // request adds avoidable R2 work and latency.
+  if ((request.method === "HEAD" || rangeHeader) && typeof bucket.head === "function") {
+    metadata = await bucket.head(key);
+    if (!metadata) return new Response("PDF not found", { status: 404 });
+  } else {
+    object = await bucket.get(key);
+    if (!object) return new Response("PDF not found", { status: 404 });
+    metadata = object;
+  }
+
+  const filename = key.split("/").pop().replace(/["\\\\]/g, "");
   const headers = new Headers({
-    "content-type": object.httpMetadata?.contentType || "application/octet-stream",
-    "content-disposition": 'inline; filename="' + key.split("/").pop().replace(/["\\\\]/g, "") + '"',
+    "content-type": metadata.httpMetadata?.contentType || "application/octet-stream",
+    "content-disposition": 'inline; filename="' + filename + '"',
     "accept-ranges": "bytes",
     "cache-control": "private, max-age=300",
     "x-content-type-options": "nosniff"
   });
-  if (object.httpEtag) headers.set("etag", object.httpEtag);
-  if (request.method === "HEAD") {
-    if (object.size != null) headers.set("content-length", String(object.size));
-    return new Response(null, { headers });
+  if (metadata.httpEtag) headers.set("etag", metadata.httpEtag);
+  if (metadata.size != null) headers.set("content-length", String(metadata.size));
+
+  const etag = metadata.httpEtag || "";
+  const ifNoneMatch = request.headers.get("if-none-match");
+  if (ifNoneMatch && etag && ifNoneMatch.split(",").map(value => value.trim()).includes(etag)) {
+    return new Response(null, { status: 304, headers });
   }
-  const rangeHeader = request.headers.get("range") || "";
-  const rangeMatch = rangeHeader.match(/^bytes=(\d*)-(\d*)$/i);
-  if (rangeMatch && object.size != null) {
-    let start = rangeMatch[1] ? Number(rangeMatch[1]) : Math.max(0, object.size - Number(rangeMatch[2] || 0));
-    let end = rangeMatch[2] && rangeMatch[1] ? Number(rangeMatch[2]) : object.size - 1;
-    if (!rangeMatch[1] && rangeMatch[2]) end = object.size - 1;
-    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || start >= object.size) {
-      headers.set("content-range", "bytes */" + object.size);
+
+  if (request.method === "HEAD") return new Response(null, { headers });
+
+  // If-Range mismatch means the client must receive the current full object.
+  const ifRange = request.headers.get("if-range");
+  const useRange = !!rangeHeader && (!ifRange || !etag || ifRange.trim() === etag);
+  const rangeMatch = useRange ? rangeHeader.match(/^bytes=(\\d*)-(\\d*)$/i) : null;
+  if (rangeMatch && metadata.size != null) {
+    const size = Number(metadata.size);
+    let start = rangeMatch[1] ? Number(rangeMatch[1]) : Math.max(0, size - Number(rangeMatch[2] || 0));
+    let end = rangeMatch[2] && rangeMatch[1] ? Number(rangeMatch[2]) : size - 1;
+    if (!rangeMatch[1] && rangeMatch[2]) end = size - 1;
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || start >= size) {
+      headers.set("content-range", "bytes */" + size);
+      headers.delete("content-length");
       return new Response(null, { status: 416, headers });
     }
-    end = Math.min(end, object.size - 1);
+    end = Math.min(end, size - 1);
     const length = end - start + 1;
-    const part = await env.PDF_BUCKET.get(key, { range: { offset: start, length } });
+    const part = await bucket.get(key, { range: { offset: start, length } });
     if (!part) return new Response("PDF not found", { status: 404 });
-    headers.set("content-range", "bytes " + start + "-" + end + "/" + object.size);
+    headers.set("content-range", "bytes " + start + "-" + end + "/" + size);
     headers.set("content-length", String(length));
     return new Response(part.body, { status: 206, headers });
   }
+
+  if (!object) object = await bucket.get(key);
+  if (!object) return new Response("PDF not found", { status: 404 });
   if (object.size != null) headers.set("content-length", String(object.size));
+  if (object.httpEtag) headers.set("etag", object.httpEtag);
   return new Response(object.body, { headers });
 }
