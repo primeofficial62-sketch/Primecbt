@@ -7,6 +7,7 @@ const home = await readFile(new URL('../home.html', import.meta.url), 'utf8');
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const nav = await readFile(new URL('../nav.js', import.meta.url), 'utf8');
 const learn = await readFile(new URL('../learn.js', import.meta.url), 'utf8');
+const materialsHtml = await readFile(new URL('../materials.html', import.meta.url), 'utf8');
 const extractedPages = ['index', 'pdf-reader', 'materials', 'practice', 'profile', 'community'];
 const extractedHtml = await Promise.all(extractedPages.map(name => readFile(new URL(`../${name}.html`, import.meta.url), 'utf8')));
 const extractedCss = await Promise.all([
@@ -101,4 +102,13 @@ test('community image previews are lazy and decoded asynchronously', () => {
   const community = extractedHtml[5];
   assert.match(community, /connectGroupCoverPreview[^>]*loading="lazy"[^>]*decoding="async"/);
   assert.match(community, /connectAttachmentPreviewImage[^>]*loading="lazy"[^>]*decoding="async"/);
+});
+
+test('lesson-only third-party libraries load on demand rather than at Materials startup', () => {
+  assert.doesNotMatch(materialsHtml, /cdn\\.jsdelivr\\.net\\/npm\\/(?:marked|dompurify|katex)/i);
+  assert.match(learn, /ensureLessonRenderer\(\)/);
+  assert.match(learn, /loadLessonScript\('https:\\/\\/cdn\\.jsdelivr\\.net\\/npm\\/marked\\/marked\\.min\\.js'/);
+  assert.match(learn, /loadLessonScript\('https:\\/\\/cdn\\.jsdelivr\\.net\\/npm\\/dompurify@3\\.2\\.6\\/dist\\/purify\\.min\\.js'/);
+  assert.match(learn, /loadLessonScript\('https:\\/\\/cdn\\.jsdelivr\\.net\\/npm\\/katex@0\\.16\\.22\\/dist\\/contrib\\/auto-render\\.min\\.js'/);
+  assert.match(learn, /const rendererReady=ensureLessonRenderer\(\)/);
 });
