@@ -477,9 +477,12 @@ const IMAGE_CDN_HOSTS = new Set([
   "twimg.com", "ytimg.com", "gravatar.com", "akamaized.net",
   "amazonaws.com", "wpengine.com", "wixstatic.com", "unsplash.com"
 ]);
+// Exact publisher hosts observed in published Community records.
+const IMAGE_CDN_EXACT_HOSTS = new Set(["global.ariseplay.com", "c76c7bbc41.mjedge.net"]);
 function isAllowedImageHost(host) {
-  const value = String(host || "").toLowerCase();
-  return [...IMAGE_CDN_HOSTS].some(domain => value === domain || value.endsWith("." + domain));
+  const value = String(host || "").toLowerCase().replace(/\.$/, "");
+  return IMAGE_CDN_EXACT_HOSTS.has(value) ||
+    [...IMAGE_CDN_HOSTS].some(domain => value === domain || value.endsWith("." + domain));
 }
 export async function handleCommunityImage(request) {
   const requestUrl = new URL(request.url);
