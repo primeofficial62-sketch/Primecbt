@@ -291,7 +291,7 @@ function closeCommunityFilter(){
  if(trigger){trigger.setAttribute('aria-expanded','false');trigger.focus({preventScroll:true});}
 }
 function setTab(name,focus=false){
- if(!copy[name])return;currentTab=name;tabs.forEach(tab=>{const active=tab.dataset.tab===name;tab.classList.toggle('is-active',active);tab.setAttribute('aria-selected',String(active));if(active&&focus)tab.focus({preventScroll:true});});
+ if(!copy[name])return;currentTab=name;window.primeCommunityCurrentTab=name;tabs.forEach(tab=>{const active=tab.dataset.tab===name;tab.classList.toggle('is-active',active);tab.setAttribute('aria-selected',String(active));if(active&&focus)tab.focus({preventScroll:true});});
  const content=copy[name];$('sectionEyebrow').textContent=content.eyebrow;$('sectionTitle').textContent=content.title;$('sectionDescription').textContent=content.description;$('emptyLabel').textContent=content.label;$('emptyTitle').textContent=content.emptyTitle;$('emptyDescription').textContent=content.emptyDescription;renderFeed();updateFilterTrigger();
  if(name==='saved')loadSavedItems().then(renderFeed).catch(e=>{console.error('[community saved]',e);toast('Saved items could not load.');});
  if(name==='network')loadNetwork(true).then(renderFeed).catch(e=>{console.error('[community network]',e);toast('Student Network could not load.');});
