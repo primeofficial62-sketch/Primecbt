@@ -45,6 +45,7 @@ jobs:
       - name: Check Worker and browser JavaScript syntax
         run: |
           node --check src/index.mjs
+          node --input-type=module --check < api/admin.js
           node --check pro-ui.js
           node --check learn.js
       - name: Run Premium management regression tests
