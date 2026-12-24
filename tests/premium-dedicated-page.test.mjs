@@ -30,3 +30,7 @@ test("dedicated Premium page retains database-driven plan and payment functional
   assert.match(proUi, /db\.functions\.invoke\('paystack-verify'/);
   assert.match(proUi, /currentId = st\.is_unlimited/);
 });
+
+test("dedicated Premium page reserves space for the fixed bottom navigation", () => {
+  assert.match(proUi, /calc\\(96px \\+ env\\(safe-area-inset-bottom,0px\\)\\)!important/);
+});
