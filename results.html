@@ -938,6 +938,47 @@ body{display:flex!important;align-items:stretch!important;justify-content:center
     #bottomActions .btn:before,
     #bottomActions .btn:after { content:none!important; display:none!important; }
 
+
+    /* Restore the animated score treatment on the single dashboard canvas. */
+    @property --score-progress {
+      syntax: '<percentage>';
+      inherits: false;
+      initial-value: 0%;
+    }
+    html body .app #resultWrap .score-ring {
+      background: conic-gradient(#31D3A2 var(--score-progress, 0%), #070D1C 0) !important;
+      box-shadow: 0 0 0 1px rgba(49,211,162,.24), 0 0 18px rgba(49,211,162,.22) !important;
+      transition: --score-progress 1.35s cubic-bezier(.2,.75,.25,1), box-shadow .45s ease !important;
+      animation: score-ring-arrive .75s ease-out both, score-ring-breathe 2.8s ease-in-out 1s infinite !important;
+    }
+    html body .app #resultWrap .score-ring::before,
+    html body .app #resultWrap .score-ring-inner {
+      background: #070D1C !important;
+    }
+    html body .app #resultWrap .score-ring::before { inset: 8px; border-radius: 50%; }
+    html body .app #resultWrap .score-ring-inner .hero-percentage {
+      animation: score-number-arrive .7s cubic-bezier(.2,.8,.2,1) both;
+    }
+    @keyframes score-ring-arrive {
+      from { transform: scale(.86) rotate(-24deg); opacity: .35; }
+      to { transform: scale(1) rotate(0); opacity: 1; }
+    }
+    @keyframes score-ring-breathe {
+      0%,100% { box-shadow: 0 0 0 1px rgba(49,211,162,.2), 0 0 14px rgba(49,211,162,.16); }
+      50% { box-shadow: 0 0 0 1px rgba(49,211,162,.42), 0 0 24px rgba(49,211,162,.3); }
+    }
+    @keyframes score-number-arrive {
+      from { opacity: 0; transform: translateY(5px) scale(.94); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html body .app #resultWrap .score-ring,
+      html body .app #resultWrap .score-ring-inner .hero-percentage {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
