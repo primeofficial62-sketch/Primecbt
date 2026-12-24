@@ -102,6 +102,11 @@
       if(error)throw error;
       $('loading').hidden=true;
       if(allowed!==true){$('locked').hidden=false;return;}
+      const {data:usage,error:usageError}=await db.rpc('prime_consume_premium_activity',{
+        p_feature_key:'gpa_cgpa_planner',p_units:1,p_metadata:{source:'gpa-cgpa-planner'}
+      });
+      if(usageError)throw usageError;
+      if(!usage||usage.allowed!==true){$('locked').hidden=false;return;}
       let stored=null;try{stored=JSON.parse(localStorage.getItem(key())||'null');}catch(_){}
       if(stored&&Array.isArray(stored.rows)){rows=stored.rows.filter(r=>r&&typeof r.name==='string'&&typeof r.semester==='string'&&Number.isFinite(r.units)&&typeof r.grade==='string').map(r=>({...r,points:0}));scale=stored.scale===4?4:5;rows=rows.map(r=>({...r,points:gradePoints(r.grade)}));}
       $('scale').value=String(scale);refreshGradeOptions();$('planner').hidden=false;render();
