@@ -1,0 +1,14 @@
+/* Extracted from profile.html; original style block 2. */
+
+/* Profile menu refinements: About stands alone; Help & Support uses mint. */
+.profile-menu-item[href="about.html"]{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding-left:0!important;padding-right:0!important;color:#F8FAFC!important}
+.profile-menu-item[href="home.html#support"]{color:#31D3A2!important}
+.profile-menu-item[href="home.html#support"] .profile-menu-icon{color:#31D3A2!important;background:transparent!important}
+.profile-menu-item[href="home.html#support"]>span{color:#31D3A2!important}
+
+/* Keep identity details inside the Academic Information frame; only one profile action remains. */
+.profile-academic>.profile-header{margin:0 0 18px!important;padding:0 0 16px!important;border:0!important;border-bottom:1px solid #273852!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.profile-academic>.profile-header .user-chevron{display:none!important}
+.profile-academic>.profile-header .role-chip{display:inline-flex!important;align-self:flex-start!important}
+.profile-academic>.profile-header .verified-badge{align-self:flex-start!important}
+  
