@@ -407,7 +407,7 @@
     o.innerHTML =
       '<style>' +
       '#pp-plans.pp-manage-screen{position:fixed!important;inset:0!important;z-index:3050!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow-y:auto!important;overflow-x:hidden!important;padding:0!important;background:#070D1C!important;background-color:#070D1C!important;background-image:none!important;color:#F4F8FC!important;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;}' +
-      '#pp-plans .mp-shell{position:relative;box-sizing:border-box;width:100%;max-width:552px;min-height:100%;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 22px) 28px calc(env(safe-area-inset-bottom,0px) + 24px);display:flex;flex-direction:column;justify-content:flex-start;background:#070D1C;border:1px solid #123452;border-radius:0;}' +
+      '#pp-plans .mp-shell{position:relative;box-sizing:border-box;width:100%;max-width:552px;min-height:100%;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 22px) 28px calc(env(safe-area-inset-bottom,0px) + 24px);display:flex;flex-direction:column;justify-content:flex-start;background:transparent!important;background-color:transparent!important;border:0!important;border-radius:0;box-shadow:none!important;}' +
       '#pp-plans .mp-head{height:44px;display:flex;align-items:center;justify-content:center;position:relative;flex:none;margin-bottom:20px;}' +
       '#pp-plans .mp-head h2{margin:0;color:#F4F8FC;font-size:1.12rem;font-weight:750;letter-spacing:-.02em;text-align:center;text-transform:none;}' +
       '#pp-plans .mp-close{position:absolute;left:0;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:1px solid #153A58;background:#10243B;color:#F4F8FC;display:grid;place-items:center;font-size:1.25rem;cursor:pointer;}' +
@@ -592,10 +592,11 @@
     });
     var onKey = null;
     function closeScreen() {
+      if (!o.isConnected) return;
       o.remove();
       if (onKey) document.removeEventListener('keydown', onKey);
     }
-    o.querySelector('#mpClose').onclick = closeScreen;
+    o.querySelector('#mpClose').addEventListener('click', function (event) { event.preventDefault(); event.stopPropagation(); closeScreen(); }, { once: true });
     continueBtn.onclick = function () {
       var plan = catalog[selectedIndex];
       if (continueBtn.disabled || !canStartCheckout || !plan || plan.id === 'basic' || plan.id === currentId) return;
