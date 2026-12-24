@@ -143,7 +143,7 @@ test('Community automatic feed only admits approved student topics and rejects p
 
 test('Community automatic collector has no broad newspaper/current-affairs feeds or catch-all category', async () => {
  const source = await read('src/handlers/community-news.mjs');
- assert.doesNotMatch(source,/vanguardngr\\.com\\/feed|punchng\\.com\\/feed|guardian\\.ng\\/feed|leadership\\.ng\\/feed|championnews\\.com\\.ng\\/feed/);
+ for (const url of ['vanguardngr.com/feed','punchng.com/feed','guardian.ng/feed','leadership.ng/feed','championnews.com.ng/feed']) assert.equal(source.includes(url), false);
  assert.match(source,/return null;/);
  assert.doesNotMatch(source,/category: "News & Updates", tags: \["news", "updates", "Nigeria"\]/);
 });
