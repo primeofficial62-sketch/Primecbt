@@ -4711,18 +4711,23 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<button class="btn" id="proNotify"' + (info.waitlist_pending ? '' : ' disabled') + '>Tell the waitlist Premium is live</button>' +
       '<div class="count">Do this only after you publicly launch Premium. Each person gets one notification.</div></div>';
 
-    h += '<div class="card stack" style="max-width:640px;margin-top:14px"><div class="h3">Premium packages (' + rows.length + ' of 3)</div>';
-    if (!rows.length) h += '<div class="count">No packages yet.</div>';
+    h += '<div class="card stack" style="max-width:900px;margin-top:14px"><div class="h3">Package & pricing management</div>' +
+      '<div class="count">Manage the paid packages shown at checkout. Basic remains the free default plan and is controlled by the entitlement matrix above. Existing package codes are permanent because payment history and active subscriptions depend on them. Hide a package to stop new purchases without affecting current subscribers.</div>' +
+      '<div class="fld" style="border:1px solid var(--line,#273852);border-radius:12px;padding:12px"><div class="row" style="justify-content:space-between"><b>Basic</b><span class="tag green">Free</span></div><div class="count">₦0 · No expiry · Default student plan</div><div class="count">Ordinary practice remains free and unlimited. Basic feature access is configured in the entitlement matrix.</div></div>';
+    if (!rows.length) h += '<div class="count">No paid packages are currently configured.</div>';
     rows.forEach(function (r) {
-      var disc = r.original_price_kobo && r.original_price_kobo > r.price_kobo ? ' (was ' + naira(r.original_price_kobo) + ', save ' + naira(r.original_price_kobo - r.price_kobo) + ')' : '';
+      var disc = r.original_price_kobo && r.original_price_kobo > r.price_kobo ? ' (regular ' + naira(r.original_price_kobo) + '; save ' + naira(r.original_price_kobo - r.price_kobo) + ')' : '';
       var packageDuration = r.months + (r.months === 1 ? ' month' : ' months');
-      h += '<div class="fld" style="border-top:1px solid var(--line,#273852);padding-top:10px"><b>' + esc(r.name) + '</b> ' + (r.active ? '' : '<span class="count">(hidden)</span>') +
+      var corePackage = ['pro_1m','premium_3m'].indexOf(r.code) >= 0;
+      h += '<div class="fld" style="border:1px solid var(--line,#273852);border-radius:12px;padding:12px;margin-top:8px"><div class="row" style="justify-content:space-between;gap:8px"><b>' + esc(r.name) + '</b><span class="tag ' + (r.active ? 'green' : 'amber') + '">' + (r.active ? 'Available for sale' : 'Hidden from checkout') + '</span></div>' +
         '<div class="count">' + naira(r.price_kobo) + ' · ' + packageDuration + esc(disc) + '</div>' +
-        '<div class="count">' + esc((r.benefits || []).join(' · ')) + '</div>' +
-        '<button class="btn small" data-pedit="' + esc(r.id) + '">Edit</button> <button class="btn small" data-pdel="' + esc(r.id) + '">Delete</button></div>';
+        '<div class="count">Package code: ' + esc(r.code) + (corePackage ? ' · Protected subscription package' : '') + '</div>' +
+        '<div class="count">' + esc((r.benefits || []).join(' · ') || 'No marketing benefits added.') + '</div>' +
+        '<button class="btn small" data-pedit="' + esc(r.id) + '">Edit package</button> ' +
+        (corePackage ? '<span class="count">Core package cannot be deleted; hide it to pause sales.</span>' : '<button class="btn small" data-pdel="' + esc(r.id) + '">Delete unused package</button>') + '</div>';
     });
-    h += '<button class="btn primary" id="proAdd"' + (rows.length >= 3 ? ' disabled' : '') + '>' + icon('plus') + 'Add package</button>' +
-      (rows.length >= 3 ? '<div class="count">You have 3 packages, the maximum. Delete one to add another.</div>' : '') +
+    h += '<button class="btn primary" id="proAdd"' + (rows.length >= 3 ? ' disabled' : '') + '>' + icon('plus') + 'Add paid package</button>' +
+      (rows.length >= 3 ? '<div class="count">Maximum of 3 paid packages reached. Hide or remove an unused package before adding another.</div>' : '') +
       '<div id="proForm"></div></div>';
     h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Extend a student subscription</div>' +
       '<div class="count">Add extra time to an existing Pro or Elite subscription. The extension is added after its current expiry date; expired plans restart from today.</div>' +
@@ -4828,36 +4833,43 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     });
     view.querySelectorAll('[data-pdel]').forEach(function (b) {
       b.onclick = async function () {
-        if (!confirm('Delete this package? Students who already bought it keep their plan until it ends.')) return;
-        try { await api('remove', { table: 'pro_packages', id: b.getAttribute('data-pdel') }); toast('Deleted'); renderPro(); }
+        if (!confirm('Delete this unused package permanently? Packages with any payment or subscriber history cannot be deleted.')) return;
+        try { await api('remove', { table: 'pro_packages', id: b.getAttribute('data-pdel') }); toast('Unused package deleted.'); renderPro(); }
         catch (e) { toast(e.message, true); }
       };
     });
 
     function proForm(r) {
       var f = $('proForm');
-      f.innerHTML = '<div class="stack" style="margin-top:12px;border-top:1px solid var(--line,#273852);padding-top:12px"><div class="h3">' + (r ? 'Edit package' : 'New package') + '</div>' +
-        '<div class="fld"><label for="pk_name">Name *</label><input id="pk_name" type="text" value="' + esc(r ? r.name : '') + '" placeholder="e.g. Premium"></div>' +
-        '<div class="fld"><label for="pk_price">Price in naira *</label><input id="pk_price" type="number" inputmode="numeric" value="' + (r ? r.price_kobo / 100 : '') + '" placeholder="e.g. 5000"></div>' +
-        '<div class="fld"><label for="pk_old">Old price in naira (optional, shows a discount)</label><input id="pk_old" type="number" inputmode="numeric" value="' + (r && r.original_price_kobo ? r.original_price_kobo / 100 : '') + '" placeholder="e.g. 7500"><div class="hint">Checkout shows the exact naira amount saved against the regular price.</div></div>' +
-        (r && r.code === 'premium_3m'
-          ? '<div class="fld"><label>Duration</label><div class="hint">3 months from the student&#39;s payment date.</div></div>'
-          : '<div class="fld"><label for="pk_months">Months *</label><input id="pk_months" type="number" inputmode="numeric" min="1" max="36" value="' + (r ? r.months : 1) + '"></div>') +
-        '<div class="fld"><label for="pk_ben">Marketing notes (one per line, max 8)</label><div class="count">These notes are descriptive only. The Basic, Pro and Elite feature entitlements matrix above is the source of truth for what each plan actually unlocks.</div><textarea id="pk_ben" rows="5">' + esc(((r && r.benefits) || ['Unlimited AI explanations', 'Unlimited practice sessions']).join('\n')) + '</textarea></div>' +
-        '<div class="fld"><label for="pk_order">Order (1 shows first)</label><input id="pk_order" type="number" inputmode="numeric" value="' + (r ? r.sort_order : rows.length + 1) + '"></div>' +
-        '<div class="fld check"><input type="checkbox" id="pk_active"' + (!r || r.active ? ' checked' : '') + '><label for="pk_active" style="margin:0">Visible to students</label></div>' +
+      var fixedDuration = !!(r && ['pro_1m','premium_3m'].indexOf(r.code) >= 0);
+      f.innerHTML = '<div class="stack" style="margin-top:12px;border-top:1px solid var(--line,#273852);padding-top:12px"><div class="h3">' + (r ? 'Edit package' : 'New paid package') + '</div>' +
+        (r ? '<div class="count">Permanent package code: <b>' + esc(r.code) + '</b>. The code cannot be changed because verified payment records and subscriber profiles reference it.</div>' : '') +
+        '<div class="fld"><label for="pk_name">Package name *</label><input id="pk_name" type="text" maxlength="50" value="' + esc(r ? r.name : '') + '" placeholder="e.g. Pro"></div>' +
+        '<div class="fld"><label for="pk_price">Price in naira (NGN) *</label><input id="pk_price" type="number" inputmode="numeric" min="100" max="1000000" step="1" value="' + (r ? r.price_kobo / 100 : '') + '" placeholder="e.g. 1500"></div>' +
+        '<div class="fld"><label for="pk_old">Regular price in naira (optional)</label><input id="pk_old" type="number" inputmode="numeric" min="100" max="1000000" step="1" value="' + (r && r.original_price_kobo ? r.original_price_kobo / 100 : '') + '" placeholder="e.g. 2000"><div class="hint">Must be higher than the selling price. Checkout displays the calculated saving.</div></div>' +
+        (fixedDuration
+          ? '<div class="fld"><label>Subscription duration</label><div class="hint">' + (r.code === 'premium_3m' ? '3 months' : '1 month') + ' · Fixed for this existing package to preserve its subscription and renewal rules.</div></div>'
+          : '<div class="fld"><label for="pk_months">Duration in months *</label><input id="pk_months" type="number" inputmode="numeric" min="1" max="36" step="1" value="' + (r ? r.months : 1) + '"></div>') +
+        '<div class="fld"><label for="pk_ben">Package benefits (one per line, maximum 8)</label><div class="count">These are the student-facing package descriptions. Actual feature access is controlled by the Basic / Pro / Elite entitlement matrix above.</div><textarea id="pk_ben" rows="5" maxlength="1000">' + esc(((r && r.benefits) || []).join('\n')) + '</textarea></div>' +
+        '<div class="fld"><label for="pk_order">Display order (1 appears first)</label><input id="pk_order" type="number" inputmode="numeric" min="0" max="999" step="1" value="' + (r ? r.sort_order : rows.length + 1) + '"></div>' +
+        '<div class="fld check"><input type="checkbox" id="pk_active"' + (!r || r.active ? ' checked' : '') + '><label for="pk_active" style="margin:0">Available for new purchases</label></div>' +
         '<button class="btn primary" id="pk_save">Save package</button> <button class="btn" id="pk_cancel">Cancel</button></div>';
       $('pk_cancel').onclick = function () { f.innerHTML = ''; };
       $('pk_save').onclick = async function () {
         var name = $('pk_name').value.trim();
         var price = Number($('pk_price').value), old = $('pk_old').value === '' ? 0 : Number($('pk_old').value), months = $('pk_months') ? Number($('pk_months').value) : 3;
-        if (!name) return toast('Give the package a name.', true);
-        if (!(price >= 100)) return toast('Enter the price in naira.', true);
-        if (old && old <= price) return toast('The old price must be higher than the price.', true);
+        var benefits = $('pk_ben').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+        var order = $('pk_order').value === '' ? 0 : Number($('pk_order').value);
+        if (!name || name.length > 50) return toast('Enter a package name (maximum 50 characters).', true);
+        if (!Number.isInteger(price) || price < 100 || price > 1000000) return toast('Enter a whole-naira price between ₦100 and ₦1,000,000.', true);
+        if (old && (!Number.isInteger(old) || old <= price || old > 1000000)) return toast('The regular price must be a whole-naira amount higher than the selling price.', true);
+        if (!Number.isInteger(months) || months < 1 || months > 36) return toast('Package duration must be between 1 and 36 whole months.', true);
+        if (!Number.isInteger(order) || order < 0 || order > 999) return toast('Display order must be between 0 and 999.', true);
+        if (benefits.length > 8 || benefits.some(function (x) { return x.length > 120; })) return toast('Use at most 8 benefits, with no more than 120 characters each.', true);
         var data = {
           name: name, price_kobo: Math.round(price * 100), original_price_kobo: old ? Math.round(old * 100) : null,
-          months: (r && r.code === 'premium_3m') ? 3 : months, sort_order: Number($('pk_order').value) || 0, active: $('pk_active').checked,
-          benefits: $('pk_ben').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean)
+          months: fixedDuration ? r.months : months, sort_order: order, active: $('pk_active').checked,
+          benefits: benefits
         };
         if (!r) data.code = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') + '_' + months + 'm';   // a package's code never changes after it is created
         try { await api('save', { table: 'pro_packages', id: r ? r.id : undefined, data: data }); toast('Saved'); renderPro(); }
