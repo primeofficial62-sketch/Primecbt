@@ -34,6 +34,7 @@ test('timer refreshes after the page becomes visible or is restored from browser
   assert.match(exam, /document\.addEventListener\('visibilitychange',[\s\S]*?else refreshTimer\(\)/);
   assert.match(exam, /addEventListener\('pageshow', \(\) => refreshTimer\(\)/);
   assert.match(exam, /S\.endAt - Date\.now\(\)/);
+  assert.match(exam, /S\.qs = await fetchQuestions\(saved\);\s*if \(!saved\) S\.startedAt = Date\.now\(\)/);
 });
 
 test('answer review filters include incorrect, unanswered, correct and all questions', () => {
