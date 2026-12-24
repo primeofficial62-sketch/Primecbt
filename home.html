@@ -2995,4 +2995,25 @@ html body #appRoot .wa-fab img{
 </style>
 
 <script src="/pro-ui.js?v=20261224-plan-centered-one-tap-1" defer></script><script src="/prime-pro-popup.js?v=20261224-premium-dropdown-phase2" defer></script>
+
+
+<style id="prime-premium-dropdown-neutral-interaction">
+/* Phase 5: the Premium dropdown entry stays neutral in every pointer and keyboard state. */
+html body .profile-dropdown #primeGoProEntry,
+html body .profile-dropdown #primeGoProEntry:hover,
+html body .profile-dropdown #primeGoProEntry:active,
+html body .profile-dropdown #primeGoProEntry:focus,
+html body .profile-dropdown #primeGoProEntry:focus-visible{
+  background:transparent!important;
+  background-color:transparent!important;
+  color:var(--tx)!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  transform:none!important;
+}
+html body .profile-dropdown #primeGoProEntry:focus-visible{
+  outline:2px solid var(--bd)!important;
+  outline-offset:2px!important;
+}
+</style>
 </body>
