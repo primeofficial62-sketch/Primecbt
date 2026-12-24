@@ -187,7 +187,7 @@ insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values
  ('community-stories','community-stories',false,52428800,array['image/jpeg','image/png','image/webp','video/mp4','video/webm']),
  ('community-member-media','community-member-media',false,52428800,array['image/jpeg','image/png','image/webp','video/mp4','video/webm'])
-on conflict(id) do update set public=true,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
+on conflict(id) do update set public=excluded.public,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
 
 drop policy if exists community_stories_media_read on storage.objects;
 create policy community_stories_media_read on storage.objects for select to authenticated using(bucket_id='community-stories' and exists(select 1 from public.community_stories s where s.media_path=name and (s.expires_at is null or s.expires_at>now()) and (s.audience_scope='global' or s.school_id=(select school_id from public.profiles where id=(select auth.uid())))));
