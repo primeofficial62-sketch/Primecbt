@@ -110,7 +110,7 @@ export async function handleR2Pdf(request, env) {
   // If-Range mismatch means the client must receive the current full object.
   const ifRange = request.headers.get("if-range");
   const useRange = !!rangeHeader && (!ifRange || !etag || ifRange.trim() === etag);
-  const rangeMatch = useRange ? rangeHeader.match(/^bytes=(\\d*)-(\\d*)$/i) : null;
+  const rangeMatch = useRange ? rangeHeader.match(/^bytes=(\d*)-(\d*)$/i) : null;
   if (rangeMatch && metadata.size != null) {
     const size = Number(metadata.size);
     let start = rangeMatch[1] ? Number(rangeMatch[1]) : Math.max(0, size - Number(rangeMatch[2] || 0));
