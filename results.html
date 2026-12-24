@@ -1026,6 +1026,10 @@ body{display:flex!important;align-items:stretch!important;justify-content:center
       background: #070D1C !important;
     }
 
+    /* Results page: remove only the full-page ambient background overlays. */
+    html, body { background-image: none !important; }
+    body::before { display: none !important; }
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
