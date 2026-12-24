@@ -110,6 +110,6 @@ db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')location.rep
 load().catch(error=>{console.error('[My Courses]',error);$('courseList').replaceChildren(el('div','empty','Something went wrong while loading your courses. Please refresh.'));note(error.message||'Could not load courses.',true)});
 })();
 </script>
-<script src="nav.js" defer></script>
+<script src="nav.js?v=20261224-phase1-shared-drawer-1" defer></script>
 <script src="prime-motion.js?v=1" defer></script>
 </body></html>
