@@ -143,4 +143,6 @@ test('community images are resized and compressed before upload when browser sup
   assert.match(connect, /PrimeMediaOptimizer\.optimizeImage\(file\)/);
   assert.match(communityRedesign, /PrimeMediaOptimizer\.optimizeImage\(file\)/);
   assert.match(communityPage, /media-optimizer\.js/);
+  assert.match(communityRedesign, /m\.loading='lazy';m\.decoding='async'/);
+  assert.match(connect, /img\.loading='lazy';img\.decoding='async'/);
 });
