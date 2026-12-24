@@ -3070,87 +3070,194 @@ html body section#primeWelcome.prime-welcome .prime-welcome-choice-link span{
   #primeWelcome *,#primeWelcome *::before,#primeWelcome *::after{animation:none!important;transition:none!important}
 }
 </style>
+
+<style id="prime-cbt-unified-welcome-v1">
+:root{--pcbt-navy:#070D1C;--pcbt-panel:#10192B;--pcbt-mint:#31D3A2;--pcbt-muted:#A8B6C9}
+html,body{min-height:100%;background:var(--pcbt-navy)!important}
+html body #primeWelcome.prime-welcome{position:relative!important;isolation:isolate;display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;width:100%!important;max-width:none!important;min-height:100svh!important;height:auto!important;overflow:hidden!important;padding:0!important;margin:0!important;background:var(--pcbt-navy)!important;color:#fff!important;border:0!important;border-radius:0!important;box-shadow:none!important;font-family:'DM Sans',Inter,system-ui,sans-serif!important}
+#primeWelcome .pcbt-ambient{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 7%,rgba(49,211,162,.12),transparent 42%),radial-gradient(ellipse at 8% 86%,rgba(49,211,162,.06),transparent 36%)}
+#primeWelcome .pcbt-header{height:76px;flex:0 0 76px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(20px,5vw,64px);position:relative;z-index:5;background:rgba(7,13,28,.76);border-bottom:1px solid rgba(49,211,162,.1)}
+#primeWelcome .pcbt-brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:#fff}
+#primeWelcome .pcbt-brand-symbol{width:39px;height:39px;display:block}
+#primeWelcome .pcbt-brand-symbol svg{width:100%;height:100%;fill:var(--pcbt-mint)}
+#primeWelcome .pcbt-brand-word{font-size:15px;font-weight:800;letter-spacing:.12em}
+#primeWelcome .pcbt-brand-word b{color:var(--pcbt-mint)}
+#primeWelcome .pcbt-menu-toggle{width:44px;height:44px;border:1px solid #20304E;border-radius:13px;background:#10192B;display:grid;align-content:center;justify-items:center;gap:5px}
+#primeWelcome .pcbt-menu-toggle span{width:18px;height:1.5px;background:#DCE7F2;border-radius:4px}
+#primeWelcome .pcbt-menu{position:absolute;z-index:8;right:clamp(20px,5vw,64px);top:66px;width:min(270px,calc(100vw - 40px));padding:10px;background:#10192B;border:1px solid #20304E;border-radius:16px;display:none;box-shadow:0 18px 48px #0007}
+#primeWelcome .pcbt-menu.is-open{display:grid}
+#primeWelcome .pcbt-menu a{padding:13px 14px;color:#E7F0F8;text-decoration:none;border-radius:9px;font-size:13px}
+#primeWelcome .pcbt-menu a:hover{background:#17263D;color:var(--pcbt-mint)}
+#primeWelcome .pcbt-logo-intro{min-height:calc(100svh - 76px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:25px 20px 70px;text-align:center}
+#primeWelcome .pcbt-logo-stage{width:min(300px,72vw);aspect-ratio:1;position:relative;display:grid;place-items:center}
+#primeWelcome .pcbt-logo-ring{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--pcbt-mint);stroke-width:2;stroke-linecap:round;stroke-dasharray:1030;stroke-dashoffset:1030;transform:rotate(-90deg);animation:pcbt-ring 1.05s ease 1.45s forwards}
+#primeWelcome .pcbt-logo-art{position:absolute;width:72%;height:72%;overflow:visible}
+#primeWelcome .pcbt-draw{fill:var(--pcbt-mint);stroke:var(--pcbt-mint);stroke-width:2;stroke-dasharray:850;stroke-dashoffset:850;animation:pcbt-draw 1s ease forwards}
+#primeWelcome .pcbd-delay{animation-delay:.32s}.pcbd-delay2{animation-delay:.64s}
+#primeWelcome .pcbt-logo-wordmark{position:absolute;top:76%;font-size:clamp(19px,5vw,27px);font-weight:900;letter-spacing:.19em;opacity:0;transform:translateY(9px);animation:pcbt-wordmark .65s ease 2.55s forwards}
+#primeWelcome .pcbt-logo-wordmark span{color:var(--pcbt-mint)}
+#primeWelcome .pcbt-logo-intro>p{font-size:10px;letter-spacing:.25em;color:#A8B6C9;opacity:0;animation:pcbt-wordmark .6s ease 2.85s forwards}
+#primeWelcome .pcbt-main{width:100%;max-width:1120px;margin:auto;padding:clamp(20px,4vh,42px) clamp(20px,5vw,64px) max(24px,env(safe-area-inset-bottom));}
+#primeWelcome .pcbt-main[hidden],#primeWelcome [hidden]{display:none!important}
+#primeWelcome .pcbt-stage{max-width:850px;margin:0 auto}
+#primeWelcome .pcbt-slides{position:relative;min-height:clamp(420px,65vh,610px);display:grid;align-items:center}
+#primeWelcome .pcbt-slide{grid-area:1/1;display:flex;flex-direction:column;align-items:center;text-align:center;opacity:0;visibility:hidden;transform:translateY(16px) scale(.985);transition:opacity .55s ease,transform .55s ease,visibility .55s;pointer-events:none}
+#primeWelcome .pcbt-slide.is-active{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+#primeWelcome .pcbt-art{width:min(410px,78vw);height:clamp(190px,30vh,270px);margin:0 auto 17px}
+#primeWelcome .pcbt-art svg{width:100%;height:100%;overflow:visible}
+#primeWelcome .pcbt-orbit{fill:rgba(49,211,162,.035);stroke:rgba(49,211,162,.18);stroke-width:1.5;stroke-dasharray:5 9;transform-origin:center;animation:pcbt-orbit 24s linear infinite}
+#primeWelcome .pcbt-book,#primeWelcome .pcbt-paper{fill:#10192B;stroke:#31D3A2;stroke-width:2.2}
+#primeWelcome .pcbt-device{fill:#10192B;stroke:#31D3A2;stroke-width:2}
+#primeWelcome .pcbt-screen{fill:#0B1425;stroke:#29405A;stroke-width:1.5}
+#primeWelcome .pcbt-base{fill:#20304E;stroke:#31D3A2;stroke-width:1.5}
+#primeWelcome .pcbt-lines{fill:none;stroke:#8193A9;stroke-width:3;stroke-linecap:round;opacity:.8}
+#primeWelcome .pcbt-cap path:first-child{fill:#31D3A2}.pcbt-cap path:last-child{fill:none;stroke:#31D3A2;stroke-width:4;stroke-linecap:round}
+#primeWelcome .pcbt-selected{fill:rgba(49,211,162,.15);stroke:#31D3A2;stroke-width:1.4}
+#primeWelcome .pcbt-dot,#primeWelcome .pcbt-chart-dots circle{fill:#31D3A2}
+#primeWelcome .pcbt-check{fill:none;stroke:#31D3A2;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#primeWelcome .pcbt-axis{fill:none;stroke:#71849B;stroke-width:2}
+#primeWelcome .pcbt-progress-line{fill:none;stroke:#31D3A2;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:350;stroke-dashoffset:350;animation:pcbt-chart 2.2s ease .4s infinite alternate}
+#primeWelcome .pcbt-chart-label{fill:#DDE8F2;font-size:12px;font-weight:800;letter-spacing:1.5px}
+#primeWelcome .pcbt-float{transform-origin:center;animation:pcbt-float 4.8s ease-in-out infinite}
+#primeWelcome .pcbt-cap{transform-origin:center;animation:pcbt-cap 3.5s ease-in-out infinite}
+#primeWelcome .pcbt-float-chip{fill:#10192B;stroke:#31D3A2;stroke-width:1.4;animation:pcbt-float 4s ease-in-out infinite}
+#primeWelcome .pcbt-float-chip text{fill:#DDFBF2;font-size:10px;font-weight:800;text-anchor:middle;letter-spacing:.6px;stroke:none}
+#primeWelcome .pcbt-spark{fill:#31D3A2;animation:pcbt-spark 2s ease-in-out infinite}
+#primeWelcome .pcbt-spark.delay{animation-delay:1s}
+#primeWelcome .pcbt-swoosh{fill:none;stroke:#31D3A2;stroke-width:2;stroke-dasharray:320;stroke-dashoffset:320;animation:pcbt-chart 3s ease-in-out infinite alternate}
+#primeWelcome .pcbt-kicker{color:#31D3A2;font-size:10px;font-weight:800;letter-spacing:.19em;margin-bottom:13px}
+#primeWelcome .pcbt-slide h1{font-family:'Playfair Display',Georgia,serif;font-size:clamp(30px,5.3vw,53px);line-height:1.12;letter-spacing:-.035em;font-weight:700;margin:0 0 14px;color:#fff}
+#primeWelcome .pcbt-slide h1 em{font-style:normal;color:var(--pcbt-mint)}
+#primeWelcome .pcbt-slide>p{max-width:610px;margin:0 auto;color:#A8B6C9;font-size:clamp(13px,1.5vw,16px);line-height:1.75}
+#primeWelcome .pcbt-controls{display:flex;align-items:center;justify-content:center;gap:28px;margin:8px 0 0}
+#primeWelcome .pcbt-dots{display:flex;align-items:center;gap:8px}
+#primeWelcome .pcbt-dots button{width:7px;height:7px;border-radius:20px;background:#3A4A60;border:0;padding:0;transition:width .25s,background .25s}
+#primeWelcome .pcbt-dots button.is-active{width:24px;background:var(--pcbt-mint)}
+#primeWelcome .pcbt-next,#primeWelcome .pcbt-start{min-height:46px;padding:0 22px;border:0;border-radius:12px;background:var(--pcbt-mint);color:#061A19;font-size:13px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;gap:12px}
+#primeWelcome .pcbt-next span,#primeWelcome .pcbt-start span{font-size:18px}
+#primeWelcome .pcbt-bottom{display:flex;align-items:center;justify-content:space-between;gap:20px;max-width:850px;margin:30px auto 0;padding:19px 21px;background:#10192B;border:1px solid rgba(49,211,162,.13);border-radius:17px}
+#primeWelcome .pcbt-bottom-copy>span{font-size:9px;letter-spacing:.16em;color:var(--pcbt-mint);font-weight:800}
+#primeWelcome .pcbt-bottom-copy h2{font-size:18px;margin:3px 0;color:#fff}
+#primeWelcome .pcbt-bottom-copy p{font-size:12px;color:#A8B6C9;margin:0}
+#primeWelcome .pcbt-account{max-width:520px;margin:38px auto 0;text-align:center}
+#primeWelcome .pcbt-account h2{font-size:clamp(23px,4vw,34px);margin:9px 0;color:#fff}
+#primeWelcome .pcbt-account p{color:#A8B6C9;font-size:13px;margin-bottom:22px}
+#primeWelcome .pcbt-account a{display:flex;justify-content:space-between;align-items:center;margin:10px 0;padding:16px 18px;border-radius:12px;text-decoration:none;font-size:14px;font-weight:800;background:#31D3A2;color:#07151B}
+#primeWelcome .pcbt-account a+a{background:#10192B;color:#fff;border:1px solid #20304E}
+#primeWelcome.is-account-stage .pcbt-slides,#primeWelcome.is-account-stage .pcbt-controls,#primeWelcome.is-account-stage .pcbt-bottom{display:none}
+#primeWelcome.is-account-stage .pcbt-account{display:block}
+#primeWelcome .pcbt-account[hidden]{display:none}
+@keyframes pcbt-draw{to{stroke-dashoffset:0}}
+@keyframes pcbt-ring{to{stroke-dashoffset:0}}
+@keyframes pcbt-wordmark{to{opacity:1;transform:none}}
+@keyframes pcbt-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes pcbt-cap{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-7px) rotate(1deg)}}
+@keyframes pcbt-orbit{to{transform:rotate(360deg)}}
+@keyframes pcbt-spark{0%,100%{opacity:.35;transform:scale(.7)}50%{opacity:1;transform:scale(1.3)}}
+@keyframes pcbt-chart{to{stroke-dashoffset:0}}
+@media(max-width:640px){#primeWelcome .pcbt-header{height:66px;flex-basis:66px;padding-inline:20px}#primeWelcome .pcbt-logo-intro{min-height:calc(100svh - 66px)}#primeWelcome .pcbt-main{padding:16px 20px max(22px,env(safe-area-inset-bottom))}#primeWelcome .pcbt-slides{min-height:clamp(405px,63svh,570px)}#primeWelcome .pcbt-art{height:clamp(175px,27svh,230px);margin-bottom:13px}#primeWelcome .pcbt-slide h1{font-size:clamp(29px,8vw,40px)}#primeWelcome .pcbt-slide>p{font-size:13px;line-height:1.65}#primeWelcome .pcbt-controls{margin-top:12px;gap:19px}#primeWelcome .pcbt-bottom{margin-top:22px;padding:16px;align-items:flex-start;flex-direction:column}#primeWelcome .pcbt-start{width:100%}}
+@media(prefers-reduced-motion:reduce){#primeWelcome *,#primeWelcome *:before,#primeWelcome *:after{animation:none!important;transition:none!important}#primeWelcome .pcbt-logo-ring{stroke-dashoffset:0}#primeWelcome .pcbt-draw{stroke-dashoffset:0}#primeWelcome .pcbt-logo-wordmark,#primeWelcome .pcbt-logo-intro>p{opacity:1;transform:none}}
+</style>
 </head>
 
 <body>
 
 <main>
 
-<!-- PHASE 1: SINGLE-SCREEN PRIME CBT WELCOME EXPERIENCE -->
+<!-- PRIME CBT unified welcome experience: public entry to the existing application -->
 <section class="prime-welcome" id="primeWelcome" aria-label="Welcome to PRIME CBT">
-  <div class="prime-welcome-slides" aria-hidden="true">
-    <div class="prime-welcome-slide is-active" data-kicker="PREPARE. PRACTISE. PASS." data-line-one="WELCOME TO" data-line-two="PRIME CBT" data-description="Your journey to better academic performance starts here.">
-      <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="" fetchpriority="high">
-    </div>
-    <div class="prime-welcome-slide" data-kicker="PRACTISE WITH PURPOSE." data-line-one="PRACTISE WITH" data-line-two="CONFIDENCE" data-description="Build exam confidence through focused practice and consistent preparation.">
-      <img data-src="https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="">
-    </div>
-    <div class="prime-welcome-slide" data-kicker="YOUR LEARNING SPACE." data-line-one="LEARN. PRACTISE." data-line-two="ACHIEVE." data-description="Bring your learning resources and exam preparation together in one place.">
-      <img data-src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="">
-    </div>
-    <div class="prime-welcome-slide" data-kicker="STAY CONSISTENT." data-line-one="MAKE EVERY" data-line-two="STUDY SESSION COUNT" data-description="Turn the time you spend studying into measurable academic progress.">
-      <img data-src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="">
-    </div>
-    <div class="prime-welcome-slide" data-kicker="YOUR NEXT STEP." data-line-one="PREPARE FOR" data-line-two="WHAT'S NEXT" data-description="Strengthen your understanding with practice that keeps you moving forward.">
-      <img data-src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="">
-    </div>
-    <div class="prime-welcome-slide" data-kicker="A FUTURE WORTH WORKING FOR." data-line-one="YOUR HARD WORK" data-line-two="CAN PAY OFF" data-description="Stay committed to your goals and celebrate every academic milestone.">
-      <img data-src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="">
-    </div>
-    <div class="prime-welcome-slide" data-kicker="LEARN TOGETHER. GROW EVERY DAY." data-line-one="GROW THROUGH" data-line-two="EVERY QUESTION" data-description="Learn from each attempt, recognise your gaps and keep improving.">
-      <img data-src="https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="">
-    </div>
-    <div class="prime-welcome-slide" data-kicker="SMALL STEPS. REAL PROGRESS." data-line-one="TURN PREPARATION" data-line-two="INTO PROGRESS" data-description="Build better study habits and approach every examination with confidence.">
-      <img data-src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="">
-    </div>
-    <div class="prime-welcome-slide" data-kicker="PREPARE. PRACTISE. PASS." data-line-one="READY TO" data-line-two="MAKE YOUR MARK?" data-description="Start preparing with purpose and take your next step with PRIME CBT.">
-      <img data-src="https://images.unsplash.com/photo-1529390079861-591de354faf5?auto=format&amp;fit=crop&amp;w=1000&amp;q=65" alt="">
-    </div>
-  </div>
-  <div class="prime-welcome-overlay" aria-hidden="true"></div>
-  <div class="prime-welcome-topbar">
-    <a class="prime-welcome-logo" href="/" aria-label="PRIME CBT home">
-      <img src="/prime-cbt-app-icon.svg" alt="">
-      <span class="prime-welcome-logo-name">PRIME<br>CBT</span>
+  <div class="pcbt-ambient" aria-hidden="true"></div>
+  <header class="pcbt-header">
+    <a class="pcbt-brand" href="/" aria-label="PRIME CBT home">
+      <span class="pcbt-brand-symbol" aria-hidden="true">
+        <svg viewBox="0 0 512 512"><g transform="translate(57 58) scale(.93)" stroke-linejoin="round">
+          <path d="M54 35 Q54 22 68 22 H95 Q109 22 109 37 V204 Q109 218 95 218 H68 Q54 218 54 204Z"/>
+          <path d="M140 15 Q140 2 154 2 H182 Q196 2 196 16 V204 Q196 218 182 218 H154 Q140 218 140 204Z"/>
+          <path d="M230 4 H268 Q282 4 294 15 L373 84 Q385 95 385 111 V132 Q385 148 371 158 L261 228 Q245 238 230 228 Q219 221 219 207 V177 Q219 164 231 156 L308 112 L230 68 Q217 61 217 46 V19 Q217 4 230 4Z"/>
+        </g></svg>
+      </span>
+      <span class="pcbt-brand-word">PRIME <b>CBT</b></span>
     </a>
-    <button class="prime-welcome-menu" id="primeWelcomeMenuButton" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="primeWelcomeDrawer">
-      <span></span><span></span><span></span>
-    </button>
-  </div>
-  <div class="prime-welcome-menu-backdrop" id="primeWelcomeBackdrop" hidden></div>
-  <nav class="prime-welcome-drawer" id="primeWelcomeDrawer" aria-label="Main menu" aria-hidden="true" inert>
-    <div class="prime-welcome-drawer-head">
-      <span>PRIME CBT</span>
-    </div>
-    <a href="/" class="prime-welcome-drawer-link">Home <span>↗</span></a>
-    <a href="/about" class="prime-welcome-drawer-link">About <span>↗</span></a>
-    <a href="/founder/micheal-aliu" class="prime-welcome-drawer-link">Founder <span>↗</span></a>
-    <a href="https://wa.me/2349059538257?text=Hello%20PRIME%20CBT%20Support%2C%20I%20need%20assistance%20with%20the%20app." target="_blank" rel="noopener noreferrer" class="prime-welcome-drawer-link">Contact Support <span>↗</span></a>
-    <p class="prime-welcome-drawer-foot">PREPARE. PRACTISE. PASS.</p>
+    <button class="pcbt-menu-toggle" id="pcbtMenuToggle" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  </header>
+  <nav class="pcbt-menu" id="pcbtMenu" aria-label="Welcome navigation" aria-hidden="true">
+    <a href="/about">About PRIME CBT</a>
+    <a href="/founder/micheal-aliu">Meet the Founder</a>
+    <a href="https://wa.me/2349059538257?text=Hello%20PRIME%20CBT%20Support%2C%20I%20need%20assistance%20with%20the%20app." target="_blank" rel="noopener noreferrer">Contact Support</a>
+    <a href="/login.html">Sign In</a>
   </nav>
-  <section class="prime-welcome-sheet" aria-label="Get started with PRIME CBT">
-    <div class="prime-welcome-intro" id="primeWelcomeIntro">
-      <p class="prime-welcome-sheet-eyebrow">WELCOME TO PRIME CBT</p>
-      <h2>Make every study session count.</h2>
-      <p class="prime-welcome-sheet-description">Your preparation deserves more than ordinary practice. PRIME CBT brings your course-based CBT practice, study materials and learning progress together in one convenient space. Practise at your own pace, revisit topics that need more attention, learn from every attempt and build the confidence to perform at your best. Whether you are preparing for a test or strengthening what you learn in class, take each session one step closer to your academic goals.</p>
-      <p class="prime-welcome-categories">COURSE-BASED CBT PRACTICE <span>•</span> STUDY MATERIALS <span>•</span> TOPIC REVISION <span>•</span> PERFORMANCE TRACKING</p>
-      <div class="prime-welcome-actions" id="primeWelcomeIntroActions">
-        <button class="prime-welcome-start" id="primeWelcomeGetStarted" type="button">Get Started <span aria-hidden="true">→</span></button>
-        
-      </div>
-    </div>
-    <div class="prime-welcome-choice" id="primeWelcomeChoices" hidden aria-live="polite">
-    <p class="prime-welcome-sheet-eyebrow">GET STARTED</p>
-      <h2>Let’s get you started.</h2>
-      <p class="prime-welcome-sheet-description">Join PRIME CBT to practise with your courses, explore helpful study materials and keep your preparation organised. If you already have an account, sign in to pick up where you left off and continue building your confidence, one practice session at a time.</p>
-      <div class="prime-welcome-choice-actions">
-        <a class="prime-welcome-choice-link is-primary" href="/signup.html">Create Account <span aria-hidden="true">→</span></a>
-        <a class="prime-welcome-choice-link is-secondary" href="/login.html">Sign In <span aria-hidden="true">→</span></a>
-      </div>
-    </div>
-  </section>
-</section>
 
+  <div class="pcbt-logo-intro" id="pcbtLogoIntro" aria-label="PRIME CBT logo animation">
+    <div class="pcbt-logo-stage">
+      <svg class="pcbt-logo-ring" viewBox="0 0 360 360" aria-hidden="true"><circle cx="180" cy="180" r="164"/></svg>
+      <svg class="pcbt-logo-art" viewBox="0 0 512 512" role="img" aria-label="PRIME CBT forward mark">
+        <g transform="translate(57 58) scale(.93)" stroke-linejoin="round">
+          <path class="pcbt-draw" d="M54 35 Q54 22 68 22 H95 Q109 22 109 37 V204 Q109 218 95 218 H68 Q54 218 54 204Z"/>
+          <path class="pcbt-draw pcbd-delay" d="M140 15 Q140 2 154 2 H182 Q196 2 196 16 V204 Q196 218 182 218 H154 Q140 218 140 204Z"/>
+          <path class="pcbt-draw pcbd-delay2" d="M230 4 H268 Q282 4 294 15 L373 84 Q385 95 385 111 V132 Q385 148 371 158 L261 228 Q245 238 230 228 Q219 221 219 207 V177 Q219 164 231 156 L308 112 L230 68 Q217 61 217 46 V19 Q217 4 230 4Z"/>
+        </g>
+      </svg>
+      <div class="pcbt-logo-wordmark">PRIME <span>CBT</span></div>
+    </div>
+    <p>PREPARE. PRACTISE. PASS.</p>
+  </div>
+
+  <div class="pcbt-main" id="pcbtMain" hidden>
+    <div class="pcbt-stage">
+      <div class="pcbt-slides" id="pcbtSlides">
+        <article class="pcbt-slide is-active" data-slide="0">
+          <div class="pcbt-art">
+            <svg viewBox="0 0 420 300" role="img" aria-label="Open book and learning resources"><circle class="pcbt-orbit" cx="210" cy="150" r="116"/><g class="pcbt-float"><path class="pcbt-book" d="M70 103q70-31 140 10 70-41 140-10v132q-70-30-140 10-70-40-140-10z"/><path class="pcbt-lines" d="M210 113v132M91 132q53-17 99 8m-99 20q53-17 99 8m140-36q-53-17-99 8m99 20q-53-17-99 8"/></g><g class="pcbt-cap"><path d="m142 79 68-34 68 34-68 34z"/><path d="M163 90v27q47 28 94 0V90m21-11v43"/></g><circle class="pcbt-spark" cx="93" cy="72" r="8"/><circle class="pcbt-spark delay" cx="331" cy="84" r="6"/></svg>
+          </div>
+          <span class="pcbt-kicker">WELCOME TO PRIME CBT</span><h1>Your academic journey.<br><em>One smarter space.</em></h1>
+          <p>Bring university learning, course-based practice and external examination preparation together in one place.</p>
+        </article>
+        <article class="pcbt-slide" data-slide="1">
+          <div class="pcbt-art">
+            <svg viewBox="0 0 420 300" role="img" aria-label="Laptop showing an interactive CBT practice question"><circle class="pcbt-orbit" cx="210" cy="150" r="116"/><g class="pcbt-float"><rect class="pcbt-device" x="75" y="48" width="270" height="184" rx="14"/><rect class="pcbt-screen" x="88" y="61" width="244" height="157" rx="7"/><path class="pcbt-lines" d="M111 86h94m-94 15h170"/><rect class="pcbt-selected" x="108" y="118" width="202" height="35" rx="7"/><circle class="pcbt-dot" cx="127" cy="135" r="7"/><path class="pcbt-check" d="m123 135 4 4 7-9"/><path class="pcbt-lines" d="M145 135h130M111 171h157"/><path class="pcbt-base" d="M48 235h324l-27 16H75z"/></g><g class="pcbt-float-chip"><rect x="17" y="92" width="83" height="34" rx="9"/><text x="58" y="114">PRACTISE</text></g><g class="pcbt-float-chip delayed"><rect x="316" y="36" width="88" height="34" rx="9"/><text x="360" y="58">IMPROVE</text></g></svg>
+          </div>
+          <span class="pcbt-kicker">LEARN · PRACTISE · IMPROVE</span><h1>Practice with purpose.<br><em>Grow in confidence.</em></h1>
+          <p>Work through course questions, understand your progress and strengthen the areas that need attention.</p>
+        </article>
+        <article class="pcbt-slide" data-slide="2">
+          <div class="pcbt-art">
+            <svg viewBox="0 0 420 300" role="img" aria-label="Academic materials and course notes"><circle class="pcbt-orbit" cx="210" cy="150" r="116"/><g class="pcbt-float"><rect class="pcbt-paper" x="119" y="32" width="182" height="236" rx="13"/><path class="pcbt-lines" d="M146 72h125m-125 18h90m-90 38h125m-125 17h112m-112 18h125m-125 38h83"/><rect class="pcbt-selected" x="145" y="204" width="126" height="35" rx="7"/><path class="pcbt-check" d="m160 220 6 6 12-14"/></g><g class="pcbt-float-chip"><rect x="18" y="74" width="84" height="36" rx="9"/><text x="60" y="97">NOTES</text></g><g class="pcbt-float-chip delayed"><rect x="316" y="180" width="88" height="36" rx="9"/><text x="360" y="203">COURSES</text></g></svg>
+          </div>
+          <span class="pcbt-kicker">YOUR LEARNING MATERIALS</span><h1>Keep every resource<br><em>within reach.</em></h1>
+          <p>Access course materials, topic notes and revision resources from the same learning platform.</p>
+        </article>
+        <article class="pcbt-slide" data-slide="3">
+          <div class="pcbt-art">
+            <svg viewBox="0 0 420 300" role="img" aria-label="Animated academic progress chart"><circle class="pcbt-orbit" cx="210" cy="150" r="116"/><g class="pcbt-float"><rect class="pcbt-device" x="66" y="42" width="288" height="212" rx="15"/><text class="pcbt-chart-label" x="93" y="77">YOUR PROGRESS</text><path class="pcbt-axis" d="M100 213V99m0 114h222"/><path class="pcbt-progress-line" d="m117 194 48-34 45 13 47-62 48-29"/><g class="pcbt-chart-dots"><circle cx="117" cy="194" r="6"/><circle cx="165" cy="160" r="6"/><circle cx="210" cy="173" r="6"/><circle cx="257" cy="111" r="6"/><circle cx="305" cy="82" r="6"/></g></g><g class="pcbt-float-chip"><rect x="15" y="105" width="82" height="36" rx="9"/><text x="56" y="128">GROW</text></g><g class="pcbt-float-chip delayed"><rect x="322" y="176" width="84" height="36" rx="9"/><text x="364" y="199">ACHIEVE</text></g></svg>
+          </div>
+          <span class="pcbt-kicker">SEE YOUR PROGRESS CLEARLY</span><h1>Every step forward<br><em>moves you closer.</em></h1>
+          <p>Build consistent study habits, review your performance and celebrate meaningful improvement.</p>
+        </article>
+        <article class="pcbt-slide" data-slide="4">
+          <div class="pcbt-art">
+            <svg viewBox="0 0 420 300" role="img" aria-label="Graduation cap and open book representing achievement"><circle class="pcbt-orbit" cx="210" cy="150" r="116"/><g class="pcbt-float"><path class="pcbt-book" d="M83 160q62-29 127 8 65-37 127-8v80q-62-24-127 12-65-36-127-12z"/><path class="pcbt-lines" d="M210 168v92m-105-75q47-16 91 9m119-9q-47-16-91 9"/></g><g class="pcbt-cap pcbd-achieve"><path d="m139 111 71-36 71 36-71 36z"/><path d="M160 124v24q50 30 100 0v-24m21-13v46"/></g><path class="pcbt-swoosh" d="M78 91q130-95 265 0"/></svg>
+          </div>
+          <span class="pcbt-kicker">PREPARE. PRACTISE. PASS.</span><h1>Take the next step<br><em>with PRIME CBT.</em></h1>
+          <p>Your learning journey starts here. Create your account or sign in to continue.</p>
+        </article>
+      </div>
+      <div class="pcbt-controls">
+        <div class="pcbt-dots" id="pcbtDots" aria-label="Welcome slides">
+          <button type="button" class="is-active" data-go-slide="0" aria-label="Slide 1"></button><button type="button" data-go-slide="1" aria-label="Slide 2"></button><button type="button" data-go-slide="2" aria-label="Slide 3"></button><button type="button" data-go-slide="3" aria-label="Slide 4"></button><button type="button" data-go-slide="4" aria-label="Slide 5"></button>
+        </div>
+        <button class="pcbt-next" id="pcbtNext" type="button">Next <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+    <div class="pcbt-bottom">
+      <div class="pcbt-bottom-copy"><span>YOUR JOURNEY STARTS HERE</span><h2>Prepare with purpose.</h2><p>One platform for your next academic milestone.</p></div>
+      <button class="pcbt-start" id="pcbtStart" type="button">Get Started <span aria-hidden="true">→</span></button>
+    </div>
+    <div class="pcbt-account" id="pcbtAccount" hidden>
+      <div><span class="pcbt-kicker">WELCOME TO PRIME CBT</span><h2>How would you like to continue?</h2><p>Choose an option to enter the existing PRIME CBT platform.</p></div>
+      <a href="/signup.html">Create Account <span>→</span></a><a href="/login.html">Sign In <span>→</span></a>
+    </div>
+  </div>
+</section>
 </main>
 
 <!-- SERVICE WORKER -->
@@ -3174,151 +3281,26 @@ if ("serviceWorker" in navigator) {
 
 <script>
 (function(){
-  const root=document.getElementById('primeWelcome');
-  if(!root)return;
-  const slides=Array.from(root.querySelectorAll('.prime-welcome-slide'));
-  const menuButton=document.getElementById('primeWelcomeMenuButton');
-  const drawer=document.getElementById('primeWelcomeDrawer');
-  const backdrop=document.getElementById('primeWelcomeBackdrop');
-  const getStartedButton=document.getElementById('primeWelcomeGetStarted');
-  const introActions=document.getElementById('primeWelcomeIntroActions');
-  const choices=document.getElementById('primeWelcomeChoices');
-  let active=0, timer=null;
-  const interval=8000;
-
-  // Prepare slideshow images before switching, preventing a blank frame.
-  const imageEls=Array.from(root.querySelectorAll('.prime-welcome-slide img'));
-  const preparedImages=new WeakMap();
-  imageEls.forEach(function(img){
-    img.decoding='async';
-    img.addEventListener('error',function(){
-      if(img.dataset.fallbackTried!=='true'){
-        img.dataset.fallbackTried='true';
-        img.src='https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=72';
-      }else{
-        img.style.display='none';
-        img.parentElement.style.background='linear-gradient(135deg,#171717,#080808)';
-      }
-    });
-  });
-  function prepareImage(img){
-    if(!img)return Promise.resolve();
-    if(preparedImages.has(img))return preparedImages.get(img);
-    // Fetch only the current and next slide image; do not request all nine
-    // full-screen photos during the initial welcome-page load.
-    if(!img.getAttribute('src') && img.dataset.src) img.src=img.dataset.src;
-    const ready=new Promise(function(resolve){
-      function finish(){
-        if(typeof img.decode==='function'){
-          img.decode().catch(function(){}).then(resolve);
-        }else resolve();
-      }
-      if(img.complete){
-        finish();
-      }else{
-        img.addEventListener('load',finish,{once:true});
-        img.addEventListener('error',resolve,{once:true});
-      }
-    });
-    preparedImages.set(img,ready);
-    return ready;
-  }
-  function preloadNextImage(index){
-    const next=(index+1)%imageEls.length;
-    if(imageEls[next]){
-      imageEls[next].loading='eager';
-      prepareImage(imageEls[next]);
-    }
-  }
-
-  function showSlide(next){
-    if(!slides.length)return;
-    next=(next+slides.length)%slides.length;
-    if(next===active)return;
-    const targetImage=imageEls[next];
-    function activate(){
-      slides[active].classList.remove('is-active');
-      active=next;
-      slides[active].classList.add('is-active');
-      preloadNextImage(active);
-    }
-    prepareImage(targetImage).then(activate);
-  }
-  function startSlideshow(){
-    if(timer)window.clearInterval(timer);
-    timer=window.setInterval(function(){showSlide(active+1)},interval);
-  }
-  // Warm the next slide before the first automatic transition.
-  preloadNextImage(active);
-  startSlideshow();
-
-  function setMenu(open,restoreFocus){
-    drawer.classList.toggle('is-open',open);
-    drawer.setAttribute('aria-hidden',String(!open));
-    drawer.toggleAttribute('inert',!open);
-    backdrop.hidden=true;
-    menuButton.setAttribute('aria-expanded',String(open));
-    menuButton.setAttribute('aria-label',open?'Close menu':'Open menu');
-    if(open){
-      const firstLink=drawer.querySelector('a[href]');
-      if(firstLink)firstLink.focus({preventScroll:true});
-    }else if(restoreFocus!==false){
-      menuButton.focus({preventScroll:true});
-    }
-  }
-  function showAccountChoices(shouldFocus){
-    setMenu(false,false);
-    root.classList.add('is-choice-stage');
-    introActions.hidden=true;
-    choices.hidden=false;
-    if(shouldFocus){
-      const firstChoice=choices.querySelector('a');
-      if(firstChoice)firstChoice.focus({preventScroll:true});
-    }
-  }
-
-  // Restore the selected welcome stage after refresh using the URL state.
-  try {
-    const initialParams = new URLSearchParams(window.location.search);
-    if (initialParams.get('auth') === 'choices') {
-      showAccountChoices(false);
-    }
-  } catch(e) {}
-
-  getStartedButton.addEventListener('click',function(){
-    showAccountChoices(true);
-    try{
-      const url=new URL(window.location.href);
-      url.searchParams.set('auth','choices');
-      window.history.replaceState(null,'',url.toString());
-    }catch(e){}
-  });
-  
-  menuButton.addEventListener('click',function(){setMenu(menuButton.getAttribute('aria-expanded')!=='true')});
-  document.addEventListener('pointerdown',function(event){
-    if(menuButton.getAttribute('aria-expanded')==='true'&&!drawer.contains(event.target)&&!menuButton.contains(event.target)){
-      setMenu(false,false);
-    }
-  });
-  document.addEventListener('keydown',function(event){
-    if(menuButton.getAttribute('aria-expanded')!=='true')return;
-    if(event.key==='Escape'){
-      event.preventDefault();
-      setMenu(false);
-      return;
-    }
-    if(event.key==='Tab'){
-      const items=Array.from(drawer.querySelectorAll('a[href],button:not([disabled])'));
-      if(!items.length)return;
-      const first=items[0],last=items[items.length-1];
-      if(event.shiftKey&&document.activeElement===first){
-        event.preventDefault();last.focus();
-      }else if(!event.shiftKey&&document.activeElement===last){
-        event.preventDefault();first.focus();
-      }
-    }
-  });
-  drawer.querySelectorAll('a').forEach(function(link){link.addEventListener('click',function(){setMenu(false)})});
+  'use strict';
+  var root=document.getElementById('primeWelcome');if(!root)return;
+  var intro=document.getElementById('pcbtLogoIntro'),main=document.getElementById('pcbtMain');
+  var slides=Array.from(root.querySelectorAll('.pcbt-slide')),dots=Array.from(root.querySelectorAll('[data-go-slide]'));
+  var next=document.getElementById('pcbtNext'),start=document.getElementById('pcbtStart'),account=document.getElementById('pcbtAccount');
+  var menuButton=document.getElementById('pcbtMenuToggle'),menu=document.getElementById('pcbtMenu');
+  var active=0,timer=null,started=false;
+  function reveal(){if(started)return;started=true;intro.hidden=true;main.hidden=false;show(0);play();}
+  function show(index){active=(index+slides.length)%slides.length;slides.forEach(function(slide,i){slide.classList.toggle('is-active',i===active)});dots.forEach(function(dot,i){dot.classList.toggle('is-active',i===active)});}
+  function play(){if(timer)clearInterval(timer);timer=setInterval(function(){if(!root.classList.contains('is-account-stage'))show(active+1)},7200);}
+  function accountStage(){root.classList.add('is-account-stage');account.hidden=false;if(timer)clearInterval(timer);account.querySelector('a')?.focus({preventScroll:true});}
+  if(!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))window.setTimeout(reveal,3600);
+  intro.addEventListener('click',function(){reveal()});
+  dots.forEach(function(dot){dot.addEventListener('click',function(){reveal();show(Number(dot.dataset.goSlide));play()})});
+  next.addEventListener('click',function(){show(active+1);play()});
+  start.addEventListener('click',accountStage);
+  menuButton.addEventListener('click',function(){var open=menu.classList.toggle('is-open');menuButton.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-hidden',String(!open));});
+  document.addEventListener('click',function(e){if(menu.classList.contains('is-open')&&!menu.contains(e.target)&&!menuButton.contains(e.target)){menu.classList.remove('is-open');menuButton.setAttribute('aria-expanded','false');menu.setAttribute('aria-hidden','true')}});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&menu.classList.contains('is-open')){menu.classList.remove('is-open');menuButton.setAttribute('aria-expanded','false');menu.setAttribute('aria-hidden','true');menuButton.focus()}});
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)reveal();
 })();
 </script>
 
