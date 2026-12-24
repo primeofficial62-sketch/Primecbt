@@ -576,7 +576,7 @@ main.content,
   .copy-id-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:7px 11px;border:1px solid #00E5B0;border-radius:10px;background:#00E5B0;color:#04121A;font:600 .76rem Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 \n
 /* === PROFILE REDESIGN: approved compact student profile layout === */
-.profile-redesign{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px!important;padding:18px!important;padding-bottom:calc(116px + env(safe-area-inset-bottom))!important}
+.profile-redesign{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px!important;padding:18px!important;padding-bottom:24px!important}
 .profile-redesign>*{grid-column:1/-1!important;min-width:0!important}
 .profile-header{display:grid!important;grid-template-columns:60px minmax(0,1fr)!important;align-items:center!important;gap:14px!important;padding:18px!important;border:1px solid #273852!important;border-radius:18px!important;background:#10192B!important;box-shadow:none!important}
 .profile-header .avatar{width:60px!important;height:60px!important;background:#17263B!important;border:1px solid #31435C!important;color:#31D3A2!important;font-family:Inter,system-ui,sans-serif!important;font-size:22px!important}
@@ -713,12 +713,11 @@ html,body{background:#070D1C!important;color:#F8FAFC!important;width:100%;max-wi
     <!-- Content -->
     <main class="content profile-redesign">
 <div class="status full" id="statusBanner" role="alert" hidden><span id="statusText"></span><button type="button" id="statusRetry">Retry</button></div>
-<a class="profile-header user-row full" id="profileHeader" href="account.html" aria-label="Open personal information">
+<section class="academic-card full profile-academic" id="academicCard" aria-labelledby="academicHeading">
+<div class="profile-header user-row" id="profileHeader" aria-label="Student profile">
 <span class="avatar-wrap"><span class="avatar" id="avatar" aria-hidden="true"></span></span>
 <span class="profile-info"><strong class="profile-name" id="profileName">Loading…</strong><span class="profile-meta" id="profileMeta">Loading account…</span><span class="verified-badge" id="verifiedBadge" hidden>Verified student</span><span class="role-chip" id="roleChip" hidden>Student</span></span>
-<svg class="user-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-</a>
-<section class="academic-card full profile-academic" id="academicCard" aria-labelledby="academicHeading">
+</div>
 <p class="academic-eyebrow" id="academicHeading">ACADEMIC INFORMATION</p><h2 class="academic-university" id="academicUniversity">Loading university…</h2><p class="academic-department" id="academicDeptLevel">Loading department and level…</p>
 <div class="academic-divider"></div><a class="academic-courses" href="my-courses.html"><span>My courses</span><strong id="courseCount">— courses</strong></a>
 <a href="account.html" class="academic-link">View academic profile <span aria-hidden="true">→</span></a><p class="academic-empty" id="academicEmpty" hidden>Your academic details have not been added yet. Add them from Personal Information.</p>
@@ -1052,3 +1051,10 @@ html,body{background:#070D1C!important;color:#F8FAFC!important;width:100%;max-wi
 .profile-menu-item[href="home.html#support"]{color:#31D3A2!important}
 .profile-menu-item[href="home.html#support"] .profile-menu-icon{color:#31D3A2!important;background:transparent!important}
 .profile-menu-item[href="home.html#support"]>span{color:#31D3A2!important}
+
+/* Keep identity details inside the Academic Information frame; only one profile action remains. */
+.profile-academic>.profile-header{margin:0 0 18px!important;padding:0 0 16px!important;border:0!important;border-bottom:1px solid #273852!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.profile-academic>.profile-header .user-chevron{display:none!important}
+.profile-academic>.profile-header .role-chip{display:inline-flex!important;align-self:flex-start!important}
+.profile-academic>.profile-header .verified-badge{align-self:flex-start!important}
+.profile-academic .academic-link{display:flex;justify-content:flex-end;align-items:center;gap:6px}
