@@ -144,13 +144,13 @@ function init(){
  addSpaces();buildCommunitySurface();setupActions();
  const avatar=$('primeComposerAvatar');if(avatar)avatar.textContent='You';
  document.addEventListener('click',e=>{if(e.target.closest('#primeExploreSpaceTab')){hideStories();showExplore()}});
- const ready=async()=>{if(!window.supabase?.createClient)return;db=window.supabase.createClient(URL,KEY);const {data}=await db.auth.getSession();if(!data?.session)return;me=data.session.user;
+ const ready=async()=>{if(!window.primeCommunityDb||!window.primeCommunitySession)return;db=window.primeCommunityDb;me=window.primeCommunitySession.user;
   const p=await db.from('profiles').select('id,full_name,avatar_url,school_id').eq('id',me.id).maybeSingle();profile=p.data||{};const admin=await db.rpc('connect_is_super_admin');isSuperAdmin=admin.data===true;if(isSuperAdmin)$('primeStoryOfficialRow').hidden=false;else{const category=$('primeStoryCategory');[...category.options].filter(o=>['campus','opportunities'].includes(o.value)).forEach(o=>o.disabled=true)}
   if(profile.avatar_url){const im=document.createElement('img');im.src=profile.avatar_url;avatar.replaceChildren(im)}else avatar.textContent=initials(profile.full_name);
   await Promise.allSettled([loadStories(),loadMemberPosts()]);
   db.channel('prime-community-redesign-live').on('postgres_changes',{event:'*',schema:'public',table:'community_stories'},loadStories).on('postgres_changes',{event:'*',schema:'public',table:'community_member_posts'},loadMemberPosts).subscribe();
  };
- ready().catch(e=>console.warn('[Community redesign init]',e));
+ if(window.primeCommunityDb&&window.primeCommunitySession)ready().catch(e=>console.warn('[Community redesign init]',e));else window.addEventListener('prime-community-ready',()=>ready().catch(e=>console.warn('[Community redesign init]',e)),{once:true});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
