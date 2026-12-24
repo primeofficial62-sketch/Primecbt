@@ -26,7 +26,8 @@ html.pn-lock{overflow:hidden}.pn-bottom{display:none}
  .pn-drawer-head{display:flex;align-items:center;gap:12px;padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:16px}
  .pn-avatar{width:44px;height:44px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,#27B58A,#31D3A2);color:#06101A;display:flex;align-items:center;justify-content:center;font-weight:700}
  .pn-uname{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pn-usub{font-size:.75rem;color:#AAB7CC;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .pn-list{list-style:none;margin:0;padding:0;flex:1;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+  .pn-list{list-style:none;margin:0;padding:0;flex:1;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+ .pn-utility{display:flex;flex-direction:column;gap:4px;padding-top:14px;margin-top:14px;border-top:1px solid rgba(255,255,255,.10)}
  .pn-link{display:flex;align-items:center;width:100%;min-height:44px;padding:12px;border-radius:12px;background:none;border:0;color:#AAB7CC;font:500 .9rem Inter,system-ui,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
  .pn-link:hover,.pn-link.is-active{background:#10192B;color:#31D3A2}.pn-logout:hover{color:#f87171}
 }
