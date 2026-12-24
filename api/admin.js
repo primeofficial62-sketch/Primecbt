@@ -6468,7 +6468,7 @@ const actions = {
     summaryStatuses.forEach(function(status,index){summary[status]=summaryCounts[index]||0;});
     const indexing = { pending: await safeCount('material_index_jobs', '&status=eq.pending'), running: await safeCount('material_index_jobs', '&status=eq.running'), failed: await safeCount('material_index_jobs', '&status=eq.failed') };
     const material_processing = { pending: await safeCount('material_processing_jobs', '&status=eq.pending'), running: await safeCount('material_processing_jobs', '&status=eq.running'), failed: await safeCount('material_processing_jobs', '&status=eq.failed') };
-    const materials = (await sb('/rest/v1/materials?select=id,title,course,category,qgen_status,qgen_count,qgen_target,qgen_error,created_at,file_url,content_fingerprint&order=created_at.desc&limit=50')).data || [];
+    const materials = (await sb('/rest/v1/materials?select=id,title,course,category,qgen_status,qgen_count,qgen_target,qgen_error,created_at,file_url,file_hash,content_fingerprint&order=created_at.desc&limit=50')).data || [];
     const material_summary = {
       total: await safeCount('materials',''),
       failed: await safeCount('materials','&qgen_status=eq.failed'),
