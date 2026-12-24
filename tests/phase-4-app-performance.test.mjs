@@ -20,7 +20,7 @@ const extractedCss = await Promise.all([
   'phase4-pdf-reader-inline-1.css', 'phase4-materials-inline-1.css',
   'phase4-practice-inline-1.css', 'phase4-profile-inline-1.css',
   'phase4-profile-inline-2.css', 'phase4-community-inline-1.css',
-  'phase4-home-inline-1.css', 'phase4-home-inline-2.css', 'phase4-home-inline-3.css',
+  'phase4-home-inline-2.css', 'phase4-home-inline-3.css',
   'phase4-signup-inline-1.css', 'phase4-signup-inline-2.css',
   'phase4-login-inline-1.css', 'phase4-login-inline-2.css',
   'phase4-auth-inline-1.css', 'phase4-auth-inline-2.css'
@@ -80,7 +80,7 @@ test('large page styles are externalized in cascade-preserving cacheable groups'
     assert.doesNotMatch(markup, /<style\b/i);
     assert.match(html, /assets\/phase4-[a-z-]+-inline-\d+\.css\?v=20261224/);
   }
-  assert.equal(extractedCss.length, 17);
+  assert.equal(extractedCss.length, 16);
   assert.ok(extractedCss.every(css => css.trim().length > 50));
 });
 
