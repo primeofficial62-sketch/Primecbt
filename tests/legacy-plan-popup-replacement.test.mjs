@@ -22,13 +22,13 @@ test("home preview entry and automatic popup require server allowlist approval",
   assert.match(popup, /client\.rpc\('prime_pro_popup_status'\)/);
   assert.match(popup, /access\.enabled !== true \|\| access\.allowed !== true/);
   assert.match(popup, /entry\.hidden = true/);
-  assert.match(popup, /Access check failed; popup remains hidden/);
+  assert.match(popup, /Access check failed; dropdown entry remains hidden/);
 });
 
 
 test("home premium intro is locked before opening and cannot replay on repeated auth events", () => {
   assert.match(popup, /inFlightUser/);
-  assert.match(popup, /if \(!userId \|\| started \|\| inFlightUser === userId\) return/);
+  assert.match(popup, /if \(!userId \|\| startedUser === userId \|\| inFlightUser === userId\) return/);
   assert.match(popup, /localStorage\.setItem\(popupKey, '1'\)/);
   assert.doesNotMatch(popup, /started = false;\s*startForUser\(session\.user\)/);
   assert.match(popup, /entryBound/);

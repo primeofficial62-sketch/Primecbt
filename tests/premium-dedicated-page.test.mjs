@@ -54,3 +54,19 @@ test("main Profile My Plan shortcut routes to the dedicated Premium page", () =>
   assert.match(profile, /PrimePro\.init\(sb, \{ intro: false \}\)/);
   assert.match(profile, /PrimePro\.status\(\)/);
 });
+
+
+test("Premium interface uses one consistent PRIME CBT Premium identity", () => {
+  const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
+  const popup = readFileSync(new URL("../prime-pro-popup.js", import.meta.url), "utf8");
+  const quota = readFileSync(new URL("../quota.js", import.meta.url), "utf8");
+  const receipt = readFileSync(new URL("../pro.js", import.meta.url), "utf8");
+  assert.ok(home.includes('id="primeGoProEntry" hidden>✦ PRIME CBT Premium</button>'));
+  assert.doesNotMatch(home, /PRIME CBT Pro · Go Pro/);
+  assert.match(proUi, /title = 'PRIME CBT Premium';/);
+  assert.match(proUi, /title = 'PRIME CBT Premium is active';/);
+  assert.match(proUi, /title = 'PRIME CBT Premium is coming soon';/);
+  assert.match(popup, /window.location.assign\\('\/premium.html'\\)/);
+  assert.match(quota, /PRIME CBT Premium includes:/);
+  assert.match(receipt, /Open PRIME CBT Premium/);
+});

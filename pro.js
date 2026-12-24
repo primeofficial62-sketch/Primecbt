@@ -61,7 +61,7 @@ function receiptHtml(p, name) {
         <tr><td style="padding:14px 0 4px;color:#f1f5f9;font-weight:bold;font-size:15px">Amount paid</td><td style="padding:14px 0 4px;color:#34d399;font-weight:bold;font-size:18px;text-align:right">${naira(p.amount_kobo)}</td></tr>
       </table>
       ${test ? '<p style="background:#1e293b;color:#fbbf24;font-size:12px;border-radius:8px;padding:10px 12px;margin:0 0 18px">This was a TEST payment. No money was charged.</p>' : ''}
-      <a href="${SITE}/home.html" style="display:inline-block;background:#10b981;color:#052e1b;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:10px">Start using Pro</a>
+      <a href="${SITE}/home.html" style="display:inline-block;background:#10b981;color:#052e1b;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:10px">Open PRIME CBT Premium</a>
     </div>
   </div>
   <p style="color:#64748b;font-size:12px;text-align:center;margin-top:18px">Keep this email as your proof of payment. Questions? Reply to this email.</p>
