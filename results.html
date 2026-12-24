@@ -276,6 +276,8 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     #reviewSection .rev-exp,#reviewSection .review-count,#reviewSection .review-topic{color:#B9C7D9!important}
     #reviewSection .review-empty{border-color:#263651!important;color:#B9C7D9!important}
     #reviewSection .rev-item.bad,#reviewSection .rev-item.good{border-color:#263651!important}
+    .status{background:#10192B!important;border:1px solid #263651!important;color:#D6E0EC!important}.status strong{color:#31D3A2!important}.status button{background:#31D3A2!important;color:#070D1C!important;border-color:#31D3A2!important}
+    .center-state{background:#10192B!important;border-color:#263651!important;color:#B9C7D9!important}.center-state a{color:#31D3A2!important}.spinner{border-color:#263651!important;border-top-color:#31D3A2!important}
     #reviewSection img{background:#10192B!important}
     @media(min-width:560px){.stats-grid{gap:14px}.stat-card{min-height:104px}}
     @media(prefers-reduced-motion:reduce){.btn{transition:none!important}}
@@ -532,7 +534,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         return '<article class="rev-item ' + (state === 'good' ? 'good' : 'bad') + '">' +
           '<div class="rev-head"><span class="rev-num">Question ' + (x.pos + 1) + '</span><span class="tag ' + state + '">' + tagText + '</span></div>' +
           topic + '<div class="rev-q">' + esc(x.question) + '</div>' + figure + youBlock + correctBlock +
-          '<details class="review-details"><summary>Review all options and explanation</summary>' + choices + exp + '</details></article>';
+          '<details class="review-details" open><summary>Review all options and explanation</summary>' + choices + exp + '</details></article>';
       }).join('');
     }
 
@@ -592,6 +594,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     $('viewReviewBtn').addEventListener('click', () => {
       const section = $('reviewSection');
       section.hidden = !section.hidden;
+      if (!section.hidden) { reviewFilter = 'all'; renderReview(); }
       $('viewReviewBtn').textContent = section.hidden ? 'View answer review' : 'Hide answer review';
       if (!section.hidden) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
