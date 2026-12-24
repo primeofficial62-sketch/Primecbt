@@ -534,7 +534,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       }
       $('reviewList').innerHTML = filtered.map(x => {
         const selectedLabel = x.selectedIdx >= 0 && x.selectedIdx < x.options.length
-          ? (LETTERS[x.selectedIdx] || (x.selectedIdx + 1)) + '. ' + optText(x.options[x.selectedIdx]
+          ? (LETTERS[x.selectedIdx] || (x.selectedIdx + 1)) + '. ' + optText(x.options[x.selectedIdx])
           : 'Answer unavailable';
         const explanation = x.explanation || 'Explanation not available for this question yet.';
         return '<article class="rev-item bad">' +
@@ -606,11 +606,6 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       $('viewReviewBtn').textContent = section.hidden ? 'View answer review' : 'Hide answer review';
       if (!section.hidden) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-    $('tabWrong').addEventListener('click', () => { reviewFilter = 'wrong'; renderReview(); });
-    $('tabUnanswered').addEventListener('click', () => { reviewFilter = 'unanswered'; renderReview(); });
-    $('tabCorrect').addEventListener('click', () => { reviewFilter = 'correct'; renderReview(); });
-    $('tabAll').addEventListener('click', () => { reviewFilter = 'all'; renderReview(); });
-    $('reviewSearch').addEventListener('input', e => { reviewQuery = e.target.value || ''; renderReview(); });
     document.addEventListener('DOMContentLoaded', load);
   })();
   </script>
