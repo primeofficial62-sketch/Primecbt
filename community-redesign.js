@@ -112,7 +112,7 @@ async function toggleMemberComments(id,card){
 function openPostComposer(){ $('primeCommunityComposerModal').hidden=false; $('primePostBody').focus()}
 function setupActions(){
 $('primeOpenComposer').addEventListener('click',openPostComposer);$('primeComposerMedia').addEventListener('click',openPostComposer);$('primeComposerAvatar').addEventListener('click',()=>location.href='profile.html');
- $('primePostFile').addEventListener('change',e=>showFilePreview(e.target.files?.[0],$('primePostPreview')));$('primeStoryFile').addEventListener('change',e=>showFilePreview(e.target.files?.[0],$('primeStoryPreview')));
+ $('primePostFile').addEventListener('change',e=>showFilePreview(e.target.files?.[0],$('primePostPreview')));
  $('primePublishPost').addEventListener('click',publishPost);
  document.querySelectorAll('[data-prime-close]').forEach(b=>b.addEventListener('click',()=>b.closest('.prime-redesign-backdrop').hidden=true));
  $('primeCommunityComposerModal').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.hidden=true});
