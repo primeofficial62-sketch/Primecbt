@@ -48,6 +48,8 @@ test("central usage RPC records events and enforces daily, weekly and monthly pl
   assert.match(usageMigration, /date_trunc\('month'/);
   assert.match(usageMigration, /PREMIUM_USAGE_LIMIT_REACHED/);
   assert.match(usageMigration, /grace_24h/);
+  assert.match(usageMigration, /prime_premium_feature_allowed\(p_feature_key text\)/);
+  assert.match(usageMigration, /status ->> 'is_unlimited'/);
   assert.match(usageMigration, /interval '24 hours'/);
   assert.match(usageMigration, /Africa\/Lagos/);
 });
