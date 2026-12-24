@@ -2360,7 +2360,7 @@
       if ((!pdfDoc && !officeMode) || !material || !sheetPage) return;
       abortActiveExplain();
       const n = sheetPage;
-      const ck = exKey(n, mode);
+      const ck = exKey(n, mode) + (mode === 'simpler' && focusText ? '|' + focusText : '');
       setExMode(mode);
       if (mode === 'question') lastExplainQuestion = String(question || '').trim().slice(0, 2000);
 
