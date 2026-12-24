@@ -76,6 +76,10 @@ test("AI-protected Worker routes consume activity before executing premium reque
   assert.match(worker, /PREMIUM_USAGE_LIMIT_REACHED/);
   assert.match(worker, /upgrade_prompt/);
   assert.match(worker, /Upgrade your plan in Profile/);
+  assert.match(worker, /source: new URL\(request\.url\)\.pathname/);
+  assert.match(worker, /learn_summary: "learn_ai_summaries"/);
+  assert.match(worker, /learn_flashcards: "learn_ai_flashcards"/);
+  assert.doesNotMatch(worker, /p_metadata: \{ source: path \}/);
   assert.doesNotMatch(worker, /rest\/v1\/rpc\/prime_premium_feature_allowed/);
 });
 
