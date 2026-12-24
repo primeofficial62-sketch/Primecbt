@@ -5,7 +5,6 @@ import test from "node:test";
 const page = readFileSync(new URL("../premium.html", import.meta.url), "utf8");
 const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
 const homeCss = [
-  readFileSync(new URL("../assets/phase4-home-inline-1.css", import.meta.url), "utf8"),
   readFileSync(new URL("../assets/phase4-home-inline-2.css", import.meta.url), "utf8"),
   readFileSync(new URL("../assets/phase4-home-inline-3.css", import.meta.url), "utf8")
 ].join('\\n');
