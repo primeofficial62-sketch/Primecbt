@@ -3092,7 +3092,7 @@ html body #primeWelcome.prime-welcome{position:relative!important;isolation:isol
 #primeWelcome .pcbt-logo-stage{width:min(300px,72vw);aspect-ratio:1;position:relative;display:grid;place-items:center}
 #primeWelcome .pcbt-logo-ring{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--pcbt-mint);stroke-width:2;stroke-linecap:round;stroke-dasharray:1030;stroke-dashoffset:1030;transform:rotate(-90deg);animation:pcbt-ring 1.65s ease 3.1s forwards}
 #primeWelcome .pcbt-logo-art{position:absolute;width:72%;height:72%;overflow:visible}
-#primeWelcome .pcbt-draw{fill:var(--pcbt-mint);stroke:var(--pcbt-mint);stroke-width:2;stroke-dasharray:850;stroke-dashoffset:850;animation:pcbt-draw 1.05s ease forwards}
+#primeWelcome .pcbt-draw{fill:transparent;stroke:var(--pcbt-mint);stroke-width:2;stroke-dasharray:850;stroke-dashoffset:850;animation:pcbt-draw 1.05s ease forwards}
 #primeWelcome .pcbd-delay{animation-delay:.85s}.pcbd-delay2{animation-delay:1.7s}
 #primeWelcome .pcbt-logo-wordmark{position:absolute;top:76%;font-size:clamp(19px,5vw,27px);font-weight:900;letter-spacing:.19em;opacity:0;transform:translateY(9px);animation:pcbt-wordmark .65s ease 4.65s forwards}
 #primeWelcome .pcbt-logo-wordmark span{color:var(--pcbt-mint)}
@@ -3148,7 +3148,7 @@ html body #primeWelcome.prime-welcome{position:relative!important;isolation:isol
 #primeWelcome.is-account-stage .pcbt-slides,#primeWelcome.is-account-stage .pcbt-controls,#primeWelcome.is-account-stage .pcbt-bottom{display:none}
 #primeWelcome.is-account-stage .pcbt-account{display:block}
 #primeWelcome .pcbt-account[hidden]{display:none}
-@keyframes pcbt-draw{to{stroke-dashoffset:0}}
+@keyframes pcbt-draw{0%{stroke-dashoffset:850;fill:transparent}82%{stroke-dashoffset:0;fill:transparent}100%{stroke-dashoffset:0;fill:var(--pcbt-mint)}}
 @keyframes pcbt-ring{to{stroke-dashoffset:0}}
 @keyframes pcbt-wordmark{to{opacity:1;transform:none}}
 @keyframes pcbt-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
@@ -3157,7 +3157,7 @@ html body #primeWelcome.prime-welcome{position:relative!important;isolation:isol
 @keyframes pcbt-spark{0%,100%{opacity:.35;transform:scale(.7)}50%{opacity:1;transform:scale(1.3)}}
 @keyframes pcbt-chart{to{stroke-dashoffset:0}}
 @media(max-width:640px){#primeWelcome .pcbt-header{height:66px;flex-basis:66px;padding-inline:20px}#primeWelcome .pcbt-logo-intro{min-height:calc(100svh - 66px)}#primeWelcome .pcbt-main{padding:16px 20px max(22px,env(safe-area-inset-bottom))}#primeWelcome .pcbt-slides{min-height:clamp(405px,63svh,570px)}#primeWelcome .pcbt-art{height:clamp(175px,27svh,230px);margin-bottom:13px}#primeWelcome .pcbt-slide h1{font-size:clamp(29px,8vw,40px)}#primeWelcome .pcbt-slide>p{font-size:13px;line-height:1.65}#primeWelcome .pcbt-controls{margin-top:12px;gap:19px}#primeWelcome .pcbt-bottom{margin-top:22px;padding:16px;align-items:flex-start;flex-direction:column}#primeWelcome .pcbt-start{width:100%}}
-@media(prefers-reduced-motion:reduce){#primeWelcome *,#primeWelcome *:before,#primeWelcome *:after{animation:none!important;transition:none!important}#primeWelcome .pcbt-logo-ring{stroke-dashoffset:0}#primeWelcome .pcbt-draw{stroke-dashoffset:0}#primeWelcome .pcbt-logo-wordmark,#primeWelcome .pcbt-logo-intro>p{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#primeWelcome *,#primeWelcome *:before,#primeWelcome *:after{animation:none!important;transition:none!important}#primeWelcome .pcbt-logo-ring{animation:pcbt-ring 1.65s ease 3.1s forwards!important}#primeWelcome .pcbt-draw{animation-name:pcbt-draw!important}#primeWelcome .pcbt-logo-wordmark{animation:pcbt-wordmark .65s ease 4.65s forwards!important}#primeWelcome .pcbt-logo-intro>p{animation:pcbt-wordmark .6s ease 4.95s forwards!important}}
 </style>
 </head>
 
