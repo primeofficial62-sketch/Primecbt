@@ -5373,6 +5373,7 @@ const actions = {
       limits[key] = {
         enabled: current.enabled !== false,
         upgrade_prompt: current.upgrade_prompt !== false,
+        expiry_behavior: current.expiry_behavior === 'grace_24h' ? 'grace_24h' : 'block',
         plans: {}
       };
       ['basic','pro','elite'].forEach(function (plan) {
@@ -5396,9 +5397,12 @@ const actions = {
     PREMIUM_FEATURE_KEYS.forEach(function (key) {
       const source = input[key] && typeof input[key] === 'object' ? input[key] : {};
       const sourcePlans = source.plans && typeof source.plans === 'object' ? source.plans : {};
+      const expiryBehavior = source.expiry_behavior || 'block';
+      if (!['block','grace_24h'].includes(expiryBehavior)) throw new HttpError(400, 'Choose immediate block or 24-hour grace for ' + key + '.');
       normalized[key] = {
         enabled: source.enabled !== false,
         upgrade_prompt: source.upgrade_prompt !== false,
+        expiry_behavior: expiryBehavior,
         plans: {}
       };
       ['basic','pro','elite'].forEach(function (plan) {
