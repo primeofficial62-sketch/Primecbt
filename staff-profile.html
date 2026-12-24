@@ -22,7 +22,7 @@
 .field small{display:block;color:#94A3B8;font-size:10px;margin-bottom:5px}.field strong{font-size:12px;overflow-wrap:anywhere}
 .description{color:#CBD5E1;font-size:12px;line-height:1.6;margin:0}
 .menu{overflow:hidden}.item{display:flex;align-items:center;gap:12px;padding:15px 14px;min-height:62px;border-bottom:1px solid rgba(148,163,184,.12);color:#F8FAFC;text-decoration:none}
-.item:last-child{border:0}.glyph{width:36px;height:36px;display:grid;place-items:center;flex:0 0 36px;border-radius:11px;background:#172B3C;color:#31D3A2;font-size:17px}
+.item:last-child{border:0}.item-action{width:100%;border:0;background:transparent;text-align:left;font:inherit;cursor:pointer}.item-action:disabled{opacity:.6}.glyph{width:36px;height:36px;display:grid;place-items:center;flex:0 0 36px;border-radius:11px;background:#172B3C;color:#31D3A2;font-size:17px}
 .item span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.item strong{font-size:12px}.item small{font-size:10px;color:#94A3B8}.arrow{color:#94A3B8;font-size:20px}
 @media(min-width:640px){.shell{padding:26px 22px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:22px}}
 </style>
@@ -39,6 +39,7 @@
 <a class="item" href="staff-dashboard.html"><span class="glyph">▦</span><span><strong>Staff workspace</strong><small>Open your role-specific dashboard</small></span><b class="arrow">›</b></a>
 <a class="item" href="account.html"><span class="glyph">♙</span><span><strong>Personal information</strong><small>Manage your contact and account details</small></span><b class="arrow">›</b></a>
 <a class="item" href="settings.html"><span class="glyph">⚙</span><span><strong>Account settings</strong><small>Manage your security and preferences</small></span><b class="arrow">›</b></a>
+<button class="item item-action" id="staffSignOut" type="button"><span class="glyph">↪</span><span><strong>Sign out</strong><small>Safely sign out of your staff account</small></span><b class="arrow">›</b></button>
 </nav>
 </section>
 </main>
