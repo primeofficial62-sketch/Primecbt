@@ -635,7 +635,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       wantMax: false,
       kind: 'generic',          // quick | weak | past | timed | mock | generic
       pace: 60,                 // seconds per question (timed)
-      maxQ: null,               // General Practice question cap (from plan_limits, only when limits are on)
+      maxQ: null,               // null = unlimited plan; Basic is capped at 10 questions per session
       weakIds: []
     };
 
@@ -1019,7 +1019,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 
     /* ---------- Render ---------- */
     // General Practice question cap (only set while the Free Plan limits are switched on)
-    const capQ = () => state.maxQ ? state.maxQ : Infinity;
+    const capQ = () => state.maxQ === null ? Infinity : Math.max(1, Number(state.maxQ) || 10);
     function countOptions() {
       const avail = Math.min(poolSize(), capQ());
       if (avail <= 0) return [];
@@ -1118,7 +1118,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       const avail = poolSize();
       const countInput = $('practiceQuestionCount');
       const minutesInput = $('practiceMinutes');
-      if (countInput) { countInput.max = String(Math.max(1, avail)); countInput.value = String(state.count || 10); }
+      if (countInput) { countInput.max = String(Math.max(1, Math.min(avail, capQ()))); countInput.value = String(state.count || 10); }
       if (minutesInput) minutesInput.value = String(state.practiceMinutes || 10);
       $('timeTotal').replaceChildren();
       if (isTimed() && state.count) {
@@ -1371,6 +1371,10 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       show('loading');
       setLive('connecting');
       try {
+        const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
+        if (premiumError || !premium) throw premiumError || new Error('Could not verify your practice plan.');
+        state.maxQ = premium?.feature_flags?.unlimited_practice === true ? null : 10;
+
         state.course = await resolveCourse();
         if (!state.course) {
           el.sub.textContent = 'Course not found';
