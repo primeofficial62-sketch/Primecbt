@@ -1276,7 +1276,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 
     el.start.addEventListener('click', async () => {
       if (!state.course || !(state.count > 0) || (state.kind === 'mock' && poolSize() < 30)) return;
-      // Advanced Practice Modes are available only to the private preview account until Premium goes live.
+      // Advanced Practice Modes require an active plan entitlement.
       if (state.kind === 'weak') {
         el.start.disabled = true;
         el.startLabel.textContent = 'Checking Premium access…';
@@ -1284,9 +1284,9 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
           const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
           if (premiumError) throw premiumError;
           if (premium?.feature_flags?.advanced_practice_modes !== true) {
-            showMessage('Advanced Practice Modes are in Premium preview',
-              'Weak Topics practice is currently available only to the approved PRIME-CBT Premium test account. Your regular practice remains unchanged.',
-              'Back to Practice', () => { location.href = CONFIG.fallbackPage; });
+            showMessage('Weak Topics is a Premium feature',
+              'Upgrade to an eligible PRIME CBT plan to use Weak Topics. Basic practice remains available with up to 10 questions per session.',
+              'View Plans', () => { location.href = 'premium.html'; });
             return;
           }
         } catch (_) {
@@ -1300,8 +1300,8 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         }
       }
 
-      // Full Mock Exams are private-preview Premium functionality.
-      // The server-side entitlement RPC is checked before building a session URL.
+      // Full Mock Exams require an active plan entitlement. The server-side
+      // entitlement RPC is checked again before building a session URL.
       if (state.kind === 'mock') {
         el.start.disabled = true;
         el.startLabel.textContent = 'Checking Premium access…';
@@ -1309,9 +1309,9 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
           const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
           if (premiumError) throw premiumError;
           if (premium?.feature_flags?.full_mock_exams !== true) {
-            showMessage('Mock Exams are in Premium preview',
-              'Full-length Mock Exams are currently available only to the approved PRIME-CBT Premium test account. Your normal practice is unchanged.',
-              'Back to Practice', () => { location.href = CONFIG.fallbackPage; });
+            showMessage('Full Mock Exams are a Premium feature',
+              'Upgrade to an eligible PRIME CBT plan to access full-length mock examinations. Basic practice remains available with up to 10 questions per session.',
+              'View Plans', () => { location.href = 'premium.html'; });
             return;
           }
         } catch (premiumError) {
@@ -1374,6 +1374,18 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
         if (premiumError || !premium) throw premiumError || new Error('Could not verify your practice plan.');
         state.maxQ = premium?.feature_flags?.unlimited_practice === true ? null : 10;
+        if (state.kind === 'weak' && premium?.feature_flags?.advanced_practice_modes !== true) {
+          showMessage('Weak Topics is a Premium feature',
+            'Upgrade to an eligible PRIME CBT plan to practise directly from your weak-topic history. Basic practice remains available with up to 10 questions per session.',
+            'View Plans', () => { location.href = 'premium.html'; });
+          return;
+        }
+        if (state.kind === 'mock' && premium?.feature_flags?.full_mock_exams !== true) {
+          showMessage('Full Mock Exams are a Premium feature',
+            'Upgrade to an eligible PRIME CBT plan to access full-length mock examinations. Basic practice remains available with up to 10 questions per session.',
+            'View Plans', () => { location.href = 'premium.html'; });
+          return;
+        }
 
         state.course = await resolveCourse();
         if (!state.course) {
