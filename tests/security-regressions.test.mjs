@@ -14,7 +14,8 @@ test('active CBT question reads never request answer-key columns directly', asyn
   assert.match(cbt, /p_attempt_id:S\.attemptId/);
   assert.match(cbt, /if \(instant\)/);
   assert.match(cbt, /restorePracticeFeedback\(\)/);
-  assert.match(cbt, /rpc\(['"]submit_practice_session_once['"]/);\n  assert.match(cbt, /p_attempt_id: S\.attemptId/);
+  assert.match(cbt, /rpc\(['"]submit_practice_session_once['"]/);
+  assert.match(cbt, /p_attempt_id:S\.attemptId/);
   assert.match(practice, /rpc\(['"]question_counts['"]/);
   assert.doesNotMatch(practice, /questions\(count\)/);
   const scripts = [];
