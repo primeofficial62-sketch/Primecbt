@@ -427,7 +427,33 @@
       .value-label { font-size:.78rem; max-width:38%; }
     }
 
-  </style>
+  
+/* Solid navy settings surfaces; category icons use navy/neutral rather than mint tiles. */
+.settings-card,
+.selectable-list,
+.note:not(.error) {
+  background:#10192B!important;
+  background-color:#10192B!important;
+  border:1px solid #304766!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.22)!important;
+  opacity:1!important;
+}
+.settings-grid .settings-card { background:#10192B!important; }
+.settings-item { background-color:#10192B!important; opacity:1!important; }
+.settings-item.static { background:#10192B!important; }
+.item-ico {
+  background:#070D1C!important;
+  background-color:#070D1C!important;
+  border:1px solid #304766!important;
+  color:#D6E2F2!important;
+  box-shadow:none!important;
+}
+.settings-card .settings-item + .settings-item { border-top-color:#2A405C!important; }
+.section-title { color:#C7D4E8!important; }
+
+</style>
   <link rel="stylesheet" href="nav.css">
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
