@@ -1075,7 +1075,7 @@ body.community-page .pn-item.is-active,body.community-page .pn-item[aria-current
 .prime-story-ring{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#31D3A2,#51a8ff,#31D3A2);padding:2px}
 .prime-story-avatar{width:100%;height:100%;display:grid;place-items:center;overflow:hidden;border:2px solid #070D1C;border-radius:50%;background:#132137;color:#31D3A2;font-weight:800}
 .prime-story-avatar img{width:100%;height:100%;object-fit:cover}
-.prime-story-item.is-official .prime-story-ring{background:conic-gradient(#f0bd5b,#31D3A2,#f0bd5b)}
+.prime-story-item.is-official .prime-story-ring{background:conic-gradient(#31D3A2,#6caeff,#31D3A2)}
 .prime-story-name i{font-style:normal;color:#31D3A2;font-size:8px}
 .prime-member-composer{display:flex;align-items:center;gap:9px;padding:10px 11px;margin:0 0 10px;border:1px solid #263853;border-radius:15px;background:#10192B}
 .prime-composer-avatar,.prime-member-avatar{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#1a2b43;color:#31D3A2;font-weight:800}
