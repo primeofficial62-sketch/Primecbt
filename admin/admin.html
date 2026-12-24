@@ -4869,18 +4869,15 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       $('pk_save').onclick = async function () {
         var name = $('pk_name').value.trim();
         var price = Number($('pk_price').value), old = $('pk_old').value === '' ? 0 : Number($('pk_old').value), months = $('pk_months') ? Number($('pk_months').value) : 3;
-        var benefits = $('pk_ben').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
         var order = $('pk_order').value === '' ? 0 : Number($('pk_order').value);
         if (!name || name.length > 50) return toast('Enter a package name (maximum 50 characters).', true);
         if (!Number.isInteger(price) || price < 100 || price > 1000000) return toast('Enter a whole-naira price between ₦100 and ₦1,000,000.', true);
         if (old && (!Number.isInteger(old) || old <= price || old > 1000000)) return toast('The regular price must be a whole-naira amount higher than the selling price.', true);
         if (!Number.isInteger(months) || months < 1 || months > 36) return toast('Package duration must be between 1 and 36 whole months.', true);
         if (!Number.isInteger(order) || order < 0 || order > 999) return toast('Display order must be between 0 and 999.', true);
-        if (benefits.length > 8 || benefits.some(function (x) { return x.length > 120; })) return toast('Use at most 8 benefits, with no more than 120 characters each.', true);
         var data = {
           name: name, price_kobo: Math.round(price * 100), original_price_kobo: old ? Math.round(old * 100) : null,
           months: fixedDuration ? r.months : months, sort_order: order, active: $('pk_active').checked,
-          benefits: benefits
         };
         if (!r) data.code = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') + '_' + months + 'm';   // a package's code never changes after it is created
         try { await api('save', { table: 'pro_packages', id: r ? r.id : undefined, data: data }); toast('Saved'); renderPro(); }
