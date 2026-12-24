@@ -2356,7 +2356,7 @@
       }
     }
 
-    async function runExplain(mode, question = '') {
+    async function runExplain(mode, question = '', focusText = '') {
       if ((!pdfDoc && !officeMode) || !material || !sheetPage) return;
       abortActiveExplain();
       const n = sheetPage;
@@ -2409,6 +2409,7 @@
             page: n,
             mode,
             ...payload,
+            ...(mode === 'simpler' && focusText ? { focus_text: String(focusText).slice(0, 1000) } : {}),
             ...(['solve', 'question'].includes(mode) ? {
               question: String(question || '').trim().slice(0, 2000),
               ...(mode === 'question' ? { question_history: explainQuestionHistory.slice(-8) } : {})
@@ -2747,7 +2748,8 @@
     $('exMore').addEventListener('click', () => runExplain('more'));
     $('exSimpler').addEventListener('click', () => {
       if (!officeMode) sheetPage = currentPage;
-      runExplain('simpler');
+      const selectedConcept = String(window.getSelection && window.getSelection().toString() || '').trim().slice(0, 1000);
+      runExplain('simpler', '', selectedConcept);
     });
     $('exExample').addEventListener('click', () => runExplain('example'));
     $('exNextPage').addEventListener('click', () => {
