@@ -34,7 +34,8 @@ test("PDF Reader exposes page question solving, full-material summaries and flas
   assert.match(html, /fetch\('\/api\/study-tools'/);
   assert.match(html, /action, material_id: String\(materialAtStart\.id\)/);
   assert.match(tools, /if \(action === "summary"\)/);
-  assert.match(tools, /if \(action === "flashcards"\)/);
+  assert.match(tools, /Make 15 flashcards from the attached PDF\/material/);
+  assert.match(html, /Array\.isArray\(data\.cards\) \? data\.cards/);
   assert.match(html, /ex-pdf-flashcard/);
 });
 
