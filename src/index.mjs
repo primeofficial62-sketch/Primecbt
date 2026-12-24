@@ -56,7 +56,9 @@ async function premiumFeatureForRequest(request) {
       exam_insights: "learn_exam_insights", audio_explainer: "audio_explainer",
       video_recommendations: "ai_video_recommendations",
       personalised_plan: "learn_personalised_learning",
-      compare_documents: "ai_summaries"
+      compare_documents: "ai_summaries",
+      learn_summary: "learn_ai_summaries", learn_flashcards: "learn_ai_flashcards",
+      learn_mastery_test: "learn_mastery_tests", learn_exam_insights: "learn_exam_insights"
     };
     return map[action] || "ai_tutor";
   }
@@ -93,7 +95,7 @@ async function primeAiAccessResponse(request, env) {
     const response = await fetch(url + "/rest/v1/rpc/prime_consume_premium_activity", {
       method: "POST",
       headers: { apikey: key, authorization: "Bearer " + token, "content-type": "application/json" },
-      body: JSON.stringify({ p_feature_key: featureKey, p_units: 1, p_metadata: { source: path } }),
+      body: JSON.stringify({ p_feature_key: featureKey, p_units: 1, p_metadata: { source: new URL(request.url).pathname } }),
       signal: AbortSignal.timeout(7000)
     });
     if (!response.ok) {
