@@ -58,3 +58,13 @@ test('Manage Your Plan preserves Basic, Pro and Elite selection and prevents rep
   assert.match(premiumUi, /if \(isCurrent\) \{[\s\S]*?continueBtn\.disabled = true/);
   assert.match(premiumUi, /currentId === 'unlimited'[\s\S]*?continueBtn\.disabled = true/);
 });
+
+
+test('Premium and Unlimited admin actions require their dedicated sub-admin permissions', () => {
+  const authorization = adminApi.slice(adminApi.indexOf('async function authorizeSubadmin'), adminApi.indexOf('/* ---------- helpers ---------- */'));
+  assert.match(authorization, /premium_get:'pro_view'/);
+  assert.match(authorization, /premium_set:'pro_manage'/);
+  assert.match(authorization, /premium_unlimited_list:'pro_view'/);
+  assert.match(authorization, /premium_unlimited_grant:'pro_unlimited_grant'/);
+  assert.match(authorization, /premium_unlimited_revoke:'pro_unlimited_grant'/);
+});
