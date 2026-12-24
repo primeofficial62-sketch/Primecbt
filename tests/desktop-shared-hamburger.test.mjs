@@ -29,3 +29,10 @@ test('Practice, Materials and Profile load the updated shared desktop drawer scr
     assert.ok(page.includes('data-nav="bottom-only"'));
   }
 });
+
+
+test('desktop hamburger is fixed independently of each page header and Learn is the mobile label', () => {
+  assert.ok(nav.includes("['materials.html', 'Learn', I.materials]"));
+  assert.ok(nav.includes("['materials.html', 'Learn']"));
+  assert.ok(nav.includes("burger.className = 'pn-burger pn-burger--float'"));
+});
