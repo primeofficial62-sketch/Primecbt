@@ -256,7 +256,17 @@ function renderCoursePdfMaterials(){
    const head=document.createElement('div');head.className='learn-pdf-head';
    const title=document.createElement('b');title.className='learn-pdf-title';title.textContent=String(m.title||'PDF material').trim();
    const open=document.createElement('button');open.type='button';open.className='learn-pdf-open';open.textContent='Open PDF';open.setAttribute('aria-label','Open '+courseCode+' PDF');
-   open.addEventListener('click',()=>{location.href='pdf-reader.html?id='+encodeURIComponent(m.id);});
+   open.addEventListener('click',async()=>{
+      open.disabled=true;
+      try{
+        const usage=await db.rpc('prime_consume_premium_activity',{p_feature_key:'learn_study_resources',p_units:1,p_metadata:{material_id:String(m.id)}});
+        if(usage.error||!usage.data||usage.data.allowed!==true){
+          const message=usage.data?.code==='PREMIUM_USAGE_LIMIT_REACHED'?'You have reached your study-resource allowance for this plan.':'Study resources are not included in your current plan or are switched off.';
+          open.textContent=message;open.disabled=false;return;
+        }
+        location.href='pdf-reader.html?id='+encodeURIComponent(m.id);
+      }catch(error){open.disabled=false;open.textContent='Could not verify access. Try again.';}
+    });
    head.append(title,open);card.append(head);
    if(m._extracting){const status=document.createElement('small');status.textContent='Finding topics…';status.style.cssText='display:block;margin-top:8px;color:var(--muted);font-size:11px';card.append(status);}
    box.append(card);
