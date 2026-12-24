@@ -57,3 +57,28 @@ test('legacy fixed sidebar cannot create a second desktop navigation beside the 
   assert.ok(sidebar.includes("document.body.dataset.nav === 'bottom-only'"));
   assert.ok(sidebar.includes('return;'));
 });
+
+test('every student section and learning/review subpage loads the shared navigation', async () => {
+  const pages = [
+    'home.html', 'practice.html', 'practice-setup.html', 'practice-history.html',
+    'answer-review.html', 'my-courses.html', 'materials.html', 'downloads.html',
+    'material-details.html', 'materials-archive.html', 'lessons.html',
+    'community.html', 'community-read.html', 'student-profile.html',
+    'community-profile-settings.html', 'my-study-plan.html', 'profile.html',
+    'ai-tutor.html', 'ai-learning-tools.html', 'progress.html', 'achievements.html',
+    'study-activity.html', 'notification.html', 'leaderboard.html',
+    'gpa-cgpa-planner.html', 'pdf-reader.html', 'cbt.html', 'results.html'
+  ];
+  for (const file of pages) {
+    const page = await readFile(new URL('../' + file, import.meta.url), 'utf8');
+    assert.match(page, /nav\\.js/, file + ' must load shared navigation');
+    assert.match(page, /nav\\.css/, file + ' must load shared navigation styles');
+  }
+});
+
+test('My Courses and Study Plan retain the mobile bottom navigation', async () => {
+  for (const file of ['my-courses.html', 'my-study-plan.html']) {
+    const page = await readFile(new URL('../' + file, import.meta.url), 'utf8');
+    assert.doesNotMatch(page.match(/<body\\b[^>]*>/i)?.[0] || '', /data-bottom-nav="off"/);
+  }
+});
