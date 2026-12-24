@@ -2,9 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const pages = await Promise.all(['practice.html', 'practice-setup.html', 'cbt.html'].map(
-  path => readFile(new URL('../' + path, import.meta.url), 'utf8')
-));
+const pages = await Promise.all(['practice.html', 'practice-setup.html', 'cbt.html'].map(async path => {
+  const html = await readFile(new URL('../' + path, import.meta.url), 'utf8');
+  if (path !== 'practice.html') return html;
+  const css = await readFile(new URL('../assets/phase4-practice-inline-1.css', import.meta.url), 'utf8');
+  return html + '\\n' + css;
+}));
 
 test('Practice landing, setup and CBT use the approved PRIME navy and mint palette', () => {
   for (const page of pages) {
