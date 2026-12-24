@@ -6,7 +6,8 @@ const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 test('Community redesign includes compact Feed, Connect, Explore and Saved spaces', async () => {
  const html=await read('community.html'),js=await read('community-redesign.js'),css=await read('community.css');
  assert.match(html,/id="announcementsSpaceTab"/);
- assert.match(html,/id="connectSpaceTab"/);\n assert.match(html,/id="communityProfileShortcut"/);
+ assert.match(html,/id="connectSpaceTab"/);
+ assert.match(html,/id="communityProfileShortcut"/);
  assert.match(html,/community-redesign\.js\?v=/);
  for(const marker of ['primeExploreSpaceTab','primeSavedSpaceTab','primeStories','primeExplorePanel','primeMemberComposer'])assert.ok(js.includes(marker),'Missing '+marker);
  assert.match(css,/prime-stories-section/);
@@ -17,7 +18,8 @@ test('Stories enforce 24-hour expiry and support official preserved announcement
  const sql=await read('supabase/migrations/20261224120000_prime_community_stories_and_student_feed.sql');
  assert.match(sql,/community_stories/);
  assert.match(sql,/interval '24 hours'/);
- assert.match(sql,/is_official/);\n assert.match(sql,/category in \('student','campus','opportunities','academics','tech_skills'\)/);
+ assert.match(sql,/is_official/);
+ assert.match(sql,/category in \('student','campus','opportunities','academics','tech_skills'\)/);
  assert.match(sql,/community_story_reactions/);
  assert.match(sql,/community_story_replies/);
 });
