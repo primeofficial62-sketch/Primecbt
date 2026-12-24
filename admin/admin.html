@@ -2856,6 +2856,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       ],
       fields: [
         { key: 'course', label: 'Select Course (optional — auto-detect if blank)', type: 'select', courseText: true },
+        { key: 'category', label: 'Document Type', type: 'select', opts: [['', 'Auto-detect from document'], ['Course Outline', 'Course Outline'], ['Study Material', 'Study Material'], ['Past questions', 'Past questions']] },
         { key: 'course_id', type: 'hidden' },
         { key: 'title', type: 'hidden', required: true },
         { key: 'file_url', type: 'hidden', required: true },
