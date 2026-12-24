@@ -88,8 +88,8 @@ test("Google profile setup remains limited to newly created Google accounts", ()
 test("welcome journey connects the landing page to signup and returning-user login", () => {
   const landing = read("index.html");
   const started = read("get-started.html");
-  assert.match(landing, /href="\\/login\\.html"/);
-  assert.match(landing, /location\\.assign\\('\\/get-started\\.html'\\)/);
-  assert.match(started, /href="\\/signup\\.html"/);
-  assert.match(started, /href="\\/login\\.html"/);
+  assert.ok(landing.includes('href="/login.html"'));
+  assert.ok(landing.includes("location.assign('/get-started.html')"));
+  assert.ok(started.includes('href="/signup.html"'));
+  assert.ok(started.includes('href="/login.html"'));
 });
