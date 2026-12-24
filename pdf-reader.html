@@ -2110,9 +2110,13 @@ html body > #explainSheet .ex-all-complete{
       });
       if (anchor) viewer.scrollTop = anchor.offsetTop + frac * anchor.offsetHeight;
 
-      // Re-run the observers so visible pages queue up again
-      nearIO.disconnect();
-      pageEls.forEach(el => nearIO.observe(el));
+      // Re-run observers, or refresh the bounded fallback window on older browsers.
+      if (nearIO) {
+        nearIO.disconnect();
+        pageEls.forEach(el => nearIO.observe(el));
+      } else if (fallbackRenderRefresh) {
+        fallbackRenderRefresh();
+      }
     }
 
     /* ================= Navigation ================= */
