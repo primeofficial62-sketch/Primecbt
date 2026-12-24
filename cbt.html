@@ -346,7 +346,7 @@ async function restorePracticeFeedback() {
         p_attempt_id: S.attemptId, p_question_id: q.id, p_selected_index: S.answers[q.id]
       });
       if (error) throw error;
-      if (data && typeof data === 'object') { q.correct_index = Number(data.correct_index); q.explanation = data.explanation || ''; }
+      if (data && typeof data === 'object') { q.correct_index = Number(data.correct_index); q.explanation = data.explanation || ''; q.explanationLimited = data.explanation_limited === true; q.upgradePrompt = data.upgrade_prompt === true; }
     } catch (error) {
       // One unavailable explanation must never prevent the rest of a saved session from resuming.
       q.feedbackError = true;
@@ -422,7 +422,7 @@ function render(animate = true) {
         b.classList.add('right');
         const explanation = document.createElement('span'); explanation.className = 'opt-explanation';
         const label = document.createElement('b'); label.textContent = 'Explanation';
-        explanation.append(label, document.createTextNode(q.explanation && q.explanation.trim() ? q.explanation : 'Explanation not available for this question yet.'));
+        explanation.append(label, document.createTextNode(q.explanationLimited ? (q.upgradePrompt ? 'You have reached your explanation allowance. Upgrade your plan in Profile or wait for the allowance to reset.' : 'You have reached your explanation allowance. It will reset at the end of this period.') : (q.explanation && q.explanation.trim() ? q.explanation : 'Explanation not available for this question yet.')));
         body.append(explanation);
       } else if (i === chosen) b.classList.add('wrong');
     } else if (chosen === i) b.classList.add('sel');
@@ -446,7 +446,7 @@ function render(animate = true) {
         });
         if (error) throw error;
         if (!data || !Number.isInteger(Number(data.correct_index))) throw new Error('Answer feedback was incomplete.');
-        q.correct_index = Number(data.correct_index); q.explanation = data.explanation || ''; q.feedbackError = false;
+        q.correct_index = Number(data.correct_index); q.explanation = data.explanation || ''; q.explanationLimited = data.explanation_limited === true; q.upgradePrompt = data.upgrade_prompt === true; q.feedbackError = false;
         save(); render(false);
       } catch (error) { console.warn('[cbt] feedback retry failed:', error); retry.disabled = false; retry.textContent = 'Retry explanation'; toast('Feedback is still unavailable. Please try again.'); }
     });
