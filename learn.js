@@ -227,6 +227,25 @@ function renderCoursePdfMaterials(){
   });
 }
 function normalizeMaterialCourse(value){return String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+const materialsCatalogRequests=new Map();
+let materialsCatalogCache={userId:null,expiresAt:0,data:null};
+async function getCourseMaterialsCatalog(ownerId){
+ const now=Date.now();
+ if(materialsCatalogCache.userId===ownerId&&materialsCatalogCache.expiresAt>now&&Array.isArray(materialsCatalogCache.data)){
+  return {data:materialsCatalogCache.data,error:null};
+ }
+ if(materialsCatalogRequests.has(ownerId))return materialsCatalogRequests.get(ownerId);
+ const pending=(async()=>{
+  const result=await db.from('materials').select('id,title,course,file_url,topic,created_at')
+   .like('file_url','%/api/material-pdf/%').order('created_at',{ascending:true});
+  if(!result.error&&String(user?.id||'')===ownerId){
+   materialsCatalogCache={userId:ownerId,expiresAt:Date.now()+45000,data:result.data||[]};
+  }
+  return result;
+ })().finally(()=>materialsCatalogRequests.delete(ownerId));
+ materialsCatalogRequests.set(ownerId,pending);
+ return pending;
+}
 async function loadCoursePdfMaterials(){
  courseMaterials=[];materialTopics=new Map();const box=$('learnPdfMaterials');if(box)box.replaceChildren();
  if(!selectedCourse)return;
@@ -238,8 +257,8 @@ async function loadCoursePdfMaterials(){
  // Match Admin → Materials visibility: only PDFs uploaded to the current
  // PRIME-CBT Worker/R2 route are student-visible. Legacy Supabase Storage
  // records stay in the database but must not appear in the student library.
- const r=await db.from('materials').select('id,title,course,file_url,topic,created_at')
-  .like('file_url','%/api/material-pdf/%').order('created_at',{ascending:true});
+ const ownerId=String(user?.id||'');
+ const r=await getCourseMaterialsCatalog(ownerId);
  if(r.error){console.warn('Course PDFs:',r.error.message);return;}
  if(runId!==pdfExtractionRun||String(selectedCourse?.id)!==courseId)return;
  courseMaterials=(r.data||[]).filter(m=>
