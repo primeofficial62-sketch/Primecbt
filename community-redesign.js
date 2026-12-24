@@ -7,6 +7,8 @@ const KEY='sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
 let db=null,me=null,profile=null,memberPosts=[];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initials=v=>String(v||'Student').trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'S';
+function profileAvatarUrl(p){const raw=p?.avatar_url||p?.avatar||p?.photo_url||p?.image_url||p?.profile_image||p?.picture||'';if(!raw)return '';let url=raw;if(!/^(https?:|data:|blob:)/i.test(raw)){try{url=db.storage.from('avatars').getPublicUrl(raw).data.publicUrl}catch(_){return ''}}if(p?.updated_at&&/^https?:/i.test(url))url+=url.includes('?')?'&':'?',url+='v='+encodeURIComponent(p.updated_at);return url}
+function paintAvatar(node,url,label){if(!node)return;node.replaceChildren();if(url){const img=document.createElement('img');img.src=url;img.alt='';img.loading='eager';img.referrerPolicy='no-referrer';img.onerror=()=>{node.textContent=initials(label)};node.append(img)}else node.textContent=initials(label)}
 const ago=v=>{const s=Math.max(0,(Date.now()-new Date(v).getTime())/1000);return s<60?'now':s<3600?Math.floor(s/60)+'m':s<86400?Math.floor(s/3600)+'h':Math.floor(s/86400)+'d'};
 function toast(s){const el=$('communityToast');if(!el)return;el.textContent=s;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2600)}
 function addSpaces(){
@@ -125,8 +127,8 @@ function init(){
  const avatar=$('primeComposerAvatar');if(avatar)avatar.textContent='You';
  document.addEventListener('click',e=>{if(e.target.closest('#primeExploreSpaceTab')){hideStudentFeed();showExplore()}});
  const ready=async()=>{if(!window.primeCommunityDb||!window.primeCommunitySession)return;db=window.primeCommunityDb;me=window.primeCommunitySession.user;
-  const p=await db.from('profiles').select('id,full_name,avatar_url,school_id').eq('id',me.id).maybeSingle();profile=p.data||{};
-  if(profile.avatar_url){const im=document.createElement('img');im.src=profile.avatar_url;avatar.replaceChildren(im);const headAvatar=document.createElement('img');headAvatar.src=profile.avatar_url;$('communityProfileShortcut').replaceChildren(headAvatar)}else{avatar.textContent=initials(profile.full_name);$('communityProfileShortcut').textContent=initials(profile.full_name)}$('communityProfileShortcut').addEventListener('click',()=>location.href='profile.html');
+  const p=await db.from('profiles').select('id,full_name,avatar_url,avatar,photo_url,image_url,profile_image,picture,updated_at,school_id').eq('id',me.id).maybeSingle();profile=p.data||{};
+  const avatarUrl=profileAvatarUrl(profile);paintAvatar(avatar,avatarUrl,profile.full_name);paintAvatar($('communityProfileShortcut'),avatarUrl,profile.full_name);$('communityProfileShortcut').addEventListener('click',()=>location.href='profile.html');
   await Promise.allSettled([loadMemberPosts()]);
   db.channel('prime-community-redesign-live').on('postgres_changes',{event:'*',schema:'public',table:'community_member_posts'},loadMemberPosts).subscribe();
  };
