@@ -93,5 +93,6 @@ test('AI and other Premium APIs continue to use the central server-side feature 
 test('Quota status reports actual plan entitlement and Basic session limits', () => {
   assert.match(migration, /'unlimited', coalesce\(\(premium->'feature_flags'->>'unlimited_practice'\)::boolean, false\)/);
   assert.match(migration, /'max_questions', max_questions/);
+  assert.match(migration, /and feature in \('general','quick','topic','timed','past'\)/);
   assert.match(migration, /'free_access', true/);
 });
