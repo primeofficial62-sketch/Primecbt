@@ -582,10 +582,10 @@ function bindDialogs(){
 async function refreshFeed(){if(refreshing)return;refreshing=true;try{await loadFeed();toast('Community feed updated.')}finally{refreshing=false}}
 async function initialiseAuth(){
  if(!window.supabase||typeof window.supabase.createClient!=='function'){toast('Community could not connect. Check your connection and try again.');$('feedLoading').hidden=true;$('feedEmpty').hidden=false;$('emptyTitle').textContent='Community could not connect';$('emptyDescription').textContent='Check your internet connection and reopen Community.';return}
- db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);window.primeCommunityDb=db;
  const {data,error}=await db.auth.getSession();
  if(error||!data?.session){const next=location.pathname+location.search;location.replace('auth.html?mode=login&next='+encodeURIComponent(next));return;}
- session=data.session;feedCacheKey=FEED_CACHE_PREFIX+session.user.id;
+ session=data.session;window.primeCommunitySession=session;window.dispatchEvent(new Event('prime-community-ready'));feedCacheKey=FEED_CACHE_PREFIX+session.user.id;
  // Paint the last successful feed immediately; refresh it in the background.
  const hasCachedFeed=readFeedCache();
  if(!hasCachedFeed)showFeedSkeleton();
