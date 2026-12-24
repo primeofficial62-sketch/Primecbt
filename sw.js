@@ -1,11 +1,14 @@
-// PRIME CBT service worker: navigation is network-first and never served from page cache.
-const VERSION = "v129-dashboard-runtime-20261224";
+// PRIME CBT performance worker: public static assets may be revalidated in the background;
+// HTML navigations and every API/authenticated response always go to the network.
+const VERSION = "v130-app-performance-20261224";
 const STATIC_CACHE = `prime-static-${VERSION}`;
 const IMAGE_CACHE = `prime-images-${VERSION}`;
 const OFFLINE_CACHE = `prime-offline-${VERSION}`;
 const OFFLINE_URL = "/offline";
 const NAV_TIMEOUT_MS = 15000;
 const MAX_IMAGES = 80;
+const MAX_STATIC_ASSETS = 240;
+const assetRequests = new Map();
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
@@ -47,21 +50,58 @@ async function trimCache(name, max) {
 
 // Cache-first is reserved for non-navigation static assets. Redirects and
 // opaque redirects are never written into a cache.
+function mayCacheStaticResponse(request, response) {
+  if (!response || response.status !== 200 || response.redirected ||
+      response.type === "opaqueredirect" || response.type === "opaque") return false;
+  if (request.headers.has("authorization") || request.headers.has("cookie")) return false;
+  const control = (response.headers.get("cache-control") || "").toLowerCase();
+  if (/(?:^|,)\\s*(?:no-store|private)\\b/.test(control)) return false;
+  if (response.headers.get("set-cookie") || response.headers.get("vary") === "*") return false;
+  return true;
+}
+
+async function fetchAndCache(request, cacheName, maxItems) {
+  const key = request.url + "|" + cacheName;
+  if (assetRequests.has(key)) return assetRequests.get(key);
+  const pending = (async () => {
+    const response = await fetch(request);
+    if (mayCacheStaticResponse(request, response)) {
+      try {
+        const cache = await caches.open(cacheName);
+        await cache.put(request, response.clone());
+        if (maxItems) await trimCache(cacheName, maxItems);
+      } catch (_) {
+        // Cache/storage errors must not block a successful asset response.
+      }
+    }
+    return response;
+  })().finally(() => assetRequests.delete(key));
+  assetRequests.set(key, pending);
+  return pending;
+}
+
+// Images are immutable-looking public resources: return their cached copy immediately.
+// Public scripts/styles/fonts use stale-while-revalidate so repeat navigation is fast,
+// while the next request sees refreshed assets. API and HTML responses never use this.
 async function cacheFirst(request, cacheName, maxItems) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
   if (cached) return cached;
-  const response = await fetch(request);
-  if (response && response.type !== "opaqueredirect" && !response.redirected &&
-      (response.ok || response.type === "opaque")) {
-    try {
-      await cache.put(request, response.clone());
-      if (maxItems) await trimCache(cacheName, maxItems);
-    } catch (_) {
-      // Cache/storage errors must not block a successful asset response.
-    }
+  return fetchAndCache(request, cacheName, maxItems);
+}
+
+async function staleWhileRevalidate(request, cacheName, maxItems) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request);
+  const refresh = fetchAndCache(request, cacheName, maxItems).catch(() => null);
+  if (cached) {
+    // Keep the cached response for this request; refresh is intentionally background work.
+    refresh.catch(() => {});
+    return cached;
   }
-  return response;
+  const fresh = await refresh;
+  if (fresh) return fresh;
+  throw new Error("Static asset unavailable and no cached copy exists.");
 }
 
 async function offlineResponse() {
