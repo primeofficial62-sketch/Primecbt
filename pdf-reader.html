@@ -2720,6 +2720,8 @@
       setExBusy(false);
       $('explainSheet').hidden = true;
       $('app').classList.remove('explain-open');
+      $('exQuestionTools').hidden = true;
+      $('exQuestion').value = '';
       sheetPage = 0;
       explainWasMinimized = false;
       syncExplainFab();
