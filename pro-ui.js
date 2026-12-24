@@ -388,7 +388,7 @@
     var planFeatureMatrix = planConfig.plan_features || {};
     var globalFeatureFlags = planConfig.feature_flags || {};
     var activityLimitMatrix = planConfig.activity_limits || {};
-    var alwaysFreeFeatures = ['unlimited_practice','full_mock_exams','advanced_practice_modes'];
+    var alwaysFreeFeatures = [];
     var featureLabels = {
       detailed_answer_explanations: 'Detailed answer explanations',
       advanced_performance_insights: 'Advanced performance insights',
@@ -434,7 +434,7 @@
         if (!label) return '';
         return label + (item.max_questions ? ' · up to ' + Number(item.max_questions) + ' questions' : '');
       }).filter(Boolean).concat(entitlementBenefits('basic', []), [
-        'Unlimited CBT practice', 'Full mock exams', 'Advanced practice modes'
+        'Basic practice · ' + Number(planConfig.activity_limits?.basic_practice_question_limit || 10) + ' questions per session'
       ]);
     var basicPlan = {
       code: 'basic', name: 'Basic', price: 0, duration: 'Free',
