@@ -22,7 +22,7 @@ test('Home keeps its existing single custom desktop hamburger instead of duplica
 
 test('Practice, Materials and Profile load the updated shared desktop drawer script', () => {
   for (const page of [practice, materials, profile]) {
-    assert.match(page, /nav\.js\?v=20261224-desktop-drawer/);
+    assert.match(page, /nav\.js\?v=20261224-phase1-shared-drawer-1/);
     assert.match(page, /data-nav="bottom-only"/);
   }
 });
