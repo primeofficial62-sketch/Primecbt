@@ -131,9 +131,9 @@ test('Group member names and avatars are exposed only to members and group admin
   assert.match(js,/connect_group_member_profiles/);
 });
 
-test('Community header uses the logo without repeating the PRIME CBT name and has no plus button', () => {
+test('Community header shows the approved PRIME CBT identity and has no plus button', () => {
   const html = read('community.html');
-  assert.doesNotMatch(html, /community-brand-copy|community-eyebrow/);
+  assert.match(html, /community-brand-copy[\s\S]*?<h1>PRIME CBT<\/h1>[\s\S]*?<p>Student community<\/p>/);
   assert.doesNotMatch(html, /connectDirectoryOpen|>＋</);
   assert.match(html, /prime-cbt-app-icon\.svg/);
 });
@@ -202,7 +202,7 @@ test('Connect advanced messaging uses long-press actions and persistent server-s
   assert.match(html, /connect-repair-1/);
 });
 
-test('Community and Connect preserve the original navy and emerald design with no repeated header name', () => {
+test('Community and Connect preserve the approved identity and navy and emerald design', () => {
   const html = read('community.html');
   const communityCss = read('community.css');
   const connectCss = read('connect.css');
@@ -210,7 +210,7 @@ test('Community and Connect preserve the original navy and emerald design with n
   assert.match(html, /connect-repair-1/);
   assert.match(communityCss, /#31D3A2/);
   assert.match(connectCss, /#00B98E/);
-  assert.doesNotMatch(html, /community-brand-copy|community-eyebrow/);
+  assert.match(html, /<h1>PRIME CBT<\/h1>[\s\S]*?<p>Student community<\/p>/);
   assert.doesNotMatch(html, /connectDirectoryOpen|>＋</);
 });
 
