@@ -718,6 +718,19 @@ html,body{background:#070D1C!important;color:#F8FAFC!important;width:100%;max-wi
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=20261206r6">
 
+  <style>
+/* Profile menu refinements: About stands alone; Help & Support uses mint. */
+.profile-menu-item[href="about.html"]{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding-left:0!important;padding-right:0!important;color:#F8FAFC!important}
+.profile-menu-item[href="home.html#support"]{color:#31D3A2!important}
+.profile-menu-item[href="home.html#support"] .profile-menu-icon{color:#31D3A2!important;background:transparent!important}
+.profile-menu-item[href="home.html#support"]>span{color:#31D3A2!important}
+
+/* Keep identity details inside the Academic Information frame; only one profile action remains. */
+.profile-academic>.profile-header{margin:0 0 18px!important;padding:0 0 16px!important;border:0!important;border-bottom:1px solid #273852!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.profile-academic>.profile-header .user-chevron{display:none!important}
+.profile-academic>.profile-header .role-chip{display:inline-flex!important;align-self:flex-start!important}
+.profile-academic>.profile-header .verified-badge{align-self:flex-start!important}
+  </style>
 </head>
 <body class="pn-has-bottom pn-shared-nav-ready" data-nav="bottom-only">
   <div class="app">
@@ -1058,17 +1071,3 @@ html,body{background:#070D1C!important;color:#F8FAFC!important;width:100%;max-wi
 
 </body>
 </html>
-
-
-/* Profile menu refinements: About stands alone; Help & Support uses mint. */
-.profile-menu-item[href="about.html"]{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding-left:0!important;padding-right:0!important;color:#F8FAFC!important}
-.profile-menu-item[href="home.html#support"]{color:#31D3A2!important}
-.profile-menu-item[href="home.html#support"] .profile-menu-icon{color:#31D3A2!important;background:transparent!important}
-.profile-menu-item[href="home.html#support"]>span{color:#31D3A2!important}
-
-/* Keep identity details inside the Academic Information frame; only one profile action remains. */
-.profile-academic>.profile-header{margin:0 0 18px!important;padding:0 0 16px!important;border:0!important;border-bottom:1px solid #273852!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
-.profile-academic>.profile-header .user-chevron{display:none!important}
-.profile-academic>.profile-header .role-chip{display:inline-flex!important;align-self:flex-start!important}
-.profile-academic>.profile-header .verified-badge{align-self:flex-start!important}
-.profile-academic .academic-link{display:flex;justify-content:flex-end;align-items:center;gap:6px}
