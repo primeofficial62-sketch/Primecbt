@@ -165,36 +165,36 @@ function extractImage(block) {
 }
 export function classify(title, body) {
   const text = (String(title || "") + " " + String(body || "")).toLowerCase();
-  const clean = text.replace(/\\s+/g, " ");
+  const clean = text.replace(/\s+/g, " ");
 
   // Hard reject political/current-affairs and unrelated crime stories before
   // checking positive keywords: a stray word such as "technology" must not
   // turn a political headline into a Community post.
-  const political = /\\b(election|electoral|presidential|president|presidency|governor|governorship|senator|senate|house of representatives|political party|opposition party|campaign rally|campaign trail|apc|pdp|labour party|lp candidate|adc candidate|inec|pvc|politician|politics|political crisis|political defection|impeachment|ministerial appointment|cabinet reshuffle|state assembly|national assembly)\\b/.test(clean);
-  const generalCrime = /\\b(kidnap(ping)?|bandit(s|ry)?|armed robbery|murder|fatal accident|police arrest|court remand|terror attack|communal clash)\\b/.test(clean);
+  const political = /\b(election|electoral|presidential|president|presidency|governor|governorship|senator|senate|house of representatives|political party|opposition party|campaign rally|campaign trail|apc|pdp|labour party|lp candidate|adc candidate|inec|pvc|politician|politics|political crisis|political defection|impeachment|ministerial appointment|cabinet reshuffle|state assembly|national assembly)\b/.test(clean);
+  const generalCrime = /\b(kidnap(ping)?|bandit(s|ry)?|armed robbery|murder|fatal accident|police arrest|court remand|terror attack|communal clash)\b/.test(clean);
   if (political || generalCrime) return null;
 
   // Technology is a valid category, but only technology-specific content qualifies.
-  const isTech = /\\b(technology|hackathons?|tech fests?|developer events?|coding competitions?|programming contests?|software development|programming|cybersecurity|cyber security|artificial intelligence|machine learning|data science|cloud computing|blockchain|web3|robotics|fintech|devops|open source|app development|web development|mobile development|computer science|information technology|ict|capture the flag|ctf|tech startup|tech industry|digital skills)\\b/.test(clean);
+  const isTech = /\b(technology|hackathons?|tech fests?|developer events?|coding competitions?|programming contests?|software development|programming|cybersecurity|cyber security|artificial intelligence|machine learning|data science|cloud computing|blockchain|web3|robotics|fintech|devops|open source|app development|web development|mobile development|computer science|information technology|ict|capture the flag|ctf|tech startup|tech industry|digital skills)\b/.test(clean);
   if (isTech) {
     const tags = ["technology", "tech"];
     if (/hackathon|hack challenge|buildathon|coding competition|programming contest|ideathon|ctf|capture the flag/.test(clean)) tags.push("hackathons", "challenges");
-    if (/job|career|hiring|recruit|vacancy|internship|intern\\b/.test(clean)) tags.push("tech jobs", "internships");
+    if (/job|career|hiring|recruit|vacancy|internship|intern\b/.test(clean)) tags.push("tech jobs", "internships");
     if (/event|fest|conference|summit|meetup|webinar|workshop|devfest/.test(clean)) tags.push("tech events");
     if (/grant|funding|accelerator|incubat|startup|fellowship/.test(clean)) tags.push("tech opportunities", "startups");
-    if (/artificial intelligence|\\bai\\b|machine learning|llm|generative/.test(clean)) tags.push("AI");
-    if (/cybersecurity|cyber security|\\bctf\\b|capture the flag/.test(clean)) tags.push("cybersecurity");
+    if (/artificial intelligence|\bai\b|machine learning|llm|generative/.test(clean)) tags.push("AI");
+    if (/cybersecurity|cyber security|\bctf\b|capture the flag/.test(clean)) tags.push("cybersecurity");
     return { category: "Tech", tags: [...new Set(tags)] };
   }
 
-  if (/\\b(scholarships?|bursaries|fellowships?|stipends?|student loans?|financial aid|tuition funding)\\b/.test(clean)) return { category: "Scholarships & Grants", tags: ["scholarship", "funding", "opportunity"] };
-  if (/\\b(grants?|seed funding|startup funding|small business funding|business support|entrepreneurship funding|sme financing|innovation fund|founder funding|non[- ]dilutive funding|enterprise support|agribusiness funding)\\b/.test(clean)) return { category: "Grant", tags: ["grant", "entrepreneurship", "startup", "business funding"] };
-  if (/\\b(internship|intern\\b|graduate trainee|vacancy|job opening|recruitment|career opportunity|siwes|industrial training|nysc)\\b/.test(clean)) return { category: "Jobs & Internships", tags: ["jobs", "internships", "career"] };
-  if (/\\b(competition|contest|hackathon|challenge|award|prize|innovation call)\\b/.test(clean)) return { category: "Competitions", tags: ["competition", "students"] };
-  if (/\\b(event|conference|summit|workshop|webinar|matriculation|convocation|orientation|seminar)\\b/.test(clean)) return { category: "Events & Programmes", tags: ["events", "campus"] };
-  if (/\\b(research opportunity|research grant|research fellowship|research funding|call for papers|academic journal|research programme)\\b/.test(clean)) return { category: "Research Opportunities", tags: ["research", "academia", "opportunity"] };
-  if (/\\b(study abroad|international student|student exchange|overseas study|international scholarship)\\b/.test(clean)) return { category: "Study Abroad", tags: ["study abroad", "students", "opportunity"] };
-  if (/\\b(admission|post utme|utme|jamb|waec|neco|nelfund|university|polytechnic|college|campus|student|education|school|asuu|nuc|academic calendar|semester|lecture|examination|school fees|tuition|matriculation|convocation)\\b/.test(clean)) return { category: "Education News", tags: ["education", "students", "Nigeria"] };
+  if (/\b(scholarships?|bursaries|fellowships?|stipends?|student loans?|financial aid|tuition funding)\b/.test(clean)) return { category: "Scholarships & Grants", tags: ["scholarship", "funding", "opportunity"] };
+  if (/\b(grants?|seed funding|startup funding|small business funding|business support|entrepreneurship funding|sme financing|innovation fund|founder funding|non[- ]dilutive funding|enterprise support|agribusiness funding)\b/.test(clean)) return { category: "Grant", tags: ["grant", "entrepreneurship", "startup", "business funding"] };
+  if (/\b(internship|intern\b|graduate trainee|vacancy|job opening|recruitment|career opportunity|siwes|industrial training|nysc)\b/.test(clean)) return { category: "Jobs & Internships", tags: ["jobs", "internships", "career"] };
+  if (/\b(competition|contest|hackathon|challenge|award|prize|innovation call)\b/.test(clean)) return { category: "Competitions", tags: ["competition", "students"] };
+  if (/\b(event|conference|summit|workshop|webinar|matriculation|convocation|orientation|seminar)\b/.test(clean)) return { category: "Events & Programmes", tags: ["events", "campus"] };
+  if (/\b(research opportunity|research grant|research fellowship|research funding|call for papers|academic journal|research programme)\b/.test(clean)) return { category: "Research Opportunities", tags: ["research", "academia", "opportunity"] };
+  if (/\b(study abroad|international student|student exchange|overseas study|international scholarship)\b/.test(clean)) return { category: "Study Abroad", tags: ["study abroad", "students", "opportunity"] };
+  if (/\b(admission|post utme|utme|jamb|waec|neco|nelfund|university|polytechnic|college|campus|student|education|school|asuu|nuc|academic calendar|semester|lecture|examination|school fees|tuition|matriculation|convocation)\b/.test(clean)) return { category: "Education News", tags: ["education", "students", "Nigeria"] };
 
   // No catch-all category: unrelated news must never enter the student feed.
   return null;
