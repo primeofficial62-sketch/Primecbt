@@ -3249,7 +3249,7 @@ html body #primeWelcome.prime-welcome{position:relative!important;isolation:isol
         <button class="pcbt-next" id="pcbtNext" type="button">Next <span aria-hidden="true">→</span></button>
       </div>
     </div>
-    <div class="pcbt-bottom">
+    <div class="pcbt-bottom" hidden>
       <div class="pcbt-bottom-copy"><span>YOUR JOURNEY STARTS HERE</span><h2>Prepare with purpose.</h2><p>One platform for your next academic milestone.</p></div>
       <button class="pcbt-start" id="pcbtStart" type="button">Get Started <span aria-hidden="true">→</span></button>
     </div>
@@ -3290,7 +3290,7 @@ if ("serviceWorker" in navigator) {
   var menuButton=document.getElementById('pcbtMenuToggle'),menu=document.getElementById('pcbtMenu');
   var active=0,timer=null,started=false;
   function reveal(){if(started)return;started=true;intro.hidden=true;main.hidden=false;show(0);play();}
-  function show(index){active=(index+slides.length)%slides.length;slides.forEach(function(slide,i){slide.classList.toggle('is-active',i===active)});dots.forEach(function(dot,i){dot.classList.toggle('is-active',i===active)});root.classList.toggle('is-final-slide',active===slides.length-1);}
+  function show(index){active=(index+slides.length)%slides.length;slides.forEach(function(slide,i){slide.classList.toggle('is-active',i===active)});dots.forEach(function(dot,i){dot.classList.toggle('is-active',i===active)});var finalSlideVisible=active===slides.length-1;root.classList.toggle('is-final-slide',finalSlideVisible);var cta=root.querySelector('.pcbt-bottom');if(cta)cta.hidden=!finalSlideVisible;}
   function play(){if(timer)clearInterval(timer);timer=setInterval(function(){if(!root.classList.contains('is-account-stage'))show(active+1)},7200);}
   function accountStage(){root.classList.add('is-account-stage');account.hidden=false;if(timer)clearInterval(timer);account.querySelector('a')?.focus({preventScroll:true});}
   // Keep the complete logo introduction on screen before the welcome slides.
