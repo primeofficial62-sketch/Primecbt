@@ -6,6 +6,17 @@ const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 const home = await readFile(new URL('../home.html', import.meta.url), 'utf8');
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const nav = await readFile(new URL('../nav.js', import.meta.url), 'utf8');
+const learn = await readFile(new URL('../learn.js', import.meta.url), 'utf8');
+const extractedPages = ['index', 'pdf-reader', 'materials', 'practice', 'profile', 'community'];
+const extractedHtml = await Promise.all(extractedPages.map(name => readFile(new URL(`../${name}.html`, import.meta.url), 'utf8')));
+const extractedCss = await Promise.all([
+  'phase4-index-inline-1.css', 'phase4-index-inline-2.css',
+  'phase4-pdf-reader-inline-1.css', 'phase4-materials-inline-1.css',
+  'phase4-practice-inline-1.css', 'phase4-profile-inline-1.css',
+  'phase4-profile-inline-2.css', 'phase4-community-inline-1.css'
+].map(name => readFile(new URL(`../assets/${name}`, import.meta.url), 'utf8')));
+const fontPages = await Promise.all(['materials.html', 'profile.html', 'community.html', 'practice.html', 'pdf-reader.html']
+  .map(name => readFile(new URL(`../${name}`, import.meta.url), 'utf8')));
 
 test('static assets use bounded stale-while-revalidate caching', () => {
   assert.match(sw, /staleWhileRevalidate\(request, STATIC_CACHE, MAX_STATIC_ASSETS\)/);
@@ -50,4 +61,44 @@ test('welcome and dashboard pages retain a system-font fallback', () => {
 test('navigation prefetch remains intent-driven and avoids eager page sweeps', () => {
   assert.match(nav, /prefetchDestination/);
   assert.doesNotMatch(nav, /PRIME_PREWARM|warmMainSections|scheduleWarm/);
+});
+
+
+test('large page styles are externalized in cascade-preserving cacheable groups', () => {
+  for (const html of extractedHtml) {
+    assert.doesNotMatch(html, /<style\\b/i);
+    assert.match(html, /assets\\/phase4-[a-z-]+-inline-\\d+\\.css\\?v=20261224/);
+  }
+  assert.equal(extractedCss.length, 8);
+  assert.ok(extractedCss.every(css => css.trim().length > 1000));
+});
+
+test('web fonts never block first render and retain no-script fallbacks', () => {
+  for (const html of fontPages) {
+    const activeMarkup = html.replace(/<noscript>[\\s\\S]*?<\\/noscript>/gi, '');
+    assert.match(activeMarkup, /rel="preload" as="style" href="https:\\/\\/fonts\\.googleapis\\.com/);
+    assert.match(html, /<noscript>[\\s\\S]*fonts\\.googleapis\\.com[\\s\\S]*?<\\/noscript>/i);
+    assert.doesNotMatch(activeMarkup, /rel="stylesheet" href="https:\\/\\/fonts\\.googleapis\\.com/);
+  }
+});
+
+test('Materials catalog requests are deduplicated per user and briefly cached in memory', () => {
+  assert.match(learn, /const materialsCatalogRequests=new Map\(\)/);
+  assert.match(learn, /materialsCatalogRequests\.has\(ownerId\)/);
+  assert.match(learn, /materialsCatalogRequests\.set\(ownerId,pending\)/);
+  assert.match(learn, /expiresAt:Date\.now\(\)\+45000/);
+  assert.match(learn, /String\(user\?\.id\|\|''\)===ownerId/);
+  assert.match(learn, /getCourseMaterialsCatalog\(ownerId\)/);
+});
+
+test('Materials rendering libraries are retained because the lesson renderer uses them', () => {
+  assert.match(learn, /window\.marked\?\.parse/);
+  assert.match(learn, /window\.DOMPurify\.sanitize/);
+  assert.match(learn, /window\.renderMathInElement/);
+});
+
+test('community image previews are lazy and decoded asynchronously', () => {
+  const community = extractedHtml[5];
+  assert.match(community, /connectGroupCoverPreview[^>]*loading="lazy"[^>]*decoding="async"/);
+  assert.match(community, /connectAttachmentPreviewImage[^>]*loading="lazy"[^>]*decoding="async"/);
 });
