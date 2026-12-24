@@ -3295,14 +3295,14 @@ if ("serviceWorker" in navigator) {
   function accountStage(){root.classList.add('is-account-stage');account.hidden=false;if(timer)clearInterval(timer);account.querySelector('a')?.focus({preventScroll:true});}
   // Keep the complete logo introduction on screen before the welcome slides.
   // Reduced-motion users see the finished mark, but the intro is not skipped.
-  window.setTimeout(reveal,5650);
+  window.setTimeout(reveal,7200);
   dots.forEach(function(dot){dot.addEventListener('click',function(){reveal();show(Number(dot.dataset.goSlide));play()})});
   next.addEventListener('click',function(){show(active+1);play()});
   start.addEventListener('click',accountStage);
   menuButton.addEventListener('click',function(){var open=menu.classList.toggle('is-open');menuButton.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-hidden',String(!open));});
   document.addEventListener('click',function(e){if(menu.classList.contains('is-open')&&!menu.contains(e.target)&&!menuButton.contains(e.target)){menu.classList.remove('is-open');menuButton.setAttribute('aria-expanded','false');menu.setAttribute('aria-hidden','true')}});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&menu.classList.contains('is-open')){menu.classList.remove('is-open');menuButton.setAttribute('aria-expanded','false');menu.setAttribute('aria-hidden','true');menuButton.focus()}});
-  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)reveal();
+  // Reduced-motion mode displays the completed static logo, but still observes the full intro hold.
 })();
 </script>
 
