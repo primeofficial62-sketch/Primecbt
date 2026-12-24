@@ -97,3 +97,17 @@ test("Home Premium popup remains a one-time introduction and sends its CTA to th
   assert.match(ui, /id="primeIntroDismiss"/);
   assert.match(ui, /function autoIntro\(\)[\s\S]*?openIntro\(\)/);
 });
+
+
+test("Premium plan selector uses the final Basic, Pro and Elite presentation", () => {
+  assert.match(proUi, /description: 'Your foundation for effective exam preparation\.'/);
+  assert.match(proUi, /description: 'More practice, deeper insights and better preparation/);
+  assert.match(proUi, /description: 'The complete premium learning experience/);
+  assert.match(proUi, /Your learning\. Your advantage\./);
+  assert.match(proUi, /return Number\(plan\.price \|\| 0\) <= 0 \? 'FREE'/);
+  assert.match(proUi, /All ' \+ esc\(plan\.name\) \+ ' benefits/);
+  assert.match(proUi, /data-index="0" aria-pressed="true">Basic/);
+  assert.match(proUi, /data-index="1" aria-pressed="false">Pro/);
+  assert.match(proUi, /data-index="2" aria-pressed="false">Elite/);
+  assert.match(proUi, /db\.functions\.invoke\('paystack-init'/);
+});

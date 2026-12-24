@@ -425,12 +425,12 @@
       }).filter(Boolean).concat(entitlementBenefits('basic', []));
     var basicPlan = {
       code: 'basic', name: 'Basic', price: 0, duration: 'Free',
-      description: 'Free plan', benefits: basicBenefits
+      description: 'Your foundation for effective exam preparation.', benefits: basicBenefits
     };
     var catalog = [
       basicPlan,
-      Object.assign({}, proPlan, { id: 'pro', name: 'Pro', description: durationTxt(proPlan) + ' access', benefits: entitlementBenefits('pro', proPlan.benefits) }),
-      Object.assign({}, elitePlan, { id: 'elite', name: 'Elite', description: durationTxt(elitePlan) + ' access', benefits: entitlementBenefits('elite', elitePlan.benefits) })
+      Object.assign({}, proPlan, { id: 'pro', name: 'Pro', description: 'More practice, deeper insights and better preparation · ' + durationTxt(proPlan), benefits: entitlementBenefits('pro', proPlan.benefits) }),
+      Object.assign({}, elitePlan, { id: 'elite', name: 'Elite', description: 'The complete premium learning experience · ' + durationTxt(elitePlan), benefits: entitlementBenefits('elite', elitePlan.benefits) })
     ];
     catalog[0].id = 'basic';
     catalog[1].id = 'pro';
@@ -460,6 +460,7 @@
       '#pp-plans .mp-orb{position:relative;width:86px;height:86px;border-radius:50%;border:3px solid #31D3A2;background:#10192B;display:grid;place-items:center;overflow:hidden;box-shadow:0 0 8px rgba(49,211,162,.5),0 0 22px rgba(49,211,162,.24);}' +
       '#pp-plans .mp-orb{display:grid!important;place-items:center!important;margin-inline:auto!important;}' +
       '#pp-plans .mp-orb img{display:block;width:82%!important;height:82%!important;max-width:100%;max-height:100%;margin:auto;object-fit:contain;border-radius:0;background:transparent;}' +
+      '#pp-plans .mp-tagline{margin:-4px 0 4px;text-align:center;color:#F4F8FC;font-size:1.08rem;font-weight:800;letter-spacing:-.02em;line-height:1.3;}#pp-plans .mp-tagline span{display:block;margin-top:6px;color:#AFC3D5;font-size:.8rem;font-weight:450;letter-spacing:0;}'+
       '#pp-plans .mp-tabs{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%;height:66px;padding:5px;border-radius:18px;background:transparent;border:0;overflow:hidden;flex:none;margin:0 0 22px;}' +
       '#pp-plans .mp-tab-indicator{display:none!important;}' +
       '#pp-plans .mp-tab{position:relative;z-index:1;min-width:0;border:1px solid #1C3550!important;border-radius:14px;background:#10192B!important;color:#C7D7E7!important;font:650 .96rem Inter,system-ui,sans-serif;cursor:pointer;transition:background .2s,color .2s,border-color .2s,transform .18s;box-shadow:none!important;}' +
@@ -563,6 +564,7 @@
       '<main class="mp-shell">' +
         '<header class="mp-head"><button type="button" class="mp-close" id="mpClose" aria-label="' + (pageMode ? 'Back' : 'Close') + '">' + (pageMode ? '&#8592;' : '&#10005;') + '</button><h2>' + (pageMode ? 'PRIME CBT Premium' : 'Manage Your Plan') + '</h2></header>' +
         '<div class="mp-orb-wrap"><div class="mp-orb"><img src="/prime-cbt-app-icon.svg" alt="PRIME CBT logo"></div></div>' +
+        '<p class="mp-tagline">Your learning. Your advantage.<span>Choose the access level that matches your goals.</span></p>' +
         '<nav class="mp-tabs" role="group" aria-label="Select a plan"><span class="mp-tab-indicator" id="mpIndicator"></span>' +
           '<button type="button" class="mp-tab" data-index="0" aria-pressed="true">Basic</button>' +
           '<button type="button" class="mp-tab" data-index="1" aria-pressed="false">Pro</button>' +
@@ -588,7 +590,7 @@
       if (state) state.textContent = on ? 'ON' : 'OFF';
     });
 
-    function planPrice(plan) { return Number(plan.price || 0) <= 0 ? 'Free' : naira(plan.price); }
+    function planPrice(plan) { return Number(plan.price || 0) <= 0 ? 'FREE' : naira(plan.price); }
     function render() {
       var plan = catalog[selectedIndex];
       var isCurrent = currentId === plan.id;
@@ -598,7 +600,7 @@
         '<div class="mp-price-row"><div class="mp-price">' + esc(planPrice(plan)) + '</div>' +
         (isCurrent ? '<span class="mp-current">CURRENT PLAN</span>' : '') + '</div>' +
         '<div class="mp-description">' + esc(plan.description || (plan.duration || '')) + '</div>' +
-        '<div class="mp-divider"></div><h3 class="mp-features-title">Features</h3>' +
+        '<div class="mp-divider"></div><h3 class="mp-features-title">All ' + esc(plan.name) + ' benefits</h3>' +
         '<ul class="mp-features">' + features.map(function (feature) {
           return '<li><span class="mp-check" aria-hidden="true">&#10003;</span><span>' + esc(feature) + '</span></li>';
         }).join('') + '</ul>';
