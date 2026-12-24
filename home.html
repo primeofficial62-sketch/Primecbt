@@ -7,17 +7,25 @@
 <meta name="robots" content="noindex, nofollow">
 <script>document.documentElement.classList.add('session-checking');</script>
 <script>
-/* PRIME CBT boot watchdog: never leave students on an invisible dashboard. */
+/* PRIME CBT boot watchdog: show recovery without destroying dashboard markup. */
 (function () {
   window.setTimeout(function () {
     var root = document.getElementById('appRoot');
-    if (!root || root.classList.contains('ready')) return;
+    if (!root || root.classList.contains('ready') || document.getElementById('primeBootRecovery')) return;
     document.documentElement.classList.remove('session-checking');
     root.classList.add('ready');
-    root.innerHTML = '<main role="alert" style="min-height:100%;display:grid;place-items:center;padding:28px;background:#070D1C;color:#FFFFFF;text-align:center"><section style="width:min(100%,390px)"><div style="width:46px;height:46px;margin:0 auto 18px;border:3px solid rgba(49,211,162,.2);border-top-color:#31D3A2;border-radius:50%;animation:primeBootSpin .8s linear infinite"></div><h1 style="font-size:22px;margin:0 0 10px">PRIME CBT is having trouble starting</h1><p style="color:#B8B8B8;line-height:1.65;margin:0 0 22px">The app could not finish connecting. Your account and academic records are safe. Check your internet connection, then retry. If the problem continues, sign in again.</p><button type="button" id="primeBootRetry" style="width:100%;background:#31D3A2;color:#FFFFFF;border:0;border-radius:12px;padding:14px 18px;font-weight:800;margin-bottom:10px">Retry app</button><a href="/login.html?mode=login" style="display:block;padding:13px 18px;border:1px solid #20304E;border-radius:12px;color:#FFFFFF;text-decoration:none;font-weight:700">Go to sign in</a></section><style>@keyframes primeBootSpin{to{transform:rotate(360deg)}}</style></main>';
-    var retry = document.getElementById('primeBootRetry');
-    if (retry) retry.addEventListener('click', function () { window.location.reload(); });
-    console.error('[home] Boot watchdog displayed recovery UI: dashboard did not become ready within 15 seconds.');
+
+    // Session restoration may still complete after this timeout, so keep the original dashboard DOM intact.
+    var overlay = document.createElement('div');
+    overlay.id = 'primeBootRecovery';
+    overlay.setAttribute('role', 'alertdialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'primeBootRecoveryTitle');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;padding:24px;background:#070D1C;color:#FFFFFF;text-align:center;font-family:Inter,system-ui,sans-serif';
+    overlay.innerHTML = '<section style="width:min(100%,390px)"><div style="width:46px;height:46px;margin:0 auto 18px;border:3px solid rgba(49,211,162,.2);border-top-color:#31D3A2;border-radius:50%;animation:primeBootSpin .8s linear infinite"></div><h1 id="primeBootRecoveryTitle" style="font-size:22px;margin:0 0 10px">PRIME CBT is having trouble starting</h1><p style="color:#B8B8B8;line-height:1.65;margin:0 0 22px">Your account and academic records are safe. Check your connection. PRIME CBT will continue loading if the connection recovers.</p><button type="button" id="primeBootRetry" style="width:100%;background:#31D3A2;color:#FFFFFF;border:0;border-radius:12px;padding:14px 18px;font-weight:800;margin-bottom:10px">Retry app</button><a href="/login.html?mode=login" style="display:block;padding:13px 18px;border:1px solid #20304E;border-radius:12px;color:#FFFFFF;text-decoration:none;font-weight:700">Go to sign in</a></section><style>@keyframes primeBootSpin{to{transform:rotate(360deg)}}</style>';
+    document.body.appendChild(overlay);
+    document.getElementById('primeBootRetry').addEventListener('click', function () { window.location.reload(); });
+    console.error('[home] Boot watchdog displayed recovery UI (non-destructive overlay): dashboard did not become ready within 15 seconds.');
   }, 15000);
 })();
 </script>
@@ -1944,6 +1952,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.documentElement.classList.remove('session-checking');
     const appRoot = $('appRoot');
     if (appRoot) appRoot.classList.add('ready');
+    const bootRecovery = document.getElementById('primeBootRecovery');
+    if (bootRecovery) bootRecovery.remove();
     const overlay = document.createElement('div');
     overlay.id = 'primeSessionRecovery';
     overlay.setAttribute('role', 'alertdialog');
@@ -2059,6 +2069,8 @@ document.addEventListener('DOMContentLoaded', () => {
     await Promise.allSettled(firstPaintTasks);
     document.documentElement.classList.remove('session-checking');
     $('appRoot').classList.add('ready');
+    const bootRecovery = document.getElementById('primeBootRecovery');
+    if (bootRecovery) bootRecovery.remove();
 
     // Weak-topic analysis is below the fold and reads up to 500 result rows.
     // Start it only when the browser is idle so it cannot compete with the
@@ -2113,7 +2125,9 @@ document.addEventListener('DOMContentLoaded', () => {
   loadUser().catch((e) => {
     console.error('[home] Initial dashboard render failed:', e);
     // Never expose a half-hydrated dashboard after an unexpected boot error.
-    // Replace it with one consistent recovery screen instead.
+    // Replace the shell with one consistent recovery screen instead.
+    const bootRecovery = document.getElementById('primeBootRecovery');
+    if (bootRecovery) bootRecovery.remove();
     const root = $('appRoot');
     root.innerHTML = '<main role="alert" style="min-height:100%;display:grid;place-items:center;padding:28px;background:#070D1C;color:#FFFFFF;text-align:center"><section style="max-width:360px"><h1 style="font-size:22px;margin-bottom:10px">We could not load your dashboard</h1><p style="color:#A3A3A3;line-height:1.6;margin-bottom:20px">Your account is safe. Please check your connection and try loading PRIME CBT again.</p><button type="button" onclick="location.reload()" style="background:#31D3A2;color:#070D1C;border:0;border-radius:12px;padding:13px 22px;font-weight:700">Try again</button></section></main>';
     document.documentElement.classList.remove('session-checking');
