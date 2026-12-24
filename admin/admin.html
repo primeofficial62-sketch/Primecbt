@@ -177,6 +177,25 @@
     .gq-topic-copy .row-sub { margin:0; }
     .gq-all-topics { display:flex; align-items:center; gap:9px; padding:10px 12px; margin-bottom:9px; border:1px solid var(--line); border-radius:10px; background:var(--surface-2); cursor:pointer; }
     @media(max-width:520px) { .gq-topic-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; } .gq-topic-card { padding:9px; gap:7px; } }
+    /* Phase 6 — focused question-generation workspace */
+    .gq-intro{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,rgba(49,211,162,.10),rgba(16,25,43,.94));margin-bottom:14px}
+    .gq-intro-mark{width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:11px;background:var(--accent);color:#070D1C;font-weight:900}
+    .gq-intro h3{font-size:1rem;margin:0 0 3px}.gq-intro p{font-size:.82rem;color:var(--muted);line-height:1.5}
+    .gq-step-label{display:flex;align-items:center;gap:8px;font-size:.76rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:15px 0 8px}
+    .gq-step-label span{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--accent-soft);color:var(--accent);font-size:.75rem}
+    .gq-mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    .gq-mode-option{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer}
+    .gq-mode-option:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+    .gq-mode-option input{width:16px;min-width:16px;height:16px;min-height:16px;margin:3px 0 0;accent-color:var(--accent)}
+    .gq-mode-option b{display:block;font-size:.88rem}.gq-mode-option small{display:block;color:var(--muted);font-size:.75rem;line-height:1.4;margin-top:3px}
+    .gq-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+    .gq-stat{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);min-width:0}
+    .gq-stat b{display:block;font-size:1.05rem;color:var(--accent);font-variant-numeric:tabular-nums}.gq-stat span{display:block;font-size:.7rem;color:var(--muted);margin-top:2px}
+    .gq-topic-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+    .gq-topic-toolbar input[type=search]{flex:1 1 180px;min-width:0}
+    .gq-topic-count{font-size:.76rem;color:var(--muted);font-weight:700;margin:8px 0}
+    .gq-workflow-note{padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font-size:.78rem;color:var(--muted);line-height:1.5}
+    @media(max-width:520px){.gq-mode-grid{grid-template-columns:1fr}.gq-stat-grid{gap:6px}.gq-stat{padding:8px}.gq-stat b{font-size:.95rem}}
     .pdf-picker-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
     .pdf-picker-row input[type=file] { flex:1 1 220px; min-width:0; max-width:100%; }
     .pdf-picker-row .btn { flex:0 0 auto; min-height:42px; }
@@ -4035,20 +4054,26 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     });
     list.sort(function (a, b) { return String(a.code || a.title).localeCompare(String(b.code || b.title)); });
     if (!list.length) { toast('Add a course first.', true); return; }
-    openSheet('AI question generation',
-      '<div class="fld"><label for="gqMode">Generation type</label><select id="gqMode"><option value="general">General Questions</option><option value="pdf">PDF Questions · Automatic</option></select><div class="hint">PDF question banks are created automatically when course PDFs are uploaded. This view only shows their status; no manual generation is required.</div></div>' +
-      '<div class="fld"><label for="gqCourse">Course *</label><select id="gqCourse"><option value="">Choose a course…</option><option value="__all__">All courses — bring each course up to target</option>' +
+    openSheet('Question Generator',
+      '<div class="gq-intro"><div class="gq-intro-mark">Q</div><div><h3>Build a reliable question bank</h3><p>Choose a course, select the source topics and set the final question target. Existing questions are counted before new batches are written.</p></div></div>' +
+      '<div class="gq-step-label"><span>1</span> Choose generation workflow</div><div class="gq-mode-grid">' +
+      '<label class="gq-mode-option"><input type="radio" name="gqModeChoice" value="general" checked><span><b>Course question bank</b><small>Generate from syllabus topics, lesson content and course materials.</small></span></label>' +
+      '<label class="gq-mode-option"><input type="radio" name="gqModeChoice" value="pdf"><span><b>PDF question banks</b><small>Queue one source-verified 100-question bank per eligible PDF.</small></span></label></div><select id="gqMode" style="display:none" aria-hidden="true"><option value="general">General Questions</option><option value="pdf">PDF Questions · Automatic</option></select>' +
+      '<div class="gq-step-label"><span>2</span> Select course</div><div class="fld"><label for="gqCourse">Course *</label><select id="gqCourse"><option value="">Choose a course…</option><option value="__all__">All courses — bring each course up to target</option>' +
         list.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc((c.code ? c.code + ' — ' : '') + c.title) + '</option>'; }).join('') +
       '</select></div>' +
       '<div id="gqGeneralControls">' +
-      '<div class="fld"><label for="gqQuantity">Target total questions per course</label><select id="gqQuantity"><option value="50">50 questions</option><option value="100">100 questions</option><option value="200">200 questions</option><option value="500" selected>500 questions</option></select><div class="hint">The generator will top each course up to this total. Brief lesson notes will not automatically stop generation; questions will use the complete course syllabus and established subject knowledge.</div></div>' +
-      '<div class="fld"><label>Source topics *</label><div class="hint">Questions use all available course sources: published topics, lesson content and uploaded PDFs. If a PDF is the only source, its topics are extracted and added to Practice automatically.</div><div id="gqSource" class="stack"><div class="muted small">Choose a course to load its topics.</div></div></div>' +
-      '<div class="fld"><div class="row-sub">Difficulty: <b>80% Hard · 20% Medium · 0% Easy</b></div><div class="row-sub">Questions are generated in compact batches with duplicate checks, automatic rate-limit recovery and confirmed-save progress.</div></div>' +
+      '<div class="gq-step-label"><span>3</span> Set question target</div><div class="fld"><label for="gqQuantity">Final total per course</label><select id="gqQuantity"><option value="50">50 questions</option><option value="100">100 questions</option><option value="200">200 questions</option><option value="500" selected>500 questions</option></select><div class="hint">This is the final total, not the number to add. Questions already saved count toward the target.</div></div>' +
+      '<div class="gq-step-label"><span>4</span> Choose source topics</div><div class="fld"><div id="gqSource" class="stack"><div class="muted small">Choose a course to load its topics.</div></div></div>' +
+      '<div class="gq-workflow-note">Difficulty mix: <b>80% Hard · 20% Medium</b>. Generation runs in bounded batches with duplicate checks, rate-limit recovery and confirmed-save progress. Sources include published topics, lesson content and uploaded PDFs; PDF-derived topics remain available in Practice.</div>' +
       '<div class="fld" id="gqBenchmarkResult" style="display:none"></div></div>' +
       '<div id="gqPdfControls" style="display:none"><div class="fld"><div class="row-title">PDF question bank</div><div class="hint">Each PDF is processed independently using only its own content. Existing completed banks are skipped.</div><div id="gqPdfInfo" class="stack"><div class="muted small">Choose a course to check its PDFs.</div></div></div></div>',
       '<button class="btn" id="gqCancel">Cancel</button><button class="btn" id="gqBenchmark">Test AI providers</button><button class="btn primary" id="gqStart" disabled>Generate questions</button>');
     $('gqCancel').onclick = function () { closeSheet(); };
     var pdfPreview = null;
+    document.querySelectorAll('input[name="gqModeChoice"]').forEach(function (choice) {
+      choice.onchange = function () { $('gqMode').value = this.value; $('gqMode').dispatchEvent(new Event('change')); };
+    });
     $('gqMode').onchange = function () {
       var pdfMode = this.value === 'pdf';
       $('gqGeneralControls').style.display = pdfMode ? 'none' : 'block';
@@ -4109,23 +4134,34 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
           box.innerHTML = '<div class="empty">No topics are currently available for this course on the Practice page. Check Practice first, then refresh this list.</div>';
           return;
         }
-        box.innerHTML = '<div class="row" style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span class="row-sub">' + (sourceCache.topic_source === 'questions' ? 'Practice question topics' : 'Published Practice topics') + ' · ' + topics.length + ' topic(s) · ' + (sourceCache.lesson_count || 0) + ' lesson(s) with supporting content</span><b>' + Number(sourceCache.existing_question_count || 0).toLocaleString() + ' existing questions</b></div><div class="hint">The quantity you choose is the final course total (up to 500). Every batch combines published topics, lesson content and uploaded course PDFs. PDF-derived topics also appear in Practice. Existing questions count toward the total.</div>' +
-          '<label class="gq-all-topics"><input type="checkbox" id="gqAllTopics" checked><span class="row-title">Use all course topics</span></label>' +
+        box.innerHTML = '<div class="gq-stat-grid"><div class="gq-stat"><b>' + topics.length + '</b><span>Available topics</span></div><div class="gq-stat"><b>' + Number(sourceCache.lesson_count || 0).toLocaleString() + '</b><span>Supporting lessons</span></div><div class="gq-stat"><b id="gqExistingCount">' + Number(sourceCache.existing_question_count || 0).toLocaleString() + '</b><span>Saved questions</span></div></div>' +
+          '<div class="gq-workflow-note">' + (sourceCache.topic_source === 'questions' ? 'Practice question topics' : 'Published Practice topics') + ' · Topics and lesson content are drawn from the same course source priority used by Practice.</div>' +
+          '<div class="gq-topic-toolbar"><label class="gq-all-topics" style="margin:0;flex:none"><input type="checkbox" id="gqAllTopics" checked><span class="row-title">All topics</span></label><input type="search" id="gqTopicSearch" placeholder="Find a topic…" aria-label="Search topics"></div><div id="gqTopicCount" class="gq-topic-count">All ' + topics.length + ' topics selected</div>' +
           '<div id="gqTopicList" class="gq-topic-grid">' + topics.map(function (t, i) {
-            return '<label class="gq-topic-card"><input type="checkbox" class="gqTopic" value="' + esc(t.id) + '" checked><span class="gq-topic-copy"><span class="row-title">' + esc(t.title || 'Untitled topic') + '</span><span class="row-sub">' + (t.source === 'pdf' ? 'PDF-derived topic' : (t.lesson_count || 0) + ' lesson(s)' + (t.has_material ? ' · lesson content available' : ' · topic outline')) + '</span></span></label>';
+            return '<label class="gq-topic-card" data-topic-search="' + esc(String(t.title || '').toLowerCase()) + '"><input type="checkbox" class="gqTopic" value="' + esc(t.id) + '" checked><span class="gq-topic-copy"><span class="row-title">' + esc(t.title || 'Untitled topic') + '</span><span class="row-sub">' + (t.source === 'pdf' ? 'PDF-derived topic' : (t.lesson_count || 0) + ' lesson(s)' + (t.has_material ? ' · lesson content available' : ' · topic outline')) + '</span></span></label>';
           }).join('') + '</div>';
+        function syncTopicSelection() {
+          var boxes = Array.prototype.slice.call(document.querySelectorAll('.gqTopic'));
+          var selected = boxes.filter(function (x) { return x.checked; }).length;
+          $('gqAllTopics').checked = selected === boxes.length;
+          $('gqTopicCount').textContent = selected === boxes.length ? 'All ' + boxes.length + ' topics selected' : selected + ' of ' + boxes.length + ' topics selected';
+          startBtn.disabled = selected === 0;
+        }
         $('gqAllTopics').onchange = function () {
           Array.prototype.forEach.call(document.querySelectorAll('.gqTopic'), function (x) { x.checked = $('gqAllTopics').checked; x.disabled = $('gqAllTopics').checked; });
-          startBtn.disabled = !$('gqAllTopics').checked && !Array.prototype.some.call(document.querySelectorAll('.gqTopic'), function (x) { return x.checked; });
+          syncTopicSelection();
         };
         Array.prototype.forEach.call(document.querySelectorAll('.gqTopic'), function (x) {
           x.disabled = $('gqAllTopics').checked;
-          x.onchange = function () {
-            var all = Array.prototype.every.call(document.querySelectorAll('.gqTopic'), function (y) { return y.checked; });
-            $('gqAllTopics').checked = all;
-            startBtn.disabled = !Array.prototype.some.call(document.querySelectorAll('.gqTopic'), function (y) { return y.checked; });
-          };
+          x.onchange = syncTopicSelection;
         });
+        $('gqTopicSearch').oninput = function () {
+          var term = this.value.trim().toLowerCase();
+          Array.prototype.forEach.call(document.querySelectorAll('.gq-topic-card'), function (card) {
+            card.hidden = !!term && card.getAttribute('data-topic-search').indexOf(term) < 0;
+          });
+        };
+        syncTopicSelection();
         startBtn.disabled = false;
       } catch (e) {
         sourceCache = null;
