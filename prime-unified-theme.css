@@ -556,3 +556,33 @@ html body .tab:not([aria-pressed="true"]),html body .btn-retake{
 html body .btn-retake{color:#31D3A2!important;border-color:#31D3A2!important;background:rgba(0,229,176,.10)!important}
 html body .tab[aria-pressed="true"]{background:#31D3A2!important;color:#04121A!important;border-color:#31D3A2!important}
 html body .jump-unanswered{color:#FBBF24!important;border-color:rgba(251,191,36,.4)!important}
+
+
+/* === DESKTOP NAVIGATION CONTRACT ===
+   Desktop uses the shared hamburger/drawer only. The five-item bottom bar is
+   a touch-layout control and must never be rendered at desktop breakpoints,
+   including pages that retain the legacy data-nav="bottom-only" attribute. */
+@media (min-width:1024px) {
+  html body nav.pn-bottom,
+  html body nav.bottom-nav,
+  html body .bottom-nav,
+  html body .mobile-bottom-nav,
+  html body .mobile-nav,
+  html body [data-mobile-nav] {
+    display:none!important;
+    visibility:hidden!important;
+    opacity:0!important;
+    pointer-events:none!important;
+  }
+  html body.pn-has-bottom main,
+  html body.pn-has-bottom .content {
+    padding-bottom:clamp(24px,3vw,48px)!important;
+  }
+  html body .pn-burger,
+  html body .desktop-menu-toggle {
+    display:flex!important;
+    visibility:visible!important;
+    opacity:1!important;
+    pointer-events:auto!important;
+  }
+}
