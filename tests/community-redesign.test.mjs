@@ -33,3 +33,10 @@ test('Community redesign client script parses and exposes complete story/feed ac
  assert.doesNotThrow(()=>new Function(js));
  for(const marker of ['publishStory','loadStories','publishPost','loadMemberPosts','toggleMemberComments','community_story_views','community_story_reactions'])assert.ok(js.includes(marker));
 });
+
+test('Connect includes joined groups, private messages and public group discovery', async () => {
+ const html=await read('community.html'),js=await read('connect.js');
+ for(const id of ['connectGroupsTab','connectMessagesTab','connectDiscoverTab','connectDiscoverSection'])assert.ok(html.includes(id),'Missing '+id);
+ assert.ok(js.includes('loadDiscoverGroups'));
+ assert.ok(js.includes("db.from('connect_group_members').insert({group_id:g.id,user_id:me.id})"));
+});
