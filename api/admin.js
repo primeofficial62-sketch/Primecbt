@@ -3090,6 +3090,158 @@ async function cleanupExhaustedQuestionJobs(now) {
   return failedRows.length;
 }
 
+
+const PDF_BANK_TARGET = 100;
+const PDF_BANK_MAX_FAILURES = 8;
+
+// Dedicated worker for the PDF-reader question banks. It is scheduled separately
+// from the legacy course-question worker so PDF banks cannot be starved by that queue.
+async function processPdfQuestionBankJobs(limit) {
+  const now = new Date().toISOString();
+  const maxJobs = Math.min(2, Math.max(1, Number(limit) || 1));
+  const picked = (await sb('/rest/v1/pdf_question_bank_jobs?select=id,bank_id,status,attempts&status=in.(pending,running)&attempts=lt.' + PDF_BANK_MAX_FAILURES +
+    '&and=(or(locked_until.is.null,locked_until.lt.' + enc(now) + '),or(retry_at.is.null,retry_at.lte.' + enc(now) + '))&order=created_at.asc&limit=' + maxJobs)).data || [];
+  const results = [];
+  for (const candidate of picked) {
+    const claimTime = new Date().toISOString();
+    const claimed = (await sb('/rest/v1/pdf_question_bank_jobs?id=eq.' + enc(candidate.id) +
+      '&status=in.(pending,running)&and=(or(locked_until.is.null,locked_until.lt.' + enc(claimTime) + '),or(retry_at.is.null,retry_at.lte.' + enc(claimTime) + '))', {
+        method:'PATCH', headers:{Prefer:'return=representation'},
+        body:{status:'running',locked_until:new Date(Date.now()+90000).toISOString(),updated_at:claimTime,error:null}
+      })).data || [];
+    if (!claimed.length) continue;
+    const job = claimed[0];
+    let bank = null;
+    try {
+      bank = ((await sb('/rest/v1/pdf_question_banks?id=eq.' + enc(job.bank_id) + '&select=*')).data || [])[0];
+      if (!bank) throw new Error('PDF question bank no longer exists.');
+      if (Number(bank.target_count) !== PDF_BANK_TARGET) throw new Error('PDF question banks must have a target of exactly 100.');
+      const material = ((await sb('/rest/v1/materials?id=eq.' + enc(bank.material_id) + '&select=*')).data || [])[0];
+      if (!material || !isPdfUrl(String(material.file_url || ''))) throw new Error('The source PDF is missing or is not a valid PDF material.');
+      if (isPastQuestionCategory(material.category || material.material_type)) throw new Error('Past-question papers are stored only and must not generate a new practice bank.');
+      const currentSignature = String(material.file_hash || material.file_url || '');
+      if (!currentSignature || currentSignature !== String(bank.source_signature || '')) throw new Error('The source PDF changed after this bank was queued. Requeue the latest material version.');
+
+      let existingCount = await safeCount('pdf_questions','&bank_id=eq.' + enc(bank.id));
+      existingCount = Math.max(0, Number(existingCount) || 0);
+      if (existingCount >= PDF_BANK_TARGET) {
+        const readyAt = new Date().toISOString();
+        await sb('/rest/v1/pdf_question_banks?id=eq.' + enc(bank.id), {method:'PATCH',body:{
+          status:'ready',target_count:PDF_BANK_TARGET,generated_count:PDF_BANK_TARGET,last_error:null,ready_at:readyAt,updated_at:readyAt
+        }});
+        await sb('/rest/v1/pdf_question_bank_jobs?id=eq.' + enc(job.id), {method:'PATCH',body:{
+          status:'done',locked_until:null,retry_at:null,error:null,attempts:0,updated_at:readyAt
+        }});
+        results.push({bank_id:bank.id,status:'ready',generated_count:PDF_BANK_TARGET,reconciled:true});
+        continue;
+      }
+
+      const startedAt = Date.now();
+      await sb('/rest/v1/pdf_question_banks?id=eq.' + enc(bank.id), {method:'PATCH',body:{
+        status:'processing',generated_count:existingCount,last_error:null,ready_at:null,updated_at:new Date().toISOString()
+      }});
+      const materialText = await withStageTimeout(loadMaterialText(material),45000,'PDF question-bank source extraction');
+      if (String(materialText || '').replace(/\\s+/g,'').length < 250) throw new Error('Not enough readable text was extracted from this PDF to create a reliable 100-question bank.');
+      const chunks = splitText(String(materialText),Math.max(1,Math.ceil(String(materialText).length/14000)));
+      const batchNo = Math.max(0,Number(bank.batch_number)||0);
+      const sourceChunk = String(chunks[batchNo % chunks.length] || materialText).slice(0,16000);
+      const remaining = PDF_BANK_TARGET - existingCount;
+      const requested = Math.min(18,remaining);
+      const askFor = Math.min(25,Math.max(requested+5,requested));
+      const existingRows = (await sb('/rest/v1/pdf_questions?bank_id=eq.' + enc(bank.id) + '&select=question,question_hash&limit=100')).data || [];
+      const seenHashes = new Set(existingRows.map(function(row){return String(row.question_hash||'');}).filter(Boolean));
+      const seenQuestions = new Set(existingRows.map(function(row){return normQ(row.question||'');}).filter(Boolean));
+      const prompt =
+        'Course: ' + String(material.course || 'University course') + '\\n' +
+        'PDF: ' + String(material.title || 'Course material') + '\\n\\n' +
+        'Create exactly ' + askFor + ' distinct, high-quality university-level multiple-choice practice questions using ONLY the source text inside the <pdf_source> tags. ' +
+        'The final bank must contain exactly 100 questions. This is batch ' + (batchNo+1) + ' and ' + remaining + ' questions remain.\\n' +
+        'Requirements:\\n' +
+        '- Each question must test a distinct fact, concept, calculation, interpretation, application or multi-step reasoning supported by this PDF.\\n' +
+        '- Exactly four clear, mutually exclusive options and exactly one defensibly correct answer.\\n' +
+        '- correct_index is an integer from 0 to 3.\\n' +
+        '- explanation must be at least two useful sentences and explain why the answer is correct.\\n' +
+        '- source_quote must be copied verbatim from the PDF, 15 to 200 characters, and directly support the answer.\\n' +
+        '- Do not invent facts, refer to the PDF/document in the question, repeat an earlier question, or write ambiguous/trick questions.\\n' +
+        '- Use easy, medium or hard for difficulty. Write formulas and equations in LaTeX where needed.\\n' +
+        (seenQuestions.size ? 'Do not repeat or paraphrase these existing question stems:\\n' + Array.from(seenQuestions).slice(-100).join('\\n') + '\\n' : '') +
+        'Return a JSON array only. Each object must contain question, options, correct_index, explanation, difficulty and source_quote.\\n\\n' +
+        '<pdf_source>\\n' + sourceChunk + '\\n</pdf_source>';
+      const raw = await runCtx.run({deadline:Date.now()+65000,fastQuestionBatch:true},function(){
+        return askQuestionBankWriter(prompt,null,{
+          fastQuestionBatch:true,job_id:String(job.id),job_batch_no:batchNo,
+          requested:requested,source_text:sourceChunk
+        });
+      });
+      const generated = parseJsonArray(raw);
+      if (!Array.isArray(generated) || !generated.length) throw new Error('The AI provider did not return a usable question array.');
+      const normalizedSource = normQ(sourceChunk);
+      const rows = [];
+      for (const item of generated) {
+        if (rows.length >= remaining) break;
+        const options = item && Array.isArray(item.options) ? item.options.map(function(value){return String(value==null?'':value).trim();}) : [];
+        const question = String(item && item.question || '').trim();
+        const explanation = String(item && item.explanation || '').trim();
+        const quote = String(item && item.source_quote || '').trim();
+        const quoteKey = normQ(quote);
+        const correct = Number(item && item.correct_index);
+        if (question.length < 12 || options.length !== 4 || options.some(function(value){return !value;}) ||
+            new Set(options.map(normQ)).size !== 4 || !Number.isInteger(correct) || correct < 0 || correct > 3 ||
+            explanation.length < 40 || quoteKey.length < 15 || !normalizedSource.includes(quoteKey)) continue;
+        const questionKey = normQ(question);
+        if (!questionKey || seenQuestions.has(questionKey)) continue;
+        const hash = crypto.createHash('sha256').update(questionKey).digest('hex');
+        if (seenHashes.has(hash)) continue;
+        seenQuestions.add(questionKey); seenHashes.add(hash);
+        const mixed = shuffleOptions(options,correct);
+        rows.push({
+          bank_id:String(bank.id),question:question,options:mixed.options,
+          answer_index:mixed.correct_index,explanation:explanation,
+          batch_number:batchNo+1,question_hash:hash
+        });
+      }
+      if (!rows.length) throw new Error('The generated batch did not contain enough distinct, source-verified questions. The worker will retry with another source section.');
+      await sb('/rest/v1/pdf_questions', {
+        method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:rows
+      });
+      const actualCount = Math.min(PDF_BANK_TARGET,Math.max(0,Number(await safeCount('pdf_questions','&bank_id=eq.'+enc(bank.id)))||0));
+      const ready = actualCount === PDF_BANK_TARGET;
+      const updatedAt = new Date().toISOString();
+      await sb('/rest/v1/pdf_question_banks?id=eq.' + enc(bank.id), {method:'PATCH',body:{
+        status:ready?'ready':'pending',target_count:PDF_BANK_TARGET,generated_count:actualCount,
+        batch_number:batchNo+1,last_error:null,ready_at:ready?updatedAt:null,updated_at:updatedAt
+      }});
+      await sb('/rest/v1/pdf_question_bank_jobs?id=eq.' + enc(job.id), {method:'PATCH',body:{
+        status:ready?'done':'pending',attempts:0,locked_until:null,
+        retry_at:ready?null:new Date(Date.now()+15000).toISOString(),error:null,updated_at:updatedAt
+      }});
+      console.info('PRIME PDF question-bank batch saved',JSON.stringify({
+        bank_id:String(bank.id),material_id:String(material.id),batch:batchNo+1,
+        accepted:rows.length,generated_count:actualCount,target:PDF_BANK_TARGET,
+        ready:ready,elapsed_ms:Date.now()-startedAt
+      }));
+      results.push({bank_id:bank.id,status:ready?'ready':'pending',generated_count:actualCount,inserted:rows.length});
+    } catch (error) {
+      const message = String(error && error.message || error || 'PDF question-bank generation failed.').slice(0,500);
+      const attempts = (Number(job.attempts)||0)+1;
+      const terminal = attempts >= PDF_BANK_MAX_FAILURES ||
+        /Past-question papers|source PDF changed|source PDF is missing|not a valid PDF/i.test(message);
+      const retryAt = terminal ? null : new Date(Date.now()+Math.min(60,Math.pow(2,attempts))*60000).toISOString();
+      const actualCount = bank ? Math.min(PDF_BANK_TARGET,Math.max(0,Number(await safeCount('pdf_questions','&bank_id=eq.'+enc(bank.id)).catch(function(){return 0}))||0)) : 0;
+      if (bank) await sb('/rest/v1/pdf_question_banks?id=eq.' + enc(bank.id), {method:'PATCH',body:{
+        status:terminal?'failed':'pending',generated_count:actualCount,last_error:message,ready_at:null,updated_at:new Date().toISOString()
+      }}).catch(function(){});
+      await sb('/rest/v1/pdf_question_bank_jobs?id=eq.' + enc(job.id), {method:'PATCH',body:{
+        status:terminal?'failed':'pending',attempts:attempts,locked_until:null,retry_at:retryAt,
+        error:message,updated_at:new Date().toISOString()
+      }}).catch(function(){});
+      console.error('PRIME PDF question-bank worker failed',JSON.stringify({bank_id:String(job.bank_id),attempts:attempts,terminal:terminal,error:message}));
+      results.push({bank_id:job.bank_id,status:terminal?'failed':'pending',generated_count:actualCount,error:message});
+    }
+  }
+  return {processed:results.length,results:results};
+}
+
 async function processJobs(req) {
   const now = new Date().toISOString();
   // Serialize scheduler invocations. Without this global lease, two minute-cron
@@ -5769,6 +5921,26 @@ const actions = {
         questionJobsRetried++;
       } catch(error) { console.warn('Could not reset PDF question job '+job.id+':',error&&error.message||error); }
     }
+    let failedPdfBankJobs=[];
+    try { failedPdfBankJobs=(await sb('/rest/v1/pdf_question_bank_jobs?select=id,bank_id&status=eq.failed&order=created_at.asc&limit=5000')).data||[]; }
+    catch(error) { console.warn('Could not list failed PDF practice-bank jobs:',error&&error.message||String(error)); }
+    let pdfBankJobsRetried=0;
+    for(const job of failedPdfBankJobs){
+      try {
+        const bank=((await sb('/rest/v1/pdf_question_banks?id=eq.'+enc(job.bank_id)+'&select=id,status')).data||[])[0];
+        if(!bank) continue;
+        const actual=Math.min(100,Math.max(0,Number(await safeCount('pdf_questions','&bank_id=eq.'+enc(job.bank_id)))||0));
+        const ready=actual===100, updatedAt=new Date().toISOString();
+        await sb('/rest/v1/pdf_question_banks?id=eq.'+enc(job.bank_id),{method:'PATCH',body:{
+          status:ready?'ready':'pending',generated_count:actual,last_error:null,ready_at:ready?updatedAt:null,updated_at:updatedAt
+        }});
+        await sb('/rest/v1/pdf_question_bank_jobs?id=eq.'+enc(job.id)+'&status=eq.failed',{
+          method:'PATCH',headers:{Prefer:'return=minimal'},
+          body:{status:ready?'done':'pending',attempts:0,locked_until:null,retry_at:null,error:null,updated_at:updatedAt}
+        });
+        pdfBankJobsRetried++;
+      } catch(error) { console.warn('Could not retry PDF practice bank '+job.bank_id+':',error&&error.message||String(error)); }
+    }
     let failedProcessingJobs=[];
     try { failedProcessingJobs=(await sb('/rest/v1/material_processing_jobs?select=id,material_id&status=eq.failed&order=created_at.asc&limit=2000')).data||[]; }
     catch(error) { console.warn('Could not list failed material processing jobs:',error&&error.message||String(error)); }
@@ -5806,7 +5978,7 @@ const actions = {
       } catch(error) { console.warn('Could not restart material '+materialId+':',error&&error.message||error); }
     }
     // The scheduled Worker consumes these durable queues; this request only requeues work.
-    return{indexes_retried:indexesRetried,question_jobs_retried:questionJobsRetried,processing_jobs_retried:processingJobsRetried,materials_reprocessed:reprocessed,questions_already_complete:complete};
+    return{indexes_retried:indexesRetried,question_jobs_retried:questionJobsRetried,pdf_bank_jobs_retried:pdfBankJobsRetried,processing_jobs_retried:processingJobsRetried,materials_reprocessed:reprocessed,questions_already_complete:complete};
   },
 
   async retry_material_job(req,res,b){
@@ -6308,6 +6480,27 @@ const actions = {
       running_indexes: indexing.running
     };
     const ids = materials.map(function(m){return String(m.id);});
+    const materialIdFilter = ids.length ? 'in.(' + ids.map(enc).join(',') + ')' : '';
+    const pdfBanks = ids.length ? ((await sb('/rest/v1/pdf_question_banks?select=id,material_id,status,generated_count,target_count,source_signature,last_error,updated_at&material_id=' + materialIdFilter + '&order=updated_at.desc&limit=2000')).data || []) : [];
+    const matchingPdfBanks = pdfBanks.filter(function(bank){
+      const material=materials.find(function(item){return String(item.id)===String(bank.material_id);});
+      return material && String(bank.source_signature||'')===String(material.file_hash||material.file_url||'');
+    });
+    const pdfBankIds = matchingPdfBanks.map(function(bank){return String(bank.id);});
+    const pdfBankFilter = pdfBankIds.length ? 'in.(' + pdfBankIds.map(enc).join(',') + ')' : '';
+    const [pdfQuestionRows,pdfBankJobs] = pdfBankIds.length ? await Promise.all([
+      sb('/rest/v1/pdf_questions?select=bank_id&bank_id=' + pdfBankFilter + '&limit=10000'),
+      sb('/rest/v1/pdf_question_bank_jobs?select=bank_id,status,attempts,error,updated_at&bank_id=' + pdfBankFilter + '&limit=2000')
+    ]) : [{data:[]},{data:[]}];
+    const pdfQuestionCounts = {}, latestPdfJob = {};
+    (pdfQuestionRows.data||[]).forEach(function(row){const key=String(row.bank_id);pdfQuestionCounts[key]=(pdfQuestionCounts[key]||0)+1;});
+    (pdfBankJobs.data||[]).forEach(function(row){latestPdfJob[String(row.bank_id)]=row;});
+    const pdfBankSummaryStatuses=['pending','processing','ready','failed'];
+    const pdf_bank_summary={};
+    for(const status of pdfBankSummaryStatuses) pdf_bank_summary[status]=await safeCount('pdf_question_banks','&status=eq.'+status);
+    const pdf_bank_job_summary={};
+    for(const status of ['pending','running','done','failed']) pdf_bank_job_summary[status]=await safeCount('pdf_question_bank_jobs','&status=eq.'+status);
+
     let topicRows = [], questionRows = [], indexRows = [];
     if (ids.length) {
       const idList = 'in.(' + ids.map(enc).join(',') + ')';
@@ -6338,7 +6531,12 @@ const actions = {
         index_status:index?index.status:(m.content_fingerprint?'done':'pending'),
         index_error:index&&index.error||null,index_attempts:index?Number(index.attempts)||0:0,
         job_status:job?job.status:null,updated_at:job&&job.updated_at||m.created_at||null,
-        question_job_id:job&&job.id||null
+        question_job_id:job&&job.id||null,
+        pdf_bank_status:(matchingPdfBanks.find(function(bank){return String(bank.material_id)===id;})||{}).status||null,
+        pdf_questions:pdfQuestionCounts[String((matchingPdfBanks.find(function(bank){return String(bank.material_id)===id;})||{}).id||'')]||0,
+        pdf_target:100,
+        pdf_bank_error:(function(){const bank=matchingPdfBanks.find(function(item){return String(item.material_id)===id;});const pdfJob=bank&&latestPdfJob[String(bank.id)];return bank&&bank.last_error||pdfJob&&pdfJob.error||null;})(),
+        pdf_job_status:(function(){const bank=matchingPdfBanks.find(function(item){return String(item.material_id)===id;});const pdfJob=bank&&latestPdfJob[String(bank.id)];return pdfJob&&pdfJob.status||null;})()
       };
     });
     const provider_summary = {};
@@ -6361,7 +6559,7 @@ const actions = {
     });
     return {
       jobs: rows, summary: summary, indexing: indexing, material_processing: material_processing, material_summary: material_summary, material_progress: material_progress,
-      batch_metrics: batchMetricRows, shard_metrics: shardMetricRows, provider_summary: provider_summary
+      batch_metrics: batchMetricRows, shard_metrics: shardMetricRows, provider_summary: provider_summary, pdf_bank_summary:pdf_bank_summary, pdf_bank_job_summary:pdf_bank_job_summary
     };
   },
 
@@ -6374,6 +6572,11 @@ const actions = {
 
   // Scheduled durable material + question workers. Upload extraction is resumed from
   // its own queue if the original admin request/background task is interrupted.
+  async run_pdf_question_banks(req) {
+    if (!req.cronOk) await requireAuth(req);
+    return await processPdfQuestionBankJobs(1);
+  },
+
   async run_jobs(req) {
     if (!req.cronOk) await requireAuth(req);
     let material_processing = { completed:0, failed:0, retried:0 };
@@ -7201,13 +7404,13 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       // Only the Worker adapter can mark its private scheduled invocation as internal.
       // Public requests still need a valid admin session; optional CRON_SECRET remains
       // supported for a separately configured trusted scheduler.
-      if (b.action === 'run_jobs' && req.internalCron === true) req.cronOk = true;
+      if (['run_jobs','run_pdf_question_banks'].includes(b.action) && req.internalCron === true) req.cronOk = true;
       else if (b.action === 'run_jobs' && cronSecret()) {
         const got = Buffer.from(String(req.headers['x-cron-secret'] || '')), want = Buffer.from(cronSecret());
         if (got.length === want.length && crypto.timingSafeEqual(got, want)) req.cronOk = true;
       }
       const publicAdminActions = ['status','setup','login','logout','subadmin_login','subadmin_invite_info','subadmin_send_otp','subadmin_verify_otp','subadmin_set_pin'];
-      if (publicAdminActions.indexOf(b.action) < 0 && !(b.action === 'run_jobs' && req.cronOk) && !(b.action === 'storage_usage_snapshot' && req.internalCron === true)) {
+      if (publicAdminActions.indexOf(b.action) < 0 && !(['run_jobs','run_pdf_question_banks'].includes(b.action) && req.cronOk) && !(b.action === 'storage_usage_snapshot' && req.internalCron === true)) {
         const actor = await requireAuth(req);
         await authorizeSubadmin(actor,b);
       }
