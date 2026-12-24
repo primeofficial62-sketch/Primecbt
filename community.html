@@ -16,6 +16,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
   <script src="/prime-motion.js?v=1" defer></script>
   <script src="/community.js?v=20261224-media-reliability-1&header=logo-only&phase5=1&phase6=3" defer></script>
+  <script src="/community-redesign.js?v=20261224-stories-feed-explore-1" defer></script>
   <script src="/connect.js?v=20261218-group-member-pagination-2" defer></script>
   <script src="/nav.js?v=20261217-connect-repair-1" defer></script>
 <style id="prime-community-phase5-search">
@@ -52,7 +53,7 @@
     </header>
 
     <nav class="community-top-switch" aria-label="Community spaces" role="tablist">
-      <button type="button" class="community-space-tab is-active" id="announcementsSpaceTab" role="tab" aria-selected="true">Announcements</button>
+      <button type="button" class="community-space-tab is-active" id="announcementsSpaceTab" role="tab" aria-selected="true">Feed</button>
       <button type="button" class="community-space-tab" id="connectSpaceTab" role="tab" aria-selected="false">Connect</button>
       <button type="button" class="community-space-search" id="connectTopSearch" aria-label="Search students" title="Search students" hidden>⌕</button>
     </nav>
@@ -68,10 +69,8 @@
         <nav class="community-filter-sections" aria-label="Community sections" role="tablist">
           <button class="community-tab is-active" type="button" role="tab" aria-selected="true" data-tab="all"><span>All Updates</span></button>
           <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="school"><span>My School</span></button>
-          <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="network"><span>Network</span></button>
           <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="opportunities"><span>Opportunities</span></button>
           <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="events"><span>Events</span></button>
-          <button class="community-tab" type="button" role="tab" aria-selected="false" data-tab="saved"><span>Saved</span></button>
         </nav>
       </section>
       <section class="community-filter-group" aria-labelledby="communityCategoryFilterTitle">
