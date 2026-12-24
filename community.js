@@ -2,9 +2,9 @@
 const SUPABASE_URL='https://ibuqvaqlkpcqqreybiec.supabase.co';
 const SUPABASE_KEY='sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
 const $=id=>document.getElementById(id);
-const tabs=[...document.querySelectorAll('[data-tab]')];
+const tabs=[...document.querySelectorAll('[data-tab]')].filter(tab=>!tab.hidden);
 const copy={
- all:{eyebrow:'YOUR COMMUNITY FEED',title:'All Updates',description:'Published school updates, opportunities and campus events in one feed.',label:'YOUR FEED STARTS HERE',emptyTitle:'No updates published yet',emptyDescription:'When the PRIME team publishes a school update, opportunity or event, it will appear here.'},
+ all:{eyebrow:'COMMUNITY FEED',title:'Latest updates',description:'Published school updates, opportunities and campus events in one feed.',label:'YOUR FEED STARTS HERE',emptyTitle:'No updates published yet',emptyDescription:'When the PRIME team publishes a school update, opportunity or event, it will appear here.'},
  school:{eyebrow:'SCHOOL UPDATES',title:'My School',description:'Campus notices and academic information published for students.',label:'SCHOOL FEED',emptyTitle:'No school updates yet',emptyDescription:'School notices will appear here when they are published.'},
  network:{eyebrow:'STUDENT CONNECTIONS',title:'Network',description:'Discover students and build your academic network.',label:'STUDENT NETWORK',emptyTitle:'No students found',emptyDescription:'Try another name, department or institution.'},
  opportunities:{eyebrow:'STUDENT OPPORTUNITIES',title:'Opportunities',description:'Scholarships, grants, internships, jobs and student support programmes.',label:'OPPORTUNITY CENTRE',emptyTitle:'No opportunities published yet',emptyDescription:'Verified opportunities will appear here when the PRIME team publishes them.'},
