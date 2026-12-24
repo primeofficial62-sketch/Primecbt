@@ -40,7 +40,7 @@ declare
   v_new text := $new$feature_enabled :=
         coalesce((global_flags ->> feature_key)::boolean, false)
         and coalesce((plan_features -> tier ->> feature_key)::boolean, false)
-        and (tier = 'basic' or has_access);$new$;
+        and has_access;$new$;
 begin
   v_definition := pg_get_functiondef('public.premium_access_status()'::regprocedure);
   if position(v_old in v_definition) = 0 then
