@@ -3122,7 +3122,7 @@ async function processPdfQuestionBankJobs(limit) {
       const currentSignature = String(material.file_hash || material.file_url || '');
       if (!currentSignature || currentSignature !== String(bank.source_signature || '')) throw new Error('The source PDF changed after this bank was queued. Requeue the latest material version.');
 
-      let existingCount = await safeCount('pdf_questions','&bank_id=eq.' + enc(bank.id));
+      let existingCount = await count('pdf_questions','&bank_id=eq.' + enc(bank.id));
       existingCount = Math.max(0, Number(existingCount) || 0);
       if (existingCount >= PDF_BANK_TARGET) {
         const readyAt = new Date().toISOString();
@@ -3141,7 +3141,7 @@ async function processPdfQuestionBankJobs(limit) {
         status:'processing',generated_count:existingCount,last_error:null,ready_at:null,updated_at:new Date().toISOString()
       }});
       const materialText = await withStageTimeout(loadMaterialText(material),45000,'PDF question-bank source extraction');
-      if (String(materialText || '').replace(/\\s+/g,'').length < 250) throw new Error('Not enough readable text was extracted from this PDF to create a reliable 100-question bank.');
+      if (String(materialText || '').replace(/\s+/g,'').length < 250) throw new Error('Not enough readable text was extracted from this PDF to create a reliable 100-question bank.');
       const chunks = splitText(String(materialText),Math.max(1,Math.ceil(String(materialText).length/14000)));
       const batchNo = Math.max(0,Number(bank.batch_number)||0);
       const sourceChunk = String(chunks[batchNo % chunks.length] || materialText).slice(0,16000);
@@ -3152,8 +3152,8 @@ async function processPdfQuestionBankJobs(limit) {
       const seenHashes = new Set(existingRows.map(function(row){return String(row.question_hash||'');}).filter(Boolean));
       const seenQuestions = new Set(existingRows.map(function(row){return normQ(row.question||'');}).filter(Boolean));
       const prompt =
-        'Course: ' + String(material.course || 'University course') + '\\n' +
-        'PDF: ' + String(material.title || 'Course material') + '\\n\\n' +
+        'Course: ' + String(material.course || 'University course') + '\n' +
+        'PDF: ' + String(material.title || 'Course material') + '\n\n' +
         'Create exactly ' + askFor + ' distinct, high-quality university-level multiple-choice practice questions using ONLY the source text inside the <pdf_source> tags. ' +
         'The final bank must contain exactly 100 questions. This is batch ' + (batchNo+1) + ' and ' + remaining + ' questions remain.\\n' +
         'Requirements:\\n' +
@@ -3164,7 +3164,7 @@ async function processPdfQuestionBankJobs(limit) {
         '- source_quote must be copied verbatim from the PDF, 15 to 200 characters, and directly support the answer.\\n' +
         '- Do not invent facts, refer to the PDF/document in the question, repeat an earlier question, or write ambiguous/trick questions.\\n' +
         '- Use easy, medium or hard for difficulty. Write formulas and equations in LaTeX where needed.\\n' +
-        (seenQuestions.size ? 'Do not repeat or paraphrase these existing question stems:\\n' + Array.from(seenQuestions).slice(-100).join('\\n') + '\\n' : '') +
+        (seenQuestions.size ? 'Do not repeat or paraphrase these existing question stems:\\n' + Array.from(seenQuestions).slice(-100).join('\n') + '\n' : '') +
         'Return a JSON array only. Each object must contain question, options, correct_index, explanation, difficulty and source_quote.\\n\\n' +
         '<pdf_source>\\n' + sourceChunk + '\\n</pdf_source>';
       const raw = await runCtx.run({deadline:Date.now()+65000,fastQuestionBatch:true},function(){
@@ -3201,10 +3201,10 @@ async function processPdfQuestionBankJobs(limit) {
         });
       }
       if (!rows.length) throw new Error('The generated batch did not contain enough distinct, source-verified questions. The worker will retry with another source section.');
-      await sb('/rest/v1/pdf_questions', {
+      await sb('/rest/v1/pdf_questions?on_conflict=bank_id,question_hash', {
         method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:rows
       });
-      const actualCount = Math.min(PDF_BANK_TARGET,Math.max(0,Number(await safeCount('pdf_questions','&bank_id=eq.'+enc(bank.id)))||0));
+      const actualCount = Math.min(PDF_BANK_TARGET,Math.max(0,Number(await count('pdf_questions','&bank_id=eq.'+enc(bank.id)))||0));
       const ready = actualCount === PDF_BANK_TARGET;
       const updatedAt = new Date().toISOString();
       await sb('/rest/v1/pdf_question_banks?id=eq.' + enc(bank.id), {method:'PATCH',body:{
@@ -3227,7 +3227,7 @@ async function processPdfQuestionBankJobs(limit) {
       const terminal = attempts >= PDF_BANK_MAX_FAILURES ||
         /Past-question papers|source PDF changed|source PDF is missing|not a valid PDF/i.test(message);
       const retryAt = terminal ? null : new Date(Date.now()+Math.min(60,Math.pow(2,attempts))*60000).toISOString();
-      const actualCount = bank ? Math.min(PDF_BANK_TARGET,Math.max(0,Number(await safeCount('pdf_questions','&bank_id=eq.'+enc(bank.id)).catch(function(){return 0}))||0)) : 0;
+      const actualCount = bank ? Math.min(PDF_BANK_TARGET,Math.max(0,Number(await count('pdf_questions','&bank_id=eq.'+enc(bank.id)).catch(function(){return 0}))||0)) : 0;
       if (bank) await sb('/rest/v1/pdf_question_banks?id=eq.' + enc(bank.id), {method:'PATCH',body:{
         status:terminal?'failed':'pending',generated_count:actualCount,last_error:message,ready_at:null,updated_at:new Date().toISOString()
       }}).catch(function(){});
