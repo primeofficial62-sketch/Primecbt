@@ -133,7 +133,7 @@ test('Community automatic feed only admits approved student topics and rejects p
  assert.equal(category('Tinubu chases second term as election approaches', 'Political campaign update'), null);
  assert.equal(category('Governor presents state budget', 'Political current affairs'), null);
  assert.equal(category('Bandits abduct residents in Zamfara', 'Security news'), null);
- assert.equal(category('World Learning Youth Ambassadors fully funded programme', 'Applications open for students'), 'Education News');
+ assert.equal(category('World Learning Youth Ambassadors fully funded programme', 'Applications open for students'), 'Scholarships & Grants');
  assert.equal(category('2027 fully funded scholarship for Nigerian students', 'Applications are open'), 'Scholarships & Grants');
  assert.equal(category('Graduate trainee applications open', 'Entry-level career opportunity'), 'Jobs & Internships');
  assert.equal(category('Africa student hackathon announced', 'Coding competition for university students'), 'Tech');

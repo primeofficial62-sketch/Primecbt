@@ -73,6 +73,9 @@ const FEEDS = [
   { url: "https://www.bing.com/news/search?q=AI+challenge+OR+robotics+competition+OR+cybersecurity+CTF+2026&format=rss&setmkt=en-NG", name: "AI and Cybersecurity Challenges Monitor", host: "www.bing.com", tier: "publisher" }
 ];
 const SOURCE_DIRECTORY = [
+  ["The Guardian Nigeria","https://guardian.ng/","publisher"],
+  ["Vanguard","https://www.vanguardngr.com/","publisher"],
+  ["Premium Times","https://www.premiumtimesng.com/","publisher"],
   ["Federal Ministry of Information","https://fmino.gov.ng/","official"],
   ["Chevening","https://www.chevening.org/","official"],
   ["Commonwealth Scholarships","https://cscuk.fcdo.gov.uk/","official"],
@@ -188,14 +191,14 @@ export function classify(title, body) {
     return { category: "Tech", tags: [...new Set(tags)] };
   }
 
-  if (/\b(scholarships?|bursaries|fellowships?|stipends?|student loans?|financial aid|tuition funding)\b/.test(clean)) return { category: "Scholarships & Grants", tags: ["scholarship", "funding", "opportunity"] };
+  if (/\b(scholarships?|bursaries|fellowships?|stipends?|student loans?|financial aid|tuition funding|fully funded (?:programme|program|scholarship|opportunity)s?)\b/.test(clean)) return { category: "Scholarships & Grants", tags: ["scholarship", "funding", "opportunity"] };
   if (/\b(grants?|seed funding|startup funding|small business funding|business support|entrepreneurship funding|sme financing|innovation fund|founder funding|non[- ]dilutive funding|enterprise support|agribusiness funding)\b/.test(clean)) return { category: "Grant", tags: ["grant", "entrepreneurship", "startup", "business funding"] };
   if (/\b(internship|intern\b|graduate trainee|vacancy|job opening|recruitment|career opportunity|siwes|industrial training|nysc)\b/.test(clean)) return { category: "Jobs & Internships", tags: ["jobs", "internships", "career"] };
   if (/\b(competition|contest|hackathon|challenge|award|prize|innovation call)\b/.test(clean)) return { category: "Competitions", tags: ["competition", "students"] };
   if (/\b(event|conference|summit|workshop|webinar|matriculation|convocation|orientation|seminar)\b/.test(clean)) return { category: "Events & Programmes", tags: ["events", "campus"] };
   if (/\b(research opportunity|research grant|research fellowship|research funding|call for papers|academic journal|research programme)\b/.test(clean)) return { category: "Research Opportunities", tags: ["research", "academia", "opportunity"] };
   if (/\b(study abroad|international student|student exchange|overseas study|international scholarship)\b/.test(clean)) return { category: "Study Abroad", tags: ["study abroad", "students", "opportunity"] };
-  if (/\b(admission|post utme|utme|jamb|waec|neco|nelfund|university|polytechnic|college|campus|student|education|school|asuu|nuc|academic calendar|semester|lecture|examination|school fees|tuition|matriculation|convocation)\b/.test(clean)) return { category: "Education News", tags: ["education", "students", "Nigeria"] };
+  if (/\b(admission|post utme|utme|jamb|waec|neco|nelfund|university|polytechnic|college|campus|student|education|school|asuu|nuc|academic calendar|semester|lecture|examination|school fees|tuition|matriculation|convocation|students)\b/.test(clean)) return { category: "Education News", tags: ["education", "students", "Nigeria"] };
 
   // No catch-all category: unrelated news must never enter the student feed.
   return null;
