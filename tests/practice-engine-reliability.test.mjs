@@ -54,13 +54,13 @@ test('PDF question generation remains on the durable background queue with bound
 });
 
 test('500-question sessions are accepted by the database and submission retries are idempotent', () => {
-  assert.match(migration, /jsonb_array_length\\(p_answers\\) > 500/);
-  assert.doesNotMatch(migration, /jsonb_array_length\\(p_answers\\) > 200/);
-  assert.match(migration, /create table if not exists public\\.cbt_submission_receipts/);
-  assert.match(migration, /primary key \\(user_id, attempt_id\\)/);
+  assert.match(migration, /jsonb_array_length\(p_answers\) > 500/);
+  assert.doesNotMatch(migration, /jsonb_array_length\(p_answers\) > 200/);
+  assert.match(migration, /create table if not exists public\.cbt_submission_receipts/);
+  assert.match(migration, /primary key \(user_id, attempt_id\)/);
   assert.match(migration, /pg_advisory_xact_lock/);
-  assert.match(migration, /public\\.submit_practice_session\\(p_course_id, p_mode, p_answers, p_duration_seconds\\)/);
-  assert.match(migration, /revoke all on table public\\.cbt_submission_receipts from public, anon, authenticated/);
-  assert.match(exam, /rpc\\('submit_practice_session_once', \\{ p_attempt_id:S\\.attemptId/);
-  assert.doesNotMatch(exam, /rpc\\('submit_practice_session',/);
+  assert.match(migration, /public\.submit_practice_session\(p_course_id, p_mode, p_answers, p_duration_seconds\)/);
+  assert.match(migration, /revoke all on table public\.cbt_submission_receipts from public, anon, authenticated/);
+  assert.match(exam, /rpc\('submit_practice_session_once', \\{ p_attempt_id:S\.attemptId/);
+  assert.doesNotMatch(exam, /rpc\('submit_practice_session',/);
 });
