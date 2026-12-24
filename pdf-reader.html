@@ -2038,7 +2038,6 @@
       const studyReady = !!material && !!material.id && /\.(pdf|pptx|docx|txt)(\?|#|$)/i.test(material.file_url || '');
       $('exPdfSummary').hidden = !studyReady;
       $('exPdfFlashcards').hidden = !studyReady;
-      $('exQuestionTools').hidden = !ready;
       $('exAsk').disabled = !ready;
       fab.setAttribute('aria-label', ready ? 'Explain PDF page ' + currentPage + ' with PRIME AI' : 'Explain this page (available once the document opens)');
     }
@@ -2363,6 +2362,7 @@
       const n = sheetPage;
       const ck = exKey(n, mode);
       setExMode(mode);
+      if (mode === 'question') lastExplainQuestion = String(question || '').trim().slice(0, 2000);
 
       // A question is unique to the student's prompt, so never reuse a cached
       // answer from a different question on the same page.
