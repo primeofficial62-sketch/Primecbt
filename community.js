@@ -23,6 +23,16 @@ function safeUrl(value){try{const u=new URL(String(value||''),location.href);ret
 function dateLabel(value,withTime){const d=new Date(value);if(!Number.isFinite(d.getTime()))return'';return d.toLocaleString([],withTime?{dateStyle:'medium',timeStyle:'short'}:{dateStyle:'medium'})}
 function timeAgo(value){const d=new Date(value),s=Math.max(0,(Date.now()-d.getTime())/1000);if(!Number.isFinite(s))return'';if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';if(s<604800)return Math.floor(s/86400)+'d';return dateLabel(value)}
 function categoryKey(value){return String(value||'').toLowerCase()}
+function isApprovedAutoFeedPost(item){
+ if(!item?.source_url)return true;
+ const text=String(item.title||'')+' '+String(item.body||'');
+ const clean=text.toLowerCase().replace(/\\s+/g,' ');
+ const political=/\\b(election|electoral|presidential|president|presidency|governor|governorship|senator|senate|house of representatives|political party|opposition party|campaign rally|campaign trail|apc|pdp|labour party|lp candidate|adc candidate|inec|pvc|politician|politics|political crisis|political defection|impeachment|ministerial appointment|cabinet reshuffle|state assembly|national assembly)\\b/.test(clean);
+ const crime=/\\b(kidnap(ping)?|bandit(s|ry)?|armed robbery|murder|fatal accident|police arrest|court remand|terror attack|communal clash)\\b/.test(clean);
+ if(political||crime)return false;
+ const approved=new Set(['education news','scholarships & grants','grant','jobs & internships','tech','competitions','events & programmes','research opportunities','study abroad']);
+ return approved.has(String(item.category||'').trim().toLowerCase());
+}
 function matchesTab(item,tab){
  const category=categoryKey([item.category,item.event_type,item.source_tag,...(Array.isArray(item.content_tags)?item.content_tags:[])].filter(Boolean).join(' '));
  if(tab==='school')return item.audience_scope==='global'||(item.audience_scope==='school'&&String(item.school_id||'')===String(mySchoolId||''));
@@ -370,7 +380,7 @@ async function loadMoreFeed(){
   ]);
   if(pr.error||er.error)throw(pr.error||er.error);
   const pids=new Set(posts.map(x=>x.id)),eids=new Set(events.map(x=>x.id));
-  (pr.data||[]).forEach(x=>{if(!pids.has(x.id))posts.push(x)});(er.data||[]).forEach(x=>{if(!eids.has(x.id))events.push(x)});
+  (pr.data||[]).filter(isApprovedAutoFeedPost).forEach(x=>{if(!pids.has(x.id))posts.push(x)});(er.data||[]).forEach(x=>{if(!eids.has(x.id))events.push(x)});
   postOffset+=(pr.data||[]).length;eventOffset+=(er.data||[]).length;
   hasMorePosts=(pr.data||[]).length===FEED_PAGE_SIZE;hasMoreEvents=(er.data||[]).length===FEED_PAGE_SIZE;
   writeFeedCache();renderFilterOptions();await loadInteractionCounts();renderFeed();
@@ -410,7 +420,7 @@ async function loadFeed(){
   if(!hasCache){$('feedList').hidden=true;$('feedEmpty').hidden=false;$('emptyTitle').textContent='Community updates could not load';$('emptyDescription').textContent=(postResult.error||eventResult.error).message||'Check your connection and try again.';toast('Could not load the Community feed.');}
   return;
  }
- posts=postResult.data||[];events=eventResult.data||[];postOffset=posts.length;eventOffset=events.length;
+ posts=(postResult.data||[]).filter(isApprovedAutoFeedPost);events=eventResult.data||[];postOffset=(postResult.data||[]).length;eventOffset=events.length;
  hasMorePosts=posts.length===FEED_PAGE_SIZE;hasMoreEvents=events.length===FEED_PAGE_SIZE;
  writeFeedCache();renderFilterOptions();$('feedLoading').hidden=true;
  let restoreState=null;try{restoreState=JSON.parse(sessionStorage.getItem('primeCommunityReturn')||'null')}catch(e){}
