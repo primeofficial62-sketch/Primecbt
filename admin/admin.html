@@ -4720,6 +4720,11 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     });
     h += '</tbody></table></div><button class="btn primary" id="premiumSave">Save Premium controls</button><div class="count" id="premiumSt"></div></div>';
 
+    var featureUsageRows = '';
+    (activity && activity.feature_usage_30d || []).forEach(function (usage) {
+      var feature = PREMIUM_FEATURES.find(function (item) { return item[0] === usage.feature_key; });
+      featureUsageRows += '<tr><td style="padding:7px;border-top:1px solid var(--line,#273852)">' + esc(feature ? feature[1] : String(usage.feature_key || '').replace(/_/g, ' ')) + '</td><td style="padding:7px;border-top:1px solid var(--line,#273852)">' + esc(String(usage.plan_tier || '').toUpperCase()) + '</td><td style="padding:7px;border-top:1px solid var(--line,#273852);text-align:right">' + num(usage.events) + '</td><td style="padding:7px;border-top:1px solid var(--line,#273852);text-align:right">' + num(usage.units) + '</td></tr>';
+    });
     var activityLimitRows = '';
     var alwaysFreeActivity = ['unlimited_practice','full_mock_exams','advanced_practice_modes'];
     PREMIUM_FEATURES.forEach(function (feature) {
@@ -4754,7 +4759,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<div class="count">Select Unlimited or set a daily, weekly or monthly allowance for each plan. Defaults remain Unlimited until you change and save them. Subscription expiry continues to follow the existing subscription expiry rules.</div>' +
       '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:660px"><thead><tr><th style="text-align:left;padding:8px">Feature / availability</th><th style="padding:8px">Basic</th><th style="padding:8px">Pro</th><th style="padding:8px">Elite</th></tr></thead><tbody>' + activityLimitRows + '</tbody></table></div>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" id="premiumActivityLimitsSave" type="button" ' + (!activityLimits || !activityLimits.limits ? 'disabled' : '') + '>Save activity limits</button><button class="btn" id="premiumActivityRefresh" type="button">Refresh activity</button><span class="count" id="premiumActivityStatus" aria-live="polite">' + (activity && activity.sampled_at ? 'Updated ' + esc(new Date(activity.sampled_at).toLocaleString()) : '') + '</span></div>' +
-      '<div class="h3" style="margin-top:8px">Recent activity</div>' +
+      '<div class="h3" style="margin-top:12px">Usage by feature · last 30 days</div>' +
+      '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:460px"><thead><tr><th style="text-align:left;padding:7px">Feature</th><th style="padding:7px">Plan</th><th style="padding:7px;text-align:right">Events</th><th style="padding:7px;text-align:right">Units</th></tr></thead><tbody>' + (featureUsageRows || '<tr><td colspan="4" class="count" style="padding:10px">No Premium activity recorded in this period yet.</td></tr>') + '</tbody></table></div>' +
+      '<div class="h3" style="margin-top:12px">Recent activity</div>' +
       '<div class="count">Latest recorded practice sessions and Premium feature requests. User IDs are shortened for quick identification.</div>' +
       '<div class="stack" id="premiumActivityRows">' + ((activity && activity.events || []).map(function (event) {
         return '<div class="row" style="gap:10px;padding:8px 0;border-bottom:1px solid var(--line,#273852)"><div class="row-main"><div class="row-title">' + esc(event.type) + ' · ' + esc(event.detail) + '</div><div class="row-sub">User ' + esc(String(event.user_id || '').slice(0, 8) || 'unknown') + '… · ' + esc(event.status || 'recorded') + '</div></div><div class="row-sub">' + esc(event.occurred_at || '—') + '</div></div>';
