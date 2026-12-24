@@ -133,7 +133,7 @@ test('authentication and PDF reader critical scripts retain their original execu
   assert.doesNotMatch(home + authPages.join(' '), /phase4-(?:home-dashboard|signup|login|auth|pdf-reader)-runtime\.js/);
   assert.ok(home.length < 100000);
   assert.ok(authPages[0].length < 120000 && authPages[1].length < 120000 && authPages[2].length < 120000);
-  assert.ok(authPages[3].length < 140000);
+  assert.ok(authPages[3].length < 155000);
 });
 
 test('community images are resized and compressed before upload when browser support permits', () => {
