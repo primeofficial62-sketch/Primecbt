@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [home, responsive, nav, sw] = await Promise.all([
+const [home, responsive, nav, sw, navCss] = await Promise.all([
   readFile(new URL('../home.html', import.meta.url), 'utf8'),
   readFile(new URL('../responsive.css', import.meta.url), 'utf8'),
   readFile(new URL('../nav.js', import.meta.url), 'utf8'),
-  readFile(new URL('../sw.js', import.meta.url), 'utf8')
+  readFile(new URL('../sw.js', import.meta.url), 'utf8'),
+  readFile(new URL('../nav.css', import.meta.url), 'utf8')
 ]);
 
 test('dashboard sizing follows the visible mobile viewport and soft keyboard', () => {
