@@ -79,7 +79,7 @@ export async function handleR2Pdf(request, env) {
   // Use R2 head() for range and HEAD requests. PDF.js may issue many small
   // byte-range reads; fetching the full object just to learn its size on every
   // request adds avoidable R2 work and latency.
-  if ((request.method === "HEAD" || rangeHeader) && typeof bucket.head === "function") {
+  if ((request.method === "HEAD" || rangeHeader || request.headers.has("if-none-match") || request.headers.has("if-range")) && typeof bucket.head === "function") {
     metadata = await bucket.head(key);
     if (!metadata) return new Response("PDF not found", { status: 404 });
   } else {
