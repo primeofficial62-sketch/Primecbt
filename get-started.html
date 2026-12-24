@@ -52,12 +52,22 @@
     @media(max-width:760px){.topbar{height:66px}.brand img{width:126px;max-height:52px}main{grid-template-columns:1fr;gap:20px;padding-top:38px;padding-bottom:max(32px,env(safe-area-inset-bottom))}.copy{max-width:600px;margin:0 auto;text-align:center}.eyebrow{justify-content:center}h1{font-size:clamp(38px,10vw,54px);margin:16px 0}.lead{font-size:13px;margin:auto}.actions{margin:25px auto 0;width:100%}.art-wrap{grid-row:1;width:min(350px,88vw);margin:0 auto -6px}.art-wrap svg{max-height:270px}.signin{font-size:12px;padding:10px 13px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
   </style>
+
+<style id="prime-get-started-liquid-glass-v1">
+.topbar{justify-content:flex-start!important}
+.primary,.secondary{position:relative;overflow:hidden;-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);border:1px solid rgba(175,255,229,.78);box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(49,211,162,.2),0 10px 28px rgba(0,0,0,.2),0 0 20px rgba(49,211,162,.13)}
+.primary{background:linear-gradient(145deg,rgba(49,211,162,.96),rgba(49,211,162,.78));color:#061A19}
+.secondary{background:linear-gradient(145deg,rgba(49,211,162,.27),rgba(49,211,162,.12));border-color:rgba(49,211,162,.72);color:#B8FFE8}
+.primary:before,.secondary:before{content:"";position:absolute;inset:1px 1px auto;height:45%;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.22),transparent)}
+.primary:active,.secondary:active{transform:translateY(1px) scale(.99)}
+.art-wrap svg .orbit{transform-box:fill-box;transform-origin:center}
+</style>
 </head>
 <body>
 <div class="page">
   <header class="topbar">
     <a class="brand" href="/" aria-label="PRIME CBT home"><img src="/auth-prime-cbt-logo.svg" alt="PRIME CBT"></a>
-    <a class="signin" href="/login.html">Sign In</a>
+    
   </header>
   <main>
     <section class="copy">
@@ -100,5 +110,23 @@
     </div>
   </main>
 </div>
+
+<script id="prime-get-started-svg-live-motion">
+(function(){
+ 'use strict';
+ function start(){
+  var svg=document.querySelector('.art-wrap svg');
+  if(!svg||typeof Element.prototype.animate!=='function')return;
+  function motion(el,frames,duration,delay,easing){if(el)el.animate(frames,{duration:duration,delay:delay||0,iterations:Infinity,easing:easing||'ease-in-out'});}
+  motion(svg.querySelector('.orbit'),[{transform:'rotate(0deg)',opacity:.55},{transform:'rotate(180deg)',opacity:1},{transform:'rotate(360deg)',opacity:.55}],22000,0,'linear');
+  motion(svg.querySelector('.halo'),[{transform:'scale(.96)',opacity:.45},{transform:'scale(1.045)',opacity:1},{transform:'scale(.96)',opacity:.45}],4200);
+  svg.querySelectorAll('g.float').forEach(function(group,index){motion(group,[{transform:'translateY(0px) rotate(0deg)'},{transform:'translateY(-12px) rotate('+(index%2?'-1.5':'1.5')+'deg)'},{transform:'translateY(0px) rotate(0deg)'}],index%2?3600:3000,index*260);});
+  svg.querySelectorAll('.draw').forEach(function(path,index){var length=path.getTotalLength();path.style.strokeDasharray=length+'px';path.style.strokeDashoffset=length+'px';motion(path,[{strokeDashoffset:length,opacity:.35},{strokeDashoffset:0,opacity:1,offset:.72},{strokeDashoffset:0,opacity:.8}],3200,index*420);});
+  svg.querySelectorAll('.spark').forEach(function(spark,index){motion(spark,[{transform:'scale(.65)',opacity:.25},{transform:'scale(1.35)',opacity:1},{transform:'scale(.65)',opacity:.25}],1500,index*320);});
+  svg.querySelectorAll('.soft-stroke').forEach(function(path,index){if(index<3)motion(path,[{opacity:.45},{opacity:1},{opacity:.45}],2600,index*180);});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
 </body>
 </html>
