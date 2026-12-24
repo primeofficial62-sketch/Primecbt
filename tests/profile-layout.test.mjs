@@ -7,7 +7,7 @@ const profileStyles = await Promise.all([
   readFile(new URL("../assets/phase4-profile-inline-1.css", import.meta.url), "utf8"),
   readFile(new URL("../assets/phase4-profile-inline-2.css", import.meta.url), "utf8")
 ]);
-const profile = profileHtml + "\\n" + profileStyles.join("\\n");
+const profile = profileHtml + "\n" + profileStyles.join("\n");
 
 test("Profile shell cannot shrink into a split-width page", () => {
   assert.match(profile, /AUTHORITATIVE PROFILE SHELL/);
