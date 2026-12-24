@@ -27,18 +27,20 @@ test('Practice restores level-first course discovery with Materials-style level 
   assert.match(practice, /href="#course=' \+ enc\(c\.id\)/);
 });
 
-test('setup preview clearly states that feedback is shown after submission', () => {
-  assert.match(setup, /previewFeedback', 'After you submit the session'/);
+test('setup preview distinguishes instant practice feedback from end-of-session exam review', () => {
+  assert.match(setup, /\['quick', 'topic', 'weak'\]\.includes\(state\.kind\) \? 'After each answer' : 'After you submit the session'/);
 });
-test('CBT keeps answer correctness and explanations hidden until submission', () => {
+test('CBT keeps answer correctness protected until the student selects an answer', () => {
   assert.match(exam, /className = 'opt-explanation'/);
   assert.match(exam, /Explanation not available for this question yet/);
   assert.match(exam, /Retry explanation/);
   assert.match(exam, /saved answer feedback could not be restored/);
 });
 
-test('timed and mock exams withhold answer feedback until submission', () => {
-  assert.match(exam, /const instant = false; \/\/ All Practice and examination modes withhold correctness and explanations until submission\./);
+test('topic, quick and weak practice use immediate feedback while timed exams and retakes remain review-only', () => {
+  assert.match(exam, /const instant = !retakeId && mode === 'practice' && \['quick', 'topic', 'weak'\]\.includes\(kind\)/);
+  assert.match(exam, /mode === 'timed'/);
+  assert.match(exam, /!retakeId/);
 });
 
 test('results page uses the PRIME CBT palette and nests explanations inside the correct option', () => {
