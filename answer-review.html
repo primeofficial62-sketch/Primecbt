@@ -328,7 +328,7 @@
     }
     [hidden] { display: none !important; }
   
-/* PRIME light-mode answer review controls: every action button is orange with black text. */
+/* PRIME answer-review controls stay navy and mint in every appearance mode. */
 html[data-theme="light"] button,
 html[data-theme="light"] a.nav-btn,
 html.light-mode button,
@@ -336,42 +336,32 @@ html.light-mode a.nav-btn,
 body.light-mode button,
 body.light-mode a.nav-btn,
 [data-theme="light"] button,
-[data-theme="light"] a.nav-btn{
- background:#C65D1E!important;background-image:none!important;
- color:#0A0A0A!important;border-color:#C65D1E!important;
- box-shadow:0 4px 14px rgba(198,93,30,.16)!important;
+[data-theme="light"] a.nav-btn,
+html[data-prime-theme="light"] button,
+html[data-prime-theme="light"] a.nav-btn,
+html[data-prime-theme="light"] .filter-chip{
+  background:#10192B!important;background-image:none!important;
+  color:#FFFFFF!important;border-color:#31D3A2!important;
+  box-shadow:none!important;
 }
 html[data-theme="light"] .filter-chip.active,
 html.light-mode .filter-chip.active,
 body.light-mode .filter-chip.active,
-[data-theme="light"] .filter-chip.active{
- background:#C65D1E!important;color:#0A0A0A!important;border-color:#C65D1E!important;
+[data-theme="light"] .filter-chip.active,
+html[data-prime-theme="light"] .filter-chip.active{
+  background:#31D3A2!important;color:#04121A!important;border-color:#31D3A2!important;
 }
 html[data-theme="light"] .back-btn,
 html.light-mode .back-btn,
 body.light-mode .back-btn,
-[data-theme="light"] .back-btn{
- background:#C65D1E!important;color:#0A0A0A!important;border-color:#C65D1E!important;
-}
-
-  
-/* PRIME-CBT actual theme attribute uses data-prime-theme. */
-html[data-prime-theme="light"] button,
-html[data-prime-theme="light"] a.nav-btn,
-html[data-prime-theme="light"] .filter-chip{
-  background:#C65D1E!important;background-image:none!important;
-  color:#0A0A0A!important;border-color:#C65D1E!important;
-  box-shadow:0 4px 14px rgba(198,93,30,.16)!important;
-}
-html[data-prime-theme="light"] .filter-chip.active{
-  background:#C65D1E!important;color:#0A0A0A!important;border-color:#C65D1E!important;
-}
+[data-theme="light"] .back-btn,
 html[data-prime-theme="light"] .back-btn{
-  background:#0A0A0A!important;color:#FFFFFF!important;border-color:#0A0A0A!important;
+  background:#10192B!important;color:#31D3A2!important;border-color:#31D3A2!important;
   box-shadow:none!important;
 }
+html[data-theme="light"] .nav-btn:disabled,
 html[data-prime-theme="light"] .nav-btn:disabled{
-  background:#C65D1E!important;color:#0A0A0A!important;opacity:.55!important;
+  background:#142038!important;color:#94A3B8!important;border-color:#20304E!important;opacity:.55!important;
 }
 
 </style>
