@@ -109,16 +109,16 @@ async function loadGroups(q=''){
  const {data,error}=await db.from('connect_groups').select('id,name,description,course,visibility,cover_image_url,created_at,owner_id,allow_member_invites,send_messages_mode,attachments_mode,polls_mode,allow_mentions_all,disappearing_seconds').eq('is_active',true).order('sort_order',{ascending:true}).order('created_at',{ascending:false}).limit(100);
  if(error)throw error;
  const groupsData=data||[]; // RLS already limits ordinary users to public, owned, or joined groups.
- groups=groupsData.filter(g=>!q||[g.name,g.description,g.course].join(' ').toLowerCase().includes(q.toLowerCase()));
+ const {data:memberRows,error:memberError}=await db.from('connect_group_members').select('group_id').eq('user_id',me.id);
+ if(memberError)console.warn('[Connect memberships]',memberError.message);
+ const joinedIds=[...new Set((memberRows||[]).map(x=>x.group_id))];
+ groups=groupsData.filter(g=>(joinedIds.includes(g.id)||g.owner_id===me.id)&&(!q||[g.name,g.description,g.course].join(' ').toLowerCase().includes(q.toLowerCase())));
  const list=$('connectGroupsList');
  // Show the actual group directory as soon as its primary query returns.
  list.replaceChildren(...groups.map(g=>groupRow(g)));
  const count=$('connectGroupsCount');if(count)count.textContent=groups.length?String(groups.length)+' groups':'';
  state.textContent=groups.length?'':'No groups are available yet.';state.hidden=!!groups.length;
  if(!groups.length)return;
- const {data:memberRows,error:memberError}=await db.from('connect_group_members').select('group_id').eq('user_id',me.id);
- if(memberError)console.warn('[Connect memberships]',memberError.message);
- const joinedIds=[...new Set((memberRows||[]).map(x=>x.group_id))];
  if(!joinedIds.length)return;
  const r=await db.from('connect_group_messages').select('id,group_id,author_id,body,created_at').in('group_id',joinedIds).order('created_at',{ascending:false}).limit(300);
  if(r.error){console.warn('[Connect group previews]',r.error.message);return}
