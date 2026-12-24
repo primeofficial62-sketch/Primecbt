@@ -458,88 +458,144 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     .result-summary strong{font-size:.82rem;color:#F4F7FF}
     .result-summary p{font-size:.7rem;line-height:1.65;color:#9AAAC0;margin-top:6px}
 
-    /* Final correction: one deep-navy canvas, individually outlined stat tiles,
-       transparent actions, and tighter action spacing. */
-    html,body,.app,.content,#resultWrap,.hero,.score-panel,.score-ring:before,
-    .result-summary,#bottomActions{
-      background:#070D1C!important;
-      background-image:none!important;
+    /* FINAL RESULTS LAYOUT — single navy canvas, separate stat tiles, compact actions. */
+    :root {
+      color-scheme: dark;
+      --bg: #070D1C;
+      --surface: #070D1C;
+      --surface-2: #070D1C;
+      --border: #263852;
+      --text: #F4F7FF;
+      --muted: #B9C7D9;
+      --muted-light: #D6E0EC;
+      --emerald: #31D3A2;
+      --emerald-bright: #31D3A2;
+      --on-em: #070D1C;
     }
-    html,body{background:#070D1C!important}
-    .app{min-height:100dvh!important}
-    .content{flex:0 0 auto!important}
-    #resultWrap{gap:14px!important}
-    #resultWrap>.hero{
-      border:0!important;
-      border-radius:0!important;
-      box-shadow:none!important;
-      padding:0!important;
+    html, body, .app, .content, #resultWrap, #resultWrap > .hero,
+    #resultWrap > .result-summary, #bottomActions {
+      background: #070D1C !important;
+      background-image: none !important;
+      color-scheme: dark !important;
     }
-    .score-panel{
-      border:0!important;
-      border-radius:0!important;
-      box-shadow:none!important;
-      padding:16px 0 8px!important;
-      margin-top:12px!important;
+    html, body { min-height: 100%; background: #070D1C !important; }
+    body {
+      align-items: flex-start !important;
+      padding: max(12px, env(safe-area-inset-top)) 0 0 !important;
+      color: #F4F7FF !important;
     }
-    .score-ring:before{background:#070D1C!important}
-    #resultWrap>.stats-grid{
-      display:grid!important;
-      grid-template-columns:repeat(2,minmax(0,1fr))!important;
-      gap:10px!important;
-      padding:0!important;
-      margin:0!important;
-      background:#070D1C!important;
-      border:0!important;
+    .app {
+      width: 100%;
+      max-width: 620px;
+      min-height: 100dvh !important;
+      margin: 0 auto;
+      border: 0 !important;
     }
-    #resultWrap>.stats-grid .stat-card{
-      background:#070D1C!important;
-      background-image:none!important;
-      border:1px solid #263852!important;
-      border-radius:15px!important;
-      box-shadow:none!important;
-      min-height:82px!important;
-      padding:13px 14px!important;
+    .content {
+      flex: 0 0 auto !important;
+      padding: 0 clamp(16px, 4vw, 24px) 0 !important;
+      gap: 0 !important;
     }
-    #bottomActions{
-      position:static!important;
-      flex:0 0 auto!important;
-      margin-top:8px!important;
-      padding:4px clamp(16px,4vw,24px) max(14px,env(safe-area-inset-bottom))!important;
-      gap:9px!important;
-      background:#070D1C!important;
-      background-image:none!important;
-      border:0!important;
-      border-radius:0!important;
-      box-shadow:none!important;
+    #resultWrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px !important;
     }
-    #bottomActions .btn{
-      background:transparent!important;
-      background-image:none!important;
-      border:1px solid #263852!important;
-      color:#F4F7FF!important;
-      box-shadow:none!important;
-      backdrop-filter:none!important;
-      -webkit-backdrop-filter:none!important;
+    #resultWrap > .hero {
+      padding: 0 !important;
+      margin: 0 !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
     }
-    #bottomActions .btn:before,#bottomActions .btn:after{display:none!important}
-    #bottomActions .btn-primary{
-      background:transparent!important;
-      color:#31D3A2!important;
-      border-color:#31D3A2!important;
+    .score-panel, .score-panel-head, .score-panel-body,
+    .score-copy, .score-ring-inner, .result-summary {
+      background: #070D1C !important;
+      background-image: none !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
     }
-    #bottomActions .btn-retake{
-      background:transparent!important;
-      color:#31D3A2!important;
-      border-color:#31D3A2!important;
+    .score-panel {
+      margin: 8px 0 0 !important;
+      padding: 8px 0 0 !important;
     }
-    #bottomActions .btn-secondary{
-      background:transparent!important;
-      color:#F4F7FF!important;
-      border-color:#263852!important;
+    .score-panel-body { padding: 8px 0 !important; }
+    .score-ring-inner { background: #070D1C !important; }
+    .score-summary, .result-summary {
+      margin: 0 !important;
+      padding: 0 !important;
     }
-    .result-summary{padding:0!important;margin-top:0!important;background:#070D1C!important}
-
+    #resultWrap > .stats-grid {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 10px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #070D1C !important;
+      background-image: none !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+    #resultWrap > .stats-grid > .stat-card {
+      min-height: 82px !important;
+      padding: 13px 14px !important;
+      background: #070D1C !important;
+      background-image: none !important;
+      border: 1px solid #263852 !important;
+      border-radius: 15px !important;
+      box-shadow: none !important;
+      text-align: left !important;
+    }
+    .stat-value, .stat-value.green, .stat-value.red,
+    .stat-value.amber, .stat-value.blue {
+      color: #31D3A2 !important;
+    }
+    .stat-label { color: #B9C7D9 !important; text-align: left !important; }
+    #bottomActions {
+      position: static !important;
+      display: flex !important;
+      flex: 0 0 auto !important;
+      flex-direction: column !important;
+      gap: 8px !important;
+      margin: 0 auto !important;
+      padding: 8px clamp(16px, 4vw, 24px) max(14px, env(safe-area-inset-bottom)) !important;
+      width: 100%;
+      max-width: 620px;
+      background: #070D1C !important;
+      background-image: none !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+    #bottomActions .btn {
+      min-height: 2.85rem;
+      background: transparent !important;
+      background-image: none !important;
+      color: #F4F7FF !important;
+      border: 1px solid #263852 !important;
+      border-radius: 14px !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    #bottomActions .btn::before, #bottomActions .btn::after { display: none !important; }
+    #bottomActions .btn-primary, #bottomActions .btn-retake {
+      color: #31D3A2 !important;
+      border-color: #31D3A2 !important;
+    }
+    #bottomActions .btn-secondary {
+      color: #F4F7FF !important;
+      border-color: #263852 !important;
+    }
+    @media (min-width: 40rem) {
+      #bottomActions { flex-direction: row !important; flex-wrap: wrap; justify-content: center; }
+      #bottomActions .btn { flex: 0 1 14rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #bottomActions .btn { transition: none !important; }
+    }
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
