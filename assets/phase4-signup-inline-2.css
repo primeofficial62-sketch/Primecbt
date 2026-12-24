@@ -1,0 +1,787 @@
+/* Extracted from signup.html; original style block 2. */
+
+:root{color-scheme:dark!important;--bg:#050B1A!important;--surface:#10182B!important;--surface2:#142038!important;--field:#0F1B2E!important;--line:#1E2A44!important;--text:#FFFFFF!important;--muted:#CBD5E1!important;--soft:#94A3B8!important;--mint:#00E5B0!important;--mint2:#00C99B!important;--ring:rgba(0,229,176,.18)!important}
+html,body{background:#050B1A!important;color:#FFFFFF!important}
+body:before{display:none!important;content:none!important}
+.stage{background:transparent!important}
+.auth-layout,.auth-story,.content{background:transparent!important}
+.auth-card{background:#10182B!important;border:1px solid #1E2A44!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.switcher{background:#142038!important;border-color:#1E2A44!important}
+.switch-btn,.switch-btn.active{color:#CBD5E1!important}
+.switch-thumb{background:#00E5B0!important;box-shadow:none!important}
+.card-head h2,.field-label,.path-title,.headline,.headline .accent{color:#FFFFFF!important;text-shadow:none!important}
+.headline .accent{color:#00E5B0!important}
+.card-head p,.subtext,.hero-sub,.field-hint,.path-desc,.switch-line,.checkbox{color:#CBD5E1!important}
+.field input,.field select,.dd-btn,.otp-row input,.dd-search input{background:#0F1B2E!important;border:1px solid #1E2A44!important;color:#FFFFFF!important;box-shadow:none!important}
+.field input::placeholder,.dd-search input::placeholder{color:#94A3B8!important}
+.field select option{background:#142038!important;color:#FFFFFF!important}
+.field input:focus,.field select:focus,.dd-btn:focus,.otp-row input:focus{border-color:#00E5B0!important;box-shadow:0 0 0 2px rgba(0,229,176,.14)!important}
+.dd-list{background:#142038!important;border:1px solid #1E2A44!important;color:#FFFFFF!important;box-shadow:none!important}
+.dd-search{background:#142038!important}
+.dd-opt{color:#FFFFFF!important}
+.dd-opt:hover,.dd-opt[aria-selected="true"]{background:rgba(0,229,176,.12)!important;color:#00E5B0!important}
+.path-card{background:#142038!important;border:1px solid #1E2A44!important;color:#FFFFFF!important;box-shadow:none!important}
+.path-card:hover,.path-card.is-selected{background:rgba(0,229,176,.08)!important;border-color:#00E5B0!important}
+.cta{background:#00E5B0!important;color:#04121A!important;box-shadow:none!important;border:0!important}
+.cta:hover{background:#00C99B!important;box-shadow:none!important;filter:none!important}
+.cta:disabled:not(.loading){background:#142038!important;color:#94A3B8!important;box-shadow:none!important}
+.btn-oauth,.btn-back-step,.icon-btn{background:#142038!important;border:1px solid #1E2A44!important;color:#FFFFFF!important;box-shadow:none!important}
+.btn-oauth:hover,.btn-back-step:hover,.icon-btn:hover{border-color:#00E5B0!important;color:#00E5B0!important}
+.info-card{background:#142038!important;border:1px solid #1E2A44!important}
+.step-dot{background:#0F1B2E!important;border-color:#1E2A44!important;color:#CBD5E1!important}
+.step-dot.active{background:#00E5B0!important;border-color:#00E5B0!important;color:#04121A!important}
+.step-dot.done{background:rgba(0,229,176,.12)!important;border-color:#00E5B0!important;color:#00E5B0!important}
+.step-line{background:#1E2A44!important}.step-line.done{background:#00E5B0!important}
+.checkbox .box{background:#0F1B2E!important;border-color:#1E2A44!important}
+.checkbox input:checked+.box{background:#00E5B0!important;border-color:#00E5B0!important}
+.checkbox input:checked+.box:after{border-color:#04121A!important}
+.link-sm,.switch-line a{color:#00E5B0!important}
+.story-kicker{background:#142038!important;border-color:#1E2A44!important;color:#00E5B0!important}
+.story-kicker:before{background:#00E5B0!important;box-shadow:none!important}
+.story-point,.story-art{background:#10182B!important;border-color:#1E2A44!important;box-shadow:none!important}
+.story-point strong,.story-point span,.art-caption{color:#CBD5E1!important}
+.art-caption b,.trust-item svg{color:#00E5B0!important}
+.trust{color:#94A3B8!important}
+.toast{background:#10182B!important;border-color:#1E2A44!important;color:#FFFFFF!important;box-shadow:none!important}
+.toast.success{border-color:#00E5B0!important}
+.otp-row input{color:#FFFFFF!important}
+.pw-toggle{color:#94A3B8!important}.pw-toggle:hover,.pw-toggle.showing{color:#00E5B0!important}
+@media(max-width:760px){.auth-card{background:#10182B!important}}
+
+
+/* Extracted from signup.html; original style block 3. */
+
+/* PRIME CBT signup visual correction — final authoritative layer */
+html{background:#050B1A!important}
+body{background:#050B1A!important;isolation:isolate}
+body:before{
+  display:block!important;content:""!important;position:fixed!important;inset:0!important;z-index:0!important;
+  opacity:1!important;pointer-events:none!important;
+  background:linear-gradient(135deg,rgba(5,11,26,.78),rgba(5,11,26,.66)),url("https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=2200&q=82") center/cover no-repeat!important;
+  mask-image:none!important;
+}
+.stage{position:relative;z-index:1}
+.auth-card{
+  position:relative!important;isolation:isolate!important;overflow:visible!important;
+  background:linear-gradient(135deg,rgba(16,24,43,.76),rgba(10,20,38,.66))!important;
+  border:1px solid rgba(255,255,255,.22)!important;
+  box-shadow:0 24px 70px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.13)!important;
+  backdrop-filter:blur(24px) saturate(135%)!important;-webkit-backdrop-filter:blur(24px) saturate(135%)!important;
+}
+.auth-card:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:linear-gradient(125deg,rgba(255,255,255,.07),transparent 38%,rgba(0,229,176,.035))}
+.field input,.field select,.dd-btn,.otp-row input,.dd-search input{
+  background:rgba(15,27,46,.62)!important;border:1px solid rgba(255,255,255,.19)!important;
+  backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;
+}
+.dd{z-index:2}
+.dd.open{z-index:90}
+.dd-list{
+  z-index:100!important;max-height:280px;overflow-y:auto!important;overscroll-behavior:contain;
+  padding:8px!important;border:1px solid rgba(255,255,255,.24)!important;border-radius:15px!important;
+  background:linear-gradient(145deg,rgba(20,32,56,.94),rgba(10,23,42,.91))!important;
+  box-shadow:0 16px 42px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12)!important;
+  backdrop-filter:blur(22px) saturate(145%)!important;-webkit-backdrop-filter:blur(22px) saturate(145%)!important;
+  scrollbar-width:thin;scrollbar-color:rgba(0,229,176,.48) rgba(255,255,255,.04);
+}
+.dd-search{position:sticky!important;top:-8px!important;background:rgba(17,31,52,.96)!important;backdrop-filter:blur(14px)!important}
+.dd-opt{
+  position:relative;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;
+  gap:12px;min-height:43px;width:100%;margin:3px 0;padding:10px 12px!important;
+  border:1px solid transparent!important;border-radius:11px!important;
+  background:rgba(255,255,255,.035)!important;color:#F1F5F9!important;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease!important;
+}
+.dd-opt:after{content:"";flex:none;width:7px;height:7px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg);opacity:.42;transition:opacity .18s ease,transform .18s ease}
+.dd-opt:hover,.dd-opt.is-active{
+  background:linear-gradient(100deg,rgba(0,229,176,.15),rgba(0,229,176,.07))!important;
+  border-color:rgba(0,229,176,.35)!important;color:#00E5B0!important;
+  box-shadow:inset 0 0 0 1px rgba(0,229,176,.04),0 5px 15px rgba(0,0,0,.12)!important;
+  transform:translateX(0)!important;
+}
+.dd-opt:hover:after,.dd-opt.is-active:after{opacity:.9;transform:translateX(2px) rotate(45deg)}
+.dd-opt[aria-selected="true"]{border-color:rgba(0,229,176,.42)!important;background:rgba(0,229,176,.12)!important}
+.dd-opt[aria-selected="true"]:after{content:"✓";width:auto;height:auto;border:0;transform:none;font-weight:800;font-size:13px;opacity:1}
+.dd-opt .dd-meta{margin:3px auto 0 0;color:#A9B8CC!important}
+.dd-opt:has(.dd-meta){align-items:flex-start!important;flex-direction:column!important}
+.dd-opt:has(.dd-meta):after{position:absolute;right:13px;top:16px}
+.dd-btn{background:rgba(15,27,46,.66)!important;border-color:rgba(255,255,255,.20)!important}
+.dd.open .dd-btn{border-color:rgba(0,229,176,.58)!important;box-shadow:0 0 0 3px rgba(0,229,176,.10)!important}
+.panel.active,.reg-step.active,.mode-headline.active{animation:primeAuthEnter .32s cubic-bezier(.2,.8,.2,1) both!important}
+.auth-card{animation:primeAuthCardIn .48s cubic-bezier(.2,.8,.2,1) both}
+@keyframes primeAuthEnter{from{opacity:0;transform:translateY(9px) scale(.995);filter:blur(3px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes primeAuthCardIn{from{opacity:.55;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){
+  .auth-card{background:linear-gradient(145deg,rgba(16,24,43,.80),rgba(10,20,38,.72))!important;backdrop-filter:blur(20px) saturate(130%)!important;-webkit-backdrop-filter:blur(20px) saturate(130%)!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .panel.active,.reg-step.active,.mode-headline.active,.auth-card{animation:none!important}
+  .dd-opt{transition:none!important}
+}
+
+
+/* Extracted from signup.html; original style block 4. */
+
+  html body .auth-card > .auth-card-brand{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;margin:0 auto 22px!important;text-align:center!important}
+  html body .auth-card > .auth-card-brand img{display:block!important;width:min(230px,72vw)!important;max-width:100%!important;height:auto!important;max-height:none!important;margin:0 auto!important;object-fit:contain!important;object-position:center!important}
+
+
+/* Extracted from signup.html; original style block 5. */
+
+:root{
+ color-scheme:dark!important;
+ --bg:#050B1A!important;--bg2:#060C1C!important;--surface:#10182B!important;
+ --surface2:#142038!important;--field:#0F1B2E!important;--line:#1E2A44!important;
+ --text:#FFFFFF!important;--muted:#CBD5E1!important;--soft:#94A3B8!important;
+ --mint:#00E5B0!important;--mint2:#00C99B!important;
+}
+html,body{min-height:100%!important;background:#050B1A!important;background-image:none!important;color:#FFFFFF!important}
+body:before{
+ content:""!important;display:block!important;position:fixed!important;inset:0!important;z-index:0!important;
+ pointer-events:none!important;opacity:1!important;mask-image:none!important;
+ background-image:
+  linear-gradient(90deg,rgba(5,11,26,.82) 0%,rgba(5,11,26,.64) 48%,rgba(5,11,26,.80) 100%),
+  linear-gradient(0deg,rgba(5,11,26,.56),rgba(5,11,26,.18)),
+  url("https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=2200&q=82")!important;
+ background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important;
+}
+.stage{position:relative!important;z-index:1!important;background:transparent!important;background-image:none!important}
+.auth-layout,.auth-story,.content,.card-body{background:transparent!important;background-image:none!important}
+/* Keep the page photograph visible through the form surface. */
+.auth-card{
+ background:rgba(16,24,43,.76)!important;
+ background-image:none!important;
+ color:#FFFFFF!important;
+ border:1px solid rgba(255,255,255,.20)!important;
+ box-shadow:none!important;
+ backdrop-filter:blur(12px)!important;
+ -webkit-backdrop-filter:blur(12px)!important;
+}
+.auth-card .card-body,.auth-card .panel,.auth-card .panel.active,
+.auth-card #panel-register,.auth-card #panel-login,.auth-card .reg-step,
+.auth-card .card-head,.auth-card .steps,.auth-card .form,.auth-card .field{
+ background:transparent!important;
+ background-image:none!important;
+ color:#FFFFFF!important;
+ box-shadow:none!important;
+}
+.auth-card{border:1px solid #1E2A44!important;border-radius:26px!important}
+.auth-card .switcher,.auth-card .dd-list,.auth-card .info-card,
+.auth-card .btn-oauth,.auth-card .btn-back-step,.auth-card .icon-btn,
+.auth-card .story-point,.auth-card .story-art{
+ background:#142038!important;background-image:none!important;border-color:#1E2A44!important;
+ color:#FFFFFF!important;box-shadow:none!important;
+}
+.auth-card input,.auth-card select,.auth-card textarea,.auth-card .field input,
+.auth-card .field select,.auth-card .dd-btn,.auth-card .dd-search input,
+.auth-card .otp-row input,.auth-card .checkbox .box{
+ background:#0F1B2E!important;background-image:none!important;border-color:#1E2A44!important;
+ color:#FFFFFF!important;accent-color:#00E5B0!important;
+}
+.auth-card select option{background:#142038!important;color:#FFFFFF!important}
+.auth-card #requestedRole{background:#142038!important;color:#FFFFFF!important;border-color:#1E2A44!important}
+.auth-card #requestedRole option:checked,
+.auth-card #requestedRole option[value="student"]{background:#142038!important;color:#FFFFFF!important}
+.auth-card .path-card,.auth-card .path-card.is-selected,
+.auth-card .path-card[aria-pressed="true"]{
+ background:#142038!important;background-image:none!important;border-color:#1E2A44!important;color:#FFFFFF!important;
+}
+.auth-card .path-card:hover{background:#142038!important;border-color:#00E5B0!important;color:#FFFFFF!important}
+.auth-card .cta,.auth-card .switch-thumb,.auth-card .step-dot.active,
+.auth-card .checkbox input:checked+.box{
+ background:#00E5B0!important;background-image:none!important;color:#04121A!important;
+ border-color:#00E5B0!important;box-shadow:none!important;
+}
+.auth-card .cta:hover{background:#00C99B!important;color:#04121A!important}
+.auth-card .headline .accent,.auth-card .link-sm,.auth-card .switch-line a,
+.auth-card .pw-toggle:hover,.auth-card .pw-toggle.showing{color:#00E5B0!important}
+.auth-card .field-label,.auth-card label,.auth-card .card-head h2,
+.auth-card .headline,.auth-card .subtext,.auth-card p{color:#FFFFFF!important}
+.auth-card .field-hint,.auth-card .path-desc,.auth-card .card-head p{color:#CBD5E1!important}
+.auth-card :where(.panel,.reg-step,.card-body,.form,.field,.steps,.card-head){
+ background-color:transparent!important;
+}
+/* Keep the form surface translucent. */
+
+
+/* Extracted from signup.html; original style block 6. */
+
+/* Auth colour rule: green is reserved for primary action buttons only. */
+.auth-card{--mint:#CBD5E1!important;--mint2:#94A3B8!important;--ring:rgba(203,213,225,.18)!important}
+.auth-card :where(.switcher,.switch-thumb,.step-dot,.step-dot.active,.step-dot.done,.step-line,.step-line.done,.story-kicker,.story-kicker:before,.story-point svg,.story-art,.art-book,.art-chart i,.art-caption b,.info-card,.path-card:hover,.path-card.is-selected,.path-card[aria-pressed=true],.checkbox input:checked+.box,.pw-strength-bars.strong span){background:#142038!important;background-color:#142038!important;border-color:#1E2A44!important;color:#FFFFFF!important;box-shadow:none!important}
+.auth-card .headline .accent,.auth-card .link-sm,.auth-card .switch-line a,.auth-card .pw-toggle:hover,.auth-card .pw-toggle.showing,.auth-card .dd-opt:hover,.auth-card .dd-opt[aria-selected=true]{color:#FFFFFF!important}
+.auth-card :focus-visible,.auth-card input:focus,.auth-card select:focus,.auth-card .dd-btn:focus,.auth-card .otp-row input:focus{outline-color:#CBD5E1!important;border-color:#CBD5E1!important;box-shadow:0 0 0 2px rgba(203,213,225,.12)!important}
+.auth-card button:not(.cta){background-color:#142038!important;color:#FFFFFF!important;border-color:#1E2A44!important;box-shadow:none!important}
+.auth-card .switch-btn.active{color:#FFFFFF!important}
+.auth-card .checkbox input:checked+.box{background:#142038!important;border-color:#1E2A44!important}
+
+
+/* Extracted from signup.html; original style block 7. */
+
+/* Force the actual outer authentication form card to deep navy. */
+html body main.content > .auth-card,
+html body .content > .auth-card,
+html body .auth-card{
+  background:#10182B!important;
+  background-color:#10182B!important;
+  background-image:none!important;
+  color:#FFFFFF!important;
+  opacity:1!important;
+  box-shadow:none!important;
+}
+html body .auth-card > .card-body,
+html body .auth-card > .switcher,
+html body .auth-card > .card-head,
+html body .auth-card .panel,
+html body .auth-card .panel.active,
+html body .auth-card .reg-step,
+html body .auth-card .card-head,
+html body .auth-card .steps,
+html body .auth-card .form,
+html body .auth-card .field{
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+}
+html body .auth-card .switcher{background:#142038!important}
+html body .auth-card .switch-thumb,
+html body .auth-card .step-dot.active,
+html body .auth-card .step-dot.done,
+html body .auth-card .checkbox input:checked+.box{
+  background:#142038!important;background-color:#142038!important;color:#FFFFFF!important;border-color:#1E2A44!important;
+}
+html body .auth-card .headline .accent,
+html body .auth-card .link-sm,
+html body .auth-card .switch-line a,
+html body .auth-card .pw-toggle:hover,
+html body .auth-card .pw-toggle.showing,
+html body .auth-card .path-card:hover{color:#FFFFFF!important}
+html body .auth-card .cta,
+html body .auth-card button.cta{
+  background:#00E5B0!important;background-color:#00E5B0!important;color:#04121A!important;border-color:#00E5B0!important;box-shadow:none!important
+}
+html body .auth-card .cta:hover,
+html body .auth-card button.cta:hover{background:#00C99B!important;background-color:#00C99B!important;color:#04121A!important}
+html body .auth-card button:not(.cta){background-color:#142038!important;color:#FFFFFF!important;border-color:#1E2A44!important;box-shadow:none!important}
+
+
+/* Extracted from signup.html; original style block 8. */
+
+/* Only primary action buttons may use mint/teal. Every dropdown and control stays navy. */
+html body .auth-card :is(.dd-btn,.dd-list,.dd-opt,.dd-search,.dd-search input,.dd-opt:hover,.dd-opt[aria-selected="true"],select,select option,#requestedRole,#requestedRole option){
+  background:#142038!important;background-color:#142038!important;background-image:none!important;
+  color:#FFFFFF!important;border-color:#1E2A44!important;accent-color:#142038!important;
+}
+html body .auth-card :is(.dd-btn:hover,.dd-btn:focus,.dd-btn[aria-expanded="true"],.dd-opt:hover,.dd-opt[aria-selected="true"]){
+  background:#142038!important;background-color:#142038!important;color:#FFFFFF!important;
+  border-color:#1E2A44!important;box-shadow:none!important;
+}
+html body .auth-card :is(.switch-thumb,.step-dot,.step-dot.active,.step-dot.done,.step-line,.step-line.done,.checkbox input:checked+.box,.pw-strength-bars.strong span,.path-card:hover,.path-card.is-selected,.path-card[aria-pressed="true"]){
+  background:#142038!important;background-color:#142038!important;background-image:none!important;
+  color:#FFFFFF!important;border-color:#1E2A44!important;box-shadow:none!important;
+}
+html body .auth-card :is(input,select,textarea,.dd-btn,.dd-search input,.checkbox input){accent-color:#142038!important}
+html body .auth-card :is(.headline .accent,.link-sm,.switch-line a,.pw-toggle:hover,.pw-toggle.showing,.dd-opt:hover,.dd-opt[aria-selected="true"]){color:#FFFFFF!important}
+html body .auth-card button:not(.cta),html body .auth-card :is(.btn-oauth,.btn-back-step,.icon-btn){
+  background:#142038!important;background-color:#142038!important;color:#FFFFFF!important;
+  border-color:#1E2A44!important;box-shadow:none!important;
+}
+/* Mint/teal is intentionally limited to primary CTA buttons. */
+html body .auth-card button.cta,html body .auth-card .cta{
+  background:#00E5B0!important;background-color:#00E5B0!important;color:#04121A!important;border-color:#00E5B0!important;
+}
+html body .auth-card button.cta:hover,html body .auth-card .cta:hover{
+  background:#00C99B!important;background-color:#00C99B!important;color:#04121A!important;
+}
+
+
+/* Extracted from signup.html; original style block 9. */
+
+/* The logo artwork itself is transparent; remove any inherited black tile behind it. */
+html body .auth-card .auth-card-brand,
+html body .auth-card .auth-card-brand img,
+html body .auth-card .auth-card-brand::before,
+html body .auth-card .auth-card-brand::after{
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  border:0!important;
+}
+/* Premium glass dropdown system: translucent navy, mint typography and responsive hover/focus states. */
+html body .auth-card .dd-btn{
+  position:relative!important;
+  isolation:isolate!important;
+  background:linear-gradient(135deg,rgba(20,32,56,.88),rgba(10,24,43,.78))!important;
+  color:#00E5B0!important;
+  -webkit-text-fill-color:#00E5B0!important;
+  border:1px solid rgba(0,229,176,.28)!important;
+  border-radius:14px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 5px 16px rgba(0,0,0,.16)!important;
+  backdrop-filter:blur(16px) saturate(145%)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(145%)!important;
+  transition:background .22s ease,border-color .22s ease,box-shadow .22s ease,transform .22s ease!important;
+}
+html body .auth-card .dd-btn:hover,
+html body .auth-card .dd.open .dd-btn{
+  background:linear-gradient(135deg,rgba(24,48,69,.94),rgba(12,31,48,.91))!important;
+  border-color:rgba(0,229,176,.78)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 0 0 3px rgba(0,229,176,.09),0 10px 24px rgba(0,0,0,.24)!important;
+  transform:translateY(-1px)!important;
+}
+html body .auth-card .dd-btn:focus-visible{
+  outline:2px solid rgba(0,229,176,.9)!important;
+  outline-offset:3px!important;
+}
+html body .auth-card .dd-btn:after{
+  border-color:#00E5B0!important;
+  filter:drop-shadow(0 0 4px rgba(0,229,176,.35))!important;
+}
+html body .auth-card .dd-list{
+  background:linear-gradient(145deg,rgba(20,32,56,.88),rgba(8,22,39,.84))!important;
+  background-color:rgba(16,30,51,.86)!important;
+  color:#00E5B0!important;
+  border:1px solid rgba(0,229,176,.32)!important;
+  border-radius:16px!important;
+  padding:8px!important;
+  box-shadow:0 22px 52px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.11),0 0 24px rgba(0,229,176,.07)!important;
+  backdrop-filter:blur(22px) saturate(155%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(155%)!important;
+  scrollbar-color:rgba(0,229,176,.45) rgba(20,32,56,.45)!important;
+  animation:primeGlassDropdownIn .22s cubic-bezier(.2,.8,.2,1) both!important;
+}
+html body .auth-card .dd-list *{
+  background-color:transparent!important;
+  color:#00E5B0!important;
+  -webkit-text-fill-color:#00E5B0!important;
+}
+html body .auth-card .dd-opt{
+  position:relative!important;
+  display:flex!important;
+  align-items:center!important;
+  min-height:42px!important;
+  padding:11px 13px 11px 16px!important;
+  margin:2px 0!important;
+  border:1px solid transparent!important;
+  border-radius:11px!important;
+  background:transparent!important;
+  color:#00E5B0!important;
+  -webkit-text-fill-color:#00E5B0!important;
+  font-size:13px!important;
+  font-weight:600!important;
+  letter-spacing:.01em!important;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease!important;
+}
+html body .auth-card .dd-opt:hover,
+html body .auth-card .dd-opt:focus-visible{
+  background:linear-gradient(100deg,rgba(0,229,176,.19),rgba(0,229,176,.07))!important;
+  border-color:rgba(0,229,176,.3)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 5px 14px rgba(0,0,0,.12)!important;
+  transform:translateX(3px)!important;
+  outline:none!important;
+}
+html body .auth-card .dd-opt[aria-selected="true"]{
+  background:linear-gradient(100deg,rgba(0,229,176,.22),rgba(0,229,176,.09))!important;
+  border-color:rgba(0,229,176,.42)!important;
+  box-shadow:inset 3px 0 0 #00E5B0!important;
+}
+html body .auth-card .dd-meta{
+  color:rgba(0,229,176,.72)!important;
+  -webkit-text-fill-color:rgba(0,229,176,.72)!important;
+  font-size:11px!important;
+}
+html body .auth-card .dd-search{
+  background:rgba(10,24,42,.52)!important;
+  border-radius:11px!important;
+  padding:7px!important;
+  backdrop-filter:blur(12px)!important;
+  -webkit-backdrop-filter:blur(12px)!important;
+}
+html body .auth-card .dd-search input{
+  background:rgba(8,22,39,.68)!important;
+  color:#00E5B0!important;
+  -webkit-text-fill-color:#00E5B0!important;
+  border:1px solid rgba(0,229,176,.25)!important;
+  border-radius:10px!important;
+  transition:border-color .2s ease,box-shadow .2s ease!important;
+}
+html body .auth-card .dd-search input:focus{
+  border-color:rgba(0,229,176,.78)!important;
+  box-shadow:0 0 0 3px rgba(0,229,176,.1)!important;
+  outline:none!important;
+}
+html body .auth-card select,
+html body .auth-card select option,
+html body .auth-card #requestedRole,
+html body .auth-card #requestedRole option{
+  background-color:#142038!important;
+  color:#00E5B0!important;
+  -webkit-text-fill-color:#00E5B0!important;
+}
+html body .auth-card .dd-list::-webkit-scrollbar{width:6px!important}
+html body .auth-card .dd-list::-webkit-scrollbar-track{background:rgba(20,32,56,.35)!important;border-radius:9px!important}
+html body .auth-card .dd-list::-webkit-scrollbar-thumb{background:rgba(0,229,176,.38)!important;border-radius:9px!important}
+@keyframes primeGlassDropdownIn{
+  from{opacity:0;transform:translateY(-7px) scale(.985);filter:blur(3px)}
+  to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+}
+@media(hover:none){
+  html body .auth-card .dd-opt:active{
+    background:rgba(0,229,176,.2)!important;
+    border-color:rgba(0,229,176,.38)!important;
+    transform:scale(.99)!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html body .auth-card .dd-btn,
+  html body .auth-card .dd-opt,
+  html body .auth-card .dd-list{transition:none!important;animation:none!important}
+}
+
+/* FINAL AUTH VISUAL LAYER — restore the photo and make every auth surface true glass. */
+html,body{background:#050B1A!important;background-image:none!important}
+body:before{
+  content:""!important;display:block!important;position:fixed!important;inset:0!important;z-index:0!important;
+  pointer-events:none!important;opacity:1!important;mask-image:none!important;
+  background-image:linear-gradient(90deg,rgba(5,11,26,.70),rgba(5,11,26,.52) 48%,rgba(5,11,26,.72)),
+    linear-gradient(0deg,rgba(5,11,26,.52),rgba(5,11,26,.12)),
+    url("https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=2200&q=82")!important;
+  background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important;
+}
+.stage{position:relative!important;z-index:1!important;background:transparent!important}
+.auth-layout,.auth-story,.content,.card-body{background:transparent!important}
+.auth-card{
+  background:linear-gradient(145deg,rgba(16,24,43,.78),rgba(8,18,34,.70))!important;
+  border:1px solid rgba(220,235,255,.20)!important;border-radius:24px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 24px 70px rgba(0,0,0,.38)!important;
+  backdrop-filter:blur(26px) saturate(145%)!important;-webkit-backdrop-filter:blur(26px) saturate(145%)!important;
+}
+.auth-card .switcher,.auth-card .info-card,.auth-card .path-card,.auth-card .dd-btn,
+.auth-card .dd-list,.auth-card .dd-search,.auth-card .btn-back-step,.auth-card .icon-btn,
+.auth-card .field input,.auth-card .field select,.auth-card .otp-row input{
+  background:rgba(13,29,50,.58)!important;
+  border-color:rgba(220,235,255,.16)!important;
+  backdrop-filter:blur(16px) saturate(140%)!important;-webkit-backdrop-filter:blur(16px) saturate(140%)!important;
+}
+.auth-card .dd-list{background:rgba(13,29,50,.92)!important}
+.auth-card .btn-oauth,html body .auth-card button.btn-oauth{
+  background:rgba(255,255,255,.92)!important;color:#202124!important;
+  border:1px solid rgba(255,255,255,.72)!important;box-shadow:none!important;
+}
+.auth-card .btn-oauth:hover,html body .auth-card button.btn-oauth:hover{background:#fff!important;border-color:#DADCE0!important;transform:translateY(-1px)}
+.auth-card .btn-oauth svg,html body .auth-card button.btn-oauth svg{flex:0 0 18px}
+
+.auth-card .btn-oauth:focus-visible,html body .auth-card button.btn-oauth:focus-visible{outline:2px solid #4285F4!important;outline-offset:3px!important}
+@media(max-width:760px){.auth-card{background:rgba(16,24,43,.82)!important;backdrop-filter:blur(22px) saturate(140%)!important;-webkit-backdrop-filter:blur(22px) saturate(140%)!important}}
+@media(prefers-reduced-transparency:reduce){.auth-card{background:#10182B!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+
+
+
+/* Extracted from signup.html; original style block 10. */
+
+/* Last cascade layer: wins over legacy inline styles at the end of signup.html. */
+html,body{background:#050B1A!important}
+body:before{content:""!important;display:block!important;position:fixed!important;inset:0!important;z-index:0!important;opacity:1!important;pointer-events:none!important;mask-image:none!important;background:linear-gradient(90deg,rgba(5,11,26,.70),rgba(5,11,26,.52) 48%,rgba(5,11,26,.72)),linear-gradient(0deg,rgba(5,11,26,.52),rgba(5,11,26,.12)),url("https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=2200&q=82") center/cover no-repeat!important}
+.stage{position:relative!important;z-index:1!important;background:transparent!important}
+.auth-card{position:relative!important;isolation:isolate!important;overflow:visible!important;background:linear-gradient(145deg,rgba(16,24,43,.76),rgba(8,18,34,.68))!important;border:1px solid rgba(220,235,255,.22)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 24px 70px rgba(0,0,0,.38)!important;backdrop-filter:blur(26px) saturate(145%)!important;-webkit-backdrop-filter:blur(26px) saturate(145%)!important}
+.auth-card .field input,.auth-card .field select,.auth-card .dd-btn,.auth-card .otp-row input,.auth-card .dd-search input{background:rgba(13,29,50,.58)!important;border:1px solid rgba(220,235,255,.19)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important}
+.auth-card .dd{z-index:2}.auth-card .dd.open{z-index:90}
+html body .auth-card .dd-list{z-index:100!important;overflow-y:auto!important;padding:8px!important;border:1px solid rgba(0,229,176,.32)!important;border-radius:15px!important;background:linear-gradient(145deg,rgba(20,32,56,.91),rgba(8,22,39,.89))!important;box-shadow:0 22px 52px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.11)!important;backdrop-filter:blur(22px) saturate(155%)!important;-webkit-backdrop-filter:blur(22px) saturate(155%)!important}
+html body .auth-card .dd-search{position:sticky!important;top:-8px!important;background:rgba(10,24,42,.96)!important;backdrop-filter:blur(14px)!important}
+html body .auth-card .dd-opt{position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px;min-height:43px!important;width:100%!important;margin:3px 0!important;padding:10px 13px!important;border:1px solid transparent!important;border-radius:11px!important;background:rgba(255,255,255,.035)!important;color:#F1F5F9!important;transform:none!important;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease!important}
+html body .auth-card .dd-opt:hover,html body .auth-card .dd-opt.is-active{background:linear-gradient(100deg,rgba(0,229,176,.15),rgba(0,229,176,.07))!important;border-color:rgba(0,229,176,.35)!important;color:#00E5B0!important;box-shadow:0 5px 15px rgba(0,0,0,.12)!important;transform:none!important}
+html body .auth-card .dd-opt[aria-selected="true"]{border-color:rgba(0,229,176,.42)!important;background:rgba(0,229,176,.12)!important}
+html body .auth-card .dd-opt:after{content:"›";flex:none;margin-left:auto;font-size:19px;line-height:1;color:#00E5B0;opacity:.7}
+html body .auth-card .dd-opt[aria-selected="true"]:after{content:"✓";font-size:13px;font-weight:800;opacity:1}
+html body .auth-card .dd-opt:has(.dd-meta){display:block!important;text-align:left}
+html body .auth-card .dd-meta{display:block;margin-top:3px;color:#A9B8CC!important}
+html body .auth-card .panel.active,html body .auth-card .reg-step.active,html body .mode-headline.active{animation:primeAuthFinalIn .32s cubic-bezier(.2,.8,.2,1) both!important}
+@keyframes primeAuthFinalIn{from{opacity:0;transform:translateY(9px);filter:blur(2px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){html body .auth-card .panel.active,html body .auth-card .reg-step.active,html body .mode-headline.active{animation:none!important}}
+
+
+/* Extracted from signup.html; original style block 11. */
+
+/* Keep the native select hidden; the enhanced custom dropdown is the only
+   visible account-role control. The native element remains the form value. */
+#requestedRole.dd-native{
+  position:absolute!important;width:1px!important;height:1px!important;
+  padding:0!important;margin:0!important;border:0!important;opacity:0!important;
+  overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;
+  pointer-events:none!important;appearance:none!important;-webkit-appearance:none!important;
+}
+
+
+/* Extracted from signup.html; original style block 12. */
+
+/* Account-role is also a custom dropdown. Keep its popup below the field. */
+#panel-register .reg-step[data-step="path"],
+#panel-register .reg-step[data-step="path"] .form,
+#panel-register .reg-step[data-step="path"] .field{overflow:visible!important}
+#panel-register .reg-step[data-step="path"] .field:has(#requestedRole){position:relative!important;z-index:120!important}
+#panel-register .reg-step[data-step="path"] .field:has(#requestedRole) .dd{position:relative!important;z-index:120!important}
+#panel-register .reg-step[data-step="path"] .field:has(#requestedRole) .dd.open{z-index:121!important}
+#panel-register .reg-step[data-step="path"] .field:has(#requestedRole) .dd-list{
+ top:calc(100% + 7px)!important;bottom:auto!important;left:0!important;right:0!important;
+ max-height:min(210px,40vh)!important;overflow-y:auto!important;z-index:122!important;
+}
+
+/* Google-branded sign-in control: keep Google's original white/grey treatment,
+   independent of PRIME's navy and mint primary action styling. */
+html body .auth-card button.btn-oauth,
+html body .auth-card .btn-oauth{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:12px!important;width:100%!important;min-height:42px!important;height:42px!important;
+  padding:0 16px!important;background:#FFFFFF!important;background-image:none!important;
+  color:#3C4043!important;border:1px solid #DADCE0!important;border-radius:4px!important;
+  box-shadow:none!important;font-family:Arial,sans-serif!important;font-size:14px!important;
+  font-weight:500!important;letter-spacing:.1px!important;text-transform:none!important;
+  transform:none!important;transition:background-color .15s,border-color .15s!important;
+}
+html body .auth-card button.btn-oauth:hover,
+html body .auth-card .btn-oauth:hover{
+  background:#F8F9FA!important;border-color:#DADCE0!important;color:#3C4043!important;
+  box-shadow:none!important;transform:none!important;
+}
+html body .auth-card button.btn-oauth:active,
+html body .auth-card .btn-oauth:active{
+  background:#F1F3F4!important;box-shadow:none!important;transform:none!important;
+}
+html body .auth-card button.btn-oauth svg,
+html body .auth-card .btn-oauth svg{width:18px!important;height:18px!important;flex:0 0 18px!important}
+
+
+/* Extracted from signup.html; original style block 13. */
+
+/* The introductory copy sits directly over the photographic background. */
+html body .auth-story,
+html body .mode-headline,
+html body .mode-headline-register,
+html body .mode-headline-login,
+html body .mode-headline .hero-wrap,
+html body .mode-headline .headline,
+html body .mode-headline .hero-sub,
+html body .story-kicker{
+ background:transparent!important;background-color:transparent!important;background-image:none!important;
+ box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html body .auth-story{border:0!important}
+html body .story-kicker{border-color:transparent!important;padding-left:0!important}
+
+
+/* Extracted from signup.html; original style block 14. */
+
+<!-- PRIME SIGNUP LOWER COPY CLEAR BACKGROUND -->
+/* Keep the lower introductory copy and its action area directly on the auth photo. */
+html body .auth-story,
+html body .auth-story::before,
+html body .auth-story::after,
+html body .auth-story > *,
+html body .auth-story > *::before,
+html body .auth-story > *::after,
+html body .mode-headline,
+html body .mode-headline-register,
+html body .mode-headline-register .headline,
+html body .mode-headline-register .hero-sub,
+html body .story-points,
+html body .story-art,
+html body .story-caption,
+html body .content::before,
+html body .content::after{
+ background:transparent!important;
+ background-color:transparent!important;
+ background-image:none!important;
+ box-shadow:none!important;
+ border-color:transparent!important;
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+}
+html body .auth-story{padding-bottom:0!important}
+html body .mode-headline-register,
+html body .mode-headline-register .headline,
+html body .mode-headline-register .hero-sub{
+ color:inherit!important;
+}
+html body .mode-headline-register .headline{
+ color:#F5F9FF!important;
+}
+html body .mode-headline-register .hero-sub{
+ color:rgba(239,246,255,.88)!important;
+}
+
+
+/* Extracted from signup.html; original style block 15. */
+
+/* Final Auth surface layer: placed after every other Auth rule to prevent later overrides. */
+html body .auth-card,
+html body main .auth-card,
+html body .content .auth-card{
+  background:linear-gradient(135deg,rgba(34,78,119,.38) 0%,rgba(17,48,82,.48) 48%,rgba(7,25,49,.56) 100%)!important;
+  background-color:rgba(10,31,56,.46)!important;
+  border:1px solid rgba(205,232,255,.38)!important;
+  border-top:1px solid rgba(245,251,255,.58)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.27),inset 0 -16px 34px rgba(0,10,28,.16),0 22px 64px rgba(0,0,0,.27)!important;
+  -webkit-backdrop-filter:blur(32px) saturate(190%)!important;
+  backdrop-filter:blur(32px) saturate(190%)!important;
+}
+html body .auth-card .switcher{
+  background:linear-gradient(135deg,rgba(40,83,124,.43),rgba(8,29,55,.48))!important;
+  border:1px solid rgba(205,232,255,.30)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(180%)!important;
+  backdrop-filter:blur(22px) saturate(180%)!important;
+}
+html body .auth-card .switch-thumb{
+  background:linear-gradient(145deg,rgba(38,218,183,.94),rgba(0,133,139,.92))!important;
+  border:1px solid rgba(225,255,249,.52)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.48),0 4px 16px rgba(0,180,164,.24)!important;
+}
+html body .auth-card .field input,
+html body .auth-card .field select,
+html body .auth-card .dd-btn,
+html body .auth-card .dd-search input,
+html body .auth-card .otp-row input{
+  background:linear-gradient(135deg,rgba(49,91,132,.34),rgba(10,31,57,.43))!important;
+  background-color:rgba(12,34,61,.40)!important;
+  border:1px solid rgba(205,232,255,.31)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(175%)!important;
+  backdrop-filter:blur(18px) saturate(175%)!important;
+}
+html body .auth-card .field input:focus,
+html body .auth-card .field select:focus,
+html body .auth-card .dd-btn:focus{
+  border-color:rgba(93,239,211,.78)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 0 3px rgba(0,229,176,.13)!important;
+}
+html body .auth-card .dd-list,
+html body .auth-card .dd-search{
+  background:linear-gradient(140deg,rgba(24,58,91,.91),rgba(7,25,48,.94))!important;
+  border-color:rgba(205,232,255,.28)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(180%)!important;
+  backdrop-filter:blur(24px) saturate(180%)!important;
+}
+html body .auth-card .icon-btn,
+html body .auth-card .pw-toggle,
+html body .auth-card .btn-back-step{
+  background:rgba(32,67,103,.36)!important;
+  border:1px solid rgba(205,232,255,.22)!important;
+  -webkit-backdrop-filter:blur(14px)!important;
+  backdrop-filter:blur(14px)!important;
+}
+@media(max-width:760px){
+ html body .auth-card{background:linear-gradient(135deg,rgba(34,78,119,.38),rgba(7,25,49,.56))!important}
+}
+@media(prefers-reduced-transparency:reduce){
+ html body .auth-card{background:rgba(12,34,61,.88)!important}
+}
+
+
+/* Extracted from signup.html; original style block 16. */
+
+/* Match the welcome Get Started button in its RESTING state, not only on hover. */
+html body .stage .auth-card button.cta:not(.btn-oauth),
+html body .auth-card button.cta:not(.btn-oauth),
+html body .stage .auth-card button.btn-back-step,
+html body .auth-card button.btn-back-step{
+  position:relative!important;isolation:isolate!important;overflow:hidden!important;
+  color:#F5FFF9!important;-webkit-text-fill-color:#F5FFF9!important;
+  background:linear-gradient(145deg,#00E5B0 0%,#00E5B0 38%,#00E5B0 72%,#00E5B0 100%)!important;
+  background-color:#00E5B0!important;
+  background-image:linear-gradient(145deg,#00E5B0 0%,#00E5B0 38%,#00E5B0 72%,#00E5B0 100%)!important;
+  border:1px solid rgba(190,255,222,.88)!important;border-top:2px solid rgba(245,255,249,.96)!important;
+  border-radius:14px!important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.48),inset 0 -8px 16px rgba(0,0,0,.38),0 9px 25px rgba(0,0,0,.34),0 0 22px rgba(0,110,70,.42)!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.32)!important;
+  backdrop-filter:blur(20px) saturate(190%)!important;-webkit-backdrop-filter:blur(20px) saturate(190%)!important;
+  opacity:1!important;filter:none!important;
+}
+html body .stage .auth-card button.cta:not(.btn-oauth)::before,
+html body .auth-card button.cta:not(.btn-oauth)::before,
+html body .stage .auth-card button.btn-back-step::before,
+html body .auth-card button.btn-back-step::before{
+  content:""!important;position:absolute!important;inset:1px 1px 54% 1px!important;
+  border-radius:inherit!important;pointer-events:none!important;z-index:0!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.08) 55%,transparent)!important;
+  opacity:1!important;transform:none!important;
+}
+html body .stage .auth-card button.cta:not(.btn-oauth)::after,
+html body .auth-card button.cta:not(.btn-oauth)::after{
+  content:""!important;position:absolute!important;z-index:0!important;pointer-events:none!important;
+  width:42%!important;height:180%!important;left:-65%!important;top:-40%!important;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.24),transparent)!important;
+  transform:skewX(-22deg)!important;transition:left .65s ease!important;
+}
+html body .stage .auth-card button.cta:not(.btn-oauth)>*,
+html body .auth-card button.cta:not(.btn-oauth)>*,
+html body .stage .auth-card button.btn-back-step>* ,
+html body .auth-card button.btn-back-step>*{position:relative!important;z-index:1!important}
+html body .stage .auth-card button.cta:not(.btn-oauth):hover,
+html body .auth-card button.cta:not(.btn-oauth):hover,
+html body .stage .auth-card button.btn-back-step:hover,
+html body .auth-card button.btn-back-step:hover{
+  background:linear-gradient(160deg,#00C99B 0%,#00C99B 42%,#00C99B 100%)!important;
+  background-image:linear-gradient(160deg,#00C99B 0%,#00C99B 42%,#00C99B 100%)!important;
+  border-color:rgba(174,245,207,.9)!important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.42),inset 0 -9px 18px rgba(0,0,0,.30),0 15px 32px rgba(0,0,0,.38),0 0 30px rgba(0,130,84,.38)!important;
+  transform:translateY(-2px)!important;filter:none!important;
+}
+html body .stage .auth-card button.cta:not(.btn-oauth):hover::after,
+html body .auth-card button.cta:not(.btn-oauth):hover::after{left:125%!important}
+html body .stage .auth-card button.cta:not(.btn-oauth):active,
+html body .auth-card button.cta:not(.btn-oauth):active,
+html body .stage .auth-card button.btn-back-step:active,
+html body .auth-card button.btn-back-step:active{transform:translateY(0)!important;filter:brightness(.98)!important}
+html body .stage .auth-card button.cta:not(.btn-oauth):disabled,
+html body .auth-card button.cta:not(.btn-oauth):disabled{opacity:.72!important;filter:saturate(.8)!important}
+/* Google authentication stays deep navy; it is deliberately excluded above. */
+html body .stage .auth-card button.btn-oauth,
+html body .auth-card button.btn-oauth{
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:12px!important;
+  width:100%!important;min-height:44px!important;height:44px!important;padding:0 16px!important;
+  font-family:inherit!important;font-size:14px!important;font-weight:650!important;letter-spacing:0!important;text-transform:none!important;
+  color:#F3F8FF!important;-webkit-text-fill-color:#F3F8FF!important;
+  background:linear-gradient(145deg,#1A3150 0%,#101D35 58%,#09162A 100%)!important;
+  background-color:#101D35!important;border:1px solid rgba(177,207,238,.32)!important;
+  border-top-color:rgba(235,246,255,.42)!important;border-radius:13px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -5px 12px rgba(0,0,0,.24),0 7px 18px rgba(0,0,0,.22)!important;
+  backdrop-filter:blur(16px) saturate(150%)!important;-webkit-backdrop-filter:blur(16px) saturate(150%)!important;
+}
+html body .stage .auth-card button.btn-oauth:hover,html body .auth-card button.btn-oauth:hover{
+  background:linear-gradient(145deg,#244267 0%,#152A48 58%,#0C1D35 100%)!important;
+}
+@media(prefers-reduced-transparency:reduce){
+ html body .stage .auth-card button.cta:not(.btn-oauth),html body .auth-card button.cta:not(.btn-oauth),html body .stage .auth-card button.btn-back-step,html body .auth-card button.btn-back-step{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#00E5B0!important}
+ html body .stage .auth-card button.btn-oauth,html body .auth-card button.btn-oauth{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#101D35!important}
+}
+
+
+/* Extracted from signup.html; original style block 17. */
+
+/* Auth primary actions use exactly the same emerald as the main app. */
+html body .auth-card button.cta:not(.btn-oauth),
+html body .auth-card .cta:not(.btn-oauth),
+html body .auth-card button.btn-back-step{
+  background:#00E5B0!important;background-color:#00E5B0!important;background-image:none!important;
+  border-color:#00E5B0!important;color:#04121A!important;-webkit-text-fill-color:#04121A!important;
+  box-shadow:0 5px 16px rgba(0,229,176,.16)!important;text-shadow:none!important;
+}
+html body .auth-card button.cta:not(.btn-oauth):hover,
+html body .auth-card .cta:not(.btn-oauth):hover,
+html body .auth-card button.btn-back-step:hover{
+  background:#00C99B!important;background-color:#00C99B!important;background-image:none!important;
+  border-color:#00C99B!important;color:#04121A!important;-webkit-text-fill-color:#04121A!important;
+  box-shadow:0 6px 18px rgba(0,229,176,.18)!important;transform:translateY(-1px)!important;
+}
+@media (hover:none) and (pointer:coarse), (max-width:767px){
+  html body .auth-card,
+  html body .auth-card :is(.switcher,.dd-list,.dd-search,.info-card,.btn-oauth,.btn-back-step,.icon-btn,.path-card,.story-point,.story-art,.field){
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+    transition:none!important;
+  }
+  html body .auth-card{box-shadow:0 8px 24px rgba(0,0,0,.22)!important}
+  html body .auth-card :is(button,a,[role="button"]){transition:none!important;animation:none!important}
+  html body .auth-card button.cta:not(.btn-oauth):active{transform:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+  html body .auth-card *,html body .auth-card *::before,html body .auth-card *::after{animation:none!important;transition:none!important}
+}
