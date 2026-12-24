@@ -40,6 +40,9 @@ test('bulk retry only requeues failed PDF jobs backed by Cloudflare R2 files', (
   const handler = adminApi.slice(start, end);
   assert.match(handler, /questionJobsSkippedSource/);
   assert.match(handler, /processingJobsSkippedSource/);
+  assert.match(handler, /pdfBankJobsSkippedSource/);
+  assert.match(handler, /currentSignature/);
+  assert.match(handler, /source_signature/);
   assert.match(handler, /sourceRows\.every\(function\(m\)\{return isPdfUrl\(m\.file_url\)&&isR2MaterialUrl\(m\.file_url\);\}\)/);
   assert.match(handler, /isR2MaterialUrl\(material\.file_url\)/);
 });
