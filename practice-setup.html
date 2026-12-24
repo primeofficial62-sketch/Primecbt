@@ -1129,7 +1129,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       el.avail.replaceChildren();
       const strong = document.createElement('b');
       strong.textContent = avail.toLocaleString();
-      el.avail.append(strong, ' available');
+      el.avail.append(strong, state.maxQ === null ? ' available · Unlimited per session' : ' available · Basic limit: 10/session');
 
       el.modeGrid.querySelectorAll('.mode-card').forEach((c) => {
         const on = c.dataset.value === state.mode;
