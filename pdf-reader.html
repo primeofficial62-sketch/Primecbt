@@ -1957,7 +1957,9 @@ html body > #explainSheet .ex-all-complete{
           const last = Math.min(totalPages, currentPage + 3);
           wanted = new Set();
           for (let n = first; n <= last; n++) wanted.add(n);
-          for (let n = 1; n <= totalPages; n++) {
+          const allocated = new Set([...Object.keys(rendered), ...Object.keys(renderTasks)]);
+          for (const value of allocated) {
+            const n = Number(value);
             if (n < currentPage - 5 || n > currentPage + 5) releasePageRender(n);
           }
           pump();
@@ -2163,7 +2165,6 @@ html body > #explainSheet .ex-all-complete{
       requestAnimationFrame(() => {
         scrollTick = false;
         const found = pageAtLine();
-        if (fallbackRenderRefresh) fallbackRenderRefresh();
         if (found !== currentPage) {
           currentPage = found;
           updatePageInfo();
@@ -2174,6 +2175,7 @@ html body > #explainSheet .ex-all-complete{
             queueProgressSync(false);
           }, 400);
         }
+        if (fallbackRenderRefresh) fallbackRenderRefresh();
       });
     }, { passive: true });
 
