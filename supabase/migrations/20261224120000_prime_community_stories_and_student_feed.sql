@@ -7,6 +7,7 @@ create table if not exists public.community_stories (
   media_path text not null,
   media_type text not null check (media_type in ('image','video')),
   caption text not null default '' check (char_length(caption) <= 180),
+  category text not null default 'student' check (category in ('student','campus','opportunities','academics','tech_skills')),
   audience_scope text not null default 'global' check (audience_scope in ('global','school')),
   school_id uuid,
   is_official boolean not null default false,
@@ -24,7 +25,7 @@ using ((expires_at is null or expires_at > now()) and
  (audience_scope='global' or school_id=(select school_id from public.profiles where id=(select auth.uid()))));
 drop policy if exists community_stories_insert_own on public.community_stories;
 create policy community_stories_insert_own on public.community_stories for insert to authenticated
-with check (user_id=(select auth.uid()) and is_official=false and
+with check (user_id=(select auth.uid()) and is_official=false and category not in ('campus','opportunities') and
  ((audience_scope='global') or (audience_scope='school' and school_id=(select school_id from public.profiles where id=(select auth.uid())))));
 drop policy if exists community_stories_update_own on public.community_stories;
 create policy community_stories_update_own on public.community_stories for update to authenticated
@@ -212,19 +213,19 @@ alter publication supabase_realtime add table public.community_member_post_likes
 
 -- Allow only Super Admins to publish permanent official stories.
 create or replace function public.prime_community_publish_official_story(
- p_media_path text,p_media_type text,p_caption text default '',p_audience_scope text default 'global',p_school_id uuid default null
+ p_media_path text,p_media_type text,p_caption text default '',p_category text default 'campus',p_audience_scope text default 'global',p_school_id uuid default null
 ) returns uuid language plpgsql security definer set search_path=public,auth,pg_temp as $$
 declare v_id uuid;
 begin
  if auth.uid() is null or not public.connect_is_super_admin() then raise exception 'Only the PRIME Super Admin can publish official stories.'; end if;
- if p_media_type not in ('image','video') or p_audience_scope not in ('global','school') then raise exception 'Invalid official story details.'; end if;
+ if p_media_type not in ('image','video') or p_audience_scope not in ('global','school') or p_category not in ('student','campus','opportunities','academics','tech_skills') then raise exception 'Invalid official story details.'; end if;
  if p_audience_scope='school' and p_school_id is null then raise exception 'Choose a university for this announcement.'; end if;
- insert into public.community_stories(user_id,media_path,media_type,caption,audience_scope,school_id,is_official,expires_at)
- values(auth.uid(),p_media_path,p_media_type,left(coalesce(p_caption,''),180),p_audience_scope,p_school_id,true,null)
+ insert into public.community_stories(user_id,media_path,media_type,caption,category,audience_scope,school_id,is_official,expires_at)
+ values(auth.uid(),p_media_path,p_media_type,left(coalesce(p_caption,''),180),p_category,p_audience_scope,p_school_id,true,null)
  returning id into v_id;
  return v_id;
 end; $$;
-revoke all on function public.prime_community_publish_official_story(text,text,text,text,uuid) from public,anon;
+revoke all on function public.prime_community_publish_official_story(text,text,text,text,text,uuid) from public,anon;
 grant execute on function public.prime_community_publish_official_story(text,text,text,text,uuid) to authenticated;
 
 -- Notify the owner when another student replies to a story.
@@ -272,3 +273,17 @@ with check(reporter_id=(select auth.uid()) and exists(select 1 from public.commu
 drop policy if exists community_member_post_reports_admin_read on public.community_member_post_reports;
 create policy community_member_post_reports_admin_read on public.community_member_post_reports for select to authenticated
 using(public.connect_is_super_admin());
+
+-- Reject political/current-affairs and unrelated crime captions in student stories.
+create or replace function public.prime_community_story_topic_guard()
+returns trigger language plpgsql set search_path=public,pg_temp as $$
+begin
+ if not new.is_official and lower(coalesce(new.caption,'')) ~* '\\m(election|electoral|presidential|presidency|governor|governorship|senator|senate|political party|campaign rally|apc|pdp|labour party|inec|politics|political|politician|coup|kidnap|bandit|armed robbery|murder|terror attack|communal clash)\\M' then
+  raise exception 'Stories must focus on education, campus life, opportunities, skills or student projects.';
+ end if;
+ return new;
+end; $$;
+drop trigger if exists prime_community_story_topic_guard on public.community_stories;
+create trigger prime_community_story_topic_guard before insert or update of caption on public.community_stories
+for each row execute function public.prime_community_story_topic_guard();
+revoke all on function public.prime_community_story_topic_guard() from public,anon,authenticated;
