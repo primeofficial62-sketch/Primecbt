@@ -3088,12 +3088,12 @@ html body #primeWelcome.prime-welcome{position:relative!important;isolation:isol
 #primeWelcome .pcbt-menu.is-open{display:grid}
 #primeWelcome .pcbt-menu a{padding:13px 14px;color:#E7F0F8;text-decoration:none;border-radius:9px;font-size:13px}
 #primeWelcome .pcbt-menu a:hover{background:#17263D;color:var(--pcbt-mint)}
-#primeWelcome .pcbt-logo-intro{min-height:calc(100svh - 76px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:25px 20px 70px;text-align:center}
-#primeWelcome .pcbt-logo-stage{width:min(210px,54vw);aspect-ratio:1;position:relative;display:grid;place-items:center}
-#primeWelcome .pcbt-logo-art{position:absolute;width:90%;height:90%;overflow:visible}
+#primeWelcome .pcbt-logo-intro{min-height:calc(100svh - 76px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:25px 20px 70px;text-align:center}
+#primeWelcome .pcbt-logo-stage{width:min(210px,54vw);aspect-ratio:9/7;position:relative;display:grid;place-items:center}
+#primeWelcome .pcbt-logo-art{position:relative;display:block;width:100%;height:100%;overflow:visible}
 #primeWelcome .pcbt-draw{fill:transparent;stroke:var(--pcbt-mint);stroke-width:2;stroke-dasharray:850;stroke-dashoffset:850;animation:pcbt-draw 1.05s ease forwards}
 #primeWelcome .pcbd-delay{animation-delay:.85s}.pcbd-delay2{animation-delay:1.7s}
-#primeWelcome .pcbt-logo-wordmark{position:relative;display:block;margin:0 auto;width:max-content;max-width:100%;font-size:clamp(19px,5vw,25px);font-weight:900;letter-spacing:.16em;white-space:nowrap;clip-path:inset(0 100% 0 0);animation:pcbt-wordmark-write 1.25s steps(9,end) 2.85s forwards}
+#primeWelcome .pcbt-logo-wordmark{position:relative;display:block;margin:-2px auto 0;width:max-content;max-width:100%;font-size:clamp(19px,5vw,25px);font-weight:900;letter-spacing:.16em;white-space:nowrap;clip-path:inset(0 100% 0 0)}
 #primeWelcome .pcbt-logo-wordmark span{color:var(--pcbt-mint)}
 #primeWelcome .pcbt-main{width:100%;max-width:1120px;margin:auto;padding:clamp(20px,4vh,42px) clamp(20px,5vw,64px) max(24px,env(safe-area-inset-bottom));}
 #primeWelcome .pcbt-main[hidden],#primeWelcome [hidden]{display:none!important}
@@ -3277,6 +3277,32 @@ if ("serviceWorker" in navigator) {
   var next=document.getElementById('pcbtNext');
   var menuButton=document.getElementById('pcbtMenuToggle'),menu=document.getElementById('pcbtMenu');
   var active=0,timer=null,started=false;
+  function animateLogo(){
+    var paths=Array.from(intro.querySelectorAll('.pcbt-draw'));
+    var wordmark=intro.querySelector('.pcbt-logo-wordmark');
+    paths.forEach(function(path,index){
+      var length=path.getTotalLength();
+      path.style.strokeDasharray=length+'px';
+      path.style.strokeDashoffset=length+'px';
+      path.style.fill='transparent';
+      path.style.animation='none';
+      path.getBoundingClientRect();
+      path.animate([
+        {strokeDashoffset:length,fill:'transparent'},
+        {strokeDashoffset:0,fill:'transparent',offset:.82},
+        {strokeDashoffset:0,fill:'#31D3A2'}
+      ],{duration:1150,delay:index*650,easing:'ease',fill:'forwards'});
+    });
+    if(wordmark){
+      wordmark.style.clipPath='inset(0 100% 0 0)';
+      wordmark.getBoundingClientRect();
+      wordmark.animate([
+        {clipPath:'inset(0 100% 0 0)'},
+        {clipPath:'inset(0 0 0 0)'}
+      ],{duration:1450,delay:2450,easing:'steps(9,end)',fill:'forwards'});
+    }
+  }
+  animateLogo();
   function reveal(){if(started)return;started=true;intro.hidden=true;main.hidden=false;show(0);play();}
   function show(index){active=Math.max(0,Math.min(index,slides.length-1));slides.forEach(function(slide,i){slide.classList.toggle('is-active',i===active)});dots.forEach(function(dot,i){dot.classList.toggle('is-active',i===active)});var finalSlideVisible=active===slides.length-1;root.classList.toggle('is-final-slide',finalSlideVisible);next.innerHTML=finalSlideVisible?'Continue <span aria-hidden="true">→</span>':'Next <span aria-hidden="true">→</span>';}
   function play(){if(timer)clearInterval(timer);timer=setInterval(function(){if(active<slides.length-1)show(active+1);else{clearInterval(timer);timer=null}},7200);}
