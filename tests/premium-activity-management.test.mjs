@@ -10,6 +10,7 @@ const explanationMigration = readFileSync(new URL("../supabase/migrations/202612
 const unlimitedFixMigration = readFileSync(new URL("../supabase/migrations/20261224234428_prime_premium_activity_unlimited_grant_bypass.sql", import.meta.url), "utf8");
 const explanationPromptMigration = readFileSync(new URL("../supabase/migrations/20261224234549_prime_answer_explanation_upgrade_prompt.sql", import.meta.url), "utf8");
 const explanationExpiryMigration = readFileSync(new URL("../supabase/migrations/20261224235151_prime_answer_feedback_expiry_entitlement.sql", import.meta.url), "utf8");
+const practiceFreeGuardMigration = readFileSync(new URL("../supabase/migrations/20261224235300_prime_premium_activity_practice_free_guard.sql", import.meta.url), "utf8");
 const cbt = readFileSync(new URL("../cbt.html", import.meta.url), "utf8");
 const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
 const availabilityGateMigration = readFileSync(new URL("../supabase/migrations/20261224234647_prime_premium_activity_availability_gate.sql", import.meta.url), "utf8");
@@ -48,6 +49,7 @@ test("usage settings are saved and validated server-side for every known feature
   assert.match(api, /key: 'premium_activity_limits'/);
   assert.match(api, /expiry_behavior: current\.expiry_behavior === 'grace_24h' \? 'grace_24h' : 'block'/);
   assert.match(api, /Choose immediate block or 24-hour grace/);
+  assert.match(api, /enabled: alwaysFree\.includes\(key\) \|\| source\.enabled === true/);
   assert.match(availabilityGateMigration, /feature_config ->> 'enabled'/);
   assert.match(availabilityStatusMigration, /activity_limits -> feature_key/);
   assert.match(planCatalogMigration, /'activity_limits'/);
@@ -110,5 +112,7 @@ test("detailed answer explanations are quota-metered without restricting ordinar
   assert.match(cbt, /You have reached your explanation allowance/);
   assert.match(cbt, /upgradePrompt/);
   assert.match(usageMigration, /These practice capabilities are always free and can never be quota-limited/);
+  assert.match(practiceFreeGuardMigration, /p_feature_key in \('unlimited_practice','full_mock_exams','advanced_practice_modes'\) then return true/);
+  assert.match(practiceFreeGuardMigration, /p_feature_key not in \('unlimited_practice','full_mock_exams','advanced_practice_modes'\)/);
   assert.match(admin, /ordinary Practice, full mock exams and advanced practice modes remain free and unlimited/i);
 });
