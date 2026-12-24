@@ -64,7 +64,8 @@
       ${BOTTOM.map(([h, t, ic]) => `<a href="${h}" class="pn-item${act(h)}"${cp(h)}>${ic}<span>${t}</span></a>`).join('')}
     </nav>`;
 
-  const drawer = b.dataset.nav === 'bottom-only' ? '' : `
+  const hasLegacyDesktopMenu = !!(document.querySelector('.desktop-menu-toggle') && document.getElementById('siteMenu'));
+  const drawer = (b.dataset.nav === 'bottom-only' && hasLegacyDesktopMenu) ? '' : `
     <div class="pn-backdrop pn-backdrop--drawer" id="pnBackdrop" hidden></div>
     <nav class="pn-drawer" id="pnDrawer" aria-label="Sidebar">
       <div class="pn-drawer-head">
@@ -84,7 +85,7 @@
   if (wantBottom) { b.classList.add('pn-has-bottom'); b.classList.add('pn-shared-nav-ready'); }
 
   const $ = (id) => document.getElementById(id);
-  if (b.dataset.nav === 'bottom-only') {
+  if (b.dataset.nav === 'bottom-only' && !window.matchMedia('(min-width:1024px)').matches) {
     const bar = $('pnProgress');
     const conn = navigator.connection || {};
     const canPrefetch = !conn.saveData && !/^(slow-2g|2g|3g)$/.test(conn.effectiveType || '');
@@ -110,6 +111,8 @@
     }, true);
     return;
   }
+  // Home owns a legacy collapsible menu; other bottom-only pages still need the shared desktop drawer.
+  if (b.dataset.nav === 'bottom-only' && hasLegacyDesktopMenu) return;
   const drawerEl = $('pnDrawer'), backdrop = $('pnBackdrop');
 
   /* ---------- hamburger button (replaces the back button on desktop) ---------- */
