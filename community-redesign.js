@@ -17,8 +17,8 @@ function addSpaces(){
  const saved=document.createElement('button');saved.type='button';saved.id='primeSavedSpaceTab';saved.className='community-space-tab';saved.textContent='Saved';saved.setAttribute('role','tab');saved.setAttribute('aria-selected','false');
  nav.insertBefore(explore,nav.querySelector('#connectTopSearch'));nav.insertBefore(saved,nav.querySelector('#connectTopSearch'));
  if(connect)connect.addEventListener('click',()=>{hideExplore();hideStories();setActiveSpace('connect')});
- if(feed)feed.addEventListener('click',()=>{hideExplore();showStories();setActiveSpace('feed')});
- explore.addEventListener('click',()=>{feed?.click();hideStories();showExplore();setActiveSpace('explore');});
+ if(feed)feed.addEventListener('click',()=>{hideExplore();showStories();setActiveSpace('feed');if(typeof window.primeCommunitySetTab==='function')window.primeCommunitySetTab('all')});
+ explore.addEventListener('click',()=>{feed?.click();hideStories();showExplore();setActiveSpace('explore');if(typeof window.primeCommunitySetTab==='function')window.primeCommunitySetTab('all')});
  saved.addEventListener('click',()=>{feed?.click();hideStories();hideExplore();if(typeof window.primeCommunitySetTab==='function')window.primeCommunitySetTab('saved');else document.querySelector('[data-tab="saved"]')?.click();setActiveSpace('saved');loadMemberPosts();});
  function setActiveSpace(name){nav.querySelectorAll('.community-space-tab').forEach(b=>{const active=(name==='feed'&&b===feed)||(name==='connect'&&b===connect)||(name==='explore'&&b===explore)||(name==='saved'&&b===saved);b.classList.toggle('is-active',active);b.setAttribute('aria-selected',String(active));});}
  window.primeCommunitySpace=setActiveSpace;
@@ -81,12 +81,12 @@ async function publishStory(){
  const file=$('primeStoryFile').files?.[0];if(!file){toast('Choose a photo or video first.');return}
  if(file.size>50*1024*1024){toast('The file must be 50 MB or smaller.');return}
  const scope=$('primeStoryAudience').value;if(scope==='school'&&!profile?.school_id){toast('Add your university to your profile before sharing with your school.');return}
- const button=$('primePublishStory');button.disabled=true;button.textContent='Uploading…';
+ const button=$('primePublishStory'),isOfficial=!!$('primeStoryOfficial')?.checked;button.disabled=true;button.textContent='Uploading…';
  try{const ext=(file.name.split('.').pop()||'bin').toLowerCase(),path=me.id+'/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
   const up=await db.storage.from('community-stories').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
   const payload={p_media_path:path,p_media_type:file.type.startsWith('video/')?'video':'image',p_caption:$('primeStoryCaption').value.trim(),p_audience_scope:scope,p_school_id:scope==='school'?profile.school_id:null};const ins=$('primeStoryOfficial')?.checked?await db.rpc('prime_community_publish_official_story',payload):await db.from('community_stories').insert({user_id:me.id,media_path:path,media_type:payload.p_media_type,caption:payload.p_caption,audience_scope:scope,school_id:payload.p_school_id}).select('id').single();
   if(ins.error){await db.storage.from('community-stories').remove([path]);throw ins.error}
-  $('primeStoryCreateModal').hidden=true;$('primeStoryFile').value='';$('primeStoryCaption').value='';$('primeStoryPreview').hidden=true;if($('primeStoryOfficial'))$('primeStoryOfficial').checked=false;toast($('primeStoryOfficial')?.checked?'Official announcement published.':'Your story is live for 24 hours.');await loadStories();
+  $('primeStoryCreateModal').hidden=true;$('primeStoryFile').value='';$('primeStoryCaption').value='';$('primeStoryPreview').hidden=true;if($('primeStoryOfficial'))$('primeStoryOfficial').checked=false;toast(isOfficial?'Official announcement published.':'Your story is live for 24 hours.');await loadStories();
  }catch(e){console.error('[Community story publish]',e);toast(e.message||'Story could not be published.')}finally{button.disabled=false;button.textContent='Share story'}
 }
 function showFilePreview(file,target){target.replaceChildren();if(!file){target.hidden=true;return}const url=URL.createObjectURL(file),el=document.createElement(file.type.startsWith('video/')?'video':'img');el.src=url;if(el.tagName==='VIDEO'){el.controls=true;el.playsInline=true}else el.alt='Selected media preview';target.append(el);target.hidden=false;target.dataset.objectUrl=url}
@@ -115,7 +115,7 @@ async function loadMemberPosts(){
   card.querySelector('[data-member-save]').addEventListener('click',async e=>{const b=e.currentTarget,was=b.classList.contains('is-active');const r=was?await db.from('community_member_post_saves').delete().eq('post_id',p.id).eq('user_id',me.id):await db.from('community_member_post_saves').insert({post_id:p.id,user_id:me.id});if(r.error){toast('Save could not be updated.');return}b.classList.toggle('is-active',!was);b.textContent=was?'Save':'Saved';if(was&&window.primeCommunityCurrentTab==='saved')card.remove()});
   card.querySelector('[data-member-comments]').addEventListener('click',()=>toggleMemberComments(p.id,card));
   card.querySelector('[data-member-share]').addEventListener('click',async()=>{const url=new URL('community.html#post-'+p.id,location.href).href;try{if(navigator.share)await navigator.share({title:'PRIME CBT Community',text:p.body,url});else{await navigator.clipboard.writeText(url);toast('Post link copied.')}}catch(e){}});
-  card.querySelector('.prime-member-more').addEventListener('click',async()=>{if(p.author_id!==me.id){toast('Post options are available to its author.');return}if(confirm('Delete this post?')){const r=await db.from('community_member_posts').delete().eq('id',p.id).eq('author_id',me.id);if(r.error)toast('Post could not be deleted.');else{toast('Post deleted.');loadMemberPosts()}}});
+  card.querySelector('.prime-member-more').addEventListener('click',async()=>{if(p.author_id!==me.id){const reason=prompt('Report this post. Tell the PRIME team why it should be reviewed:');if(!reason||reason.trim().length<3)return;const report=await db.from('community_member_post_reports').insert({post_id:p.id,reporter_id:me.id,reason:reason.trim().slice(0,300)});toast(report.error?(report.error.code==='23505'?'You have already reported this post.':'Report could not be submitted.'):'Post reported for review.');return}if(confirm('Delete this post?')){const r=await db.from('community_member_posts').delete().eq('id',p.id).eq('author_id',me.id);if(r.error)toast('Post could not be deleted.');else{toast('Post deleted.');loadMemberPosts()}}});
   host.append(card);
  });
 }
