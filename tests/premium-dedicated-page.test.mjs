@@ -4,6 +4,11 @@ import test from "node:test";
 
 const page = readFileSync(new URL("../premium.html", import.meta.url), "utf8");
 const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
+const homeCss = [
+  readFileSync(new URL("../assets/phase4-home-inline-1.css", import.meta.url), "utf8"),
+  readFileSync(new URL("../assets/phase4-home-inline-2.css", import.meta.url), "utf8"),
+  readFileSync(new URL("../assets/phase4-home-inline-3.css", import.meta.url), "utf8")
+].join('\\n');
 
 test("dedicated Premium page is a standalone authenticated app page", () => {
   assert.match(page, /<title>PRIME CBT Premium<\/title>/);
@@ -37,7 +42,7 @@ test("dedicated Premium page reserves space for the fixed bottom navigation", ()
 
 test("Home profile dropdown entry routes to the dedicated Premium page independently of the one-time intro", () => {
   const popup = readFileSync(new URL("../prime-pro-popup.js", import.meta.url), "utf8");
-  const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
+  const home = readFileSync(new URL("../home.html", import.meta.url), "utf8") + "\\n" + homeCss;
   assert.match(home, /id="primeGoProEntry"/);
   assert.match(popup, /entry\.hidden = false/);
   assert.match(popup, /window\.location\.assign\('\/premium\.html'\)/);
