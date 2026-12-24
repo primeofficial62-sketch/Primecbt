@@ -1931,8 +1931,42 @@ html body > #explainSheet .ex-all-complete{
       setupObservers();
     }
 
+    let fallbackRenderRefresh = null;
+    function releasePageRender(n) {
+      const el = pageEls[n - 1];
+      cancelRender(n);
+      delete rendered[n];
+      if (!el) return;
+      const canvas = el.querySelector('canvas');
+      if (canvas) { canvas.width = 0; canvas.height = 0; canvas.remove(); }
+      const textLayer = el.querySelector('.textLayer');
+      if (textLayer) textLayer.remove();
+    }
+
     function setupObservers() {
-      // Pages close to the screen get rendered (nearest first)
+      if (nearIO) nearIO.disconnect();
+      if (farIO) farIO.disconnect();
+      fallbackRenderRefresh = null;
+
+      // Older embedded browsers may not implement IntersectionObserver. Keep
+      // rendering bounded to the current page and its neighbours in that case.
+      if (!('IntersectionObserver' in window)) {
+        fallbackRenderRefresh = () => {
+          if (!pdfDoc || !pageEls.length) return;
+          const first = Math.max(1, currentPage - 3);
+          const last = Math.min(totalPages, currentPage + 3);
+          wanted = new Set();
+          for (let n = first; n <= last; n++) wanted.add(n);
+          for (let n = 1; n <= totalPages; n++) {
+            if (n < currentPage - 5 || n > currentPage + 5) releasePageRender(n);
+          }
+          pump();
+        };
+        fallbackRenderRefresh();
+        return;
+      }
+
+      // Pages close to the screen get rendered (nearest first).
       nearIO = new IntersectionObserver(entries => {
         for (const e of entries) {
           const n = +e.target.dataset.page;
@@ -1941,17 +1975,11 @@ html body > #explainSheet .ex-all-complete{
         pump();
       }, { root: viewer, rootMargin: '1000px 0px' });
 
-      // Pages far away give their memory back
+      // Pages far away give their memory back.
       farIO = new IntersectionObserver(entries => {
         for (const e of entries) {
           if (e.isIntersecting) continue;
-          const n = +e.target.dataset.page;
-          cancelRender(n);
-          delete rendered[n];
-          const c = e.target.querySelector('canvas');
-          if (c) { c.width = 0; c.height = 0; c.remove(); }
-          const textLayer = e.target.querySelector('.textLayer');
-          if (textLayer) textLayer.remove();
+          releasePageRender(+e.target.dataset.page);
         }
       }, { root: viewer, rootMargin: '1400px 0px' });
 
@@ -2135,6 +2163,7 @@ html body > #explainSheet .ex-all-complete{
       requestAnimationFrame(() => {
         scrollTick = false;
         const found = pageAtLine();
+        if (fallbackRenderRefresh) fallbackRenderRefresh();
         if (found !== currentPage) {
           currentPage = found;
           updatePageInfo();
