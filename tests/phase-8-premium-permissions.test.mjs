@@ -48,7 +48,7 @@ test('Payment lifecycle RPCs cannot be finalized or mutated by browser users', (
 test('Elite duration is three months and paid activation calculates expiry from successful payment', () => {
   assert.match(eliteTerm, /set months=3[\s\S]*?where code='premium_3m'/);
   assert.match(eliteTerm, /paid_at\)\+interval '3 months'/);
-  assert.match(eliteTerm, /status\\s*=\\s*'success'/);
+  assert.ok(eliteTerm.includes("pp.status='success'"));
 });
 
 test('Manage Your Plan preserves Basic, Pro and Elite selection and prevents repurchasing the active plan', () => {
