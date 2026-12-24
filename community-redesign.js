@@ -61,7 +61,7 @@ function renderStories(){
 }
 async function loadStories(){
  if(!db||!me)return;
- const {data,error}=await db.from('community_stories').select('id,user_id,media_path,media_type,caption,category,audience_scope,school_id,is_official,created_at,expires_at').or('expires_at.is.null,expires_at.gt.'+new Date().toISOString()).order('created_at',{ascending:true}).limit(150);
+ const {data,error}=await db.from('community_stories').select('id,user_id,media_path,media_type,caption,category,audience_scope,school_id,is_official,created_at,expires_at').or('expires_at.is.null,expires_at.gt.'+new Date().toISOString()).order('created_at',{ascending:false}).limit(150);
  if(error){if(!/does not exist|schema cache/i.test(error.message))console.warn('[Community stories]',error);return;}
  const rows=data||[],ids=[...new Set(rows.map(x=>x.user_id))];
  let profiles=[];if(ids.length){const p=await db.from('profiles').select('id,full_name,avatar_url').in('id',ids);profiles=p.data||[];}
