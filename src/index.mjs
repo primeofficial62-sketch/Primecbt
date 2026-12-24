@@ -246,7 +246,7 @@ export default {
     }
     if (incomingUrl.pathname === "/api/daily-nudge") return handleDailyNudge(request, env);
     if (incomingUrl.pathname === "/api/email") return handleEmail(request, env);
-    if (incomingUrl.pathname === "/api/explain") return handleExplain(request, env);
+    if (incomingUrl.pathname === "/api/explain") return handleExplain(request, env, ctx);
     if (incomingUrl.pathname === "/api/study-tools") return handleStudyTools(request, env);
     if (incomingUrl.pathname === "/api/learning-intelligence") return handleLearningIntelligence(request, env);
     if (incomingUrl.pathname === "/api/ai-intelligence") return handleAIIntelligence(request, env);
