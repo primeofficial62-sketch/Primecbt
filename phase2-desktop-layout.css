@@ -1,0 +1,237 @@
+/* PRIME CBT Phase 2 — desktop-first layout refinements.
+   Mobile rules are deliberately left untouched; these overrides activate at tablet/desktop breakpoints. */
+@media (min-width: 768px) {
+  html, body { min-width: 0; }
+  img, video, canvas, svg { max-width: 100%; }
+  :where(main, .content, .wrap, .community-main, .profile-redesign) > * { min-width: 0; }
+}
+
+/* HOME — balanced dashboard cards and real, clearly framed quick actions. */
+@media (min-width: 1024px) {
+  html body .app { width:100%!important; max-width:none!important; min-width:0!important; }
+  html body .page { flex:1 1 auto!important; width:100%!important; max-width:none!important; min-width:0!important; }
+  html body .page > .content {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    align-content:start!important;
+    align-items:stretch!important;
+    gap:20px!important;
+    width:min(100%,1540px)!important;
+    max-width:1540px!important;
+    margin-inline:auto!important;
+    padding:28px clamp(24px,3vw,52px) 48px!important;
+    overflow-x:hidden!important;
+  }
+  html body .page > .content > * { min-width:0!important; max-width:100%!important; }
+  html body #studentHero,
+  html body #examPanel,
+  html body #weakCard,
+  html body .quick-actions-panel,
+  html body #updatesSection,
+  html body #practiceChallenges,
+  html body .welcome-card.span-all { grid-column:1/-1!important; }
+  html body #learnCard {
+    min-height:180px!important;
+    display:flex!important;
+    flex-direction:column!important;
+    justify-content:space-between!important;
+    padding:22px!important;
+    border:1px solid #304766!important;
+    border-radius:20px!important;
+    background:#10192B!important;
+    box-shadow:0 10px 28px rgba(0,0,0,.2)!important;
+  }
+  html body #examPanel,
+  html body .quick-actions-panel,
+  html body #updatesSection {
+    min-width:0!important;
+    padding:20px!important;
+    border:1px solid #304766!important;
+    border-radius:20px!important;
+    background:#10192B!important;
+    box-shadow:0 10px 28px rgba(0,0,0,.2)!important;
+  }
+  html body #examPanel { grid-column:1/-1!important; }
+  html body .snapshot-grid { grid-template-columns:repeat(5,minmax(0,1fr))!important; }
+  html body .quick-actions { grid-template-columns:repeat(4,minmax(0,1fr))!important; gap:12px!important; }
+  html body .quick-action {
+    min-height:112px!important;
+    padding:18px 12px!important;
+    border:1px solid #304766!important;
+    border-radius:16px!important;
+    background:#070D1C!important;
+    color:#F1F5FF!important;
+    font-size:.82rem!important;
+    font-weight:700!important;
+  }
+  html body .quick-action:hover { border-color:#31D3A2!important; background:#14233A!important; }
+  html body #updatesSection { padding:20px!important; }
+  html body #updatesSection > .sec-head { margin-bottom:14px!important; }
+}
+@media (min-width: 1440px) {
+  html body .page > .content { gap:24px!important; padding-inline:clamp(36px,4vw,72px)!important; }
+  html body #learnCard { min-height:200px!important; }
+  html body .quick-actions { grid-template-columns:repeat(4,minmax(0,1fr))!important; }
+}
+
+/* MY COURSES — consistent PRIME CBT surfaces and fluid course cards. */
+html body[data-nav-parent="my-courses.html"] {
+  background:#070D1C!important;
+  background-image:none!important;
+  color:#FFFFFF!important;
+}
+html body[data-nav-parent="my-courses.html"] main {
+  width:min(100%,1480px)!important;
+  min-width:0!important;
+  margin-inline:auto!important;
+  padding:26px clamp(16px,3vw,48px) 52px!important;
+}
+html body[data-nav-parent="my-courses.html"] .hero,
+html body[data-nav-parent="my-courses.html"] .course,
+html body[data-nav-parent="my-courses.html"] .empty,
+html body[data-nav-parent="my-courses.html"] .notice {
+  background:#10192B!important;
+  border:1px solid #304766!important;
+  border-radius:18px!important;
+  color:#FFFFFF!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.18)!important;
+}
+html body[data-nav-parent="my-courses.html"] .eyebrow,
+html body[data-nav-parent="my-courses.html"] .chip,
+html body[data-nav-parent="my-courses.html"] .empty-icon { color:#31D3A2!important; }
+html body[data-nav-parent="my-courses.html"] .chip {
+  background:#070D1C!important;
+  border-color:#304766!important;
+}
+html body[data-nav-parent="my-courses.html"] .sub,
+html body[data-nav-parent="my-courses.html"] .hero p,
+html body[data-nav-parent="my-courses.html"] .title { color:#C8D3E5!important; }
+html body[data-nav-parent="my-courses.html"] .actions .btn,
+html body[data-nav-parent="my-courses.html"] .course-actions .btn {
+  min-height:44px!important;
+  border:1px solid #304766!important;
+  border-radius:12px!important;
+  background:#070D1C!important;
+  color:#F1F5FF!important;
+}
+html body[data-nav-parent="my-courses.html"] .actions .btn:first-child,
+html body[data-nav-parent="my-courses.html"] .course-actions .btn:hover { border-color:#31D3A2!important; }
+html body[data-nav-parent="my-courses.html"] .course-actions { flex-wrap:wrap!important; }
+html body[data-nav-parent="my-courses.html"] .course-actions button { min-width:110px!important; }
+html body[data-nav-parent="my-courses.html"] select {
+  background:#070D1C!important; color:#FFFFFF!important; border:1px solid #304766!important;
+}
+@media (min-width: 768px) {
+  html body[data-nav-parent="my-courses.html"] main { padding-top:34px!important; }
+  html body[data-nav-parent="my-courses.html"] .list { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:18px!important; }
+  html body[data-nav-parent="my-courses.html"] .course { padding:20px!important; }
+}
+@media (min-width: 1440px) {
+  html body[data-nav-parent="my-courses.html"] .list { grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:20px!important; }
+}
+
+/* PRACTICE — stop the 720px phone canvas constraining desktop course selection. */
+@media (min-width: 768px) {
+  html body.pn-shared-nav-ready .top,
+  html body.pn-shared-nav-ready .wrap {
+    width:min(100%,1480px)!important;
+    max-width:1480px!important;
+    margin-inline:auto!important;
+  }
+  html body.pn-shared-nav-ready .top { padding:22px clamp(24px,3vw,48px) 16px!important; }
+  html body.pn-shared-nav-ready .wrap { padding:8px clamp(24px,3vw,48px) 48px!important; }
+  html body.pn-shared-nav-ready .wrap > section { min-width:0!important; }
+  html body.pn-shared-nav-ready #levelGrid { grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:16px!important; }
+  html body.pn-shared-nav-ready #courses.list { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:14px!important; }
+  html body.pn-shared-nav-ready .course-banner { padding:24px!important; border-radius:20px!important; }
+  html body.pn-shared-nav-ready .course-stats { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:14px!important; }
+  html body.pn-shared-nav-ready .modes { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:14px!important; }
+  html body.pn-shared-nav-ready #topics.list { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:12px!important; }
+}
+@media (min-width: 1440px) {
+  html body.pn-shared-nav-ready #levelGrid { grid-template-columns:repeat(4,minmax(0,1fr))!important; }
+  html body.pn-shared-nav-ready #courses.list,
+  html body.pn-shared-nav-ready #topics.list { grid-template-columns:repeat(3,minmax(0,1fr))!important; }
+  html body.pn-shared-nav-ready .top { padding-inline:clamp(36px,4vw,72px)!important; }
+  html body.pn-shared-nav-ready .wrap { padding-inline:clamp(36px,4vw,72px)!important; }
+}
+
+/* STUDY PLAN — make the planner a true wide workspace on laptop/desktop. */
+html body[data-bottom-nav="off"] #appRoot { background:#070D1C!important; }
+@media (min-width: 1024px) {
+  html body[data-bottom-nav="off"] #appRoot {
+    width:100%!important; max-width:none!important; min-width:0!important;
+    border:0!important; margin:0!important;
+  }
+  html body[data-bottom-nav="off"] #appRoot > .topbar {
+    padding-inline:clamp(28px,4vw,72px)!important;
+    background:#070D1C!important;
+    border-bottom:1px solid #273852!important;
+  }
+  html body[data-bottom-nav="off"] #appRoot > main {
+    width:min(100%,1500px)!important;
+    min-width:0!important;
+    margin-inline:auto!important;
+    padding:30px clamp(28px,4vw,64px) 56px!important;
+  }
+  html body[data-bottom-nav="off"] #appRoot .layout {
+    grid-template-columns:minmax(320px,400px) minmax(0,1fr)!important;
+    gap:24px!important;
+    align-items:start!important;
+  }
+  html body[data-bottom-nav="off"] #appRoot .col { min-width:0!important; }
+  html body[data-bottom-nav="off"] #appRoot .col-left { position:sticky!important; top:18px!important; }
+  html body[data-bottom-nav="off"] #appRoot .card {
+    background:#10192B!important; border-color:#304766!important;
+  }
+}
+@media (min-width: 1440px) {
+  html body[data-bottom-nav="off"] #appRoot .layout { grid-template-columns:minmax(360px,440px) minmax(0,1fr)!important; gap:30px!important; }
+}
+
+/* COMMUNITY — expand feed canvas, keep feed and Connect panels fluid and clipped safely. */
+html body.community-page .community-main {
+  width:min(100%,1480px)!important;
+  max-width:1480px!important;
+  margin-inline:auto!important;
+  min-width:0!important;
+}
+html body.community-page .community-content,
+html body.community-page .community-header,
+html body.community-page .community-top-switch,
+html body.community-page .community-filter-panel { min-width:0!important; }
+html body.community-page .community-post-card,
+html body.community-page .community-network-card,
+html body.community-page .community-group-card { min-width:0!important; overflow-wrap:anywhere; }
+html body.community-page .community-post-image,
+html body.community-page .community-media-frame { max-width:100%!important; }
+@media (min-width: 1024px) {
+  html body.community-page .community-main { padding:28px clamp(28px,3vw,52px) 48px!important; }
+  html body.community-page .community-content { width:100%!important; }
+  html body.community-page .community-feed-list { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:18px!important; }
+  html body.community-page .community-post-card { padding:20px!important; }
+}
+@media (min-width: 1440px) {
+  html body.community-page .community-main { padding-inline:clamp(36px,4vw,72px)!important; }
+  html body.community-page .community-feed-list { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:22px!important; }
+}
+
+/* PROFILE — widen the existing two-column profile dashboard without changing its mobile stack. */
+@media (min-width: 1024px) {
+  html body .app:has(> .profile-brandbar) { max-width:1480px!important; width:100%!important; }
+  html body .app:has(> .profile-brandbar) .profile-redesign {
+    max-width:1480px!important;
+    grid-template-columns:minmax(0,1.05fr) minmax(340px,.95fr)!important;
+    gap:24px!important;
+    padding:30px clamp(28px,3vw,56px) 56px!important;
+  }
+  html body .app:has(> .profile-brandbar) .profile-redesign > .profile-shortcuts .profile-shortcut {
+    min-height:148px!important;
+  }
+}
+@media (min-width: 1440px) {
+  html body .app:has(> .profile-brandbar) .profile-redesign { gap:28px!important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .quick-action, html body .course, html body .community-post-card { transition:none!important; }
+}
