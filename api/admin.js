@@ -5340,8 +5340,8 @@ const actions = {
     const [practiceToday, practice30, premiumToday, premium30, practiceRowsResult, premiumRowsResult] = await Promise.all([
       countBy('practice_quota_sessions', 'user_id', '&usage_date=eq.' + today),
       countBy('practice_quota_sessions', 'user_id', '&usage_date=gte.' + since),
-      countBy('premium_activity_usage', 'user_id', '&created_at=gte.' + today + 'T00:00:00+01:00'),
-      countBy('premium_activity_usage', 'user_id', '&created_at=gte.' + since + 'T00:00:00+01:00'),
+      countBy('premium_activity_usage', 'user_id', '&created_at=gte.' + today + 'T00:00:00%2B01:00'),
+      countBy('premium_activity_usage', 'user_id', '&created_at=gte.' + since + 'T00:00:00%2B01:00'),
       sb('/rest/v1/practice_quota_sessions?select=user_id,mode,usage_date&order=usage_date.desc&limit=30').catch(function () { return { data: [] }; }),
       sb('/rest/v1/premium_activity_usage?select=user_id,feature_key,plan_tier,usage_units,created_at&order=created_at.desc&limit=60').catch(function () { return { data: [] }; })
     ]);
