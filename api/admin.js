@@ -5372,7 +5372,7 @@ const actions = {
       const current = saved[key] && typeof saved[key] === 'object' ? saved[key] : {};
       const plans = current.plans && typeof current.plans === 'object' ? current.plans : {};
       limits[key] = {
-        enabled: ['unlimited_practice','full_mock_exams','advanced_practice_modes'].includes(key) || current.enabled !== false,
+        enabled: current.enabled !== false,
         upgrade_prompt: current.upgrade_prompt !== false,
         expiry_behavior: current.expiry_behavior === 'grace_24h' ? 'grace_24h' : 'block',
         plans: {}
@@ -5394,7 +5394,7 @@ const actions = {
     await requireAuth(req);
     const input = b.limits && typeof b.limits === 'object' ? b.limits : {};
     const normalized = {};
-    const alwaysFree = ['unlimited_practice','full_mock_exams','advanced_practice_modes'];
+    const alwaysFree = [];
     PREMIUM_FEATURE_KEYS.forEach(function (key) {
       if (!Object.prototype.hasOwnProperty.call(input, key) || !input[key] || typeof input[key] !== 'object') {
         throw new HttpError(400, 'Missing activity settings for ' + key + '. Reload the Premium controls and try again.');
@@ -5407,7 +5407,7 @@ const actions = {
       const expiryBehavior = source.expiry_behavior || 'block';
       if (!['block','grace_24h'].includes(expiryBehavior)) throw new HttpError(400, 'Choose immediate block or 24-hour grace for ' + key + '.');
       normalized[key] = {
-        enabled: alwaysFree.includes(key) || source.enabled === true,
+        enabled: source.enabled === true,
         upgrade_prompt: source.upgrade_prompt === true,
         expiry_behavior: expiryBehavior,
         plans: {}
