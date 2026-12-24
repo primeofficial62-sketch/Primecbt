@@ -181,7 +181,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (["script", "style", "font", "worker"].includes(request.destination)) {
-    event.respondWith(cacheFirst(request, STATIC_CACHE));
+    event.respondWith(staleWhileRevalidate(request, STATIC_CACHE, MAX_STATIC_ASSETS));
   }
 });
 
