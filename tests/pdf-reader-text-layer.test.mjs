@@ -15,7 +15,7 @@ test("PDF reader renders selectable text over each visible canvas page", async (
 
 test("PDF reader releases text layers when pages are recycled or zoomed", async () => {
   const reader = await read("pdf-reader.html");
-  assert.match(reader, /e\.target\.querySelector\('\.textLayer'\)/);
+  assert.match(reader, /releasePageRender\(\+e\.target\.dataset\.page\)/);
   assert.match(reader, /const textLayer = el\.querySelector\('\.textLayer'\);\s*if \(textLayer\) textLayer\.remove\(\);/);
   assert.match(reader, /slot\.tt\.cancel\(\)/);
   assert.ok(reader.includes('if (page) page.cleanup();'));
