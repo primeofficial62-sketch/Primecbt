@@ -4,6 +4,7 @@
 -- only the capabilities assigned to their effective plan.
 
 -- Basic must not inherit Premium-only practice modes or unlimited practice.
+-- Preserve the existing Basic learn_full_lessons entitlement and every other Basic feature setting.
 update public.admin_settings
 set value = jsonb_set(
   jsonb_set(
