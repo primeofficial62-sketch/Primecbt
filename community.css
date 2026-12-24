@@ -1094,6 +1094,7 @@ body.community-page .pn-item.is-active,body.community-page .pn-item[aria-current
 .prime-explore-card>span{font-size:20px}
 .prime-explore-card strong{font-size:12px}
 .prime-explore-card small{font-size:10px;line-height:1.4;color:#9eacc6}
+.prime-redesign-backdrop[hidden]{display:none!important}
 .prime-redesign-backdrop{position:fixed;inset:0;z-index:100120;display:grid;place-items:end center;padding:12px;background:rgba(0,4,12,.82)}
 .prime-redesign-modal{width:min(100%,520px);max-height:90dvh;overflow:auto;padding:17px;border:1px solid #263853;border-radius:20px 20px 15px 15px;background:#10192B;color:#fff}
 .prime-redesign-modal>header{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}

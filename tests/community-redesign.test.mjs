@@ -12,6 +12,7 @@ test('Community redesign includes compact Feed, Connect, Explore and Saved space
  for(const marker of ['primeExploreSpaceTab','primeSavedSpaceTab','primeExplorePanel','primeMemberComposer'])assert.ok(js.includes(marker),'Missing '+marker);
  assert.doesNotMatch(js,/primeStories|publishStory|loadStories/);
  assert.doesNotMatch(css,/prime-stories-section|prime-story-viewer/);
+ assert.match(css,/\.prime-redesign-backdrop\[hidden\]\{display:none!important\}/);
  assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 });
 
