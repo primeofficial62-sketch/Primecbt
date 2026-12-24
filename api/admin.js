@@ -5337,13 +5337,14 @@ const actions = {
     const now = new Date();
     const today = new Date(now.getTime() + 3600000).toISOString().slice(0, 10);
     const since = new Date(Date.parse(today + 'T00:00:00Z') - 29 * 86400000).toISOString().slice(0, 10);
-    const [practiceToday, practice30, premiumToday, premium30, practiceRowsResult, premiumRowsResult] = await Promise.all([
+    const [practiceToday, practice30, premiumToday, premium30, practiceRowsResult, premiumRowsResult, summaryResult] = await Promise.all([
       countBy('practice_quota_sessions', 'user_id', '&usage_date=eq.' + today),
       countBy('practice_quota_sessions', 'user_id', '&usage_date=gte.' + since),
       countBy('premium_activity_usage', 'user_id', '&created_at=gte.' + today + 'T00:00:00%2B01:00'),
       countBy('premium_activity_usage', 'user_id', '&created_at=gte.' + since + 'T00:00:00%2B01:00'),
       sb('/rest/v1/practice_quota_sessions?select=user_id,mode,usage_date&order=usage_date.desc&limit=30').catch(function () { return { data: [] }; }),
-      sb('/rest/v1/premium_activity_usage?select=user_id,feature_key,plan_tier,usage_units,created_at&order=created_at.desc&limit=60').catch(function () { return { data: [] }; })
+      sb('/rest/v1/premium_activity_usage?select=user_id,feature_key,plan_tier,usage_units,created_at&order=created_at.desc&limit=60').catch(function () { return { data: [] }; }),
+      sb('/rest/v1/rpc/prime_admin_premium_activity_summary', { method: 'POST', body: { p_since: since } }).catch(function () { return { data: [] }; })
     ]);
     const events = []
       .concat((practiceRowsResult.data || []).map(function (row) {
@@ -5358,7 +5359,7 @@ const actions = {
       today: today, since: since,
       practice_sessions_today: practiceToday, practice_sessions_30d: practice30,
       premium_activities_today: premiumToday, premium_activities_30d: premium30,
-      events: events, sampled_at: now.toISOString()
+      events: events, feature_usage_30d: Array.isArray(summaryResult.data) ? summaryResult.data : [], sampled_at: now.toISOString()
     };
   },
 
