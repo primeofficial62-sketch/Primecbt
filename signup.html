@@ -1287,7 +1287,8 @@ const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
   async function goNext(replace) {
     let dest = nextUrl();
     // This application serves University Learning only.
-    if (dest.startsWith('/external/')) dest = 'home.html';
+    // Keep University Learning accounts out of the separate External Examinations route.
+    if (/^\/?external\//i.test(dest)) dest = 'home.html';
     try { sessionStorage.removeItem(NEXT_KEY); } catch (e) {}
     if (replace) window.location.replace(dest); else window.location.href = dest;
   }
@@ -2675,7 +2676,9 @@ resendResetLink.addEventListener('click', async (e) => {
     // Fires as soon as the session is ready after the Google redirect
     supabaseClient.auth.onAuthStateChange((event, session) => {
       if (session && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
-        routeAfterAuth(session);
+        // Supabase auth listeners run inside the client's internal lock. Defer
+        // routing so staff-role/profile lookups can safely make Supabase requests.
+        window.setTimeout(function () { routeAfterAuth(session); }, 0);
       }
     });
   }
