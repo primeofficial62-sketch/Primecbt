@@ -9,7 +9,6 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const initials=v=>String(v||'Student').trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'S';
 const ago=v=>{const s=Math.max(0,(Date.now()-new Date(v).getTime())/1000);return s<60?'now':s<3600?Math.floor(s/60)+'m':s<86400?Math.floor(s/3600)+'h':Math.floor(s/86400)+'d'};
 function toast(s){const el=$('communityToast');if(!el)return;el.textContent=s;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2600)}
-async function mediaUrl(bucket,path){if(!path)return'';const {data,error}=await db.storage.from(bucket).createSignedUrl(path,3600);if(error)throw error;return data?.signedUrl||''}
 function addSpaces(){
  const nav=document.querySelector('.community-top-switch');if(!nav||$('primeExploreSpaceTab'))return;
  const feed=$('announcementsSpaceTab'),connect=$('connectSpaceTab');if(feed)feed.textContent='Feed';
@@ -37,7 +36,7 @@ function buildCommunitySurface(){
  const modal=document.createElement('div');modal.id='primeCommunityComposerModal';modal.className='prime-redesign-backdrop';modal.hidden=true;
  modal.innerHTML='<section class="prime-redesign-modal" role="dialog" aria-modal="true" aria-labelledby="primeComposerTitle"><header><div><span class="community-section-label">STUDENT COMMUNITY</span><h2 id="primeComposerTitle">Create a post</h2></div><button type="button" data-prime-close aria-label="Close">×</button></header><textarea id="primePostBody" maxlength="3000" placeholder="What would you like to share with students?"></textarea><div class="prime-compose-preview" id="primePostPreview" hidden></div><div class="prime-compose-controls"><label class="prime-compose-file">＋ Add photo/video<input type="file" id="primePostFile" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" hidden></label><select id="primePostAudience" aria-label="Post audience"><option value="global">All students</option><option value="school">My university only</option></select></div><footer><small>Be respectful. Posts must be education or student-life related.</small><button type="button" id="primePublishPost">Publish post</button></footer></section>';
  document.body.append(modal);
-
+}
 function showStudentFeed(){if($('primeMemberComposer'))$('primeMemberComposer').hidden=false;if($('primeMemberFeed'))$('primeMemberFeed').hidden=false}
 function hideStudentFeed(){['primeMemberComposer','primeMemberFeed'].forEach(id=>{if($(id))$(id).hidden=true})}
 function showExplore(){
