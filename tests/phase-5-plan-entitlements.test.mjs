@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [migration, setup, exam, quota, worker, premiumUi, home, profile, premiumPage] = await Promise.all([
+const [migration, setup, exam, quota, worker, premiumAccess, proUi, home, profile, premiumPage] = await Promise.all([
   readFile(new URL('../supabase/migrations/20261225010000_prime_plan_entitlements_and_basic_question_cap.sql', import.meta.url), 'utf8'),
   readFile(new URL('../practice-setup.html', import.meta.url), 'utf8'),
   readFile(new URL('../cbt.html', import.meta.url), 'utf8'),
   readFile(new URL('../quota.js', import.meta.url), 'utf8'),
   readFile(new URL('../src/index.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../prime-ai-access.js', import.meta.url), 'utf8'),
+  readFile(new URL('../pro-ui.js', import.meta.url), 'utf8'),
   readFile(new URL('../home.html', import.meta.url), 'utf8'),
   readFile(new URL('../profile.html', import.meta.url), 'utf8'),
   readFile(new URL('../premium.html', import.meta.url), 'utf8')
@@ -76,7 +77,7 @@ test('AI and other Premium APIs continue to use the central server-side feature 
   assert.match(premiumUi, /feature_flags/);
   assert.match(premiumUi, /var alwaysFreeFeatures = \[\]/);
   assert.match(migration, /l\.feature in \(''general'',''quick'',''topic'',''timed'',''past''\)/);
-  assert.doesNotMatch(premiumUi, /mock: 'Mock exams'/);
+  assert.doesNotMatch(proUi, /mock: 'Mock exams'/);
   assert.doesNotMatch(premiumUi, /alwaysFreeFeatures = \['unlimited_practice'/);
   assert.match(home, /pro-ui\.js\?v=20261225-plan-entitlements-1/);
   assert.match(profile, /pro-ui\.js\?v=20261225-plan-entitlements-1/);
