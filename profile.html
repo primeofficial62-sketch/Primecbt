@@ -640,6 +640,62 @@ html,body{background:#070D1C!important;color:#F8FAFC!important;width:100%;max-wi
 .profile-menu{display:flex!important;flex-direction:column!important;gap:0!important;margin:0!important;padding:0!important;overflow:visible!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}.profile-menu-item{display:flex!important;align-items:center!important;gap:14px!important;min-height:48px!important;padding:8px 0!important;background:transparent!important;border:0!important;color:#F8FAFC!important;text-decoration:none!important}.profile-menu-item>span{flex:1;min-width:0;font-size:13px;font-weight:550;color:#F8FAFC}.profile-menu-item>b{font-size:20px!important;font-weight:400!important;color:#94A3B8!important}.profile-menu-icon{display:block!important;width:21px!important;height:21px!important;flex:0 0 21px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:var(--emerald,#31D3A2)!important}.profile-menu-icon svg{width:21px;height:21px}.profile-footer{margin-top:2px}.profile-footer-divider{height:1px;width:100%;background:rgba(148,163,184,.18);margin:8px 0 12px}.sign-out-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:42px;border:0;background:transparent;color:#F08080;font-size:13px;font-weight:650;cursor:pointer}.sign-out-button svg{width:18px;height:18px}
 .profile-brandbar,.profile-redesign{padding-left:max(24px,env(safe-area-inset-left))!important;padding-right:max(24px,env(safe-area-inset-right))!important}@media(max-width:360px){.profile-shortcut{padding:11px!important}.profile-shortcut strong{font-size:12px!important}.profile-shortcut small{font-size:9px!important}}@media(prefers-reduced-motion:reduce){.profile-shortcut,.profile-menu-item{transition:none!important}}
 
+
+/* PROFILE SHORTCUTS: separate, clearly framed cards for My Learning and My Plan. */
+.profile-shortcuts {
+  gap: 12px !important;
+}
+.profile-shortcut {
+  border: 1px solid #2A4058 !important;
+  border-radius: 16px !important;
+  background: #10182B !important;
+  box-shadow: none !important;
+}
+.profile-shortcut:focus-visible {
+  outline: 2px solid #31D3A2 !important;
+  outline-offset: 3px !important;
+}
+
+/* Keep every profile icon/logo free of a colored tile or background. */
+.profile-shortcut .shortcut-icon,
+.profile-menu-item .profile-menu-icon,
+.profile-menu-item > svg,
+.profile-shortcut > svg,
+.profile-footer svg {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Sign out: emerald liquid-glass treatment. */
+.sign-out-button {
+  min-height: 48px !important;
+  padding: 0 18px !important;
+  border: 1px solid rgba(49,211,162,.42) !important;
+  border-radius: 14px !important;
+  background: linear-gradient(135deg, rgba(49,211,162,.16), rgba(16,24,43,.82)) !important;
+  color: #F8FAFC !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 8px 22px rgba(0,0,0,.18) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
+  backdrop-filter: blur(14px) saturate(145%) !important;
+  transition: transform .18s ease, border-color .18s ease, background .18s ease !important;
+}
+.sign-out-button svg { color: #31D3A2 !important; }
+.sign-out-button:hover {
+  border-color: rgba(49,211,162,.68) !important;
+  background: linear-gradient(135deg, rgba(49,211,162,.22), rgba(16,24,43,.9)) !important;
+}
+.sign-out-button:active { transform: scale(.985); }
+.sign-out-button:focus-visible {
+  outline: 2px solid #31D3A2 !important;
+  outline-offset: 3px !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sign-out-button { transition: none !important; }
+}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=20261206r6">
 
