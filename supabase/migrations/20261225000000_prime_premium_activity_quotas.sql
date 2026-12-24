@@ -43,6 +43,14 @@ declare
   period_start timestamptz;
   unlimited boolean := true;
   upgrade_prompt boolean := true;
+  expiry_behavior text := 'block';
+  launch_mode text := 'off';
+  global_flags jsonb := '{}'::jsonb;
+  plan_features jsonb := '{}'::jsonb;
+  profile_plan text;
+  profile_plan_code text;
+  profile_expires_at timestamptz;
+  grace_access boolean := false;
   allowed boolean := false;
   known_keys text[] := array[
     'unlimited_practice','full_mock_exams','advanced_practice_modes',
@@ -64,18 +72,42 @@ begin
   if p_units is null or p_units < 1 or p_units > 100 then
     return jsonb_build_object('allowed', false, 'code', 'INVALID_USAGE_UNITS');
   end if;
-  if not public.prime_premium_feature_allowed(p_feature_key) then
-    return jsonb_build_object('allowed', false, 'code', 'PREMIUM_FEATURE_RESTRICTED', 'feature', p_feature_key);
-  end if;
-
   select coalesce(value, '{}'::jsonb) into config
     from public.admin_settings where key = 'premium_activity_limits';
   feature_config := coalesce(config -> p_feature_key, '{}'::jsonb);
   if coalesce((feature_config ->> 'enabled')::boolean, true) = false then
     return jsonb_build_object('allowed', false, 'code', 'PREMIUM_ACTIVITY_DISABLED', 'feature', p_feature_key);
   end if;
+  expiry_behavior := coalesce(feature_config ->> 'expiry_behavior', 'block');
+  if expiry_behavior not in ('block','grace_24h') then expiry_behavior := 'block'; end if;
+
+  if not public.prime_premium_feature_allowed(p_feature_key) then
+    if expiry_behavior = 'grace_24h' then
+      select p.plan, p.plan_code, p.plan_expires_at
+        into profile_plan, profile_plan_code, profile_expires_at
+        from public.profiles p where p.id = uid;
+      tier := case when profile_plan_code = 'premium_3m' then 'elite' else 'pro' end;
+      select coalesce(value #>> '{}', 'off') into launch_mode
+        from public.admin_settings where key = 'premium_launch_mode';
+      select coalesce(value, '{}'::jsonb) into global_flags
+        from public.admin_settings where key = 'premium_feature_flags';
+      select coalesce(value, '{}'::jsonb) into plan_features
+        from public.admin_settings where key = 'premium_plan_features';
+      grace_access := profile_plan = 'pro'
+        and profile_expires_at is not null
+        and profile_expires_at <= now()
+        and profile_expires_at > now() - interval '24 hours'
+        and launch_mode in ('test','live')
+        and coalesce((global_flags ->> p_feature_key)::boolean, false)
+        and coalesce((plan_features -> tier ->> p_feature_key)::boolean, false);
+    end if;
+    if not grace_access then
+      return jsonb_build_object('allowed', false, 'code', 'PREMIUM_FEATURE_RESTRICTED', 'feature', p_feature_key);
+    end if;
+  end if;
 
   select coalesce(public.premium_access_status() ->> 'plan_tier', 'basic') into tier;
+  if grace_access then tier := case when profile_plan_code = 'premium_3m' then 'elite' else 'pro' end; end if;
   if tier not in ('basic','pro','elite') then tier := 'basic'; end if;
   plan_config := coalesce(feature_config -> 'plans' -> tier, '{}'::jsonb);
   unlimited := coalesce((plan_config ->> 'unlimited')::boolean, true);
