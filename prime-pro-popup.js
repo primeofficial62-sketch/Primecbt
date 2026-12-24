@@ -44,7 +44,7 @@
       // Persist before opening so INITIAL_SESSION/SIGNED_IN and page revisits
       // cannot replay the introductory sheet. The page remains reachable above.
       try { localStorage.setItem(popupKey, '1'); } catch (e) {}
-      await window.PrimePro.openPlans();
+      await window.PrimePro.openIntro();
     } catch (error) {
       if (entry) entry.hidden = true;
       console.warn('[PRIME CBT Premium] Access check failed; dropdown entry remains hidden.', error);
