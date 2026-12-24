@@ -1134,6 +1134,98 @@ async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticCont
   return content;
 }
 
+
+/* OpenAI-compatible independent providers: OpenRouter, Cerebras, SambaNova and Cohere. */
+async function askAdditionalProvider(provider, prompt, customBody, requestSignal) {
+  const configs = {
+    openrouter: { base: 'https://openrouter.ai/api/v1', model: setting('OPENROUTER_MODEL', 'openai/gpt-oss-20b:free'), env: 'OPENROUTER_API_KEY' },
+    cerebras: { base: 'https://api.cerebras.ai/v1', model: setting('CEREBRAS_MODEL', 'llama-3.3-70b'), env: 'CEREBRAS_API_KEY' },
+    sambanova: { base: 'https://api.sambanova.ai/v1', model: setting('SAMBANOVA_MODEL', 'Meta-Llama-3.3-70B-Instruct'), env: 'SAMBANOVA_API_KEY' },
+    cohere: { base: 'https://api.cohere.com/compatibility/v1', model: setting('COHERE_MODEL', 'command-r-08-2024'), env: 'COHERE_API_KEY' }
+  };
+  const config = configs[provider];
+  if (!config) return null;
+  const nowIso = new Date().toISOString();
+  let rows = [];
+  try {
+    rows = (await sb('/rest/v1/api_keys?select=id,label,key,uses,exhausted_until&provider=eq.' + enc(provider) +
+      '&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt.' + enc(nowIso) +
+      ')&order=priority.asc,last_used.asc.nullsfirst&limit=8', { signal: requestSignal })).data || [];
+  } catch (error) { console.warn(provider + ' key pool lookup failed:', error && error.message || String(error)); }
+  const candidates = rows.filter(function (item) { return item.key; });
+  const envKey = String(setting(config.env, ''));
+  if (envKey && !candidates.some(function (item) { return item.key === envKey; })) {
+    candidates.push({ id: null, label: 'Cloudflare ' + config.env + ' secret', key: envKey, uses: 0 });
+  }
+  if (!candidates.length) return null;
+
+  const body = customBody || {
+    systemInstruction: { parts: [{ text: 'Write university multiple-choice exam questions strictly from the supplied course material. Return valid JSON only.' }] },
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.25, maxOutputTokens: 6000 }
+  };
+  const messages = [];
+  const systemText = (body.systemInstruction && Array.isArray(body.systemInstruction.parts) ? body.systemInstruction.parts : [])
+    .map(function (part) { return part && part.text ? String(part.text) : ''; }).filter(Boolean).join('\n');
+  if (systemText) messages.push({ role: 'system', content: systemText });
+  for (const item of (Array.isArray(body.contents) ? body.contents : [])) {
+    const parts = Array.isArray(item.parts) ? item.parts : [];
+    if (parts.some(function (part) { return part && part.inlineData; })) return null;
+    const content = parts.map(function (part) { return part && part.text ? String(part.text) : ''; }).filter(Boolean).join('\n');
+    if (content) messages.push({ role: item.role === 'model' ? 'assistant' : 'user', content: content });
+  }
+  if (!messages.length && prompt) messages.push({ role: 'user', content: String(prompt) });
+  if (!messages.length) return null;
+  const generation = body.generationConfig || {};
+  const maxTokens = Math.min(Math.max(Number(generation.maxOutputTokens) || 5000, 256), 9000);
+  const requestBody = { model: config.model, messages: messages, max_tokens: maxTokens,
+    temperature: Number(generation.temperature) > 0 ? Math.min(Number(generation.temperature), 1) : 0.2 };
+  if (generation.responseSchema || generation.responseMimeType === 'application/json') {
+    requestBody.response_format = { type: 'json_object' };
+    messages.unshift({ role: 'system', content: 'Return the complete answer as valid JSON. Do not include markdown fences.' });
+  }
+
+  let lastError = provider + ' request failed.';
+  for (const candidate of candidates.slice(0, 3)) {
+    let response, data = {};
+    try {
+      response = await withStageTimeout(fetch(config.base + '/chat/completions', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + candidate.key, 'Content-Type': 'application/json',
+          ...(provider === 'openrouter' ? { 'HTTP-Referer': 'https://prime-cbt.name.ng', 'X-Title': 'PRIME CBT' } : {}) },
+        body: JSON.stringify(requestBody),
+        signal: combineAbortSignals(requestSignal, Math.min(18000, Math.max(timeLeft() - 5000, 5000)))
+      }), 19000, provider + ' HTTP response');
+      data = await response.json().catch(function () { return {}; });
+    } catch (error) { lastError = String(error && error.message || error); continue; }
+    if (response.ok) {
+      const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      if (typeof content !== 'string' || !content.trim()) { lastError = provider + ' returned an empty answer.'; continue; }
+      if (candidate.id) sb('/rest/v1/api_keys?id=eq.' + enc(candidate.id), { method: 'PATCH',
+        body: { last_used: new Date().toISOString(), uses: (Number(candidate.uses) || 0) + 1, exhausted_until: null, last_error: null }}).catch(function () {});
+      console.info('PRIME CBT provider generation metrics', JSON.stringify({ provider: provider, model: config.model, usage: data.usage || null }));
+      return content;
+    }
+    lastError = data && data.error && (data.error.message || data.error) || provider + ' request failed (' + response.status + ').';
+    if (candidate.id && response.status === 429) {
+      const retry = Math.max(60, Number(response.headers.get('retry-after') || 60));
+      await sb('/rest/v1/api_keys?id=eq.' + enc(candidate.id), { method: 'PATCH', body: {
+        exhausted_until: new Date(Date.now() + retry * 1000).toISOString(),
+        last_error: '[' + provider + ' 429] ' + String(lastError).slice(0, 180)
+      }}).catch(function () {});
+      continue;
+    }
+    if (candidate.id && (response.status === 401 || response.status === 403)) {
+      await sb('/rest/v1/api_keys?id=eq.' + enc(candidate.id), { method: 'PATCH',
+        body: { enabled: false, last_error: '[' + provider + ' ' + response.status + '] Invalid or revoked API key' }}).catch(function () {});
+      continue;
+    }
+    if (response.status >= 500) continue;
+    break;
+  }
+  throw new HttpError(503, provider + ' AI request failed: ' + String(lastError).slice(0, 220));
+}
+
 // Gemini is the primary question writer because the configured Gemini pool is larger.
 // Groq remains a fallback, but its shared organisation token limit must not block every batch.
 async function askQuestionBankWriter(prompt, customBody, options) {
@@ -1142,7 +1234,11 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     ['gemini', askGemini],
     ['groq', askGroq],
     ['xkiro', askXkiro],
-    ['nvidia', askNvidia]
+    ['nvidia', askNvidia],
+    ['openrouter', function (p,b) { return askAdditionalProvider('openrouter',p,b); }],
+    ['cerebras', function (p,b) { return askAdditionalProvider('cerebras',p,b); }],
+    ['sambanova', function (p,b) { return askAdditionalProvider('sambanova',p,b); }],
+    ['cohere', function (p,b) { return askAdditionalProvider('cohere',p,b); }]
   ];
   const fastQuestionBatch = !!(options && options.fastQuestionBatch);
   const diagnosticContext = options && options.job_id ? {
@@ -1157,7 +1253,11 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     // token-per-minute limit is organisation-wide, not per API key.
     const primaryProviders = [
       ['gemini', function (signal) { return askGemini(prompt, customBody, Object.assign({}, options || {}, { fastQuestionBatch: true, signal: signal, diagnosticContext: diagnosticContext })); }, 18000],
-      ['groq', function (signal) { return askGroq(prompt, customBody, signal, diagnosticContext); }, 12000]
+      ['groq', function (signal) { return askGroq(prompt, customBody, signal, diagnosticContext); }, 12000],
+      ['openrouter', function (signal) { return askAdditionalProvider('openrouter', prompt, customBody, signal); }, 16000],
+      ['cerebras', function (signal) { return askAdditionalProvider('cerebras', prompt, customBody, signal); }, 16000],
+      ['sambanova', function (signal) { return askAdditionalProvider('sambanova', prompt, customBody, signal); }, 16000],
+      ['cohere', function (signal) { return askAdditionalProvider('cohere', prompt, customBody, signal); }, 16000]
     ];
     for (const entry of primaryProviders) {
       const controller = new AbortController();
