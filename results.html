@@ -1045,6 +1045,29 @@ html body .app:not(#_):not(#__) :is(
   background: #10182B !important;
 }
 
+/* Answer review: give every question its own clearly separated frame. */
+#reviewList {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+}
+#reviewList > .rev-item {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 16px !important;
+  border: 1px solid #263852 !important;
+  border-radius: 16px !important;
+  background: #10182B !important;
+  box-shadow: none !important;
+}
+#reviewList > .rev-item.bad {
+  border-color: rgba(248,113,113,.5) !important;
+}
+#reviewList > .rev-item + .rev-item {
+  margin-top: 0 !important;
+}
+
 /* Keep the ring centre solid, matched to the page */
 html body .app:not(#_):not(#__) .score-ring::before,
 html body .app:not(#_):not(#__) .score-ring-inner {
