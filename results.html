@@ -804,6 +804,71 @@ body{display:flex!important;align-items:stretch!important;justify-content:center
       color: #31D3A2 !important;
     }
 
+
+    
+    /* FINAL OVERRIDE — every result-page surface uses the dashboard canvas. */
+    html body .app,
+    html body .app .content,
+    html body .app #resultWrap,
+    html body .app #resultWrap > .hero,
+    html body .app #resultWrap > .hero .score-panel,
+    html body .app #resultWrap > .hero .score-panel-head,
+    html body .app #resultWrap > .hero .score-panel-body,
+    html body .app #resultWrap > .hero .score-copy,
+    html body .app #resultWrap > .hero .score-ring-inner,
+    html body .app #resultWrap > .stats-grid,
+    html body .app #resultWrap > .stats-grid > .stat-card,
+    html body .app #bottomActions,
+    html body .app #bottomActions > .btn,
+    html body .app #bottomActions > .btn-primary,
+    html body .app #bottomActions > .btn-secondary,
+    html body .app #bottomActions > .btn-retake {
+      background-color: #070D1C !important;
+      background-image: none !important;
+      color-scheme: dark !important;
+      box-shadow: none !important;
+    }
+    html body .app #resultWrap > .hero {
+      border: 0 !important;
+      border-radius: 0 !important;
+    }
+    html body .app #resultWrap .score-ring {
+      background: conic-gradient(#31D3A2 var(--score-progress, 0%), #070D1C 0) !important;
+      box-shadow: none !important;
+    }
+    html body .app #resultWrap .ring {
+      background: conic-gradient(var(--c) calc(var(--p) * 1%), #070D1C 0) !important;
+      box-shadow: none !important;
+    }
+    html body .app #resultWrap .score-ring::before,
+    html body .app #resultWrap .ring::before,
+    html body .app #resultWrap .score-ring-inner {
+      background: #070D1C !important;
+      background-image: none !important;
+      box-shadow: none !important;
+    }
+    html body .app #resultWrap > .stats-grid > .stat-card {
+      border: 1px solid #263651 !important;
+      border-radius: 15px !important;
+    }
+    html body .app #bottomActions > .btn {
+      border: 1px solid #31D3A2 !important;
+      border-radius: 999px !important;
+      color: #31D3A2 !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    html body .app #bottomActions > .btn::before,
+    html body .app #bottomActions > .btn::after {
+      content: none !important;
+      display: none !important;
+      background: none !important;
+    }
+    html body .app #bottomActions > .btn-secondary {
+      border-color: #263651 !important;
+      color: #F7FAFF !important;
+    }
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
