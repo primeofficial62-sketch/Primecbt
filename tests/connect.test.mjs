@@ -10,7 +10,7 @@ test('Connect is a top-level Community space, separate from Announcements', () =
   assert.match(html, /id="connectSpaceTab"/);
   assert.match(html, /id="connectRoot"/);
   assert.match(html, /connect\.js\?v=/);
-  assert.match(html, /connect\.js\?v=20261224-connect-discover-1/);
+  assert.match(html, /connect\.js\?v=20261224-connect-discover-2/);
   assert.match(html, /connect\.css\?v=/);
 });
 
