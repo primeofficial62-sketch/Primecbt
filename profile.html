@@ -620,8 +620,6 @@ body .profile-edit-link,body .section-link{color:#31D3A2!important}
 /* Approved profile top bar and working plan shortcut */
 .profile-brandbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;min-height:62px;padding:max(8px,env(safe-area-inset-top)) var(--pad) 8px;background:#070D1C;border-bottom:1px solid #273852}
 .profile-brand{font-size:16px;font-weight:800;letter-spacing:.045em;color:#F8FAFC;text-decoration:none}
-.profile-settings-button{width:42px;height:42px;display:grid;place-items:center;border:1px solid #273852;border-radius:50%;background:#10192B;color:#31D3A2}
-.profile-settings-button svg{width:20px;height:20px}
 .profile-shortcut{font-family:Inter,system-ui,sans-serif;text-align:left;cursor:pointer}
 button.profile-shortcut{width:100%;appearance:none;-webkit-appearance:none}
 button.profile-shortcut:focus-visible{outline:2px solid #31D3A2;outline-offset:3px}
@@ -696,6 +694,27 @@ html,body{background:#070D1C!important;color:#F8FAFC!important;width:100%;max-wi
   .sign-out-button { transition: none !important; }
 }
 
+
+/* Solid PRIME CBT profile dashboard cards: no translucent or faded surfaces. */
+.academic-card.profile-academic,
+.profile-shortcuts .profile-shortcut {
+  background:#10192B!important;
+  background-color:#10192B!important;
+  border:1px solid #304766!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.24)!important;
+  opacity:1!important;
+}
+.profile-academic>.profile-header {
+  background:transparent!important;
+  border:0!important;
+  border-bottom:1px solid #304766!important;
+}
+.profile-shortcuts .profile-shortcut .shortcut-icon { color:#31D3A2!important; opacity:1!important; }
+.profile-menu { background:#10192B!important; border:1px solid #304766!important; border-radius:16px!important; padding:4px 14px!important; }
+.profile-menu-item { opacity:1!important; border-bottom:1px solid #263B56!important; }
+.profile-menu-item:last-child { border-bottom:0!important; }
+.academic-link { display:none!important; }
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=20261206r6">
 
@@ -704,10 +723,6 @@ html,body{background:#070D1C!important;color:#F8FAFC!important;width:100%;max-wi
   <div class="app">
     <header class="profile-brandbar">
       <a class="profile-brand" href="home.html" aria-label="PRIME CBT home">PRIME CBT</a>
-      <a class="profile-settings-button" href="settings.html" aria-label="Open settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 1.7-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V20h-2.4v-.2a1.7 1.7 0 0 0-1.03-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-1.7-1.7.06-.06A1.7 1.7 0 0 0 8.4 15a1.7 1.7 0 0 0-1.56-1.03H6v-2.4h.84A1.7 1.7 0 0 0 8.4 10a1.7 1.7 0 0 0-.34-1.88L8 8.06l1.7-1.7.06.06a1.7 1.7 0 0 0 1.88.34A1.7 1.7 0 0 0 12.67 5.2V5h2.4v.2a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.7 1.7-.06.06A1.7 1.7 0 0 0 19.4 10a1.7 1.7 0 0 0 1.56 1.03h.2v2.4h-.2A1.7 1.7 0 0 0 19.4 15Z"/></svg>
-      </a>
     </header>
 
     <!-- Content -->
@@ -719,8 +734,7 @@ html,body{background:#070D1C!important;color:#F8FAFC!important;width:100%;max-wi
 <span class="profile-info"><strong class="profile-name" id="profileName">Loading…</strong><span class="profile-meta" id="profileMeta">Loading account…</span><span class="verified-badge" id="verifiedBadge" hidden>Verified student</span><span class="role-chip" id="roleChip" hidden>Student</span></span>
 </div>
 <p class="academic-eyebrow" id="academicHeading">ACADEMIC INFORMATION</p><h2 class="academic-university" id="academicUniversity">Loading university…</h2><p class="academic-department" id="academicDeptLevel">Loading department and level…</p>
-<div class="academic-divider"></div><a class="academic-courses" href="my-courses.html"><span>My courses</span><strong id="courseCount">— courses</strong></a>
-<a href="account.html" class="academic-link">View academic profile <span aria-hidden="true">→</span></a><p class="academic-empty" id="academicEmpty" hidden>Your academic details have not been added yet. Add them from Personal Information.</p>
+<div class="academic-divider"></div><a class="academic-courses" href="my-courses.html"><span>My courses</span><strong id="courseCount">— courses</strong></a><p class="academic-empty" id="academicEmpty" hidden>Your academic details have not been added yet. Add them from Personal Information.</p>
 </section>
 <section class="profile-shortcuts full" aria-label="Learning and subscription">
 <a class="profile-shortcut" href="practice-history.html"><svg class="shortcut-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M5 4.5v17M8.5 6H16M8.5 10H16"/></svg><strong>My Learning</strong><small>Progress and history</small><span class="shortcut-arrow" aria-hidden="true">›</span></a>
