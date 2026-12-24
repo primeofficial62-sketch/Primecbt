@@ -8,14 +8,14 @@ const read = path => readFile(new URL(path, root), "utf8");
 
 test("PDF Reader inline module parses after the KaTeX delimiter repair", async () => {
   const html = await read("pdf-reader.html");
-  const match = html.match(/<script\\b([^>]*)type=["']module["']([^>]*)>([\\s\\S]*?)<\\/script>/i);
+  const match = html.match(/<script\b([^>]*)type=["']module["']([^>]*)>([\s\S]*?)<\/script>/i);
   assert.ok(match, "PDF Reader module script must exist");
   const checked = spawnSync(process.execPath, ["--check", "--input-type=module"], {
     input: match[3], encoding: "utf8", maxBuffer: 8 * 1024 * 1024
   });
   assert.equal(checked.status, 0, checked.stderr || checked.stdout || "PDF Reader module syntax failed");
-  assert.doesNotMatch(match[3], /<script\\s+src=["']prime-motion\\.js/);
-  assert.match(match[3], /left: '\\\\\\('/);
+  assert.doesNotMatch(match[3], /<script\s+src=["']prime-motion\.js/);
+  assert.ok(match[3].includes("left: '\\\\(', right: '\\\\)', display: false"));
 });
 
 test("PDF Reader exposes page question solving, full-material summaries and flashcards", async () => {
@@ -62,6 +62,6 @@ test("PDF reader cancels stale AI work and keeps PDF study tool requests abortab
   assert.match(html, /activeStudyToolController/);
   assert.match(html, /activeStudyToolController\.abort\(\)/);
   assert.match(html, /signal: controller\.signal/);
-  assert.match(html, /abortActiveExplain\(\);[\\s\\S]*?exReq\+\+/);
+  assert.match(html, /abortActiveExplain\(\);[\s\S]*?exReq\+\+/);
   assert.match(html, /if \(myReq !== exReq \|\| material !== materialAtStart\) return/);
 });
