@@ -14,6 +14,9 @@ test('Practice and Materials queue displays PDF question-bank status and per-mat
   assert.match(adminHtml, /pdf_questions/);
   assert.match(adminHtml, /pdf_bank_error/);
   assert.match(adminHtml, /PDF practice banks retried/);
+  assert.match(adminHtml, /Process one practice bank now/);
+  assert.match(adminApi, /async process_pdf_question_banks_now\(/);
+  assert.match(adminApi, /process_pdf_question_banks_now:'questions_generate'/);
 });
 
 test('sub-admins with question-generation permission can preview and queue PDF practice banks', () => {
