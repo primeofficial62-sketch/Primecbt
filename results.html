@@ -457,6 +457,89 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     .result-summary{margin-top:0;padding:0 1px}
     .result-summary strong{font-size:.82rem;color:#F4F7FF}
     .result-summary p{font-size:.7rem;line-height:1.65;color:#9AAAC0;margin-top:6px}
+
+    /* Final correction: one deep-navy canvas, individually outlined stat tiles,
+       transparent actions, and tighter action spacing. */
+    html,body,.app,.content,#resultWrap,.hero,.score-panel,.score-ring:before,
+    .result-summary,#bottomActions{
+      background:#070D1C!important;
+      background-image:none!important;
+    }
+    html,body{background:#070D1C!important}
+    .app{min-height:100dvh!important}
+    .content{flex:0 0 auto!important}
+    #resultWrap{gap:14px!important}
+    #resultWrap>.hero{
+      border:0!important;
+      border-radius:0!important;
+      box-shadow:none!important;
+      padding:0!important;
+    }
+    .score-panel{
+      border:0!important;
+      border-radius:0!important;
+      box-shadow:none!important;
+      padding:16px 0 8px!important;
+      margin-top:12px!important;
+    }
+    .score-ring:before{background:#070D1C!important}
+    #resultWrap>.stats-grid{
+      display:grid!important;
+      grid-template-columns:repeat(2,minmax(0,1fr))!important;
+      gap:10px!important;
+      padding:0!important;
+      margin:0!important;
+      background:#070D1C!important;
+      border:0!important;
+    }
+    #resultWrap>.stats-grid .stat-card{
+      background:#070D1C!important;
+      background-image:none!important;
+      border:1px solid #263852!important;
+      border-radius:15px!important;
+      box-shadow:none!important;
+      min-height:82px!important;
+      padding:13px 14px!important;
+    }
+    #bottomActions{
+      position:static!important;
+      flex:0 0 auto!important;
+      margin-top:8px!important;
+      padding:4px clamp(16px,4vw,24px) max(14px,env(safe-area-inset-bottom))!important;
+      gap:9px!important;
+      background:#070D1C!important;
+      background-image:none!important;
+      border:0!important;
+      border-radius:0!important;
+      box-shadow:none!important;
+    }
+    #bottomActions .btn{
+      background:transparent!important;
+      background-image:none!important;
+      border:1px solid #263852!important;
+      color:#F4F7FF!important;
+      box-shadow:none!important;
+      backdrop-filter:none!important;
+      -webkit-backdrop-filter:none!important;
+    }
+    #bottomActions .btn:before,#bottomActions .btn:after{display:none!important}
+    #bottomActions .btn-primary{
+      background:transparent!important;
+      color:#31D3A2!important;
+      border-color:#31D3A2!important;
+    }
+    #bottomActions .btn-retake{
+      background:transparent!important;
+      color:#31D3A2!important;
+      border-color:#31D3A2!important;
+    }
+    #bottomActions .btn-secondary{
+      background:transparent!important;
+      color:#F4F7FF!important;
+      border-color:#263852!important;
+    }
+    .result-summary{padding:0!important;margin-top:0!important;background:#070D1C!important}
+
 </style>
 <link rel="stylesheet" href="prime-motion.css?v=1">
 </head>
