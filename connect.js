@@ -36,7 +36,7 @@ async function loadDiscoverGroups(){
  state.textContent=rows.length?'':'You have joined all available public groups.';state.hidden=rows.length>0;
 }
 function switchSpace(space){
- const connect=space==='connect';
+ const connect=space==='connect';window.primeCommunitySpace?.(connect?'connect':'feed');
  const main=$('communityMain');
  const feed=main?.querySelector('.community-content');
  const root=$('connectRoot');
