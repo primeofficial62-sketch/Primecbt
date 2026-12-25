@@ -8,7 +8,7 @@ const [practice, setup, exam, results, entitlements, practiceLimits] = await Pro
   readFile(new URL('../cbt.html', import.meta.url), 'utf8'),
   readFile(new URL('../results.html', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/migrations/20261224231955_prime_plan_entitlements_and_basic_question_cap.sql', import.meta.url), 'utf8'),
-  readFile(new URL('../supabase/migrations/20261225230000_prime_premium_practice_quota_integration.sql', import.meta.url), 'utf8')
+  readFile(new URL('../supabase/migrations/20261225013213_prime_premium_practice_quota_integration.sql', import.meta.url), 'utf8')
 ]);
 
 test('Practice starts with exactly six academic levels and renders their course counts', () => {
