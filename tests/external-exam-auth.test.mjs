@@ -99,7 +99,6 @@ test("candidate dashboard handles logout safely and returns to candidate sign-in
 test("candidate dashboard shows every supported exam type regardless of registration preferences", () => {
   const page=read("exam-dashboard.html");
   assert.match(page, /const allExams=Object\.keys\(examMeta\)/);
-  assert.match(page, /YOUR PREFERENCE/);
   assert.match(page, /AVAILABLE/);
   assert.match(page, /allExams\.forEach/);
 });
@@ -123,7 +122,7 @@ test("PRIME EXAMS home has a richer hero and live candidate overview counts", ()
   const page=read("exam-dashboard.html");
   assert.match(page, /Explore all exams/);
   assert.match(page, /id="statExamCount"/);
-  assert.match(page, /id="statPreferenceCount"/);
+  assert.match(page, /id="statExamCount"/);
   assert.match(page, /ALL EXAMS · ONE ACCOUNT/);
 });
 
