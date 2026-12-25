@@ -429,9 +429,7 @@
       timed: 'Timed practice', past: 'Past questions'
     };
     var basicPracticeQuota = planConfig.activity_limits?.unlimited_practice?.plans?.basic || { unlimited: false, limit: 10 };
-    var basicPracticeBenefit = basicPracticeQuota.unlimited === true
-      ? 'Basic practice · Unlimited questions per session'
-      : 'Basic practice · ' + Number(basicPracticeQuota.limit == null ? 10 : basicPracticeQuota.limit) + ' questions per session';
+    var basicPracticeBenefit = 'Basic practice · ' + Number(basicPracticeQuota.limit == null ? 10 : basicPracticeQuota.limit) + ' questions per session';
     var basicBenefits = (Array.isArray(st.basic_benefits) ? st.basic_benefits : [])
       .map(function (item) {
         var label = basicModeNames[item.feature];
