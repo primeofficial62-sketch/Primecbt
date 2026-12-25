@@ -12,7 +12,8 @@ on:
       - "pdf-reader.html"
       - "cbt.html"
       - "supabase/migrations/**"
-      - "tests/premium-activity-management.test.mjs"
+      - "tests/premium-admin-restoration.test.mjs"
+      - "tests/premium-usage-management.test.mjs"
       - "tests/premium-package-management.test.mjs"
       - "tests/premium-subscriber-management.test.mjs"
       - ".github/workflows/premium-management-tests.yml"
@@ -36,4 +37,4 @@ jobs:
           node --check learn.js
       - name: Run Premium management regression tests
         run: |
-          node --test tests/premium-activity-management.test.mjs tests/premium-package-management.test.mjs tests/premium-subscriber-management.test.mjs
+          node --test tests/premium-admin-restoration.test.mjs tests/premium-package-management.test.mjs tests/premium-usage-management.test.mjs tests/premium-subscriber-management.test.mjs
