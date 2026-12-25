@@ -4709,7 +4709,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   async function renderPro() {
     var view = $('view');
     view.innerHTML = '<div class="count">Loading…</div>';
-    var info, pk, premium, unlimited, payments, subscriberData, analytics;
+    var info, pk, premium, unlimited, payments, subscriberData, analytics, auditData;
     try {
       info = await api('pro_get');
       premium = await api('premium_get');
@@ -4717,7 +4717,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       pk = await api('list', { table: 'pro_packages', limit: 10 });
       payments = await api('pro_payments_list', { limit: 200 });
       subscriberData = await api('premium_subscribers_list');
-      analytics = await api('premium_analytics');
+      analytics = await api('premium_analytics_get');
+      auditData = await api('premium_admin_audit_list');
     } catch (e) { view.innerHTML = emptyHtml(e.message, true); return; }
     var rows = pk.rows || [];
     var mode = premium.launch_mode || 'off';
@@ -4738,27 +4739,19 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
 
     var salesMode = info.mode || 'off';
     // Build this section's markup locally; strict mode rejects an undeclared `h`.
-    var analyticsData = analytics || {};
-    var analyticsSubscribers = analyticsData.subscribers || {};
-    var analyticsPayments = analyticsData.payments || {};
-    var analyticsUsage = analyticsData.usage || {};
-    var moneyLabel = naira(analyticsPayments.gross_revenue_kobo || 0);
-    var analyticsHtml = '<div class="card stack" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div><div class="h3">Premium performance & analytics</div><div class="count">Verified successful payments, current subscription status and recorded metered-feature activity.</div></div><button class="btn small" id="premiumAnalyticsRefresh" type="button">Refresh analytics</button></div>' +
-      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:9px;margin-top:10px">' +
-      [['Active subscribers',num(analyticsSubscribers.active||0)],['Expired subscriptions',num(analyticsSubscribers.expired||0)],['Pending payments',num(analyticsPayments.pending||0)],['Verified gross revenue',moneyLabel],['Successful payments',num(analyticsPayments.successful||0)],['Feature uses · 30 days',num(analyticsUsage.events_30d||0)]].map(function(item){return '<div style="padding:13px;border:1px solid var(--line);border-radius:11px;background:var(--panel,#10192B)"><div class="row-sub">'+esc(item[0])+'</div><div style="font-size:1.25rem;font-weight:800;margin-top:6px;color:var(--text,#F1F5FF)">'+esc(item[1])+'</div></div>';}).join('') +
-      '</div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><div class="row-sub">Failed: <b>'+num(analyticsPayments.failed||0)+'</b></div><div class="row-sub">Refunded: <b>'+num(analyticsPayments.refunded||0)+'</b></div><div class="row-sub">Unique feature users: <b>'+num(analyticsUsage.unique_users||0)+'</b></div></div>' +
-      '<div class="h3" style="margin-top:16px">Revenue trend · last 12 months</div><div class="stack" id="premiumRevenueTrend">' +
-      ((analyticsData.monthly_revenue||[]).map(function(row){var max=Math.max.apply(null,(analyticsData.monthly_revenue||[]).map(function(x){return Number(x.amount_kobo)||0;}).concat([1]));var width=Math.max(2,Math.round((Number(row.amount_kobo)||0)/max*100));var date=new Date(row.month+'-01T00:00:00Z');return '<div style="display:grid;grid-template-columns:74px 1fr 105px;align-items:center;gap:8px;padding:5px 0"><span class="row-sub">'+esc(date.toLocaleDateString(undefined,{month:'short',year:'2-digit',timeZone:'UTC'}))+'</span><div style="height:8px;border-radius:99px;background:var(--line);overflow:hidden"><div style="height:100%;width:'+width+'%;background:#31D3A2;border-radius:99px"></div></div><b style="font-size:.75rem;text-align:right">'+esc(naira(row.amount_kobo))+'</b></div>';}).join('') || '<div class="count">No verified payment revenue recorded in the last 12 months.</div>') +
-      '</div><div class="h3" style="margin-top:16px">Revenue by package</div><div class="stack">' +
-      ((analyticsData.revenue_by_package||[]).slice(0,8).map(function(row){return '<div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)"><span class="row-sub">'+esc(row.package)+'</span><b>'+esc(naira(row.amount_kobo))+'</b></div>';}).join('') || '<div class="count">No package revenue available yet.</div>') +
-      '</div><div class="h3" style="margin-top:16px">Most-used Premium features · 30 days</div><div class="stack">' +
-      ((analyticsUsage.by_feature||[]).slice(0,8).map(function(row){var item=PREMIUM_FEATURES.filter(function(f){return f[0]===row.feature;})[0];return '<div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)"><span class="row-sub">'+esc(item?item[1]:row.feature)+'</span><b>'+num(row.count)+'</b></div>';}).join('') || '<div class="count">No metered feature usage recorded in the last 30 days.</div>') +
-      '</div><div class="h3" style="margin-top:16px">Latest subscription audit activity</div><div class="stack">' +
-      ((analyticsData.audit||[]).slice(0,8).map(function(entry){var state=entry.new_state||{};return '<div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)"><div class="row-main"><div class="row-title">'+esc(String(entry.action||'').toUpperCase())+' · '+esc(state.plan_code||state.plan||'Subscription')+'</div><div class="row-sub">By '+esc(entry.actor_email||entry.actor_role||'Admin')+' · User '+esc(String(entry.target_user_id||'').slice(0,8))+'…</div></div><span class="row-sub">'+esc(fmtDate(entry.created_at))+'</span></div>';}).join('') || '<div class="count">No subscription changes recorded yet.</div>') +
-      '</div><div class="count" style="margin-top:10px">'+(analyticsPayments.revenue_complete===false?'Revenue scan reached its 20,000-payment safety cap; totals may be partial. ':'Revenue is based on successful payment records only and is gross, before refunds. ')+(analyticsSubscribers.complete===false?'Subscriber scan reached its 5,000-profile safety cap. ':'')+(analyticsUsage.complete===false?'Usage breakdown is a 5,000-event sample; event total is counted separately. ':'')+'</div></div>';
+    var h = '';
 
-    var h = analyticsHtml;
-
+    var premiumAnalytics = analytics || {subscribers:{},payments:{},revenue:{},monthly:[]};
+    var premiumAuditRows = auditData && auditData.audit || [];
+    var moneyNaira = function(kobo){return naira(kobo);};
+    h += '<div class="card stack" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><div class="h3">Premium analytics overview</div><div class="count">Live subscription, payment and usage totals from the University database.</div></div><button class="btn small" id="premiumAnalyticsRefresh" type="button">Refresh analytics</button></div>' +
+      '<div id="premiumAnalyticsCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px">' +
+      [['Active subscriptions',premiumAnalytics.subscribers.active],['Total paid accounts',premiumAnalytics.subscribers.total_paid_accounts],['Pro subscribers',premiumAnalytics.subscribers.pro],['Elite subscribers',premiumAnalytics.subscribers.elite],['Verified payments',premiumAnalytics.payments.successful],['Revenue · 12 months',moneyNaira(premiumAnalytics.revenue.last_12_months_kobo)],['Pending payments',premiumAnalytics.payments.pending],['Expired subscriptions',premiumAnalytics.subscribers.expired]].map(function(item){return '<div style="padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--surface)"><div class="count">'+esc(item[0])+'</div><div style="font-size:1.3rem;font-weight:800;color:var(--accent);margin-top:4px">'+esc(item[1] == null ? '—' : item[1])+'</div></div>';}).join('') +
+      '</div><div class="h3" style="margin-top:12px">Last 12 months · verified revenue</div><div id="premiumRevenueTrend" style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;align-items:end;min-height:118px">' +
+      (premiumAnalytics.monthly || []).map(function(item){var max=Math.max.apply(null,(premiumAnalytics.monthly||[]).map(function(x){return Number(x.revenue_kobo)||0;}))||1;var height=Math.max(4,Math.round((Number(item.revenue_kobo)||0)/max*86));return '<div title="'+esc(item.month+' · '+moneyNaira(item.revenue_kobo))+'" style="display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;min-width:0;height:112px"><div style="height:'+height+'px;width:100%;max-width:28px;border-radius:5px 5px 2px 2px;background:var(--accent);opacity:.85"></div><span class="count" style="font-size:.58rem;writing-mode:vertical-rl;transform:rotate(180deg)">'+esc(item.month.slice(5))+'</span></div>';}).join('') +
+      '</div><div class="count">Revenue is calculated from successful payments only, less recorded refunds. Pending, failed, abandoned and cancelled payments are excluded. This summary does not change payment records.</div><div class="row" style="gap:8px;flex-wrap:wrap"><span class="tag green">Successful: '+num(premiumAnalytics.payments.successful||0)+'</span><span class="tag amber">Refunded: '+num(premiumAnalytics.payments.refunded||0)+'</span><span class="tag">Failed: '+num(premiumAnalytics.payments.failed||0)+'</span><span class="tag">Cancelled: '+num(premiumAnalytics.payments.cancelled||0)+'</span><span class="tag">Usage events: '+num(premiumAnalytics.usage_events||0)+'</span></div></div>';
+    h += '<div class="card stack" style="margin-top:14px"><div class="row" style="justify-content:space-between;gap:8px;align-items:center"><div><div class="h3">Premium administration audit log</div><div class="count">A traceable record of package, entitlement, subscription and Unlimited access changes.</div></div><button class="btn small" id="premiumAuditRefresh" type="button">Refresh log</button></div>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><select id="premiumAuditCategory" style="max-width:190px"><option value="">All activity</option><option value="package">Packages & pricing</option><option value="entitlements">Features & limits</option><option value="subscription">Subscriptions</option><option value="unlimited_access">Unlimited access</option></select><input id="premiumAuditSearch" type="search" placeholder="Search admin, action or target" style="flex:1;min-width:180px"></div><div class="count" id="premiumAuditCount"></div><div class="stack" id="premiumAuditRows"></div></div>';
     h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Subscription Sales Access</div>' +
       '<div class="count">Current sales mode: <b>' + esc(salesMode.toUpperCase()) + '</b>. This controls checkout. Students can buy Pro or Elite only when this switch AND Premium Access Control above are both LIVE. The Premium master switch controls feature access; this switch controls sales.</div>';
     [
@@ -4896,11 +4889,27 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<div class="fld"><label for="proExtendDays">Extra days</label><input id="proExtendDays" type="number" min="1" max="3650" value="30"></div>' +
       '<button class="btn primary" id="proExtendSave">Extend subscription</button></div>';
     view.innerHTML = h;
-    $('premiumAnalyticsRefresh').onclick = async function () {
-      var button = $('premiumAnalyticsRefresh'); button.disabled = true;
-      try { analytics = await api('premium_analytics'); renderPro(); }
-      catch (e) { toast(e.message, true); button.disabled = false; }
-    };
+
+    function renderPremiumAudit() {
+      var category = $('premiumAuditCategory').value;
+      var term = String($('premiumAuditSearch').value || '').trim().toLowerCase();
+      var visible = premiumAuditRows.filter(function(row){
+        var haystack = [row.actor_email,row.actor_role,row.action,row.category,row.target_type,row.target_id].join(' ').toLowerCase();
+        return (!category || row.category === category) && (!term || haystack.indexOf(term) >= 0);
+      });
+      $('premiumAuditCount').textContent = 'Showing ' + visible.length + ' of ' + premiumAuditRows.length + ' recent changes.';
+      $('premiumAuditRows').innerHTML = visible.length ? visible.map(function(row){
+        var previous = row.previous_state || {}, next = row.new_state || {};
+        var summary = row.category === 'package' ? ((next.name || previous.name || 'Package') + ' · ' + moneyNaira(next.price_kobo || previous.price_kobo || 0)) : row.category === 'subscription' ? ((next.plan_code || previous.plan_code || 'Basic') + ' · ' + (next.plan_expires_at ? 'Expires ' + fmtDate(next.plan_expires_at) : 'Access changed')) : row.category === 'entitlements' ? 'Global feature, plan entitlement, launch or usage-limit settings' : 'Unlimited access grant or revocation';
+        var changeDetails = JSON.stringify({before:previous,after:next},null,2);
+        return '<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);align-items:flex-start"><div class="row-main"><div class="row-title">'+esc(String(row.action||'change').replace(/_/g,' '))+' · '+esc(row.category)+'</div><div class="row-sub">'+esc(row.actor_email||'Admin')+' ('+esc(row.actor_role||'admin')+') · '+esc(row.target_type||'')+' '+esc(row.target_id||'')+'</div><div class="row-sub">'+esc(summary)+'</div><details style="margin-top:5px"><summary class="row-sub" style="cursor:pointer">View before / after details</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:.72rem;color:var(--muted);background:var(--surface);padding:8px;border-radius:8px;margin-top:6px">'+esc(changeDetails)+'</pre></details></div><div class="row-sub" style="white-space:nowrap">'+esc(fmtDate(row.created_at))+'</div></div>';
+      }).join('') : '<div class="count">No premium administration changes match these filters.</div>';
+    }
+    $('premiumAuditCategory').onchange=renderPremiumAudit;
+    $('premiumAuditSearch').oninput=renderPremiumAudit;
+    $('premiumAuditRefresh').onclick=async function(){var button=$('premiumAuditRefresh');button.disabled=true;try{var latest=await api('premium_admin_audit_list');premiumAuditRows=latest.audit||[];renderPremiumAudit();toast('Premium audit log refreshed.');}catch(e){toast(e.message,true);}finally{button.disabled=false;}};
+    $('premiumAnalyticsRefresh').onclick=async function(){var button=$('premiumAnalyticsRefresh');button.disabled=true;try{var latest=await api('premium_analytics_get');toast('Analytics refreshed.');renderPro();}catch(e){toast(e.message,true);button.disabled=false;}};
+    renderPremiumAudit();
 
     function renderPremiumUsageActivity() {
       var featureFilter = $('premiumActivityFeature').value;
