@@ -16,6 +16,7 @@ test("Premium analytics aggregates active tiers, payment states and net verified
   assert.match(api, /status=eq\.success/);
   assert.match(api, /status=in\.\(pending,initiated\)/);
   assert.match(api, /refunded_kobo/);
+  assert.match(api, /\[\x27success\x27,\x27refunded\x27\]\.includes\(p\.status\)/);
   assert.match(api, /last_12_months_kobo/);
   assert.match(api, /monthly/);
 });
