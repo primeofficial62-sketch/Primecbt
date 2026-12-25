@@ -1310,7 +1310,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
           if (premiumError) throw premiumError;
           if (premium?.feature_flags?.full_mock_exams !== true) {
             showMessage('Full Mock Exams are a Premium feature',
-              'Upgrade to an eligible PRIME CBT plan to access full-length mock examinations. Basic practice remains available with up to 10 questions per session.',
+              'Upgrade to an eligible PRIME CBT plan to access full-length mock examinations. Basic practice remains available with up to ' + state.maxQ + ' questions per session.',
               'View Plans', () => { location.href = 'premium.html'; });
             return;
           }
