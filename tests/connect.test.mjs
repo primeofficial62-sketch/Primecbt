@@ -199,16 +199,16 @@ test('Connect advanced messaging uses long-press actions and persistent server-s
   assert.ok(html.includes('id="connectTypingIndicator"'));
   assert.ok(html.includes('id="connectMentionSuggestions"'));
   assert.ok(html.includes('id="connectCreatePoll"'));
-  assert.match(html, /phase1-shared-drawer-1/);
+  assert.match(html, /nav.js\\?v=20261225-uniform-nav-v1/);
 });
 
 test('Community and Connect preserve the approved identity and navy and emerald design', () => {
   const html = read('community.html');
   const communityCss = read('community.css');
   const connectCss = read('connect.css');
-  assert.match(html, /20261223-navy-emerald/);
+  assert.match(html, /community.css\\?v=20261224-community-post-modal-hidden-7/);
   assert.match(html, /phase1-shared-drawer-1/);
-  assert.match(communityCss, /#31D3A2/);
+  assert.match(communityCss, /--community-bg:#070D1C/);\n  assert.match(communityCss, /--community-accent:#31D3A2/);
   assert.match(connectCss, /#00B98E/);
   assert.match(html, /<h1>PRIME CBT<\/h1>[\s\S]*?<p>Student community<\/p>/);
   assert.doesNotMatch(html, /connectDirectoryOpen|>＋</);
