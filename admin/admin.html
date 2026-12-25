@@ -2974,6 +2974,128 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     await load();
   }
 
+  /* ================= redesigned Achievements workspace ================= */
+  async function renderAchievementsWorkspace() {
+    freshView();
+    $('pageTitle').textContent = 'Achievements';
+    var sec = SECTIONS.filter(function(x){ return x.id === 'achievements'; })[0];
+    var canView = actorRole !== 'subadmin' || subadminHas('achievements','view');
+    var canAdd = actorRole !== 'subadmin' || subadminHas('achievements','add');
+    var canEdit = actorRole !== 'subadmin' || subadminHas('achievements','edit');
+    var canDelete = actorRole !== 'subadmin' || subadminHas('achievements','delete');
+    if (!canView) { $('view').innerHTML = emptyHtml('You do not have permission to view achievements.'); return; }
+    var state = { rows: [], q: '', metric: '', selected: null, busy: false };
+    var metricLabels = {
+      total_xp: 'Total XP earned',
+      questions_answered: 'Questions answered',
+      sessions: 'Practice sessions',
+      best_score_pct: 'Best score (%)',
+      streak_days: 'Longest streak (days)',
+      current_streak: 'Current streak (days)'
+    };
+    var iconLabels = ['trophy','flame','bars','medal','shield','crown','star'];
+    var root = $('view');
+    root.innerHTML =
+      '<style>' +
+      '#achWorkspace{color:#F1F5FF}#achWorkspace .ach-head{background:#070D1C;border:1px solid #273852;border-radius:17px;padding:19px}' +
+      '#achWorkspace .eyebrow{font-size:10px;letter-spacing:.13em;font-weight:800;color:#31D3A2}#achWorkspace h2{font-size:24px;margin:6px 0}' +
+      '#achWorkspace .muted{color:#97A6CF;font-size:12px}#achWorkspace .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:13px 0}' +
+      '#achWorkspace .stat,#achWorkspace .panel{background:#10192B;border:1px solid #273852;border-radius:13px;padding:14px;min-width:0}' +
+      '#achWorkspace .stat b{display:block;font-size:23px;color:#31D3A2;font-variant-numeric:tabular-nums}#achWorkspace .stat span{font-size:11px;color:#97A6CF}' +
+      '#achWorkspace .toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:13px 0}#achWorkspace input,#achWorkspace select{background:#070D1C;color:#F1F5FF;border:1px solid #30435f;border-radius:9px;padding:10px;min-height:42px}' +
+      '#achWorkspace .search{flex:1 1 220px;min-width:170px}#achWorkspace .layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:12px;align-items:start}' +
+      '#achWorkspace .list{display:grid;gap:8px}#achWorkspace .item{display:flex;align-items:center;gap:11px;background:#10192B;border:1px solid #273852;border-radius:11px;padding:12px;cursor:pointer;text-align:left;color:inherit;width:100%}' +
+      '#achWorkspace .item.selected{border-color:#31D3A2;background:#12283a}#achWorkspace .symbol{width:42px;height:42px;display:grid;place-items:center;background:#1A2940;border-radius:12px;color:#31D3A2;font-size:20px;flex:none}' +
+      '#achWorkspace .item-main{min-width:0;flex:1}#achWorkspace .item-title{font-size:13px;font-weight:700;overflow-wrap:anywhere}#achWorkspace .item-sub{font-size:11px;color:#97A6CF;margin-top:4px}' +
+      '#achWorkspace .tag{display:inline-block;font-size:10px;border-radius:20px;padding:4px 7px;background:#173b37;color:#a8ffe4;margin:3px 3px 0 0}' +
+      '#achWorkspace .tag.alt{background:#1a2940;color:#b4c3d8}#achWorkspace .detail h3{font-size:16px;margin:7px 0}#achWorkspace .detail p{font-size:12px;line-height:1.6;color:#dbe4f1;overflow-wrap:anywhere}' +
+      '#achWorkspace .detail .metric{font-size:24px;color:#31D3A2;font-weight:800;margin:12px 0 2px}#achWorkspace .actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}' +
+      '#achWorkspace .btn{border:1px solid #33435f;background:#070D1C;color:#F1F5FF;border-radius:8px;padding:8px 11px;font-size:12px;cursor:pointer}' +
+      '#achWorkspace .btn.primary{background:#31D3A2;color:#070D1C;border-color:#31D3A2;font-weight:800}#achWorkspace .empty{padding:22px;text-align:center;color:#97A6CF;font-size:13px}' +
+      '#achWorkspace .legend{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}#achWorkspace .note{padding:10px;border:1px solid #33435f;background:#0b1425;border-radius:10px;margin-top:12px}' +
+      '@media(max-width:740px){#achWorkspace .layout{grid-template-columns:1fr}#achWorkspace .stats{grid-template-columns:repeat(3,minmax(0,1fr))}}' +
+      '@media(max-width:420px){#achWorkspace .stats{grid-template-columns:1fr 1fr}}' +
+      '</style><section id="achWorkspace"><header class="ach-head"><div class="eyebrow">ACADEMIC MANAGEMENT / CONTENT</div><h2>Achievements</h2>' +
+      '<div class="muted">Manage the achievement catalogue and its existing metric thresholds. Student progress continues to be calculated by the current achievements page.</div>' +
+      '<div class="stats" id="achStats"></div></header><div class="toolbar">' +
+      '<input class="search" id="achSearch" type="search" placeholder="Search title, slug, description or metric…">' +
+      '<select id="achMetric"><option value="">All metrics</option>'+Object.keys(metricLabels).map(function(k){return '<option value="'+k+'">'+metricLabels[k]+'</option>';}).join('')+'</select>' +
+      '<button class="btn" id="achRefresh">Refresh</button>' +
+      (canAdd ? '<button class="btn primary" id="achAdd">＋ Add achievement</button>' : '') +
+      '</div><div class="layout"><div class="panel"><div class="muted" id="achCount">Loading achievement catalogue…</div><div class="list" id="achList" style="margin-top:10px"></div></div>' +
+      '<aside class="panel detail" id="achDetail"><div class="empty">Select an achievement to inspect its rule and metric.</div></aside></div>' +
+      '<div class="note muted">Metric rules are kept exactly as defined by the student-facing achievements experience: total_xp, questions_answered, sessions, best_score_pct, streak_days and current_streak. No new metric types or award records are created here.</div></section>';
+
+    function metricLabel(k){ return metricLabels[k] || (k ? 'Custom metric: '+k : 'Metric not set'); }
+    function symbol(r){
+      var k=String(r.icon||'trophy').toLowerCase();
+      var map={trophy:'🏆',flame:'🔥',bars:'📊',medal:'🎖️',shield:'🛡️',crown:'👑',star:'⭐'};
+      return map[k] || (r.icon || '🏆');
+    }
+    function filtered(){
+      var q=state.q.toLowerCase();
+      return state.rows.filter(function(r){
+        if(state.metric && String(r.metric||'')!==state.metric) return false;
+        if(!q) return true;
+        return [r.title,r.slug,r.description,r.metric,r.icon].join(' ').toLowerCase().indexOf(q)>=0;
+      }).sort(function(a,b){
+        var n=Number(a.sort_order||0)-Number(b.sort_order||0);
+        return n || String(a.title||'').localeCompare(String(b.title||''));
+      });
+    }
+    function paint(){
+      if(!document.getElementById('achWorkspace')) return;
+      var metrics={};state.rows.forEach(function(r){metrics[r.metric||'']=(metrics[r.metric||'']||0)+1;});
+      $('achStats').innerHTML='<div class="stat"><b>'+num(state.rows.length)+'</b><span>Achievement definitions</span></div>'+
+        '<div class="stat"><b>'+num(Object.keys(metrics).filter(Boolean).length)+'</b><span>Metric types in use</span></div>'+
+        '<div class="stat"><b>'+num(state.rows.filter(function(r){return !!r.slug;}).length)+'</b><span>Definitions with IDs</span></div>';
+      var rows=filtered();
+      $('achCount').textContent=num(rows.length)+' matching achievements · '+num(state.rows.length)+' total';
+      $('achList').innerHTML=rows.length?rows.map(function(r){
+        var selected=state.selected&&String(state.selected.id)===String(r.id);
+        return '<button type="button" class="item'+(selected?' selected':'')+'" data-ach-open="'+esc(r.id)+'"><span class="symbol">'+esc(symbol(r))+'</span><span class="item-main"><span class="item-title">'+esc(r.title||'Untitled achievement')+'</span><span class="item-sub">'+esc(metricLabel(r.metric))+' · threshold '+esc(r.threshold==null?'—':r.threshold)+'</span><span class="tag">'+esc(r.slug||'No slug')+'</span></span></button>';
+      }).join(''):'<div class="empty">No achievements match these filters.</div>';
+      if(state.selected) state.selected=state.rows.filter(function(r){return String(r.id)===String(state.selected.id);})[0]||null;
+      paintDetail();
+    }
+    function paintDetail(){
+      var r=state.selected,box=$('achDetail');if(!box)return;
+      if(!r){box.innerHTML='<div class="empty">Select an achievement to inspect its rule and metric.</div>';return;}
+      box.innerHTML='<div class="eyebrow">ACHIEVEMENT RULE</div><div class="symbol" style="margin-top:10px">'+esc(symbol(r))+'</div><h3>'+esc(r.title||'Untitled achievement')+'</h3>'+
+        '<p>'+esc(r.description||'No description recorded.')+'</p><div class="metric">'+esc(r.threshold==null?'—':r.threshold)+'</div><p>Required threshold · '+esc(metricLabel(r.metric))+'</p>'+
+        '<div class="legend"><span class="tag">'+esc(r.slug||'No slug')+'</span><span class="tag alt">Icon: '+esc(r.icon||'trophy')+'</span><span class="tag alt">Display order: '+esc(r.sort_order==null?'0':r.sort_order)+'</span></div>'+
+        '<div class="note muted">This rule is evaluated by the existing student achievements page. Editing the metric or slug can change eligibility or recognition behaviour; retain the current values unless a deliberate rule change is intended.</div>'+
+        '<div class="actions">'+(canEdit?'<button class="btn primary" id="achEdit">Edit definition</button>':'')+(canDelete?'<button class="btn" id="achDelete">Delete</button>':'')+'</div>';
+      if(canEdit) $('achEdit').onclick=function(){openForm(sec,r,load);};
+      if(canDelete) $('achDelete').onclick=async function(){
+        var ok=await confirmBox({title:'Delete this achievement?',text:'This deletes the catalogue definition. Existing student metric calculations are not modified. Students may no longer see this achievement.',yes:'Delete achievement',danger:true});
+        if(!ok)return;
+        try{await api('remove',{table:'achievements',id:r.id});toast('Achievement deleted');state.selected=null;await load();}
+        catch(e){toast(e.message||'Could not delete achievement.',true);}
+      };
+    }
+    async function load(){
+      if(state.busy)return;state.busy=true;
+      $('achList').innerHTML='<div class="empty">Loading achievements…</div>';
+      try{
+        var d=await fetchAllRows('achievements');
+        state.rows=d.rows||[];
+        if(state.selected) state.selected=state.rows.filter(function(r){return String(r.id)===String(state.selected.id);})[0]||null;
+        paint();
+      }catch(e){$('achList').innerHTML=emptyHtml(e.message||'Could not load achievements.',true);toast(e.message||'Could not load achievements.',true);}
+      finally{state.busy=false;}
+    }
+    $('achSearch').oninput=function(){state.q=this.value;paint();};
+    $('achMetric').onchange=function(){state.metric=this.value;paint();};
+    $('achRefresh').onclick=load;
+    if(canAdd) $('achAdd').onclick=function(){openForm(sec,null,load);};
+    $('achList').addEventListener('click',function(e){
+      var b=e.target.closest('[data-ach-open]');if(!b)return;
+      state.selected=state.rows.filter(function(r){return String(r.id)===String(b.getAttribute('data-ach-open'));})[0]||null;paint();
+    });
+    await load();
+  }
+
   /* ================= redesigned Topics workspace ================= */
   async function renderTopicsWorkspace() {
     freshView();
@@ -6049,6 +6171,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       else if (sec.id === 'courses') await renderCoursesWorkspace();
       else if (sec.id === 'materials') await renderMaterialsWorkspace();
       else if (sec.id === 'questions') await renderQuestionBankWorkspace();
+      else if (sec.id === 'achievements') await renderAchievementsWorkspace();
       else if (sec.id === 'topics') await renderTopicsWorkspace();
       else if (sec.kind === 'students') await renderStudents();
       else if (sec.kind === 'notifications') await renderNotifications();
