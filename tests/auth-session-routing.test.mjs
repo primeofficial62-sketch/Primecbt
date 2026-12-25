@@ -96,7 +96,7 @@ test("welcome journey routes users through the division chooser before authentic
   assert.match(started, /PRIME EXAMS/);
   assert.match(started, /JAMB \/ UTME/);
   assert.match(started, /WAEC, NECO and GCE/);
-  assert.match(started, /Candidate access is the next build phase/);
+  assert.match(started, /href="\/exam-signup\.html"/);
   const examsCard = started.slice(started.indexOf('<article class="choice exams">'));
   assert.doesNotMatch(examsCard, /href=/);
 });
