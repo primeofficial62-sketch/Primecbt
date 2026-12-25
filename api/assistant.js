@@ -361,6 +361,74 @@ async function markGeminiKeyUsed(key) {
   } catch { /* usage bookkeeping must not interrupt a successful student response */ }
 }
 
+
+const providerKeyCache = new Map();
+async function loadProviderKeys(provider) {
+  const cached = providerKeyCache.get(provider);
+  if (cached && cached.until > Date.now()) return cached.keys;
+  const keys = [];
+  if (SUPABASE_SERVICE_KEY) {
+    try {
+      const url = `${SUPABASE_URL}/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until,last_error,priority&provider=eq.${encodeURIComponent(provider)}&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt.${encodeURIComponent(new Date().toISOString())})&order=priority.asc,last_used.asc.nullsfirst&limit=20`;
+      const response = await fetch(url, { headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}) }, signal: AbortSignal.timeout(7000) });
+      if (response.ok) keys.push(...(await response.json()).filter(item => item.key));
+    } catch (error) { console.warn(provider + ' key pool lookup failed:', error?.message || String(error)); }
+  }
+  providerKeyCache.set(provider, { keys, until: Date.now() + 15000 });
+  return keys;
+}
+async function providerChatStream(provider, messages, maxTokens) {
+  const keys = await loadProviderKeys(provider);
+  const endpoint = provider === 'gemini'
+    ? GEMINI_URL
+    : 'https://openrouter.ai/api/v1/chat/completions';
+  const model = provider === 'gemini'
+    ? (env.GEMINI_ASSISTANT_MODEL || env.GEMINI_MODEL || 'gemini-3.5-flash-lite')
+    : (env.OPENROUTER_ASSISTANT_MODEL || 'openai/gpt-4o-mini');
+  for (const key of keys) {
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: provider === 'gemini'
+          ? { 'x-goog-api-key': key.key, 'Content-Type': 'application/json' }
+          : { Authorization: 'Bearer ' + key.key, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://prime-cbt.name.ng', 'X-Title': 'PRIME CBT' },
+        body: JSON.stringify({ model, messages, stream: true, max_tokens: maxTokens, temperature: 0.45 }),
+        signal: assistantTimeout(maxTokens),
+      });
+      if (response.ok && response.body) {
+        if (key.id && SUPABASE_SERVICE_KEY) {
+          fetch(`${SUPABASE_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
+            method: 'PATCH',
+            headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+            body: JSON.stringify({ last_used: new Date().toISOString(), uses: (Number(key.uses) || 0) + 1, last_error: null })
+          }).catch(() => {});
+        }
+        return new Response(response.body, { headers: streamHeaders(provider) });
+      }
+      const detail = (await response.text()).slice(0, 240);
+      if (key.id && SUPABASE_SERVICE_KEY) {
+        const patch = response.status === 429
+          ? { exhausted_until: new Date(Date.now() + 60000).toISOString(), last_error: '[' + provider + ' ' + response.status + '] ' + detail }
+          : { last_error: '[' + provider + ' ' + response.status + '] ' + detail };
+        fetch(`${SUPABASE_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
+          method: 'PATCH',
+          headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+          body: JSON.stringify(patch)
+        }).catch(() => {});
+      }
+      if (response.status === 401 && key.id && SUPABASE_SERVICE_KEY) {
+        fetch(`${SUPABASE_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
+          method: 'PATCH',
+          headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+          body: JSON.stringify({ enabled: false, last_error: '[' + provider + ' 401] Invalid or revoked key' })
+        }).catch(() => {});
+      }
+    } catch (error) { console.warn(provider + ' request failed:', error?.message || String(error)); }
+  }
+  providerKeyCache.delete(provider);
+  return null;
+}
+
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const dayMs = (s) => Date.parse(`${s}T00:00:00Z`);
 
@@ -826,35 +894,50 @@ return async function handler(request) {
   const maxTokens = webSearchMode === 'deep' ? 7000 : webSearchMode === 'search' ? 5000 : (isLessonPreview ? 1800 : isLearnAsk ? 5000 : learningMode ? (isLessonSection ? 6500 : 7000) : 4000);
   const timeoutMs = learningMode || webSearchMode ? 90000 : 35000;
 
-  // PRIME CBT AI Tutor uses Groq exclusively. No OpenAI, Gemini or Cloudflare fallback is allowed.
+  // Role-based routing: Groq handles fast conversational turns; Gemini handles academic depth,
+  // maths, statistics and document-grounded explanations. OpenRouter is the cross-provider backup.
   if (webSearchMode) {
     const searchResponse = await groqSearchStream(env, providerMessages, maxTokens, webSearchMode === 'deep');
     if (searchResponse) return searchResponse;
-    return json({ error: 'Groq web search is temporarily unavailable. Check the Groq API key, model access and rate limits. No other AI provider was used.' }, 503);
+    const searchFallback = await providerChatStream('gemini', providerMessages, maxTokens) || await providerChatStream('openrouter', providerMessages, maxTokens);
+    if (searchFallback) return searchFallback;
+    return json({ error: 'Web research is temporarily unavailable across the active AI providers.' }, 503);
   }
 
-  const groqModel = image
-    ? (env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b')
-    : (env.GROQ_ASSISTANT_MODEL || env.GROQ_MODEL || 'openai/gpt-oss-120b');
-  const groqResult = await groqChatDetailed(env, SUPABASE_URL, providerMessages, {
-    model: groqModel, maxTokens, timeoutMs, stream: true, temperature: image ? 0.4 : 0.5, reasoningEffort: env.GROQ_REASONING_EFFORT || 'high'
-  });
-  if (groqResult.response) return new Response(groqResult.response.body, { headers: streamHeaders(image ? 'groq-vision' : 'groq') });
+  const academicTask = learningMode || !!body.document_context || !!image ||
+    /\\b(math|mathematics|calculus|algebra|statistics|statistical|derive|proof|equation|calculate|solve|explain|teach|lecture|course|academic|question generation|generate questions|study notes|summari[sz]e|pdf|document)\\b/i.test(last.content);
+  const providerOrder = image
+    ? ['gemini', 'groq', 'openrouter']
+    : academicTask
+      ? ['gemini', 'groq', 'openrouter']
+      : ['groq', 'gemini', 'openrouter'];
 
-  const failure = groqResult.error || {};
-  console.error('PRIME AI Groq request failed:', { code: failure.code, status: failure.status, message: failure.message, model: failure.model });
-  const publicMessage = failure.code === 'missing_groq_key'
-    ? 'The Cloudflare Worker cannot see a GROQ_API_KEY secret or an enabled Groq key in PRIME CBT.'
-    : failure.code === 'invalid_groq_api_key'
-      ? 'Groq rejected the API key as invalid or revoked. Check the GROQ_API_KEY secret attached to the primecbt Worker.'
-      : failure.code === 'groq_access_denied'
-        ? 'Groq denied access to this model or API feature. Check the model access and billing on the Groq account.'
-        : failure.code === 'groq_rate_limited'
-          ? 'Groq rate-limited the available API keys. Try again shortly or check the Groq usage limits.'
-          : failure.code === 'groq_bad_request'
-            ? 'Groq rejected the request configuration: ' + String(failure.message || 'Bad request').slice(0, 180)
-            : 'Groq request failed' + (failure.message ? ': ' + String(failure.message).slice(0, 180) : '. Check the Worker logs for details.');
-  return json({ error: publicMessage, code: failure.code || 'groq_unavailable', provider_status: failure.status || 503, model: groqModel }, 503);
+  for (const provider of providerOrder) {
+    let response = null;
+    if (provider === 'groq') {
+      const groqModel = image ? (env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b') : (env.GROQ_ASSISTANT_MODEL || env.GROQ_MODEL || 'openai/gpt-oss-120b');
+      const result = await groqChatDetailed(env, SUPABASE_URL, providerMessages, {
+        model: groqModel, maxTokens, timeoutMs, stream: true, temperature: image ? 0.4 : 0.5,
+        reasoningEffort: env.GROQ_REASONING_EFFORT || 'high'
+      });
+      if (result.response) response = new Response(result.response.body, { headers: streamHeaders('groq') });
+      else console.warn('Groq role unavailable; switching provider:', result.error?.code, result.error?.status);
+    } else if (provider === 'gemini' && image) {
+      response = await geminiVisionStream(env, providerMessages, maxTokens);
+      if (!response) response = await providerChatStream('gemini', providerMessages, maxTokens);
+    } else {
+      response = await providerChatStream(provider, providerMessages, maxTokens);
+    }
+    if (response) {
+      console.info('PRIME AI role routing:', { task: academicTask ? 'academic' : 'quick_conversation', provider });
+      return response;
+    }
+  }
+
+  return json({
+    error: 'PRIME AI is temporarily unavailable. The active Gemini, Groq and OpenRouter keys were tried automatically; please try again shortly.',
+    code: 'AI_PROVIDERS_UNAVAILABLE'
+  }, 503);
 }
 
 }
