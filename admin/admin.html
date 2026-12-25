@@ -4203,7 +4203,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   }
 
   async function renderAnnouncementIntelligence() {
-    $('view').innerHTML = '<div class="loading">Loading announcement intelligence…</div>';
+    var view = $('view');
+    view.innerHTML = '<div class="loading">Loading announcements and opportunities…</div>';
     async function pull() {
       var results = await Promise.all([
         api('list', { table: 'community_opportunity_sources', limit: 500 }),
@@ -4213,63 +4214,84 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         api('announcement_intelligence_metrics', {}, 20000)
       ]);
       var sources = results[0].rows || [], runs = results[1].rows || [];
-      var intelligence = results[4] || {}, publishedMetrics = intelligence.published || {}, lifecycleMetrics = intelligence.lifecycle || {}, collectionMetrics = intelligence.collection || {};
+      var intelligence = results[4] || {}, published = intelligence.published || {};
+      var lifecycle = intelligence.lifecycle || {}, collection = intelligence.collection || {};
+      var moderation = intelligence.moderation || {};
       var active = sources.filter(function (x) { return x.is_active; }).length;
       var verified = sources.filter(function (x) { return x.verification_status === 'verified'; }).length;
       var failed = sources.filter(function (x) { return x.is_active && !!x.last_error; }).length;
+      var pending = moderation.pending_posts == null ? (results[2].total || 0) : moderation.pending_posts;
+      var rejected = results[3].total || 0;
       var latest = runs[0] || null;
-      var metric = function (label, value, sub) { return '<div class="card"><div class="muted">' + esc(label) + '</div><div style="font-size:26px;font-weight:800;margin:7px 0">' + esc(value) + '</div><div class="muted">' + esc(sub) + '</div></div>'; };
-      var html = '<div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">' +
-        metric('Registered sources', sources.length, active + ' active · ' + (sources.length - active) + ' paused') +
-        metric('Verified feeds', verified, Math.max(0, active - verified) + ' active feeds still need testing or review') +
-        metric('Source errors', failed, 'Sources with a recorded latest error') +
-        metric('Pending moderation', intelligence.moderation && intelligence.moderation.pending_posts != null ? intelligence.moderation.pending_posts : (results[2].total || 0), 'Announcements awaiting moderator review') +
-        metric('Rejected items', results[3].total || 0, 'Items excluded by the relevance filter') +
-        metric('Latest collection', latest ? String(latest.status || 'unknown').toUpperCase() : 'No runs', latest ? (latest.collected || 0) + ' collected · ' + (latest.inserted || 0) + ' inserted' : 'The collector has not recorded a run') +
-        metric('Published opportunities', publishedMetrics.external_total == null ? '—' : publishedMetrics.external_total, (publishedMetrics.verified || 0) + ' verified · ' + (publishedMetrics.unverified || 0) + ' publisher-labelled') +
-        metric('Missing publisher images', publishedMetrics.missing_images == null ? '—' : publishedMetrics.missing_images, 'Published source items still awaiting image recovery') +
-        metric('Closing in 3 days', lifecycleMetrics.deadlines_within_three_days == null ? '—' : lifecycleMetrics.deadlines_within_three_days, 'Published opportunities with an approaching deadline') +
-        metric('Lifecycle exceptions', Number(lifecycleMetrics.expired_jobs_not_closed || 0) + Number(lifecycleMetrics.expired_offers_not_closed || 0), 'Expired jobs or offers not yet closed') +
-        '</div>';
-      html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Announcement operations</h2><span class="muted">Live database metrics</span></div><div class="bar" style="flex-wrap:wrap">' +
-        '<button class="btn primary" data-go="announcement-sources">Manage sources</button>' +
-        '<button class="btn" data-go="announcement-moderation">Review announcements</button>' +
-        '<button class="btn" data-go="announcement-review">Review rejected items</button>' +
-        '<button class="btn" data-go="announcement-logs">Collection logs</button>' +
-        '</div></div>';
-      var unhealthy = sources.filter(function (x) { return x.is_active && !!x.last_error; }).sort(function (a, b) { return new Date(b.last_error_at || b.last_checked_at || 0) - new Date(a.last_error_at || a.last_checked_at || 0); });
-      html += '<div class="card" style="margin-top:12px"><div class="card-head"><h2>Source health · needs attention</h2><span class="muted">' + unhealthy.length + ' active source error(s)</span></div>' +
-        (unhealthy.length ? '<div class="rows">' + unhealthy.slice(0, 8).map(function (x) { return '<div class="row"><div class="row-main"><b>' + esc(x.name) + '</b><small>' + esc((x.last_http_status ? 'HTTP ' + x.last_http_status + ' · ' : '') + (x.last_error || 'Feed check failed')) + '</small></div><span class="tag amber">' + esc(x.verification_status || 'pending') + '</span></div>'; }).join('') + '</div>' : '<p class="muted">No active source errors are currently recorded.</p>') +
-        '<div class="bar" style="margin-top:10px"><button class="btn" data-go="announcement-sources">Open source registry</button></div></div>';
-      if (latest) {
-        var failures = Array.isArray(latest.failed_sources) ? latest.failed_sources : [];
-        html += '<div class="card" style="margin-top:12px"><div class="card-head"><h2>Latest collection details</h2><span class="muted">' + esc(fmtDate(latest.started_at)) + '</span></div><p class="muted">' + esc((latest.sources_checked || 0) + ' source checks · ' + (latest.collected || 0) + ' relevant items · ' + (latest.inserted || 0) + ' inserted · ' + (latest.skipped || 0) + ' duplicates/skipped') + '</p>' +
-          (failures.length ? '<div class="rows">' + failures.slice(0, 8).map(function (x) { return '<div class="row"><div class="row-main"><b>' + esc(x.source || 'Source') + '</b><small>' + esc(x.error || 'Feed failed') + '</small></div></div>'; }).join('') + '</div>' : '<p class="muted">No source failures were recorded in the latest run.</p>') + '</div>';
-      }
+      var exceptions = Number(lifecycle.expired_jobs_not_closed || 0) + Number(lifecycle.expired_offers_not_closed || 0);
+      var unhealthy = sources.filter(function (x) { return x.is_active && !!x.last_error; }).sort(function (a, b) {
+        return new Date(b.last_error_at || b.last_checked_at || 0) - new Date(a.last_error_at || a.last_checked_at || 0);
+      });
+      var metric = function (label, value, note, iconName) {
+        return '<article class="ao-metric"><span class="ao-metric-icon">' + icon(iconName) + '</span><div class="ao-metric-label">' + esc(label) + '</div><strong>' + esc(value) + '</strong><small>' + esc(note) + '</small></article>';
+      };
+      var action = function (id, iconName, title, note) {
+        return '<button type="button" class="ao-action" data-go="' + esc(id) + '"><span class="ao-action-icon">' + icon(iconName) + '</span><span><b>' + esc(title) + '</b><small>' + esc(note) + '</small></span><span class="ao-action-arrow">›</span></button>';
+      };
+      var html = '<style>' +
+        '.ao-shell{display:grid;gap:16px}.ao-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:24px;border:1px solid rgba(49,211,162,.22);border-radius:18px;background:linear-gradient(115deg,rgba(49,211,162,.12),rgba(16,25,43,.98) 58%)}' +
+        '.ao-hero:after{content:"";position:absolute;width:230px;height:230px;border:1px solid rgba(49,211,162,.12);border-radius:50%;right:-70px;top:-115px;box-shadow:0 0 0 25px rgba(49,211,162,.025),0 0 0 50px rgba(49,211,162,.02);pointer-events:none}' +
+        '.ao-kicker{font-size:.72rem;letter-spacing:.12em;font-weight:800;color:var(--accent)}.ao-hero h2{font-size:clamp(1.35rem,3vw,1.9rem);margin:5px 0}.ao-hero p{max-width:610px;color:var(--muted);font-size:.88rem;line-height:1.6}.ao-hero-mark{width:58px;height:58px;display:grid;place-items:center;flex:none;border-radius:17px;background:rgba(49,211,162,.13);color:var(--accent)}.ao-hero-mark svg{width:28px;height:28px}' +
+        '.ao-hero-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.ao-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.ao-metric{min-width:0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.ao-metric-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--accent-soft);color:var(--accent)}.ao-metric-icon svg{width:16px;height:16px}.ao-metric-label{font-size:.73rem;color:var(--muted);margin-top:10px}.ao-metric strong{display:block;font-size:1.55rem;line-height:1.2;margin:4px 0;color:var(--text);font-variant-numeric:tabular-nums}.ao-metric small{display:block;font-size:.7rem;color:var(--muted);line-height:1.45}' +
+        '.ao-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.ao-section-head h3{font-size:1rem}.ao-section-head p{font-size:.76rem;color:var(--muted);margin-top:3px}.ao-actions-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ao-action{display:flex;align-items:center;gap:11px;text-align:left;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface);min-width:0}.ao-action:hover{border-color:var(--accent);background:var(--surface-2)}.ao-action-icon{width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:11px;background:var(--accent-soft);color:var(--accent)}.ao-action-icon svg{width:19px;height:19px}.ao-action b,.ao-action small{display:block}.ao-action b{font-size:.84rem}.ao-action small{font-size:.72rem;color:var(--muted);margin-top:3px;line-height:1.4}.ao-action-arrow{margin-left:auto;color:var(--muted);font-size:1.4rem}' +
+        '.ao-columns{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:12px}.ao-panel{min-width:0;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.ao-list{display:grid;gap:0}.ao-list-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.ao-list-row:last-child{border-bottom:0;padding-bottom:0}.ao-list-row:first-child{padding-top:0}.ao-list-row b{display:block;font-size:.82rem;overflow-wrap:anywhere}.ao-list-row small{display:block;color:var(--muted);font-size:.72rem;line-height:1.45;margin-top:4px}.ao-status{font-size:.68rem;font-weight:800;padding:4px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}.ao-status.warn{background:var(--warn-soft);color:var(--warn)}.ao-empty{padding:14px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:.8rem}.ao-category{display:grid;gap:9px}.ao-category-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;font-size:.78rem}.ao-track{grid-column:1/-1;height:6px;border-radius:99px;background:var(--line);overflow:hidden}.ao-track i{display:block;height:100%;border-radius:99px;background:var(--accent)}.ao-refresh{display:flex;align-items:center;gap:7px}.ao-footnote{font-size:.72rem;color:var(--muted)}' +
+        '@media(max-width:900px){.ao-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.ao-columns{grid-template-columns:1fr}}@media(max-width:560px){.ao-hero{padding:17px}.ao-hero-mark{width:44px;height:44px}.ao-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ao-actions-grid{grid-template-columns:1fr}.ao-metric{padding:11px}.ao-metric strong{font-size:1.35rem}}' +
+        '</style>';
+      html += '<div class="ao-shell">' +
+        '<section class="ao-hero"><div><div class="ao-kicker">COMMUNICATION & DISCOVERY</div><h2>Announcements & Opportunities</h2><p>One control centre for official campus updates, verified opportunities, publishing review and education-focused source collection.</p><div class="ao-hero-actions"><button class="btn primary" data-go="announcement-moderation">' + icon('shield-check') + ' Review queue</button><button class="btn" data-go="announcement-sources">' + icon('rss') + ' Manage sources</button><button class="btn" id="aoRefresh">' + icon('refresh') + ' Refresh data</button></div></div><div class="ao-hero-mark">' + icon('radio-tower') + '</div></section>' +
+        '<section class="ao-stats">' +
+        metric('Active sources', active, sources.length + ' registered feeds', 'rss') +
+        metric('Verified sources', verified, Math.max(0, active - verified) + ' active feeds need verification', 'shield-check') +
+        metric('Pending review', pending, 'Campus announcements and opportunities', 'clipboard-list') +
+        metric('Published opportunities', published.external_total == null ? '—' : published.external_total, (published.verified || 0) + ' verified · ' + (published.unverified || 0) + ' publisher-labelled', 'briefcase-business') +
+        metric('Closing soon', lifecycle.deadlines_within_three_days == null ? '—' : lifecycle.deadlines_within_three_days, 'Deadlines within 3 days', 'calendar-clock') +
+        '</section>' +
+        '<section class="ao-panel"><div class="ao-section-head"><div><h3>Management workspaces</h3><p>Open a dedicated workspace without changing existing publishing or moderation rules.</p></div></div><div class="ao-actions-grid">' +
+        action('announcement-moderation','messages-square','Announcement moderation',pending + ' items waiting for review') +
+        action('announcement-sources','rss','Opportunity source registry',active + ' active · ' + failed + ' with errors') +
+        action('announcement-review','archive-restore','Rejected items review',rejected + ' items awaiting a decision') +
+        action('announcement-logs','activity','Collection logs & source health',latest ? 'Latest run: ' + String(latest.status || 'unknown').toUpperCase() : 'No collection runs recorded') +
+        '</div></section>' +
+        '<section class="ao-columns"><div class="ao-panel"><div class="ao-section-head"><div><h3>Source health</h3><p>Active feeds with a recorded collection error.</p></div><span class="ao-status ' + (failed ? 'warn' : '') + '">' + failed + ' need attention</span></div>';
+      html += unhealthy.length ? '<div class="ao-list">' + unhealthy.slice(0,8).map(function (x) {
+        return '<div class="ao-list-row"><div><b>' + esc(x.name) + '</b><small>' + esc((x.last_http_status ? 'HTTP ' + x.last_http_status + ' · ' : '') + (x.last_error || 'Feed check failed')) + '</small></div><span class="ao-status warn">' + esc(x.verification_status || 'pending') + '</span></div>';
+      }).join('') + '</div>' : '<div class="ao-empty">No active source errors are currently recorded.</div>';
+      html += '</div><div class="ao-panel"><div class="ao-section-head"><div><h3>Collection snapshot</h3><p>Most recent automated collection run.</p></div><span class="ao-status ' + (latest && latest.status === 'success' ? '' : 'warn') + '">' + esc(latest ? String(latest.status || 'unknown').toUpperCase() : 'NO RUNS') + '</span></div>';
+      html += latest ? '<div class="ao-list"><div class="ao-list-row"><div><b>' + esc(fmtDate(latest.started_at)) + '</b><small>Collection started</small></div></div><div class="ao-list-row"><div><b>' + esc((latest.sources_checked || 0) + ' sources checked') + '</b><small>' + esc((latest.collected || 0) + ' relevant items · ' + (latest.inserted || 0) + ' inserted · ' + (latest.skipped || 0) + ' skipped') + '</small></div></div><div class="ao-list-row"><div><b>' + esc((Array.isArray(latest.failed_sources) ? latest.failed_sources.length : 0) + ' source failures') + '</b><small>See collection logs for individual errors.</small></div></div></div>' : '<div class="ao-empty">The collector has not recorded a run yet.</div>';
+      if (collection.stale_run) html += '<div class="ao-empty" style="margin-top:10px;border-color:var(--warn)">A collection run has remained in running state for ' + esc(collection.run_age_minutes) + ' minutes. Inspect its log.</div>';
+      html += '</div></section>';
       if (intelligence.categories && intelligence.categories.length) {
-        var maxCategory = Math.max(1, ...intelligence.categories.map(function(x){return Number(x.count)||0;}));
-        html += '<div class="card" style="margin-top:12px"><div class="card-head"><h2>Published category distribution</h2><span class="muted">Approved student taxonomy</span></div><div class="rows">' +
-          intelligence.categories.map(function(x){var n=Number(x.count)||0;return '<div class="row"><div class="row-main"><b>'+esc(x.category)+'</b><small>'+n+' published items</small><div style="height:6px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:7px"><i style="display:block;height:100%;width:'+Math.round(n/maxCategory*100)+'%;background:var(--accent);border-radius:8px"></i></div></div><strong>'+n+'</strong></div>';}).join('') +
-          '</div></div>';
+        var maxCategory = Math.max(1, ...intelligence.categories.map(function (x) { return Number(x.count) || 0; }));
+        html += '<section class="ao-panel"><div class="ao-section-head"><div><h3>Published opportunity categories</h3><p>Distribution across the existing approved taxonomy.</p></div></div><div class="ao-category">' +
+          intelligence.categories.map(function (x) {
+            var n = Number(x.count) || 0;
+            return '<div class="ao-category-row"><span>' + esc(x.category) + '</span><b>' + n + '</b><div class="ao-track"><i style="width:' + Math.round(n / maxCategory * 100) + '%"></i></div></div>';
+          }).join('') + '</div></section>';
       }
-      var recentRuns = Array.isArray(collectionMetrics.recent_runs) ? collectionMetrics.recent_runs : [];
-      if (collectionMetrics.stale_run) {
-        html += '<div class="card" style="margin-top:12px;border-color:#D97706"><div class="card-head"><h2>Collection run needs attention</h2><span class="tag amber">Stale run</span></div><p class="muted">The latest collection run has remained in running state for '+esc(collectionMetrics.run_age_minutes)+' minutes. Check its log before assuming the collector is healthy.</p></div>';
-      }
-      if (recentRuns.length) {
-        html += '<div class="card" style="margin-top:12px"><div class="card-head"><h2>Recent collection history</h2><span class="muted">Last '+recentRuns.length+' runs</span></div><div class="rows">' +
-          recentRuns.slice(0,6).map(function(x){var failed=Array.isArray(x.failed_sources)?x.failed_sources.length:0;var tag=x.status==='success'?'green':'amber';return '<div class="row"><div class="row-main"><b>Run #'+esc(x.id)+' · '+esc(String(x.status||'unknown').toUpperCase())+'</b><small>'+esc(fmtDate(x.started_at))+' · '+(x.sources_checked||0)+' sources · '+(x.collected||0)+' relevant · '+(x.inserted||0)+' inserted · '+failed+' failures</small></div><span class="tag '+tag+'">'+esc(x.status||'unknown')+'</span></div>';}).join('')+
-          '</div></div>';
-      }
-      html += '<div class="card" style="margin-top:12px"><div class="card-head"><h2>Phase 8 final operations checks</h2><span class="muted">Live database diagnostics</span></div><div class="rows">' +
-        '<div class="row"><div class="row-main"><b>Source verification</b><small>'+esc((intelligence.sources||{}).verified||0)+' verified out of '+esc((intelligence.sources||{}).total||0)+' registered sources</small></div><span class="tag '+(((intelligence.sources||{}).active_errors||0)>0?'amber':'green')+'">'+(((intelligence.sources||{}).active_errors||0)>0?esc((intelligence.sources||{}).active_errors)+' errors':'No active errors')+'</span></div>'+
-        '<div class="row"><div class="row-main"><b>Moderation backlog</b><small>'+esc((intelligence.moderation||{}).pending_posts||0)+' valid items awaiting approval · '+esc((intelligence.moderation||{}).rejected_queue||0)+' rejected items awaiting review</small></div><span class="tag amber">Review queue</span></div>'+
-        '<div class="row"><div class="row-main"><b>Image coverage</b><small>'+esc((publishedMetrics.external_total||0)-(publishedMetrics.missing_images||0))+' of '+esc(publishedMetrics.external_total||0)+' published source items have an image URL</small></div><span class="tag '+((publishedMetrics.missing_images||0)>0?'amber':'green')+'">'+esc(publishedMetrics.missing_images||0)+' missing</span></div>'+
-        '<div class="row"><div class="row-main"><b>Deadline and offer expiry</b><small>'+esc(lifecycleMetrics.expired_jobs_not_closed||0)+' expired jobs · '+esc(lifecycleMetrics.expired_offers_not_closed||0)+' expired offers still needing closure</small></div><span class="tag '+((Number(lifecycleMetrics.expired_jobs_not_closed||0)+Number(lifecycleMetrics.expired_offers_not_closed||0))>0?'amber':'green')+'">'+((Number(lifecycleMetrics.expired_jobs_not_closed||0)+Number(lifecycleMetrics.expired_offers_not_closed||0))>0?'Attention':'Clear')+'</span></div>'+
-        '</div></div>';
-      $('view').innerHTML = html;
+      html += '<section class="ao-panel"><div class="ao-section-head"><div><h3>Publishing & lifecycle checks</h3><p>Operational checks from the existing intelligence service.</p></div></div><div class="ao-list">' +
+        '<div class="ao-list-row"><div><b>Feed verification</b><small>' + esc(verified + ' verified out of ' + sources.length + ' registered sources') + '</small></div><span class="ao-status ' + (failed ? 'warn' : '') + '">' + (failed ? failed + ' errors' : 'Healthy') + '</span></div>' +
+        '<div class="ao-list-row"><div><b>Moderation backlog</b><small>' + esc(pending + ' items pending · ' + (moderation.rejected_queue || rejected) + ' rejected items in review') + '</small></div><span class="ao-status ' + (pending || rejected ? 'warn' : '') + '">' + (pending || rejected ? 'Review' : 'Clear') + '</span></div>' +
+        '<div class="ao-list-row"><div><b>Publisher image coverage</b><small>' + esc(Math.max(0, Number(published.external_total || 0) - Number(published.missing_images || 0)) + ' of ' + Number(published.external_total || 0) + ' published items have an image URL') + '</small></div><span class="ao-status ' + (published.missing_images ? 'warn' : '') + '">' + esc(published.missing_images == null ? '—' : published.missing_images + ' missing') + '</span></div>' +
+        '<div class="ao-list-row"><div><b>Expired jobs and offers</b><small>' + esc(Number(lifecycle.expired_jobs_not_closed || 0) + ' expired jobs · ' + Number(lifecycle.expired_offers_not_closed || 0) + ' expired offers') + '</small></div><span class="ao-status ' + (exceptions ? 'warn' : '') + '">' + (exceptions ? 'Attention' : 'Clear') + '</span></div>' +
+        '</div><p class="ao-footnote" style="margin-top:12px">Existing source verification, collection cadence, moderation, audience visibility and publishing controls remain unchanged.</p></section>' +
+        '</div>';
+      view.innerHTML = html;
+      var refresh = $('aoRefresh');
+      if (refresh) refresh.onclick = function () {
+        refresh.disabled = true;
+        refresh.innerHTML = icon('refresh') + ' Refreshing…';
+        pull().catch(function (e) { toast(e.message || 'Could not refresh announcements.', true); }).finally(function () {
+          var next = $('aoRefresh');
+          if (next) { next.disabled = false; next.innerHTML = icon('refresh') + ' Refresh data'; }
+        });
+      };
     }
-    try { await pull(); } catch (e) { $('view').innerHTML = emptyHtml(e.message, true); }
+    try { await pull(); } catch (e) { view.innerHTML = emptyHtml(e.message || 'Could not load Announcements & Opportunities.', true); }
     setTask(pull, 30000);
   }
 
