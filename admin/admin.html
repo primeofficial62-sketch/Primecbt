@@ -3796,7 +3796,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   var materialTopicSources = {};
   var SECTIONS = [
     { id: 'subadmins', label: 'Sub-admin Management', group: 'System', kind: 'subadmins', icon: 'shield' },
-    { id: 'pro', label: 'PRIME Premium', group: 'System', kind: 'pro', icon: 'crown' },
+    { id: 'pro', label: 'Premium & Plans', group: 'Academic Management', kind: 'pro', icon: 'crown' },
     { id: 'dashboard', label: 'Dashboard', group: 'Overview', kind: 'dashboard', icon: 'home', tab: 'Home' },
     { id: 'students', label: 'Students', group: 'People', kind: 'students', icon: 'users', tab: 'Students' },
     {
@@ -5693,7 +5693,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var analyticsPayments = analyticsData.payments || {};
     var analyticsUsage = analyticsData.usage || {};
     var moneyLabel = naira(analyticsPayments.gross_revenue_kobo || 0);
-    var analyticsHtml = '<div class="card stack" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div><div class="h3">Premium performance & analytics</div><div class="count">Verified successful payments, current subscription status and recorded metered-feature activity.</div></div><button class="btn small" id="premiumAnalyticsRefresh" type="button">Refresh analytics</button></div>' +
+    var analyticsHtml = '<div id="premiumAnalyticsPanel" class="card stack" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div><div class="h3">Premium performance & analytics</div><div class="count">Verified successful payments, current subscription status and recorded metered-feature activity.</div></div><button class="btn small" id="premiumAnalyticsRefresh" type="button">Refresh analytics</button></div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:9px;margin-top:10px">' +
       [['Active subscribers',num(analyticsSubscribers.active||0)],['Expired subscriptions',num(analyticsSubscribers.expired||0)],['Pending payments',num(analyticsPayments.pending||0)],['Verified gross revenue',moneyLabel],['Successful payments',num(analyticsPayments.successful||0)],['Feature uses · 30 days',num(analyticsUsage.events_30d||0)]].map(function(item){return '<div style="padding:13px;border:1px solid var(--line);border-radius:11px;background:var(--panel,#10192B)"><div class="row-sub">'+esc(item[0])+'</div><div style="font-size:1.25rem;font-weight:800;margin-top:6px;color:var(--text,#F1F5FF)">'+esc(item[1])+'</div></div>';}).join('') +
       '</div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><div class="row-sub">Failed: <b>'+num(analyticsPayments.failed||0)+'</b></div><div class="row-sub">Refunded: <b>'+num(analyticsPayments.refunded||0)+'</b></div><div class="row-sub">Unique feature users: <b>'+num(analyticsUsage.unique_users||0)+'</b></div></div>' +
@@ -5709,10 +5709,10 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
 
     var h = analyticsHtml;
     var premiumAdminAuditRows = auditData && auditData.audit || [];
-    h += '<div class="card stack" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><div class="h3">Premium administration audit log</div><div class="count">Records who changed packages, prices, feature access, usage limits, subscriptions and Unlimited access, including before-and-after values.</div></div><button class="btn small" id="premiumAdminAuditRefresh" type="button">Refresh log</button></div>' +
+    h += '<div id="premiumAuditPanel" class="card stack" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><div class="h3">Premium administration audit log</div><div class="count">Records who changed packages, prices, feature access, usage limits, subscriptions and Unlimited access, including before-and-after values.</div></div><button class="btn small" id="premiumAdminAuditRefresh" type="button">Refresh log</button></div>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap"><select id="premiumAdminAuditCategory" style="max-width:190px"><option value="">All activity</option><option value="package">Packages & pricing</option><option value="entitlements">Features & limits</option><option value="subscription">Subscriptions</option><option value="unlimited_access">Unlimited access</option></select><input id="premiumAdminAuditSearch" type="search" placeholder="Search administrator, action or target" style="flex:1;min-width:180px"></div><div class="count" id="premiumAdminAuditCount"></div><div class="stack" id="premiumAdminAuditRows"></div></div>';
 
-    h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Subscription Sales Access</div>' +
+    h += '<div id="premiumSalesPanel" class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Subscription Sales Access</div>' +
       '<div class="count">Current sales mode: <b>' + esc(salesMode.toUpperCase()) + '</b>. This controls checkout. Students can buy Pro or Elite only when this switch AND Premium Access Control above are both LIVE. The Premium master switch controls feature access; this switch controls sales.</div>';
     [
       ['off', 'OFF — subscriptions hidden', 'No one can start a new subscription. Existing paid access continues until expiry.'],
@@ -5725,7 +5725,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     });
     h += '<button class="btn primary" id="proSalesSave">Save subscription sales mode</button><div class="count" id="proSalesSt"></div></div>';
 
-    h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Premium Access Control</div>' +
+    h += '<div id="premiumAccessPanel" class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Premium Access Control</div>' +
       '<div class="count">This master switch controls whether Premium features are available. OFF keeps students on Basic entitlements; TEST grants enabled Pro/Elite features only to approved test accounts and existing entitled subscribers; LIVE applies the saved Basic, Pro and Elite plan entitlements to users. Practice remains free and unlimited for every signed-in student. Subscription Sales Access separately controls whether students can purchase plans.</div>';
     [
       ['off', 'OFF — Premium access disabled', 'Only Basic plan features are available. Premium tools stay locked, even if their individual switches are ON.'],
@@ -5753,7 +5753,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     });
     h += '</div></div>';
 
-    h += '<div class="card stack" style="max-width:900px;margin-top:14px"><div class="h3">Plan feature entitlements</div>' +
+    h += '<div id="premiumEntitlementsPanel" class="card stack" style="max-width:900px;margin-top:14px"><div class="h3">Plan feature entitlements</div>' +
       '<div class="count">Choose exactly what Basic, Pro and Elite accounts can use. A feature must also be ON in the global switches above. Practice remains free and unlimited across every plan.</div>' +
       '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:560px"><thead><tr><th style="text-align:left;padding:8px">Feature</th><th style="padding:8px">Basic</th><th style="padding:8px">Pro</th><th style="padding:8px">Elite</th></tr></thead><tbody>';
     PREMIUM_FEATURES.forEach(function (feature) {
@@ -5768,7 +5768,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       h += '</tr>';
     });
     h += '</tbody></table></div></div>';
-    h += '<div class="card stack" style="max-width:1000px;margin-top:14px"><div class="h3">Feature usage limits</div>' +
+    h += '<div id="premiumUsagePanel" class="card stack" style="max-width:1000px;margin-top:14px"><div class="h3">Feature usage limits</div>' +
       '<div class="count">Set a daily or monthly allowance for each plan and feature. Leave a limit blank for unlimited usage. A limit of 0 blocks use. Limits apply only after a feature is enabled for that plan. Ordinary CBT practice, full mock exams and advanced practice modes are excluded and remain free and unlimited.</div>' +
       '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:760px"><thead><tr><th style="text-align:left;padding:8px">Feature</th><th style="padding:8px">Basic</th><th style="padding:8px">Pro</th><th style="padding:8px">Elite</th></tr></thead><tbody>';
     PREMIUM_METERED_FEATURES.forEach(function (key) {
@@ -5796,7 +5796,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<div class="count" id="premiumActivityCount"></div><div class="stack" id="premiumUsageActivity"></div></div></div>';
     h += '<div class="card stack" style="max-width:900px;margin-top:14px"><button class="btn primary" id="premiumSave">Save Premium controls and usage limits</button><div class="count" id="premiumSt"></div></div>';
 
-    h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Unlimited User Access</div>' +
+    h += '<div id="premiumUnlimitedPanel" class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Unlimited User Access</div>' +
       '<div class="count">Grant permanent, unrestricted access to every PRIME CBT feature for an existing registered student. This is separate from paid subscriptions and does not alter payment records.</div>' +
       '<div class="fld"><label for="premiumUnlimitedEmail">Registered PRIME CBT email</label><input id="premiumUnlimitedEmail" type="email" autocomplete="off" placeholder="student@example.com"></div>' +
       '<button class="btn primary" id="premiumUnlimitedSave" type="button">Save and grant unlimited access</button><div class="count" id="premiumUnlimitedStatus" aria-live="polite"></div>' +
@@ -5806,13 +5806,13 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       }).join('') || '<div class="count">No individual unlimited grants yet.</div>') + '</div></div>';
 
     var premiumSubscribers = subscriberData && subscriberData.subscribers || [];
-    h += '<div class="card stack" style="margin-top:14px"><div class="h3">Subscriber and subscription management</div>' +
+    h += '<div id="premiumSubscribersPanel" class="card stack" style="margin-top:14px"><div class="h3">Subscriber and subscription management</div>' +
       '<div class="count">Review every Pro and Elite account, current access status, expiry, and payment history. Manual assignment is an administrator comp and does not create or modify a Paystack payment.</div>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><input id="premiumManualEmail" type="email" placeholder="Registered student email" style="flex:1;min-width:190px"><select id="premiumManualPlan" style="max-width:190px"><option value="pro_1m">Pro · 1 month</option><option value="premium_3m">Elite · 3 months</option></select><button class="btn primary" id="premiumManualAssign" type="button">Assign access</button></div><div class="count" id="premiumManualStatus" aria-live="polite"></div>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><input id="premiumSubscriberSearch" type="search" placeholder="Search name, email, student ID or user ID" style="flex:1;min-width:220px"><select id="premiumSubscriberStatus" style="max-width:170px"><option value="">All statuses</option><option value="active">Active</option><option value="expired">Expired</option><option value="pending">Pending</option><option value="cancelled">Cancelled / revoked</option><option value="inactive">Inactive</option></select><button class="btn small" id="premiumSubscribersRefresh" type="button">Refresh subscribers</button></div>' +
       '<div class="count" id="premiumSubscriberCount"></div><div id="premiumSubscriberRows" class="stack"></div>' +
       '<div class="h3" style="margin-top:12px">Recent subscription administration history</div><div id="premiumSubscriptionAudit" class="stack"></div></div>';
-    h += '<div class="card stack" style="max-width:900px;margin-top:14px"><div class="h3">Payment activity</div>' +
+    h += '<div id="premiumPaymentsPanel" class="card stack" style="max-width:900px;margin-top:14px"><div class="h3">Payment activity</div>' +
       '<div class="count">Verified Paystack transaction ledger, refund records and webhook health. Payment status is confirmed by Paystack verification/webhooks; this panel does not manually alter payment records or bypass verification.</div>' +
       '<div id="proPaymentSummary" class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0"></div>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap"><select id="proPaymentFilter" class="input" style="max-width:190px"><option value="">All statuses</option><option value="success">Successful</option><option value="pending">Pending</option><option value="initiated">Initiated</option><option value="failed">Failed</option><option value="abandoned">Abandoned</option><option value="expired">Expired</option><option value="refunded">Refunded</option></select><input id="proPaymentSearch" class="input" type="search" placeholder="Search reference, package or user ID" style="flex:1;min-width:180px"><button class="btn small" id="proPaymentsRefresh" type="button">Refresh</button><button class="btn small" id="proPaymentsExport" type="button">Export CSV</button></div>' +
@@ -5820,12 +5820,12 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<div class="h3" style="margin-top:14px">Refund records</div><div id="proRefundRows" class="stack"></div>' +
       '<div class="h3" style="margin-top:14px">Webhook health</div><div id="proWebhookRows" class="stack"></div></div>';
 
-    h += '<div class="card stack" style="max-width:640px;margin-top:14px"><div class="h3">Waitlist</div>' +
+    h += '<div id="premiumWaitlistPanel" class="card stack" style="max-width:640px;margin-top:14px"><div class="h3">Waitlist</div>' +
       '<div class="count">' + num(info.waitlist) + ' on the waitlist, ' + num(info.waitlist_pending) + ' not told yet. ' + num(info.paid) + ' paid upgrades so far.</div>' +
       '<button class="btn" id="proNotify"' + (info.waitlist_pending ? '' : ' disabled') + '>Tell the waitlist Premium is live</button>' +
       '<div class="count">Do this only after you publicly launch Premium. Each person gets one notification.</div></div>';
 
-    h += '<div class="card stack" style="max-width:900px;margin-top:14px"><div class="h3">Package & pricing management</div>' +
+    h += '<div id="premiumPackagesPanel" class="card stack" style="max-width:900px;margin-top:14px"><div class="h3">Package & pricing management</div>' +
       '<div class="count">Manage the paid packages shown at checkout. Basic remains the free default plan and is controlled by the entitlement matrix above. Existing package codes are permanent because payment history and active subscriptions depend on them. Hide a package to stop new purchases without affecting current subscribers.</div>' +
       '<div class="fld" style="border:1px solid var(--line,#273852);border-radius:12px;padding:12px"><div class="row" style="justify-content:space-between"><b>Basic</b><span class="tag green">Free</span></div><div class="count">₦0 · No expiry · Default student plan</div><div class="count">Ordinary practice remains free and unlimited. Basic feature access is configured in the entitlement matrix.</div></div>';
     if (!rows.length) h += '<div class="count">No paid packages are currently configured.</div>';
@@ -5843,12 +5843,26 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     h += '<button class="btn primary" id="proAdd"' + (rows.length >= 3 ? ' disabled' : '') + '>' + icon('plus') + 'Add paid package</button>' +
       (rows.length >= 3 ? '<div class="count">Maximum of 3 paid packages reached. Hide or remove an unused package before adding another.</div>' : '') +
       '<div id="proForm"></div></div>';
-    h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Extend a student subscription</div>' +
+    h += '<div id="premiumExtendPanel" class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Extend a student subscription</div>' +
       '<div class="count">Add extra time to an existing Pro or Elite subscription. The extension is added after its current expiry date; expired plans restart from today.</div>' +
       '<div class="fld"><label for="proExtendUser">Student User ID</label><input id="proExtendUser" type="text" placeholder="Paste the student UUID"></div>' +
       '<div class="fld"><label for="proExtendDays">Extra days</label><input id="proExtendDays" type="number" min="1" max="3650" value="30"></div>' +
       '<button class="btn primary" id="proExtendSave">Extend subscription</button></div>';
-    view.innerHTML = h;
+    var activeFeatureCount = Object.keys(flags).filter(function(key){return flags[key]===true;}).length;
+    var premiumNav = [['premiumAnalyticsPanel','Overview'],['premiumPackagesPanel','Plans & pricing'],['premiumEntitlementsPanel','Feature access'],['premiumUsagePanel','Usage limits'],['premiumSubscribersPanel','Subscribers'],['premiumPaymentsPanel','Payments'],['premiumUnlimitedPanel','Unlimited access'],['premiumSalesPanel','Sales settings'],['premiumAccessPanel','Access control'],['premiumAuditPanel','Audit log']];
+    var premiumHeader = '<style>' +
+      '#premiumWorkspace{color:#F1F5FF}#premiumWorkspace .pw-hero{background:linear-gradient(135deg,#10192B 0%,#0B1729 100%);border:1px solid #263A55;border-radius:18px;padding:20px;margin-bottom:14px}' +
+      '#premiumWorkspace .pw-kicker{color:#31D3A2;font-size:10px;font-weight:850;letter-spacing:.16em;text-transform:uppercase}#premiumWorkspace .pw-title{font-size:clamp(22px,3vw,30px);font-weight:850;letter-spacing:-.03em;margin:7px 0 5px;color:#F8FAFF}#premiumWorkspace .pw-sub{font-size:12px;color:#9EADC4;line-height:1.55;max-width:760px}' +
+      '#premiumWorkspace .pw-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin-top:16px}#premiumWorkspace .pw-stat{background:#070D1C;border:1px solid #26364D;border-radius:12px;padding:12px;min-width:0}#premiumWorkspace .pw-stat span{display:block;color:#91A1BA;font-size:11px}#premiumWorkspace .pw-stat b{display:block;color:#31D3A2;font-size:23px;margin-top:5px;font-variant-numeric:tabular-nums}' +
+      '#premiumWorkspace .pw-nav{display:flex;gap:7px;overflow-x:auto;padding:2px 0 12px;margin-bottom:5px;scrollbar-width:thin}#premiumWorkspace .pw-nav button{white-space:nowrap;background:#10192B;color:#C8D4E7;border:1px solid #2A3A53;border-radius:9px;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer}#premiumWorkspace .pw-nav button:hover{border-color:#31D3A2;color:#31D3A2}' +
+      '#premiumWorkspace .card{background:#10192B!important;border:1px solid #26364D!important;border-radius:14px!important;box-shadow:none!important;color:#F1F5FF}#premiumWorkspace .h3{color:#F1F5FF;font-weight:800}#premiumWorkspace .count,#premiumWorkspace .hint,#premiumWorkspace .row-sub{color:#9EADC4}' +
+      '#premiumWorkspace input:not([type=checkbox]):not([type=radio]),#premiumWorkspace select,#premiumWorkspace textarea{background:#070D1C!important;color:#F1F5FF!important;border:1px solid #33445F!important;border-radius:9px}#premiumWorkspace .fld{background:#0B1526;border-color:#293A54}#premiumWorkspace .tag.green{background:rgba(49,211,162,.13);color:#63E5BD;border-color:rgba(49,211,162,.3)}#premiumWorkspace button.btn.primary{background:#31D3A2!important;color:#07131F!important;border-color:#31D3A2!important;font-weight:800}#premiumWorkspace button.btn:not(.primary){background:#0A1425;color:#DCE7F7;border:1px solid #34455F}#premiumWorkspace table th{color:#AABAD0;background:#0A1425}#premiumWorkspace table td{color:#DCE7F7}' +
+      '@media(max-width:650px){#premiumWorkspace .pw-hero{padding:15px}#premiumWorkspace .pw-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>';
+    premiumHeader += '<section id="premiumWorkspace"><div class="pw-hero"><div class="pw-kicker">Academic Management / Revenue & access</div><div class="pw-title">Premium & Plans</div><div class="pw-sub">Manage subscription packages, feature entitlements, usage allowances, subscriber access, payment records and Unlimited grants from one workspace. Existing access rules remain in force.</div><div class="pw-stats">' +
+      '<div class="pw-stat"><span>Active subscribers</span><b>' + num(analyticsSubscribers.active||0) + '</b></div><div class="pw-stat"><span>Configured paid plans</span><b>' + num(rows.length) + '</b></div><div class="pw-stat"><span>Global feature switches ON</span><b>' + num(activeFeatureCount) + '</b></div><div class="pw-stat"><span>Unlimited access grants</span><b>' + num((unlimited.users||[]).length) + '</b></div><div class="pw-stat"><span>Verified gross revenue</span><b style="font-size:18px">' + esc(moneyLabel) + '</b></div><div class="pw-stat"><span>Access mode</span><b style="font-size:18px">' + esc(String(mode).toUpperCase()) + '</b></div></div></div><nav class="pw-nav" aria-label="Premium management sections">' +
+      premiumNav.map(function(item){return '<button type="button" data-premium-jump="' + item[0] + '">' + item[1] + '</button>';}).join('') + '</nav>' + h + '</section>';
+    view.innerHTML = premiumHeader;
+    view.querySelectorAll('[data-premium-jump]').forEach(function(button){button.onclick=function(){var target=$(button.getAttribute('data-premium-jump'));if(target)target.scrollIntoView({behavior:'smooth',block:'start'});};});
     function renderPremiumAdminAudit() {
       var category = $('premiumAdminAuditCategory').value;
       var term = String($('premiumAdminAuditSearch').value || '').trim().toLowerCase();
