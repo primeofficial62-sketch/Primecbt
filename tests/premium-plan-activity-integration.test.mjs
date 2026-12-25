@@ -8,7 +8,7 @@ const [api, admin, proUi, setup, exam, migration] = await Promise.all([
   readFile(new URL('../pro-ui.js', import.meta.url), 'utf8'),
   readFile(new URL('../practice-setup.html', import.meta.url), 'utf8'),
   readFile(new URL('../cbt.html', import.meta.url), 'utf8'),
-  readFile(new URL('../supabase/migrations/20261225230000_prime_premium_practice_quota_integration.sql', import.meta.url), 'utf8')
+  readFile(new URL('../supabase/migrations/20261225013213_prime_premium_practice_quota_integration.sql', import.meta.url), 'utf8')
 ]);
 
 test('Basic plan is locked out of Premium entitlements while Pro and Elite remain configurable', () => {
