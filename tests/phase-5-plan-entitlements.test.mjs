@@ -76,7 +76,7 @@ test('Direct result submission cannot bypass the Basic cap or the idempotent rec
 
 test('AI and other Premium APIs continue to use the central server-side feature gate', () => {
   assert.match(worker, /primeAiAccessResponse/);
-  assert.match(worker, /prime_premium_feature_allowed/);
+  assert.match(worker, /prime_consume_premium_usage/);
   assert.match(worker, /\/api\/explain/);
   assert.match(worker, /\/api\/study-tools/);
   assert.match(premiumAccess, /premium_access_status/);
