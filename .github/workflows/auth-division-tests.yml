@@ -6,6 +6,8 @@ on:
     paths:
       - "index.html"
       - "auth.html"
+      - "login.html"
+      - "signup.html"
       - "tests/auth-session-routing.test.mjs"
       - ".github/workflows/auth-division-tests.yml"
   push:
