@@ -110,3 +110,19 @@ test("candidate dashboard uses desktop menu and mobile bottom navigation", () =>
   assert.match(page, /class="mobile-nav"/);
   assert.match(page, /@media\(max-width:760px\)/);
 });
+
+test("PRIME EXAMS home uses a left-side desktop drawer and keeps mobile bottom navigation", () => {
+  const page=read("exam-dashboard.html");
+  assert.ok(page.indexOf('id="menuToggle"') < page.indexOf('class="brand"'));
+  assert.match(page, /\.menu-panel\{position:fixed;z-index:60;left:0/);
+  assert.match(page, /id="drawerScrim"/);
+  assert.match(page, /class="mobile-nav"/);
+  assert.match(page, /@media\(max-width:760px\)/);
+});
+test("PRIME EXAMS home has a richer hero and live candidate overview counts", () => {
+  const page=read("exam-dashboard.html");
+  assert.match(page, /Explore all examinations/);
+  assert.match(page, /id="statExamCount"/);
+  assert.match(page, /id="statPreferenceCount"/);
+  assert.match(page, /ALL EXAMS OPEN/);
+});
