@@ -4709,7 +4709,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   async function renderPro() {
     var view = $('view');
     view.innerHTML = '<div class="count">Loading…</div>';
-    var info, pk, premium, unlimited, payments, subscriberData, analytics;
+    var info, pk, premium, unlimited, payments, subscriberData, analytics, auditData;
     try {
       info = await api('pro_get');
       premium = await api('premium_get');
@@ -4718,6 +4718,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       payments = await api('pro_payments_list', { limit: 200 });
       subscriberData = await api('premium_subscribers_list');
       analytics = await api('premium_analytics');
+      auditData = await api('premium_admin_audit_list');
     } catch (e) { view.innerHTML = emptyHtml(e.message, true); return; }
     var rows = pk.rows || [];
     var mode = premium.launch_mode || 'off';
@@ -4758,6 +4759,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '</div><div class="count" style="margin-top:10px">'+(analyticsPayments.revenue_complete===false?'Revenue scan reached its 20,000-payment safety cap; totals may be partial. ':'Revenue is based on successful payment records only and is gross, before refunds. ')+(analyticsSubscribers.complete===false?'Subscriber scan reached its 5,000-profile safety cap. ':'')+(analyticsUsage.complete===false?'Usage breakdown is a 5,000-event sample; event total is counted separately. ':'')+'</div></div>';
 
     var h = analyticsHtml;
+    var premiumAdminAuditRows = auditData && auditData.audit || [];
+    h += '<div class="card stack" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><div class="h3">Premium administration audit log</div><div class="count">Records who changed packages, prices, feature access, usage limits, subscriptions and Unlimited access, including before-and-after values.</div></div><button class="btn small" id="premiumAdminAuditRefresh" type="button">Refresh log</button></div>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><select id="premiumAdminAuditCategory" style="max-width:190px"><option value="">All activity</option><option value="package">Packages & pricing</option><option value="entitlements">Features & limits</option><option value="subscription">Subscriptions</option><option value="unlimited_access">Unlimited access</option></select><input id="premiumAdminAuditSearch" type="search" placeholder="Search administrator, action or target" style="flex:1;min-width:180px"></div><div class="count" id="premiumAdminAuditCount"></div><div class="stack" id="premiumAdminAuditRows"></div></div>';
 
     h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Subscription Sales Access</div>' +
       '<div class="count">Current sales mode: <b>' + esc(salesMode.toUpperCase()) + '</b>. This controls checkout. Students can buy Pro or Elite only when this switch AND Premium Access Control above are both LIVE. The Premium master switch controls feature access; this switch controls sales.</div>';
@@ -4896,6 +4900,32 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<div class="fld"><label for="proExtendDays">Extra days</label><input id="proExtendDays" type="number" min="1" max="3650" value="30"></div>' +
       '<button class="btn primary" id="proExtendSave">Extend subscription</button></div>';
     view.innerHTML = h;
+    function renderPremiumAdminAudit() {
+      var category = $('premiumAdminAuditCategory').value;
+      var term = String($('premiumAdminAuditSearch').value || '').trim().toLowerCase();
+      var visible = premiumAdminAuditRows.filter(function(row) {
+        var haystack = [row.actor_email,row.actor_role,row.action,row.category,row.target_type,row.target_id].join(' ').toLowerCase();
+        return (!category || row.category === category) && (!term || haystack.indexOf(term) >= 0);
+      });
+      $('premiumAdminAuditCount').textContent = 'Showing ' + visible.length + ' of ' + premiumAdminAuditRows.length + ' recent administrator changes.';
+      $('premiumAdminAuditRows').innerHTML = visible.length ? visible.map(function(row) {
+        var before = row.previous_state || {}, after = row.new_state || {};
+        var details = JSON.stringify({before:before,after:after},null,2);
+        var summary = row.category === 'package' ? ((after.name || before.name || 'Package') + ' · ' + naira(after.price_kobo || before.price_kobo || 0)) :
+          row.category === 'subscription' ? ((after.plan_code || before.plan_code || 'Basic') + ' · ' + (after.plan_expires_at ? 'Expires ' + fmtDate(after.plan_expires_at) : 'Access changed')) :
+          row.category === 'entitlements' ? 'Global feature switches, plan entitlements, launch mode or usage limits' : 'Unlimited access grant or revocation';
+        return '<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);align-items:flex-start"><div class="row-main"><div class="row-title">' + esc(String(row.action || 'change').replace(/_/g,' ')) + ' · ' + esc(row.category) + '</div><div class="row-sub">' + esc(row.actor_email || 'Admin') + ' (' + esc(row.actor_role || 'admin') + ') · ' + esc(row.target_type || '') + ' ' + esc(row.target_id || '') + '</div><div class="row-sub">' + esc(summary) + '</div><details style="margin-top:5px"><summary class="row-sub" style="cursor:pointer">View before / after details</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:.72rem;color:var(--muted);background:var(--surface);padding:8px;border-radius:8px;margin-top:6px">' + esc(details) + '</pre></details></div><div class="row-sub" style="white-space:nowrap">' + esc(fmtDate(row.created_at)) + '</div></div>';
+      }).join('') : '<div class="count">No Premium administrator changes match these filters.</div>';
+    }
+    $('premiumAdminAuditCategory').onchange = renderPremiumAdminAudit;
+    $('premiumAdminAuditSearch').oninput = renderPremiumAdminAudit;
+    $('premiumAdminAuditRefresh').onclick = async function() {
+      var button = $('premiumAdminAuditRefresh'); button.disabled = true;
+      try { var latest = await api('premium_admin_audit_list'); premiumAdminAuditRows = latest.audit || []; renderPremiumAdminAudit(); toast('Premium administration audit refreshed.'); }
+      catch (e) { toast(e.message, true); }
+      finally { button.disabled = false; }
+    };
+    renderPremiumAdminAudit();
     $('premiumAnalyticsRefresh').onclick = async function () {
       var button = $('premiumAnalyticsRefresh'); button.disabled = true;
       try { analytics = await api('premium_analytics'); renderPro(); }
